@@ -2,21 +2,25 @@ package us.hebi.mobilefx.host;
 
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.OnScreenKeyboard;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
- * DesktopKeyboard's keys as an OnScreenKeyboard, one per MobileRoot, shown over the root of the keyboard's node across
- * its width with its top where the root's keyboard overlap puts it, so it moves with the lift. It goes once the
- * overlap is back at 0 after a hide. Keys that the skin shows in a popover at the node get the whole root and no
- * overlap, and go at once.
+ * DesktopKeyboard's keys as an OnScreenKeyboard, one per MobileRoot, shown over the outermost root of the keyboard's
+ * node across its width, Gboard's between the safe area's sides, with its top where the root's keyboard overlap puts
+ * it, so it moves with the lift. It goes once the overlap is back at 0 after a hide. Keys that the skin shows in a
+ * popover at the node get the whole root and no overlap, and go once they shrank away.
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -26,7 +30,7 @@ final class OnScreenKeyboardView implements KeyboardView {
     @Override
     public void show(Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
         Node owner = TextInput.keyboardOwnerProperty().get();
-        MobileRoot root = owner == null ? null : MobileRoot.of(owner);
+        MobileRoot root = outermost(owner);
         Overlay overlay = root == null ? null
                 : (Overlay) root.getProperties().computeIfAbsent(Overlay.class, key -> new Overlay(root));
         if (shown != null && shown != overlay) {
@@ -53,10 +57,29 @@ final class OnScreenKeyboardView implements KeyboardView {
 
     @Override
     public boolean popover() {
-        return shown != null && shown.keyboard.isPopover();
+        return shown != null && shown.keyboard.isPopupShowing();
     }
 
-    // Shifted at the start of what the capitalization makes upper case: the text, a word or a sentence
+    @Override
+    public boolean holds(Node node) {
+        for (Node at = node; shown != null && at != null; at = at.getParent()) {
+            if (at == shown.keyboard) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // the root the host posts the overlap to, not one nested in it
+    private static MobileRoot outermost(Node node) {
+        MobileRoot outer = null;
+        for (var root = MobileRoot.of(node); root != null; root = MobileRoot.of(root.getParent())) {
+            outer = root;
+        }
+        return outer;
+    }
+
+    // Shifted at the start of what the capitalization makes upper case: the text, a word or a sentence, also a line
     static boolean startsUpperCase(Capitalization capitalization, String before) {
         String trimmed = before.stripTrailing();
         boolean afterSpace = trimmed.length() < before.length();
@@ -64,7 +87,8 @@ final class OnScreenKeyboardView implements KeyboardView {
             case NONE -> false;
             case CHARACTERS -> true;
             case WORDS -> trimmed.isEmpty() || afterSpace;
-            case SENTENCES -> trimmed.isEmpty() || afterSpace && SENTENCE_ENDS.indexOf(trimmed.charAt(trimmed.length() - 1)) >= 0;
+            case SENTENCES -> trimmed.isEmpty() || afterSpace && (SENTENCE_ENDS.indexOf(trimmed.charAt(trimmed.length() - 1)) >= 0
+                    || before.indexOf('\n', trimmed.length()) >= 0);
         };
     }
 
@@ -73,9 +97,10 @@ final class OnScreenKeyboardView implements KeyboardView {
         Overlay(MobileRoot root) {
             this.root = root;
             setPickOnBounds(false);
-            Locale locale = DesktopKeyboard.locale();
-            if (locale != null) {
-                keyboard.setLocale(locale);
+            List<Locale> locales = DesktopKeyboard.locales();
+            if (!locales.isEmpty()) {
+                keyboard.setLocale(locales.get(0));
+                keyboard.getLocales().setAll(locales);
             }
             keyboard.setOnType(typed -> {
                 DesktopKeyboard.type(typed);
@@ -87,21 +112,31 @@ final class OnScreenKeyboardView implements KeyboardView {
             });
             keyboard.setOnReturn(DesktopKeyboard::enter);
             keyboard.setOnDone(DesktopKeyboard::done);
+            keyboard.shiftedProperty().addListener((obs, was, now) -> userShifted = now);
             // its first layout gives it its height, which the overlap waits for, its skin whether it is a popover
             keyboard.heightProperty().addListener(obs -> Platform.runLater(DesktopKeyboard::resized));
-            keyboard.popoverProperty().addListener(obs -> {
+            keyboard.popupShowingProperty().addListener(obs -> {
                 requestLayout();
                 Platform.runLater(DesktopKeyboard::resized);
+                if (hiding && !keyboard.isPopupShowing()) {
+                    remove();
+                }
             });
             getChildren().add(keyboard);
         }
 
         void show(Node owner, Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
             this.capitalization = capitalization;
-            keyboard.setAnchor(owner);
+            // a new field starts from its capitalization, without the last one's caps lock, a tap on the same one keeps
+            // the user's shift
+            if (owner != keyboard.getOwnerNode()) {
+                keyboard.setShifted(false);
+                userShifted = false;
+            }
+            keyboard.setOwnerNode(owner);
             hiding = false;
             // before the keys, which lock the shift for CHARACTERS
-            keyboard.setShifted(startsUpperCase(capitalization, DesktopKeyboard.beforeCaret()));
+            shiftAfterEdit();
             keyboard.setKeys(keys);
             keyboard.setReturnKey(returnKey);
             keyboard.setAccessory(accessory);
@@ -113,7 +148,10 @@ final class OnScreenKeyboardView implements KeyboardView {
 
         void hide() {
             hiding = true;
-            if (keyboard.isPopover() || root.getKeyboardOverlap() <= 0) {
+            if (keyboard.isPopupShowing()) {
+                // it shrinks into its arrow's tip, after which it is no popover and goes
+                keyboard.setOwnerNode(null);
+            } else if (root.getKeyboardOverlap() <= 0) {
                 remove();
             }
         }
@@ -122,7 +160,7 @@ final class OnScreenKeyboardView implements KeyboardView {
             hiding = false;
             root.keyboardOverlapProperty().removeListener(moved);
             root.hideSystemOverlay(this);
-            keyboard.setAnchor(null);
+            keyboard.setOwnerNode(null);
         }
 
         // [scene px] at the root's width, 0 for a popover
@@ -130,10 +168,11 @@ final class OnScreenKeyboardView implements KeyboardView {
             return keyboard.prefHeight(root.getWidth());
         }
 
-        // on, never off, so a shift the user set or locked stays
+        // on and off as the capitalization says, unless the user set or locked the shift
         private void shiftAfterEdit() {
-            if (startsUpperCase(capitalization, DesktopKeyboard.beforeCaret())) {
-                keyboard.setShifted(true);
+            if (!userShifted) {
+                keyboard.setShifted(startsUpperCase(capitalization, DesktopKeyboard.beforeCaret()));
+                userShifted = false;
             }
         }
 
@@ -147,11 +186,18 @@ final class OnScreenKeyboardView implements KeyboardView {
         @Override
         protected void layoutChildren() {
             double width = getWidth();
-            if (keyboard.isPopover()) {
+            if (keyboard.isPopupShowing()) {
                 keyboard.resizeRelocate(0, 0, width, getHeight());
                 return;
             }
-            keyboard.resizeRelocate(0, snapPositionY(getHeight() - root.getKeyboardOverlap()), width, keyboard.prefHeight(width));
+            // Gboard's across the safe area, in round 5's landscape beside the S20's cutout and navigation bar, the iPhone's
+            // frame across the screen
+            Insets safeArea = MobileTheme.getSystemSafeArea();
+            boolean across = safeArea == null || MobileTheme.getPlatform() == MobileOs.IOS;
+            double left = across ? 0 : safeArea.getLeft();
+            double keysWidth = across ? width : width - left - safeArea.getRight();
+            keyboard.resizeRelocate(left, snapPositionY(getHeight() - root.getKeyboardOverlap()), keysWidth,
+                    keyboard.prefHeight(keysWidth));
         }
 
         private final MobileRoot root;
@@ -159,6 +205,7 @@ final class OnScreenKeyboardView implements KeyboardView {
         private final InvalidationListener moved = obs -> moved();
         private Capitalization capitalization = Capitalization.NONE;
         private boolean hiding; // until the overlap is back at 0
+        private boolean userShifted; // by the shift key or CHARACTERS, not by the capitalization
 
     }
 

@@ -74,6 +74,8 @@ $icons: map.merge($icons, if($ios, (
   -color-keyboard-return: #007aff;
   // the iPad's hints over its letters
   -color-keyboard-hint: if($ios, #bfbfbf, null);
+  // the iPhone space's language with several, round 5's "EN"
+  -color-keyboard-language: if($ios, #cccccc, null);
   // the iPad's popover pad's card, #fefefe between its keys below the shading along its top and sides, left out as glass
   -color-keyboard-card: if($ios, #fefefe, null);
 
@@ -114,10 +116,20 @@ $icons: map.merge($icons, if($ios, (
       > .glyph, > .sub {
         -fx-fill: -color-keyboard-called-glyph;
       }
+
+      // unmeasured: Gboard's comma's mark under the bubble, faded as its glyph
+      > .mark {
+        -fx-background-color: -color-keyboard-called-glyph;
+      }
     }
 
     &.called.character {
       -fx-background-color: -color-keyboard-called-character;
+    }
+
+    // unmeasured: the iPhone's globe under the rows held, without a fill
+    &.under {
+      -fx-background-color: transparent;
     }
 
     // the iPhone pad's keys beside 0 have no key shape, its delete's outline turns solid
@@ -255,6 +267,13 @@ $icons: map.merge($icons, if($ios, (
       -fx-font-size: 10px;
     }
 
+    // [pt] round 5: "EN" 9.3 pt high
+    // unmeasured: the font, iOS's is condensed
+    &.space > .sub {
+      -fx-fill: -color-keyboard-language;
+      -fx-font-size: 13px;
+    }
+
     > .symbol {
       -fx-background-color: -color-keyboard-glyph;
       -fx-scale-shape: true;
@@ -266,6 +285,18 @@ $icons: map.merge($icons, if($ios, (
         -fx-pref-width: list.nth($icon, 2);
         -fx-pref-height: list.nth($icon, 3);
       }
+    }
+
+    // [dp] round 5: Gboard's emoji over the comma with several languages 11 across, the comma's color
+    > .symbol.mark {
+      -fx-pref-width: 11px;
+      -fx-pref-height: 11px;
+    }
+
+    // [pt] round 5: the iPhone's globe under the rows 26 wide
+    &.under > .symbol.globe {
+      -fx-pref-width: 26px;
+      -fx-pref-height: 26px;
     }
   }
 
@@ -374,9 +405,8 @@ $icons: map.merge($icons, if($ios, (
 
     // the iPad's popover pad, the same in both orientations (scratch/parity/keyboard/ipad/02-number-default.png at 2x,
     // pixel reads): the card's radius ~34 pt (circle fits 33.3 and 34.3 at its bottom corners), the keys' ~9.25, the
-    // digits' cap height 15.5 pt and the letters' 6.5; the arrow 26 x 13 pt with 45 degree sides as Popover's, its tip
-    // and base rounded there; the shadow fitted to the falloff around the card, 7 % dark at the edge below, 5 % beside
-    // it and 3 % above, gone ~45 pt below; the card's 0.5 pt hairline left out
+    // digits' cap height 15.5 pt and the letters' 6.5; the shadow fitted to the falloff around the card, 7 % dark at the
+    // edge below, 5 % beside it and 3 % above, gone ~45 pt below; the card's 0.5 pt hairline left out
     // unmeasured: the pressed key, the iPhone pad's
     &:tablet:popover {
       > .scrim {
@@ -392,15 +422,10 @@ $icons: map.merge($icons, if($ios, (
         -fx-background-radius: 34px;
       }
 
+      // round 5: 13.5 pt tall, 3.5 / 7.5 / 17 / 22 / 30 pt wide 0 / 3 / 6 / 9 / 12 pt below its round tip
       > .frame > .arrow {
-        -fx-min-width: 26px;
-        -fx-pref-width: 26px;
-        -fx-max-width: 26px;
-        -fx-min-height: 13px;
-        -fx-pref-height: 13px;
-        -fx-max-height: 13px;
         -fx-background-color: -color-keyboard-card;
-        -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
+        -fx-shape: "M 0 13.5 L 14.75 0.5 Q 16.5 -0.5 18.25 0.5 L 33 13.5 Z";
       }
 
       .key, > .press {
@@ -458,6 +483,8 @@ $icons: map.merge($icons, if($ios, (
     -color-keyboard-accent: if($ios, #4e4e51, #76d1ff);
     -color-keyboard-accent-glyph: if($ios, -color-keyboard-glyph, #003549);
     -color-keyboard-hint: if($ios, #7c7c7c, null);
+    // unmeasured: the hint's
+    -color-keyboard-language: if($ios, #7c7c7c, null);
     // unmeasured: the popover pad's, the docked keyboard's background
     -color-keyboard-card: if($ios, #1f1f1f, null);
 

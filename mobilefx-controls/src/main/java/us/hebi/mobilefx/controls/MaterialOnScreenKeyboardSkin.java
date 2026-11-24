@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.text.Text;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
@@ -8,6 +9,7 @@ import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, English (US) and German, other languages as
@@ -36,9 +38,9 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             case NONE -> List.of();
             case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, DATE -> switch (page) {
                 case LETTERS -> form.tablet() ? tabletLetters(keys, letterRows(), language())
-                        : letters(keys, letterRows(), language());
-                case NUMBERS -> numbers(currency());
-                case SYMBOLS -> symbols();
+                        : letters(keys, letterRows(), language(), switchesLanguage());
+                case NUMBERS -> form.tablet() ? tabletPage(numbers(currency())) : numbers(currency());
+                case SYMBOLS -> form.tablet() ? tabletPage(symbols()) : symbols();
             };
             case NUMBER, DECIMAL, SIGNED_DECIMAL, ONE_TIME_CODE -> numberPad();
             case PHONE -> page == Page.LETTERS ? phonePad() : phoneSymbols();
@@ -93,9 +95,10 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
+    // round 5's Türkçe-Q for Turkish
     @Override
-    boolean showsLowerCase() {
-        return true;
+    Family family(Locale locale) {
+        return locale.getLanguage().equals("tr") ? Family.TURKISH : super.family(locale);
     }
 
     @Override
@@ -108,12 +111,23 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
-    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, which round 4 shows for
-    // German's a, o, s and u; English e measured with an ė that LatinIME's lacks
+    // [s] measured, round 5: the card 307-337 ms after the touch
+    @Override
+    double accentHold() {
+        return 0.32;
+    }
+
+    // round 5: full size ~40 ms after its first frame
+    @Override
+    Duration accentGrow() {
+        return Duration.millis(40);
+    }
+
+    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, which rounds 4 and 5 show
+    // for German, French, Swedish, Spanish and Turkish; Gboard's own where they differ
     @Override
     List<String> accents(Key key) {
-        var list = new ArrayList<>(locale().getLanguage().equals("en") && key.text().equals("e")
-                ? List.of("é", "è", "ê", "ë", "ē", "ė") : latinAccents(key.text()));
+        var list = new ArrayList<>(gboardAccents(key.text()));
         int hint = list.indexOf("%");
         if (hint >= 0) {
             list.remove(hint);
@@ -122,6 +136,32 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             list.add(Math.max(0, hint), key.sub());
         }
         return list;
+    }
+
+    // [s] measured, round 5: the first repeat ~430 ms after the touch, then a character each ~53 ms, steady
+    @Override
+    double deleteRepeatDelay() {
+        return 0.43;
+    }
+
+    @Override
+    double deleteRepeatInterval() {
+        return 0.053;
+    }
+
+    // round 4's English e with an ė after LatinIME's, round 5's Swiss German a and u with two and six more letters
+    // after LatinIME's German ones (read off ch-hold-a.png and ch-hold-u.png), and no list on Turkish's i beside its ı
+    // key
+    private List<String> gboardAccents(String letter) {
+        var locale = locale();
+        String tag = language(locale) + "-" + locale.getCountry();
+        return switch (tag.equals("de-CH") ? tag + " " + letter : language(locale) + " " + letter) {
+            case "en e" -> join(latinAccents(letter), List.of("ė"));
+            case "de-CH a" -> join(latinAccents(letter), List.of("ǟ", "ä\u0303"));
+            case "de-CH u" -> join(latinAccents(letter), List.of("ǜ", "ụ", "ụ\u0308", "ụ\u0304", "ǖ", "ü\u0303"));
+            case "tr i" -> List.of();
+            default -> latinAccents(letter);
+        };
     }
 
     // [dp] round 4: e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
@@ -150,33 +190,47 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         sub.setLayoutY(snapPositionY(height / 2));
     }
 
-    // the space bar's label, the language's own name: English measured alone, German beside it as "DE • EN"
-    // unmeasured: another language alone
+    // the space bar's label: none for one language as round 5's English, with several the code before the others'
+    // from the last added as round 4's "DE • EN" and round 5's "EN • FR • DE" of EN, DE and FR
+    // measured with three only
     private String language() {
-        var locale = locale();
-        var name = locale.getDisplayLanguage(locale);
-        return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(locale) + name.substring(1);
+        if (!switchesLanguage()) {
+            return "";
+        }
+        var codes = new ArrayList<>(List.of(code(locale())));
+        getSkinnable().getLocales().reversed().stream().map(OnScreenKeyboardSkin::code)
+                .filter(code -> !codes.contains(code)).forEach(codes::add);
+        return String.join(" • ", codes);
     }
 
-    // [pitch] shift, delete, ?123 and enter 1.5, space 4, the row between shift and delete without a gap; the key
-    // after ?123 is email's @, url's / and else the emoji key's comma. Eleven letters to a row as LatinIME's
-    // rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift and delete
-    private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language) {
+    // [pitch] shift, delete, ?123 and enter 1.5, space 4 beside the globe of several languages and round 5's emoji key
+    // of one, the row between shift and delete without a gap; the key after ?123 is email's @, url's / and else the
+    // emoji key's comma, with several languages marked with the emoji key the globe displaces (round 5). Eleven letters
+    // to a row as LatinIME's rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift
+    // and delete; Türkçe-Q's twelve 0.833 each, its nine on row 3 0.862 (26.0 dp) with shift and delete in the rest
+    // (35.0 dp, round 5)
+    private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
             case EMAIL -> text("@");
             case URL -> text("/");
-            default -> text(",");
+            default -> globe ? text(",").mark("emoji") : text(",");
         };
-        var bottom = List.of(page(Page.NUMBERS, "?123").wide(1.5).look("special pill"), symbol.look("special"), globe(),
-                space(language).wide(4), text(".").look("special"), enter().wide(1.5).look("special pill"));
-        boolean eleven = Math.max(letters.get(0).size(), letters.get(1).size()) > 10;
-        double letter = eleven ? 10.0 / 11 : 1;
-        double third = eleven ? 0.92 : 1;
-        double gap = (10 - 2 * 1.5 - letters.get(2).size() * third) / 2;
+        var bottom = join(List.of(page(Page.NUMBERS, "?123").wide(1.5).look("special pill"), symbol.look("special")),
+                List.of(globe ? globe() : inert("emoji").look("letter"), space(language).wide(4)),
+                List.of(text(".").look("special"), enter().wide(1.5).look("special pill")));
+        int most = Math.max(letters.get(0).size(), letters.get(1).size());
+        double letter = Math.min(1, 10.0 / most);
+        double third = switch (most) {
+            case 11 -> 0.92;
+            case 12 -> 0.862;
+            default -> 1;
+        };
+        double side = Math.min(1.5, (10 - letters.get(2).size() * third) / 2);
+        double gap = (10 - 2 * side - letters.get(2).size() * third) / 2;
         var first = widen(letters.get(0), letter);
         var middle = List.of(widen(letters.get(1), letter),
-                join(List.of(shift().wide(1.5), gap(gap)), widen(letters.get(2), third),
-                        List.of(gap(gap), delete().wide(1.5))), bottom);
+                join(List.of(shift().wide(side), gap(gap)), widen(letters.get(2), third),
+                        List.of(gap(gap), delete().wide(side))), bottom);
         return keys == Keys.PASSWORD
                 ? join(List.of(texts("1234567890"), first), middle)
                 : join(List.of(digitHints(first)), middle);
@@ -204,7 +258,16 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         space(language).wide(6.5), text("<"), text(">"), page(Page.NUMBERS, "?123")));
     }
 
-    // unmeasured: not captured, Gboard's ?123 page as of 2024; German's € in place of $ measured
+    // unmeasured: Gboard's tablet symbol pages are unconfirmed (scratch/parity/keyboard/gboard-tablet-survey.md), so
+    // the phone's keys in their order, widened to the letters' 12.4 a row, ABC where the letters' ?123 is
+    private static List<List<Key>> tabletPage(List<List<Key>> rows) {
+        return rows.stream().map(row -> {
+            double units = row.stream().mapToDouble(Key::units).sum();
+            return row.stream().map(key -> key.wide(key.units() * 12.4 / units)).toList();
+        }).toList();
+    }
+
+    // round 5's rows with the locale's currency on row 2, its bottom row's 1234 key left out
     private static List<List<Key>> numbers(String currency) {
         return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
                 join(List.of(page(Page.SYMBOLS, "=\\<").wide(1.5).look("special")), texts("*\"':;!?"),

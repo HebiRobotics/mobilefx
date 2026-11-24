@@ -1,12 +1,12 @@
 package us.hebi.mobilefx.host;
 
 import javafx.animation.Interpolator;
+import javafx.event.EventTarget;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
@@ -15,6 +15,8 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
 
 import java.text.BreakIterator;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -22,7 +24,7 @@ import java.util.Locale;
  * copy of the node's text and selection as the phones' editors do, edits it with the keys of its view and sends the
  * states and Enter back as they do, and reports its overlap with the duration and curve of the theme's phone, so that
  * the root, sheets and the scroll to the field move as there. A hardware keyboard still types into the node. Its keys
- * take the app's language, or -Dmobilefx.keyboardLocale's.
+ * take the app's language, or -Dmobilefx.keyboardLocale's, whose list the globe key cycles.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -33,15 +35,21 @@ final class DesktopKeyboard {
         return !MobilePlatform.isAndroid() && !MobilePlatform.isIos() && Boolean.getBoolean(ENABLE_PROPERTY);
     }
 
-    // -Dmobilefx.keyboardLocale's language tag, e.g. de-CH for a kiosk, or null for the app's
-    static Locale locale() {
-        String tag = System.getProperty(LOCALE_PROPERTY);
-        return tag == null || tag.isBlank() ? null : Locale.forLanguageTag(tag.strip());
+    // -Dmobilefx.keyboardLocale's language tags, e.g. de-CH for a kiosk or de,en for the globe, also as LANG's de_CH,
+    // or none for the app's
+    static List<Locale> locales() {
+        String tags = System.getProperty(LOCALE_PROPERTY, "");
+        return Arrays.stream(tags.split(","))
+                .map(String::strip)
+                .filter(tag -> !tag.isEmpty())
+                .map(tag -> Locale.forLanguageTag(tag.replace('_', '-')))
+                .toList();
     }
 
     // textInput0's, NONE hides it
-    static void textInput(int keys, int returnKey, int capitalization, int accessory, int multiLine) {
+    static void textInput(int keys, int returnKey, int capitalization, int accessory) {
         Keys type = keysOf(keys);
+        dismissed = false;
         if (type == Keys.NONE) {
             hide();
             return;
@@ -50,13 +58,12 @@ final class DesktopKeyboard {
         DesktopKeyboard.returnKey = returnKeyOf(returnKey);
         DesktopKeyboard.capitalization = capitalizationOf(capitalization);
         DesktopKeyboard.accessory = accessory != 0;
-        DesktopKeyboard.multiLine = multiLine != 0;
         show();
     }
 
     // textShow0's
     static void textShow() {
-        if (layout != Keys.NONE) {
+        if (layout != Keys.NONE && !dismissed) {
             show();
         }
     }
@@ -89,23 +96,33 @@ final class DesktopKeyboard {
         }
     }
 
-    // The return key, which goes down on one line unless it is Next, as iOS's host does
+    // The return key, after which TextInput puts the keys down on one line unless it is Next, as iOS's host does
     static void enter() {
         TextInput.key(KeyCode.ENTER);
-        if (!multiLine && returnKey != ReturnKey.NEXT) {
-            hide();
-        }
     }
 
     // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says. A tap outside
-    // the iPad's popover pad, which sends no overlap the root would blur on, blurs the node as the root does
+    // the iPad's popover pad keeps the focus, and a tap on the node shows no pad until the focus left and came back, as
+    // UIKit's in round 5
     static void done() {
-        boolean popover = shown && view.popover();
-        Node owner = TextInput.keyboardOwnerProperty().get();
+        dismissed = shown && view.popover();
         hide();
-        if (popover && owner != null && owner.getScene() != null
-                && !Boolean.FALSE.equals(InputTraits.getBlurOnKeyboardHide(owner))) {
-            owner.getScene().getRoot().requestFocus();
+    }
+
+    // Escape as Android's system back, which puts the keys down before the app sees it, false with none up
+    static boolean back() {
+        if (!shown) {
+            return false;
+        }
+        done();
+        return true;
+    }
+
+    // A still tap beside the node and its keys puts them down as Done does, also in a text area, whose Return types a
+    // new line
+    static void tapOutside(EventTarget target) {
+        if (shown && !(target instanceof Node node && view.holds(node))) {
+            done();
         }
     }
 
@@ -211,8 +228,8 @@ final class DesktopKeyboard {
     private static ReturnKey returnKey = ReturnKey.DEFAULT;
     private static Capitalization capitalization = Capitalization.NONE;
     private static boolean accessory;
-    private static boolean multiLine;
     private static boolean shown;
+    private static boolean dismissed; // the popover pad by a tap outside it, until the next textInput
     private static double shownOverlap; // [scene px] the last posted since the show
     private static boolean ios; // the theme's platform at the show
     private static int version; // of the state the copy is

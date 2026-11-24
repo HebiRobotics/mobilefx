@@ -6,6 +6,8 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
@@ -24,7 +26,7 @@ import java.util.function.Consumer;
  * pref height is the keyboard's at its width, portrait in a scene taller than wide and landscape otherwise, the iPhone's
  * prediction bar and Gboard's toolbar included as empty strips, Gboard's navigation bar not. Laid out taller, it draws
  * at its bottom and lets the touches above it through, so it can be shown with MobileRoot.showSystemOverlay. On a
- * tablet with an anchor, the iPad's number, decimal and phone pads show in a popover at the anchor instead.
+ * tablet with an owner node, the iPad's number, decimal and phone pads show in a popover at that node instead.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -82,7 +84,7 @@ public class OnScreenKeyboard extends Control {
 
     /**
      * The language whose letters the keys show, as the phone's keyboard for it, e.g. German's QWERTZ or Swedish's Å Ö Ä.
-     * The JVM's default locale by default and for null
+     * The JVM's default locale by default and for null, the globe key sets the next of the locales
      */
     public final ObjectProperty<Locale> localeProperty() {
         return locale;
@@ -94,6 +96,13 @@ public class OnScreenKeyboard extends Control {
 
     public final void setLocale(Locale value) {
         locale.set(value);
+    }
+
+    /**
+     * The languages the globe key cycles through in order, shown with two or more. Empty by default, only the locale
+     */
+    public final ObservableList<Locale> getLocales() {
+        return locales;
     }
 
     /**
@@ -114,35 +123,36 @@ public class OnScreenKeyboard extends Control {
 
     /**
      * The node the keys type into, which the iPad's number, decimal and phone pads point at from a popover in a
-     * tablet's scene, as UIKit shows them at the field's caret. Null by default, where those pads dock as the iPhone's
+     * tablet's scene, as UIKit shows them at the field's caret. Null by default, where those pads dock as the iPhone's.
+     * A new owner node opens the keys on their first page
      */
-    public final ObjectProperty<Node> anchorProperty() {
-        return anchor;
+    public final ObjectProperty<Node> ownerNodeProperty() {
+        return ownerNode;
     }
 
-    public final Node getAnchor() {
-        return anchor.get();
+    public final Node getOwnerNode() {
+        return ownerNode.get();
     }
 
-    public final void setAnchor(Node value) {
-        anchor.set(value);
+    public final void setOwnerNode(Node value) {
+        ownerNode.set(value);
     }
 
     /**
-     * Whether its keys show in a popover at the anchor rather than docked at its bottom, which the skin decides for
-     * its keys and scene. The popover covers no room at the bottom, so the pref height is then 0, and a tap outside it
-     * calls onDone
+     * Whether its keys show in a popover at the owner node rather than docked at its bottom, which the skin decides for
+     * its keys and scene, also while it shrinks into its arrow's tip once the owner node is null. The popover covers no
+     * room at the bottom, so the pref height is then 0, and a tap outside it calls onDone
      */
-    public final ReadOnlyBooleanProperty popoverProperty() {
-        return popover.getReadOnlyProperty();
+    public final ReadOnlyBooleanProperty popupShowingProperty() {
+        return popupShowing.getReadOnlyProperty();
     }
 
-    public final boolean isPopover() {
-        return popover.get();
+    public final boolean isPopupShowing() {
+        return popupShowing.get();
     }
 
-    void setPopover(boolean value) {
-        popover.set(value);
+    void setPopupShowing(boolean value) {
+        popupShowing.set(value);
     }
 
     /**
@@ -180,7 +190,7 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * Called on a tap of the delete key
+     * Called at the touch of the delete key and again while it is held, as the platform's repeat, until the release
      */
     public final ObjectProperty<Runnable> onDeleteProperty() {
         return onDelete;
@@ -210,7 +220,7 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * Called on a tap of the accessory's Done, and on one outside the popover
+     * Called on a tap of the accessory's Done, and on a tap outside the iPad's popover
      */
     public final ObjectProperty<Runnable> onDoneProperty() {
         return onDone;
@@ -227,13 +237,20 @@ public class OnScreenKeyboard extends Control {
     // a key's text, shifted as the keys show it, after which a letter takes the shift off unless locked
     void type(String text) {
         boolean letter = text.length() == 1 && Character.isLetter(text.charAt(0));
-        String typed = letter && isShifted() ? text.toUpperCase() : text;
+        var locale = getLocale() != null ? getLocale() : Locale.getDefault();
+        String typed = letter && isShifted() ? shifted(text, locale) : text;
         if (letter && !capsLock.get()) {
             setShifted(false);
         }
         if (getOnType() != null) {
             getOnType().accept(typed);
         }
+    }
+
+    // the letter in the locale's upper case, itself where that is more than one letter, as ß's SS
+    static String shifted(String letter, Locale locale) {
+        String upper = letter.toUpperCase(locale);
+        return upper.codePointCount(0, upper.length()) == 1 ? upper : letter;
     }
 
     // a tap toggles the shift, the second of a double tap locks it
@@ -253,6 +270,13 @@ public class OnScreenKeyboard extends Control {
 
     boolean isCapsLock() {
         return capsLock.get();
+    }
+
+    // the globe's: the locale after the shown one, the first for one not among them
+    void nextLocale() {
+        if (locales.size() > 1) {
+            setLocale(locales.get((locales.indexOf(getLocale()) + 1) % locales.size()));
+        }
     }
 
     void delete() {
@@ -284,9 +308,10 @@ public class OnScreenKeyboard extends Control {
     private final ObjectProperty<Keys> keys = new SimpleObjectProperty<>(this, "keys");
     private final ObjectProperty<ReturnKey> returnKey = new SimpleObjectProperty<>(this, "returnKey", ReturnKey.DEFAULT);
     private final ObjectProperty<Locale> locale = new SimpleObjectProperty<>(this, "locale", Locale.getDefault());
+    private final ObservableList<Locale> locales = FXCollections.observableArrayList();
     private final BooleanProperty accessory = new SimpleBooleanProperty(this, "accessory");
-    private final ObjectProperty<Node> anchor = new SimpleObjectProperty<>(this, "anchor");
-    private final ReadOnlyBooleanWrapper popover = new ReadOnlyBooleanWrapper(this, "popover");
+    private final ObjectProperty<Node> ownerNode = new SimpleObjectProperty<>(this, "ownerNode");
+    private final ReadOnlyBooleanWrapper popupShowing = new ReadOnlyBooleanWrapper(this, "popupShowing");
     private final BooleanProperty shifted = new SimpleBooleanProperty(this, "shifted");
     private final ObjectProperty<Consumer<String>> onType = new SimpleObjectProperty<>(this, "onType");
     private final ObjectProperty<Runnable> onDelete = new SimpleObjectProperty<>(this, "onDelete");

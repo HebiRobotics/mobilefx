@@ -116,6 +116,9 @@ final class TextInput {
                     // the focus listener's runLater has not connected it yet
                     wanted = owner;
                 }
+            } else if (owner != null && owner == node && owner == pressOwner && DesktopKeyboard.isEnabled()
+                    && Math.hypot(movedX, movedY) <= TAP_SLOP) {
+                DesktopKeyboard.tapOutside(event.getTarget());
             }
             pressOwner = null;
         });
@@ -135,9 +138,19 @@ final class TextInput {
                         }
                     });
                 } else if (!isMultiLine(from)) {
-                    // the host put the keyboard down for Return and Done, the focus stays
+                    // the phones' host put the keyboard down for Return and Done, the desktop's goes here, also for a
+                    // hardware Enter. The focus stays
                     asked(false);
+                    if (DesktopKeyboard.isEnabled()) {
+                        textInput(Keys.NONE);
+                    }
                 }
+            }
+        });
+        // the desktop's keys take Escape first, so HostApplication's back skips a press that they took
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE && DesktopKeyboard.isEnabled() && DesktopKeyboard.back()) {
+                event.consume();
             }
         });
     }
@@ -687,7 +700,7 @@ final class TextInput {
     // the capitalization and the content type, 1 for iOS's bar with Done over it, 1 for a multi-line node
     private static void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
         if (DesktopKeyboard.isEnabled()) {
-            DesktopKeyboard.textInput(keys, returnKey, capitalization, accessory, multiLine);
+            DesktopKeyboard.textInput(keys, returnKey, capitalization, accessory);
             return;
         }
         MobileNatives.missing();

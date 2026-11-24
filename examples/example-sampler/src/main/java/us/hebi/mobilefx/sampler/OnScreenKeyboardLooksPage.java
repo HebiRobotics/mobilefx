@@ -16,7 +16,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
- * The on-screen keyboard's return keys, the Done strip of iOS's number pad and a held key with its long-press list
+ * The on-screen keyboard's return keys, the Done strip of iOS's number pad, the globe of two languages and a held key with
+ * its long-press list
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -37,10 +38,13 @@ final class OnScreenKeyboardLooksPage {
         }
         var number = keyboard(Keys.NUMBER);
         number.setAccessory(true);
+        var languages = keyboard(Keys.TEXT);
+        languages.setLocale(Locale.GERMANY);
+        languages.getLocales().setAll(Locale.GERMANY, Locale.US);
         var held = keyboard(Keys.TEXT);
         held.setLocale(Locale.US);
         held.setId(SamplerPages.OPEN);
-        nodes.addAll(List.of(section("Done strip"), number, section("Held key"), held));
+        nodes.addAll(List.of(section("Done strip"), number, section("Two languages"), languages, section("Held key"), held));
         return column(nodes.toArray(Node[]::new));
     }
 

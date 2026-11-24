@@ -135,7 +135,13 @@ public class HostApplicationTest {
         assertEquals(List.of(360.0), widths, "never at the preferred width");
     }
 
-    private static void press(Node target, KeyCode key) {
+    // the app's Escape on the stage for tests of the host's package, HostApplication.app goes back to null after
+    public static void escapeGoesBack(MobileApplication app, Stage stage, MobileRoot root) {
+        HostApplication.app = app;
+        new HostApplication().escapeGoesBack(stage, root);
+    }
+
+    public static void press(Node target, KeyCode key) {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
     }

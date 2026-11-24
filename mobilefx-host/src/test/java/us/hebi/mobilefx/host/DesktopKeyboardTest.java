@@ -1,20 +1,27 @@
 package us.hebi.mobilefx.host;
 
 import javafx.animation.Interpolator;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
@@ -24,6 +31,8 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.OnScreenKeyboard;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
+import us.hebi.mobilefx.host.internal.HostApplication;
+import us.hebi.mobilefx.host.internal.HostApplicationTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -38,8 +47,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * focus alone, and reports its overlap. Its keys edit the field and fire its action, Next moves on with the keyboard
  * up, Done and hideKeyboard put it down. Over a MobileRoot its keys are an OnScreenKeyboard that types without taking
  * the focus and moves with the root's overlap, on iOS with the accessory's strip over a pad, whose Done puts it down.
- * -Dmobilefx.keyboardLocale gives its keys a language. On an iOS tablet the pads are a popover at the field that
- * overlaps nothing and goes with a tap outside it, which blurs the field. Without the flag the desktop has no keyboard.
+ * Its shift follows the capitalization both ways and keeps one the user set, and its held delete stops at the start.
+ * Gboard's keys span the safe area across.
+ * -Dmobilefx.keyboardLocale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
+ * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
+ * field keeping the focus and a tap on it not bringing the pad back until the focus left. Escape and a tap beside the
+ * field put the keys down, also a text area's, Escape before it goes back. Without the flag the desktop has no keyboard.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -112,6 +125,25 @@ public class DesktopKeyboardTest {
         } finally {
             ControlTextTest.run(() -> MobileFx.keyboard.removeListener(post));
             stop(name);
+        }
+    }
+
+    // a hardware Enter puts the keys down as the return key does, with the caret's owner
+    @Test
+    public void hardwareEnterPutsTheKeysDown() throws Exception {
+        var field = ControlTextTest.fx(TextField::new);
+        start(field);
+        try {
+            tap(field);
+            assertTrue(overlap() > 0);
+            ControlTextTest.run(() -> Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false)));
+            settle();
+            assertEquals(1, view.hides);
+            assertEquals(0, overlap());
+            assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+        } finally {
+            stop(field);
         }
     }
 
@@ -206,6 +238,54 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // LANG's form of the tag
+    @Test
+    public void readsTheFlagsLocaleWithAnUnderscore() {
+        System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de_CH");
+        try {
+            assertEquals(List.of(Locale.forLanguageTag("de-CH")), DesktopKeyboard.locales());
+        } finally {
+            System.clearProperty(DesktopKeyboard.LOCALE_PROPERTY);
+        }
+    }
+
+    // in their order, none without the flag
+    @Test
+    public void readsTheFlagsListOfLocales() {
+        assertEquals(List.of(), DesktopKeyboard.locales());
+        System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de-CH, fr_CH,en");
+        try {
+            assertEquals(List.of(Locale.forLanguageTag("de-CH"), Locale.forLanguageTag("fr-CH"), Locale.ENGLISH),
+                    DesktopKeyboard.locales());
+        } finally {
+            System.clearProperty(DesktopKeyboard.LOCALE_PROPERTY);
+        }
+    }
+
+    // the first for the keys, the globe to the next
+    @Test
+    public void theGlobeCyclesTheFlagsLocales() throws Exception {
+        System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de,en");
+        var field = ControlTextTest.fx(() -> new TextField());
+        try {
+            var root = startInRoot(field);
+            try {
+                tap(field);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                assertEquals(Locale.GERMAN, ControlTextTest.fx(keyboard::getLocale));
+                assertEquals(List.of(Locale.GERMAN, Locale.ENGLISH),
+                        ControlTextTest.fx(() -> List.copyOf(keyboard.getLocales())));
+                tap(key(keyboard, "globe"));
+                assertEquals(Locale.ENGLISH, ControlTextTest.fx(keyboard::getLocale));
+            } finally {
+                stop(field);
+            }
+        } finally {
+            System.clearProperty(DesktopKeyboard.LOCALE_PROPERTY);
+        }
+    }
+
     // a kiosk's language over the app's
     @Test
     public void theKeysTakeTheLocaleOfTheFlag() throws Exception {
@@ -249,6 +329,121 @@ public class DesktopKeyboardTest {
         } finally {
             ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
         }
+    }
+
+    // the capitalization's shift goes off again after a delete, a shift the user set stays for a tap on the field
+    @Test
+    public void theAutomaticShiftFollowsTheTextAndTheUsersStays() throws Exception {
+        var field = ControlTextTest.fx(() -> new TextField("Hello."));
+        InputTraits.setCapitalization(field, Capitalization.SENTENCES);
+        var root = startInRoot(field);
+        try {
+            tap(field);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            ControlTextTest.run(field::end);
+            settle();
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            ControlTextTest.run(() -> keyboard.getOnType().accept(" "));
+            assertTrue(ControlTextTest.fx(keyboard::isShifted), "a sentence starts");
+            ControlTextTest.run(() -> keyboard.getOnDelete().run());
+            assertEquals("Hello.", ControlTextTest.fx(field::getText));
+            assertFalse(ControlTextTest.fx(keyboard::isShifted), "and is gone again");
+
+            tap(key(keyboard, "shift"));
+            assertTrue(ControlTextTest.fx(keyboard::isShifted));
+            tap(field);
+            assertTrue(ControlTextTest.fx(keyboard::isShifted), "the user's");
+        } finally {
+            stop(field);
+        }
+    }
+
+    // a caps lock stays with its field: the next one, starting a sentence, has the shift on but not locked
+    @Test
+    public void aNewFieldTakesNoCapsLock() throws Exception {
+        var name = ControlTextTest.fx(TextField::new);
+        var note = ControlTextTest.fx(TextField::new);
+        InputTraits.setCapitalization(name, Capitalization.NONE);
+        InputTraits.setCapitalization(note, Capitalization.SENTENCES);
+        var root = startInRoot(name, note);
+        try {
+            tap(name);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            tap(key(keyboard, "shift"));
+            tap(key(keyboard, "shift-on"), 2);
+            assertFalse(ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty()), "locked");
+
+            tap(note);
+            assertTrue(ControlTextTest.fx(keyboard::isShifted), "a sentence starts");
+            assertTrue(ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty()), "not locked");
+        } finally {
+            stop(name);
+        }
+    }
+
+    // round 5's S20 in landscape: Gboard's 726 dp between the 26 dp cutout and the 48 dp navigation bar, g 68 dp wide
+    @Test
+    public void gboardSpansTheSafeAreaAcross() throws Exception {
+        var previous = MobileTheme.getPlatform();
+        ControlTextTest.run(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(0, 48, 0, 26)));
+        });
+        var field = ControlTextTest.fx(() -> new TextField());
+        var root = startInRoot(800, 360, field);
+        try {
+            tap(field);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            var keys = ControlTextTest.fx(() -> keyboard.localToScene(keyboard.getLayoutBounds()));
+            assertEquals(26, keys.getMinX());
+            assertEquals(726, keys.getWidth());
+            assertEquals(68, ControlTextTest.fx(() -> key(keyboard, "g").getLayoutBounds().getWidth()), 0.5);
+        } finally {
+            stop(field);
+            ControlTextTest.run(() -> {
+                MobileTheme.Host.setSystemSafeArea(null);
+                MobileTheme.setPlatform(previous);
+            });
+        }
+    }
+
+    // held, the root's delete empties the field and goes on at the start, each a back space the field ignores, as the
+    // native editors' delete at the start
+    @Test
+    public void theHeldDeleteGoesOnAtTheStart() throws Exception {
+        var field = ControlTextTest.fx(() -> new TextField("Ada"));
+        var pressed = new ArrayList<KeyCode>();
+        field.addEventFilter(KeyEvent.KEY_PRESSED, event -> pressed.add(event.getCode()));
+        var root = startInRoot(field);
+        try {
+            tap(field);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            ControlTextTest.run(field::end);
+            settle();
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            var delete = key(keyboard, "delete");
+            ControlTextTest.run(() -> {
+                ControlClock.step(true);
+                var at = delete.localToScene(delete.getLayoutBounds().getCenterX(), delete.getLayoutBounds().getCenterY());
+                Event.fireEvent(delete, new MouseEvent(MouseEvent.MOUSE_PRESSED, at.getX(), at.getY(), at.getX(), at.getY(),
+                        MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, false, false, true, null));
+                ControlClock.advance(2_000_000_000L);
+            });
+            assertEquals("", ControlTextTest.fx(field::getText));
+            assertTrue(pressed.size() > 1 && pressed.stream().allMatch(code -> code == KeyCode.BACK_SPACE), "" + pressed);
+        } finally {
+            ControlTextTest.run(() -> ControlClock.step(false));
+            stop(field);
+        }
+    }
+
+    // a new line starts a sentence
+    @Test
+    public void aLineBreakStartsASentence() {
+        assertTrue(OnScreenKeyboardView.startsUpperCase(Capitalization.SENTENCES, "Hi\n"));
+        assertFalse(OnScreenKeyboardView.startsUpperCase(Capitalization.SENTENCES, "Hi "));
     }
 
     @Test
@@ -314,6 +509,23 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // a field in a root nested in the app's, as the Dialogs page's sample sign-in, gets its keys on the app's root
+    @Test
+    public void aNestedRootsFieldGetsTheKeysOfTheOutermostRoot() throws Exception {
+        var field = ControlTextTest.fx(TextField::new);
+        var inner = ControlTextTest.fx(() -> new MobileRoot(new VBox(field)));
+        var root = startInRoot(inner);
+        try {
+            tap(field);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            assertSame(root, ControlTextTest.fx(() -> MobileRoot.of(keyboard.getParent())));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> keyboard.localToScene(0, 0).getY()) == 400 - overlap());
+        } finally {
+            stop(field);
+        }
+    }
+
     // from a docked keyboard to the pad and away with a tap outside it, the root never lifted for the pad
     @Test
     public void iosTabletPadsAreAPopoverAtTheField() throws Exception {
@@ -330,34 +542,124 @@ public class DesktopKeyboardTest {
                 tap(name);
                 FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
-                assertFalse(ControlTextTest.fx(keyboard::isPopover), "the text keyboard docks");
+                assertFalse(ControlTextTest.fx(keyboard::isPopupShowing), "the text keyboard docks");
 
                 tap(number);
                 FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() == 0);
-                assertTrue(ControlTextTest.fx(keyboard::isPopover));
+                assertTrue(ControlTextTest.fx(keyboard::isPopupShowing));
                 assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
                 assertEquals(0, ControlTextTest.fx(root::getKeyboardOverlap));
                 FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::getHeight) == 834);
                 var field = ControlTextTest.fx(() -> number.localToScene(number.getLayoutBounds()));
                 var card = ControlTextTest.fx(() -> keyboard.lookup(".panel").localToScene(keyboard.lookup(".panel").getLayoutBounds()));
                 double arrow = ControlTextTest.fx(() -> keyboard.lookup(".arrow").getLayoutBounds().getHeight());
-                assertEquals(field.getMaxY() - 8.5 + arrow, card.getMinY(), 1, "below the field, the arrow at its caret");
+                assertEquals(field.getMaxY() - 6.5 + arrow, card.getMinY(), 1, "below the field, the arrow at its caret");
                 assertEquals(10, card.getMinX(), 1, "at the margin");
-                assertEquals(267, card.getWidth(), 1);
+                assertEquals(267.5, card.getWidth(), 1);
 
                 ControlTextTest.run(() -> MobileFx.keyboard.addListener(post));
                 tap(key(keyboard, "7"));
                 assertEquals("7", ControlTextTest.fx(number::getText));
                 tap(ControlTextTest.fx(() -> keyboard.lookup(".scrim")));
                 assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "gone");
-                assertNotSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "blurred as on a hide");
+                assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus, as UIKit");
                 assertEquals(List.of(), posted, "no overlap");
+
+                tap(number);
+                assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "not back for the same field");
+                tap(name);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                tap(number);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "back after the focus left");
             } finally {
                 ControlTextTest.run(() -> MobileFx.keyboard.removeListener(post));
                 stop(name);
             }
         } finally {
             ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
+    // with motion the pad stays in the root while it shrinks into its arrow's tip, then goes
+    @Test
+    public void iosTabletPadShrinksAwayBeforeItGoes() throws Exception {
+        var previous = MobileTheme.getPlatform();
+        try {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            var number = ControlTextTest.fx(TextField::new);
+            InputTraits.setKeyboard(number, Keys.NUMBER);
+            var root = startInRoot(1210, 834, number);
+            try {
+                ControlTextTest.run(() -> root.getScene().getPreferences().setReducedMotion(false));
+                tap(number);
+                var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+
+                tap(ControlTextTest.fx(() -> keyboard.lookup(".scrim")));
+                assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "while it shrinks");
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")) == null);
+                assertFalse(ControlTextTest.fx(keyboard::isPopupShowing));
+            } finally {
+                stop(number);
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
+    // as Android's back, which the app sees only once the keys are down, the text area keeps the focus there
+    @Test
+    public void escapePutsTheKeysDownBeforeTheSheetGoes() throws Exception {
+        var page = ControlTextTest.fx(StackPane::new);
+        var area = ControlTextTest.fx(TextArea::new);
+        var sheet = ControlTextTest.fx(() -> new BottomSheet().content(area));
+        var root = startInRoot(page);
+        try {
+            ControlTextTest.run(() -> {
+                HostApplicationTest.escapeGoesBack(started -> {
+                }, (Stage) root.getScene().getWindow(), root);
+                sheet.show(page);
+            });
+            tap(area);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+
+            ControlTextTest.run(() -> HostApplicationTest.press(area, KeyCode.ESCAPE));
+            settle();
+            assertEquals(0, overlap());
+            assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")));
+            assertTrue(ControlTextTest.fx(sheet::isShowing), "not the sheet in the same press");
+            assertSame(area, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), "keeps the focus");
+
+            ControlTextTest.run(() -> HostApplicationTest.press(area, KeyCode.ESCAPE));
+            settle();
+            assertFalse(ControlTextTest.fx(sheet::isShowing), "with the keys down");
+        } finally {
+            HostApplication.app = null;
+            stop(page);
+        }
+    }
+
+    // a still tap beside a text area, whose Return types a new line, puts its keys down, one on a key does not
+    @Test
+    public void aTapOutsideATextAreaPutsTheKeysDown() throws Exception {
+        var label = ControlTextTest.fx(() -> new Label("Notes"));
+        var area = ControlTextTest.fx(TextArea::new);
+        var root = startInRoot(label, area);
+        try {
+            tap(area);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            tap(key(keyboard, "a"));
+            assertEquals("a", ControlTextTest.fx(area::getText).toLowerCase(Locale.ROOT));
+            assertTrue(overlap() > 0, "a key");
+
+            tap(label);
+            assertEquals(0, overlap());
+            assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")));
+            assertSame(area, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), "keeps the focus");
+        } finally {
+            stop(area);
         }
     }
 
@@ -419,10 +721,16 @@ public class DesktopKeyboardTest {
 
     // a still tap, as glass sends it
     private static void tap(Node node) {
+        tap(node, 1);
+    }
+
+    // the clicks'th of quick taps
+    private static void tap(Node node, int clicks) {
         ControlTextTest.run(() -> {
             var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
             for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
-                Event.fireEvent(node, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                Event.fireEvent(node, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
+                        MouseButton.PRIMARY, clicks,
                         false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null));
             }
         });
@@ -465,6 +773,11 @@ public class DesktopKeyboardTest {
 
         @Override
         public boolean popover() {
+            return false;
+        }
+
+        @Override
+        public boolean holds(Node node) {
             return false;
         }
 

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.host;
 
+import javafx.scene.Node;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
@@ -22,5 +23,8 @@ interface KeyboardView {
 
     // whether the keys float at the node, which overlap nothing, as the iPad's popover pads
     boolean popover();
+
+    // whether the node is part of the keys, e.g. a key or the scrim around a popover
+    boolean holds(Node node);
 
 }
