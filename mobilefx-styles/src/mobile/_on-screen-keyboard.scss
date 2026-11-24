@@ -2,7 +2,9 @@
 // own and follow no token, from native-reference.md 2026-11-23 system keyboards: iOS's background, white keys and black
 // glyphs (the special keys as the letters), Gboard's default dynamic-color theme with light blue special keys. The
 // radii and the letters' glyph sizes are measured (cap height 15.3 pt and 13.3 in landscape on the iPhone, Gboard's
-// x-height 12.1 dp and 10.5); the other text sizes and the icons are not. No shadows, one radius per key.
+// x-height 12.1 dp and 10.5); the other text sizes and the icons are not. One radius per key; the held key's fills,
+// the iPhone's callout and Gboard's bubble with their shadows and the long-press lists from round 4
+// (native-reference.md 2026-11-24).
 @use "sass:list";
 @use "sass:map";
 @use "platform";
@@ -28,22 +30,54 @@ $icons: (
   "globe":     ("M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z", 18px, 18px),
 );
 
+// the iPhone pad's held delete, Material Symbols' filled backspace
+$delete-on: "M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z";
+
+// the tablets' tab and Gboard's emoji key, Material Symbols'; unmeasured: their sizes
+$icons: map.merge($icons, (
+  "tab":       ("M11.59 7.41L15.17 11H1v2h14.17l-3.59 3.59L13 18l6-6-6-6-1.41 1.41zM20 6v12h2V6h-2z", 21px, 12px),
+  "emoji":     ("M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z", 20px, 20px),
+));
+
+// the iPad's dictation and hide keys, Material Symbols'; unmeasured: their sizes
+$icons: map.merge($icons, if($ios, (
+  "dictate":   ("M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z", 14px, 19px),
+  "hide":      ("M20 3H4c-1.1 0-1.99.9-1.99 2L2 15c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 3h2v2h-2V6zm0 3h2v2h-2V9zM8 6h2v2H8V6zm0 3h2v2H8V9zm-1 2H5V9h2v2zm0-3H5V6h2v2zm9 7H8v-2h8v2zm0-4h-2V9h2v2zm0-3h-2V6h2v2zm3 3h-2V9h2v2zm0-3h-2V6h2v2zm-7 15l4-4H8l4 4z", 20px, 20px),
+), ()));
+
 .on-screen-keyboard {
   -fx-skin: if($ios, "us.hebi.mobilefx.controls.CupertinoOnScreenKeyboardSkin", "us.hebi.mobilefx.controls.MaterialOnScreenKeyboardSkin");
   -color-keyboard-bg: if($ios, #e2e3e8, #e8eff6);
   -color-keyboard-key: #ffffff;
   -color-keyboard-special: if($ios, #ffffff, #d1e5f4);
   -color-keyboard-glyph: if($ios, #000000, #191c1e);
-  // the held key as one layer over it at the alpha that gives both its measured fill and glyph: Gboard's fill the
-  // background's and its glyph #aaafb5, the iPhone's fill #e3e3e3 and its glyph kept
-  -color-keyboard-pressed: if($ios, rgba(0, 0, 0, 0.11), rgba(223, 233, 243, 0.72));
-  // the callout above the held key, Gboard's bubble in the key's fill
+  // the held key's fill: a key's and a special key's, the iPhone pad's digit, a letter and another character under the
+  // callout and a letter in landscape; Gboard's white and blue keys, under the bubble erased to the background with the
+  // glyph faded (#aaafb5, the round 3 overlay's)
+  // unmeasured: the iPhone's other keys without a callout (.com, the iPad's); the iPad's as the iPhone's
+  -color-keyboard-pressed: if($ios, #c4c4c8, #dce3e9);
+  -color-keyboard-pressed-special: if($ios, #c4c4c8, #bcd0df);
+  -color-keyboard-pressed-pad: if($ios, #e9eaef, #dce3e9);
+  -color-keyboard-called: if($ios, #e5e5e5, -color-keyboard-bg);
+  -color-keyboard-called-character: if($ios, #e0e0e0, -color-keyboard-bg);
+  -color-keyboard-called-glyph: if($ios, -color-keyboard-glyph, #aaafb5);
+  -color-keyboard-called-landscape: #e1e1e1;
+  // the callout above the held key, Gboard's bubble; the iPhone's landscape callout a plain rect
   -color-keyboard-callout: #ffffff;
+  -color-keyboard-callout-landscape: #ffffff;
+  // the long-press list and its highlighted entry
+  -color-keyboard-accents: #ffffff;
+  -color-keyboard-accent: if($ios, #e4e4e6, #00668b);
+  -color-keyboard-accent-glyph: if($ios, -color-keyboard-glyph, #ffffff);
   // the iPhone's return key for done, go, search and send, #007aff in the shots, not the tint
   // unmeasured: dark, the same blue
   -color-keyboard-return: #007aff;
+  // the iPad's hints over its letters
+  -color-keyboard-hint: if($ios, #bfbfbf, null);
+  // the iPad's popover pad's card, #fefefe between its keys below the shading along its top and sides, left out as glass
+  -color-keyboard-card: if($ios, #fefefe, null);
 
-  > .panel {
+  > .frame > .panel {
     -fx-background-color: -color-keyboard-bg;
   }
 
@@ -62,28 +96,105 @@ $icons: (
     }
   }
 
+  // the held key drawn again over it, opaque over Gboard's cached panel, with the key's glyph, icon and second text
   > .press {
     -fx-background-color: -color-keyboard-pressed;
-  }
 
-  // one radius, no shadow: Gboard's 53 dp disc with its bottom 6.3 dp over the key, the iPhone's 60 x 62 pt with its
-  // bottom 3.3 pt over it, its glyph ~2x; the sizes approximate, read off the sheets, the offsets from a pixel run
-  // unmeasured: the iPhone's radius, landscape
-  > .callout {
-    -fx-background-color: -color-keyboard-callout;
-    -fx-background-radius: if($ios, 12px, 26.5px);
-    -fx-pref-width: if($ios, 60px, 53px);
-    -fx-pref-height: if($ios, 62px, 53px);
-    -fx-translate-y: if($ios, -3.3px, -6.3px);
+    &.special {
+      -fx-background-color: -color-keyboard-pressed-special;
+    }
 
-    > .glyph {
-      -fx-fill: -color-keyboard-glyph;
-      -fx-font-size: if($ios, 44px, 23px);
+    &.letter.pad {
+      -fx-background-color: -color-keyboard-pressed-pad;
+    }
+
+    &.called {
+      -fx-background-color: -color-keyboard-called;
+
+      > .glyph, > .sub {
+        -fx-fill: -color-keyboard-called-glyph;
+      }
+    }
+
+    &.called.character {
+      -fx-background-color: -color-keyboard-called-character;
+    }
+
+    // the iPhone pad's keys beside 0 have no key shape, its delete's outline turns solid
+    // unmeasured: the decimal separator held, without a fill
+    &.pad.bare {
+      -fx-background-color: transparent;
+
+      > .symbol.delete {
+        -fx-shape: $delete-on;
+      }
     }
   }
 
-  &:landscape > .callout > .glyph {
-    -fx-font-size: if($ios, 38px, 20px);
+  // the iPhone's 56.3 x 65.3 pt with its bottom 5.3 pt over the key, radius ~13 on top and ~18 below, glyph 1.68x, and
+  // in landscape a plain 88.0 x 61.7 pt rect 4.3 pt over it; Gboard's 54 dp disc with its bottom 6.3 dp over the key's
+  // row, glyph 1.19x, its shadow ~3.7 dp down with ~5 dp blur at ~17 % and none in dark
+  // unmeasured: the iPhone's shadow, kept soft in the gap below; both landscape glyphs at the portrait's factor,
+  // Gboard's landscape bubble the portrait's
+  > .callout {
+    -fx-background-color: -color-keyboard-callout;
+    -fx-background-radius: if($ios, 13px 13px 18px 18px, 27px);
+    -fx-pref-width: if($ios, 56.3px, 54px);
+    -fx-pref-height: if($ios, 65.3px, 54px);
+    -fx-translate-y: if($ios, -5.3px, -6.3px);
+    -fx-effect: if($ios, dropshadow(gaussian, rgba(0, 0, 0, 0.2), 6, 0, 0, 1.5),
+      dropshadow(gaussian, rgba(0, 0, 0, 0.17), 5, 0, 0, 3.7));
+
+    > .glyph {
+      -fx-fill: -color-keyboard-glyph;
+      -fx-font-size: if($ios, 37px, 27.4px);
+    }
+  }
+
+  &:landscape > .callout {
+    @if $ios {
+      -fx-background-color: -color-keyboard-callout-landscape;
+      -fx-background-radius: 13px;
+      -fx-pref-width: 88px;
+      -fx-pref-height: 61.7px;
+      -fx-translate-y: -4.3px;
+    }
+
+    > .glyph {
+      -fx-font-size: if($ios, 32px, 23.8px);
+    }
+  }
+
+  // the long-press list: the iPhone's bar, radius ~20, with a shadow, its highlight radius ~10; Gboard's card, radius
+  // ~24, its highlight a circle over the faded keys, the keys under the background at 60 % (from the key and its
+  // glyph in round 4's e shots, light and dark)
+  // unmeasured: the iPhone's shadow, the callout's; Gboard's card without one, none seen; the glyphs at the keys' size
+  > .accents {
+    -fx-background-color: -color-keyboard-accents;
+    -fx-background-radius: if($ios, 20px, 24px);
+    -fx-effect: if($ios, dropshadow(gaussian, rgba(0, 0, 0, 0.2), 6, 0, 0, 1.5), null);
+
+    > .accent {
+      -fx-background-radius: if($ios, 10px, 20px);
+
+      > .glyph {
+        -fx-fill: -color-keyboard-glyph;
+        -fx-font-size: if($ios, 22px, 23px);
+      }
+
+      &:selected {
+        -fx-background-color: -color-keyboard-accent;
+
+        > .glyph {
+          -fx-fill: -color-keyboard-accent-glyph;
+        }
+      }
+    }
+  }
+
+  > .fade {
+    -fx-background-color: -color-keyboard-bg;
+    -fx-opacity: 0.6;
   }
 
   // the iPhone's accessory: Done as a blue circle with a white check, 48.7 pt across, on no bar
@@ -114,7 +225,10 @@ $icons: (
     &.bare {
       -fx-background-color: transparent;
     }
+  }
 
+  // the keys' texts and icons, also the held key's
+  .key, > .press {
     > .glyph {
       -fx-fill: -color-keyboard-glyph;
       -fx-font-size: if($ios, 22px, 23px);
@@ -155,8 +269,12 @@ $icons: (
     }
   }
 
-  &:landscape .key.letter > .glyph {
-    -fx-font-size: if($ios, 19px, 20px);
+  &:landscape {
+    .key, > .press {
+      &.letter > .glyph {
+        -fx-font-size: if($ios, 19px, 20px);
+      }
+    }
   }
 
   &:landscape {
@@ -171,9 +289,11 @@ $icons: (
     }
   }
 
-  &:landscape .key {
-    &.pad > .glyph {
-      -fx-font-size: if($ios, 24px, 26px);
+  &:landscape {
+    .key, > .press {
+      &.pad > .glyph {
+        -fx-font-size: if($ios, 24px, 26px);
+      }
     }
   }
 
@@ -186,6 +306,134 @@ $icons: (
         -fx-background-color: #ffffff;
       }
     }
+
+    // held, in the key's fill
+    // unmeasured: the glyph's color, the key's
+    > .press.return-done, > .press.return-go, > .press.return-search, > .press.return-send {
+      -fx-background-color: -color-keyboard-key;
+    }
+
+    &:landscape > .press.called {
+      -fx-background-color: -color-keyboard-called-landscape;
+    }
+
+    // the iPad's docked keyboard: radius 10.2 pt and 11.9 in landscape, cap heights 14.7 and 18.0, the hints' 8.5 and
+    // 10 at the keys' top, the return key the return arrow on white for every return key; the pads the iPhone's
+    &:tablet {
+      .key, > .press {
+        -fx-background-radius: 10.2px;
+      }
+
+      .key, > .press {
+        &.letter > .glyph {
+          -fx-font-size: 21px;
+        }
+
+        &.letter > .sub {
+          -fx-fill: -color-keyboard-hint;
+          -fx-font-size: 12px;
+        }
+
+        &.pad > .glyph {
+          -fx-font-size: 28px;
+        }
+      }
+
+      .key.return-done, .key.return-go, .key.return-search, .key.return-send {
+        -fx-background-color: -color-keyboard-special;
+
+        > .symbol {
+          -fx-background-color: -color-keyboard-glyph;
+        }
+      }
+
+      > .press.return-done, > .press.return-go, > .press.return-search, > .press.return-send {
+        -fx-background-color: -color-keyboard-pressed-special;
+      }
+    }
+
+    &:tablet:landscape {
+      .key, > .press {
+        -fx-background-radius: 11.9px;
+      }
+
+      .key, > .press {
+        &.letter > .glyph {
+          -fx-font-size: 26px;
+        }
+
+        &.letter > .sub {
+          -fx-font-size: 14px;
+        }
+
+        &.pad > .glyph {
+          -fx-font-size: 24px;
+        }
+      }
+    }
+
+    // the iPad's popover pad, the same in both orientations (scratch/parity/keyboard/ipad/02-number-default.png at 2x,
+    // pixel reads): the card's radius ~34 pt (circle fits 33.3 and 34.3 at its bottom corners), the keys' ~9.25, the
+    // digits' cap height 15.5 pt and the letters' 6.5; the arrow 26 x 13 pt with 45 degree sides as Popover's, its tip
+    // and base rounded there; the shadow fitted to the falloff around the card, 7 % dark at the edge below, 5 % beside
+    // it and 3 % above, gone ~45 pt below; the card's 0.5 pt hairline left out
+    // unmeasured: the pressed key, the iPhone pad's
+    &:tablet:popover {
+      > .scrim {
+        -fx-background-color: transparent;
+      }
+
+      > .frame {
+        -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 40, 0, 0, 6);
+      }
+
+      > .frame > .panel {
+        -fx-background-color: -color-keyboard-card;
+        -fx-background-radius: 34px;
+      }
+
+      > .frame > .arrow {
+        -fx-min-width: 26px;
+        -fx-pref-width: 26px;
+        -fx-max-width: 26px;
+        -fx-min-height: 13px;
+        -fx-pref-height: 13px;
+        -fx-max-height: 13px;
+        -fx-background-color: -color-keyboard-card;
+        -fx-shape: "M 0 13 L 13 0 L 26 13 Z";
+      }
+
+      .key, > .press {
+        -fx-background-radius: 9.25px;
+      }
+
+      .key, > .press {
+        &.pad > .glyph {
+          -fx-font-size: 22px;
+        }
+
+        &.pad > .sub {
+          -fx-font-size: 9.3px;
+        }
+      }
+    }
+
+    // the corner under the arrow square, as in the shot with the field at the screen's edge
+    &:tablet:popover:corner-left > .frame > .panel {
+      -fx-background-radius: 0 34px 34px 34px;
+    }
+
+    &:tablet:popover:corner-right > .frame > .panel {
+      -fx-background-radius: 34px 0 34px 34px;
+    }
+
+    &:tablet:popover:above:corner-left > .frame > .panel {
+      -fx-background-radius: 34px 34px 34px 0;
+    }
+
+    &:tablet:popover:above:corner-right > .frame > .panel {
+      -fx-background-radius: 34px 34px 0 34px;
+    }
   }
 }
 
@@ -195,8 +443,29 @@ $icons: (
     -color-keyboard-key: if($ios, #434343, #333a40);
     -color-keyboard-special: if($ios, #434343, #374955);
     -color-keyboard-glyph: if($ios, #ffffff, #e1e3e5);
-    // Gboard's fill the background's and its glyph #565b60, the iPhone's fill #686868 and its glyph kept
-    -color-keyboard-pressed: if($ios, rgba(255, 255, 255, 0.2), rgba(13, 18, 24, 0.65));
-    -color-keyboard-callout: if($ios, #575757, #333a40);
+    // Gboard's glyph under the bubble #565b60, the round 3 overlay's
+    -color-keyboard-pressed: if($ios, #818181, #444b50);
+    -color-keyboard-pressed-special: if($ios, #818181, #465865);
+    -color-keyboard-pressed-pad: if($ios, #282828, #444b50);
+    -color-keyboard-called: if($ios, #686868, -color-keyboard-bg);
+    -color-keyboard-called-character: if($ios, #676767, -color-keyboard-bg);
+    -color-keyboard-called-glyph: if($ios, -color-keyboard-glyph, #565b60);
+    -color-keyboard-called-landscape: #686868;
+    -color-keyboard-callout: if($ios, #535353, #333a40);
+    -color-keyboard-callout-landscape: linear-gradient(to bottom, #454545, #595959);
+    // Gboard's highlighted glyph #003549, read from round 4's dark e shot
+    -color-keyboard-accents: if($ios, #333333, #333a40);
+    -color-keyboard-accent: if($ios, #4e4e51, #76d1ff);
+    -color-keyboard-accent-glyph: if($ios, -color-keyboard-glyph, #003549);
+    -color-keyboard-hint: if($ios, #7c7c7c, null);
+    // unmeasured: the popover pad's, the docked keyboard's background
+    -color-keyboard-card: if($ios, #1f1f1f, null);
+
+    // Gboard's bubble casts no shadow in dark
+    @if not $ios {
+      > .callout {
+        -fx-effect: null;
+      }
+    }
   }
 }

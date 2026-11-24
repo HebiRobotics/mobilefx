@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, English (US): the letters in lower case
- * until shifted, the top row's digits as hints, the enter key's icon by the return key. Public for the stylesheet, not
- * API.
+ * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, English (US) and German, other languages as
+ * LatinIME's: the letters in lower case until shifted, the top row's digits as hints, the enter key's icon by the
+ * return key. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -31,12 +31,13 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
 
     // as TextInput hands the keys to Android: a date on the text keyboard, as Samsung's date keypad has no separator
     @Override
-    List<List<Key>> rows(Keys keys, Page page, boolean landscape) {
+    List<List<Key>> rows(Keys keys, Page page, Form form) {
         return switch (keys) {
             case NONE -> List.of();
             case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, DATE -> switch (page) {
-                case LETTERS -> letters(keys);
-                case NUMBERS -> numbers();
+                case LETTERS -> form.tablet() ? tabletLetters(keys, letterRows(), language())
+                        : letters(keys, letterRows(), language());
+                case NUMBERS -> numbers(currency());
                 case SYMBOLS -> symbols();
             };
             case NUMBER, DECIMAL, SIGNED_DECIMAL, ONE_TIME_CODE -> numberPad();
@@ -47,7 +48,11 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     // [dp] native-reference.md 2026-11-23 system keyboards, measure.md for the rows' tops: 360 dp wide in portrait, 726
     // in landscape beside the navigation bar, the toolbar's strip on top
     @Override
-    Metrics metrics(Keys keys, boolean landscape) {
+    Metrics metrics(Keys keys, Form form) {
+        if (form.tablet()) {
+            return tabletMetrics(keys);
+        }
+        boolean landscape = form.landscape();
         return switch (keys) {
             // the number row on top, 284 dp in portrait and 232 in landscape
             case PASSWORD -> landscape
@@ -61,6 +66,18 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             case NUMBER, DECIMAL, SIGNED_DECIMAL, PHONE, ONE_TIME_CODE -> landscape
                     ? new Metrics(40, 36.7, 3.3, 3.3, 0, 4, Double.MAX_VALUE, 6)
                     : new Metrics(52, 44.7, 6, 6.2, 2, 4, Double.MAX_VALUE, 6);
+        };
+    }
+
+    // unmeasured: the Tab S8's landscape shot on 9to5Google (Gboard 12.9, 1024x640) times 1.5 for a 1536x960 scene, the
+    // rows a third of its height and with the toolbar's strip 41%; the same keys narrower in portrait as XDA's crops
+    // of 12.3, and the pads widened to the letters' height
+    private static Metrics tabletMetrics(Keys keys) {
+        return switch (keys) {
+            case NUMBER, DECIMAL, SIGNED_DECIMAL, PHONE, ONE_TIME_CODE ->
+                    new Metrics(67.5, 69, 15, 4.5, 13.5, 4, Double.MAX_VALUE, 15);
+            case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, DATE, NONE ->
+                    new Metrics(67.5, 69, 15, 4.5, 13.5, 12.4, Double.MAX_VALUE, 15);
         };
     }
 
@@ -86,6 +103,35 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
+    @Override
+    boolean fadesKeys() {
+        return true;
+    }
+
+    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, which round 4 shows for
+    // German's a, o, s and u; English e measured with an ė that LatinIME's lacks
+    @Override
+    List<String> accents(Key key) {
+        var list = new ArrayList<>(locale().getLanguage().equals("en") && key.text().equals("e")
+                ? List.of("é", "è", "ê", "ë", "ē", "ė") : latinAccents(key.text()));
+        int hint = list.indexOf("%");
+        if (hint >= 0) {
+            list.remove(hint);
+        }
+        if (key.sub() != null) {
+            list.add(Math.max(0, hint), key.sub());
+        }
+        return list;
+    }
+
+    // [dp] round 4: e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
+    // around, ~6 above the key row; at most 5 to a row as German's o of 9 in 5 and 4
+    // unmeasured: other counts at the same cells, landscape and the tablet as portrait
+    @Override
+    AccentMetrics accentMetrics() {
+        return new AccentMetrics(40, 40, 10, 10, 6, 5, false);
+    }
+
     // a letter's digit in its top right corner, a phone pad's letters beside its digit
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
@@ -104,26 +150,63 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         sub.setLayoutY(snapPositionY(height / 2));
     }
 
+    // the space bar's label, the language's own name: English measured alone, German beside it as "DE • EN"
+    // unmeasured: another language alone
+    private String language() {
+        var locale = locale();
+        var name = locale.getDisplayLanguage(locale);
+        return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(locale) + name.substring(1);
+    }
+
     // [pitch] shift, delete, ?123 and enter 1.5, space 4, the row between shift and delete without a gap; the key
-    // after ?123 is email's @, url's / and else the emoji key's comma
-    private static List<List<Key>> letters(Keys keys) {
+    // after ?123 is email's @, url's / and else the emoji key's comma. Eleven letters to a row as LatinIME's
+    // rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift and delete
+    private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language) {
         var symbol = switch (keys) {
             case EMAIL -> text("@");
             case URL -> text("/");
             default -> text(",");
         };
         var bottom = List.of(page(Page.NUMBERS, "?123").wide(1.5).look("special pill"), symbol.look("special"), globe(),
-                space("English").wide(4), text(".").look("special"), enter().wide(1.5).look("special pill"));
-        var middle = List.of(letters("asdfghjkl"),
-                join(List.of(shift().wide(1.5)), letters("zxcvbnm"), List.of(delete().wide(1.5))), bottom);
+                space(language).wide(4), text(".").look("special"), enter().wide(1.5).look("special pill"));
+        boolean eleven = Math.max(letters.get(0).size(), letters.get(1).size()) > 10;
+        double letter = eleven ? 10.0 / 11 : 1;
+        double third = eleven ? 0.92 : 1;
+        double gap = (10 - 2 * 1.5 - letters.get(2).size() * third) / 2;
+        var first = widen(letters.get(0), letter);
+        var middle = List.of(widen(letters.get(1), letter),
+                join(List.of(shift().wide(1.5), gap(gap)), widen(letters.get(2), third),
+                        List.of(gap(gap), delete().wide(1.5))), bottom);
         return keys == Keys.PASSWORD
-                ? join(List.of(texts("1234567890"), letters("qwertyuiop")), middle)
-                : join(List.of(digitHints(letters("qwertyuiop"))), middle);
+                ? join(List.of(texts("1234567890"), first), middle)
+                : join(List.of(digitHints(first)), middle);
     }
 
-    // unmeasured: not captured, Gboard's ?123 page as of 2024
-    private static List<List<Key>> numbers() {
-        return List.of(texts("1234567890"), texts("@#$_&-+()/"),
+    // unmeasured: the Tab S8's docked keyboard on 9to5Google (Gboard 12.9, May 2023), a password's number row not shown
+    // there. [pitch] 12.4 a row: tab and delete 1.2, caps lock (a shift) 1.4 and enter 2, the shifts 1.9 and 1.5, ?123
+    // and emoji 1.45, space 6.5, the arrows and the second ?123 1; tab and emoji show the letters again, as no kind
+    // shows a label and types nothing
+    // unmeasured: a row's extra letters, in the room of its English letters
+    private static List<List<Key>> tabletLetters(Keys keys, List<List<Key>> letters, String language) {
+        var symbol = switch (keys) {
+            case EMAIL -> text("@");
+            case URL -> text("/");
+            default -> text(",");
+        };
+        return List.of(
+                join(List.of(inert("tab").wide(1.2)), digitHints(share(letters.get(0), 10)),
+                        List.of(delete().wide(1.2))),
+                join(List.of(shift().wide(1.4)), share(letters.get(1), 9),
+                        List.of(enter().wide(2).look("special pill"))),
+                join(List.of(shift().wide(1.9)), share(letters.get(2), 7),
+                        List.of(symbol, text("."), shift().wide(1.5))),
+                List.of(page(Page.NUMBERS, "?123").wide(1.45), inert("emoji").wide(1.45),
+                        space(language).wide(6.5), text("<"), text(">"), page(Page.NUMBERS, "?123")));
+    }
+
+    // unmeasured: not captured, Gboard's ?123 page as of 2024; German's € in place of $ measured
+    private static List<List<Key>> numbers(String currency) {
+        return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
                 join(List.of(page(Page.SYMBOLS, "=\\<").wide(1.5).look("special")), texts("*\"':;!?"),
                         List.of(delete().wide(1.5))),
                 bottom(text(","), text(".")));
@@ -171,11 +254,11 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         enter().look("special pad")));
     }
 
-    // the digits 1 to 9 and 0 as hints on the keys
+    // the digits 1 to 9 and 0 as hints on the keys, none on an eleventh
     private static List<Key> digitHints(List<Key> keys) {
         var hinted = new ArrayList<Key>();
         for (int i = 0; i < keys.size(); i++) {
-            hinted.add(keys.get(i).sub(Integer.toString((i + 1) % 10)));
+            hinted.add(i < 10 ? keys.get(i).sub(Integer.toString((i + 1) % 10)) : keys.get(i));
         }
         return hinted;
     }

@@ -21,6 +21,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.OnScreenKeyboard;
 import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
@@ -221,7 +222,8 @@ public class SlowPathsTest {
             }
         }
         var opens = FxTester.runAndWait(() -> content.lookup("#" + SamplerPages.OPEN));
-        if (opens != null) {
+        // a held key of the keyboard is no overlay
+        if (opens != null && !(opens instanceof OnScreenKeyboard)) {
             lines.addAll(overlay(platform, page + " + popup", root, () -> open(opens)));
         }
         return lines;

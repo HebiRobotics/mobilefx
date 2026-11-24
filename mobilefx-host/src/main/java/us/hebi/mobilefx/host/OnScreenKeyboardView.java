@@ -10,10 +10,13 @@ import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.OnScreenKeyboard;
 
+import java.util.Locale;
+
 /**
  * DesktopKeyboard's keys as an OnScreenKeyboard, one per MobileRoot, shown over the root of the keyboard's node across
  * its width with its top where the root's keyboard overlap puts it, so it moves with the lift. It goes once the
- * overlap is back at 0 after a hide.
+ * overlap is back at 0 after a hide. Keys that the skin shows in a popover at the node get the whole root and no
+ * overlap, and go at once.
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -31,7 +34,7 @@ final class OnScreenKeyboardView implements KeyboardView {
         }
         shown = overlay;
         if (overlay != null) {
-            overlay.show(keys, returnKey, capitalization, accessory);
+            overlay.show(owner, keys, returnKey, capitalization, accessory);
         }
     }
 
@@ -46,6 +49,11 @@ final class OnScreenKeyboardView implements KeyboardView {
     @Override
     public double height() {
         return shown == null ? 0 : shown.keysHeight();
+    }
+
+    @Override
+    public boolean popover() {
+        return shown != null && shown.keyboard.isPopover();
     }
 
     // Shifted at the start of what the capitalization makes upper case: the text, a word or a sentence
@@ -65,6 +73,10 @@ final class OnScreenKeyboardView implements KeyboardView {
         Overlay(MobileRoot root) {
             this.root = root;
             setPickOnBounds(false);
+            Locale locale = DesktopKeyboard.locale();
+            if (locale != null) {
+                keyboard.setLocale(locale);
+            }
             keyboard.setOnType(typed -> {
                 DesktopKeyboard.type(typed);
                 shiftAfterEdit();
@@ -75,13 +87,18 @@ final class OnScreenKeyboardView implements KeyboardView {
             });
             keyboard.setOnReturn(DesktopKeyboard::enter);
             keyboard.setOnDone(DesktopKeyboard::done);
-            // its first layout gives it its height, which the overlap waits for
+            // its first layout gives it its height, which the overlap waits for, its skin whether it is a popover
             keyboard.heightProperty().addListener(obs -> Platform.runLater(DesktopKeyboard::resized));
+            keyboard.popoverProperty().addListener(obs -> {
+                requestLayout();
+                Platform.runLater(DesktopKeyboard::resized);
+            });
             getChildren().add(keyboard);
         }
 
-        void show(Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
+        void show(Node owner, Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
             this.capitalization = capitalization;
+            keyboard.setAnchor(owner);
             hiding = false;
             // before the keys, which lock the shift for CHARACTERS
             keyboard.setShifted(startsUpperCase(capitalization, DesktopKeyboard.beforeCaret()));
@@ -96,7 +113,7 @@ final class OnScreenKeyboardView implements KeyboardView {
 
         void hide() {
             hiding = true;
-            if (root.getKeyboardOverlap() <= 0) {
+            if (keyboard.isPopover() || root.getKeyboardOverlap() <= 0) {
                 remove();
             }
         }
@@ -105,9 +122,10 @@ final class OnScreenKeyboardView implements KeyboardView {
             hiding = false;
             root.keyboardOverlapProperty().removeListener(moved);
             root.hideSystemOverlay(this);
+            keyboard.setAnchor(null);
         }
 
-        // [scene px] at the root's width
+        // [scene px] at the root's width, 0 for a popover
         double keysHeight() {
             return keyboard.prefHeight(root.getWidth());
         }
@@ -129,6 +147,10 @@ final class OnScreenKeyboardView implements KeyboardView {
         @Override
         protected void layoutChildren() {
             double width = getWidth();
+            if (keyboard.isPopover()) {
+                keyboard.resizeRelocate(0, 0, width, getHeight());
+                return;
+            }
             keyboard.resizeRelocate(0, snapPositionY(getHeight() - root.getKeyboardOverlap()), width, keyboard.prefHeight(width));
         }
 

@@ -20,4 +20,7 @@ interface KeyboardView {
     // [scene px] of the keys, without the safe area below them, 0 until they have a layout, which calls resized
     double height();
 
+    // whether the keys float at the node, which overlap nothing, as the iPad's popover pads
+    boolean popover();
+
 }

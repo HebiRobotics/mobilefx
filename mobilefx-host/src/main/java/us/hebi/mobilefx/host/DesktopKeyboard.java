@@ -2,9 +2,11 @@ package us.hebi.mobilefx.host;
 
 import javafx.animation.Interpolator;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
@@ -13,12 +15,14 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
 
 import java.text.BreakIterator;
+import java.util.Locale;
 
 /**
  * The desktop's software keyboard with -Dmobilefx.enableKeyboard=true, TextInput's native section in Java: it keeps a
  * copy of the node's text and selection as the phones' editors do, edits it with the keys of its view and sends the
  * states and Enter back as they do, and reports its overlap with the duration and curve of the theme's phone, so that
- * the root, sheets and the scroll to the field move as there. A hardware keyboard still types into the node.
+ * the root, sheets and the scroll to the field move as there. A hardware keyboard still types into the node. Its keys
+ * take the app's language, or -Dmobilefx.keyboardLocale's.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -27,6 +31,12 @@ final class DesktopKeyboard {
 
     static boolean isEnabled() {
         return !MobilePlatform.isAndroid() && !MobilePlatform.isIos() && Boolean.getBoolean(ENABLE_PROPERTY);
+    }
+
+    // -Dmobilefx.keyboardLocale's language tag, e.g. de-CH for a kiosk, or null for the app's
+    static Locale locale() {
+        String tag = System.getProperty(LOCALE_PROPERTY);
+        return tag == null || tag.isBlank() ? null : Locale.forLanguageTag(tag.strip());
     }
 
     // textInput0's, NONE hides it
@@ -87,9 +97,16 @@ final class DesktopKeyboard {
         }
     }
 
-    // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says
+    // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says. A tap outside
+    // the iPad's popover pad, which sends no overlap the root would blur on, blurs the node as the root does
     static void done() {
+        boolean popover = shown && view.popover();
+        Node owner = TextInput.keyboardOwnerProperty().get();
         hide();
+        if (popover && owner != null && owner.getScene() != null
+                && !Boolean.FALSE.equals(InputTraits.getBlurOnKeyboardHide(owner))) {
+            owner.getScene().getRoot().requestFocus();
+        }
     }
 
     private static void edit(String target, int caret) {
@@ -121,13 +138,14 @@ final class DesktopKeyboard {
         lift();
     }
 
-    // A view without a height has not been laid out yet and calls resized once it is
+    // A view without a height has not been laid out yet and calls resized once it is. A popover overlaps nothing
     private static void lift() {
-        double height = view.height();
+        boolean popover = view.popover();
+        double height = popover ? 0 : view.height();
         // iOS's measured frames reach the screen's bottom edge, Gboard's keys end above the navigation bar
         Insets safeArea = MobileTheme.getSystemSafeArea();
-        double overlap = height + (ios || safeArea == null ? 0 : safeArea.getBottom());
-        if (height > 0 && overlap != shownOverlap) {
+        double overlap = popover ? 0 : height + (ios || safeArea == null ? 0 : safeArea.getBottom());
+        if ((height > 0 || popover) && overlap != shownOverlap) {
             shownOverlap = overlap;
             post(overlap, ios ? IOS_SECONDS : ANDROID_SHOW_SECONDS);
         }
@@ -137,7 +155,10 @@ final class DesktopKeyboard {
         if (shown) {
             shown = false;
             view.hide();
-            post(0, ios ? IOS_SECONDS : ANDROID_HIDE_SECONDS);
+            // none after a popover's show, as the iPad sends no keyboard notifications for it
+            if (shownOverlap > 0) {
+                post(0, ios ? IOS_SECONDS : ANDROID_HIDE_SECONDS);
+            }
         }
     }
 
@@ -178,6 +199,7 @@ final class DesktopKeyboard {
     }
 
     static final String ENABLE_PROPERTY = "mobilefx.enableKeyboard";
+    static final String LOCALE_PROPERTY = "mobilefx.keyboardLocale";
     // [s] measured: the iPhone's and iPad's notification, Gboard's ime inset on the S20
     private static final double IOS_SECONDS = 0.3833;
     private static final double ANDROID_SHOW_SECONDS = 0.282;

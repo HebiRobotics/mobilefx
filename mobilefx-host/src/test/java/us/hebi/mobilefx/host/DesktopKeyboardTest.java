@@ -28,6 +28,7 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,7 +38,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * focus alone, and reports its overlap. Its keys edit the field and fire its action, Next moves on with the keyboard
  * up, Done and hideKeyboard put it down. Over a MobileRoot its keys are an OnScreenKeyboard that types without taking
  * the focus and moves with the root's overlap, on iOS with the accessory's strip over a pad, whose Done puts it down.
- * Without the flag the desktop has no keyboard.
+ * -Dmobilefx.keyboardLocale gives its keys a language. On an iOS tablet the pads are a popover at the field that
+ * overlaps nothing and goes with a tap outside it, which blurs the field. Without the flag the desktop has no keyboard.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -204,6 +206,28 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // a kiosk's language over the app's
+    @Test
+    public void theKeysTakeTheLocaleOfTheFlag() throws Exception {
+        System.setProperty(DesktopKeyboard.LOCALE_PROPERTY, "de-CH");
+        var field = ControlTextTest.fx(() -> new TextField());
+        try {
+            var root = startInRoot(field);
+            try {
+                tap(field);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                assertEquals(Locale.forLanguageTag("de-CH"), ControlTextTest.fx(keyboard::getLocale));
+                tap(key(keyboard, "ü"));
+                assertEquals("ü", ControlTextTest.fx(field::getText).toLowerCase());
+            } finally {
+                stop(field);
+            }
+        } finally {
+            System.clearProperty(DesktopKeyboard.LOCALE_PROPERTY);
+        }
+    }
+
     // the theme's phone, not the desktop's: sentences on iOS, none on Android
     @Test
     public void textCapitalizesAsTheThemesPhone() throws Exception {
@@ -290,6 +314,53 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // from a docked keyboard to the pad and away with a tap outside it, the root never lifted for the pad
+    @Test
+    public void iosTabletPadsAreAPopoverAtTheField() throws Exception {
+        var previous = MobileTheme.getPlatform();
+        try {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            var name = ControlTextTest.fx(TextField::new);
+            var number = ControlTextTest.fx(TextField::new);
+            InputTraits.setKeyboard(number, Keys.NUMBER);
+            var root = startInRoot(1210, 834, name, number);
+            var posted = new ArrayList<Keyboard>();
+            ChangeListener<Keyboard> post = (property, old, now) -> posted.add(now);
+            try {
+                tap(name);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                assertFalse(ControlTextTest.fx(keyboard::isPopover), "the text keyboard docks");
+
+                tap(number);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() == 0);
+                assertTrue(ControlTextTest.fx(keyboard::isPopover));
+                assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
+                assertEquals(0, ControlTextTest.fx(root::getKeyboardOverlap));
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::getHeight) == 834);
+                var field = ControlTextTest.fx(() -> number.localToScene(number.getLayoutBounds()));
+                var card = ControlTextTest.fx(() -> keyboard.lookup(".panel").localToScene(keyboard.lookup(".panel").getLayoutBounds()));
+                double arrow = ControlTextTest.fx(() -> keyboard.lookup(".arrow").getLayoutBounds().getHeight());
+                assertEquals(field.getMaxY() - 8.5 + arrow, card.getMinY(), 1, "below the field, the arrow at its caret");
+                assertEquals(10, card.getMinX(), 1, "at the margin");
+                assertEquals(267, card.getWidth(), 1);
+
+                ControlTextTest.run(() -> MobileFx.keyboard.addListener(post));
+                tap(key(keyboard, "7"));
+                assertEquals("7", ControlTextTest.fx(number::getText));
+                tap(ControlTextTest.fx(() -> keyboard.lookup(".scrim")));
+                assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "gone");
+                assertNotSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "blurred as on a hide");
+                assertEquals(List.of(), posted, "no overlap");
+            } finally {
+                ControlTextTest.run(() -> MobileFx.keyboard.removeListener(post));
+                stop(name);
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
     private void start(Node... fields) throws Exception {
         ControlTextTest.startToolkit();
         System.setProperty(DesktopKeyboard.ENABLE_PROPERTY, "true");
@@ -306,6 +377,10 @@ public class DesktopKeyboardTest {
 
     // a MobileRoot that applies the posted keyboard as HostApplication's, without motion
     private MobileRoot startInRoot(Node... fields) throws Exception {
+        return startInRoot(300, 400, fields);
+    }
+
+    private MobileRoot startInRoot(double width, double height, Node... fields) throws Exception {
         ControlTextTest.startToolkit();
         System.setProperty(DesktopKeyboard.ENABLE_PROPERTY, "true");
         return ControlTextTest.fx(() -> {
@@ -313,7 +388,7 @@ public class DesktopKeyboardTest {
             var root = new MobileRoot(new VBox(fields));
             forward = (property, old, keyboard) -> root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve());
             MobileFx.keyboard.addListener(forward);
-            var scene = new Scene(root, 300, 400);
+            var scene = new Scene(root, width, height);
             scene.getPreferences().setReducedMotion(true);
             TextInput.watch(scene);
             var stage = new Stage();
@@ -386,6 +461,11 @@ public class DesktopKeyboardTest {
         @Override
         public double height() {
             return 300;
+        }
+
+        @Override
+        public boolean popover() {
+            return false;
         }
 
         final List<Keys> shown = new ArrayList<>();

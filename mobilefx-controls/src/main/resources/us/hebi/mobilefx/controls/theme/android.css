@@ -7009,11 +7009,21 @@ Text {
   -color-keyboard-key: #ffffff;
   -color-keyboard-special: #d1e5f4;
   -color-keyboard-glyph: #191c1e;
-  -color-keyboard-pressed: rgba(223, 233, 243, 0.72);
+  -color-keyboard-pressed: #dce3e9;
+  -color-keyboard-pressed-special: #bcd0df;
+  -color-keyboard-pressed-pad: #dce3e9;
+  -color-keyboard-called: -color-keyboard-bg;
+  -color-keyboard-called-character: -color-keyboard-bg;
+  -color-keyboard-called-glyph: #aaafb5;
+  -color-keyboard-called-landscape: #e1e1e1;
   -color-keyboard-callout: #ffffff;
+  -color-keyboard-callout-landscape: #ffffff;
+  -color-keyboard-accents: #ffffff;
+  -color-keyboard-accent: #00668b;
+  -color-keyboard-accent-glyph: #ffffff;
   -color-keyboard-return: #007aff;
 }
-.on-screen-keyboard > .panel {
+.on-screen-keyboard > .frame > .panel {
   -fx-background-color: -color-keyboard-bg;
 }
 .on-screen-keyboard .key, .on-screen-keyboard > .press {
@@ -7028,19 +7038,62 @@ Text {
 .on-screen-keyboard > .press {
   -fx-background-color: -color-keyboard-pressed;
 }
+.on-screen-keyboard > .press.special {
+  -fx-background-color: -color-keyboard-pressed-special;
+}
+.on-screen-keyboard > .press.letter.pad {
+  -fx-background-color: -color-keyboard-pressed-pad;
+}
+.on-screen-keyboard > .press.called {
+  -fx-background-color: -color-keyboard-called;
+}
+.on-screen-keyboard > .press.called > .glyph, .on-screen-keyboard > .press.called > .sub {
+  -fx-fill: -color-keyboard-called-glyph;
+}
+.on-screen-keyboard > .press.called.character {
+  -fx-background-color: -color-keyboard-called-character;
+}
+.on-screen-keyboard > .press.pad.bare {
+  -fx-background-color: transparent;
+}
+.on-screen-keyboard > .press.pad.bare > .symbol.delete {
+  -fx-shape: "M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z";
+}
 .on-screen-keyboard > .callout {
   -fx-background-color: -color-keyboard-callout;
-  -fx-background-radius: 26.5px;
-  -fx-pref-width: 53px;
-  -fx-pref-height: 53px;
+  -fx-background-radius: 27px;
+  -fx-pref-width: 54px;
+  -fx-pref-height: 54px;
   -fx-translate-y: -6.3px;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.17), 5, 0, 0, 3.7);
 }
 .on-screen-keyboard > .callout > .glyph {
   -fx-fill: -color-keyboard-glyph;
-  -fx-font-size: 23px;
+  -fx-font-size: 27.4px;
 }
 .on-screen-keyboard:landscape > .callout > .glyph {
-  -fx-font-size: 20px;
+  -fx-font-size: 23.8px;
+}
+.on-screen-keyboard > .accents {
+  -fx-background-color: -color-keyboard-accents;
+  -fx-background-radius: 24px;
+}
+.on-screen-keyboard > .accents > .accent {
+  -fx-background-radius: 20px;
+}
+.on-screen-keyboard > .accents > .accent > .glyph {
+  -fx-fill: -color-keyboard-glyph;
+  -fx-font-size: 23px;
+}
+.on-screen-keyboard > .accents > .accent:selected {
+  -fx-background-color: -color-keyboard-accent;
+}
+.on-screen-keyboard > .accents > .accent:selected > .glyph {
+  -fx-fill: -color-keyboard-accent-glyph;
+}
+.on-screen-keyboard > .fade {
+  -fx-background-color: -color-keyboard-bg;
+  -fx-opacity: 0.6;
 }
 .on-screen-keyboard > .accessory-done {
   -fx-background-color: #0087fd;
@@ -7064,91 +7117,101 @@ Text {
 .on-screen-keyboard .key.bare {
   -fx-background-color: transparent;
 }
-.on-screen-keyboard .key > .glyph {
+.on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph {
   -fx-fill: -color-keyboard-glyph;
   -fx-font-size: 23px;
 }
-.on-screen-keyboard .key.special > .glyph {
+.on-screen-keyboard .key.special > .glyph, .on-screen-keyboard > .press.special > .glyph {
   -fx-font-size: 15px;
 }
-.on-screen-keyboard .key.space > .glyph {
+.on-screen-keyboard .key.space > .glyph, .on-screen-keyboard > .press.space > .glyph {
   -fx-font-size: 14px;
 }
-.on-screen-keyboard .key.pad > .glyph {
+.on-screen-keyboard .key.pad > .glyph, .on-screen-keyboard > .press.pad > .glyph {
   -fx-font-size: 30px;
 }
-.on-screen-keyboard .key.pad > .sub {
+.on-screen-keyboard .key.pad > .sub, .on-screen-keyboard > .press.pad > .sub {
   -fx-font-size: 14px;
 }
-.on-screen-keyboard .key > .sub {
+.on-screen-keyboard .key > .sub, .on-screen-keyboard > .press > .sub {
   -fx-fill: -color-keyboard-glyph;
   -fx-font-size: 10px;
 }
-.on-screen-keyboard .key > .symbol {
+.on-screen-keyboard .key > .symbol, .on-screen-keyboard > .press > .symbol {
   -fx-background-color: -color-keyboard-glyph;
   -fx-scale-shape: true;
 }
-.on-screen-keyboard .key > .symbol.shift {
+.on-screen-keyboard .key > .symbol.shift, .on-screen-keyboard > .press > .symbol.shift {
   -fx-shape: "M12 3 2.5 13.5H8V21h8v-7.5h5.5Z M12 5.9 18.4 12H15v7.5H9V12H5.6Z";
   -fx-pref-width: 19px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard .key > .symbol.shift-on {
+.on-screen-keyboard .key > .symbol.shift-on, .on-screen-keyboard > .press > .symbol.shift-on {
   -fx-shape: "M12 3 2.5 13.5H8V21h8v-7.5h5.5Z";
   -fx-pref-width: 19px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard .key > .symbol.caps-lock {
+.on-screen-keyboard .key > .symbol.caps-lock, .on-screen-keyboard > .press > .symbol.caps-lock {
   -fx-shape: "M12 3 2.5 12.5H8V17h8v-4.5h5.5Z M8 19h8v2H8Z";
   -fx-pref-width: 19px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard .key > .symbol.delete {
+.on-screen-keyboard .key > .symbol.delete, .on-screen-keyboard > .press > .symbol.delete {
   -fx-shape: "M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H7.07L2.4 12l4.66-7H22v14zm-11.59-2L14 13.41 17.59 17 19 15.59 15.41 12 19 8.41 17.59 7 14 10.59 10.41 7 9 8.41 12.59 12 9 15.59z";
   -fx-pref-width: 24px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard .key > .symbol.return {
+.on-screen-keyboard .key > .symbol.return, .on-screen-keyboard > .press > .symbol.return {
   -fx-shape: "M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z";
   -fx-pref-width: 19px;
   -fx-pref-height: 12px;
 }
-.on-screen-keyboard .key > .symbol.done {
+.on-screen-keyboard .key > .symbol.done, .on-screen-keyboard > .press > .symbol.done {
   -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
   -fx-pref-width: 18px;
   -fx-pref-height: 13px;
 }
-.on-screen-keyboard .key > .symbol.go {
+.on-screen-keyboard .key > .symbol.go, .on-screen-keyboard > .press > .symbol.go {
   -fx-shape: "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z";
   -fx-pref-width: 16px;
   -fx-pref-height: 16px;
 }
-.on-screen-keyboard .key > .symbol.search {
+.on-screen-keyboard .key > .symbol.search, .on-screen-keyboard > .press > .symbol.search {
   -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
   -fx-pref-width: 17px;
   -fx-pref-height: 17px;
 }
-.on-screen-keyboard .key > .symbol.send {
+.on-screen-keyboard .key > .symbol.send, .on-screen-keyboard > .press > .symbol.send {
   -fx-shape: "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z";
   -fx-pref-width: 21px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard .key > .symbol.next {
+.on-screen-keyboard .key > .symbol.next, .on-screen-keyboard > .press > .symbol.next {
   -fx-shape: "M11.59 7.41L15.17 11H1v2h14.17l-3.59 3.59L13 18l6-6-6-6-1.41 1.41zM20 6v12h2V6h-2z";
   -fx-pref-width: 21px;
   -fx-pref-height: 12px;
 }
-.on-screen-keyboard .key > .symbol.space {
+.on-screen-keyboard .key > .symbol.space, .on-screen-keyboard > .press > .symbol.space {
   -fx-shape: "M18 9v4H6V9H4v6h16V9z";
   -fx-pref-width: 16px;
   -fx-pref-height: 6px;
 }
-.on-screen-keyboard .key > .symbol.globe {
+.on-screen-keyboard .key > .symbol.globe, .on-screen-keyboard > .press > .symbol.globe {
   -fx-shape: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z";
   -fx-pref-width: 18px;
   -fx-pref-height: 18px;
 }
-.on-screen-keyboard:landscape .key.letter > .glyph {
+.on-screen-keyboard .key > .symbol.tab, .on-screen-keyboard > .press > .symbol.tab {
+  -fx-shape: "M11.59 7.41L15.17 11H1v2h14.17l-3.59 3.59L13 18l6-6-6-6-1.41 1.41zM20 6v12h2V6h-2z";
+  -fx-pref-width: 21px;
+  -fx-pref-height: 12px;
+}
+.on-screen-keyboard .key > .symbol.emoji, .on-screen-keyboard > .press > .symbol.emoji {
+  -fx-shape: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z";
+  -fx-pref-width: 20px;
+  -fx-pref-height: 20px;
+}
+.on-screen-keyboard:landscape .key.letter > .glyph, .on-screen-keyboard:landscape > .press.letter > .glyph {
   -fx-font-size: 20px;
 }
 .on-screen-keyboard:landscape .key.pill, .on-screen-keyboard:landscape > .press.pill {
@@ -7157,7 +7220,7 @@ Text {
 .on-screen-keyboard:landscape .key.pad, .on-screen-keyboard:landscape > .press.pad {
   -fx-background-radius: 17.3px;
 }
-.on-screen-keyboard:landscape .key.pad > .glyph {
+.on-screen-keyboard:landscape .key.pad > .glyph, .on-screen-keyboard:landscape > .press.pad > .glyph {
   -fx-font-size: 26px;
 }
 
@@ -7167,7 +7230,17 @@ Text {
     -color-keyboard-key: #333a40;
     -color-keyboard-special: #374955;
     -color-keyboard-glyph: #e1e3e5;
-    -color-keyboard-pressed: rgba(13, 18, 24, 0.65);
+    -color-keyboard-pressed: #444b50;
+    -color-keyboard-pressed-special: #465865;
+    -color-keyboard-pressed-pad: #444b50;
+    -color-keyboard-called: -color-keyboard-bg;
+    -color-keyboard-called-character: -color-keyboard-bg;
+    -color-keyboard-called-glyph: #565b60;
+    -color-keyboard-called-landscape: #686868;
     -color-keyboard-callout: #333a40;
+    -color-keyboard-callout-landscape: linear-gradient(to bottom, #454545, #595959);
+    -color-keyboard-accents: #333a40;
+    -color-keyboard-accent: #76d1ff;
+    -color-keyboard-accent-glyph: #003549;
   }
 }

@@ -32,6 +32,7 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -299,7 +300,11 @@ public class SamplerSnapshotTest {
         } else if (node instanceof Control control && control.getTooltip() instanceof RichTooltip tooltip) {
             tooltip.showInScene(control);
         } else if (node instanceof OnScreenKeyboard keyboard) {
-            hold(keyboard, "g");
+            // past the delay of e's long-press list, on the stepped clock
+            ControlClock.step(true);
+            hold(keyboard, "e");
+            ControlClock.advance(1_000_000_000L);
+            ControlClock.step(false);
         } else if (node != null) {
             throw new IllegalArgumentException("cannot open " + node);
         }

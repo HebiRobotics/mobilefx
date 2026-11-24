@@ -7,11 +7,14 @@ import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * OnScreenKeyboard as the iPhone 14 Pro's keyboard on iOS 27, English (US): the letters in upper case, the keys inset to
- * the landscape's safe area. Public for the stylesheet, not API.
+ * OnScreenKeyboard as the iPhone 14 Pro's keyboard on iOS 27, English (US) and German, other languages as LatinIME's:
+ * the letters in upper case, the keys inset to the landscape's safe area; on a tablet the iPad 11"'s, its number,
+ * decimal and phone pads in a popover at the field. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -30,14 +33,18 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     @Override
-    List<List<Key>> rows(Keys keys, Page page, boolean landscape) {
+    List<List<Key>> rows(Keys keys, Page page, Form form) {
+        boolean landscape = form.landscape();
         return switch (keys) {
             case NONE -> List.of();
             case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, SIGNED_DECIMAL, DATE -> switch (page) {
-                case LETTERS -> letters(keys, landscape);
-                case NUMBERS -> numbers(landscape);
-                case SYMBOLS -> symbols(landscape);
+                case LETTERS -> form.tablet() ? tabletLetters(keys, landscape, letterRows(), domain())
+                        : letters(keys, landscape, letterRows(), domain());
+                // unmeasured: the iPad's, the iPhone's
+                case NUMBERS -> numbers(landscape, currency());
+                case SYMBOLS -> symbols(landscape, currency());
             };
+            // the iPad's popover the same pads
             case NUMBER, ONE_TIME_CODE -> pad(gap(1));
             // the locale's separator in the number pad's empty corner
             case DECIMAL -> pad(digit(String.valueOf(DecimalFormatSymbols.getInstance().getDecimalSeparator()), "")
@@ -49,29 +56,43 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     // [pt] native-reference.md 2026-11-23 system keyboards, measure.md for the rows' tops: 393 pt wide in portrait,
     // 852 in landscape with the keys in the middle 702
     @Override
-    Metrics metrics(Keys keys, boolean landscape) {
+    Metrics metrics(Keys keys, Form form) {
+        boolean landscape = form.landscape();
         return switch (keys) {
             // no prediction bar, 301 pt in portrait
             // unmeasured: landscape secure, the portrait's 27 pt less
-            case PASSWORD -> landscape
-                    ? new Metrics(49.7 - 27, 32, 8, 22.3, 75 + 1, 10, Double.MAX_VALUE, 6)
+            // unmeasured: the iPad's secure, as its text
+            case PASSWORD -> form.tablet() ? tablet(landscape)
+                    : landscape ? new Metrics(49.7 - 27, 32, 8, 22.3, 75 + 1, 10, Double.MAX_VALUE, 6)
                     : new Metrics(52 - 27, 43, 11, 71, 3, 10, Double.MAX_VALUE, 6);
             // 328 pt in portrait, 224 in landscape, with the 44 pt prediction bar on top and the emoji and dictation
             // keys under the rows in portrait
-            case TEXT, CHARACTERS, EMAIL, URL, SIGNED_DECIMAL, DATE, NONE -> landscape
-                    ? new Metrics(49.7, 32, 8, 22.3, 75 + 1, 10, Double.MAX_VALUE, 6)
+            case TEXT, CHARACTERS, EMAIL, URL, SIGNED_DECIMAL, DATE, NONE -> form.tablet() ? tablet(landscape)
+                    : landscape ? new Metrics(49.7, 32, 8, 22.3, 75 + 1, 10, Double.MAX_VALUE, 6)
                     : new Metrics(52, 43, 11, 71, 3, 10, Double.MAX_VALUE, 6);
-            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle
-            case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> landscape
-                    ? new Metrics(7.7, 34, 6, 9.3, 0, 3, 136, 6)
+            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle; the iPad's popover 267 x 248 pt without
+            // its arrow in both, 75 x 50 pt keys 6 apart and 15 from its edges
+            // unmeasured: the one-time code's, as the number pad's
+            case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> form.tablet() ? new Metrics(15, 50, 6, 15, 12, 3, 81, 6)
+                    : landscape ? new Metrics(7.7, 34, 6, 9.3, 0, 3, 136, 6)
                     : new Metrics(24, 48, 6, 68, 2.5, 3, Double.MAX_VALUE, 6);
         };
     }
 
-    // icons, no labels: done, go, search and send on a blue key
+    // the iPad's number, decimal and phone pads (scratch/parity/keyboard/ipad/02..04, ipad-portrait/02): no keyboard
+    // notifications, so nothing lifts
+    @Override
+    boolean popover(Keys keys, Form form) {
+        return form.tablet() && switch (keys) {
+            case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> true;
+            default -> false;
+        };
+    }
+
+    // icons, no labels: done, go, search and send on a blue key, the iPad's return for each
     @Override
     String returnIcon(ReturnKey returnKey) {
-        return switch (returnKey) {
+        return form().tablet() ? "return" : switch (returnKey) {
             case DEFAULT -> "return";
             case DONE -> "done";
             case GO -> "go";
@@ -93,16 +114,96 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return false;
     }
 
-    // a pad's letters under its digit, the digit raised for them also where there are none
+    // German's dedicated Ü Ö Ä, as LatinIME's swiss
+    // unverified: the other languages, as LatinIME's
     @Override
-    void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
-        center(glyph, width, height * 0.4);
-        center(sub, width, height * 0.78);
+    Family family(Locale locale) {
+        return locale.getLanguage().equals("de") ? Family.SWISS : super.family(locale);
     }
 
-    // [pitch] shift and delete 1.3 with 0.2 to the letters, 123 and return 2.5 in portrait and 2 in landscape, email's
-    // @ and . 1.24 and 1, url's three keys in thirds of the rest
-    private static List<List<Key>> letters(Keys keys, boolean landscape) {
+    // round 4's lists with the letter among them, measured in English and German
+    // unverified: the other letters and languages, LatinIME's lists after the letter
+    @Override
+    List<String> accents(Key key) {
+        String letter = key.text();
+        return switch (locale().getLanguage() + " " + letter) {
+            case "en e" -> List.of("ë", "é", "e", "è", "ê", "ě", "ẽ", "ē", "ė", "ę");
+            case "de a" -> List.of("a", "á", "à", "â", "ă", "ą", "æ", "ã", "å", "ā");
+            case "de s" -> List.of("s", "ß", "ş", "ș", "ś", "š");
+            case "de o" -> List.of("ō", "ø", "œ", "õ", "ő", "ô", "ò", "ó", "o");
+            case "de u" -> List.of("ū", "ů", "ű", "û", "ù", "ú", "u");
+            default -> {
+                var latin = latinAccents(letter).stream().filter(entry -> !entry.equals("%")).toList();
+                yield latin.isEmpty() ? latin : join(List.of(letter), latin);
+            }
+        };
+    }
+
+    // [pt] round 4: a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the
+    // key row
+    // unmeasured: other counts at the same pitch, landscape and the iPad as portrait
+    @Override
+    AccentMetrics accentMetrics() {
+        return new AccentMetrics(36.3, 47.3, (374.7 - 10 * 36.3) / 2, (67.7 - 47.3) / 2, 3.3, Integer.MAX_VALUE, true);
+    }
+
+    // a pad's letters under its digit, the digit raised for them also where there are none, and the iPad's hint over
+    // its letter, both measured at 0.26 and 0.68 of the key
+    @Override
+    void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
+        boolean pad = key.look().contains("pad");
+        center(glyph, width, height * (pad ? 0.4 : 0.68));
+        center(sub, width, height * (pad ? 0.78 : 0.26));
+    }
+
+    // [pt] native-reference.md 2026-11-23 system keyboards and measure.md: the iPad 11"'s, 1210 pt wide in landscape and
+    // 834 in portrait, 428 pt with the 55 pt QuickType bar on top and 340 with its 49, the keys 15 and 9 from the sides
+    private static Metrics tablet(boolean landscape) {
+        return landscape
+                ? new Metrics(66, 74, 12, 30, 8, 12.5, Double.MAX_VALUE, 14)
+                : new Metrics(63, 55.5, 9, 28, 4, 12.5, Double.MAX_VALUE, 10);
+    }
+
+    // the url keys' domain, measured with German (Germany) on the iPhone
+    private String domain() {
+        return locale().getLanguage().equals("de") ? ".de" : ".com";
+    }
+
+    // [pitch] the iPad's, 12.5 to a row: tab and delete 1.25, caps 1.55 and return 1.95, the shifts 2 and 1.5, the
+    // digits and symbols as hints; the bottom row's globe, .?123 and dictation 1 in landscape and 1.05 in portrait, its
+    // right .?123 and hide 1.425 and 1.5, email's hide and url's globe, .?123 and domain 1.5 and 1.58
+    // unmeasured: a row's extra letters, in the room of its English letters and without hints
+    private static List<List<Key>> tabletLetters(Keys keys, boolean landscape, List<List<Key>> letters, String domain) {
+        double small = landscape ? 1 : 1.05;
+        double wide = landscape ? 1.5 : 1.58;
+        double right = landscape ? 1.425 : 1.5;
+        var numbers = page(Page.NUMBERS, ".?123");
+        var bottom = switch (keys) {
+            case EMAIL -> List.of(globe().look("special").wide(small), numbers.wide(small), inert("dictate").wide(small),
+                    space("").wide(12.5 - 5 * small - wide), text("_").wide(small), text("-").wide(small),
+                    inert("hide").wide(wide));
+            case URL -> join(List.of(globe().look("special").wide(wide), numbers.wide(wide)),
+                    widen(texts(":/_-"), (12.5 - 3 * wide - 2 * right) / 4),
+                    List.of(text(domain).wide(wide), numbers.wide(right), inert("hide").wide(right)));
+            default -> List.of(globe().look("special").wide(small), numbers.wide(small), inert("dictate").wide(small),
+                    space("").wide(12.5 - 3 * small - 2 * right), numbers.wide(right), inert("hide").wide(right));
+        };
+        var punctuation = keys == Keys.EMAIL
+                ? List.of(text("@").sub(","), text(".").sub("?"))
+                : List.of(text(",").sub("!"), text(".").sub("?"));
+        return List.of(join(List.of(inert("tab").wide(1.25)), hints(share(letters.get(0), 10), "1234567890"),
+                        List.of(delete().wide(1.25))),
+                join(List.of(shift().wide(1.55)), hints(share(letters.get(1), 9), "@#€&*()'\""),
+                        List.of(enter().wide(1.95))),
+                join(List.of(shift().wide(2)), hints(share(letters.get(2), 7), "%-+=/;:"), punctuation,
+                        List.of(shift().wide(1.5))),
+                bottom);
+    }
+
+    // [pitch] shift and delete 1.3 with the rest of the row to the letters, 0.2 in English and 0.52 (26 pt) in German,
+    // 123 and return 2.5 in portrait and 2 in landscape, email's @ and . 1.24 and 1, url's three keys in thirds of the
+    // rest; the letters of a row of eleven share its 10, 29.0 pt keys in German
+    private static List<List<Key>> letters(Keys keys, boolean landscape, List<List<Key>> letters, String domain) {
         double side = landscape ? 2 : 2.5;
         double email = landscape ? 1 : 1.24;
         var numbers = page(Page.NUMBERS, "123").wide(side);
@@ -110,25 +211,28 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             case EMAIL -> List.of(numbers, space("").wide(10 - 2 * side - 2 * email), text("@").wide(email),
                     text(".").wide(email), enter().wide(side));
             case URL -> List.of(numbers, text(".").wide((10 - 2 * side) / 3), text("/").wide((10 - 2 * side) / 3),
-                    text(".com").wide((10 - 2 * side) / 3), enter().wide(side));
+                    text(domain).wide((10 - 2 * side) / 3), enter().wide(side));
             default -> List.of(numbers, space("").wide(10 - 2 * side), enter().wide(side));
         };
-        return List.of(letters("qwertyuiop"), letters("asdfghjkl"),
-                join(List.of(shift().wide(1.3), gap(0.2)), letters("zxcvbnm"), List.of(gap(0.2), delete().wide(1.3))),
+        double letter = 10.0 / Math.max(10, Math.max(letters.get(0).size(), letters.get(1).size()));
+        double gap = (10 - 2 * 1.3 - letters.get(2).size() * letter) / 2;
+        return List.of(widen(letters.get(0), letter), widen(letters.get(1), letter),
+                join(List.of(shift().wide(1.3), gap(gap)), widen(letters.get(2), letter),
+                        List.of(gap(gap), delete().wide(1.3))),
                 bottom);
     }
 
     // [pitch] as the letters' shift row: #+= and delete 1.3, five keys of 1.4 between them
-    private static List<List<Key>> numbers(boolean landscape) {
-        return List.of(texts("1234567890"), texts("-/:;()$&@\""),
+    private static List<List<Key>> numbers(boolean landscape, String currency) {
+        return List.of(texts("1234567890"), texts("-/:;()" + currency + "&@\""),
                 join(List.of(page(Page.SYMBOLS, "#+=").wide(1.3), gap(0.2)), widen(texts(".,?!'"), 1.4),
                         List.of(gap(0.2), delete().wide(1.3))),
                 bottom(landscape));
     }
 
-    // unmeasured: not captured, the symbols as iOS 26 lays them out
-    private static List<List<Key>> symbols(boolean landscape) {
-        return List.of(texts("[]{}#%^*+="), texts("_\\|~<>€£¥•"),
+    // unmeasured: not captured, the symbols as iOS 26 lays them out; German's $ in place of € measured
+    private static List<List<Key>> symbols(boolean landscape, String currency) {
+        return List.of(texts("[]{}#%^*+="), texts("_\\|~<>" + (currency.equals("€") ? "$" : "€") + "£¥•"),
                 join(List.of(page(Page.NUMBERS, "123").wide(1.3), gap(0.2)), widen(texts(".,?!'"), 1.4),
                         List.of(gap(0.2), delete().wide(1.3))),
                 bottom(landscape));
@@ -157,8 +261,13 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 List.of(page(Page.LETTERS, "123").look("special pad bare"), digit("0", ""), delete().look("special pad bare")));
     }
 
-    private static List<Key> widen(List<Key> keys, double units) {
-        return keys.stream().map(key -> key.wide(units)).toList();
+    // the hints' characters on the keys in turn, none on the keys after them
+    private static List<Key> hints(List<Key> keys, String hints) {
+        var hinted = new ArrayList<Key>();
+        for (int i = 0; i < keys.size(); i++) {
+            hinted.add(i < hints.length() ? keys.get(i).sub(hints.substring(i, i + 1)) : keys.get(i));
+        }
+        return hinted;
     }
 
 }
