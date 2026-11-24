@@ -297,7 +297,7 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        for (String name : List.of("Photo Viewer", "Native Maps")) {
+        for (String name : List.of("Photos & Video", "Chat", "Native Maps")) {
             var page = demo(name);
             var shell = FxTester.runAndWait(() -> page.openDemo(root.getContent()));
             FxTester.waitForEvents();
@@ -621,15 +621,15 @@ public class SamplerPagesTest {
             {"Text input", "Text fields", null},
             {"Selection", "Selection", null},
             {"Values", "Sliders and joysticks", "Slider"},
-            {"Values", "Progress and empty states", "ProgressBar"},
+            {"Values", "Progress and empty states", "Progress bars"},
             {"Joystick", "Sliders and joysticks", "Joystick"},
             {"Keyboard", "Keyboard", null},
             {"Keyboard looks", "Keyboard looks", null},
-            {"Placeholders", "Progress and empty states", "Skeleton"},
+            {"Placeholders", "Progress and empty states", "Skeletons"},
             {"Pickers", "Pickers", null},
             {"Pickers", "Picker variants", "Spinner"},
             {"Date and time", "Date and time", null},
-            {"Calendar", "Date and time pickers", "CalendarView, 2024 to 2028"},
+            {"Calendar", "Date and time pickers", "Years 2024 to 2028"},
             {"Cards", "Cards and sections", null},
             {"Carousel", "Carousels", null},
             {"Open choice box", "Open choice box", null},
@@ -643,17 +643,17 @@ public class SamplerPagesTest {
             {"Long list", "Long list", null},
             {"Navigation", "Selection", "TabPane"},
             {"Overlays", "Dialogs and snackbars", null},
-            {"Overlays", "Dialog layouts", "SceneDialog"},
+            {"Overlays", "Dialog layouts", "Scene dialogs"},
             {"Stacked overlays", "Stacked overlays", null},
             {"Library rows", "Top app bars", "Title and actions"},
             {"Library rows", "Lists", "Swipe and reorder"},
             {"List items", "List variants", "List items"},
-            {"Sections", "Cards and sections", "TitledPane"},
-            {"Avatars", "Avatars and tags", "Avatar, small, medium, large and initials colored by name"},
+            {"Sections", "Cards and sections", "Titled panes"},
+            {"Avatars", "Avatars and tags", "Sizes and initials"},
             // its sheets and its snackbar are on the dialogs page, its empty state on the progress page
             {"Library forms", "Text fields", "FormField"},
             {"Library forms", "Dialogs and snackbars", "Sheets"},
-            {"Library forms", "Progress and empty states", "EmptyState"},
+            {"Library forms", "Progress and empty states", "Empty states"},
             {"Shell", "Shell navigation", null},
             {"Navigation drawer", "Adaptive navigation", null},
             {"Side sheet", "Stacked overlays", null},
@@ -667,7 +667,7 @@ public class SamplerPagesTest {
             {"Keyboard pan", "Keyboard pan", null},
             {"Popover", "Dialogs and snackbars", "Detents and popover"},
             {"Popover compact", "Popover compact", null},
-            {"Photo viewer", "Photo Viewer", null},
+            {"Photo viewer", "Photos & Video", null},
             {"Sheet detents", "Dialogs and snackbars", "Detents and popover"},
             {"Wide shell", "Adaptive navigation", null},
             {"Tablet chrome", "Adaptive navigation", null},
@@ -691,7 +691,7 @@ public class SamplerPagesTest {
             {"Maps", "Native Maps", null},
             {"PID controller", "Live Charts", null},
             {"3D viewer", "3D Viewer", null},
-            {"Gallery", "Photo Viewer", null},
+            {"Gallery", "Photos & Video", null},
             {"Tips", "Dialogs and snackbars", "Tooltips and tips"},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
@@ -701,7 +701,8 @@ public class SamplerPagesTest {
             {"Custom content in a sheet", "Dialogs and snackbars", "Custom content in a sheet"},
             {"List rows with controls", "Lists", "Disclosure and switch"},
             {"Orientation lock", "Orientation lock", "Push a landscape page with the screen on"},
-            {"Native Web View", "Native Web View", null},
-            {"Native Video", "Native Video", null},
-            {"Web checks", "Web checks", null}};
+            {"Native Web View", "Hybrid Web View", null},
+            {"Native Video", "Photos & Video", "Videos"},
+            {"Web checks", "Web checks", null},
+            {"Web browse", "Web browse", null}};
 }

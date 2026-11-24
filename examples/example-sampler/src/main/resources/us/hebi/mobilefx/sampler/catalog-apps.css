@@ -238,6 +238,19 @@
 .app-preview-thumbnail {
   -fx-background-radius: 4px;
 }
+.app-preview-play {
+  -fx-fill: #1c1b1f;
+}
+.app-preview-play-triangle {
+  -fx-fill: white;
+}
+
+.app-preview-bubble {
+  -fx-fill: -color-outline-variant;
+}
+.app-preview-bubble-sent {
+  -fx-fill: -color-primary;
+}
 
 /* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a tag on it and on the
    first JavaFX surface over it */

@@ -60,10 +60,10 @@ final class AvatarsPage {
         robot.setLeading(avatar("Treadward"));
         var group = new AvatarGroup(SamplePhotos.captions().stream().map(SamplerPages::avatar).toArray(Avatar[]::new));
         return column(
-                section("Avatar, small, medium, large and initials colored by name"), sizes,
-                section("Avatar of an actuator"), actuators,
-                section("Avatar in a ListItem"), robot,
-                section("AvatarGroup, six avatars"), group);
+                section("Sizes and initials", "Avatar"), sizes,
+                section("Actuators", "Avatar"), actuators,
+                section("In a list row", "Avatar"), robot,
+                section("Avatar group", "AvatarGroup"), group);
     }
 
     private AvatarsPage() {

@@ -33,11 +33,11 @@ final class CarouselsPage {
         var pager = new Pager(robotPages(200));
         pager.getStylesheets().add(PAGER_PICTURES);
         return column(
-                section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
-                section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
-                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
-                section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
-                section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
+                section("Multi-browse", "Carousel"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
+                section("Hero", "Carousel"), carousel(Carousel.Layout.HERO, 200),
+                section("Uncontained", "Carousel"), carousel(Carousel.Layout.UNCONTAINED, 120),
+                section("Hero with page dots", "Carousel · PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
+                section("Pager with page dots", "Pager · PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
     }
 
     private static Carousel carousel(Carousel.Layout layout, double height) {

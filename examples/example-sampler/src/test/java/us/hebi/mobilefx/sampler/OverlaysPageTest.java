@@ -140,6 +140,8 @@ public class OverlaysPageTest {
             var root = CatalogTest.startSampler(393, 852);
             CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
             FxTester.waitForEvents();
+            // the tab bar slides away with the push
+            FxTester.runAndWait(FxTester::finishTransitions);
             FxTester.runAndWait(() -> {
                 var chips = Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet");
                 Scrolling.reveal(scrollPane(chips), chips);

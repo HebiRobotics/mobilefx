@@ -6,12 +6,15 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Avatar;
@@ -40,7 +43,6 @@ import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
-import us.hebi.mobilefx.sampler.apps.video.VideoApp;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.ArrayList;
@@ -283,13 +285,12 @@ public class SamplerPages {
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
                 demo(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create),
                 demo(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create),
-                demo(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create),
+                demo(DEMOS, "Photos & Video", "Albums, the photo viewer, the platform's video player", GalleryPage::create),
                 demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
                 demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
                 demo(DEMOS, "Native Maps", "JavaFX search bar and toolbar over the platform's map", MapsApp::create)
                         .layers("search-bar", "floating-toolbar"),
-                demo(DEMOS, "Native Web View", "A page that talks to the app, a site to browse", WebApp::create),
-                demo(DEMOS, "Native Video", "JavaFX controls over the platform's video player", VideoApp::create),
+                demo(DEMOS, "Hybrid Web View", "A page and the app calling each other", WebApp::create),
                 demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
                         .layers("teleop-surface"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
@@ -314,6 +315,7 @@ public class SamplerPages {
                 demo(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create),
                 demo(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover", OrientationLockPage::create),
                 demo(CHECKS, "Web checks", "One web view behavior per row, logged", WebChecksPage::create),
+                demo(CHECKS, "Web browse", "A site with history, progress and a failed load", WebApp::browse),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", TextRenderingPage::create),
                 new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", TextFieldsPage::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", TextFieldsPage::editMenu),
@@ -472,6 +474,20 @@ public class SamplerPages {
         label.getStyleClass().add(Styles.TEXT_MUTED);
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
+    }
+
+    /** A section's plain title, and on the right the classes it shows (" · ") in a muted monospace tag */
+    static Node section(String title, String api) {
+        var label = section(title);
+        label.setMaxWidth(Double.MAX_VALUE);
+        var tag = TextRole.FOOTNOTE.label(api);
+        tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
+        tag.setStyle("-fx-font-family: monospace;");
+        tag.setMinWidth(Region.USE_PREF_SIZE);
+        var header = new HBox(8, label, tag);
+        header.setAlignment(Pos.BASELINE_LEFT);
+        HBox.setHgrow(label, Priority.ALWAYS);
+        return header;
     }
 
     static FilterChip chip(String text, boolean selected) {

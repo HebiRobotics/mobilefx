@@ -33,7 +33,7 @@ final class OnScreenKeyboardLooksPage {
             }
             var keyboard = keyboard(Keys.TEXT);
             keyboard.setReturnKey(returnKey);
-            nodes.add(section(returnKey.name()));
+            nodes.add(section(returnKey.name(), "OnScreenKeyboard"));
             nodes.add(keyboard);
         }
         var number = keyboard(Keys.NUMBER);
@@ -44,7 +44,9 @@ final class OnScreenKeyboardLooksPage {
         var held = keyboard(Keys.TEXT);
         held.setLocale(Locale.US);
         held.setId(SamplerPages.OPEN);
-        nodes.addAll(List.of(section("Done strip"), number, section("Two languages"), languages, section("Held key"), held));
+        nodes.addAll(List.of(section("Done strip", "OnScreenKeyboard"), number,
+                section("Two languages", "OnScreenKeyboard"), languages,
+                section("Held key", "OnScreenKeyboard"), held));
         return column(nodes.toArray(Node[]::new));
     }
 

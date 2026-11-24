@@ -123,7 +123,7 @@ public class CatalogTest {
             assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
                     lines(rows(catalog)));
             catalog.search.setText("");
-            long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 4;
+            long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 6;
             assertEquals(expected, items(rows(catalog)).size(), "all again once it is cleared, the highlight demos as cards");
         });
     }
@@ -250,7 +250,7 @@ public class CatalogTest {
         }
     }
 
-    // the highlight demos as cards, two by two, no row of theirs until a search, the other demos as rows under Patterns,
+    // the highlight demos as cards, two by three, no row of theirs until a search, the other demos as rows under Patterns,
     // and the styles under a title of their own below the components
     @Test
     public void theAppsAreCardsAboveTheComponents() throws Exception {
@@ -259,13 +259,13 @@ public class CatalogTest {
         FxTester.runAndWait(() -> {
             assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
             assertEquals("Search apps and components", catalog.search.getPromptText());
-            assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer"),
+            assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat", "Photos & Video"),
                     catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
             assertEquals(List.of("Demos", "Patterns", "Components", "Styles"), catalog.getContent().lookupAll(".app-section-title")
                     .stream().map(title -> ((Label) title).getText()).toList());
             var groups = rows(catalog).getChildren().stream().filter(ListGroup.class::isInstance).map(ListGroup.class::cast).toList();
-            assertEquals(List.of("Chat", "Swipe Lists", "Photo Viewer", "Cards & Sheets", "Sign-in Flow", "Native Web View",
-                    "Native Video"), titles(groups.getFirst()));
+            assertEquals(List.of("Swipe Lists", "Cards & Sheets", "Sign-in Flow", "Hybrid Web View"),
+                    titles(groups.getFirst()));
             assertEquals(List.of("Color", "Typography", "Icons"), titles(groups.getLast()));
             assertNull(groups.getFirst().getHeader());
             assertNull(groups.getLast().getHeader());

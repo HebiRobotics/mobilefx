@@ -29,8 +29,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Gallery demo: every picture is there, the grid shows the albums or all pictures, and a tapped thumbnail opens
- * the viewer at its picture among its album's, which pages on with its caption
+ * The Photos & Video demo: every picture is there, the grid shows the albums or all pictures and videos, and a tapped
+ * thumbnail opens the viewer at its picture among its grid's pictures, which pages on with its caption
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -56,7 +56,7 @@ public class GalleryAppTest {
     @Test
     public void everyPictureAndThumbnailExists() throws Exception {
         FxTester.runAndWait(() -> {
-            assertEquals(15, Albums.photos().size());
+            assertEquals(16, Albums.photos().size());
             for (var photo : Albums.photos()) {
                 assertFalse(photo.thumbnail().isError(), photo.caption());
                 assertTrue(photo.thumbnail().getWidth() > 0, photo.caption());
@@ -69,13 +69,13 @@ public class GalleryAppTest {
         var page = show();
         FxTester.runAndWait(() -> {
             var children = page.getSections().getChildren();
-            assertEquals(List.of("Robots", "Field", "Actuators"), children.stream()
+            assertEquals(List.of("Robots", "Field", "Actuators", "Videos"), children.stream()
                     .filter(Label.class::isInstance).map(header -> ((Label) header).getText()).toList());
-            assertEquals(List.of(6, 5, 4), children.stream()
+            assertEquals(List.of(6, 5, 4, 1), children.stream()
                     .filter(SquareGrid.class::isInstance).map(grid -> ((SquareGrid) grid).getChildren().size()).toList());
             page.getAll().setSelected(true);
             assertEquals(1, children.size(), "one flat grid");
-            assertEquals(15, ((SquareGrid) children.getFirst()).getChildren().size());
+            assertEquals(16, ((SquareGrid) children.getFirst()).getChildren().size());
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -83,7 +83,7 @@ public class GalleryAppTest {
             assertEquals(3, grid.getColumns(), "three columns on a phone");
             var tile = (Region) grid.getChildren().getFirst();
             assertEquals(tile.getWidth(), tile.getHeight(), "square");
-            assertEquals(5 * tile.getHeight() + 4 * 2, grid.getHeight(), "five rows");
+            assertEquals(6 * tile.getHeight() + 5 * 2, grid.getHeight(), "six rows");
         });
     }
 
@@ -100,6 +100,22 @@ public class GalleryAppTest {
             assertEquals(album.photos().stream().map(Albums.Photo::full).toList(), viewer.getImages(), "its album");
             assertEquals("R8 under water", caption(viewer));
             assertEquals("3 of 5", ((Label) viewer.lookup(".top-bar .label")).getText());
+        });
+    }
+
+    // the video is among the pictures in All, the viewer pages through the pictures only
+    @Test
+    public void theViewerInAllSkipsTheVideos() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.getAll().setSelected(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(14)));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var viewer = page.getViewer();
+            assertEquals(15, viewer.getImages().size(), "the pictures only");
+            assertEquals(14, viewer.getSelectedIndex());
+            assertEquals("H-Series inchworm", caption(viewer));
         });
     }
 

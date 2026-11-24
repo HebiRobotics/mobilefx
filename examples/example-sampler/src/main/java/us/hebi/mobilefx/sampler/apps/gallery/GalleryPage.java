@@ -9,7 +9,9 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
@@ -22,27 +24,30 @@ import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Album;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Photo;
+import us.hebi.mobilefx.sampler.apps.video.VideoPage;
 
 import java.util.List;
 
 /**
- * The Gallery demo: the pictures as square thumbnails by album or all in one grid, three columns on a phone and more
- * on wider screens, and a tapped one full screen in the PhotoViewer among the others of its grid. The grid runs under
- * the status bar and the home indicator as the Photos app's, the albums or all switch in a menu in the bar
+ * The Photos & Video demo: the pictures and videos as square thumbnails by album or all in one grid, three columns on
+ * a phone and more on wider screens, a tapped picture full screen in the PhotoViewer among the other pictures of its
+ * grid and a tapped video, marked with a play badge (gallery.css), in the VideoPage. The grid runs under the status bar
+ * and the home indicator as the Photos app's, the albums or all switch in a menu in the bar
  *
  * @author Florian Enner
  * @since 17 Nov 2026
  */
+@Reachable(resources = "gallery.css")
 public final class GalleryPage extends Page {
 
     public static Shell create() {
         var shell = new Shell();
-        shell.addTab("Photo Viewer", Icons.IMAGE, new GalleryPage());
+        shell.addTab("Photos & Video", Icons.IMAGE, new GalleryPage());
         return shell;
     }
 
     GalleryPage() {
-        super("Photo Viewer");
+        super("Photos & Video");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var group = new ToggleGroup();
         albums.setToggleGroup(group);
@@ -54,6 +59,7 @@ public final class GalleryPage extends Page {
         menu.getStyleClass().add(Styles.BUTTON_ICON);
         menu.setAccessibleText("Show albums or all");
         getTopAppBar().getActions().add(menu);
+        sections.getStylesheets().add(STYLESHEET);
         var scroller = Page.scrollPane(sections);
         setContent(scroller);
         setScroller(scroller);
@@ -86,14 +92,24 @@ public final class GalleryPage extends Page {
         }
     }
 
+    // the viewer pages through the grid's pictures, a video opens in the VideoPage
     private SquareGrid grid(List<Photo> photos) {
         var grid = new SquareGrid();
-        for (int i = 0; i < photos.size(); i++) {
-            int index = i;
-            var thumbnail = new ImageRegion(photos.get(i).thumbnail());
-            thumbnail.setAccessibleText(photos.get(i).caption());
-            Gestures.target(thumbnail).onTap(() -> open(photos, index, thumbnail));
-            grid.getChildren().add(thumbnail);
+        var pictures = photos.stream().filter(photo -> photo.video() == null).toList();
+        for (Photo photo : photos) {
+            var thumbnail = new ImageRegion(photo.thumbnail());
+            thumbnail.setAccessibleText(photo.caption());
+            if (photo.video() == null) {
+                int index = pictures.indexOf(photo);
+                Gestures.target(thumbnail).onTap(() -> open(pictures, index, thumbnail));
+                grid.getChildren().add(thumbnail);
+            } else {
+                var badge = new StackPane(Icons.PLAY.create());
+                badge.getStyleClass().add("gallery-play");
+                var tile = new StackPane(thumbnail, badge);
+                Gestures.target(tile).onTap(() -> getShell().push(new VideoPage()));
+                grid.getChildren().add(tile);
+            }
         }
         return grid;
     }
@@ -117,6 +133,7 @@ public final class GalleryPage extends Page {
         return bar;
     }
 
+    private static final String STYLESHEET = GalleryPage.class.getResource("gallery.css").toExternalForm();
     private final RadioMenuItem albums = new RadioMenuItem("Albums");
     private final RadioMenuItem all = new RadioMenuItem("All");
     private final VBox sections = new VBox();

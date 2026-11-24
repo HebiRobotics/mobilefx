@@ -7,7 +7,6 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsPage;
-import us.hebi.mobilefx.sampler.apps.video.VideoApp;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.Locale;
@@ -50,13 +49,12 @@ final class CatalogIcons {
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
             case "Sign-in Flow" -> tile(PERSON, Tint.BLUE);
             case "Swipe Lists" -> tile(LISTS, Tint.ORANGE);
-            case "Photo Viewer" -> tile(PHOTO, Tint.PINK);
+            case "Photos & Video" -> tile(PHOTO, Tint.PINK);
             case "Cards & Sheets" -> tile(CARDS, Tint.TEAL);
             case "Chat" -> tile(CHAT, Tint.GREEN);
             case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
             case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);
-            case "Native Web View" -> tile(WebApp.GLOBE, Tint.BLUE);
-            case "Native Video" -> tile(VideoApp.MOVIE, Tint.RED);
+            case "Hybrid Web View" -> tile(WebApp.GLOBE, Tint.BLUE);
             case "Live Charts" -> tile(CHART, Tint.BLUE);
             case "3D Viewer" -> tile(CUBE, Tint.PURPLE);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
@@ -170,7 +168,7 @@ final class CatalogIcons {
             "M14.5 2.5h4a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1 -1.5 1.5h-4a1.5 1.5 0 0 1 -1.5 -1.5v-1a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M5.5 11.5h9l2-2.5 2 2.5a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-4"
                     + "a2.5 2.5 0 0 1 2.5 -2.5z");
-    private static final Icon PHOTO = Icon.ofPath("photo", "Photo viewer",
+    private static final Icon PHOTO = Icon.ofPath("photo", "Photos & Video",
             "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M3.5 17l5-5 7 7M16 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
     // a speech bubble with its tail at the bottom left

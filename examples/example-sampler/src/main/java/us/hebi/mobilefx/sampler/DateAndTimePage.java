@@ -52,14 +52,14 @@ final class DateAndTimePage {
             closeWithPage(pick, dialog);
         });
         return column(
-                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
-                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)),
-                section("DatePickerDialog"), pick, picked);
+                section("The locale's clock", "TimePicker"), new TimePicker(LocalTime.of(9, 40)),
+                section("Date wheels", "WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
+                section("Date picker", "DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)),
+                section("Date dialog", "DatePickerDialog"), pick, picked);
     }
 
     private static Region calendar() {
-        return column(section("CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
+        return column(section("Month view", "CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
     }
 
     // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the
@@ -90,13 +90,13 @@ final class DateAndTimePage {
         calendar.setMin(LocalDate.of(2024, 1, 1));
         calendar.setMax(LocalDate.of(2028, 12, 31));
         return column(
-                section("DatePicker, its calendar"), open,
-                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
-                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
-                section("TimePicker, 12 hours"), clock12,
-                section("DatePicker, a value set later"), date,
-                section("TimePickerDialog, 24 hours"), dial,
-                section("CalendarView, 2024 to 2028"), calendar);
+                section("Open calendar", "DatePicker"), open,
+                section("24 hours in steps of 5 minutes", "TimePicker"), clock24,
+                section("Mar 15 to Feb 10 next year", "WheelDatePicker"), range,
+                section("12 hours", "TimePicker"), clock12,
+                section("A value set later", "DatePicker"), date,
+                section("Dialog, 24 hours", "TimePickerDialog"), dial,
+                section("Years 2024 to 2028", "CalendarView"), calendar);
     }
 
     private DateAndTimePage() {

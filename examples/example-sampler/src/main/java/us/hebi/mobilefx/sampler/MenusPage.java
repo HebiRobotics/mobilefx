@@ -62,7 +62,7 @@ final class MenusPage {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
                 new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
         menu.setId(OPEN);
-        return column(section("MenuButton with a separator"), menu);
+        return column(section("Menu with a separator", "MenuButton"), menu);
     }
 
     // The three in the lower half of a phone's screen, where their menus have no room below and open upward.
@@ -88,7 +88,7 @@ final class MenusPage {
         menu.getItems().setAll(IntStream.rangeClosed(1, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
         var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
         choice.getSelectionModel().select(0);
-        return column(section("MenuButton and ChoiceBox with 40 items"), flow(menu, choice));
+        return column(section("Menus with 40 items", "MenuButton · ChoiceBox"), flow(menu, choice));
     }
 
     // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
@@ -111,7 +111,7 @@ final class MenusPage {
             var corner = shows.localToScene(0, shows.getHeight());
             Menus.show(menu, shows, corner.getX(), corner.getY());
         });
-        return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
+        return column(section("On a control", "ContextMenu"), held, previewed, section("Shown by the app", "ContextMenu"), shows);
     }
 
     private MenusPage() {

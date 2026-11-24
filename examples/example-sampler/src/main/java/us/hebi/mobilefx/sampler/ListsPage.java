@@ -93,7 +93,7 @@ final class ListsPage {
         var reorder = new ToggleButton("Reorder");
         reorder.setSelected(true);
         reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
-        var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder), list);
+        var content = new VBox(swipe, column(section("Reorder rows", "ListReorder"), reorder), list);
         return content;
     }
 
@@ -115,7 +115,7 @@ final class ListsPage {
         var indexed = new StackPane(scroll, index);
         StackPane.setAlignment(index, Pos.CENTER_RIGHT);
         indexed.setPrefHeight(240);
-        var content = new VBox(column(section("SectionIndex, a tap or a drag jumps to a section")), indexed);
+        var content = new VBox(column(section("Section index", "SectionIndex")), indexed);
         return content;
     }
 

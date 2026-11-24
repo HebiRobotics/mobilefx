@@ -33,11 +33,11 @@ import java.util.Locale;
  * menu picks the source, loops it and swaps these controls for the platform's, and an error shows its message over the
  * video
  */
-@Reachable(resources = {"video.css", "clip.mp4"})
+@Reachable(resources = {"video.css", "clip.mp4", "clip-thumb.jpg"})
 public final class VideoPage extends Page {
 
-    VideoPage() {
-        super("Native Video");
+    public VideoPage() {
+        super("Video");
         var group = new ToggleGroup();
         bundled.setToggleGroup(group);
         hls.setToggleGroup(group);

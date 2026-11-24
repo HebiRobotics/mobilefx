@@ -43,7 +43,7 @@ final class OnScreenKeyboardPage {
             keyboard.setOnReturn(() -> typed.setText("Typed: " + text.delete(0, text.length())));
             // the page's whole width, as at the bottom of a phone
             VBox.setMargin(keyboard, new Insets(0, -16, 0, -16));
-            nodes.add(section(keys.name()));
+            nodes.add(section(keys.name(), "OnScreenKeyboard"));
             nodes.add(keyboard);
         }
         return column(nodes.toArray(Node[]::new));

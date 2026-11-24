@@ -39,12 +39,12 @@ final class PickersPage {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
         choice.getSelectionModel().select(0);
         return column(
-                section("ComboBox"), ListItem.control("ComboBox", combo), ListItem.control("Tall list", tall),
-                ListItem.control("Editable", editable),
-                section("ChoiceBox"), ListItem.control("ChoiceBox", choice),
-                section("Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
-                section("WheelPicker"), wheels(),
-                section("ColorGrid"), colors());
+                section("Combo boxes", "ComboBox"), ListItem.control("ComboBox", combo),
+                ListItem.control("Tall list", tall), ListItem.control("Editable", editable),
+                section("Choice boxes", "ChoiceBox"), ListItem.control("ChoiceBox", choice),
+                section("Spinners", "Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
+                section("Wheels", "WheelPicker"), wheels(),
+                section("Color grid", "ColorGrid"), colors());
     }
 
     // the spinners at their limits and without a row, and a combo box that shows its prompt
@@ -55,8 +55,8 @@ final class PickersPage {
         var editableSpinner = new Spinner<Integer>(0, 10, 7);
         editableSpinner.setEditable(true);
         return column(
-                section("ComboBox"), editable,
-                section("Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
+                section("Prompt text", "ComboBox"), editable,
+                section("Spinner limits", "Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
                 new Spinner<Integer>(0, 10, 3));
     }
 
@@ -65,14 +65,14 @@ final class PickersPage {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
         choice.getSelectionModel().select(1);
         choice.setId(OPEN);
-        return column(section("ChoiceBox, the second item selected"), choice);
+        return column(section("Second item selected", "ChoiceBox"), choice);
     }
 
     static Region openComboBox() {
         var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
         combo.getSelectionModel().select(2);
         combo.setId(OPEN);
-        return column(section("ComboBox, the third item selected"), combo);
+        return column(section("Third item selected", "ComboBox"), combo);
     }
 
     // hours and minutes side by side, as a time picker would put them

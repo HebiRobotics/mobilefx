@@ -3,6 +3,8 @@ package us.hebi.mobilefx.sampler.apps.web;
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.Button;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -20,13 +22,18 @@ import java.util.Map;
  * A page of the app's own in a web view (page.html): its buttons await the app's deviceInfo and show the platform's
  * alert, confirm and prompt. The page has no background of its own, so the web view's fill shows, and it follows the
  * app's light or dark through its setTheme, which runs after each load and on a change. The top bar's Ask runs the
- * page's taps() and shows what it returns
+ * page's taps() and shows what it returns. The desktop has no web view, so it shows why instead
  */
 @Reachable(resources = "page.html")
 public final class HybridPage extends Page {
 
     HybridPage() {
-        super("Page");
+        super("Hybrid Web View");
+        if (webView == null) {
+            setContent(new EmptyState(WebApp.GLOBE, "Runs on the phone",
+                    "The page shows in WKWebView on iOS and in Android's WebView. The desktop has no web view."));
+            return;
+        }
         webView.addFunction("deviceInfo", arg -> deviceInfo());
         webView.setOnPageFinished(event -> dark.invalidated(null));
 
@@ -49,15 +56,7 @@ public final class HybridPage extends Page {
         setContent(webView);
     }
 
-    WebView getWebView() {
-        return webView;
-    }
-
-    Button getAsk() {
-        return ask;
-    }
-
-    // the reason instead where the script fails, always on the desktop, which has no web view
+    // the reason instead where the script fails
     private void ask() {
         webView.executeScript("taps()").whenComplete((taps, error) -> Snackbar.show(ask, error == null
                 ? "The page counted " + taps + " taps"
@@ -84,7 +83,7 @@ public final class HybridPage extends Page {
         }
     }
 
-    private final WebView webView = new WebView();
+    private final WebView webView = MobileOs.current() == MobileOs.DESKTOP ? null : new WebView();
     private final Button ask = new Button("Ask");
     private final InvalidationListener dark = obs -> {
         if (!webView.isLoading() && webView.getUrl() != null) {

@@ -70,21 +70,20 @@ final class ButtonsPage {
         var large = new Button("Large");
         large.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE);
         var page = new ArrayList<Node>(List.of(
-                section("Button"), ListItem.control("Standard", new Button("Standard")), ListItem.control("Default", defaultButton),
-                ListItem.control("Accent", accent), ListItem.control("Success", success), ListItem.control("Destructive", destructive),
-                ListItem.control("Flat", flat),
-                ListItem.control("Tonal", tonal), ListItem.control("Elevated", elevated), ListItem.control("Outlined", outlined),
+                section("Button styles", "Button"), flow(new Button("Standard"), defaultButton, accent, success, destructive,
+                        flat, tonal, elevated, outlined),
                 ListItem.control("Busy", busy("Submit")),
-                section("Disabled"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
+                section("Disabled", "Button"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
                         disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
                         disabled(Styles.FLAT, "Flat"), disabled(Styles.TONAL, "Tonal"),
                         disabled(Styles.ELEVATED, "Elevated"), disabled(Styles.OUTLINED, "Outlined")),
-                section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
-                section("Sizes: small, regular, large"), flow(small, regular, large),
-                section("Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
-                section("IconButton"), flow(new IconButton(Icons.REFRESH, () -> {
+                section("Toggles", "ToggleButton"), flow(toggle, new ToggleButton("Off")),
+                section("Menus", "MenuButton · SplitMenuButton"), flow(menu, split),
+                section("Sizes", "Button"), flow(small, regular, large),
+                section("Links", "Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
+                section("Icon buttons", "IconButton"), flow(new IconButton(Icons.REFRESH, () -> {
                 })),
-                section("IconButton toggles")));
+                section("Icon button toggles", "IconButton")));
         // off and on, in Compose's standard, filled, tonal and outlined looks
         for (String[] variant : new String[][]{{null, "Standard"}, {Styles.FILLED, "Filled"}, {Styles.TONAL, "Tonal"}, {Styles.OUTLINED, "Outlined"}}) {
             var pair = new HBox(8);
@@ -100,11 +99,11 @@ final class ButtonsPage {
             }
             page.add(ListItem.control(variant[1], pair));
         }
-        page.addAll(List.of(section("FloatingActionButton"),
+        page.addAll(List.of(section("Floating action buttons", "FloatingActionButton"),
                 flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
                         fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
                         }))));
-        page.addAll(List.of(section("FloatingToolbar"), floatingToolbars()));
+        page.addAll(List.of(section("Floating toolbar", "FloatingToolbar"), floatingToolbars()));
         return column(page.toArray(Node[]::new));
     }
 

@@ -37,11 +37,11 @@ final class CardsPage {
 
     private static Region cards() {
         return column(
-                section("Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
-                section("Card outlined"), card("Outlined", "On the page color with a border.", "Action", Card.Kind.OUTLINED),
-                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED),
-                section("CardGrid, a row as tall as its tallest card"), cardGrid(),
-                section("CardGrid, square photos"), photoGrid());
+                section("Filled card", "Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
+                section("Outlined card", "Card"), card("Outlined", "On the page color with a border.", "Action", Card.Kind.OUTLINED),
+                section("Elevated card", "Card"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED),
+                section("Card grid", "CardGrid"), cardGrid(),
+                section("Photo grid", "CardGrid"), photoGrid());
     }
 
     private static Region cardGrid() {
@@ -73,8 +73,8 @@ final class CardsPage {
                 new TitledPane("Section 3", new Label("Content")));
         accordion.setExpandedPane(accordion.getPanes().get(0));
         return column(
-                section("TitledPane"), open, closed,
-                section("Accordion, one section open at a time"), accordion);
+                section("Titled panes", "TitledPane"), open, closed,
+                section("Accordion", "Accordion"), accordion);
     }
 
     private static Region card(String title, String text, String action, Card.Kind kind) {

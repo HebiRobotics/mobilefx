@@ -2,7 +2,11 @@ package us.hebi.mobilefx.sampler.apps.video;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.event.EventType;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -12,14 +16,17 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerFonts;
+import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Native Video demo on the desktop, which has no media player: the player halts into the empty state under the
- * controls, a new source gets a new player, and leaving closes the player and the view
+ * The video of the Photos & Video demo on the desktop, which has no media player: the gallery's video opens it, the
+ * player halts into the empty state under the controls, a new source gets a new player, and leaving closes the player
+ * and the view
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -40,6 +47,15 @@ public class VideoAppTest {
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
+    }
+
+    @Test
+    public void theGallerysVideoOpensThePage() throws Exception {
+        var shell = FxTester.runAndWait(GalleryPage::create);
+        showScene(shell);
+        FxTester.runAndWait(() -> tap(shell.lookup(".gallery-play").getParent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertInstanceOf(VideoPage.class, shell.getCurrentPage()));
     }
 
     @Test
@@ -91,7 +107,12 @@ public class VideoAppTest {
 
     // on a phone, after the player halted
     private static VideoPage show() throws Exception {
-        var shell = FxTester.runAndWait(VideoApp::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new VideoPage()));
+        showScene(shell);
+        return (VideoPage) FxTester.runAndWait(shell::getCurrentPage);
+    }
+
+    private static void showScene(Shell shell) throws Exception {
         root = FxTester.runAndWait(() -> new MobileRoot(shell));
         FxTester.showScene(() -> {
             var scene = new Scene(root);
@@ -99,7 +120,19 @@ public class VideoAppTest {
             return scene;
         }, 393, 852);
         FxTester.waitForEvents();
-        return (VideoPage) FxTester.runAndWait(shell::getCurrentPage);
+    }
+
+    private static void tap(Node node) {
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+        var bounds = node.getLayoutBounds();
+        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
     }
 
     private static MobileRoot root;

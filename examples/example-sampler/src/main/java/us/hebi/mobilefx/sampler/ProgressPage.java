@@ -50,8 +50,8 @@ final class ProgressPage {
         }
         var scanning = ListItem.control("Indeterminate", running);
         return column(
-                section("ProgressBar"), reading("Determinate", "40 %"), bar, scanning, indeterminateBar,
-                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
+                section("Progress bars", "ProgressBar"), reading("Determinate", "40 %"), bar, scanning, indeterminateBar,
+                section("Progress indicators", "ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
 
     // a switch that turns itself off after a few seconds, for an animation that must not run at rest
@@ -96,8 +96,8 @@ final class ProgressPage {
         retry.setOnAction(event -> Sampler.log("sampler: try again"));
         var offline = new EmptyState(Icons.REFRESH, "Can't reach the robot", "Nothing to show yet.");
         offline.setAction(retry);
-        return column(section("Skeleton"), loading, skeleton, section("Search without results"), searching, state,
-                section("EmptyState"), empty, section("EmptyState with an action"), offline);
+        return column(section("Skeletons", "Skeleton"), loading, skeleton, section("Search without results", "EmptyState"), searching, state,
+                section("Empty states", "EmptyState"), empty, section("With an action", "EmptyState"), offline);
     }
 
     private ProgressPage() {

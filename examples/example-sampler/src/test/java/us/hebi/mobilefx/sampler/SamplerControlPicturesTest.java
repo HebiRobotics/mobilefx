@@ -52,7 +52,7 @@ public class SamplerControlPicturesTest {
             picture("FilterChip").on("Selection"),
             picture("ComboBox").on("Pickers"),
             picture("WheelPicker").on("Pickers"),
-            picture("TimePicker").on("Date and time").at("TimePicker, the locale's clock"),
+            picture("TimePicker").on("Date and time"),
             picture("DatePicker").on("Date and time"),
             picture("Slider").on("Sliders and joysticks"),
             picture("ProgressBar").on("Progress and empty states"),
@@ -102,12 +102,16 @@ public class SamplerControlPicturesTest {
         snapshots.write(picture.control(), image);
     }
 
-    // a section caption is a muted label in the page's column
-    private static Label find(Node node, String caption) {
-        if (isSection(node) && caption.equals(((Label) node).getText())) {
-            return (Label) node;
+    // a section caption is a muted label in the page's column, or a header whose api tag names the control
+    private static Node find(Node node, String caption) {
+        if (node instanceof Label label && isSection(label) && caption.equals(label.getText())) {
+            return label;
         }
-        if (node instanceof Parent parent) {
+        var tag = tag(node);
+        if (tag != null && List.of(tag.getText().split(" · ")).contains(caption)) {
+            return node;
+        }
+        if (node instanceof Parent parent && tag == null) {
             for (Node child : parent.getChildrenUnmodifiable()) {
                 var found = find(child, caption);
                 if (found != null) {
@@ -119,12 +123,23 @@ public class SamplerControlPicturesTest {
     }
 
     private static boolean isSection(Node node) {
-        return node instanceof Label && node.getStyleClass().contains(Styles.TEXT_MUTED);
+        return node instanceof Label && node.getStyleClass().contains(Styles.TEXT_MUTED) || tag(node) != null;
+    }
+
+    private static Label tag(Node node) {
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                if (child instanceof Label label && child.getStyleClass().contains("api-tag")) {
+                    return label;
+                }
+            }
+        }
+        return null;
     }
 
     // the column's width from the caption's top to the next caption's top, or to the column's end with its padding,
     // which holds the last control's shadow
-    private static Image crop(Region root, Label caption) {
+    private static Image crop(Region root, Node caption) {
         var column = (Parent) caption.getParent();
         var children = column.getChildrenUnmodifiable();
         Bounds columnBounds = root.sceneToLocal(column.localToScene(column.getLayoutBounds()));

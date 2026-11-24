@@ -170,6 +170,7 @@ public class Sampler implements MobileApplication {
         }
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
         detail.getTopAppBar().getActions().add(LookMenu.create());
+        detail.setTabBarVisible(false);
         return detail;
     }
 

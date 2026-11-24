@@ -5,7 +5,7 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * The Native Web View demo: a page of the app's own that talks to it, and a site to browse, one web view each
+ * The Hybrid Web View demo, a page of the app's own that talks to it, and the Web browse check, a site to browse
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -15,8 +15,12 @@ public final class WebApp {
     public static Shell create() {
         var shell = new Shell();
         shell.addTab("Page", Icons.FILE, new HybridPage());
-        // made on the first visit, so the site loads only then and every view made is closed with its page
-        shell.addTab("Browse", GLOBE, tab -> new BrowsePage());
+        return shell;
+    }
+
+    public static Shell browse() {
+        var shell = new Shell();
+        shell.addTab("Browse", GLOBE, new BrowsePage());
         return shell;
     }
 

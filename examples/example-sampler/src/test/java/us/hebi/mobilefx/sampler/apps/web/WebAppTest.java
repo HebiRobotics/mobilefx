@@ -2,28 +2,29 @@ package us.hebi.mobilefx.sampler.apps.web;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
-import javafx.scene.AccessibleAction;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Native Web View demo on the desktop, which has no web view: the page's Ask says why it got no answer, the site's
- * load fails into the empty state with nothing in progress and no history, and leaving closes the views of both tabs
+ * The Hybrid Web View demo and the Web browse check on the desktop, which has no web view: the page says it runs on the
+ * phone and has no Ask, the site's load fails into the empty state with nothing in progress and no history, and
+ * leaving closes the site's view
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -47,21 +48,19 @@ public class WebAppTest {
     }
 
     @Test
-    public void askSaysWhyThePageDidNotAnswer() throws Exception {
-        var page = (HybridPage) FxTester.runAndWait(show()::getCurrentPage);
+    public void theDesktopSaysThePageRunsOnThePhone() throws Exception {
+        var page = (HybridPage) FxTester.runAndWait(show(WebApp::create)::getCurrentPage);
         FxTester.runAndWait(() -> {
-            assertSame(page.getWebView(), page.getContent());
-            assertTrue(page.getTopAppBar().getActions().contains(page.getAsk()));
-            page.getAsk().fire();
+            var empty = assertInstanceOf(EmptyState.class, page.getContent());
+            assertEquals("Runs on the phone", empty.getTitle());
+            assertEquals("Hybrid Web View", page.getTopAppBar().getTitle());
+            assertTrue(page.getTopAppBar().getActions().isEmpty(), "no Ask");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals("The page did not answer: no web view on the desktop",
-                ((Snackbar) root.getScene().getRoot().lookup(".snackbar")).getMessage()));
     }
 
     @Test
     public void aFailedLoadShowsTheEmptyState() throws Exception {
-        var page = browse(show());
+        var page = browse();
         FxTester.runAndWait(() -> {
             assertTrue(page.getFailed().isVisible());
             assertEquals("Loading failed", page.getFailed().getTitle());
@@ -76,22 +75,18 @@ public class WebAppTest {
     }
 
     @Test
-    public void leavingClosesTheViewsOfBothTabs() throws Exception {
-        var shell = show();
-        var hybrid = (HybridPage) FxTester.runAndWait(shell::getCurrentPage);
-        var browse = browse(shell);
+    public void leavingClosesTheSitesView() throws Exception {
+        var browse = browse();
         FxTester.runAndWait(() -> {
-            assertFalse(hybrid.getWebView().isClosed());
             assertFalse(browse.getWebView().isClosed());
             root.getScene().setRoot(new Region());
-            assertTrue(hybrid.getWebView().isClosed(), "the page's view closed");
             assertTrue(browse.getWebView().isClosed(), "the site's view closed");
         });
     }
 
-    // on a phone, the page tab showing
-    private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(WebApp::create);
+    // at a phone's size
+    private static Shell show(Supplier<Shell> app) throws Exception {
+        var shell = FxTester.runAndWait(app::get);
         root = FxTester.runAndWait(() -> new MobileRoot(shell));
         FxTester.showScene(() -> {
             var scene = new Scene(root);
@@ -102,14 +97,8 @@ public class WebAppTest {
         return shell;
     }
 
-    private static BrowsePage browse(Shell shell) throws Exception {
-        FxTester.runAndWait(() -> {
-            shell.lookupAll(".tab-bar .tab").stream().filter(tab -> "Browse".equals(((Label) tab.lookup(".label")).getText()))
-                    .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
-            FxTester.finishTransitions();
-        });
-        FxTester.waitForEvents();
-        return (BrowsePage) FxTester.runAndWait(shell::getCurrentPage);
+    private static BrowsePage browse() throws Exception {
+        return (BrowsePage) FxTester.runAndWait(show(WebApp::browse)::getCurrentPage);
     }
 
     private static MobileRoot root;

@@ -164,6 +164,40 @@ public class SamplerBackTest {
         });
     }
 
+    // UIKit's hidesBottomBarWhenPushed, while the detail beside the list keeps the shell's bar
+    @Test
+    public void hidesTheTabBarOfAPushedPage() throws Exception {
+        var root = CatalogTest.startSampler(393, 700);
+        var split = CatalogTest.split(root);
+        var shell = (Shell) root.getContent();
+        FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+        assertTrue(FxTester.runAndWait(() -> shell.getCurrentPage().isTabBarVisible()));
+        CatalogTest.open(split, "Buttons");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertNotSame(split, shell.getCurrentPage());
+            assertFalse(shell.getCurrentPage().isTabBarVisible());
+            assertFalse(shell.lookup(".tab-bar").isVisible(), "the pushed page hides the bar");
+            assertTrue(new Sampler().back(root));
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertTrue(shell.lookup(".tab-bar").isVisible(), "back shows it again"));
+    }
+
+    @Test
+    public void keepsTheTabBarBesideTheDetail() throws Exception {
+        var root = CatalogTest.startSampler(1024, 700);
+        var split = CatalogTest.split(root);
+        var shell = (Shell) root.getContent();
+        CatalogTest.open(split, "Buttons");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(split, shell.getCurrentPage(), "the detail is in the pane");
+            assertTrue(split.isTabBarVisible());
+            assertTrue(shell.lookup(".tab-bar").isVisible() || shell.lookup(".rail").isVisible(), "the bar or the rail stays");
+        });
+    }
+
     // a page's menu shows on the sampler's root, above the page that the sampler's shell pushed
     @Test
     public void closesThePagesMenuBeforeTheShellGoesBack() throws Exception {

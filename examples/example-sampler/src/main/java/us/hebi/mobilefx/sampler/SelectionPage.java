@@ -98,18 +98,18 @@ final class SelectionPage {
             size.getItems().add(item);
         }
         return column(
-                section("CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
-                section("RadioButton"), selected, unselected,
-                section("ToggleButton in a group"), flow(selectedToggle, unselectedToggle),
-                section("Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
-                section("SegmentedControl"), segments, ends, views,
-                section("SegmentedControl with icons"), modes, icons,
-                section("TabPane"), tabs,
-                section("FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
-                section("ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
-                section("InputChip and AssistChip"), tokens,
-                section("Elevated chips"), elevated,
-                section("MenuChip"), flow(size));
+                section("Check boxes", "CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
+                section("Radio buttons", "RadioButton"), selected, unselected,
+                section("Toggle group", "ToggleButton"), flow(selectedToggle, unselectedToggle),
+                section("Switches", "Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
+                section("Segmented control", "SegmentedControl"), segments, ends, views,
+                section("Segments with icons", "SegmentedControl"), modes, icons,
+                section("Tabs", "TabPane"), tabs,
+                section("Filter chips", "FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
+                section("Chip group", "ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
+                section("Input and assist chips", "InputChip · AssistChip"), tokens,
+                section("Elevated chips", "FilterChip · AssistChip"), elevated,
+                section("Menu chip", "MenuChip"), flow(size));
     }
 
     // a tab's content, padded as a page's text

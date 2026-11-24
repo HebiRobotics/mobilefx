@@ -143,7 +143,8 @@ final class CatalogApps extends VBox {
             case "3D Viewer" -> cubeInOrbit();
             case "Sign-in Flow" -> code();
             case "Swipe Lists" -> alerts();
-            case "Photo Viewer" -> thumbnails();
+            case "Photos & Video" -> thumbnails();
+            case "Chat" -> bubbles();
             case "Cards & Sheets" -> picture(image("apps/shop/products/t-series-arm.png"));
             case "Native Maps" -> parkAndWater();
             default -> null;
@@ -315,10 +316,37 @@ final class CatalogApps extends VBox {
         for (int i = 0; i < THUMBNAILS.size(); i++) {
             var thumbnail = new ImageRegion(image("apps/gallery/photos/" + THUMBNAILS.get(i) + "-thumb.jpg"));
             thumbnail.getStyleClass().add("app-preview-thumbnail");
-            grid.add(thumbnail, i % 3, i / 3);
+            grid.add(i < THUMBNAILS.size() - 1 ? thumbnail : new StackPane(thumbnail, playBadge()), i % 3, i / 3);
         }
         grid.getStyleClass().add("app-preview-thumbnails");
         return grid;
+    }
+
+    // a gray message on the left, the accent's reply on the right and a shorter gray one below
+    private static Node bubbles() {
+        var incoming = bubble(0, 0, 84);
+        var reply = bubble(48, 23, 84);
+        var last = bubble(0, 46, 56);
+        incoming.getStyleClass().add("app-preview-bubble");
+        reply.getStyleClass().add("app-preview-bubble-sent");
+        last.getStyleClass().add("app-preview-bubble");
+        return new Group(incoming, reply, last);
+    }
+
+    private static Rectangle bubble(double x, double y, double width) {
+        var bubble = new Rectangle(x, y, width, 18);
+        bubble.setArcWidth(18);
+        bubble.setArcHeight(18);
+        return bubble;
+    }
+
+    // a dark circle with a white triangle, the last thumbnail's a video
+    private static Node playBadge() {
+        var circle = new Circle(8, 8, 8);
+        circle.getStyleClass().add("app-preview-play");
+        var triangle = new Polygon(6, 4.5, 6, 11.5, 12, 8);
+        triangle.getStyleClass().add("app-preview-play-triangle");
+        return new Group(circle, triangle);
     }
 
     private static Rectangle block(double x0, double y0, double x1, double y1) {
@@ -333,7 +361,8 @@ final class CatalogApps extends VBox {
     }
 
     static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
-    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer");
+    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat",
+            "Photos & Video");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
             "h25", "hexapod-lily", "t5-t8-t25");
 

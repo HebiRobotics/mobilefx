@@ -1,5 +1,5 @@
-/* The Native Video demo (VideoPage): the video letterboxed in black, and the controls over it on a translucent near
-   black in the dark scheme, as video is dark whatever the app's theme. */
+/* The video of the Photos & Video demo (VideoPage): the video letterboxed in black, and the controls over it on a
+   translucent near black in the dark scheme, as video is dark whatever the app's theme. */
 
 .video .media-view {
     -fx-background-color: black;

@@ -192,7 +192,7 @@ final class DialogsPage {
         withFields.setPrefHeight(300);
         new SceneDialog(signIn).show(withFields, result -> {
         });
-        return column(section("SceneDialog"), host, longActions, withFields);
+        return column(section("Scene dialogs", "SceneDialog"), host, longActions, withFields);
     }
 
     // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that

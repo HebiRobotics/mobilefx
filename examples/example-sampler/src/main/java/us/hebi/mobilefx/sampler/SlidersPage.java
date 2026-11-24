@@ -46,10 +46,10 @@ final class SlidersPage {
         range.setContent(limits);
         range.valueProperty().bind(Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty()));
         return column(
-                section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::percent),
+                section("Sliders", "Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::percent),
                 ListItem.slider("Slider with ticks", force, SlidersPage::percent),
-                section("RangeSlider"), range,
-                section("Vertical slider"), verticalSliders());
+                section("Range slider", "RangeSlider"), range,
+                section("Vertical sliders", "Slider"), verticalSliders());
     }
 
     // three levels side by side, each above its value
@@ -91,9 +91,9 @@ final class SlidersPage {
         var area = new StackPane(hint, anywhere);
         area.getStyleClass().add("card");
         return column(
-                section("Joystick, both axes, horizontal and large"), sticks,
-                section("Joystick, dynamic in the card"), area, values(anywhere),
-                section("Two joysticks over a view"), teleop());
+                section("Both axes, horizontal and large", "Joystick"), sticks,
+                section("Dynamic in the card", "Joystick"), area, values(anywhere),
+                section("Two over a view", "Joystick"), teleop());
     }
 
     // two thumbs over a view, held as a robot's deadman

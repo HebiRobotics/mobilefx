@@ -99,16 +99,16 @@ final class TextFieldsPage {
         composer.setPrefRowCount(1);
         InputTraits.setMaxRows(composer, 4);
         return column(
-                section("TextField"), new TextField("Text"), prompt, labeled, disabled,
-                section("PasswordField"), password,
-                section("TextArea"), area,
-                section("SearchBar"), new SearchBar(), query,
-                section("Read only"), readOnly, readOnlyArea,
-                section("FormField slots"), search, clearable, price, weight, description, secret,
-                section("One-time code, 000000 is wrong"), code,
-                section("InputMasks"), serial, phone,
-                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
-                section("Growing TextArea"), composer);
+                section("Fields", "TextField"), new TextField("Text"), prompt, labeled, disabled,
+                section("Passwords", "PasswordField"), password,
+                section("Text areas", "TextArea"), area,
+                section("Search bars", "SearchBar"), new SearchBar(), query,
+                section("Read only", "TextField · TextArea"), readOnly, readOnlyArea,
+                section("Field slots", "FormField"), search, clearable, price, weight, description, secret,
+                section("One-time code, 000000 is wrong", "OneTimeCodeField"), code,
+                section("Input masks", "InputMasks"), serial, phone,
+                section("Return keys: Next, Next, Done", "FormField"), formName, formEmail, formPassword,
+                section("Growing text area", "TextArea"), composer);
     }
 
     // the masks of a payment's fields, a card number that switches to American Express' groups and an IBAN, and a phone
@@ -119,7 +119,7 @@ final class TextFieldsPage {
         InputMasks.install(iban.getField(), InputMasks.iban());
         var phone = new FormField("Phone", "+41 79 123 45 67");
         InputMasks.install(phone.getField(), InputMasks.phone());
-        return column(section("InputMasks: card, IBAN, phone"), card, iban, phone);
+        return column(section("Card, IBAN and phone", "InputMasks"), card, iban, phone);
     }
 
     // MotionRef's NestedText with its tall text view: a field at the page's top, where the edit menu has no room above
@@ -149,9 +149,9 @@ final class TextFieldsPage {
         address.setPromptText("10.0.0.1");
         var name = new FormField("Name", "");
         name.setPromptText("Example text");
-        return column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("TextField, filled"), filledName, filledEmail, filledPassword,
-                section("Form field with example text"), address, name);
+        return column(section("Form fields", "FormField"), new FormField("Name", "Arm"), field,
+                section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
+                section("Example text", "FormField"), address, name);
     }
 
     private TextFieldsPage() {

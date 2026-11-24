@@ -40,14 +40,13 @@ ios | Dialogs and snackbars + sheet | opened
 ios | Live Charts - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
-ios | Native Video - demo | opacity | .video .video-controls Slider.slider
 ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open choice box + popup | opened
 ios | Open combo box + popup | opened
 ios | Open menu button + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
-ios | Photo Viewer - demo | opacity | .shell .frame Region.edge-fade
+ios | Photos & Video - demo | opacity | .shell .frame Region.edge-fade
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
