@@ -210,13 +210,14 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
     return 1;
 }
 
-// MobileBrowser.authenticate's cancelled future calls this directly, from any thread. The handler then
-// runs with ASWebAuthenticationSessionErrorCodeCanceledLogin, which signedIn reports as closed
+// MobileBrowser.authenticate's cancelled future calls this directly, from any thread. A cancelled session calls no
+// handler (iPhone, native4), so the close is reported here; a late handler finds no request
 void mobile_browser_cancel_authentication(long long request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (shownSignIn == nil || shownSignInRequest != request) {
             return;
         }
         [shownSignIn cancel];
+        signedIn(request, nil, nil);
     });
 }

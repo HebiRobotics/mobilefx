@@ -18,8 +18,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * MobileBrowser: opens a page, with every option changed, or closes it after 5 s, and signs in against a server in
- * the app on 127.0.0.1 whose /login page has a Continue link that redirects to the callback scheme. The label shows the
- * redirect, closed or the error, and how often the browser closed.
+ * the app on 127.0.0.1 whose /login page has a Continue link that redirects to the callback scheme, or cancels the
+ * sign-in after 5 s. The label shows the redirect, closed, cancelled or the error, and how often the browser closed.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -44,20 +44,17 @@ class BrowserPage extends VBox {
             CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS).execute(MobileBrowser::close);
         });
         Button signIn = new Button("Sign in");
-        signIn.setOnAction(event -> {
-            try {
-                startServer();
-            } catch (IOException e) {
-                say("server failed " + e);
-                return;
+        signIn.setOnAction(event -> signIn());
+        Button cancelling = new Button("Cancel sign-in in 5 s");
+        cancelling.setOnAction(event -> {
+            CompletableFuture<URI> result = signIn();
+            if (result != null) {
+                CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS).execute(() -> result.cancel(true));
             }
-            URI login = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/login");
-            MobileBrowser.authenticate(login, CALLBACK_SCHEME).whenComplete((redirect, error) -> Platform.runLater(() ->
-                    say(error != null ? "sign-in failed " + error.getMessage() : redirect == null ? "closed" : "redirect " + redirect)));
         });
 
         said.setWrapText(true);
-        getChildren().addAll(new FlowPane(12, 12, open, options, closing, signIn), said);
+        getChildren().addAll(new FlowPane(12, 12, open, options, closing, signIn, cancelling), said);
         sceneProperty().addListener((property, old, scene) -> {
             MobileBrowser.setOnClosed(scene == null ? null : () -> say("browser closed " + ++closes), Platform::runLater);
             if (scene == null && server != null) {
@@ -65,6 +62,21 @@ class BrowserPage extends VBox {
                 server = null;
             }
         });
+    }
+
+    // the sign-in against the server in the app, null when the server failed
+    private CompletableFuture<URI> signIn() {
+        try {
+            startServer();
+        } catch (IOException e) {
+            say("server failed " + e);
+            return null;
+        }
+        URI login = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/login");
+        CompletableFuture<URI> result = MobileBrowser.authenticate(login, CALLBACK_SCHEME);
+        result.whenComplete((redirect, error) -> Platform.runLater(() -> say(result.isCancelled() ? "cancelled"
+                : error != null ? "sign-in failed " + error.getMessage() : redirect == null ? "closed" : "redirect " + redirect)));
+        return result;
     }
 
     private void startServer() throws IOException {

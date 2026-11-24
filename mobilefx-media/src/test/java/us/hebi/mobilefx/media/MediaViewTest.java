@@ -94,12 +94,12 @@ public class MediaViewTest {
     }
 
     @Test
-    public void platformControlsAreOffByDefault() {
+    public void nativeControlsAreOffByDefault() {
         FxTester.runAndWait(() -> {
             var view = new MediaView();
-            assertFalse(view.isPlatformControls());
-            view.setPlatformControls(true);
-            assertTrue(view.isPlatformControls());
+            assertFalse(view.isNativeControls());
+            view.setNativeControls(true);
+            assertTrue(view.isNativeControls());
             assertFalse(view.isInteractive(), "taps stay with the nodes over it");
         });
     }

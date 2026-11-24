@@ -5,6 +5,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
@@ -45,14 +46,15 @@ public final class VideoPage extends Page {
         hls.setOnAction(event -> open(HLS));
         loop.selectedProperty().addListener(obs -> player.setLooping(loop.isSelected()));
         mix.selectedProperty().addListener(obs -> player.setMixWithOthers(mix.isSelected()));
-        platformControls.selectedProperty().addListener(obs -> {
-            view.setPlatformControls(platformControls.isSelected());
-            view.setInteractive(platformControls.isSelected());
-            controls.setVisible(!platformControls.isSelected());
+        nativeControls.selectedProperty().addListener(obs -> {
+            view.setNativeControls(nativeControls.isSelected());
+            view.setInteractive(nativeControls.isSelected());
+            controls.setVisible(!nativeControls.isSelected());
         });
+        fullscreen.setOnAction(event -> view.enterFullscreen());
         getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix,
-                platformControls, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"), fit(MediaView.Fit.CROP, "Crop"),
-                fit(MediaView.Fit.STRETCH, "Stretch"));
+                nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"),
+                fit(MediaView.Fit.CROP, "Crop"), fit(MediaView.Fit.STRETCH, "Stretch"));
 
         // follows the player while not dragged and seeks once let go, also after a tap on the track
         position.valueProperty().addListener(obs -> {
@@ -197,7 +199,8 @@ public final class VideoPage extends Page {
     private final RadioMenuItem hls = new RadioMenuItem("HLS stream");
     private final CheckMenuItem loop = new CheckMenuItem("Loop");
     private final CheckMenuItem mix = new CheckMenuItem("Mix with other audio");
-    private final CheckMenuItem platformControls = new CheckMenuItem("Platform controls");
+    private final CheckMenuItem nativeControls = new CheckMenuItem("Native controls");
+    private final MenuItem fullscreen = new MenuItem("Fullscreen");
     private final ToggleGroup fits = new ToggleGroup();
     private final InvalidationListener playingChanged = obs -> {
         play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);

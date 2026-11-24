@@ -3,18 +3,24 @@ package us.hebi.mobilefx.media.android;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import androidx.media3.common.Player;
 import androidx.media3.common.text.Cue;
 import androidx.media3.ui.PlayerControlView;
 import androidx.media3.ui.SubtitleView;
+import us.hebi.mobile.platform.android.MobileHost;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +35,8 @@ import java.util.Map;
  * the last frame a SurfaceView keeps until the player renders its first one. media3's PlayerControlView over all of
  * them shows while the controls are on, toggled by a tap on the video as in PlayerView, without a fullscreen button,
  * which media3 leaves to the app.
+ * Fullscreen fills the content frame with the container in place, as moving it out of its window would lose the view,
+ * hides the views beside it and the system bars and turns the controls on, until back or the image leaves it.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -71,6 +79,16 @@ public final class DalvikMediaView {
                             }
                         }
                     }
+
+                    // the image's frame while fullscreen, applied when it leaves
+                    @Override
+                    public void setLayoutParams(ViewGroup.LayoutParams params) {
+                        if (state.fullscreen && params instanceof FrameLayout.LayoutParams) {
+                            state.frame = new FrameLayout.LayoutParams((FrameLayout.LayoutParams) params);
+                            fill((FrameLayout.LayoutParams) params);
+                        }
+                        super.setLayoutParams(params);
+                    }
                 };
                 container.setBackgroundColor(state.barColor);
                 state.container = container;
@@ -100,6 +118,7 @@ public final class DalvikMediaView {
         }, new MobileNativeViews.Closer() {
             @Override
             public void close(View view) {
+                leaveFullscreen(state);
                 DalvikMediaPlayer.unbind(state.player, state.id);
                 states.remove(state.id);
                 state.container = null;
@@ -111,6 +130,7 @@ public final class DalvikMediaView {
 
             @Override
             public void lost(View view) {
+                leaveFullscreen(state);
                 DalvikMediaPlayer.viewLost(state.player);
                 state.container = null;
                 state.surface = null;
@@ -198,6 +218,118 @@ public final class DalvikMediaView {
         });
     }
 
+    // Enters or leaves the fullscreen, nothing before the view was created
+    static void setFullscreen(final int view, final boolean fullscreen) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(view);
+                if (state == null || state.container == null) {
+                    return;
+                }
+                if (fullscreen) {
+                    enterFullscreen(state);
+                } else {
+                    leaveFullscreen(state);
+                }
+            }
+        });
+    }
+
+    // On the UI thread: the container over its content frame, with the views beside it gone, as are the system bars
+    // until a swipe, and the controls on. Back leaves it on Android 13 and later
+    private static void enterFullscreen(final State state) {
+        if (state.fullscreen) {
+            return;
+        }
+        FrameLayout container = state.container;
+        ViewGroup parent = (ViewGroup) container.getParent();
+        state.hidden = new ArrayList<>();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child != container && child.getVisibility() == View.VISIBLE) {
+                child.setVisibility(View.GONE);
+                state.hidden.add(child);
+            }
+        }
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) container.getLayoutParams();
+        state.frame = new FrameLayout.LayoutParams(params);
+        fill(params);
+        container.setLayoutParams(params);
+        state.fullscreen = true;
+        container.setKeepScreenOn(true);
+        applyControls(state);
+        Activity activity = (Activity) container.getContext();
+        Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = window.getInsetsController();
+            WindowInsets insets = window.getDecorView().getRootWindowInsets();
+            // each type on its own, as a mask is visible only when all are and a phone has no caption bar
+            state.barsShown = 0;
+            for (int type : new int[]{WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars()}) {
+                if (insets == null || insets.isVisible(type)) {
+                    state.barsShown |= type;
+                }
+            }
+            state.barsBehavior = bars.getSystemBarsBehavior();
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsets.Type.systemBars());
+        } else {
+            View decor = window.getDecorView();
+            state.immersive = decor.getSystemUiVisibility() & IMMERSIVE;
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | IMMERSIVE);
+        }
+        state.back = new Runnable() {
+            @Override
+            public void run() {
+                leaveFullscreen(state);
+            }
+        };
+        MobileHost.setBackOverride(state.back);
+    }
+
+    // On the UI thread: the container back in the image's frame and the views, bars and controls as before
+    private static void leaveFullscreen(State state) {
+        if (!state.fullscreen) {
+            return;
+        }
+        state.fullscreen = false;
+        FrameLayout container = state.container;
+        container.setLayoutParams(state.frame);
+        state.frame = null;
+        for (View child : state.hidden) {
+            if (child.getVisibility() == View.GONE) {
+                child.setVisibility(View.VISIBLE);
+            }
+        }
+        state.hidden = null;
+        container.setKeepScreenOn(false);
+        applyControls(state);
+        Activity activity = (Activity) container.getContext();
+        Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = window.getInsetsController();
+            if (state.barsShown != 0) {
+                bars.show(state.barsShown);
+            }
+            bars.setSystemBarsBehavior(state.barsBehavior);
+        } else {
+            View decor = window.getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~IMMERSIVE | state.immersive);
+        }
+        if (state.back != null) {
+            MobileHost.clearBackOverride(state.back);
+            state.back = null;
+        }
+    }
+
+    // Over the whole parent
+    private static void fill(FrameLayout.LayoutParams params) {
+        params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        params.setMargins(0, 0, 0, 0);
+    }
+
     // On the UI thread: the surface of a view, null for none and before the view was created
     static SurfaceView surface(int view) {
         State state = states.get(view);
@@ -228,18 +360,19 @@ public final class DalvikMediaView {
             state.controls.setPlayer(player);
             if (player == null) {
                 state.controls.hideImmediately();
-            } else if (state.controlsShown) {
+            } else if (state.controlsShown || state.fullscreen) {
                 state.controls.show();
             }
         }
     }
 
-    // On the UI thread: the controls on, toggled by a tap on the video as in media3's PlayerView, or off and hidden
+    // On the UI thread: the controls on, toggled by a tap on the video as in media3's PlayerView, or off and hidden.
+    // Always on while fullscreen
     private static void applyControls(final State state) {
         if (state.container == null) {
             return;
         }
-        if (!state.controlsShown) {
+        if (!state.controlsShown && !state.fullscreen) {
             state.container.setOnClickListener(null);
             state.container.setClickable(false);
             state.controls.hideImmediately();
@@ -272,7 +405,8 @@ public final class DalvikMediaView {
     }
 
     // One view's player, how it fits the video of its size, its bar color, whether its controls are on and, once
-    // created, its container, surface and the captions, shutter and controls over it
+    // created, its container, surface and the captions, shutter and controls over it. While fullscreen the image's
+    // frame, the views it hid and the bars and back callback from before
     private static final class State {
         int id;
         int player; // 0 for none
@@ -285,6 +419,13 @@ public final class DalvikMediaView {
         SubtitleView subtitles;
         View shutter;
         PlayerControlView controls;
+        boolean fullscreen;
+        FrameLayout.LayoutParams frame;
+        List<View> hidden;
+        int barsShown; // the status and navigation bars shown before, Android 11 and later
+        int barsBehavior; // Android 11 and later
+        int immersive; // the IMMERSIVE flags set before, before Android 11
+        Runnable back; // the back that leaves the fullscreen
     }
 
     private DalvikMediaView() {
@@ -293,6 +434,8 @@ public final class DalvikMediaView {
     private static final int FIT = 0;
     private static final int CROP = 1;
     private static final int STRETCH = 2;
+    private static final int IMMERSIVE = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
 
     private static final Map<Integer, State> states = new HashMap<>(); // UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

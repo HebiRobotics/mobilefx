@@ -23,7 +23,8 @@ import us.hebi.mobilefx.host.MobileFx;
  * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, with the style class
  * media-view. Create and use it on the FX thread. The video fills the whole layout size, letterboxed, cropped or
  * stretched by fit, and the pref size is the media's, padding only pads the pref size. The bars are the view's
- * background color when its first fill is a plain color, black otherwise (gradient fills are not supported). Taps go
+ * background color when its first fill is a plain color, composited over black so they are always opaque, black
+ * otherwise (gradient fills are not supported). Taps go
  * to the nodes over it, as interactive is false by default. A player shows in one view at a time, so binding it here
  * sets the other view's mediaPlayer to null. Captions show by the system's caption setting. close() frees the
  * native view. On the desktop it shows NativeView's placeholder.
@@ -78,20 +79,41 @@ public class MediaView extends NativeView {
         return fit;
     }
 
-    public final boolean isPlatformControls() {
-        return platformControls.get();
+    public final boolean isNativeControls() {
+        return nativeControls.get();
     }
 
-    public final void setPlatformControls(boolean value) {
-        platformControls.set(value);
+    public final void setNativeControls(boolean value) {
+        nativeControls.set(value);
     }
 
     /**
      * The platform's own controls over the video, false by default: play, seek and the caption and track menu, with
-     * fullscreen, picture in picture and AirPlay on iOS only. They take taps only while interactive is true
+     * fullscreen, picture in picture and AirPlay on iOS only. They need setInteractive(true) to take taps: without it
+     * Android's controls show once and never come back
      */
-    public final BooleanProperty platformControlsProperty() {
-        return platformControls;
+    public final BooleanProperty nativeControlsProperty() {
+        return nativeControls;
+    }
+
+    /**
+     * Shows the video over the whole screen with the platform's controls, as expo-video and react-native-video: iOS
+     * AVPlayerViewController's own fullscreen, Android the view moved over the app without the system bars, which back
+     * leaves. The player keeps playing. Nothing on the desktop or once closed
+     */
+    public final void enterFullscreen() {
+        MediaPlayer.checkThread();
+        if (getNativeId() != 0) {
+            setFullscreen0(getNativeId(), 1);
+        }
+    }
+
+    /** Leaves the fullscreen of enterFullscreen, nothing when not fullscreen */
+    public final void exitFullscreen() {
+        MediaPlayer.checkThread();
+        if (getNativeId() != 0) {
+            setFullscreen0(getNativeId(), 0);
+        }
     }
 
     /** Closes the native view, never the player, later calls do nothing */
@@ -138,20 +160,21 @@ public class MediaView extends NativeView {
 
     private void pushControls() {
         if (getNativeId() != 0) {
-            setControls0(getNativeId(), isPlatformControls() ? 1 : 0);
+            setControls0(getNativeId(), isNativeControls() ? 1 : 0);
         }
     }
 
-    // the first fill's color for the bars if it is a plain color, else black
+    // the first fill's color over black for the bars if it is a plain color, else black
     private void pushBarColor() {
         Background background = getBackground();
         Color color = background != null && !background.getFills().isEmpty()
                 && background.getFills().getFirst().getFill() instanceof Color fill ? fill : Color.BLACK;
+        double alpha = color.getOpacity();
         if (getNativeId() != 0) {
-            setBarColor0(getNativeId(), (int) Math.round(color.getOpacity() * 255) << 24
-                    | (int) Math.round(color.getRed() * 255) << 16
-                    | (int) Math.round(color.getGreen() * 255) << 8
-                    | (int) Math.round(color.getBlue() * 255));
+            setBarColor0(getNativeId(), 0xFF << 24
+                    | (int) Math.round(color.getRed() * alpha * 255) << 16
+                    | (int) Math.round(color.getGreen() * alpha * 255) << 8
+                    | (int) Math.round(color.getBlue() * alpha * 255));
         }
     }
 
@@ -210,7 +233,7 @@ public class MediaView extends NativeView {
             requestLayout();
         }
     };
-    private final BooleanProperty platformControls = new SimpleBooleanProperty(this, "platformControls") {
+    private final BooleanProperty nativeControls = new SimpleBooleanProperty(this, "nativeControls") {
         @Override
         protected void invalidated() {
             pushControls();
@@ -243,6 +266,11 @@ public class MediaView extends NativeView {
         MobileNatives.missing();
     }
 
+    // enters (1) or leaves (0) the fullscreen
+    private static void setFullscreen0(int view, int fullscreen) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_media.c and ios/mobilefx_media.m
@@ -269,5 +297,9 @@ final class MediaViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_media_view_set_controls")
     private static native void setControls0(int view, int shown);
+
+    @Substitute
+    @CFunction("mobilefx_media_view_set_fullscreen")
+    private static native void setFullscreen0(int view, int fullscreen);
 
 }

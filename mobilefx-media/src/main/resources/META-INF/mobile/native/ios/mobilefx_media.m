@@ -21,6 +21,9 @@ void mobilefx_media_on_unregister(void *thread, void *handle);
 // The KVO context of the players
 static void *const OBSERVED = (void *) &OBSERVED;
 
+// The KVO context of a view's controller until it can enter the fullscreen
+static void *const FULLSCREEN_PENDING = (void *) &FULLSCREEN_PENDING;
+
 // The interval of the time upcalls while playing, video_player's
 static const double TIME_INTERVAL_SECONDS = 0.1;
 
@@ -83,15 +86,17 @@ static int errorType(NSError *error) {
 @end
 
 // Main thread only: a view whose layer shows a player fitted, cropped or stretched to its frame, with the bars around
-// a fitted video in its background color. While it shows the platform's controls, an AVPlayerViewController over it
-// shows the player instead, as one player in two places would draw twice
-@interface MobilefxMediaView : UIView
+// a fitted video in its background color. While it shows the platform's controls or fullscreen, an
+// AVPlayerViewController over it shows the player instead, as one player in two places would draw twice
+@interface MobilefxMediaView : UIView <AVPlayerViewControllerDelegate>
 @property (nonatomic) int playerId;
 @end
 
 @implementation MobilefxMediaView {
     AVPlayer *_player;
     AVPlayerViewController *_controller;
+    BOOL _controlsShown;
+    BOOL _fullscreenPending;
 }
 
 + (Class)layerClass {
@@ -125,32 +130,99 @@ static int errorType(NSError *error) {
 
 // showsPlaybackControls is not for a controller on screen, so each switch on makes a new one
 - (void)setControlsShown:(BOOL)shown {
-    if (shown == (_controller != nil)) {
+    _controlsShown = shown;
+    if (shown && _controller == nil) {
+        [self addController];
+    } else if (!shown && _controller != nil) {
+        [self removeController];
+    }
+}
+
+- (void)addController {
+    AVPlayerLayer *layer = (AVPlayerLayer *) self.layer;
+    _controller = [[AVPlayerViewController alloc] init];
+    _controller.showsPlaybackControls = YES;
+    // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
+    _controller.updatesNowPlayingInfoCenter = NO;
+    _controller.videoGravity = layer.videoGravity;
+    _controller.view.backgroundColor = self.backgroundColor;
+    _controller.view.frame = self.bounds;
+    _controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _controller.delegate = self;
+    layer.player = nil;
+    _controller.player = _player;
+    [self addSubview:_controller.view];
+    [self adoptController];
+}
+
+- (void)removeController {
+    [self endFullscreenPending];
+    AVPlayerViewController *controller = _controller;
+    _controller = nil;
+    [controller willMoveToParentViewController:nil];
+    [controller.view removeFromSuperview];
+    [controller removeFromParentViewController];
+    controller.player = nil;
+    ((AVPlayerLayer *) self.layer).player = _player;
+}
+
+// Fullscreen is the controller's private selectors, as in react-native-video and expo-video, and none without them.
+// While the controls are off, a controller comes for it and goes when it ends
+- (void)setFullscreen:(BOOL)fullscreen {
+    SEL selector = NSSelectorFromString(fullscreen ? @"enterFullScreenAnimated:completionHandler:"
+            : @"exitFullScreenAnimated:completionHandler:");
+    if (![AVPlayerViewController instancesRespondToSelector:selector] || (_controller == nil && !fullscreen)) {
         return;
     }
-    if (shown) {
-        AVPlayerLayer *layer = (AVPlayerLayer *) self.layer;
-        _controller = [[AVPlayerViewController alloc] init];
-        _controller.showsPlaybackControls = YES;
-        // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
-        _controller.updatesNowPlayingInfoCenter = NO;
-        _controller.videoGravity = layer.videoGravity;
-        _controller.view.backgroundColor = self.backgroundColor;
-        _controller.view.frame = self.bounds;
-        _controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        layer.player = nil;
-        _controller.player = _player;
-        [self addSubview:_controller.view];
-        [self adoptController];
-    } else {
-        AVPlayerViewController *controller = _controller;
-        _controller = nil;
-        [controller willMoveToParentViewController:nil];
-        [controller.view removeFromSuperview];
-        [controller removeFromParentViewController];
-        controller.player = nil;
-        ((AVPlayerLayer *) self.layer).player = _player;
+    if (!fullscreen && _fullscreenPending) {
+        [self endFullscreenPending];
+        if (!_controlsShown) {
+            [self removeController];
+        }
+        return;
     }
+    if (_controller == nil) {
+        [self addController];
+    }
+    // A controller enters only once it shows a frame, which a new one does some frames after it gets the player
+    if (fullscreen && !_controller.readyForDisplay) {
+        if (!_fullscreenPending) {
+            _fullscreenPending = YES;
+            [_controller addObserver:self forKeyPath:@"readyForDisplay" options:0 context:FULLSCREEN_PENDING];
+        }
+        return;
+    }
+    ((void (*)(id, SEL, BOOL, id)) [_controller methodForSelector:selector])(_controller, selector, YES, nil);
+}
+
+- (void)endFullscreenPending {
+    if (_fullscreenPending) {
+        _fullscreenPending = NO;
+        [_controller removeObserver:self forKeyPath:@"readyForDisplay" context:FULLSCREEN_PENDING];
+    }
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
+                       context:(void *)context {
+    if (context != FULLSCREEN_PENDING) {
+        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+        return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self->_fullscreenPending && self->_controller == object && self->_controller.readyForDisplay) {
+            [self endFullscreenPending];
+            [self setFullscreen:YES];
+        }
+    });
+}
+
+- (void)playerViewController:(AVPlayerViewController *)playerViewController
+        willEndFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        if (!context.isCancelled && !self->_controlsShown && self->_controller == playerViewController) {
+            [self removeController];
+        }
+    }];
 }
 
 // The controller is a child of the nearest view controller that owns this view, else of the window's root, and of
@@ -642,5 +714,12 @@ void mobilefx_media_view_set_bar_color(int view, int argb) {
     dispatch_async(dispatch_get_main_queue(), ^{
         viewOf(view).backgroundColor = [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
                 green:((argb >> 8) & 0xFF) / 255.0 blue:(argb & 0xFF) / 255.0 alpha:((argb >> 24) & 0xFF) / 255.0];
+    });
+}
+
+// MediaView's enterFullscreen and exitFullscreen in the image call this from the FX thread: 1 enters, 0 leaves
+void mobilefx_media_view_set_fullscreen(int view, int fullscreen) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [viewOf(view) setFullscreen:fullscreen != 0];
     });
 }

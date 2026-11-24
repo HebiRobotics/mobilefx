@@ -5,6 +5,10 @@ $color-bg: -color-secondary-container !default;
   -fx-background-color: $color-bg;
 }
 
+.media-view {
+  -fx-background-color: black;
+}
+
 .web-view {
   -mobile-page-fill: -color-surface;
 }

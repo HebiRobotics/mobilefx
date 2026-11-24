@@ -555,11 +555,33 @@ public final class MobileHost {
     /**
      * Hands Android's system back to MobilePlatform's back handler in the image, which sends the app to the
      * background without one or when it did not go back. For an activity's onBackPressed and its
-     * OnBackInvokedCallback, on the main thread after start
+     * OnBackInvokedCallback, on the main thread after start. A module's back override runs instead while set
      */
     public static void back() {
-        nativeBack();
+        Runnable override = backOverride;
+        if (override != null) {
+            override.run();
+        } else {
+            nativeBack();
+        }
     }
+
+    /**
+     * Takes the system back for a module's Android classes until cleared, a fullscreen view that back leaves for
+     * example, on the main thread. A later override replaces it
+     */
+    public static void setBackOverride(Runnable override) {
+        backOverride = override;
+    }
+
+    /** Ends the override if it is still the one set, on the main thread */
+    public static void clearBackOverride(Runnable override) {
+        if (backOverride == override) {
+            backOverride = null;
+        }
+    }
+
+    private static Runnable backOverride; // main thread
 
     // MobilePlatform in the image, on any of its threads, when the back handler did not go back
     static void moveToBack() {

@@ -6507,6 +6507,10 @@ Text {
   -fx-background-color: -color-secondary-container;
 }
 
+.media-view {
+  -fx-background-color: black;
+}
+
 .web-view {
   -mobile-page-fill: -color-surface;
 }
