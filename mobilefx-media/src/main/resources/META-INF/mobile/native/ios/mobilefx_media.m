@@ -94,6 +94,10 @@ static int errorType(NSError *error) {
 @property (nonatomic) void *handle; // the image's, passed by every upcall, NULL once closed
 @end
 
+// Main thread only: the view whose fullscreen shows, and the one that enters once that fullscreen has ended
+static __weak MobilefxMediaView *fullscreenView;
+static __weak MobilefxMediaView *enterAfterEnd;
+
 @implementation MobilefxMediaView {
     AVPlayer *_player;
     AVPlayerViewController *_controller; // nil once closed
@@ -152,15 +156,19 @@ static int errorType(NSError *error) {
     if (controller == nil) {
         return;
     }
-    SEL exit = NSSelectorFromString(@"exitFullScreenAnimated:completionHandler:");
-    if (_fullscreen && [controller respondsToSelector:exit]) {
-        ((void (*)(id, SEL, BOOL, id)) [controller methodForSelector:exit])(controller, exit, NO, nil);
-    }
+    [self exitFullscreenAnimated:NO];
     _controller = nil;
     [controller willMoveToParentViewController:nil];
     [controller.view removeFromSuperview];
     [controller removeFromParentViewController];
     controller.player = nil;
+}
+
+- (void)exitFullscreenAnimated:(BOOL)animated {
+    SEL exit = NSSelectorFromString(@"exitFullScreenAnimated:completionHandler:");
+    if (_fullscreen && [_controller respondsToSelector:exit]) {
+        ((void (*)(id, SEL, BOOL, id)) [_controller methodForSelector:exit])(_controller, exit, animated, nil);
+    }
 }
 
 // Fullscreen is the controller's private selectors, as in react-native-video and expo-video, and none without them,
@@ -185,6 +193,12 @@ static int errorType(NSError *error) {
             [_controller addObserver:self forKeyPath:@"readyForDisplay" options:0 context:FULLSCREEN_PENDING];
         }
         return;
+    } else if (fullscreenView != nil && fullscreenView != self) {
+        // One fullscreen at a time, as on Android: another view's ends first, as UIKit drops a presentation that
+        // starts while a dismissal runs
+        enterAfterEnd = self;
+        [fullscreenView exitFullscreenAnimated:YES];
+        return;
     } else {
         _controller.showsPlaybackControls = YES;
     }
@@ -192,6 +206,9 @@ static int errorType(NSError *error) {
 }
 
 - (void)endFullscreenPending {
+    if (enterAfterEnd == self) {
+        enterAfterEnd = nil;
+    }
     if (_fullscreenPending) {
         _fullscreenPending = NO;
         [_controller removeObserver:self forKeyPath:@"readyForDisplay" context:FULLSCREEN_PENDING];
@@ -235,6 +252,16 @@ static int errorType(NSError *error) {
 
 - (void)sendFullscreen:(BOOL)fullscreen {
     _fullscreen = fullscreen;
+    if (fullscreen) {
+        fullscreenView = self;
+    } else if (fullscreenView == self) {
+        fullscreenView = nil;
+        MobilefxMediaView *next = enterAfterEnd;
+        enterAfterEnd = nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [next setFullscreen:YES];
+        });
+    }
     _controller.showsPlaybackControls = _controlsShown || _fullscreen;
     void *thread = mobile_platform_thread();
     if (_handle != NULL && thread != NULL) {

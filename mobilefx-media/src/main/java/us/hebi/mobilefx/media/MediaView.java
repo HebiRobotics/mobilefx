@@ -112,8 +112,8 @@ public class MediaView extends NativeView {
     /**
      * Shows the video over the whole screen with the platform's controls until the user or exitFullscreen leaves it:
      * AVPlayerViewController's own fullscreen on iOS, on Android the view grown over the app without the system bars,
-     * which back leaves. The player keeps playing. A call before the view shows waits for it, nothing on the desktop
-     * or once closed
+     * which back leaves. Another view's fullscreen ends first and the player keeps playing. A call before the view
+     * shows waits for it, nothing on the desktop or once closed
      */
     public final void enterFullscreen() {
         MediaPlayer.checkThread();

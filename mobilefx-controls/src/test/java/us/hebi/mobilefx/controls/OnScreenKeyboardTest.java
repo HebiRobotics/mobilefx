@@ -110,6 +110,14 @@ public class OnScreenKeyboardTest {
                 List.of("q", "s", "d", "f", "g", "h", "j", "k", "l", "m"),
                 List.of("shift", "w", "x", "c", "v", "b", "n", "'", "delete")), rows(android).subList(0, 3));
         assertEquals("", rows(android).get(3).get(3));
+        var apostrophe = new ArrayList<String>();
+        android.setOnType(apostrophe::add);
+        Touch.tap(key(android, "'"));
+        android.setShifted(true);
+        FxTester.layoutPulse(android.getScene());
+        Touch.tap(key(android, "?"));
+        assertEquals(List.of("'", "?"), apostrophe);
+        android.setOnType(null);
         android.setLocale(Locale.forLanguageTag("sv-SE"));
         assertEquals(List.of(
                 List.of("q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "å"),

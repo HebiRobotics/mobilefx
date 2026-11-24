@@ -7323,6 +7323,7 @@ Text {
   -color-keyboard-hint: #bfbfbf;
   -color-keyboard-language: #cccccc;
   -color-keyboard-card: #fefefe;
+  -color-keyboard-card-key: #ffffff;
 }
 .on-screen-keyboard > .frame > .panel {
   -fx-background-color: -color-keyboard-bg;
@@ -7623,6 +7624,9 @@ Text {
 .on-screen-keyboard:tablet:popover .key, .on-screen-keyboard:tablet:popover > .press {
   -fx-background-radius: 9.25px;
 }
+.on-screen-keyboard:tablet:popover .key.letter.pad {
+  -fx-background-color: -color-keyboard-card-key;
+}
 .on-screen-keyboard:tablet:popover .key.pad > .glyph, .on-screen-keyboard:tablet:popover > .press.pad > .glyph {
   -fx-font-size: 22px;
 }
@@ -7662,6 +7666,7 @@ Text {
     -color-keyboard-accent-glyph: -color-keyboard-glyph;
     -color-keyboard-hint: #7c7c7c;
     -color-keyboard-language: #7c7c7c;
-    -color-keyboard-card: #1f1f1f;
+    -color-keyboard-card: #b0b0b0;
+    -color-keyboard-card-key: #bbbbbb;
   }
 }

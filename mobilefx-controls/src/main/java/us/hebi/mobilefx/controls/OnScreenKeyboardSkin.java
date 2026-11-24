@@ -252,7 +252,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         return switch (family) {
             case QWERTY -> List.of(letters("qwertyuiop"), letters("asdfghjkl"), letters("zxcvbnm"));
             case QWERTZ -> List.of(letters("qwertzuiop"), letters("asdfghjkl"), letters("yxcvbnm"));
-            case AZERTY -> List.of(letters("azertyuiop"), letters("qsdfghjklm"), join(letters("wxcvbn"), texts("'")));
+            case AZERTY -> List.of(letters("azertyuiop"), letters("qsdfghjklm"), letters("wxcvbn'"));
             case NORDIC -> List.of(letters("qwertyuiop" + extra.get(0)), letters("asdfghjkl" + extra.get(1)),
                     letters("zxcvbnm"));
             case SPANISH -> List.of(letters("qwertyuiop"), letters("asdfghjkl" + extra.get(1)), letters("zxcvbnm"));
@@ -919,7 +919,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
         var control = getSkinnable();
         switch (key.kind()) {
-            case LETTER, TEXT -> control.type(key.text());
+            case LETTER -> control.type(key.text(), true);
+            case TEXT -> control.type(key.text());
             case SPACE -> control.type(" ");
             case SHIFT -> control.shift(clickCount);
             case ENTER -> control.enter();

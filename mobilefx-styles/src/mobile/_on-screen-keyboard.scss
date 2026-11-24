@@ -78,6 +78,8 @@ $icons: map.merge($icons, if($ios, (
   -color-keyboard-language: if($ios, #cccccc, null);
   // the iPad's popover pad's card, #fefefe between its keys below the shading along its top and sides, left out as glass
   -color-keyboard-card: if($ios, #fefefe, null);
+  // its digits, white again in round 6 (scratch/parity/keyboard/round6/findings-ipad.md)
+  -color-keyboard-card-key: if($ios, #ffffff, null);
 
   > .frame > .panel {
     -fx-background-color: -color-keyboard-bg;
@@ -465,6 +467,10 @@ $icons: map.merge($icons, if($ios, (
         -fx-background-radius: 9.25px;
       }
 
+      .key.letter.pad {
+        -fx-background-color: -color-keyboard-card-key;
+      }
+
       .key, > .press {
         &.pad > .glyph {
           -fx-font-size: 22px;
@@ -518,8 +524,10 @@ $icons: map.merge($icons, if($ios, (
     -color-keyboard-hint: if($ios, #7c7c7c, null);
     // unmeasured: the hint's
     -color-keyboard-language: if($ios, #7c7c7c, null);
-    // unmeasured: the popover pad's, the docked keyboard's background
-    -color-keyboard-card: if($ios, #1f1f1f, null);
+    // round 6's popover pad in a dark window over black, #a4a4a4 at its edge, white glyphs; the docked keyboard's
+    // background unmeasured
+    -color-keyboard-card: if($ios, #b0b0b0, null);
+    -color-keyboard-card-key: if($ios, #bbbbbb, null);
 
     // Gboard's bubble casts no shadow in dark
     @if not $ios {

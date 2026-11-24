@@ -59,7 +59,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Gboard's keys span the safe area across.
  * -Dmobilefx.keyboardLocale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
  * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
- * field keeping the focus and a tap on it not bringing the pad back until the focus left, one after Escape does. Escape and a tap beside the
+ * field keeping the focus and a tap on it bringing the docked keys on their numbers page until the focus left, the pad
+ * after Escape. Escape and a tap beside the
  * field put the keys down, also a text area's, Escape before it goes back, a tap on its edit menu, its handles or a
  * button does not.
  * Without the flag the desktop has no keyboard.
@@ -611,7 +612,11 @@ public class DesktopKeyboardTest {
                 assertEquals(List.of(), posted, "no overlap");
 
                 tap(number);
-                assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "not back for the same field");
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                assertFalse(ControlTextTest.fx(keyboard::isPopupShowing), "docked for the same field");
+                assertTrue(ControlTextTest.fx(() -> keyboard.lookup(".key") != null
+                        && keyboard.lookupAll(".glyph").stream().anyMatch(glyph -> "1".equals(((javafx.scene.text.Text) glyph).getText()))),
+                        "on the numbers page");
                 tap(name);
                 FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
                 tap(number);

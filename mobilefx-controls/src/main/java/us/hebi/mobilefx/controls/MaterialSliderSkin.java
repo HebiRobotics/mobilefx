@@ -156,6 +156,10 @@ public class MaterialSliderSkin extends SliderSkin {
         double along = horizontal ? event.getSceneX() : event.getSceneY();
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressAlong = along;
+            // the page would take a drag along a vertical one at the slop, Compose's VerticalSlider gets the touch first
+            if (!horizontal) {
+                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+            }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
             // past the slop along the track the finger is the handle's until the lift, wherever it strays
             if (Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {

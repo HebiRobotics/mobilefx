@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.event.EventType;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -180,6 +181,39 @@ public class CupertinoSliderSkinTest {
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
             assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
             assertEquals(25, slider.getValue(), 1, "under a scroll");
+        });
+    }
+
+    // a UISlider keeps a touch that began on its thumb, one beside it is the page's
+    @FxTest
+    public void verticalDragKeepsThePageStill() throws Exception {
+        FxTester.runAndWait(() -> {
+            var slider = new Slider(0, 100, 50);
+            slider.setOrientation(Orientation.VERTICAL);
+            slider.setPrefHeight(200);
+            var scroll = inAPage(slider, MobileOs.IOS);
+            var thumb = part(slider, "thumb");
+            double x = thumb.getBoundsInParent().getCenterX();
+            double y = thumb.getBoundsInParent().getCenterY() - slider.getHeight() / 2;
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, x, y));
+            for (double dy = -10; dy >= -60; dy -= 10) {
+                thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, x, y + dy));
+            }
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, x, y - 60));
+            assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
+            double value = slider.getValue();
+            assertTrue(value > 65, "the thumb went up");
+
+            // 80 px below the thumb
+            var track = part(slider, "track");
+            double below = thumb.getBoundsInParent().getCenterY() - slider.getHeight() / 2 + 80;
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, x, below));
+            for (double dy = -10; dy >= -60; dy -= 10) {
+                track.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, x, below + dy));
+            }
+            track.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, x, below - 60));
+            assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
+            assertEquals(value, slider.getValue(), "under a scroll");
         });
     }
 

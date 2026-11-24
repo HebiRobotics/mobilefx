@@ -4,6 +4,7 @@ import javafx.beans.InvalidationListener;
 import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.control.skin.SliderSkin;
@@ -130,7 +131,7 @@ public class CupertinoSliderSkin extends SliderSkin {
             return;
         }
         if (type == MouseEvent.MOUSE_PRESSED) {
-            grabbed = isNearThumb(event);
+            grabbed = isNearThumb(track.localToParent(event.getX(), event.getY()));
         }
         EventHandler<? super MouseEvent> handler = type == MouseEvent.MOUSE_PRESSED ? thumb.getOnMousePressed()
                 : type == MouseEvent.MOUSE_DRAGGED ? thumb.getOnMouseDragged() : thumb.getOnMouseReleased();
@@ -149,6 +150,10 @@ public class CupertinoSliderSkin extends SliderSkin {
         double along = horizontal() ? event.getSceneX() : event.getSceneY();
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressAlong = along;
+            // the page would take a drag along a vertical one at the slop, a UISlider keeps a touch that began on its thumb
+            if (!horizontal() && isNearThumb(new Point2D(event.getX(), event.getY()))) {
+                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+            }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
             // past the slop along the track the finger is the thumb's until the lift, wherever it strays
             if (getSkinnable().isValueChanging() && Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
@@ -159,8 +164,8 @@ public class CupertinoSliderSkin extends SliderSkin {
         }
     }
 
-    private boolean isNearThumb(MouseEvent event) {
-        var point = track.localToParent(event.getX(), event.getY());
+    // at a point in the slider
+    private boolean isNearThumb(Point2D point) {
         var bounds = thumb.getBoundsInParent();
         double distance = horizontal()
                 ? point.getX() - bounds.getCenterX()

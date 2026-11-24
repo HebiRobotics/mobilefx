@@ -236,7 +236,11 @@ public class OnScreenKeyboard extends Control {
 
     // a key's text, shifted as the keys show it, after which a letter takes the shift off unless locked
     void type(String text) {
-        boolean letter = text.length() == 1 && Character.isLetter(text.charAt(0));
+        type(text, text.length() == 1 && Character.isLetter(text.charAt(0)));
+    }
+
+    // a letter key's text, AZERTY's ' among them
+    void type(String text, boolean letter) {
         var locale = getLocale() != null ? getLocale() : Locale.getDefault();
         String typed = letter && isShifted() ? shifted(text, locale) : text;
         if (letter && !capsLock.get()) {
@@ -247,8 +251,12 @@ public class OnScreenKeyboard extends Control {
         }
     }
 
-    // the letter in the locale's upper case, itself where that is more than one letter, as ß's SS
+    // the letter in the locale's upper case, itself where that is more than one letter, as ß's SS; AZERTY's ' a ?
+    // as LatinIME's rowkeys_azerty3
     static String shifted(String letter, Locale locale) {
+        if (letter.equals("'")) {
+            return "?";
+        }
         String upper = letter.toUpperCase(locale);
         return upper.codePointCount(0, upper.length()) == 1 ? upper : letter;
     }
