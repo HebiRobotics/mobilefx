@@ -30,21 +30,21 @@ public class MapQueryTest {
             var map = new MapView();
             var region = new CompletableFuture<VisibleRegion>();
             var point = new CompletableFuture<Point2D>();
-            var position = new CompletableFuture<LatLng>();
+            var coordinate = new CompletableFuture<LatLng>();
             long regionRequest = map.pending(region, MapView::region);
             long pointRequest = map.pending(point, MapView::point);
-            long positionRequest = map.pending(position, MapView::position);
+            long coordinateRequest = map.pending(coordinate, MapView::coordinate);
 
             map.answered(pointRequest, new double[]{120.5, 300.25});
             map.answered(regionRequest, new double[]{40.44, -80.01, 40.44, -79.95, 40.46, -80.01, 40.46, -79.95});
-            map.answered(positionRequest + 1, new double[]{0, 0});
-            assertFalse(position.isDone(), "an unknown request answers nothing");
-            map.answered(positionRequest, null);
+            map.answered(coordinateRequest + 1, new double[]{0, 0});
+            assertFalse(coordinate.isDone(), "an unknown request answers nothing");
+            map.answered(coordinateRequest, null);
 
             assertEquals(new Point2D(120.5, 300.25), point.join());
             assertEquals(new VisibleRegion(new LatLng(40.44, -80.01), new LatLng(40.44, -79.95),
                     new LatLng(40.46, -80.01), new LatLng(40.46, -79.95)), region.join());
-            assertFailed(position, "the map has no answer");
+            assertFailed(coordinate, "the map has no answer");
             map.answered(pointRequest, new double[]{0, 0});
             assertEquals(new Point2D(120.5, 300.25), point.join(), "each request answers once");
         });
@@ -57,15 +57,15 @@ public class MapQueryTest {
             var office = new LatLng(40.4589, -79.9584);
             assertFailed(map.queryVisibleRegion(), "no map on the desktop");
             assertFailed(map.queryLocal(office), "no map on the desktop");
-            assertFailed(map.queryPosition(new Point2D(10, 20)), "no map on the desktop");
+            assertFailed(map.queryCoordinate(new Point2D(10, 20)), "no map on the desktop");
             assertFailed(map.snapshot(), "no map on the desktop");
             assertThrows(NullPointerException.class, () -> map.queryLocal(null));
-            assertThrows(NullPointerException.class, () -> map.queryPosition(null));
+            assertThrows(NullPointerException.class, () -> map.queryCoordinate(null));
 
             map.close();
             assertFailed(map.queryVisibleRegion(), "the map is closed");
             assertFailed(map.queryLocal(office), "the map is closed");
-            assertFailed(map.queryPosition(new Point2D(10, 20)), "the map is closed");
+            assertFailed(map.queryCoordinate(new Point2D(10, 20)), "the map is closed");
             assertFailed(map.snapshot(), "the map is closed");
         });
     }

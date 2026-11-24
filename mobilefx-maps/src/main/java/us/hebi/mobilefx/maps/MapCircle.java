@@ -48,7 +48,7 @@ public class MapCircle extends MapShape {
         radius.set(value);
     }
 
-    /** The distance of the edge from the center [m] */
+    /** The distance of the edge from the center [m], a negative or non-finite value draws as 0 */
     public final DoubleProperty radiusProperty() {
         return radius;
     }

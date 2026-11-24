@@ -20,22 +20,22 @@ public final class MapEvent extends Event {
     /** The user pressed the map for long, once as the press is recognized */
     public static final EventType<MapEvent> MAP_LONG_PRESSED = new EventType<>(ANY, "MAP_LONG_PRESSED");
 
-    MapEvent(Object source, EventType<MapEvent> type, LatLng latLng) {
+    MapEvent(Object source, EventType<MapEvent> type, LatLng coordinate) {
         super(source, null, type);
-        this.latLng = latLng;
+        this.coordinate = coordinate;
     }
 
     /** The point of the map under the finger */
-    public LatLng getLatLng() {
-        return latLng;
+    public LatLng getCoordinate() {
+        return coordinate;
     }
 
     @Override
     public String toString() {
-        return String.format("MapEvent [source = %s, eventType = %s, latLng = %s]",
-                getSource(), getEventType(), getLatLng());
+        return String.format("MapEvent [source = %s, eventType = %s, coordinate = %s]",
+                getSource(), getEventType(), getCoordinate());
     }
 
-    private final LatLng latLng;
+    private final LatLng coordinate;
 
 }

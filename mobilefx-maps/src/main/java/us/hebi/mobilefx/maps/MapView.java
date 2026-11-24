@@ -92,7 +92,10 @@ public class MapView extends NativeView {
         moveCamera(WORLD);
     }
 
-    /** Whether the platform draws maps: always on iOS, on Android with an API key and Play services, never elsewhere */
+    /**
+     * Whether the platform draws maps: always on iOS, on Android with an API key in the manifest and Play services,
+     * never elsewhere
+     */
     public static boolean isAvailable() {
         return available0() != 0;
     }
@@ -439,7 +442,7 @@ public class MapView extends NativeView {
 
         @Override
         public void sendMarker(MapMarker marker, int property) {
-            if (property != MARKER_POSITION || marker.getPosition() != null) {
+            if (property != MARKER_COORDINATE || marker.getCoordinate() != null) {
                 MapView.this.sendMarker(marker, property);
             }
         }
@@ -623,16 +626,16 @@ public class MapView extends NativeView {
     // ================== QUERIES ==================
 
     /**
-     * The point [local px] that shows the position, exact on a flat map, null where none shows it or before the map has
-     * a size
+     * The point [local px] that shows the coordinate, exact on a flat map, null where none shows it or before the map
+     * has a size
      */
-    public final Point2D toLocal(LatLng position) {
-        Objects.requireNonNull(position, "position");
+    public final Point2D toLocal(LatLng coordinate) {
+        Objects.requireNonNull(coordinate, "coordinate");
         MapProjection projection = projection();
-        return projection == null ? null : projection.toLocal(position.getLatitude(), position.getLongitude());
+        return projection == null ? null : projection.toLocal(coordinate.getLatitude(), coordinate.getLongitude());
     }
 
-    /** The position shown at the point [local px], null where it shows no map */
+    /** The coordinate shown at the point [local px], null where it shows no map */
     public final LatLng fromLocal(Point2D point) {
         Objects.requireNonNull(point, "point");
         MapProjection projection = projection();
@@ -668,22 +671,22 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The point [local px] of the view that shows the position, answered by the phone, exact under tilt, completed
+     * The point [local px] of the view that shows the coordinate, answered by the phone, exact under tilt, completed
      * and failed as queryVisibleRegion
      */
-    public final CompletableFuture<Point2D> queryLocal(LatLng position) {
-        Objects.requireNonNull(position, "position");
-        return query(MapView::point, (id, request) -> toLocal0(id, request, position.getLatitude(),
-                position.getLongitude()));
+    public final CompletableFuture<Point2D> queryLocal(LatLng coordinate) {
+        Objects.requireNonNull(coordinate, "coordinate");
+        return query(MapView::point, (id, request) -> toLocal0(id, request, coordinate.getLatitude(),
+                coordinate.getLongitude()));
     }
 
     /**
-     * The position the view shows at the point [local px], answered by the phone, exact under tilt, completed and
+     * The coordinate the view shows at the point [local px], answered by the phone, exact under tilt, completed and
      * failed as queryVisibleRegion, which also fails where the point shows no map, as the sky of a tilted map on iOS
      */
-    public final CompletableFuture<LatLng> queryPosition(Point2D point) {
+    public final CompletableFuture<LatLng> queryCoordinate(Point2D point) {
         Objects.requireNonNull(point, "point");
-        return query(MapView::position, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
+        return query(MapView::coordinate, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
     }
 
     /**
@@ -765,9 +768,9 @@ public class MapView extends NativeView {
     }
 
     // latitude and longitude [deg]
-    static LatLng position(Object answer) {
-        double[] position = (double[]) answer;
-        return new LatLng(position[0], position[1]);
+    static LatLng coordinate(Object answer) {
+        double[] coordinate = (double[]) answer;
+        return new LatLng(coordinate[0], coordinate[1]);
     }
 
     // Android's ARGB ints as bytes, iOS's premultiplied BGRA
@@ -807,7 +810,8 @@ public class MapView extends NativeView {
     /**
      * The marker whose info window is open on Android and whose callout is open on iOS, set by the user's tap too, null
      * for none. A marker of no or another map throws IllegalArgumentException; through a binding, as Node's clip, it is
-     * unbound and the last marker kept. The user's tap sets it, so a one-way binding throws then; bindBidirectional works
+     * unbound and the last marker kept. The user's tap sets it, so a one-way binding throws then; bindBidirectional
+     * works. An app closes the window on back with setSelectedMarker(null)
      */
     public final ObjectProperty<MapMarker> selectedMarkerProperty() {
         return selectedMarker;
@@ -866,7 +870,7 @@ public class MapView extends NativeView {
     }
 
     // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, a drag's at the marker's new
-    // position, 4 deselected without an event. Nothing once closed or for a marker that left the map
+    // coordinate, 4 deselected without an event. Nothing once closed or for a marker that left the map
     void markerEvent(int type, int markerId, double latitude, double longitude) {
         MapMarker marker = markersById.get(markerId);
         if (isClosed() || marker == null) {
@@ -882,7 +886,7 @@ public class MapView extends NativeView {
         } else {
             dragged = marker;
             try {
-                marker.setPosition(new LatLng(latitude, longitude));
+                marker.setCoordinate(new LatLng(latitude, longitude));
             } finally {
                 dragged = null;
             }
@@ -896,7 +900,7 @@ public class MapView extends NativeView {
         fireEvent(new MapMarkerEvent(this, eventType, marker));
     }
 
-    // A property of a marker on the map changed, MARKER_POSITION to MARKER_SNIPPET
+    // A property of a marker on the map changed, MARKER_COORDINATE to MARKER_SNIPPET
     void markerChanged(MapMarker marker, int property) {
         Icon old = marker.nativeIcon;
         if (property == MARKER_ICON) {
@@ -921,8 +925,8 @@ public class MapView extends NativeView {
         marker.nativeIcon = acquireIcon(marker.getIcon());
         markersById.put(marker.id, marker);
         if (getNativeId() != 0) {
-            LatLng position = marker.getPosition();
-            addMarker0(getNativeId(), marker.id, position.getLatitude(), position.getLongitude());
+            LatLng coordinate = marker.getCoordinate();
+            addMarker0(getNativeId(), marker.id, coordinate.getLatitude(), coordinate.getLongitude());
             if (!MapMarker.BOTTOM_CENTER.equals(marker.getAnchor())) {
                 sendMarker(marker, MARKER_ANCHOR);
             }
@@ -946,7 +950,7 @@ public class MapView extends NativeView {
 
     private void requireOffMap(MapMarker marker) {
         Objects.requireNonNull(marker, "marker");
-        Objects.requireNonNull(marker.getPosition(), "position");
+        Objects.requireNonNull(marker.getCoordinate(), "coordinate");
         if (marker.map != null) {
             throw new IllegalArgumentException(marker.map == this ? "the marker is on this map already"
                     : "the marker is on another map");
@@ -981,9 +985,9 @@ public class MapView extends NativeView {
     private void sendMarker(MapMarker marker, int property) {
         int id = getNativeId();
         switch (property) {
-            case MARKER_POSITION -> {
-                LatLng position = marker.getPosition();
-                setMarker0(id, marker.id, property, position.getLatitude(), position.getLongitude());
+            case MARKER_COORDINATE -> {
+                LatLng coordinate = marker.getCoordinate();
+                setMarker0(id, marker.id, property, coordinate.getLatitude(), coordinate.getLongitude());
             }
             case MARKER_ANCHOR -> {
                 Point2D anchor = marker.getAnchor() == null ? MapMarker.BOTTOM_CENTER : marker.getAnchor();
@@ -1098,7 +1102,7 @@ public class MapView extends NativeView {
     private final Map<Image, Icon> icons = new HashMap<>(); // by instance, Image has no equals
     private int lastMarkerId;
     private int lastIconId;
-    private MapMarker dragged; // while it takes the drag's position, which the platform's marker has already
+    private MapMarker dragged; // while it takes the drag's coordinate, which the platform's marker has already
     private boolean selecting; // while it takes the platform's selection, which is not sent back
     private final ObjectProperty<MapMarker> selectedMarker = new SimpleObjectProperty<>(this, "selectedMarker") {
         // As Node's clip: a marker of no or another map, also through a binding, unbinds, restores and throws
@@ -1155,7 +1159,7 @@ public class MapView extends NativeView {
             };
 
     // the marker properties of setMarker0, TITLE and SNIPPET of setMarkerText0
-    static final int MARKER_POSITION = 0;
+    static final int MARKER_COORDINATE = 0;
     static final int MARKER_ANCHOR = 1;
     static final int MARKER_DRAGGABLE = 2;
     static final int MARKER_VISIBLE = 3;
@@ -1222,7 +1226,7 @@ public class MapView extends NativeView {
     private void sendShapeGeometry(MapShape shape) {
         if (shape instanceof MapCircle circle) {
             LatLng center = circle.getCenter();
-            setCircle0(getNativeId(), shape.id, center.getLatitude(), center.getLongitude(), circle.getRadius());
+            setCircle0(getNativeId(), shape.id, center.getLatitude(), center.getLongitude(), size(circle.getRadius()));
             return;
         }
         List<List<LatLng>> rings = new ArrayList<>();
@@ -1254,7 +1258,12 @@ public class MapView extends NativeView {
     private void sendShapeStyle(MapShape shape) {
         Color fill = shape instanceof MapPolygon polygon ? polygon.getFill()
                 : shape instanceof MapCircle circle ? circle.getFill() : null;
-        setShapeStyle0(getNativeId(), shape.id, argb(shape.getStroke()), shape.getStrokeWidth(), argb(fill));
+        setShapeStyle0(getNativeId(), shape.id, argb(shape.getStroke()), size(shape.getStrokeWidth()), argb(fill));
+    }
+
+    // a negative or non-finite size is sent as 0
+    static double size(double value) {
+        return Double.isFinite(value) && value > 0 ? value : 0;
     }
 
     // 0xAARRGGBB, 0 for none
@@ -1396,7 +1405,7 @@ public class MapView extends NativeView {
         onFx(handle, map -> map.answered(request, copy == null ? null : image(copy, width, height)));
     }
 
-    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's position
+    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's coordinate
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_maps_on_marker")
     static void onMarker(IsolateThread thread, ObjectHandle handle, int type, int marker, double latitude,
@@ -1469,12 +1478,12 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // answers the request with the view's point [local px] of the position [deg]
+    // answers the request with the view's point [local px] of the coordinate [deg]
     private static void toLocal0(int id, long request, double latitude, double longitude) {
         MobileNatives.missing();
     }
 
-    // answers the request with the position [deg] at the view's point [local px]
+    // answers the request with the coordinate [deg] at the view's point [local px]
     private static void fromLocal0(int id, long request, double x, double y) {
         MobileNatives.missing();
     }
@@ -1497,7 +1506,7 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // MARKER_POSITION [deg] and MARKER_ANCHOR in a and b, MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 and MARKER_ICON
+    // MARKER_COORDINATE [deg] and MARKER_ANCHOR in a and b, MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 and MARKER_ICON
     // the icon's id, 0 for the platform's pin, in a
     private static void setMarker0(int id, int marker, int property, double a, double b) {
         MobileNatives.missing();

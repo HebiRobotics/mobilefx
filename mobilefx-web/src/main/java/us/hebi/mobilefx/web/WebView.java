@@ -282,10 +282,11 @@ public class WebView extends NativeView {
     /**
      * The classpath folder that getAssetOrigin() serves, such as /us/hebi/app/web, null by default for none. Its files
      * must be in the image, as with @Reachable(resources = ...), and are sent whole with the MIME type of their
-     * extension, text as UTF-8; paths that are missing or leave the folder get a 404. Files are sent whole without
-     * Range requests, so audio and video belong in a MediaPlayer or at a file or network url. The classpath root throws
-     * IllegalArgumentException. On iOS a change recreates the native web view, which loads the current page again and
-     * starts its history over, so set it before the first load
+     * extension, text as UTF-8; paths that are missing or leave the folder get a 404, and so does a folder's path,
+     * which gets no index.html of its own. Files are sent whole without Range requests, so audio and video belong in a
+     * MediaPlayer or at a file or network url. The classpath root throws IllegalArgumentException. On iOS a change
+     * recreates the native web view, which loads the current page again and starts its history over, so set it before
+     * the first load
      */
     public final StringProperty assetsProperty() {
         return assets;

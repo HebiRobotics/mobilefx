@@ -4,7 +4,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 
 /**
- * MapProjection maps positions to a view's points [local px] and back, Web Mercator on a flat map.
+ * MapProjection maps coordinates to a view's points [local px] and back, Web Mercator on a flat map.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -71,7 +71,7 @@ final class MapProjection {
                 : new MapProjection(referenceLongitude, centroidX, centroidY, scale, forward, inverse);
     }
 
-    /** null where the position is behind the camera */
+    /** null where the coordinate is behind the camera */
     Point2D toLocal(double latitude, double longitude) {
         double u = (mercatorX(unwrap(longitude, referenceLongitude)) - referenceX) * scale;
         double v = (mercatorY(latitude) - referenceY) * scale;

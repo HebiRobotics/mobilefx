@@ -4,7 +4,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * MapMarkerEvent: a tap on one of a MapView's markers or a step of its drag, after the drag moved its position.
+ * MapMarkerEvent: a tap on one of a MapView's markers or a step of its drag, after the drag moved its coordinate.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

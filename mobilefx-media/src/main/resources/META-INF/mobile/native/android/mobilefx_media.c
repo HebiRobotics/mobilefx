@@ -15,6 +15,8 @@ void mobilefx_media_on_buffer(void *thread, void *handle, long long bufferedMs);
 void mobilefx_media_on_end(void *thread, void *handle);
 void mobilefx_media_on_error(void *thread, void *handle, int type, const char *message);
 void mobilefx_media_on_unregister(void *thread, void *handle);
+void mobilefx_media_view_on_fullscreen(void *thread, void *handle, int fullscreen);
+void mobilefx_media_view_on_unregister(void *thread, void *handle);
 
 static jclass playerClass; // a global ref in Dalvik
 static jclass viewClass; // a global ref in Dalvik
@@ -133,15 +135,16 @@ void mobilefx_media_player_close(int player) {
     callId("close", player);
 }
 
-// The media view's create in the image calls this directly: the id of a new view, 0 without Dalvik
-int mobilefx_media_view_create(void) {
+// The media view's create in the image calls this directly: the id of a new view, whose upcalls pass the handle, 0
+// without Dalvik
+int mobilefx_media_view_create(void *handle) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findView("create", "()I", &method, &attached);
+    JNIEnv *dalvikEnv = findView("create", "(J)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
-    jint view = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, viewClass, method);
+    jint view = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, viewClass, method, (jlong) (intptr_t) handle);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return view;
 }
@@ -288,4 +291,24 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
         return;
     }
     mobilefx_media_on_unregister(thread, (void *) (intptr_t) handle);
+}
+
+// On Dalvik's main thread, as is the unregister. The view entered or left the fullscreen
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativeFullscreen(
+        JNIEnv *env, jclass type, jlong handle, jboolean fullscreen) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_media_view_on_fullscreen(thread, (void *) (intptr_t) handle, fullscreen ? 1 : 0);
+}
+
+// The view's close's last step: the image releases the handle, no upcall passes it after this
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativeUnregister(
+        JNIEnv *env, jclass type, jlong handle) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_media_view_on_unregister(thread, (void *) (intptr_t) handle);
 }

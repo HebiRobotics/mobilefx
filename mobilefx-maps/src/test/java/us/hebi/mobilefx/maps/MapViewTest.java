@@ -242,8 +242,8 @@ public class MapViewTest {
         FxTester.runAndWait(() -> {
             var map = new MapView();
             var handled = new ArrayList<String>();
-            map.setOnMapClicked(event -> handled.add(event.getEventType() + " " + event.getLatLng()));
-            map.setOnMapLongPressed(event -> handled.add(event.getEventType() + " " + event.getLatLng()));
+            map.setOnMapClicked(event -> handled.add(event.getEventType() + " " + event.getCoordinate()));
+            map.setOnMapLongPressed(event -> handled.add(event.getEventType() + " " + event.getCoordinate()));
 
             map.pressed(0, 40.4589, -79.9584);
             map.pressed(1, 40.4415, -80.0086);

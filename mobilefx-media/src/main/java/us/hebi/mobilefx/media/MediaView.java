@@ -5,17 +5,23 @@ import com.oracle.svm.core.annotate.TargetClass;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
 import javafx.scene.layout.Background;
 import javafx.scene.paint.Color;
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.ObjectHandle;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
@@ -39,7 +45,14 @@ public class MediaView extends NativeView {
 
     public MediaView() {
         MediaPlayer.checkThread();
-        super(MobileFx.handleOf(NativeViewHandle.of(create0())));
+        var self = new MediaView[1];
+        ObjectHandle upcalls = VIEWS.create(self);
+        var view = NativeViewHandle.of(create0(upcalls));
+        if (view.getId() == 0) {
+            VIEWS.destroy(upcalls);
+        }
+        super(MobileFx.handleOf(view));
+        self[0] = this;
         getStyleClass().add("media-view");
         setInteractive(false);
         backgroundProperty().addListener(obs -> pushBarColor());
@@ -88,8 +101,8 @@ public class MediaView extends NativeView {
     }
 
     /**
-     * The platform's own controls over the video, false by default: play, seek and the caption and track menu, with
-     * fullscreen, picture in picture and AirPlay on iOS only. They need setInteractive(true) to take taps: without it
+     * The platform's own controls over the video, false by default: play, seek, fullscreen and the caption and track
+     * menu, with picture in picture and AirPlay on iOS only. They need setInteractive(true) to take taps: without it
      * Android's controls show once and never come back
      */
     public final BooleanProperty nativeControlsProperty() {
@@ -98,8 +111,8 @@ public class MediaView extends NativeView {
 
     /**
      * Shows the video over the whole screen with the platform's controls, as expo-video and react-native-video: iOS
-     * AVPlayerViewController's own fullscreen, Android the view moved over the app without the system bars, which back
-     * leaves. The player keeps playing. Nothing on the desktop or once closed
+     * AVPlayerViewController's own fullscreen, Android the view grown over the app without the system bars, which back
+     * or the controls' button leaves. The player keeps playing. Nothing on the desktop or once closed
      */
     public final void enterFullscreen() {
         MediaPlayer.checkThread();
@@ -116,6 +129,18 @@ public class MediaView extends NativeView {
         }
     }
 
+    public final boolean isFullscreen() {
+        return fullscreen.get();
+    }
+
+    /**
+     * The video shows over the whole screen, entered by enterFullscreen or the platform's controls and left by them or
+     * back, as the platform reports it a moment later. Never on the desktop, false again after close()
+     */
+    public final ReadOnlyBooleanProperty fullscreenProperty() {
+        return fullscreen.getReadOnlyProperty();
+    }
+
     /** Closes the native view, never the player, later calls do nothing */
     @Override
     public void close() {
@@ -125,6 +150,7 @@ public class MediaView extends NativeView {
         }
         mediaPlayer.unbind();
         setMediaPlayer(null);
+        fullscreen.set(false);
         super.close();
     }
 
@@ -175,6 +201,13 @@ public class MediaView extends NativeView {
                     | (int) Math.round(color.getRed() * alpha * 255) << 16
                     | (int) Math.round(color.getGreen() * alpha * 255) << 8
                     | (int) Math.round(color.getBlue() * alpha * 255));
+        }
+    }
+
+    // the platform entered or left the fullscreen, nothing once closed
+    void fullscreenChanged(boolean value) {
+        if (!isClosed()) {
+            fullscreen.set(value);
         }
     }
 
@@ -239,11 +272,31 @@ public class MediaView extends NativeView {
             pushControls();
         }
     };
+    private final ReadOnlyBooleanWrapper fullscreen = new ReadOnlyBooleanWrapper(this, "fullscreen");
+    // to a one-element holder per view, since the handle goes to create0 before the constructor's super
+    private static final NativeHandles<MediaView[]> VIEWS = new NativeHandles<>("media view");
+
+    // ================== UPCALLS ==================
+
+    // On the OS's main thread, which is the FX thread on iOS: 1 entered, 0 left
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_media_view_on_fullscreen")
+    static void onFullscreen(IsolateThread thread, ObjectHandle handle, int fullscreen) {
+        MediaView[] view = VIEWS.get(handle);
+        MediaPlayer.onFx(() -> view[0].fullscreenChanged(fullscreen != 0));
+    }
+
+    // the native close's last step
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_media_view_on_unregister")
+    static void onUnregister(IsolateThread thread, ObjectHandle handle) {
+        VIEWS.destroy(handle);
+    }
 
     // ================== NATIVE SECTION ==================
 
-    // the id of a new video view, 0 on the desktop
-    private static int create0() {
+    // the id of a new video view that passes the handle to its upcalls, 0 on the desktop
+    private static int create0(ObjectHandle handle) {
         MobileNatives.missing();
         return 0;
     }
@@ -280,7 +333,7 @@ final class MediaViewSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_media_view_create")
-    private static native int create0();
+    private static native int create0(ObjectHandle handle);
 
     @Substitute
     @CFunction("mobilefx_media_view_set_player")

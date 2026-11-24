@@ -940,7 +940,8 @@ static UIColor *color(int argb) {
     if (!holder.styled) {
         return;
     }
-    renderer.strokeColor = color(holder.stroke);
+    // MapKit draws a lineWidth of 0 at its default width, so no stroke is no color
+    renderer.strokeColor = holder.strokeWidth > 0 ? color(holder.stroke) : nil;
     renderer.lineWidth = holder.strokeWidth;
     renderer.fillColor = color(holder.fill);
 }

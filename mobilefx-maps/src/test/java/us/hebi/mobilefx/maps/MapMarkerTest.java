@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image, are
- * on one map at a time, and their taps and drags reach the handlers after the drag's position until the close. The
+ * on one map at a time, and their taps and drags reach the handlers after the drag's coordinate until the close. The
  * selected marker is one on the map, which the platform's taps select and its deselections clear
  *
  * @author Florian Enner
@@ -30,7 +30,7 @@ public class MapMarkerTest {
     @Test
     public void markersStartAsThePlatformsMarkers() {
         var marker = new MapMarker(OFFICE);
-        assertEquals(OFFICE, marker.getPosition());
+        assertEquals(OFFICE, marker.getCoordinate());
         assertNull(marker.getTitle());
         assertNull(marker.getSnippet());
         assertNull(marker.getIcon(), "the platform's pin");
@@ -132,7 +132,7 @@ public class MapMarkerTest {
             var handled = new ArrayList<String>();
             map.addEventHandler(MapMarkerEvent.ANY, event -> {
                 assertSame(marker, event.getMarker());
-                handled.add(event.getEventType() + " " + marker.getPosition().getLatitude());
+                handled.add(event.getEventType() + " " + marker.getCoordinate().getLatitude());
             });
             var properties = new ArrayList<String>();
             map.setOnMarkerClicked(event -> properties.add("clicked"));
@@ -148,13 +148,13 @@ public class MapMarkerTest {
             assertEquals(List.of("MARKER_CLICKED 40.4589", "MARKER_DRAG_STARTED 40.45", "MARKER_DRAG 40.44",
                     "MARKER_DRAG_ENDED 40.43"), handled);
             assertEquals(List.of("clicked", "started", "drag", "ended"), properties);
-            assertEquals(new LatLng(40.43, -79.95), marker.getPosition());
+            assertEquals(new LatLng(40.43, -79.95), marker.getCoordinate());
 
             map.close();
             map.markerEvent(0, marker.id, 0, 0);
             map.markerEvent(2, marker.id, 0, 0);
             assertEquals(4, handled.size(), "nothing once closed");
-            assertEquals(new LatLng(40.43, -79.95), marker.getPosition());
+            assertEquals(new LatLng(40.43, -79.95), marker.getCoordinate());
             assertEquals(List.of(marker), map.getMarkers(), "the list stays");
             marker.setTitle("Office");
             map.getMarkers().remove(marker);
@@ -210,7 +210,7 @@ public class MapMarkerTest {
             map.markerEvent(4, office.id, 0, 0);
             assertNull(map.getSelectedMarker());
             assertEquals(List.of("MARKER_CLICKED true"), handled, "selected before the click, no deselection event");
-            assertEquals(OFFICE, office.getPosition());
+            assertEquals(OFFICE, office.getCoordinate());
         });
     }
 

@@ -17,6 +17,8 @@ void mobilefx_media_on_buffer(void *thread, void *handle, long long bufferedMs);
 void mobilefx_media_on_end(void *thread, void *handle);
 void mobilefx_media_on_error(void *thread, void *handle, int type, const char *message);
 void mobilefx_media_on_unregister(void *thread, void *handle);
+void mobilefx_media_view_on_fullscreen(void *thread, void *handle, int fullscreen);
+void mobilefx_media_view_on_unregister(void *thread, void *handle);
 
 // The KVO context of the players
 static void *const OBSERVED = (void *) &OBSERVED;
@@ -90,6 +92,7 @@ static int errorType(NSError *error) {
 // AVPlayerViewController over it shows the player instead, as one player in two places would draw twice
 @interface MobilefxMediaView : UIView <AVPlayerViewControllerDelegate>
 @property (nonatomic) int playerId;
+@property (nonatomic) void *handle; // the image's, passed by every upcall, NULL once closed
 @end
 
 @implementation MobilefxMediaView {
@@ -97,6 +100,7 @@ static int errorType(NSError *error) {
     AVPlayerViewController *_controller;
     BOOL _controlsShown;
     BOOL _fullscreenPending;
+    BOOL _fullscreen;
 }
 
 + (Class)layerClass {
@@ -128,12 +132,13 @@ static int errorType(NSError *error) {
     _controller.view.backgroundColor = color;
 }
 
-// showsPlaybackControls is not for a controller on screen, so each switch on makes a new one
+// showsPlaybackControls is not for a controller on screen, so each switch on makes a new one. A switch off while
+// fullscreen keeps the controller, which UIKit would not end the fullscreen of, until the end removes it
 - (void)setControlsShown:(BOOL)shown {
     _controlsShown = shown;
     if (shown && _controller == nil) {
         [self addController];
-    } else if (!shown && _controller != nil) {
+    } else if (!shown && _controller != nil && !_fullscreen) {
         [self removeController];
     }
 }
@@ -216,13 +221,40 @@ static int errorType(NSError *error) {
     });
 }
 
+// The image hears of the enter at once, taken back if it is cancelled, and of the end once it completed, as a pinch
+// out or a swipe down can be cancelled
+- (void)playerViewController:(AVPlayerViewController *)playerViewController
+        willBeginFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [self sendFullscreen:YES];
+    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        if (context.isCancelled) {
+            [self sendFullscreen:NO];
+            if (!self->_controlsShown && self->_controller == playerViewController) {
+                [self removeController];
+            }
+        }
+    }];
+}
+
 - (void)playerViewController:(AVPlayerViewController *)playerViewController
         willEndFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-        if (!context.isCancelled && !self->_controlsShown && self->_controller == playerViewController) {
+        if (context.isCancelled) {
+            return;
+        }
+        [self sendFullscreen:NO];
+        if (!self->_controlsShown && self->_controller == playerViewController) {
             [self removeController];
         }
     }];
+}
+
+- (void)sendFullscreen:(BOOL)fullscreen {
+    _fullscreen = fullscreen;
+    void *thread = mobile_platform_thread();
+    if (_handle != NULL && thread != NULL) {
+        mobilefx_media_view_on_fullscreen(thread, _handle, fullscreen ? 1 : 0);
+    }
 }
 
 // The controller is a child of the nearest view controller that owns this view, else of the window's root, and of
@@ -654,16 +686,23 @@ void mobilefx_media_player_close(int player) {
     });
 }
 
-// MediaView in the image calls this from any thread: the id of a new view. Closing the handle unbinds its player,
-// which plays on as audio
-int mobilefx_media_view_create(void) {
+// MediaView in the image calls this from any thread: the id of a new view that calls back with handle. Closing the
+// handle unbinds its player, which plays on as audio, and ends with the unregister of handle
+int mobilefx_media_view_create(void *handle) {
     return mobile_platform_native_view_add(^UIView *{
-        return [[MobilefxMediaView alloc] initWithFrame:CGRectZero];
+        MobilefxMediaView *mediaView = [[MobilefxMediaView alloc] initWithFrame:CGRectZero];
+        mediaView.handle = handle;
+        return mediaView;
     }, ^(UIView *view) {
         MobilefxMediaView *mediaView = (MobilefxMediaView *) view;
+        mediaView.handle = NULL;
         playerOf(mediaView.playerId).viewId = 0;
         [mediaView setPlayer:nil playerId:0];
-        [mediaView setControlsShown:NO];
+        [mediaView removeController];
+        void *thread = mobile_platform_thread();
+        if (thread != NULL) {
+            mobilefx_media_view_on_unregister(thread, handle);
+        }
     });
 }
 

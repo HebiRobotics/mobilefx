@@ -80,10 +80,10 @@ public final class MapsPage extends Page {
         map.getMarkers().getLast().setIcon(DOT);
         map.getMarkers().getLast().setAnchor(new Point2D(0.5, 0.5));
         map.getShapes().addAll(arrow(PLACES.get(1), PLACES.getFirst()));
-        map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getLatLng())));
+        map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getCoordinate())));
         map.setOnMapLongPressed(event -> {
-            System.out.println("maps long pressed " + format(event.getLatLng()));
-            var pin = new MapMarker(event.getLatLng());
+            System.out.println("maps long pressed " + format(event.getCoordinate()));
+            var pin = new MapMarker(event.getCoordinate());
             pin.setTitle("Dropped pin");
             pin.setDraggable(true);
             map.getMarkers().add(pin);
@@ -93,7 +93,7 @@ public final class MapsPage extends Page {
         map.setOnMarkerDrag(event -> log("drag", event));
         map.setOnMarkerDragEnded(event -> {
             log("drag ended", event);
-            Snackbar.show(map, event.getMarker().getTitle() + " at " + format(event.getMarker().getPosition()));
+            Snackbar.show(map, event.getMarker().getTitle() + " at " + format(event.getMarker().getCoordinate()));
         });
         search.setPromptText("Search Maps");
         search.setResults(Page.scrollPane(suggestions));
@@ -359,9 +359,9 @@ public final class MapsPage extends Page {
         map.queryLocal(office).thenAccept(queried ->
                 System.out.println("maps office at " + format(point) + " queried " + format(queried)));
         var center = new Point2D(map.getWidth() / 2, map.getHeight() / 2);
-        LatLng position = map.fromLocal(center);
-        map.queryPosition(center).thenAccept(queried -> System.out.println("maps center " + format(center) + " at "
-                + format(position) + " queried " + format(queried)));
+        LatLng coordinate = map.fromLocal(center);
+        map.queryCoordinate(center).thenAccept(queried -> System.out.println("maps center " + format(center) + " at "
+                + format(coordinate) + " queried " + format(queried)));
     }
 
     // the map's image for a moment at the bottom start
@@ -382,7 +382,7 @@ public final class MapsPage extends Page {
 
     private static void log(String what, MapMarkerEvent event) {
         System.out.println("maps marker " + what + " " + event.getMarker().getTitle() + " "
-                + format(event.getMarker().getPosition()));
+                + format(event.getMarker().getCoordinate()));
     }
 
     private static String format(VisibleRegion region) {
@@ -390,9 +390,9 @@ public final class MapsPage extends Page {
                 + ", far " + format(region.getFarLeft()) + " " + format(region.getFarRight());
     }
 
-    private static String format(LatLng position) {
-        return position == null ? "none"
-                : String.format(Locale.ROOT, "%.4f,%.4f", position.getLatitude(), position.getLongitude());
+    private static String format(LatLng coordinate) {
+        return coordinate == null ? "none"
+                : String.format(Locale.ROOT, "%.4f,%.4f", coordinate.getLatitude(), coordinate.getLongitude());
     }
 
     private static String format(Point2D point) {

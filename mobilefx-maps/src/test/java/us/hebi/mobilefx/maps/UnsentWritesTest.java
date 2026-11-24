@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A burst of marker and shape changes reaches the platform as one send per property or shape, none for one that left
- * the map, and a flush sends at once
+ * the map or without a view, and a flush sends at once
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -32,12 +32,12 @@ public class UnsentWritesTest {
             var marker = new MapMarker(new LatLng(0, 0));
             map.getMarkers().add(marker);
             for (int i = 1; i <= 3; i++) {
-                marker.setPosition(new LatLng(i, i));
-                writes.markerChanged(marker, MapView.MARKER_POSITION);
+                marker.setCoordinate(new LatLng(i, i));
+                writes.markerChanged(marker, MapView.MARKER_COORDINATE);
             }
             marker.setTitle("title");
             writes.markerChanged(marker, MapView.MARKER_TITLE);
-            writes.markerChanged(marker, MapView.MARKER_POSITION);
+            writes.markerChanged(marker, MapView.MARKER_COORDINATE);
         });
         FxTester.runAndWait(() -> {});
         assertEquals(List.of("marker 0 3.0", "marker 5 title"), sent);
@@ -73,6 +73,66 @@ public class UnsentWritesTest {
         });
         FxTester.runAndWait(() -> {});
         assertEquals(List.of(), sent);
+    }
+
+    @Test
+    public void markerMovedToAnotherMapSendsThereOnly() {
+        var sentA = new ArrayList<String>();
+        var sentB = new ArrayList<String>();
+        FxTester.runAndWait(() -> {
+            var mapA = new MapView();
+            var mapB = new MapView();
+            var writesA = new UnsentWrites(mapA, record(sentA));
+            var writesB = new UnsentWrites(mapB, record(sentB));
+            var marker = new MapMarker(new LatLng(0, 0));
+            mapA.getMarkers().add(marker);
+            writesA.markerChanged(marker, MapView.MARKER_COORDINATE);
+            mapA.getMarkers().remove(marker);
+            mapB.getMarkers().add(marker);
+            marker.setTitle("title");
+            writesB.markerChanged(marker, MapView.MARKER_TITLE);
+        });
+        FxTester.runAndWait(() -> {});
+        assertEquals(List.of(), sentA);
+        assertEquals(List.of("marker 5 title"), sentB);
+    }
+
+    @Test
+    public void noViewDropsTheBurst() {
+        var sent = new ArrayList<String>();
+        var view = new boolean[1];
+        var marker = new MapMarker(new LatLng(0, 0));
+        var writes = FxTester.runAndWait(() -> {
+            var map = new MapView();
+            var recorder = record(sent);
+            var writer = new UnsentWrites(map, new UnsentWrites.Sender() {
+                @Override
+                public boolean hasView() {
+                    return view[0];
+                }
+
+                @Override
+                public void sendMarker(MapMarker marker, int property) {
+                    recorder.sendMarker(marker, property);
+                }
+
+                @Override
+                public void sendShape(MapShape shape, boolean geometry, boolean style) {
+                    recorder.sendShape(shape, geometry, style);
+                }
+            });
+            map.getMarkers().add(marker);
+            writer.markerChanged(marker, MapView.MARKER_COORDINATE);
+            return writer;
+        });
+        FxTester.runAndWait(() -> {});
+        FxTester.runAndWait(() -> {
+            view[0] = true;
+            marker.setTitle("title");
+            writes.markerChanged(marker, MapView.MARKER_TITLE);
+        });
+        FxTester.runAndWait(() -> {});
+        assertEquals(List.of("marker 5 title"), sent);
     }
 
     @Test
@@ -133,7 +193,7 @@ public class UnsentWritesTest {
         assertEquals(List.of("shape 1 true false"), sent);
     }
 
-    // a platform that records the sends, the position's latitude, the text or the shape's point count
+    // a platform that records the sends, the coordinate's latitude, the text or the shape's point count
     private static UnsentWrites.Sender record(List<String> sent) {
         return new UnsentWrites.Sender() {
             @Override
@@ -143,8 +203,8 @@ public class UnsentWritesTest {
 
             @Override
             public void sendMarker(MapMarker marker, int property) {
-                sent.add("marker " + property + " " + (property == MapView.MARKER_POSITION
-                        ? marker.getPosition().getLatitude() : marker.getTitle()));
+                sent.add("marker " + property + " " + (property == MapView.MARKER_COORDINATE
+                        ? marker.getCoordinate().getLatitude() : marker.getTitle()));
             }
 
             @Override

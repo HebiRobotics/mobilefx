@@ -4,6 +4,8 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.geometry.Point2D;
 import javafx.scene.image.Image;
 
@@ -11,28 +13,29 @@ import java.util.Objects;
 
 /**
  * MapMarker as Google's Marker and MapKit's annotation: a pin at a point of the map that moves with it, on one
- * MapView's markers at a time. Its changes reach the platform's marker once per burst.
+ * MapView's markers at a time. Its changes reach the platform's marker together, one runLater after the first, a
+ * new icon at once.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
  */
 public class MapMarker {
 
-    public MapMarker(LatLng position) {
-        this.position.set(Objects.requireNonNull(position, "position"));
+    public MapMarker(LatLng coordinate) {
+        this.coordinate.set(Objects.requireNonNull(coordinate, "coordinate"));
     }
 
-    public final LatLng getPosition() {
-        return position.get();
+    public final LatLng getCoordinate() {
+        return coordinate.get();
     }
 
-    public final void setPosition(LatLng value) {
-        position.set(value);
+    public final void setCoordinate(LatLng value) {
+        coordinate.set(value);
     }
 
     /** The point of the map the anchor sits on, required: a null leaves the platform's marker where it was */
-    public final ObjectProperty<LatLng> positionProperty() {
-        return position;
+    public final ObjectProperty<LatLng> coordinateProperty() {
+        return coordinate;
     }
 
     public final String getTitle() {
@@ -44,7 +47,7 @@ public class MapMarker {
     }
 
     /** The title of the marker's info window or callout, null by default for none */
-    public final ObjectProperty<String> titleProperty() {
+    public final StringProperty titleProperty() {
         return title;
     }
 
@@ -57,7 +60,7 @@ public class MapMarker {
     }
 
     /** The text below the title, null by default for none */
-    public final ObjectProperty<String> snippetProperty() {
+    public final StringProperty snippetProperty() {
         return snippet;
     }
 
@@ -71,7 +74,7 @@ public class MapMarker {
 
     /**
      * The image drawn instead of the platform's pin, one image pixel per scene px, null by default for the pin. An
-     * image that is not loaded yet shows the pin
+     * image that is not loaded yet shows the pin and keeps it: set the icon again once it has loaded
      */
     public final ObjectProperty<Image> iconProperty() {
         return icon;
@@ -85,7 +88,10 @@ public class MapMarker {
         anchor.set(value);
     }
 
-    /** The point of the icon on the position, as fractions of its width and height, (0.5, 1) by default */
+    /**
+     * The point of the icon on the coordinate, as fractions of its width and height, (0.5, 1) by default; without an
+     * icon Google's pin moves by it, MapKit's pin keeps its own
+     */
     public final ObjectProperty<Point2D> anchorProperty() {
         return anchor;
     }
@@ -123,21 +129,21 @@ public class MapMarker {
         }
     }
 
-    private final ObjectProperty<LatLng> position = new SimpleObjectProperty<>(this, "position") {
+    private final ObjectProperty<LatLng> coordinate = new SimpleObjectProperty<>(this, "coordinate") {
         @Override
         protected void invalidated() {
             if (get() != null) {
-                changed(MapView.MARKER_POSITION);
+                changed(MapView.MARKER_COORDINATE);
             }
         }
     };
-    private final ObjectProperty<String> title = new SimpleObjectProperty<>(this, "title") {
+    private final StringProperty title = new SimpleStringProperty(this, "title") {
         @Override
         protected void invalidated() {
             changed(MapView.MARKER_TITLE);
         }
     };
-    private final ObjectProperty<String> snippet = new SimpleObjectProperty<>(this, "snippet") {
+    private final StringProperty snippet = new SimpleStringProperty(this, "snippet") {
         @Override
         protected void invalidated() {
             changed(MapView.MARKER_SNIPPET);

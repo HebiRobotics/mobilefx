@@ -415,6 +415,9 @@ public final class DalvikMapView {
                         googleMarker.setSnippet(text);
                     }
                 }
+                if (googleMarker != null && marker == state.selected) {
+                    googleMarker.showInfoWindow(); // Google draws an open window once
+                }
             }
         });
     }
@@ -611,16 +614,17 @@ public final class DalvikMapView {
         }
 
         // the Google shape of the kind on the map at the z-index
-        void add(GoogleMap map, int zIndex) {
+        void add(GoogleMap map, int zIndex, float density) {
             this.map = map;
             this.zIndex = zIndex;
+            this.density = density;
             update();
         }
 
         // The geometry and style on the Google shape once it is on a map, the stroke width scaled by the density. A
         // polygon without points has none, since Google rejects it
         void update() {
-            float width = strokeWidth * Resources.getSystem().getDisplayMetrics().density;
+            float width = strokeWidth * density;
             List<LatLng> outline = rings.isEmpty() ? new ArrayList<LatLng>() : rings.get(0);
             if (kind == 1 && outline.isEmpty()) {
                 GoogleMap kept = map;
@@ -701,6 +705,7 @@ public final class DalvikMapView {
         private Object google; // the Polyline, Polygon or Circle, null until a map is ready and once its view went
         private GoogleMap map; // the ready map the shape is on, null before and once removed
         private int zIndex;
+        private float density = 1; // [px/dp] of the view the map is in
 
     }
 
@@ -1101,15 +1106,20 @@ public final class DalvikMapView {
         private void addShapes(GoogleMap map) {
             shapeMap = map;
             for (int i = 0; i < shapeOrder.size(); i++) {
-                shapes.get(shapeOrder.get(i)).add(map, i);
+                shapes.get(shapeOrder.get(i)).add(map, i, density());
             }
         }
 
         // the shape on the map once it is ready, ordered by orderShapes
         void addShape(Shape shape) {
             if (shapeMap != null) {
-                shape.add(shapeMap, 0);
+                shape.add(shapeMap, 0, density());
             }
+        }
+
+        // the density [px/dp] of the current view, the system's for a surface
+        private float density() {
+            return (view == null ? Resources.getSystem() : view.getResources()).getDisplayMetrics().density;
         }
 
         // the z-index of each shape as its position, after an add or remove

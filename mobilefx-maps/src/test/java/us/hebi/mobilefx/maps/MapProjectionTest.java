@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The projection round trips positions at any zoom, honors padding, bearing and the antimeridian, and the corner
+ * The projection round trips coordinates at any zoom, honors padding, bearing and the antimeridian, and the corner
  * homography reproduces the untilted projection and a hand-built perspective
  *
  * @author Florian Enner
@@ -20,12 +20,12 @@ public class MapProjectionTest {
         for (double zoom : new double[]{2, 7.5, 12, 19}) {
             var projection = MapProjection.of(new MapCamera(new LatLng(40.44, -80.0), zoom, 25, 0),
                     400, 800, Insets.EMPTY);
-            for (double[] position : new double[][]{{40.44, -80.0}, {40.4401, -79.9998}, {-12.5, 100.25}}) {
-                Point2D local = projection.toLocal(position[0], position[1]);
-                assertLatLng(position[0], position[1], projection.fromLocal(local.getX(), local.getY()));
+            for (double[] coordinate : new double[][]{{40.44, -80.0}, {40.4401, -79.9998}, {-12.5, 100.25}}) {
+                Point2D local = projection.toLocal(coordinate[0], coordinate[1]);
+                assertLatLng(coordinate[0], coordinate[1], projection.fromLocal(local.getX(), local.getY()));
             }
-            LatLng position = projection.fromLocal(123.5, 456.25);
-            assertPoint(123.5, 456.25, projection.toLocal(position.getLatitude(), position.getLongitude()));
+            LatLng coordinate = projection.fromLocal(123.5, 456.25);
+            assertPoint(123.5, 456.25, projection.toLocal(coordinate.getLatitude(), coordinate.getLongitude()));
         }
     }
 
@@ -67,16 +67,16 @@ public class MapProjectionTest {
         double[] corners = new double[16];
         double[][] points = {{0, 0}, {400, 0}, {0, 800}, {400, 800}};
         for (int i = 0; i < 4; i++) {
-            LatLng position = untilted.fromLocal(points[i][0], points[i][1]);
+            LatLng coordinate = untilted.fromLocal(points[i][0], points[i][1]);
             corners[4 * i] = points[i][0];
             corners[4 * i + 1] = points[i][1];
-            corners[4 * i + 2] = position.getLatitude();
-            corners[4 * i + 3] = position.getLongitude();
+            corners[4 * i + 2] = coordinate.getLatitude();
+            corners[4 * i + 3] = coordinate.getLongitude();
         }
         var projection = MapProjection.ofCorners(corners);
-        for (double[] position : new double[][]{{40.44, -80.0}, {40.4423, -80.0031}, {40.437, -79.996}}) {
-            Point2D expected = untilted.toLocal(position[0], position[1]);
-            assertPoint(expected.getX(), expected.getY(), projection.toLocal(position[0], position[1]));
+        for (double[] coordinate : new double[][]{{40.44, -80.0}, {40.4423, -80.0031}, {40.437, -79.996}}) {
+            Point2D expected = untilted.toLocal(coordinate[0], coordinate[1]);
+            assertPoint(expected.getX(), expected.getY(), projection.toLocal(coordinate[0], coordinate[1]));
         }
     }
 
@@ -85,11 +85,11 @@ public class MapProjectionTest {
         double[] corners = new double[16];
         double[][] points = {{0, 0}, {400, 0}, {0, 800}, {400, 800}};
         for (int i = 0; i < 4; i++) {
-            LatLng position = perspective(points[i][0], points[i][1]);
+            LatLng coordinate = perspective(points[i][0], points[i][1]);
             corners[4 * i] = points[i][0];
             corners[4 * i + 1] = points[i][1];
-            corners[4 * i + 2] = position.getLatitude();
-            corners[4 * i + 3] = position.getLongitude();
+            corners[4 * i + 2] = coordinate.getLatitude();
+            corners[4 * i + 3] = coordinate.getLongitude();
         }
         var projection = MapProjection.ofCorners(corners);
         for (int i = 0; i < 4; i++) {
@@ -97,9 +97,9 @@ public class MapProjectionTest {
         }
         for (double[] point : new double[][]{{200, 400}, {37, 712}, {390, -150}}) {
             LatLng expected = perspective(point[0], point[1]);
-            LatLng position = projection.fromLocal(point[0], point[1]);
-            assertLatLng(expected.getLatitude(), expected.getLongitude(), position);
-            assertPoint(point[0], point[1], projection.toLocal(position.getLatitude(), position.getLongitude()));
+            LatLng coordinate = projection.fromLocal(point[0], point[1]);
+            assertLatLng(expected.getLatitude(), expected.getLongitude(), coordinate);
+            assertPoint(point[0], point[1], projection.toLocal(coordinate.getLatitude(), coordinate.getLongitude()));
         }
         assertNull(projection.fromLocal(200, -300), "beyond the horizon");
     }

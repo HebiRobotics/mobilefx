@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.media;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
@@ -101,6 +102,32 @@ public class MediaViewTest {
             view.setNativeControls(true);
             assertTrue(view.isNativeControls());
             assertFalse(view.isInteractive(), "taps stay with the nodes over it");
+        });
+    }
+
+    @Test
+    public void fullscreenFollowsThePlatform() {
+        FxTester.runAndWait(() -> {
+            var view = new MediaView();
+            assertFalse(view.isFullscreen());
+            assertFalse(view.fullscreenProperty() instanceof BooleanProperty, "read-only");
+            view.enterFullscreen();
+            assertFalse(view.isFullscreen(), "nothing on the desktop");
+
+            var changes = new int[1];
+            view.fullscreenProperty().addListener((obs, was, is) -> changes[0]++);
+            view.fullscreenChanged(true);
+            view.fullscreenChanged(true);
+            assertTrue(view.isFullscreen());
+            assertEquals(1, changes[0]);
+            view.fullscreenChanged(false);
+            assertFalse(view.isFullscreen());
+
+            view.fullscreenChanged(true);
+            view.close();
+            assertFalse(view.isFullscreen(), "false again after close");
+            view.fullscreenChanged(true);
+            assertFalse(view.isFullscreen(), "nothing once closed");
         });
     }
 

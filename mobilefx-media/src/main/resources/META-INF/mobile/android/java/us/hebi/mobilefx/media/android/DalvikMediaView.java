@@ -31,21 +31,24 @@ import java.util.Map;
  * fitted inside it over the container's bar color, or sized past it to crop, as media3's AspectRatioFrameLayout zooms,
  * clipped to the frame by its container and its own clip bounds.
  * The player's captions show over the surface, placed against a fitted video's rectangle as in media3's PlayerView and
- * against the view frame otherwise, styled by the system's caption setting. A shutter in the bar color over both hides
- * the last frame a SurfaceView keeps until the player renders its first one. media3's PlayerControlView over all of
- * them shows while the controls are on, toggled by a tap on the video as in PlayerView, without a fullscreen button,
- * which media3 leaves to the app.
+ * against the view frame otherwise, styled by the system's caption setting. A shutter in the bar color, black while
+ * fullscreen, over both hides the last frame a SurfaceView keeps until the player renders its first one. media3's
+ * PlayerControlView over all of them shows while the controls are on, toggled by a tap on the video as in PlayerView,
+ * with its fullscreen button, which shows once it has a listener, entering and leaving the fullscreen as the image's
+ * calls do.
  * Fullscreen fills the content frame with the container in place, as moving it out of its window would lose the view,
- * hides the views beside it and the system bars and turns the controls on, until back or the image leaves it.
+ * hides the views beside it and the system bars and turns the controls on, until back or the image leaves it, and
+ * tells the image each enter and leave.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class DalvikMediaView {
 
-    // A new media view, the id of its NativeViewHandle in the image
-    static int create() {
+    // A new media view that calls back with the handle, the id of its NativeViewHandle in the image
+    static int create(long handle) {
         final State state = new State();
+        state.handle = handle;
         state.id = MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
@@ -90,7 +93,6 @@ public final class DalvikMediaView {
                         super.setLayoutParams(params);
                     }
                 };
-                container.setBackgroundColor(state.barColor);
                 state.container = container;
                 state.surface = new SurfaceView(activity);
                 container.addView(state.surface, new FrameLayout.LayoutParams(
@@ -101,11 +103,12 @@ public final class DalvikMediaView {
                 container.addView(state.subtitles, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 state.shutter = new View(activity);
-                state.shutter.setBackgroundColor(state.barColor);
+                applyBarColor(state);
                 container.addView(state.shutter, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 state.controls = new PlayerControlView(activity);
                 state.controls.setShowSubtitleButton(true);
+                addFullscreenButton(state);
                 state.controls.hideImmediately();
                 container.addView(state.controls, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -126,6 +129,7 @@ public final class DalvikMediaView {
                 state.subtitles = null;
                 state.shutter = null;
                 state.controls = null;
+                nativeUnregister(state.handle);
             }
 
             @Override
@@ -193,12 +197,7 @@ public final class DalvikMediaView {
                     return;
                 }
                 state.barColor = argb;
-                if (state.container != null) {
-                    state.container.setBackgroundColor(argb);
-                }
-                if (state.shutter != null) {
-                    state.shutter.setBackgroundColor(argb);
-                }
+                applyBarColor(state);
             }
         });
     }
@@ -236,11 +235,19 @@ public final class DalvikMediaView {
         });
     }
 
-    // On the UI thread: the container over its content frame, with the views beside it gone, as are the system bars
-    // until a swipe, and the controls on. Back leaves it on Android 13 and later
+    // On the UI thread: the container in black over its content frame, with the views beside it gone, as are the
+    // system bars until a swipe, and the controls on. Back leaves it on Android 13 and later. A view that is fullscreen
+    // leaves first, as back is a single override, and hands over the bars it hid
     private static void enterFullscreen(final State state) {
         if (state.fullscreen) {
             return;
+        }
+        int barsShown = -1;
+        for (State other : states.values()) {
+            if (other.fullscreen) {
+                barsShown = other.barsShown;
+                leaveFullscreen(other);
+            }
         }
         FrameLayout container = state.container;
         ViewGroup parent = (ViewGroup) container.getParent();
@@ -257,6 +264,8 @@ public final class DalvikMediaView {
         fill(params);
         container.setLayoutParams(params);
         state.fullscreen = true;
+        state.controls.updateIsFullscreen(true);
+        applyBarColor(state);
         container.setKeepScreenOn(true);
         applyControls(state);
         Activity activity = (Activity) container.getContext();
@@ -264,11 +273,15 @@ public final class DalvikMediaView {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController bars = window.getInsetsController();
             WindowInsets insets = window.getDecorView().getRootWindowInsets();
-            // each type on its own, as a mask is visible only when all are and a phone has no caption bar
-            state.barsShown = 0;
-            for (int type : new int[]{WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars()}) {
-                if (insets == null || insets.isVisible(type)) {
-                    state.barsShown |= type;
+            // each type on its own, as a mask is visible only when all are and a phone has no caption bar. The insets
+            // show the bars that the view before brings back only later
+            state.barsShown = barsShown;
+            if (barsShown < 0) {
+                state.barsShown = 0;
+                for (int type : new int[]{WindowInsets.Type.statusBars(), WindowInsets.Type.navigationBars()}) {
+                    if (insets == null || insets.isVisible(type)) {
+                        state.barsShown |= type;
+                    }
                 }
             }
             state.barsBehavior = bars.getSystemBarsBehavior();
@@ -286,14 +299,17 @@ public final class DalvikMediaView {
             }
         };
         MobileHost.setBackOverride(state.back);
+        nativeFullscreen(state.handle, true);
     }
 
-    // On the UI thread: the container back in the image's frame and the views, bars and controls as before
+    // On the UI thread: the container back in the image's frame and its bar color, and the views, bars and controls as
+    // before
     private static void leaveFullscreen(State state) {
         if (!state.fullscreen) {
             return;
         }
         state.fullscreen = false;
+        state.controls.updateIsFullscreen(false);
         FrameLayout container = state.container;
         container.setLayoutParams(state.frame);
         state.frame = null;
@@ -303,6 +319,7 @@ public final class DalvikMediaView {
             }
         }
         state.hidden = null;
+        applyBarColor(state);
         container.setKeepScreenOn(false);
         applyControls(state);
         Activity activity = (Activity) container.getContext();
@@ -321,6 +338,22 @@ public final class DalvikMediaView {
             MobileHost.clearBackOverride(state.back);
             state.back = null;
         }
+        nativeFullscreen(state.handle, false);
+    }
+
+    // media3 deprecates the listener in favor of PlayerView's, which a PlayerControlView on its own has none of
+    @SuppressWarnings("deprecation")
+    private static void addFullscreenButton(final State state) {
+        state.controls.setOnFullScreenModeChangedListener(new PlayerControlView.OnFullScreenModeChangedListener() {
+            @Override
+            public void onFullScreenModeChanged(boolean fullscreen) {
+                if (fullscreen) {
+                    enterFullscreen(state);
+                } else {
+                    leaveFullscreen(state);
+                }
+            }
+        });
     }
 
     // Over the whole parent
@@ -328,6 +361,17 @@ public final class DalvikMediaView {
         params.width = ViewGroup.LayoutParams.MATCH_PARENT;
         params.height = ViewGroup.LayoutParams.MATCH_PARENT;
         params.setMargins(0, 0, 0, 0);
+    }
+
+    // On the UI thread: black while fullscreen, else the bar color, on the container and the shutter
+    private static void applyBarColor(State state) {
+        int color = state.fullscreen ? Color.BLACK : state.barColor;
+        if (state.container != null) {
+            state.container.setBackgroundColor(color);
+        }
+        if (state.shutter != null) {
+            state.shutter.setBackgroundColor(color);
+        }
     }
 
     // On the UI thread: the surface of a view, null for none and before the view was created
@@ -408,6 +452,7 @@ public final class DalvikMediaView {
     // created, its container, surface and the captions, shutter and controls over it. While fullscreen the image's
     // frame, the views it hid and the bars and back callback from before
     private static final class State {
+        long handle; // the image's, passed by every upcall
         int id;
         int player; // 0 for none
         int mode = FIT;
@@ -430,6 +475,12 @@ public final class DalvikMediaView {
 
     private DalvikMediaView() {
     }
+
+    // Entered or left the fullscreen
+    private static native void nativeFullscreen(long handle, boolean fullscreen);
+
+    // The close's last step: the image releases the handle
+    private static native void nativeUnregister(long handle);
 
     private static final int FIT = 0;
     private static final int CROP = 1;

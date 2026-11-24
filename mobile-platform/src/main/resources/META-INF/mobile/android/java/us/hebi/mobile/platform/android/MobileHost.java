@@ -567,14 +567,14 @@ public final class MobileHost {
     }
 
     /**
-     * Takes the system back for a module's Android classes until cleared, a fullscreen view that back leaves for
-     * example, on the main thread. A later override replaces it
+     * Takes the system back until cleared, for the library's modules (apps handle back in Java), a fullscreen view
+     * that back leaves for example, on the main thread. A later override replaces it
      */
     public static void setBackOverride(Runnable override) {
         backOverride = override;
     }
 
-    /** Ends the override if it is still the one set, on the main thread */
+    /** Ends the override if it is still the one set, for the library's modules, on the main thread */
     public static void clearBackOverride(Runnable override) {
         if (backOverride == override) {
             backOverride = null;

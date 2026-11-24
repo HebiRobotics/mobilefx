@@ -21,13 +21,13 @@ public final class WebDialogEvent extends Event {
     public static final EventType<WebDialogEvent> ANY = new EventType<>(Event.ANY, "WEB_DIALOG");
 
     /** The page called alert, both answers close it */
-    public static final EventType<WebDialogEvent> ALERT = new EventType<>(ANY, "WEB_ALERT");
+    public static final EventType<WebDialogEvent> ALERT = new EventType<>(ANY, "ALERT");
 
     /** The page called confirm, which returns true for confirm() */
-    public static final EventType<WebDialogEvent> CONFIRM = new EventType<>(ANY, "WEB_CONFIRM");
+    public static final EventType<WebDialogEvent> CONFIRM = new EventType<>(ANY, "CONFIRM");
 
     /** The page called prompt, which returns the confirmed text and null for cancel() */
-    public static final EventType<WebDialogEvent> PROMPT = new EventType<>(ANY, "WEB_PROMPT");
+    public static final EventType<WebDialogEvent> PROMPT = new EventType<>(ANY, "PROMPT");
 
     // the answer gets ok and the text, which is only for a prompt, shared with copies of the event
     WebDialogEvent(Object source, EventType<WebDialogEvent> type, String message, String defaultValue, BiConsumer<Boolean, String> answer) {

@@ -7,6 +7,7 @@ import java.util.List;
 
 /**
  * UnsentWrites holds a map's marker and shape changes on the FX thread and sends them once per burst.
+ * An immediate write (icon, selection, snapshot) flushes the pending ones first.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

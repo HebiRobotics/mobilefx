@@ -20,7 +20,10 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.IconButton;
@@ -482,15 +485,20 @@ public class SamplerPagesTest {
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
     // the platforms' do, and the Live Chart runs from its show until Stop. Each page opened from its catalog, then
-    // each demo open over the sampler.
-    @FxTest
-    public void settledPagesRestOnIos() throws Exception {
-        assertEquals(List.of(), pulsingPages(MobileOs.IOS), "pages that pulse at rest");
-    }
-
-    @FxTest
-    public void settledPagesRestOnAndroid() throws Exception {
-        assertEquals(List.of(), pulsingPages(MobileOs.ANDROID), "pages that pulse at rest");
+    // each demo open over the sampler. One test per platform and page, each with FxTester's 10 s of its own.
+    @TestFactory
+    @ExtendWith(FxTest.OnFxThread.class)
+    public List<DynamicTest> settledPagesRest() {
+        var tests = new ArrayList<DynamicTest>();
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (SamplerPage sample : SamplerPages.all()) {
+                if (!ANIMATED.contains(sample.getName())) {
+                    tests.add(DynamicTest.dynamicTest(platform + " " + sample.getName(),
+                            () -> assertEquals(List.of(), pulsingPage(platform, sample), "pulses at rest")));
+                }
+            }
+        }
+        return tests;
     }
 
     // A page's controls are where they settle from its first frame on (MobileRoot.setContent): iOS's SegmentedControl was
@@ -561,34 +569,27 @@ public class SamplerPagesTest {
         return pulses;
     }
 
-    private static List<String> pulsingPages(MobileOs platform) throws Exception {
+    private static List<String> pulsingPage(MobileOs platform, SamplerPage sample) throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
         var pulsing = new ArrayList<String>();
-        for (SamplerPage sample : SamplerPages.all()) {
-            if (ANIMATED.contains(sample.getName())) {
-                continue;
-            }
-            // opened from its catalog
-            var root = CatalogTest.startSampler(393, 852);
-            if (sample.getGroup().equals(SamplerPages.CHECKS)) {
-                CatalogTest.openCheck(root, sample.getName());
-            } else {
-                CatalogTest.open(CatalogTest.split(root), sample.getName());
-            }
-            int pulses = pulsesAtRest(root.getScene());
-            // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
-            if (pulses > 5) {
-                pulsing.add(platform + " " + sample.getName() + " " + pulses);
-            }
+        // opened from its catalog
+        var root = CatalogTest.startSampler(393, 852);
+        if (sample.getGroup().equals(SamplerPages.CHECKS)) {
+            CatalogTest.openCheck(root, sample.getName());
+        } else {
+            CatalogTest.open(CatalogTest.split(root), sample.getName());
         }
-        for (SamplerPage sample : SamplerPages.all()) {
-            if (sample.isDemo() && !ANIMATED.contains(sample.getName())) {
-                var sampler = CatalogTest.startSampler(393, 852);
-                FxTester.runAndWait(() -> sample.openDemo(sampler.getContent()));
-                int pulses = pulsesAtRest(sampler.getScene());
-                if (pulses > 5) {
-                    pulsing.add(platform + " " + sample.getName() + " demo " + pulses);
-                }
+        int pulses = pulsesAtRest(root.getScene());
+        // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
+        if (pulses > 5) {
+            pulsing.add("catalog " + pulses);
+        }
+        if (sample.isDemo()) {
+            var sampler = CatalogTest.startSampler(393, 852);
+            FxTester.runAndWait(() -> sample.openDemo(sampler.getContent()));
+            pulses = pulsesAtRest(sampler.getScene());
+            if (pulses > 5) {
+                pulsing.add("demo " + pulses);
             }
         }
         return pulsing;
