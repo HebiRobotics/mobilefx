@@ -18,6 +18,7 @@ import javafx.scene.CacheHint;
 import javafx.scene.Scene;
 import javafx.scene.control.SkinBase;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchPoint;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
@@ -41,7 +42,8 @@ import java.util.Properties;
 /**
  * The keys of an {@link OnScreenKeyboard} in rows on a panel at its bottom, from the layout a skin gives for its keys,
  * page and orientation, at the metrics the skin measured for that layout. The panel takes the touches between the keys,
- * the control none above it. A key types on a click, so a press that slides off it types nothing; a page key shows its
+ * the control none above it. A key types on a click, so a press that slides off it types nothing, and a finger's key
+ * also at the next finger's touch, which holds its own key in its place; a page key shows its
  * page at the touch, with the key then under the finger held. A held key shows in a layer above the panel: the key
  * drawn again in its pressed fill over it and, for a key that types one character, the callout with that character
  * above it, shared nodes moved to the key, so a skin may draw the panel as one cached texture, which the keyboard's
@@ -803,6 +805,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     private void rebuild() {
         aimed = false;
         pageTouch = null;
+        fingers.clear();
+        pressing = -1;
         hold.stop();
         repeat.stop();
         showAccents(false);
@@ -864,6 +868,8 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         if (scene != null) {
             present();
         } else {
+            fingers.clear();
+            pressing = -1;
             hold.stop();
             repeat.stop();
             press(null);
@@ -906,7 +912,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    private void tap(Key key, MouseEvent event) {
+    private void tap(Key key, int clickCount) {
         if (chose) {
             return;
         }
@@ -914,7 +920,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         switch (key.kind()) {
             case LETTER, TEXT -> control.type(key.text());
             case SPACE -> control.type(" ");
-            case SHIFT -> control.shift(event.getClickCount());
+            case SHIFT -> control.shift(clickCount);
             case ENTER -> control.enter();
             case GLOBE -> control.nextLocale();
             // delete at the touch
@@ -927,13 +933,13 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     // release, which types nothing; else the key held. The page key stays in the panel unseen until the next rows, as
     // the scene clicks the deepest node that both the press's and the release's targets are in, which was the scene
     // for a key out of it, so the desktop's keyboard took the tap for one beside its keys (Pi 5 r6)
-    private void touch(KeyNode key, MouseEvent event) {
+    private void touch(KeyNode key, double sceneX, double sceneY) {
         if (key.key().kind() == Kind.PAGE) {
             page = key.key().page();
             rebuild();
             key.setVisible(false);
             panel.children().add(key);
-            pageTouch = new Point2D(event.getSceneX(), event.getSceneY());
+            pageTouch = new Point2D(sceneX, sceneY);
         } else {
             press(key);
             chose = false;
@@ -1082,10 +1088,10 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     // the entry under the finger highlighted, none off the list and the held key under it
-    private void drag(MouseEvent event) {
+    private void drag(double sceneX, double sceneY) {
         if (accents.isVisible()) {
-            var at = getSkinnable().sceneToLocal(event.getSceneX(), event.getSceneY());
-            var in = accents.sceneToLocal(event.getSceneX(), event.getSceneY());
+            var at = getSkinnable().sceneToLocal(sceneX, sceneY);
+            var in = accents.sceneToLocal(sceneX, sceneY);
             double x = in.getX();
             double y = in.getY();
             boolean inside = x >= 0 && x <= accents.getWidth() && y >= 0 && at.getY() <= keyBottom;
@@ -1107,6 +1113,93 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             }
         }
         press(null);
+    }
+
+    // a finger on a key, as the mouse's press, after a held key other than shift lets go at once as fast typing on
+    // both platforms rolls over; a second touch on shift within the double tap's time locks it
+    // unmeasured: the rollover and the shift's double tap time on both platforms
+    private void touchPressed(KeyNode node, TouchPoint point) {
+        touched = true;
+        liftHeldKeys();
+        if (node.key().kind() == Kind.LETTER && holdsShift()) {
+            chorded = true;
+            getSkinnable().setShifted(true);
+        }
+        if (node.key().kind() == Kind.SHIFT) {
+            chorded = false;
+            long now = ControlClock.nanos();
+            shiftClicks = shiftTouched != Long.MIN_VALUE
+                    && now - shiftTouched <= Math.round(Gestures.DOUBLE_TAP.toMillis() * 1_000_000) ? 2 : 1;
+            shiftTouched = now;
+        } else {
+            shiftTouched = Long.MIN_VALUE;
+        }
+        touch(node, point.getSceneX(), point.getSceneY());
+        fingers.put(point.getId(), new Finger(node, point.getSceneX(), point.getSceneY()));
+        pressing = point.getId();
+    }
+
+    private void touchMoved(KeyNode node, TouchPoint point) {
+        var finger = fingers.get(point.getId());
+        if (finger != null && finger.node() == node) {
+            fingers.put(point.getId(), new Finger(node, point.getSceneX(), point.getSceneY()));
+            if (pressing == point.getId()) {
+                drag(point.getSceneX(), point.getSceneY());
+            }
+        }
+    }
+
+    // a shift held while a letter was touched goes off at its release, unlocked, else toggles as a tap
+    // unmeasured: the chord on both platforms, and the held letter typed at the shift's release, so that a shift let go
+    // first still capitalizes it
+    private void touchReleased(KeyNode node, TouchPoint point) {
+        var finger = fingers.get(point.getId());
+        if (finger != null && finger.node() == node) {
+            fingers.remove(point.getId());
+            if (node.key().kind() == Kind.SHIFT && chorded) {
+                liftHeldKeys();
+                chorded = false;
+                getSkinnable().setShifted(false);
+            } else {
+                lift(point.getId(), new Finger(node, point.getSceneX(), point.getSceneY()),
+                        node.key().kind() == Kind.SHIFT ? shiftClicks : 1);
+            }
+        }
+    }
+
+    // the fingers' keys other than a held shift, let go
+    private void liftHeldKeys() {
+        for (var id : List.copyOf(fingers.keySet())) {
+            var finger = fingers.get(id);
+            if (finger != null && finger.node().key().kind() != Kind.SHIFT) {
+                fingers.remove(id);
+                lift(id, finger, 1);
+            }
+        }
+    }
+
+    // the finger's release, and its click on the key it is still on, in capitals while the shift is held
+    private void lift(int id, Finger finger, int clickCount) {
+        if (pressing == id) {
+            pressing = -1;
+            release();
+        }
+        var node = finger.node();
+        if (node.getLayoutBounds().contains(node.sceneToLocal(finger.sceneX(), finger.sceneY()))) {
+            tap(node.key(), clickCount);
+        }
+        if (node.key().kind() == Kind.LETTER && chorded && holdsShift()) {
+            getSkinnable().setShifted(true);
+        }
+    }
+
+    private boolean holdsShift() {
+        return fingers.values().stream().anyMatch(finger -> finger.node().key().kind() == Kind.SHIFT);
+    }
+
+    // a touch screen's mouse events, which its touches already took
+    private boolean byTouch(MouseEvent event) {
+        return touched && event.isSynthesized();
     }
 
     // the key in its pressed look over it while held and the callout above it, none for null
@@ -1363,11 +1456,30 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                 mark.getStyleClass().addAll("symbol", key.mark(), "mark");
                 getChildren().add(mark);
             }
-            setOnMouseClicked(event -> tap(key, event));
-            setOnMousePressed(event -> touch(this, event));
-            // a press's drags stay with its key, also over the list above it
-            setOnMouseDragged(event -> drag(event));
-            setOnMouseReleased(event -> release());
+            setOnMouseClicked(event -> {
+                if (!byTouch(event)) {
+                    tap(key, event.getClickCount());
+                }
+            });
+            setOnMousePressed(event -> {
+                if (!byTouch(event)) {
+                    touch(this, event.getSceneX(), event.getSceneY());
+                }
+            });
+            // a press's drags stay with its key, also over the list above it, as a finger's touches
+            setOnMouseDragged(event -> {
+                if (!byTouch(event)) {
+                    drag(event.getSceneX(), event.getSceneY());
+                }
+            });
+            setOnMouseReleased(event -> {
+                if (!byTouch(event)) {
+                    release();
+                }
+            });
+            setOnTouchPressed(event -> touchPressed(this, event.getTouchPoint()));
+            setOnTouchMoved(event -> touchMoved(this, event.getTouchPoint()));
+            setOnTouchReleased(event -> touchReleased(this, event.getTouchPoint()));
         }
 
         Key key() {
@@ -1471,6 +1583,20 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     private boolean chose;
     // [scene px] a page key's touch, whose key on the new page the panel's next layout holds
     private Point2D pageTouch;
+    // the fingers down on keys by their touch point's id, the one whose key is held, -1 for none, and whether touches
+    // came at all, after which the touch screen's mouse events are left to them
+    private final Map<Integer, Finger> fingers = new HashMap<>();
+    private int pressing = -1;
+    private boolean touched;
+    // [ns] the shift's last touch, and the click count of its touch that is down
+    private long shiftTouched = Long.MIN_VALUE;
+    private int shiftClicks = 1;
+    // whether a letter was touched while the shift is held
+    private boolean chorded;
+
+    // [scene px] the finger's last point
+    private record Finger(KeyNode node, double sceneX, double sceneY) {
+    }
 
     // [pt] the iPhone's, the one skin with the strip: Done's right edge from the keyboard's, its center below the
     // strip's top

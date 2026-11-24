@@ -5,7 +5,6 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.SurfaceView;
 import android.view.accessibility.CaptioningManager;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -15,11 +14,11 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
-import androidx.media3.common.text.CueGroup;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.PlayerView;
 import us.hebi.mobile.platform.android.MobileHost;
 
 import java.util.HashMap;
@@ -217,7 +216,7 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread, before a view's surface goes with its activity: takes the player off it, the view keeps it
+    // On the UI thread, before a view goes with its activity: takes the player off it, the view keeps it
     static void viewLost(int id) {
         State state = states.get(id);
         if (state != null) {
@@ -225,7 +224,7 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread, after a view's surface was created: builds the player if it waited for an activity and
+    // On the UI thread, after a view was created: builds the player if it waited for an activity and
     // shows it there
     static void viewCreated(int id) {
         State state = states.get(id);
@@ -303,29 +302,21 @@ public final class DalvikMediaPlayer {
         return map;
     }
 
-    // On the UI thread: the player and its current captions on its view's surface, with its controls, the screen kept on
-    // while it plays. The shutter stays until the player renders a frame there, which ExoPlayer also does for a paused player on a new
-    // surface
+    // On the UI thread: the player in its view, the screen kept on while it plays
     private static void show(State state) {
-        SurfaceView surface = DalvikMediaView.surface(state.view);
-        if (state.player != null && surface != null) {
-            DalvikMediaView.setShutter(state.view, true);
-            state.player.setVideoSurfaceView(surface);
-            surface.setKeepScreenOn(state.player.isPlaying());
-            DalvikMediaView.setCues(state.view, state.player.getCurrentCues().cues);
-            DalvikMediaView.setControlsPlayer(state.view, state.player);
+        PlayerView view = DalvikMediaView.playerView(state.view);
+        if (state.player != null && view != null) {
+            view.setPlayer(state.player);
+            view.setKeepScreenOn(state.player.isPlaying());
         }
     }
 
-    // On the UI thread: the player, its captions and controls off its view's surface, the view's id stays
+    // On the UI thread: the player out of its view, the view's id stays
     private static void hide(State state) {
-        SurfaceView surface = DalvikMediaView.surface(state.view);
-        if (state.player != null && surface != null) {
-            state.player.clearVideoSurfaceView(surface);
-            surface.setKeepScreenOn(false);
-            DalvikMediaView.setShutter(state.view, true);
-            DalvikMediaView.setCues(state.view, null);
-            DalvikMediaView.setControlsPlayer(state.view, null);
+        PlayerView view = DalvikMediaView.playerView(state.view);
+        if (state.player != null && view != null) {
+            view.setPlayer(null);
+            view.setKeepScreenOn(false);
         }
     }
 
@@ -411,16 +402,6 @@ public final class DalvikMediaPlayer {
             }
 
             @Override
-            public void onRenderedFirstFrame() {
-                DalvikMediaView.setShutter(view, false);
-            }
-
-            @Override
-            public void onCues(CueGroup cueGroup) {
-                DalvikMediaView.setCues(view, cueGroup.cues);
-            }
-
-            @Override
             public void onPlayerError(PlaybackException error) {
                 nativeError(handle, errorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
             }
@@ -436,9 +417,9 @@ public final class DalvikMediaPlayer {
                         sendTimes(true);
                     }
                 }
-                SurfaceView surface = DalvikMediaView.surface(view);
-                if (surface != null) {
-                    surface.setKeepScreenOn(player.isPlaying());
+                PlayerView playerView = DalvikMediaView.playerView(view);
+                if (playerView != null) {
+                    playerView.setKeepScreenOn(player.isPlaying());
                 }
                 if (!ticking && (player.isPlaying() || player.isLoading())) {
                     ticking = true;

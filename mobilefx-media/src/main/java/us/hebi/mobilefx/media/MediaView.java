@@ -26,11 +26,11 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, with the style class
- * media-view. Create and use it on the FX thread. The video fills the whole layout size, letterboxed, cropped or
- * stretched by fit, and the pref size is the media's, padding only pads the pref size. The bars are the view's
- * background color when its first fill is a plain color, composited over black so they are always opaque, black
- * otherwise (gradient fills are not supported). Taps go
+ * MediaView as AVPlayerViewController and media3's PlayerView: the video of a MediaPlayer in the scene, with the
+ * style class media-view. Create and use it on the FX thread. The video fills the whole layout size, letterboxed,
+ * cropped or stretched by fit, and the pref size is the media's, padding only pads the pref size. The bars are the
+ * view's background color when its first fill is a plain color, composited over black so they are always opaque,
+ * black otherwise (gradient fills are not supported). Taps go
  * to the nodes over it, as interactive is false by default. A player shows in one view at a time, so binding it here
  * sets the other view's mediaPlayer to null. Captions show by the system's caption setting. close() frees the
  * native view. On the desktop it shows NativeView's placeholder.

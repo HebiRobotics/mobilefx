@@ -288,7 +288,19 @@ public final class Touch {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    private record Finger(int id, TouchPoint.State state, Point2D at) {
+    /**
+     * A finger of a touch event, at the scene's point
+     */
+    public record Finger(int id, TouchPoint.State state, Point2D at) {
+    }
+
+    /**
+     * Sends one touch event with all fingers that are down, each to the node it went down on, without the first one's
+     * mouse events, e.g. for several fingers on keys
+     */
+    public static void fingers(Scene scene, Finger... fingers) {
+        checkFxThread();
+        touch(scene, touches(scene), fingers);
     }
 
     // one touch event with all fingers that are down

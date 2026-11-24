@@ -3,12 +3,14 @@ package us.hebi.mobilefx.controls;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchPoint.State;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -37,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The on-screen keyboard on a root's system overlay: the rows of each text layout and pad on both platforms, the pages
  * its keys switch to and a new layout's or owner node's first page, nothing and no height for no keys, a letter typed in the shift's
- * case that takes an unlocked shift off, a double tap on shift that locks it, CHARACTERS caps locked, delete and return to their callbacks, the held delete repeated, the touches between the keys kept from the
+ * case that takes an unlocked shift off, a double tap on shift that locks it, CHARACTERS caps locked, delete and return to their callbacks, the held delete repeated, a key typed at the next finger's touch, capitals while a finger holds the shift, the touches between the keys kept from the
  * app and the ones above it let through, no layout asked for by its own, the measured heights in portrait and
  * landscape, the held key drawn again in a layer above the keys with the callout above it, the iPhone pad's delete
  * held without a fill, the page keys switched at the touch and clicking the keyboard, Gboard's keys cached, the iPhone's return key icons, its
@@ -1446,6 +1448,150 @@ public class OnScreenKeyboardTest {
         } finally {
             ControlClock.step(false);
         }
+    }
+
+    // two fingers typing fast: the first's key types at the second's touch, the second's key held and typed at its
+    // release, the first's mouse events, as GtkTouch and glass send them, typing nothing more
+    @FxTest
+    public void rollsOverToTheNextFingersKey() {
+        for (var platform : PLATFORMS) {
+            var keyboard = keyboard(platform, 393, 852);
+            keyboard.setKeys(Keys.TEXT);
+            var scene = keyboard.getScene();
+            var typed = new ArrayList<String>();
+            keyboard.setOnType(typed::add);
+            var a = key(keyboard, "a");
+            var s = key(keyboard, "s");
+            var at = bounds(a);
+            Touch.fingers(scene, finger(1, State.PRESSED, a));
+            Touch.press(scene, at.getCenterX(), at.getCenterY());
+            Touch.fingers(scene, finger(1, State.STATIONARY, a), finger(2, State.PRESSED, s));
+            assertEquals(List.of("a"), typed, platform.name());
+            FxTester.layoutPulse(scene);
+            assertEquals(bounds(s), bounds(keyboard.lookup(".press")), platform.name());
+            Touch.fingers(scene, finger(1, State.RELEASED, a), finger(2, State.STATIONARY, s));
+            Touch.release(scene, at.getCenterX(), at.getCenterY());
+            assertEquals(List.of("a"), typed, platform.name());
+            assertTrue(keyboard.lookup(".press").isVisible(), platform.name());
+            Touch.fingers(scene, finger(2, State.RELEASED, s));
+            assertEquals(List.of("a", "s"), typed, platform.name());
+            assertFalse(keyboard.lookup(".press").isVisible(), platform.name());
+        }
+    }
+
+    // one finger's touches type its key once, also with its mouse events after them
+    @FxTest
+    public void typesAFingersKeyOnceWithItsMouseEvents() {
+        for (var platform : PLATFORMS) {
+            var keyboard = keyboard(platform, 393, 852);
+            keyboard.setKeys(Keys.TEXT);
+            var scene = keyboard.getScene();
+            var typed = new ArrayList<String>();
+            keyboard.setOnType(typed::add);
+            var q = key(keyboard, "q");
+            var at = bounds(q);
+            for (int i = 0; i < 2; i++) {
+                Touch.fingers(scene, finger(1, State.PRESSED, q));
+                Touch.press(scene, at.getCenterX(), at.getCenterY());
+                Touch.fingers(scene, finger(1, State.RELEASED, q));
+                Touch.release(scene, at.getCenterX(), at.getCenterY());
+            }
+            assertEquals(List.of("q", "q"), typed, platform.name());
+        }
+    }
+
+    // a second finger before the held letter's list opens types the letter and keeps the list shut, and one on a held
+    // delete stops its repeat
+    @FxTest
+    public void letsGoOfAHeldKeyForASecondFinger() {
+        ControlClock.step(true);
+        try {
+            for (var platform : PLATFORMS) {
+                var keyboard = keyboard(platform, 393, 852);
+                keyboard.setKeys(Keys.TEXT);
+                var scene = keyboard.getScene();
+                var typed = new ArrayList<String>();
+                keyboard.setOnType(typed::add);
+                keyboard.setOnDelete(() -> typed.add("delete"));
+                var e = key(keyboard, "e");
+                var k = key(keyboard, "k");
+                Touch.fingers(scene, finger(1, State.PRESSED, e));
+                ControlClock.advance(200_000_000L);
+                Touch.fingers(scene, finger(1, State.STATIONARY, e), finger(2, State.PRESSED, k));
+                ControlClock.advance(1_000_000_000L);
+                FxTester.layoutPulse(scene);
+                assertFalse(keyboard.lookup(".accents").isVisible(), platform.name());
+                Touch.fingers(scene, finger(1, State.RELEASED, e), finger(2, State.STATIONARY, k));
+                Touch.fingers(scene, finger(2, State.RELEASED, k));
+                assertEquals(List.of("e", "k"), typed, platform.name());
+
+                typed.clear();
+                var delete = key(keyboard, "delete");
+                Touch.fingers(scene, finger(1, State.PRESSED, delete));
+                Touch.fingers(scene, finger(1, State.STATIONARY, delete), finger(2, State.PRESSED, k));
+                ControlClock.advance(2_000_000_000L);
+                Touch.fingers(scene, finger(1, State.RELEASED, delete), finger(2, State.STATIONARY, k));
+                Touch.fingers(scene, finger(2, State.RELEASED, k));
+                assertEquals(List.of("delete", "k"), typed, platform.name());
+            }
+        } finally {
+            ControlClock.step(false);
+        }
+    }
+
+    // the shift held by one finger: letters typed with another in capitals, the shift off at its release, and let go
+    // first the held letter still a capital; a shift tapped alone toggles, two quick taps lock it
+    @FxTest
+    public void typesCapitalsWhileAFingerHoldsTheShift() {
+        ControlClock.step(true);
+        try {
+            for (var platform : PLATFORMS) {
+                var keyboard = keyboard(platform, 393, 852);
+                keyboard.setKeys(Keys.TEXT);
+                var scene = keyboard.getScene();
+                var typed = new ArrayList<String>();
+                keyboard.setOnType(typed::add);
+                var shift = shift(keyboard);
+                var a = key(keyboard, "a");
+                var b = key(keyboard, "b");
+                Touch.fingers(scene, finger(1, State.PRESSED, shift));
+                Touch.fingers(scene, finger(1, State.STATIONARY, shift), finger(2, State.PRESSED, a));
+                Touch.fingers(scene, finger(1, State.STATIONARY, shift), finger(2, State.RELEASED, a));
+                Touch.fingers(scene, finger(1, State.STATIONARY, shift), finger(3, State.PRESSED, b));
+                Touch.fingers(scene, finger(1, State.STATIONARY, shift), finger(3, State.RELEASED, b));
+                assertTrue(keyboard.isShifted(), platform.name());
+                Touch.fingers(scene, finger(1, State.RELEASED, shift));
+                assertFalse(keyboard.isShifted(), platform.name());
+
+                Touch.fingers(scene, finger(4, State.PRESSED, shift));
+                Touch.fingers(scene, finger(4, State.STATIONARY, shift), finger(5, State.PRESSED, a));
+                Touch.fingers(scene, finger(4, State.RELEASED, shift), finger(5, State.STATIONARY, a));
+                Touch.fingers(scene, finger(5, State.RELEASED, a));
+                assertFalse(keyboard.isShifted(), platform.name());
+                assertEquals(List.of("A", "B", "A"), typed, platform.name());
+
+                ControlClock.advance(1_000_000_000L);
+                Touch.fingers(scene, finger(6, State.PRESSED, shift));
+                Touch.fingers(scene, finger(6, State.RELEASED, shift));
+                assertTrue(keyboard.isShifted(), platform.name());
+                ControlClock.advance(1_000_000_000L);
+                Touch.fingers(scene, finger(7, State.PRESSED, shift));
+                Touch.fingers(scene, finger(7, State.RELEASED, shift));
+                assertFalse(keyboard.isShifted(), platform.name());
+                ControlClock.advance(100_000_000L);
+                Touch.fingers(scene, finger(8, State.PRESSED, shift));
+                Touch.fingers(scene, finger(8, State.RELEASED, shift));
+                assertEquals("caps-lock", shift(keyboard).label(), platform.name());
+            }
+        } finally {
+            ControlClock.step(false);
+        }
+    }
+
+    // a finger on the key's center
+    private static Touch.Finger finger(int id, State state, KeyNode key) {
+        var at = bounds(key);
+        return new Touch.Finger(id, state, new Point2D(at.getCenterX(), at.getCenterY()));
     }
 
     // pressed on its center and held past the list's delay
