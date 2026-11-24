@@ -18,6 +18,9 @@ interface KeyboardView {
 
     void hide();
 
+    // the node's text or caret, which the app may have changed, e.g. emptied, for the automatic shift
+    void textChanged();
+
     // [scene px] of the keys, without the safe area below them, 0 until they have a layout, which calls resized
     double height();
 

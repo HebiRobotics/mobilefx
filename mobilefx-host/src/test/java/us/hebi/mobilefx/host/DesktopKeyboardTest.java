@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TextArea;
@@ -25,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.CaretTextFieldSkin;
 import us.hebi.mobilefx.controls.ControlClock;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
@@ -37,6 +40,7 @@ import us.hebi.mobilefx.host.MobileFx.Keyboard;
 import us.hebi.mobilefx.host.internal.HostApplication;
 import us.hebi.mobilefx.host.internal.HostApplicationTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +60,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * -Dmobilefx.keyboardLocale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
  * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
  * field keeping the focus and a tap on it not bringing the pad back until the focus left, one after Escape does. Escape and a tap beside the
- * field put the keys down, also a text area's, Escape before it goes back, a tap on its edit menu or handles does not.
+ * field put the keys down, also a text area's, Escape before it goes back, a tap on its edit menu, its handles or a
+ * button does not.
  * Without the flag the desktop has no keyboard.
  *
  * @author Florian Enner
@@ -358,6 +363,28 @@ public class DesktopKeyboardTest {
             assertTrue(ControlTextTest.fx(keyboard::isShifted));
             tap(field);
             assertTrue(ControlTextTest.fx(keyboard::isShifted), "the user's");
+        } finally {
+            stop(field);
+        }
+    }
+
+    // the app's edit moves it too, e.g. a chat's send that empties the field, as Gboard and iOS start the next message
+    // shifted
+    @Test
+    public void theAppsEditMovesTheAutomaticShift() throws Exception {
+        var field = ControlTextTest.fx(() -> new TextArea("Hall"));
+        InputTraits.setCapitalization(field, Capitalization.SENTENCES);
+        var root = startInRoot(field);
+        try {
+            tap(field);
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            ControlTextTest.run(field::end);
+            settle();
+            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+            assertFalse(ControlTextTest.fx(keyboard::isShifted), "in a word");
+            ControlTextTest.run(field::clear);
+            settle();
+            assertTrue(ControlTextTest.fx(keyboard::isShifted), "a new sentence");
         } finally {
             stop(field);
         }
@@ -712,6 +739,49 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // a button or an icon button beside the field keeps its keys and focus on both phones, as a chat's send, whose
+    // icon changes before the click, the background puts them down
+    @Test
+    public void aTapOnAButtonKeepsTheKeys() throws Exception {
+        var previous = MobileTheme.getPlatform();
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                ControlTextTest.run(() -> MobileTheme.setPlatform(platform));
+                var label = ControlTextTest.fx(() -> new Label("Chat"));
+                var field = ControlTextTest.fx(() -> new TextArea("Hall"));
+                var button = ControlTextTest.fx(() -> new Button("Send"));
+                var send = ControlTextTest.fx(() -> new IconButton(Icons.SEND, () -> {
+                }));
+                ControlTextTest.run(() -> send.setOnAction(event -> { field.clear(); send.setIcon(send.getIcon() == Icons.SEND ? Icons.ADD : Icons.SEND); }));
+                var root = startInRoot(send, label, field, button);
+                try {
+                    // the theme's, whose buttons take no focus
+                    ControlTextTest.run(() -> {
+                        root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                        root.applyCss();
+                    });
+                    tap(field);
+                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    tap(button);
+                    assertTrue(overlap() > 0, platform + " button");
+                    assertSame(field, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), platform + " keeps the focus");
+                    // through the scene, whose click goes to the scene once the icon left
+                    ControlTextTest.run(() -> Touch.tap(send));
+                    settle();
+                    assertTrue(overlap() > 0, platform + " icon button");
+                    assertSame(field, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), platform + " keeps the focus");
+
+                    tap(label);
+                    assertEquals(0, overlap(), platform + " background");
+                } finally {
+                    stop(field);
+                }
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
     // the field's edit menu and handles on the root's layers are no tap beside it
     @Test
     public void aTapOnTheEditMenuOrAHandleKeepsTheKeys() throws Exception {
@@ -860,6 +930,10 @@ public class DesktopKeyboardTest {
         @Override
         public void hide() {
             hides++;
+        }
+
+        @Override
+        public void textChanged() {
         }
 
         @Override

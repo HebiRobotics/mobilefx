@@ -7436,7 +7436,7 @@ Text {
   -fx-fill: -color-keyboard-glyph;
   -fx-font-size: 22px;
 }
-.on-screen-keyboard .key.special > .glyph, .on-screen-keyboard > .press.special > .glyph {
+.on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, .on-screen-keyboard > .press.special > .glyph, .on-screen-keyboard > .press.small > .glyph {
   -fx-font-size: 16px;
 }
 .on-screen-keyboard .key.space > .glyph, .on-screen-keyboard > .press.space > .glyph {

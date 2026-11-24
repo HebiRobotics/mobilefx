@@ -103,6 +103,7 @@ final class TextInput {
             pressX = event.getSceneX();
             pressY = event.getSceneY();
             pressOwner = scene.getFocusOwner();
+            pressKeepsKeys = DesktopKeyboard.isEnabled() && DesktopKeyboard.keepsKeys(event.getTarget());
         });
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             Node owner = scene.getFocusOwner();
@@ -117,8 +118,8 @@ final class TextInput {
                     wanted = owner;
                 }
             } else if (owner != null && owner == node && owner == pressOwner && DesktopKeyboard.isEnabled()
-                    && Math.hypot(movedX, movedY) <= TAP_SLOP) {
-                DesktopKeyboard.tapOutside(event.getTarget());
+                    && !pressKeepsKeys && Math.hypot(movedX, movedY) <= TAP_SLOP) {
+                DesktopKeyboard.tapOutside();
             }
             pressOwner = null;
         });
@@ -692,6 +693,7 @@ final class TextInput {
     private static double pressX; // [scene px] of the last press
     private static double pressY;
     private static Node pressOwner; // the focus owner at the last press
+    private static boolean pressKeepsKeys; // the last press was on the desktop keyboard, a button or the edit menu
     static IntConsumer jvmKeyboard; // told the Keys numbers that the JVM, which has no keyboard, is asked for, in tests
 
     // ================== NATIVE SECTION ==================

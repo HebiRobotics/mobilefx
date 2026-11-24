@@ -10,6 +10,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -18,6 +19,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -520,6 +522,27 @@ public class ShellKeyboardTest {
             layOut(shell);
             field.requestFocus();
             Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
+            assertSame(field, shell.getScene().getFocusOwner());
+        });
+    }
+
+    // a chat's send, which empties the field and swaps its own icon in the tap, before the release reaches the shell
+    @FxTest
+    public void sendThatSwapsItsIconKeepsTheFocus() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, PHONE_WIDTH);
+            var field = new TextField("Hall");
+            var send = new IconButton(Icons.SEND, () -> {
+            });
+            send.setOnAction(event -> {
+                field.clear();
+                send.setIcon(Icons.ADD);
+            });
+            ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(new HBox(field, send));
+            layOut(shell);
+            field.requestFocus();
+            Touch.tap(send);
+            assertEquals("", field.getText(), "sent");
             assertSame(field, shell.getScene().getFocusOwner());
         });
     }

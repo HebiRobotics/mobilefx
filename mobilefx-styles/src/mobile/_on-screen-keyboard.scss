@@ -237,6 +237,20 @@ $icons: map.merge($icons, if($ios, (
     &.bare {
       -fx-background-color: transparent;
     }
+
+    // [dp] round 6: Gboard's 1234 page's rows 1 to 3 44.5 high at the letters' row tops
+    // unmeasured: in landscape, the rows' height there
+    @if not $ios {
+      &.tall {
+        -fx-min-height: 44.5px;
+      }
+    }
+  }
+
+  @if not $ios {
+    &:landscape .key.tall {
+      -fx-min-height: 0;
+    }
   }
 
   // the keys' texts and icons, also the held key's
@@ -246,12 +260,31 @@ $icons: map.merge($icons, if($ios, (
       -fx-font-size: if($ios, 22px, 23px);
     }
 
-    &.special > .glyph {
+    // unmeasured: Gboard's white !?# key at the special keys' size
+    &.special > .glyph, &.small > .glyph {
       -fx-font-size: if($ios, 16px, 15px);
     }
 
     &.space > .glyph {
       -fx-font-size: 14px;
+    }
+
+    // [dp] round 6: Gboard's 1234 page's digits 21.3 high, its % 14; the ?123 page's 1234 key's 12 and 34 bold, 9.3
+    // high 13 apart
+    @if not $ios {
+      &.large > .glyph {
+        -fx-font-size: 30px;
+      }
+
+      &.special.large > .glyph {
+        -fx-font-size: 20px;
+      }
+
+      &.stacked > .glyph {
+        -fx-font-size: 13px;
+        -fx-font-weight: bold;
+        -fx-line-spacing: -2px;
+      }
     }
 
     &.pad > .glyph {

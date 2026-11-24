@@ -41,7 +41,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 case LETTERS -> form.tablet() ? tabletLetters(keys, landscape, letterRows(), domain(), language())
                         : letters(keys, landscape, letterRows(), domain(), language());
                 // unmeasured: the iPad's, the iPhone's
-                case NUMBERS -> numbers(landscape, currency());
+                case NUMBERS, NUMPAD -> numbers(landscape, currency());
                 case SYMBOLS -> symbols(landscape, currency());
             };
             // the iPad's popover the same pad

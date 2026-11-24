@@ -200,8 +200,12 @@ public class TextRoleTest {
     private static final Set<String> NOT_TEXT = Set.of(
             ".on-screen-keyboard > .accents > .accent > .glyph",
             ".on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph",
-            ".on-screen-keyboard .key.special > .glyph, .on-screen-keyboard > .press.special > .glyph",
+            ".on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, "
+                    + ".on-screen-keyboard > .press.special > .glyph, .on-screen-keyboard > .press.small > .glyph",
             ".on-screen-keyboard .key.space > .glyph, .on-screen-keyboard > .press.space > .glyph",
+            ".on-screen-keyboard .key.large > .glyph, .on-screen-keyboard > .press.large > .glyph",
+            ".on-screen-keyboard .key.special.large > .glyph, .on-screen-keyboard > .press.special.large > .glyph",
+            ".on-screen-keyboard .key.stacked > .glyph, .on-screen-keyboard > .press.stacked > .glyph",
             ".on-screen-keyboard .key.pad > .glyph, .on-screen-keyboard > .press.pad > .glyph",
             ".on-screen-keyboard .key.pad > .sub, .on-screen-keyboard > .press.pad > .sub",
             ".on-screen-keyboard .key > .sub, .on-screen-keyboard > .press > .sub",

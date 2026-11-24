@@ -41,6 +41,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         : letters(keys, letterRows(), language(), switchesLanguage());
                 case NUMBERS -> form.tablet() ? tabletPage(numbers(currency())) : numbers(currency());
                 case SYMBOLS -> form.tablet() ? tabletPage(symbols()) : symbols();
+                case NUMPAD -> form.tablet() ? tabletPage(numpad()) : numpad();
             };
             case NUMBER, DECIMAL, SIGNED_DECIMAL, ONE_TIME_CODE -> numberPad();
             case PHONE -> page == Page.LETTERS ? phonePad() : phoneSymbols();
@@ -269,12 +270,44 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         }).toList();
     }
 
-    // round 5's rows with the locale's currency on row 2, its bottom row's 1234 key left out
+    // round 5's rows with the locale's currency on row 2; [pitch] round 6's bottom row with ABC and enter 1.5 and the
+    // 1234 key 1 in the space's room
     private static List<List<Key>> numbers(String currency) {
         return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
                 join(List.of(page(Page.SYMBOLS, "=\\<").wide(1.5).look("special")), texts("*\"':;!?"),
                         List.of(delete().wide(1.5))),
-                bottom(text(","), text(".")));
+                List.of(page(Page.LETTERS, "ABC").wide(1.5).look("special pill"), text(",").look("special"),
+                        page(Page.NUMPAD, "12\n34").look("stacked"), space("").wide(4),
+                        text(".").look("special"), enter().wide(1.5).look("special pill")));
+    }
+
+    // [pitch] round 6's 1234 page: the operators and % 1.5, the digits the rest; ABC, !?#, = and enter 42.7 dp with
+    // the gap, 0 the rest of the row
+    // unmeasured: natively the operators are one strip over rows 1 to 3 with + - * / that scrolls, here a key a row and
+    // / on the ?123 page; !?#'s page, the ?123 one here
+    private static List<List<Key>> numpad() {
+        double side = (42.7 + 4.7) / 35.4;
+        return List.of(
+                tall(join(List.of(text("+").wide(1.5).look("special")), digits("123"),
+                        List.of(text("%").wide(1.5).look("special large")))),
+                tall(join(List.of(text("-").wide(1.5).look("special")), digits("456"),
+                        List.of(space(null).wide(1.5).look("special")))),
+                tall(join(List.of(text("*").wide(1.5).look("special")), digits("789"),
+                        List.of(delete().wide(1.5)))),
+                List.of(page(Page.LETTERS, "ABC").wide(side).look("special pill"), text(",").look("special"),
+                        page(Page.NUMBERS, "!?#").wide(side).look("small"),
+                        text("0").wide(8 - 4 * side).look("letter large"), text("=").wide(side), text(".").look("special"),
+                        enter().wide(side).look("special pill")));
+    }
+
+    // the 1234 page's digits, 7 over 3 units each
+    private static List<Key> digits(String digits) {
+        return widen(texts(digits), 7.0 / 3).stream().map(key -> key.look("letter large")).toList();
+    }
+
+    // a row of the 1234 page's keys over the room of the gap below them
+    private static List<Key> tall(List<Key> keys) {
+        return keys.stream().map(key -> key.look(key.look() + " tall")).toList();
     }
 
     // unmeasured: not captured, Gboard's =\< page as of 2024

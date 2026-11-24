@@ -337,6 +337,38 @@ public class OnScreenKeyboardTest {
         assertEquals("q", rows(android).get(0).get(0));
     }
 
+    // round 6: Gboard's 1234 key on the ?123 page, its page of digits and operators across the same width, and ABC back
+    @FxTest
+    public void showsGboardsNumberPadFromTheNumbers() {
+        var android = keyboard(MobileOs.ANDROID, 360, 800);
+        android.setKeys(Keys.TEXT);
+        Touch.tap(key(android, "?123"));
+        assertEquals(List.of("ABC", ",", "12\n34", "", ".", "done"), rows(android).get(3));
+        Touch.tap(key(android, "12\n34"));
+        assertEquals(List.of(List.of("+", "1", "2", "3", "%"), List.of("-", "4", "5", "6", "space"),
+                List.of("*", "7", "8", "9", "delete"), List.of("ABC", ",", "!?#", "0", "=", ".", "done")), rows(android));
+        assertSpansTheRows(android, edges(android).get(0));
+        Touch.tap(key(android, "ABC"));
+        assertEquals("q", rows(android).get(0).get(0));
+    }
+
+    // round 6: the 1234 page's rows 1 to 3 44.5 dp high at the letters' row tops, its bottom row the letters' height
+    @FxTest
+    public void sizesGboardsNumberPadsRows() {
+        var android = keyboard(MobileOs.ANDROID, 360, 800);
+        android.setKeys(Keys.TEXT);
+        double q = key(android, "q").getLayoutY();
+        double a = key(android, "a").getLayoutY();
+        double letter = key(android, "q").getHeight();
+        Touch.tap(key(android, "?123"));
+        Touch.tap(key(android, "12\n34"));
+        assertEquals(q, key(android, "1").getLayoutY(), 0.5);
+        assertEquals(a, key(android, "4").getLayoutY(), 0.5);
+        assertEquals(44.5, key(android, "1").getHeight(), 0.5);
+        assertEquals(44.5, key(android, "delete").getHeight(), 0.5);
+        assertEquals(letter, key(android, "0").getHeight(), 0.5);
+    }
+
     @FxTest
     public void restsOnceLaidOut() throws Exception {
         for (var platform : PLATFORMS) {

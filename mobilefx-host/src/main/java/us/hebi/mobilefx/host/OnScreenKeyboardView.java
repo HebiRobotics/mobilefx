@@ -51,6 +51,13 @@ final class OnScreenKeyboardView implements KeyboardView {
     }
 
     @Override
+    public void textChanged() {
+        if (shown != null) {
+            shown.shiftAfterEdit();
+        }
+    }
+
+    @Override
     public double height() {
         return shown == null ? 0 : shown.keysHeight();
     }
@@ -168,7 +175,7 @@ final class OnScreenKeyboardView implements KeyboardView {
         }
 
         // on and off as the capitalization says, unless the user set or locked the shift
-        private void shiftAfterEdit() {
+        void shiftAfterEdit() {
             if (!userShifted) {
                 keyboard.setShifted(startsUpperCase(capitalization, DesktopKeyboard.beforeCaret()));
                 userShifted = false;

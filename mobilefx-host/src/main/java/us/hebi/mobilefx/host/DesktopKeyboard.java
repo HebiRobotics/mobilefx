@@ -4,6 +4,7 @@ import javafx.animation.Interpolator;
 import javafx.event.EventTarget;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.input.KeyCode;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -74,6 +75,9 @@ final class DesktopKeyboard {
         DesktopKeyboard.text = text;
         DesktopKeyboard.start = start;
         DesktopKeyboard.end = end;
+        if (shown) {
+            view.textChanged();
+        }
     }
 
     // Over the selection, as a key tap
@@ -120,11 +124,28 @@ final class DesktopKeyboard {
     }
 
     // A still tap beside the node and its keys puts them down as Done does, also in a text area, whose Return types a
-    // new line. The node's edit menu and handles on the root's layers keep them, as a context menu over the text does
-    static void tapOutside(EventTarget target) {
-        if (shown && !(target instanceof Node node && (view.holds(node) || isOnTextLayer(node)))) {
+    // new line. The node's edit menu and handles on the root's layers keep them, as a context menu over the text does,
+    // and so does a button or another touch target, e.g. a chat's send, as UIButton leaves the first responder and
+    // Android's buttons take no focus in touch mode. The press's target decides, as a chat's send can swap its icon
+    // before the click, which then goes to the scene
+    static boolean keepsKeys(EventTarget target) {
+        return target instanceof Node node && (view.holds(node) || isOnTextLayer(node) || isOnControl(node));
+    }
+
+    static void tapOutside() {
+        if (shown) {
             done();
         }
+    }
+
+    // a ButtonBase or Gestures.target's tappable, e.g. an IconButton or a row
+    private static boolean isOnControl(Node node) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at instanceof ButtonBase || at.getStyleClass().contains("tappable")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isOnTextLayer(Node node) {
@@ -174,7 +195,7 @@ final class DesktopKeyboard {
         double overlap = popover ? 0 : height + (ios || safeArea == null ? 0 : safeArea.getBottom());
         if ((height > 0 || popover) && overlap != shownOverlap) {
             shownOverlap = overlap;
-            post(overlap, ios ? IOS_SECONDS : ANDROID_SHOW_SECONDS);
+            post(overlap, ios ? IOS_SECONDS : ANDROID_SECONDS);
         }
     }
 
@@ -184,7 +205,7 @@ final class DesktopKeyboard {
             view.hide();
             // none after a popover's show, as the iPad sends no keyboard notifications for it
             if (shownOverlap > 0) {
-                post(0, ios ? IOS_SECONDS : ANDROID_HIDE_SECONDS);
+                post(0, ios ? IOS_SECONDS : ANDROID_SECONDS);
             }
         }
     }
@@ -227,10 +248,9 @@ final class DesktopKeyboard {
 
     static final String ENABLE_PROPERTY = "mobilefx.enableKeyboard";
     static final String LOCALE_PROPERTY = "mobilefx.keyboardLocale";
-    // [s] measured: the iPhone's and iPad's notification, Gboard's ime inset on the S20
+    // [s] measured: the iPhone's and iPad's notification; Gboard's ime inset on the S20, show and hide fitted with its curve
     private static final double IOS_SECONDS = 0.3833;
-    private static final double ANDROID_SHOW_SECONDS = 0.282;
-    private static final double ANDROID_HIDE_SECONDS = 0.273;
+    private static final double ANDROID_SECONDS = 0.285;
 
     // FX thread only
     static KeyboardView view = new OnScreenKeyboardView();

@@ -61,9 +61,10 @@ import java.util.Properties;
 abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
 
     /**
-     * The pages of a layout: its letters or pad, the digits and punctuation, and further symbols
+     * The pages of a layout: its letters or pad, the digits and punctuation, further symbols, and Gboard's pad of digits
+     * and operators
      */
-    enum Page {LETTERS, NUMBERS, SYMBOLS}
+    enum Page {LETTERS, NUMBERS, SYMBOLS, NUMPAD}
 
     enum Kind {LETTER, TEXT, SPACE, SHIFT, DELETE, ENTER, PAGE, GLOBE, INERT, GAP}
 
@@ -1396,8 +1397,11 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
                 for (var key : row) {
                     double keyWidth = key.units() * pitch;
                     if (key.kind() != Kind.GAP) {
-                        nodes.get(index++).resizeRelocate(snapPositionX(keyX + metrics.gap() / 2), snapPositionY(rowY),
-                                snapSizeX(keyWidth - metrics.gap()), snapSizeY(metrics.keyHeight()));
+                        // a key's min height from its style class makes it taller at the row's top
+                        var node = nodes.get(index++);
+                        node.resizeRelocate(snapPositionX(keyX + metrics.gap() / 2), snapPositionY(rowY),
+                                snapSizeX(keyWidth - metrics.gap()),
+                                snapSizeY(Math.max(metrics.keyHeight(), node.getMinHeight())));
                     }
                     keyX += keyWidth;
                 }

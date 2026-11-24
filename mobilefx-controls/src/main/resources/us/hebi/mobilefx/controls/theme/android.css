@@ -7123,15 +7123,32 @@ Text {
 .on-screen-keyboard .key.bare {
   -fx-background-color: transparent;
 }
+.on-screen-keyboard .key.tall {
+  -fx-min-height: 44.5px;
+}
+.on-screen-keyboard:landscape .key.tall {
+  -fx-min-height: 0;
+}
 .on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph {
   -fx-fill: -color-keyboard-glyph;
   -fx-font-size: 23px;
 }
-.on-screen-keyboard .key.special > .glyph, .on-screen-keyboard > .press.special > .glyph {
+.on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, .on-screen-keyboard > .press.special > .glyph, .on-screen-keyboard > .press.small > .glyph {
   -fx-font-size: 15px;
 }
 .on-screen-keyboard .key.space > .glyph, .on-screen-keyboard > .press.space > .glyph {
   -fx-font-size: 14px;
+}
+.on-screen-keyboard .key.large > .glyph, .on-screen-keyboard > .press.large > .glyph {
+  -fx-font-size: 30px;
+}
+.on-screen-keyboard .key.special.large > .glyph, .on-screen-keyboard > .press.special.large > .glyph {
+  -fx-font-size: 20px;
+}
+.on-screen-keyboard .key.stacked > .glyph, .on-screen-keyboard > .press.stacked > .glyph {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-line-spacing: -2px;
 }
 .on-screen-keyboard .key.pad > .glyph, .on-screen-keyboard > .press.pad > .glyph {
   -fx-font-size: 30px;

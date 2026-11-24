@@ -30,6 +30,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventTarget;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -351,9 +352,21 @@ public class Shell extends StackPane {
         }
     }
 
+    // The press decides, as a control's tap can change it before the release gets here, e.g. a chat's send that swaps
+    // its icon, the release's target
     private void fieldPressed(MouseEvent event) {
         var focused = getScene() == null ? null : getScene().getFocusOwner();
-        fieldPress = isPageField(focused) ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
+        fieldPress = isPageField(focused) && !isOnControl(event.getTarget()) ? new Point2D(event.getSceneX(), event.getSceneY()) : null;
+    }
+
+    private boolean isOnControl(EventTarget target) {
+        for (Node node = target instanceof Node at ? at : null; node != null && node != pages; node = node.getParent()) {
+            // a row's tap, e.g. one that shows an alert over the field
+            if (node.isFocusTraversable() || node.getProperties().containsKey(Gestures.class)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // A tap beside the controls takes the focus from the field, which hides the keyboard, as the page's scroller does
@@ -365,12 +378,6 @@ public class Shell extends StackPane {
         if (press == null || event.getButton() != MouseButton.PRIMARY || !isPageField(focused)
                 || press.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
             return;
-        }
-        for (Node node = event.getTarget() instanceof Node at ? at : null; node != null && node != pages; node = node.getParent()) {
-            // a row's tap, e.g. one that shows an alert over the field
-            if (node.isFocusTraversable() || node.getProperties().containsKey(Gestures.class)) {
-                return;
-            }
         }
         requestFocus();
     }
