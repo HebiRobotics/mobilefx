@@ -185,7 +185,7 @@
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Hello FX";
+				INFOPLIST_KEY_CFBundleDisplayName = "HelloFx";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -210,7 +210,7 @@
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../target/$(PLATFORM_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Hello FX";
+				INFOPLIST_KEY_CFBundleDisplayName = "HelloFx";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -26,6 +26,20 @@ public class HostProjectTest {
     }
 
     @Test
+    public void theJarsIosFilesHaveLineFeeds() throws IOException, URISyntaxException {
+        for (String directory : List.of("/META-INF/mobile/ios/project", "/META-INF/mobile/ios/packages/MobileFxHost")) {
+            List<Path> files;
+            try (Stream<Path> walk = Files.walk(Path.of(HostProjectTest.class.getResource(directory).toURI()))) {
+                files = walk.filter(Files::isRegularFile).toList();
+            }
+            assertFalse(files.isEmpty(), directory);
+            for (Path file : files) {
+                assertFalse(Files.readString(file).contains("\r"), file::toString);
+            }
+        }
+    }
+
+    @Test
     public void theHelloExamplesProjectIsWhatTheBuildWrites() throws IOException, URISyntaxException {
         Path template = Path.of(HostProjectTest.class.getResource("/META-INF/mobile/ios/project").toURI());
         Path hello = Path.of("").toAbsolutePath().getParent().resolve("examples/example-hellofx/ios");
@@ -39,7 +53,7 @@ public class HostProjectTest {
             String filled = Files.readString(file)
                     .replace("${mobile.app.name}", "HelloFx")
                     .replace("${mobile.app.id}", "us.hebi.mobilefx.example.hello")
-                    .replace("${mobile.app.label}", "Hello FX")
+                    .replace("${mobile.app.label}", "HelloFx")
                     .replace("${mobile.app.main}", "us.hebi.mobilefx.example.hello.HelloFx")
                     .replace("${mobile.ios.min}", "15.0")
                     .replace("${mobile.target}", "../target");

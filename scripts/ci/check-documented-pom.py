@@ -40,6 +40,10 @@ def canonical(profile):
                 for child in dependency.findall('m:' + name, NS):
                     dependency.remove(child)
         dependencies[:] = sorted(dependencies, key=lambda d: d.findtext('m:artifactId', namespaces=NS))
+    # examples/pom.xml keeps its own build out with a file condition, an app's pom has src/ and drops it
+    for activation in profile.findall('m:activation', NS):
+        for condition in activation.findall('m:file', NS):
+            activation.remove(condition)
     for element in profile.iter():
         element.text = (element.text or '').strip()
         element.tail = ''

@@ -1684,6 +1684,11 @@ public class Shell extends StackPane {
         var divider = new Region();
         divider.getStyleClass().add("list-detail-divider");
         var detail = createView(panes.getLast());
+        // the row's rest, not its pref plus the rest: HBox grows a child in whole device pixels at a fractional scale,
+        // so a pref that follows the pane's width (a ColorGrid's) lands a pixel off on each pass and the page lays out
+        // on every pulse (HBox.growOrShrinkAreaWidths)
+        detail.setMinWidth(0);
+        detail.setPrefWidth(0);
         HBox.setHgrow(detail, Priority.ALWAYS);
         var row = new HBox(list, divider, detail);
         VBox.setVgrow(row, Priority.ALWAYS);

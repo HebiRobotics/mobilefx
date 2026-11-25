@@ -44,6 +44,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/ci/check-documented-pom.py
 
+      - name: GraalVM of docker/android
+        if: ${{ !cancelled() }}
+        run: sh scripts/ci/check-docker-graalvm.sh
+
       # The runner image's Android SDK, the newest platform as in an app's Android image build
       - name: Dalvik sources
         if: ${{ !cancelled() }}

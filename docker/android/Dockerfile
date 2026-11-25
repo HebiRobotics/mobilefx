@@ -2,9 +2,14 @@
 # an Android SDK with platform 36, its build tools and Maven. Run Maven in it with the app mounted at /app, see docs/building.md.
 FROM ubuntu:24.04
 
-ARG GRAALVM_URL=https://gds.oracle.com/download/graal/25i5/latest/graalvm-jdk-25i5-25_linux-x64_bin.tar.gz
+# graalvm.version of the root pom, the GraalVM that jdk-mobile-libs was built for (scripts/ci/check-docker-graalvm.sh)
+ARG GRAALVM_VERSION=25.5.5.0.3
+ARG GRAALVM_URL=https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_linux-x64_bin.tar.gz
+ARG GRAALVM_SHA256=90582f405cb89a825a43297cdacc7f427ce04039a249f5f0fc75c95b50600b08
 ARG MAVEN_VERSION=3.9.11
+ARG MAVEN_SHA512=bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
 ARG ANDROID_TOOLS=commandlinetools-linux-13114758_latest.zip
+ARG ANDROID_TOOLS_SHA256=7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee
 ARG NDK_VERSION=29.0.14206865
 ARG ANDROID_PLATFORM=36
 ARG BUILD_TOOLS=36.0.0
@@ -13,13 +18,18 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl unzip gcc libc6-dev zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
-RUN mkdir /opt/graalvm \
- && curl -fsSL "$GRAALVM_URL" | tar xz -C /opt/graalvm --strip-components=1 \
- && grep GRAALVM_VERSION /opt/graalvm/release
+RUN curl -fsSL -o /tmp/graalvm.tar.gz "$GRAALVM_URL" \
+ && echo "$GRAALVM_SHA256  /tmp/graalvm.tar.gz" | sha256sum -c - \
+ && mkdir /opt/graalvm \
+ && tar xzf /tmp/graalvm.tar.gz -C /opt/graalvm --strip-components=1 \
+ && rm /tmp/graalvm.tar.gz \
+ && grep -Fx "GRAALVM_VERSION=\"$GRAALVM_VERSION\"" /opt/graalvm/release
 
-RUN mkdir /opt/maven \
- && curl -fsSL "https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.tar.gz" \
-    | tar xz -C /opt/maven --strip-components=1
+RUN curl -fsSL -o /tmp/maven.tar.gz "https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.tar.gz" \
+ && echo "$MAVEN_SHA512  /tmp/maven.tar.gz" | sha512sum -c - \
+ && mkdir /opt/maven \
+ && tar xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1 \
+ && rm /tmp/maven.tar.gz
 
 ENV JAVA_HOME=/opt/graalvm \
     ANDROID_HOME=/opt/android-sdk \
@@ -27,6 +37,7 @@ ENV JAVA_HOME=/opt/graalvm \
 ENV PATH=$JAVA_HOME/bin:/opt/maven/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
 
 RUN curl -fsSL -o /tmp/tools.zip "https://dl.google.com/android/repository/$ANDROID_TOOLS" \
+ && echo "$ANDROID_TOOLS_SHA256  /tmp/tools.zip" | sha256sum -c - \
  && mkdir -p $ANDROID_HOME/cmdline-tools \
  && unzip -q /tmp/tools.zip -d $ANDROID_HOME/cmdline-tools \
  && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest \

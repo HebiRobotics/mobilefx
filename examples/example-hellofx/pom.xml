@@ -299,9 +299,6 @@
                 <property>
                     <name>android.gradle</name>
                 </property>
-                <file>
-                    <exists>${basedir}/src</exists>
-                </file>
             </activation>
             <properties>
                 <android.gradle.skip>false</android.gradle.skip>

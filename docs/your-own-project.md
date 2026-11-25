@@ -323,9 +323,6 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
                 <property>
                     <name>android.gradle</name>
                 </property>
-                <file>
-                    <exists>${basedir}/src</exists>
-                </file>
             </activation>
             <properties>
                 <android.gradle.skip>false</android.gradle.skip>
