@@ -405,6 +405,19 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         return first.getIndex() * average - start(first);
     }
 
+    /**
+     * [px] from the viewport's end to the last row's, estimated as {@link #getScrolled}
+     */
+    double getToEnd() {
+        var first = getFirstVisibleCell();
+        var last = getLastVisibleCell();
+        if (first == null || last == null) {
+            return 0;
+        }
+        double average = (start(last) + length(last) - start(first)) / (last.getIndex() - first.getIndex() + 1);
+        return (getCellCount() - 1 - last.getIndex()) * average + start(last) + length(last) - getViewportLength();
+    }
+
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
         return CSS_META_DATA;
     }

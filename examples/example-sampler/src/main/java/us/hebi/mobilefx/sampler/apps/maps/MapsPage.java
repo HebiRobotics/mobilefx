@@ -173,15 +173,9 @@ public final class MapsPage extends Page {
         } else {
             content.getChildren().setAll(map, overlay);
         }
-        // the map closes with the page, which the sampler makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                stopLocating();
-                map.close();
-            } else if (old == null) {
-                if (MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
-                    map.setShowsUserLocation(true);
-                }
+            if (scene != null && old == null && MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
+                map.setShowsUserLocation(true);
             }
         });
         setContent(content);
@@ -189,6 +183,12 @@ public final class MapsPage extends Page {
         setTabBarVisible(false);
         setExtendsUnderSystemBars(true);
         underBars.selectedProperty().bindBidirectional(extendsUnderSystemBarsProperty());
+    }
+
+    @Override
+    public void onRemoved() {
+        stopLocating();
+        map.close();
     }
 
     // back closes the selected marker's info window or callout first

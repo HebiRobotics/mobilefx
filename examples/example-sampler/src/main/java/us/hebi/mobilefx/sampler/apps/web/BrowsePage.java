@@ -64,14 +64,12 @@ public final class BrowsePage extends Page {
         });
         webView.visibleProperty().bind(failed.visibleProperty().not());
         webView.load(HOME);
-
-        // closes with the page, which the sampler makes anew for each visit
-        content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                webView.close();
-            }
-        });
         setContent(content);
+    }
+
+    @Override
+    public void onRemoved() {
+        webView.close();
     }
 
     WebView getWebView() {

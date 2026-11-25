@@ -400,14 +400,12 @@ final class WebChecksPage {
             result.setPadding(new Insets(8, 16, 8, 16));
             VBox.setVgrow(webView, Priority.ALWAYS);
             content.getChildren().addAll(buttons, webView, result);
-
-            // the sampler makes the check anew for each visit
-            content.sceneProperty().addListener((obs, old, scene) -> {
-                if (scene == null) {
-                    webView.close();
-                }
-            });
             setContent(content);
+        }
+
+        @Override
+        public void onRemoved() {
+            webView.close();
         }
 
         WebView getWebView() {

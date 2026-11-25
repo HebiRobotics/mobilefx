@@ -1091,6 +1091,117 @@ public class ScrollingTest {
         });
     }
 
+    // e.g. a feed that loads its next page, as React Native's onEndReached
+    @FxTest
+    public void pageReachesItsEnd() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setMinHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnEndReached(scroll, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            assertEquals(0, reached.get(), "at the top");
+
+            double viewport = scroll.getViewportBounds().getHeight();
+            double end = rows.getHeight() - viewport;
+            scrollTo(scroll, end - viewport + 50);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "within a viewport of the end");
+            scrollTo(scroll, end);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "on inside that range");
+
+            var more = new Region();
+            more.setMinHeight(50);
+            rows.getChildren().add(more);
+            FxTester.layoutPulse(scene);
+            assertEquals(2, reached.get(), "after the content got longer");
+
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "back after it left the range");
+
+            Scrolling.setOnEndReached(scroll, null);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "removed");
+
+            var shorter = new ScrollPane(new Label("first page"));
+            var shortScene = new Scene(new MobileRoot(shorter), 300, 400);
+            shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var shortReached = new AtomicInteger();
+            Scrolling.setOnEndReached(shorter, shortReached::incrementAndGet);
+            FxTester.layoutPulse(shortScene);
+            FxTester.layoutPulse(shortScene);
+            assertEquals(1, shortReached.get(), "content shorter than the pane, once it is laid out");
+        });
+    }
+
+    @FxTest
+    public void listReachesItsEnd() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+            var list = new ListView<>(items);
+            var scene = new Scene(new MobileRoot(list), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnEndReached(list, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
+            assertEquals(0, reached.get(), "at the top");
+
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "at the end");
+            flow.scrollPixels(-20);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "on inside that range");
+
+            items.add("Row " + items.size());
+            FxTester.layoutPulse(scene);
+            assertEquals(2, reached.get(), "after more items came in");
+
+            list.scrollTo(0);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "back after it left the range");
+
+            Scrolling.setOnEndReached(list, null);
+            list.scrollTo(0);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "removed");
+
+            var shorter = new ListView<>(FXCollections.observableArrayList("Row 0", "Row 1"));
+            var shortScene = new Scene(new MobileRoot(shorter), 300, 400);
+            shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var shortReached = new AtomicInteger();
+            Scrolling.setOnEndReached(shorter, shortReached::incrementAndGet);
+            FxTester.layoutPulse(shortScene);
+            FxTester.layoutPulse(shortScene);
+            assertEquals(1, shortReached.get(), "rows shorter than the list, once they are laid out");
+        });
+    }
+
     // e.g. a pane that replaces its content after a pull past the edge
     @FxTest
     public void contentAtRestKeepsNoTransform() throws Exception {
@@ -1159,7 +1270,7 @@ public class ScrollingTest {
             for (MobileOs platform : PLATFORMS) {
                 var refreshes = new AtomicInteger();
                 var pull = pulledPastTheThreshold(platform, refreshes);
-                var content = ((ScrollPane) pull.getArea().getChildren().getFirst()).getContent();
+                var content = ((ScrollPane) pull.getChildren().getFirst()).getContent();
                 fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(150, 300));
                 assertWentBack(pull, refreshes, platform.name());
                 fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(150, 300));
@@ -1176,7 +1287,7 @@ public class ScrollingTest {
             for (MobileOs platform : PLATFORMS) {
                 var refreshes = new AtomicInteger();
                 var pull = pulledPastTheThreshold(platform, refreshes);
-                var content = ((ScrollPane) pull.getArea().getChildren().getFirst()).getContent();
+                var content = ((ScrollPane) pull.getChildren().getFirst()).getContent();
                 Event.fireEvent(content, new Event(Gestures.CANCELED));
                 assertWentBack(pull, refreshes, platform.name());
                 fire(content, MouseEvent.MOUSE_RELEASED, new Point2D(150, 250));
@@ -1196,26 +1307,26 @@ public class ScrollingTest {
         }
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
-        var pull = new PullToRefresh(scroll, rows, () -> refreshes.incrementAndGet() > 0);
-        var scene = new Scene(pull.getArea(), 300, 400);
+        var pull = new PullToRefresh(scroll, () -> refreshes.incrementAndGet() > 0);
+        var scene = new Scene(pull, 300, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(false);
-        pull.getArea().applyCss();
-        pull.getArea().applyCss();
-        pull.getArea().layout();
+        pull.applyCss();
+        pull.applyCss();
+        pull.layout();
         long[] nanos = clock(scroll);
         fire(rows, MouseEvent.MOUSE_PRESSED, new Point2D(150, 100));
         for (int dy = 10; dy <= 150; dy += 10) {
             nanos[0] += TOUCH_NANOS;
             fire(rows, MouseEvent.MOUSE_DRAGGED, new Point2D(150, 100 + dy));
         }
-        assertTrue(pull.getArea().lookup(".pull-indicator").getPseudoClassStates().contains(ARMED), platform + " armed");
+        assertTrue(pull.lookup(".pull-indicator").getPseudoClassStates().contains(ARMED), platform + " armed");
         nanos[0] += 1_000_000_000L;
         return pull;
     }
 
     private static void assertWentBack(PullToRefresh pull, AtomicInteger refreshes, String message) {
-        var indicator = pull.getArea().lookup(".pull-indicator");
+        var indicator = pull.lookup(".pull-indicator");
         assertEquals(0, refreshes.get(), message + " without a refresh");
         assertFalse(indicator.getPseudoClassStates().contains(ARMED), message + " no longer armed");
         assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), message + " on its way back");
@@ -1420,9 +1531,9 @@ public class ScrollingTest {
                     assertEquals(0, Scrolling.getOffset(plain), 0, what + " the plain list stays at its top");
 
                     var inner = lines();
-                    var pull = new PullToRefresh(inner, inner.getContent(), () -> true);
-                    var page = withScheme(page(platform, pull.getArea()), scheme);
-                    var indicator = pull.getArea().lookup(".pull-indicator");
+                    var pull = new PullToRefresh(inner, () -> true);
+                    var page = withScheme(page(platform, pull), scheme);
+                    var indicator = pull.lookup(".pull-indicator");
                     scrollTo(page, 150);
                     dragOnce(page, inner, 100);
                     if (isCompose(platform)) {
@@ -1535,12 +1646,12 @@ public class ScrollingTest {
         var page = page(platform, nodes);
         var scene = page.getScene();
         scene.setRoot(new Region());
-        var pull = new PullToRefresh(page, page.getContent(), () -> true);
+        var pull = new PullToRefresh(page, () -> true);
         page.getProperties().put(PullToRefresh.class, pull);
-        scene.setRoot(pull.getArea());
+        scene.setRoot(pull);
         MotionScenes.setAndroidMotion(scene, scheme);
-        pull.getArea().applyCss();
-        pull.getArea().layout();
+        pull.applyCss();
+        pull.layout();
         return page;
     }
 

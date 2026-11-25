@@ -1226,6 +1226,70 @@ public class ShellNavigationTest {
         });
     }
 
+    // a page that left its stack, not one under a pushed page or in another tab
+    @FxTest
+    public void onRemovedOnceOffTheStack() {
+        FxTester.runAndWait(() -> {
+            var removed = new ArrayList<String>();
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, removable("First", removed));
+            shell.addTab("Second", Icons.REFRESH, removable("Second", removed));
+            show(shell, MobileOs.IOS, 393, false);
+
+            shell.push(removable("Pushed", removed));
+            FxTester.finishTransitions();
+            assertEquals(List.of(), removed, "the covered page stays");
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+            assertEquals(List.of("Pushed"), removed, "the popped page alone");
+
+            removed.clear();
+            select(shell, "Second");
+            FxTester.finishTransitions();
+            select(shell, "First");
+            FxTester.finishTransitions();
+            assertEquals(List.of(), removed, "a tab switch");
+
+            shell.push(removable("A", removed));
+            FxTester.finishTransitions();
+            shell.push(removable("B", removed));
+            FxTester.finishTransitions();
+            shell.popToRoot();
+            FxTester.finishTransitions();
+            assertEquals(List.of("A", "B"), removed.stream().sorted().toList(), "each popped page");
+
+            removed.clear();
+            shell.push(removable("Replaced", removed));
+            FxTester.finishTransitions();
+            shell.replace(removable("Next", removed), true);
+            FxTester.finishTransitions();
+            assertEquals(List.of("Replaced"), removed, "the replaced page");
+        });
+    }
+
+    // e.g. a shell in a full screen cover that closes with its pages still on the stack
+    @FxTest
+    public void onRemovedOnceTheShellLeavesTheScene() {
+        FxTester.runAndWait(() -> {
+            var removed = new ArrayList<String>();
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, removable("First", removed));
+            shell.addTab("Second", Icons.REFRESH, removable("Second", removed));
+            show(shell, MobileOs.IOS, 393, false);
+            select(shell, "Second");
+            FxTester.finishTransitions();
+            shell.push(removable("Pushed", removed));
+            FxTester.finishTransitions();
+
+            MobileRoot.of(shell).setContent(null);
+            assertEquals(List.of("First", "Pushed", "Second"), removed.stream().sorted().toList(), "each page that showed");
+            removed.clear();
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+            assertEquals(List.of(), removed, "not again");
+        });
+    }
+
     @FxTest
     public void slidesUnlessReducedMotion() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2041,6 +2105,15 @@ public class ShellNavigationTest {
 
     private static Page page(String title, Node content) {
         return new Page(title, content);
+    }
+
+    private static Page removable(String title, List<String> removed) {
+        return new Page(title, new StackPane()) {
+            @Override
+            public void onRemoved() {
+                removed.add(title);
+            }
+        };
     }
 
     // as a tap on the tab

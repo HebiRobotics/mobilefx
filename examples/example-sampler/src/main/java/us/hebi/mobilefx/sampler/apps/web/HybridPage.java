@@ -42,18 +42,22 @@ public final class HybridPage extends Page {
         getTopAppBar().getActions().add(ask);
         webView.loadContent(read("page.html"));
 
-        // follows the app's light or dark while the page shows and closes with the page, which the sampler makes anew
-        // for each visit
+        // follows the app's light or dark while the page shows
         webView.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                MobileTheme.darkProperty().removeListener(dark);
-                webView.close();
-            } else if (old == null) {
+            if (scene != null && old == null) {
                 MobileTheme.darkProperty().addListener(dark);
                 dark.invalidated(null);
             }
         });
         setContent(webView);
+    }
+
+    @Override
+    public void onRemoved() {
+        if (webView != null) {
+            MobileTheme.darkProperty().removeListener(dark);
+            webView.close();
+        }
     }
 
     // the reason instead where the script fails

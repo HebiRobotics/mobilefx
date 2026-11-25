@@ -73,6 +73,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 
@@ -204,6 +205,9 @@ public class Shell extends StackPane {
                 scene.heightProperty().addListener(sceneResized);
                 followScene();
                 followPage(getCurrentPage());
+            } else {
+                // thrown away with its pages still on the stack, e.g. in a full screen cover
+                List.copyOf(views.keySet()).forEach(this::removed);
             }
         });
     }
@@ -923,7 +927,7 @@ public class Shell extends StackPane {
      * whole bar back. On Android, whose NavigationBar has no scroll behavior, it borrows BottomAppBar's exitAlways
      * ({@link BottomAppBar.ScrollBehavior#EXIT_ALWAYS}, HideBottomViewOnScrollBehavior in Views): the navigation bar
      * hides with the finger and floats over the end of the page. False by default. Only for a page whose content is a
-     * ScrollPane with the theme's skin, also in a PullToRefresh's area; the bar of an iPhone in landscape stays.
+     * ScrollPane with the theme's skin, also in a PullToRefresh; the bar of an iPhone in landscape stays.
      */
     public final BooleanProperty tabBarMinimizesOnScrollProperty() {
         return tabBarMinimizesOnScroll;
@@ -1272,6 +1276,7 @@ public class Shell extends StackPane {
     }
 
     private void arrive(Page page) {
+        arrived.add(page);
         currentPage.set(page);
         applyChrome();
         listen(page, true);
@@ -1279,6 +1284,16 @@ public class Shell extends StackPane {
             page.onShow();
         } catch (RuntimeException e) {
             logThrown("onShow", page, e);
+        }
+    }
+
+    private void removed(Page page) {
+        if (arrived.remove(page)) {
+            try {
+                page.onRemoved();
+            } catch (RuntimeException e) {
+                logThrown("onRemoved", page, e);
+            }
         }
     }
 
@@ -1428,6 +1443,7 @@ public class Shell extends StackPane {
                     var detail = split.getDetail();
                     if (detail != null && tiled) {
                         tab.stack.remove(detail);
+                        arrived.remove(detail);
                         clearBackButton(detail);
                     } else if (detail != null) {
                         setBackButton(detail);
@@ -1712,12 +1728,12 @@ public class Shell extends StackPane {
         }
     }
 
-    // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh area
+    // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh
     static Parent scroller(Node node) {
         if (node instanceof ScrollPane || node instanceof ListView<?>) {
             return (Parent) node;
         }
-        return node != null && node.getProperties().get(PullToRefresh.class) instanceof PullToRefresh pull ? pull.getScroll() : null;
+        return node instanceof PullToRefresh pull ? pull.getScroll() : null;
     }
 
     // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar, and
@@ -2196,8 +2212,10 @@ public class Shell extends StackPane {
 
     // the views of the pages under it hidden, without taking the view out, which would end a press on it
     private void keepOnly(Node view) {
-        views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)));
+        var gone = new ArrayList<Page>();
+        views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)) && gone.add(page));
         pages.getChildren().removeIf(child -> child != view && !views.containsValue(child));
+        gone.forEach(this::removed);
         for (Node child : pages.getChildren()) {
             child.setVisible(child == view);
             child.setManaged(child == view);
@@ -2581,6 +2599,8 @@ public class Shell extends StackPane {
     private Tab current;
     private VBox shownView;
     private final Map<Page, VBox> views = new IdentityHashMap<>();
+    // arrived and not yet removed, so that onRemoved runs once
+    private final Set<Page> arrived = Collections.newSetFromMap(new IdentityHashMap<>());
     // the sheets of showSheet until they close, from the lowest
     private final List<ModalSheet> sheets = new ArrayList<>();
     private final ReadOnlyBooleanWrapper sheetShowing = new ReadOnlyBooleanWrapper();

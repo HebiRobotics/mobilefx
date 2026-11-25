@@ -189,12 +189,10 @@ final class ListVariantsPage {
         return content;
     }
 
-    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. Rows that open a page
-    // take no selection, which a tapped row would keep after the way back, and a long subtitle ends before the time.
+    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. A long subtitle ends
+    // before the time.
     private static Region listItemList() {
         var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.captions()));
-        list.setSelectionModel(null);
-        list.setFocusModel(null);
         list.setCellFactory(view -> new ListCell<>() {
             private final Avatar avatar = new Avatar();
             private final Label time = new Label();

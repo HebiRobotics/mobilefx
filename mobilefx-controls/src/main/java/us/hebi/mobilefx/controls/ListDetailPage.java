@@ -134,6 +134,13 @@ public class ListDetailPage extends Page {
         }
     }
 
+    @Override
+    public void onRemoved() {
+        for (Page pane : panes()) {
+            pane.onRemoved();
+        }
+    }
+
     // the pages that show, the list beside the detail or the placeholder while tiled
     List<Page> panes() {
         if (!tiled) {
@@ -159,10 +166,14 @@ public class ListDetailPage extends Page {
     // the pane's page goes and comes while the panes show
     void setDetail(Page detail) {
         boolean swap = tiled && showing;
+        Page old = getDetail();
         if (swap) {
             panes().getLast().onHide();
         }
         this.detail.set(detail);
+        if (tiled && old != null && old != detail) {
+            old.onRemoved();
+        }
         if (swap) {
             panes().getLast().onShow();
         }

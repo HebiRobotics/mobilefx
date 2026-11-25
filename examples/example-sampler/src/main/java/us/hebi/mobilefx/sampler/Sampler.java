@@ -171,10 +171,10 @@ public class Sampler implements MobileApplication {
         if (!SamplerPages.refreshes(content)) {
             return scroll;
         }
-        return new PullToRefresh(scroll, page, () -> {
+        return new PullToRefresh(scroll, () -> {
             log("sampler: refreshed");
             return true;
-        }).getArea();
+        });
     }
 
     // A row of a MenuButton changes nothing on its page, so the log says that it fired

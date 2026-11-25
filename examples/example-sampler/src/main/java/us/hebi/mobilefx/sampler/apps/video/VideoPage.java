@@ -102,14 +102,13 @@ public final class VideoPage extends Page {
 
         content.getStyleClass().add("video");
         content.getStylesheets().add(STYLESHEET);
-        // the player and the view close with the page, which the sampler makes anew for each visit
-        content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                player.close();
-                view.close();
-            }
-        });
         setContent(content);
+    }
+
+    @Override
+    public void onRemoved() {
+        player.close();
+        view.close();
     }
 
     MediaView getView() {

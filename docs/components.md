@@ -256,8 +256,7 @@ The controls cover what a phone app is commonly made of in both toolkits, not ev
 - A step indicator for wizards. `Spinner` is the stepper of `UIStepper`, not Material's.
 - A date range picker, a combined date and time picker and a countdown timer.
 - A data table. `TableView` is styled but keeps JavaFX's skin, and `TreeTableView` is not styled.
-- Material 3 Expressive: wavy progress, the loading indicator, button groups, split button layouts, floating toolbars.
-- Rich tooltips and coach marks.
+- Material 3 Expressive: wavy progress, the loading indicator, button groups, split button layouts.
 - SwiftUI's `PasteButton`, which pastes without the system's prompt to allow the paste.
 - UIKit's menu palettes, the title menu and the back history menu of a navigation bar, search tokens.
 - A grid that recycles its cells, as `UICollectionView` and `LazyVerticalGrid` do.

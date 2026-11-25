@@ -232,14 +232,14 @@ public class ShellContentInsetTest {
         });
     }
 
-    // the ScrollPane of a PullToRefresh area takes the inset like a bare one
+    // the ScrollPane of a PullToRefresh takes the inset like a bare one
     @FxTest
     public void pullToRefreshRunsOnUnderTheCapsule() {
         FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
-            var pull = new PullToRefresh(scroll, rows, () -> false);
-            var page = page(pull.getArea());
+            var pull = new PullToRefresh(scroll, () -> false);
+            var page = page(pull);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
             double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());

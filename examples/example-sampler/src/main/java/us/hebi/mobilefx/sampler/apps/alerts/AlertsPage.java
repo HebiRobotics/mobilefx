@@ -52,7 +52,7 @@ final class AlertsPage extends Page {
             rows.add(new AlertRow(alert, this::open, this::done, this::swipedRead));
         }
         filter();
-        setContent(new PullToRefresh(Page.groupedScrollPane(content), content, this::refresh).getArea());
+        setContent(new PullToRefresh(Page.groupedScrollPane(content), this::refresh));
     }
 
     SearchBar getSearch() {

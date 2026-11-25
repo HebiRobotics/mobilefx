@@ -49,7 +49,10 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::scrolling);
         // over the rows
         getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, sticky.getNode());
-        flow().setOnCellsMoved(() -> sticky.update(getSkinnable().getItems(), flow()));
+        flow().setOnCellsMoved(() -> {
+            sticky.update(getSkinnable().getItems(), flow());
+            Scrolling.rowsMoved(getSkinnable(), flow());
+        });
         // after Scrolling's, so a drag from a header still scrolls
         flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
@@ -190,6 +193,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private void propertyChanged(MapChangeListener.Change<?, ?> change) {
         if (change.getKey() == Scrolling.STACK_FROM_END) {
             stackFromEndChanged();
+        } else if (change.getKey() == Scrolling.END_REACHED) {
+            Scrolling.rowsMoved(getSkinnable(), flow());
         }
     }
 

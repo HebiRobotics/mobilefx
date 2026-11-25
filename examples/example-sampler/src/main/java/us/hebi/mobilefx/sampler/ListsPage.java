@@ -119,13 +119,10 @@ final class ListsPage {
         return content;
     }
 
-    // Rows with a subtitle below the title and a status tag at the end. A tap opens the row, so the rows take no
-    // selection, which a tapped row would keep after the way back.
+    // Rows with a subtitle below the title and a status tag at the end. A tap opens the row.
     private static Region statusRows() {
         var list = new ListView<>(FXCollections.observableArrayList(STATUS_ROWS));
         Scrolling.setVisibleRowCount(list, STATUS_ROWS.length);
-        list.setSelectionModel(null);
-        list.setFocusModel(null);
         list.setCellFactory(view -> {
             var status = new Tag();
             var cell = new ListItemCell<String[]>((row, item) -> {

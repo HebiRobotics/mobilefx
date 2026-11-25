@@ -70,7 +70,7 @@ public class Page {
     /**
      * What scrolls the page, as UIKit's contentScrollView: a medium or large title collapses with it,
      * and it scrolls its end clear of the shell's floating bar. A ScrollPane, a ListView or a
-     * PullToRefresh area, by default the content. A page that wraps it, e.g. under an empty state,
+     * PullToRefresh, by default the content. A page that wraps it, e.g. under an empty state,
      * sets it here. A change swaps the view, but a collapsing title, a FAB or a bottom bar that exits keep
      * following the first one, so set it before the page shows.
      */
@@ -374,6 +374,14 @@ public class Page {
     }
 
     public void onHide() {
+    }
+
+    /**
+     * Runs once after the page left its stack, e.g. on back, replace, popToRoot or as a list-detail page's removed
+     * detail, and its view left the scene, or when its shell left the scene, where it closes what it owns, e.g. a native
+     * view. A page under another page or in another tab is not removed.
+     */
+    public void onRemoved() {
     }
 
     /**

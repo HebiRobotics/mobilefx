@@ -1,15 +1,21 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.collections.FXCollections;
+import javafx.event.EventType;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -84,6 +90,65 @@ public class ListItemCellTest {
                 assertEquals(2, rows, platform.name());
                 assertTrue(empties > 0, platform.name());
             });
+        }
+    }
+
+    @FxTest
+    public void rowsWithAnActionTakeNoSelection() throws Exception {
+        for (boolean swiped : new boolean[]{false, true}) {
+            FxTester.runAndWait(() -> {
+                var actions = new AtomicInteger();
+                var list = new ListView<>(FXCollections.observableArrayList("Base", "Elbow", "Wrist"));
+                BiConsumer<ListItem, String> fill = (row, item) -> {
+                    row.setTitle(item);
+                    row.setOnAction("Wrist".equals(item) ? null : event -> actions.incrementAndGet());
+                };
+                list.setCellFactory(view -> !swiped ? new ListItemCell<>(fill) : new ListCell<>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        if (!empty && item != null) {
+                            fill.accept(row, item);
+                        }
+                        setGraphic(empty || item == null ? null : swipe);
+                    }
+
+                    private final ListItem row = new ListItem();
+                    private final SwipeRow swipe = new SwipeRow(row);
+                });
+                var root = new StackPane(list);
+                var scene = new Scene(root, 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                root.applyCss();
+                root.layout();
+                String name = swiped ? "in a SwipeRow" : "as the graphic";
+                int focused = list.getFocusModel().getFocusedIndex();
+
+                tap(row(list, "Elbow"));
+                assertEquals(1, actions.get(), name);
+                assertEquals(-1, list.getSelectionModel().getSelectedIndex(), name);
+                assertEquals(focused, list.getFocusModel().getFocusedIndex(), name);
+
+                tap(row(list, "Wrist"));
+                assertEquals(2, list.getSelectionModel().getSelectedIndex(), name + " without an action");
+            });
+        }
+    }
+
+    private static ListItem row(ListView<String> list, String title) {
+        return list.lookupAll(".list-item").stream()
+                .map(ListItem.class::cast)
+                .filter(row -> row.isVisible() && title.equals(row.getTitle()))
+                .findFirst().orElseThrow();
+    }
+
+    // a touch's press and release in the middle of the node, synthesized as JavaFX makes them from touch
+    private static void tap(Node node) {
+        var bounds = node.getLayoutBounds();
+        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            node.fireEvent(new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
         }
     }
 

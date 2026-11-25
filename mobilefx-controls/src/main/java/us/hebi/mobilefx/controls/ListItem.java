@@ -152,6 +152,13 @@ public class ListItem extends HBox {
             pressY = event.getY();
             pressedButton = isInButton(event.getTarget());
         });
+        // A row that opens something takes no selection, as Compose's clickable ListItem. CellBehaviorBase selects at
+        // the press, or at a touch's release after the press it saw.
+        addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
+            if (getOnAction() != null && isInCell()) {
+                event.consume();
+            }
+        });
         getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
             if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
                 ripple.press(pressX, pressY, Motion.isOn(this));
@@ -888,6 +895,11 @@ public class ListItem extends HBox {
         if (parent instanceof ListCell<?>) {
             parent.pseudoClassStateChanged(IN_CELL, true);
         }
+    }
+
+    private boolean isInCell() {
+        var parent = getParent();
+        return parent instanceof ListCell<?> || parent instanceof SwipeRow && parent.getParent() instanceof ListCell<?>;
     }
 
     // in the start padding, centered on the title's first line, at the size the theme gives it

@@ -42,7 +42,7 @@ public class PullToRefreshTest {
     public void iosIndicatorIsThePlainSpinner() throws Exception {
         var pull = shown(MobileOs.IOS);
         FxTester.runAndWait(() -> {
-            var indicator = (Region) pull.getArea().lookup(".pull-indicator");
+            var indicator = (Region) pull.lookup(".pull-indicator");
             var spinner = (ProgressIndicator) indicator.lookup(".progress-indicator");
             var skin = assertInstanceOf(CupertinoProgressIndicatorSkin.class, spinner.getSkin());
             assertFalse(indicator.isVisible(), "at rest");
@@ -50,8 +50,8 @@ public class PullToRefreshTest {
 
             // past the threshold, where all the spokes show
             pull.pulled(160);
-            pull.getArea().applyCss();
-            pull.getArea().layout();
+            pull.applyCss();
+            pull.layout();
             assertTrue(indicator.isVisible());
             assertTrue(indicator.getBackground() == null || indicator.getBackground().isEmpty(), "no disc");
             assertNull(indicator.getEffect(), "no shadow");
@@ -81,7 +81,7 @@ public class PullToRefreshTest {
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);
         FxTester.runAndWait(() -> {
-            var spinner = (ProgressIndicator) pull.getArea().lookup(".pull-indicator > .progress-indicator");
+            var spinner = (ProgressIndicator) pull.lookup(".pull-indicator > .progress-indicator");
             var skin = (CupertinoProgressIndicatorSkin) spinner.getSkin();
             var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
             assertEquals(8, spokes.size());
@@ -91,7 +91,7 @@ public class PullToRefreshTest {
             for (int[] pulled : pulls) {
                 String what = "pulled " + pulled[0] + " px";
                 pull.pulled(pulled[0]);
-                pull.getArea().layout();
+                pull.layout();
                 assertEquals(pulled[1], spokes.stream().filter(Node::isVisible).count(), what);
                 for (int i = 0; i < pulled[1]; i++) {
                     assertTrue(spokes.get(i).isVisible(), what + ", spoke " + i);
@@ -115,10 +115,10 @@ public class PullToRefreshTest {
     public void androidIndicatorIsTheDiscWithTheArrow() throws Exception {
         var pull = shown(MobileOs.ANDROID);
         FxTester.runAndWait(() -> {
-            var indicator = (Region) pull.getArea().lookup(".pull-indicator");
+            var indicator = (Region) pull.lookup(".pull-indicator");
             pull.pulled(100);
-            pull.getArea().applyCss();
-            pull.getArea().layout();
+            pull.applyCss();
+            pull.layout();
             assertTrue(indicator.isVisible());
             assertEquals(40, indicator.getWidth());
             assertEquals(40, indicator.getHeight());
@@ -138,15 +138,15 @@ public class PullToRefreshTest {
                 var rows = new VBox(new Label("First"), new Label("Second"));
                 var scroll = new ScrollPane(rows);
                 var refreshes = new AtomicInteger();
-                var pull = new PullToRefresh(scroll, rows, () -> refreshes.incrementAndGet() > 0);
-                var scene = new Scene(pull.getArea(), 393, 600);
+                var pull = new PullToRefresh(scroll, () -> refreshes.incrementAndGet() > 0);
+                var scene = new Scene(pull, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 // the first pass creates the skin
-                pull.getArea().applyCss();
-                pull.getArea().applyCss();
-                pull.getArea().layout();
+                pull.applyCss();
+                pull.applyCss();
+                pull.layout();
                 assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.name());
-                Node indicator = pull.getArea().lookup(".pull-indicator");
+                Node indicator = pull.lookup(".pull-indicator");
                 boolean follows = platform == MobileOs.IOS;
                 assertFalse(indicator.isVisible(), platform + " at rest");
 
@@ -180,12 +180,12 @@ public class PullToRefreshTest {
                 try {
                     var rows = new VBox(new Label("First"), new Label("Second"));
                     var scroll = new ScrollPane(rows);
-                    var pull = new PullToRefresh(scroll, rows, () -> true);
-                    var scene = new Scene(pull.getArea(), 393, 600);
+                    var pull = new PullToRefresh(scroll, () -> true);
+                    var scene = new Scene(pull, 393, 600);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                    pull.getArea().applyCss();
-                    pull.getArea().applyCss();
-                    pull.getArea().layout();
+                    pull.applyCss();
+                    pull.applyCss();
+                    pull.layout();
                     // below, past and beyond the threshold of 64 px after the resistance
                     pull.pulled(100);
                     pull.pulled(140);
@@ -208,13 +208,13 @@ public class PullToRefreshTest {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var scroll = new ScrollPane(rows);
             var busy = new AtomicBoolean();
-            var pull = new PullToRefresh(scroll, rows, () -> true, busy::get);
-            var scene = new Scene(pull.getArea(), 393, 600);
+            var pull = new PullToRefresh(scroll, () -> true, busy::get);
+            var scene = new Scene(pull, 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(true);
-            pull.getArea().applyCss();
-            pull.getArea().applyCss();
-            Node indicator = pull.getArea().lookup(".pull-indicator");
+            pull.applyCss();
+            pull.applyCss();
+            Node indicator = pull.lookup(".pull-indicator");
 
             pull.pulled(100);
             pull.released(100, 0);
@@ -242,12 +242,12 @@ public class PullToRefreshTest {
         FxTester.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean();
-            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
-            var scene = new Scene(pull.getArea(), 393, 600);
+            var pull = new PullToRefresh(new ScrollPane(rows), () -> true, busy::get);
+            var scene = new Scene(pull, 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(true);
-            pull.getArea().applyCss();
-            Node indicator = pull.getArea().lookup(".pull-indicator");
+            pull.applyCss();
+            Node indicator = pull.lookup(".pull-indicator");
 
             pull.setRefreshing(true);
             assertEquals(64, rows.getTranslateY(), "at the threshold without a pull");
@@ -283,8 +283,8 @@ public class PullToRefreshTest {
         FxTester.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean(true);
-            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
-            var scene = new Scene(pull.getArea(), 393, 600);
+            var pull = new PullToRefresh(new ScrollPane(rows), () -> true, busy::get);
+            var scene = new Scene(pull, 393, 600);
             scene.getPreferences().setReducedMotion(false);
             pull.pulled(160);
             pull.released(160, 0);
@@ -297,7 +297,7 @@ public class PullToRefreshTest {
             turn.getOnFinished().handle(null);
             assertSame(turn, pull.motion, "no next turn");
 
-            scene.setRoot(pull.getArea());
+            scene.setRoot(pull);
             assertNotSame(turn, pull.motion, "turns again once it is back");
             assertEquals(Animation.Status.RUNNING, pull.motion.getStatus());
             pull.motion.stop();
@@ -320,7 +320,7 @@ public class PullToRefreshTest {
             double search = page.search.localToScene(0, 0).getY();
 
             page.pull.pulled(100);
-            var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+            var indicator = (Region) page.pull.lookup(".pull-indicator");
             assertEquals(title + 50, large.localToScene(0, 0).getY(), 0.5, "the title goes down with the list");
             assertEquals(search + 50, page.search.localToScene(0, 0).getY(), 0.5, "the search bar too");
             // by its middle, which it turns around, 40 px high
@@ -347,7 +347,7 @@ public class PullToRefreshTest {
                     double top = search ? page.scroll.localToScene(0, 0).getY() : large.localToScene(0, large.getHeight()).getY();
 
                     page.pull.pulled(100);
-                    var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+                    var indicator = (Region) page.pull.lookup(".pull-indicator");
                     assertEquals(rows, page.rows.localToScene(0, 0).getY(), 0.5, of + " the list stays");
                     assertEquals(top + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, of + " the indicator's middle");
                     assertTrue(indicator.isVisible(), of);
@@ -383,13 +383,13 @@ public class PullToRefreshTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-            setContent(pull.getArea());
+            setContent(pull);
         }
 
         final SearchBar search = new SearchBar();
         final VBox rows = new VBox();
         final ScrollPane scroll = new ScrollPane(rows);
-        final PullToRefresh pull = new PullToRefresh(scroll, rows, () -> true);
+        final PullToRefresh pull = new PullToRefresh(scroll, () -> true);
 
     }
 
@@ -397,10 +397,10 @@ public class PullToRefreshTest {
         var pull = FxTester.runAndWait(() -> {
             var rows = new VBox(new Region());
             rows.setMinHeight(600);
-            return new PullToRefresh(new ScrollPane(rows), rows, () -> true);
+            return new PullToRefresh(new ScrollPane(rows), () -> true);
         });
         FxTester.showScene(() -> {
-            var scene = new Scene(pull.getArea());
+            var scene = new Scene(pull);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 400);

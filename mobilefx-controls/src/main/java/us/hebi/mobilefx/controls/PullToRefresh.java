@@ -30,23 +30,24 @@ import java.util.function.BooleanSupplier;
  * @author Florian Enner
  * @since 09 Oct 2026
  */
-public class PullToRefresh implements Scrolling.Pull {
+public class PullToRefresh extends StackPane implements Scrolling.Pull {
 
     /**
-     * @param list    the content of the scroll pane that follows the finger, on iOS with a large title or search bar
-     *                that the page's app bar puts above it
+     * @param scroll  the scroll pane with its content already, the list that follows the finger, on iOS with a large
+     *                title or search bar that the page's app bar puts above it
      * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
      */
-    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh) {
-        this(scroll, list, refresh, () -> false);
+    public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh) {
+        this(scroll, refresh, () -> false);
     }
 
     /**
      * @param busy whether the refresh still runs, the indicator keeps turning until it is done
      */
-    public PullToRefresh(ScrollPane scroll, Node list, BooleanSupplier refresh, BooleanSupplier busy) {
+    public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh, BooleanSupplier busy) {
+        super(scroll);
         this.scroll = scroll;
-        this.list = list;
+        this.list = scroll.getContent();
         this.refresh = refresh;
         this.busy = busy;
         Scrolling.install(scroll).onPullDown(this);
@@ -66,11 +67,9 @@ public class PullToRefresh implements Scrolling.Pull {
         StackPane.setAlignment(indicator, Pos.TOP_CENTER);
         layer.setMouseTransparent(true);
         clipToSize(layer);
-        area = new StackPane(scroll, layer);
-        area.getStyleClass().add("list-area");
-        clipToSize(area);
-        // for the shell, whose app bar puts a large title and search bar above the list
-        area.getProperties().put(PullToRefresh.class, this);
+        getChildren().add(layer);
+        getStyleClass().add("list-area");
+        clipToSize(this);
     }
 
     private static void clipToSize(Region region) {
@@ -82,13 +81,6 @@ public class PullToRefresh implements Scrolling.Pull {
 
     ScrollPane getScroll() {
         return scroll;
-    }
-
-    /**
-     * The scroll pane with the indicator above it, in place of the scroll pane
-     */
-    public StackPane getArea() {
-        return area;
     }
 
     /**
@@ -140,7 +132,7 @@ public class PullToRefresh implements Scrolling.Pull {
         indicator.pseudoClassStateChanged(ARMED, false);
         if (busy() || armed && refresh.getAsBoolean()) {
             spin();
-        } else if (!Motion.isOn(area)) {
+        } else if (!Motion.isOn(this)) {
             motion.stop();
             stopTurning();
             showRest();
@@ -161,7 +153,7 @@ public class PullToRefresh implements Scrolling.Pull {
         showSpokes(1);
         placeLayer();
         var follower = follower();
-        if (!Motion.isOn(area)) {
+        if (!Motion.isOn(this)) {
             // at the threshold at once, the turn still shows the refresh as a progress indicator does
             follower.setTranslateY(listShift(REFRESH_PULL));
             indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
@@ -177,17 +169,17 @@ public class PullToRefresh implements Scrolling.Pull {
     }
 
     private void turnOrReturn() {
-        if (busy() && area.getScene() == null) {
+        if (busy() && getScene() == null) {
             // a page that went away keeps no pulses running, it turns on once it is back
-            area.sceneProperty().removeListener(turnWhenBack);
-            area.sceneProperty().addListener(turnWhenBack);
+            sceneProperty().removeListener(turnWhenBack);
+            sceneProperty().addListener(turnWhenBack);
             return;
         }
         if (busy()) {
             motion = new Timeline(new KeyFrame(SPIN,
                     new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
             motion.setOnFinished(event -> turnOrReturn());
-        } else if (!Motion.isOn(area)) {
+        } else if (!Motion.isOn(this)) {
             stopTurning();
             showRest();
             return;
@@ -262,7 +254,6 @@ public class PullToRefresh implements Scrolling.Pull {
     private final ProgressIndicator spinner = new ProgressIndicator();
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane layer = new StackPane(indicator);
-    private final StackPane area;
     private boolean begun;
     private boolean quiet;
     private final BooleanProperty refreshing = new SimpleBooleanProperty(this, "refreshing") {

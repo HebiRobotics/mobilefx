@@ -6,6 +6,7 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -311,6 +312,46 @@ public class Scrolling {
 
     public static int getVisibleRowCount(ListView<?> list) {
         return list.getProperties().get(VISIBLE_ROW_COUNT) instanceof Integer count ? count : 0;
+    }
+
+    /**
+     * Runs the handler when a vertical scroll comes within one viewport of the end of its content, as React Native's
+     * onEndReached, e.g. to load the next page of a feed, where UIKit and Compose leave the app to watch the offset.
+     * Once per approach: again only after the content got longer or the scroll left that range and came back, and
+     * also for content that ends within it from the start, once laid out. Null removes it.
+     */
+    public static void setOnEndReached(ScrollPane scroll, Runnable handler) {
+        if (scroll.getProperties().remove(END_REACHED) instanceof PaneEnd old) {
+            old.dispose();
+        }
+        if (handler != null) {
+            scroll.getProperties().put(END_REACHED, new PaneEnd(scroll, handler));
+        }
+    }
+
+    /**
+     * {@link #setOnEndReached(ScrollPane, Runnable)} for a list, again after more items came in, at a distance to the
+     * end estimated from the rows that show. Needs the theme's list skin.
+     */
+    public static void setOnEndReached(ListView<?> list, Runnable handler) {
+        if (handler != null) {
+            list.getProperties().put(END_REACHED, new RowsEnd(list, handler));
+        } else {
+            list.getProperties().remove(END_REACHED);
+        }
+        if (handler != null && list.getSkin() != null && !(list.getSkin() instanceof ScrollingListViewSkin)
+                && list.getProperties().put(END_REACHED_WARNED, Boolean.TRUE) == null) {
+            System.getLogger("mobilefx-controls").log(System.Logger.Level.WARNING,
+                    "onEndReached needs the theme's list skin, the list has a " + list.getSkin().getClass().getName());
+        }
+    }
+
+    // the list's skin after its rows moved or came in, or the handler changed
+    static void rowsMoved(ListView<?> list, ScrollingVirtualFlow<?> flow) {
+        if (list.getProperties().get(END_REACHED) instanceof RowsEnd end) {
+            end.flow = flow;
+            end.changed();
+        }
     }
 
     private static void revealLaidOut(ScrollPane scroll, Node node) {
@@ -1683,6 +1724,127 @@ public class Scrolling {
 
     }
 
+    // the handler of setOnEndReached, checked after the layout that moved the scroll or gave the content its length
+    private abstract static class EndReached implements Runnable, InvalidationListener {
+
+        EndReached(Region scroll, Runnable handler) {
+            this.scroll = scroll;
+            this.handler = handler;
+            changed();
+        }
+
+        // within a viewport of the content's end, once laid out
+        abstract boolean near();
+
+        // grows with the content
+        abstract double length();
+
+        // once for all changes before the next layout, which the handler then runs outside of
+        final void changed() {
+            if (!pending) {
+                pending = true;
+                MobileRoot.afterNextLayout(scroll, this);
+            }
+        }
+
+        @Override
+        public final void invalidated(Observable observable) {
+            changed();
+        }
+
+        @Override
+        public final void run() {
+            pending = false;
+            if (scroll.getProperties().get(END_REACHED) != this) {
+                return;
+            }
+            boolean near = near();
+            double length = length();
+            boolean longer = length > this.length;
+            this.length = length;
+            if (!near) {
+                reached = false;
+            } else if (!reached || longer) {
+                reached = true;
+                handler.run();
+            }
+        }
+
+        private final Region scroll;
+        private final Runnable handler;
+        private boolean pending;
+        private boolean reached;
+        private double length;
+
+    }
+
+    private static final class PaneEnd extends EndReached {
+
+        PaneEnd(ScrollPane scroll, Runnable handler) {
+            super(scroll, handler);
+            this.scroll = scroll;
+            scroll.vvalueProperty().addListener(this);
+            scroll.viewportBoundsProperty().addListener(this);
+            scroll.contentProperty().addListener(contentChanged);
+            contentChanged.changed(null, null, scroll.getContent());
+        }
+
+        @Override
+        boolean near() {
+            var viewport = scroll.getViewportBounds();
+            double toEnd = range(scroll) - getOffset(scroll);
+            return viewport != null && viewport.getHeight() > 0 && toEnd <= viewport.getHeight();
+        }
+
+        @Override
+        double length() {
+            var content = scroll.getContent();
+            return content == null ? 0 : content.getLayoutBounds().getHeight();
+        }
+
+        void dispose() {
+            scroll.vvalueProperty().removeListener(this);
+            scroll.viewportBoundsProperty().removeListener(this);
+            scroll.contentProperty().removeListener(contentChanged);
+            if (scroll.getContent() != null) {
+                scroll.getContent().layoutBoundsProperty().removeListener(this);
+            }
+        }
+
+        private final ScrollPane scroll;
+        private final ChangeListener<Node> contentChanged = (obs, old, content) -> {
+            if (old != null) {
+                old.layoutBoundsProperty().removeListener(this);
+            }
+            if (content != null) {
+                content.layoutBoundsProperty().addListener(this);
+            }
+            changed();
+        };
+
+    }
+
+    // by the rows, the skin hands over its flow
+    private static final class RowsEnd extends EndReached {
+
+        RowsEnd(ListView<?> list, Runnable handler) {
+            super(list, handler);
+        }
+
+        @Override
+        boolean near() {
+            return flow != null && flow.getViewportLength() > 0 && flow.getToEnd() <= flow.getViewportLength();
+        }
+
+        @Override
+        double length() {
+            return flow == null ? 0 : flow.getCellCount();
+        }
+
+        private ScrollingVirtualFlow<?> flow;
+
+    }
+
     private static class RowsTarget implements Target {
 
         RowsTarget(MenuRows rows) {
@@ -1874,5 +2036,7 @@ public class Scrolling {
     static final Object STACK_FROM_END = new Object();
     private static final Object STACK_FROM_END_WARNED = new Object();
     private static final Object VISIBLE_ROW_COUNT = new Object();
+    static final Object END_REACHED = new Object();
+    private static final Object END_REACHED_WARNED = new Object();
 
 }

@@ -212,4 +212,4 @@ It brings Android's `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and
 
 ## Not there
 
-Bluetooth, notifications, background execution, in-app purchases, biometrics, contacts, a map and a web view have no module. An app that needs one writes a module of its own, with its natives as sources in its jar: [Writing a module with native code](native-modules.md).
+Bluetooth, notifications, background execution, in-app purchases, biometrics, contacts, a picker for the photo library and the connectivity status have no module. An app that needs one writes a module of its own, with its natives as sources in its jar: [Writing a module with native code](native-modules.md).

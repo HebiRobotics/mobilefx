@@ -330,6 +330,53 @@ public class ListDetailPageTest {
     }
 
     @FxTest
+    public void tiledReplacedDetailIsRemoved() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            shell(MobileOs.ANDROID, split, 1000);
+            var first = new CountingPage("First");
+            var second = new CountingPage("Second");
+            split.showDetail(first);
+            assertEquals(0, first.removed);
+            split.showDetail(second);
+            assertEquals(1, first.removed);
+            assertEquals(0, second.removed);
+            split.showDetail(second);
+            assertEquals(0, second.removed, "the same detail again");
+        });
+    }
+
+    @FxTest
+    public void panesAreRemovedWithTheShell() {
+        FxTester.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+
+            MobileRoot.of(shell).setContent(null);
+            assertEquals(1, list.removed);
+            assertEquals(1, detail.removed);
+        });
+    }
+
+    @FxTest
+    public void stackedDetailIsRemovedOnce() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 393);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(detail, shell.getCurrentPage());
+            assertEquals(0, detail.removed);
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+            assertEquals(1, detail.removed);
+        });
+    }
+
+    @FxTest
     public void placeholderWithoutADetail() {
         FxTester.runAndWait(() -> {
             var placeholder = new CountingPage("");
@@ -569,7 +616,13 @@ public class ListDetailPageTest {
             hides++;
         }
 
+        @Override
+        public void onRemoved() {
+            removed++;
+        }
+
         int shows;
+        int removed;
         int hides;
         int backs;
         // once

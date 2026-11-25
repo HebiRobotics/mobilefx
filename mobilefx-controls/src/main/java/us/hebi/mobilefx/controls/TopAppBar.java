@@ -421,7 +421,7 @@ public class TopAppBar extends HBox {
 
     /**
      * Takes effect when the page shows next, and only for a page whose content is a ScrollPane or a
-     * {@link PullToRefresh}'s area. Its content, also one set later, then gets wrapped in a VBox
+     * {@link PullToRefresh}. Its content, also one set later, then gets wrapped in a VBox
      * ("large-title-content") below the title.
      */
     public final ObjectProperty<TitleSize> titleSizeProperty() {
@@ -440,7 +440,7 @@ public class TopAppBar extends HBox {
      * A search bar in the app bar, null for none. On Android Compose's AppBarWithSearch: in place of the title
      * between the navigation and the action buttons, also for a medium or large title, which it replaces. On iOS
      * UINavigationItem's searchController stacked below the medium or large title, which needs a page whose content
-     * is a ScrollPane or a PullToRefresh's area: it scrolls away with the title as with hidesSearchBarWhenScrolling
+     * is a ScrollPane or a PullToRefresh: it scrolls away with the title as with hidesSearchBarWhenScrolling
      * and both snap at rest. iOS leaves it out below a small title. The contextual bar replaces it on Android while
      * it shows, iOS keeps it as in UIKit's edit mode.
      */
@@ -518,7 +518,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh's area
+     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh
      */
     public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
         return scrollBehavior;

@@ -84,7 +84,7 @@ public class BottomAppBar extends StackPane {
     }
 
     /**
-     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh's area
+     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh
      */
     public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
         return scrollBehavior;
