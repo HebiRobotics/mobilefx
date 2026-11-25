@@ -1,0 +1,610 @@
+package us.hebi.mobilefx.sampler.apps.camera;
+
+import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.camera.MobileCamera;
+import us.hebi.mobile.files.MobileFiles;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobile.sensors.MobileSensors;
+import us.hebi.mobile.sensors.MobileSensors.Sensor;
+import us.hebi.mobilefx.camera.CameraView;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ImageRegion;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.PhotoViewer;
+import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.TextRole;
+import us.hebi.mobilefx.sampler.LookMenu;
+import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.apps.video.VideoPage;
+
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+/**
+ * The phone's back camera full screen under JavaFX controls on dark surfaces (camera.css): a photo or a video from the
+ * shutter, the last capture as a thumbnail that opens it, a rule-of-thirds grid, fill or fit, and a level that turns
+ * with gravity from the accelerometer, yellow with a haptic tick within half a degree. The camera starts on the show
+ * once allowed, and the camera, a recording and the accelerometer stop on leaving. The desktop has no camera and says
+ * so
+ */
+@Reachable(resources = "camera.css")
+final class CameraPage extends Page {
+
+    CameraPage() {
+        super("Native Camera");
+        setTabBarVisible(false);
+        setContent(MobileCamera.isAvailable() ? new Region() : new EmptyState(Icons.CAMERA, "Runs on the phone",
+                "Live camera preview, 1080p video recording, and the IMU horizon level run on iOS and Android."));
+
+        // the top bar: close and the recording's time, the view's toggles, the look and the intro
+        close.getStyleClass().addAll(SURFACE, "close-button");
+        info.getStyleClass().addAll(SURFACE, "info-button");
+        look.getStyleClass().add(SURFACE);
+        gridButton.getStyleClass().add(SURFACE);
+        gridButton.setToggleable(true);
+        gridButton.setSelected(true);
+        gridButton.setAccessibleText("Grid");
+        grid.visibleProperty().bind(gridButton.selectedProperty());
+        fill.getStyleClass().add(SURFACE);
+        fill.setToggleable(true);
+        fill.setSelected(true);
+        fill.setAccessibleText("Fill");
+        fill.selectedProperty().addListener((obs, old, on) -> MobileCamera.setPreviewFill(on));
+        elapsed.getStyleClass().addAll(SURFACE, "camera-elapsed");
+        clock.setCycleCount(Timeline.INDEFINITE);
+        elapsed.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
+        setShown(elapsed, false);
+        var start = new HBox(4, close, elapsed);
+        start.setAlignment(Pos.CENTER_LEFT);
+        var end = new HBox(4, gridButton, fill, look, info);
+        end.setAlignment(Pos.CENTER_RIGHT);
+        var top = new BorderPane();
+        top.setLeft(start);
+        top.setRight(end);
+
+        // the bottom: Photo | Video over the thumbnail, the shutter and the microphone, the shutter in the middle
+        mode.getStyleClass().add(Styles.ON_MEDIA);
+        mode.setSelectedIndex(PHOTO);
+        mode.selectedIndexProperty().addListener((obs, old, index) -> {
+            boolean video = index.intValue() == VIDEO_MODE;
+            shutter.pseudoClassStateChanged(VIDEO, video);
+            shutter.setAccessibleText(video ? "Record video" : "Take photo");
+            mic.setVisible(video);
+        });
+        shutter.getStyleClass().add("camera-shutter");
+        shutter.setAccessibleText("Take photo");
+        var disc = new Region();
+        disc.getStyleClass().add("camera-shutter-disc");
+        shutter.setGraphic(disc);
+        shutter.setOnAction(event -> shoot());
+        thumbnail.getStyleClass().add("camera-thumbnail");
+        thumbnail.setAccessibleText("Last capture");
+        thumbnail.setOnMouseClicked(event -> openCapture());
+        thumbnail.setVisible(false);
+        badge.getStyleClass().add("camera-play-badge");
+        badge.setMouseTransparent(true);
+        badge.setVisible(false);
+        var thumbnailSlot = new StackPane(thumbnail, badge);
+        thumbnailSlot.getStyleClass().add("camera-slot");
+        mic.getStyleClass().add(SURFACE);
+        mic.setToggleable(true);
+        mic.setSelected(true);
+        mic.setAccessibleText("Sound");
+        mic.selectedProperty().addListener((obs, old, on) -> mic.setIcon(on ? Icons.MIC : Icons.MIC_OFF));
+        mic.setVisible(false);
+        var micSlot = new StackPane(mic);
+        micSlot.getStyleClass().add("camera-slot");
+        var actions = new HBox(32, thumbnailSlot, shutter, micSlot);
+        actions.setAlignment(Pos.CENTER);
+        var bottom = new VBox(16, mode, actions);
+        bottom.setAlignment(Pos.CENTER);
+        bottom.setFillWidth(false);
+
+        overlay.setTop(top);
+        overlay.setBottom(bottom);
+        overlay.getStyleClass().add("camera-overlay");
+        // the preview under the system bars, the controls out of them
+        safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
+
+        level.setMouseTransparent(true);
+        grid.setMouseTransparent(true);
+        flash.getStyleClass().add("camera-flash");
+        flash.setMouseTransparent(true);
+        flash.setOpacity(0);
+        content.getStyleClass().addAll("camera", Styles.DARK_SCHEME);
+        content.getStylesheets().add(STYLESHEET);
+        content.getChildren().setAll(grid, level, flash, overlay);
+
+        content.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                pause();
+            }
+        });
+    }
+
+    @Override
+    public void onShow() {
+        shown = true;
+        if (MobileCamera.isAvailable()) {
+            startCamera();
+        }
+    }
+
+    @Override
+    public void onHide() {
+        shown = false;
+        pause();
+    }
+
+    // the viewfinder with a new camera view under its controls, or the page that says why there is none
+    void setLive(boolean value) {
+        if (value == live) {
+            return;
+        }
+        live = value;
+        setTopAppBarVisible(!value);
+        setExtendsUnderSystemBars(value);
+        // light status bar icons over the picture
+        setSystemBarsAppearance(value ? MobileTheme.Appearance.DARK : null);
+        setKeepScreenOn(value);
+        if (value) {
+            setContent(content);
+            resume();
+        } else {
+            pause();
+            setContent(new Region());
+        }
+    }
+
+    boolean isLive() {
+        return live;
+    }
+
+    CameraView getPreview() {
+        return preview;
+    }
+
+    boolean isSensing() {
+        return sensing;
+    }
+
+    boolean isRecording() {
+        return recording;
+    }
+
+    SegmentedControl getMode() {
+        return mode;
+    }
+
+    Button getShutter() {
+        return shutter;
+    }
+
+    IconButton getGridButton() {
+        return gridButton;
+    }
+
+    IconButton getFill() {
+        return fill;
+    }
+
+    IconButton getMic() {
+        return mic;
+    }
+
+    Region getGrid() {
+        return grid;
+    }
+
+    Region getLevel() {
+        return level;
+    }
+
+    Region getHorizon() {
+        return horizon;
+    }
+
+    Label getReadout() {
+        return readout;
+    }
+
+    BorderPane getOverlay() {
+        return overlay;
+    }
+
+    void setOnLevel(Runnable value) {
+        onLevel = value;
+    }
+
+    /**
+     * Turns the horizon with gravity in the screen's plane, smoothed, and holds it while the phone lies flat
+     *
+     * @param ax [m/s^2] the accelerometer's x to the right, y up the screen and z out of it
+     */
+    void updateHorizon(double ax, double ay, double az) {
+        boolean flat = Math.hypot(ax, ay) < FLAT;
+        level.pseudoClassStateChanged(FLAT_STATE, flat);
+        if (flat) {
+            return;
+        }
+        double degrees = Math.toDegrees(Math.atan2(ax, ay));
+        // in landscape the screen is turned by a quarter towards gravity
+        if (content.getWidth() > content.getHeight()) {
+            degrees -= Math.copySign(90, degrees);
+        }
+        roll = Double.isNaN(roll) ? degrees : Math.IEEEremainder(roll + SMOOTHING * Math.IEEEremainder(degrees - roll, 360), 360);
+        // shown in steps so that a phone at rest redraws nothing, a little past the rounding so that it rests on the step
+        // nearest the angle without flicking between two
+        double step = Math.round(roll / STEP) / (1 / STEP);
+        if (Double.isNaN(shownRoll) || step != shownRoll && Math.abs(roll - shownRoll) >= MOVE) {
+            shownRoll = step;
+            horizon.setRotate(shownRoll);
+            readout.setText(String.format(Locale.ROOT, "%.1f°", Math.abs(shownRoll)));
+        }
+        if (!levelled && Math.abs(shownRoll) <= LEVEL) {
+            levelled = true;
+            onLevel.run();
+        } else if (levelled && Math.abs(shownRoll) > UNLEVEL) {
+            levelled = false;
+        }
+        level.pseudoClassStateChanged(LEVEL_STATE, levelled);
+    }
+
+    // asks for the camera the first time, says how to allow it otherwise
+    private void startCamera() {
+        MobileCamera.setPreviewFill(fill.isSelected());
+        MobileCamera.requestPermission().thenAcceptAsync(status -> {
+            if (!shown) {
+                return;
+            }
+            if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+                if (live) {
+                    resume();
+                } else {
+                    setLive(true);
+                }
+            } else {
+                var settings = new Button("Open Settings");
+                settings.setOnAction(event -> MobilePlatform.openAppSettings());
+                var denied = new EmptyState(Icons.CAMERA_OFF, "No access to the camera",
+                        "Allow the camera in the app's settings to see its preview.");
+                denied.setAction(settings);
+                setLive(false);
+                setContent(denied);
+            }
+        }, Platform::runLater);
+    }
+
+    // a new view of the camera and the level from the accelerometer
+    private void resume() {
+        if (preview == null) {
+            preview = new CameraView();
+            content.getChildren().addFirst(preview);
+        }
+        if (!sensing) {
+            sensing = true;
+            MobileCamera.addFailureListener(onFailure, Platform::runLater);
+            MobileSensors.start(Sensor.ACCELEROMETER, LEVEL_HZ, this::onAcceleration);
+        }
+    }
+
+    // the recording finished, the camera and the accelerometer stopped and the view closed
+    private void pause() {
+        if (recording) {
+            stopRecording();
+        }
+        if (sensing) {
+            sensing = false;
+            MobileSensors.stop(Sensor.ACCELEROMETER);
+            MobileCamera.removeFailureListener(onFailure);
+        }
+        if (preview != null) {
+            // the camera stops only after the file is complete, which blocks for up to a few 100 ms
+            finishing.join();
+            MobileCamera.stopPreview();
+            content.getChildren().remove(preview);
+            preview.close();
+            preview = null;
+        }
+    }
+
+    // on the sensors' thread: the latest sample, taken on the FX thread at most once per pulse
+    private void onAcceleration(long nanos, double x, double y, double z, double unused) {
+        ax = x;
+        ay = y;
+        az = z;
+        if (pending.compareAndSet(false, true)) {
+            Platform.runLater(() -> {
+                pending.set(false);
+                if (sensing) {
+                    updateHorizon(ax, ay, az);
+                }
+            });
+        }
+    }
+
+    private void shoot() {
+        if (mode.getSelectedIndex() == PHOTO) {
+            takePhoto();
+        } else if (recording) {
+            stopRecording();
+        } else {
+            startRecording();
+        }
+    }
+
+    // a still in the cache with a flash over the picture, then in the thumbnail
+    void takePhoto() {
+        if (preview == null) {
+            new Snackbar("No photo: the camera is not running").show(getShell());
+            return;
+        }
+        var fade = new FadeTransition(Duration.millis(150), flash);
+        fade.setFromValue(0.7);
+        fade.setToValue(0);
+        fade.playFromStart();
+        MobileCamera.takeStill(cacheFile(".jpg")).whenCompleteAsync((saved, error) -> {
+            if (error != null) {
+                new Snackbar("No photo: " + (error.getCause() == null ? error : error.getCause()).getMessage()).show(getShell());
+            } else {
+                showCapture(saved, new Image(saved.toUri().toString(), THUMBNAIL_PX, THUMBNAIL_PX, true, true, true));
+            }
+        }, Platform::runLater);
+    }
+
+    // with sound when the microphone is on and allowed, the clock starts once that is decided
+    private void startRecording() {
+        if (preview == null) {
+            new Snackbar("No video: the camera is not running").show(getShell());
+            return;
+        }
+        var file = cacheFile(".mp4");
+        recording = true;
+        shutter.pseudoClassStateChanged(RECORDING, true);
+        shutter.setAccessibleText("Stop recording");
+        mode.setDisable(true);
+        mic.setDisable(true);
+        CompletableFuture<PermissionStatus> microphone = mic.isSelected() ? MobileCamera.requestMicrophonePermission()
+                : CompletableFuture.completedFuture(PermissionStatus.DENIED);
+        microphone.thenAcceptAsync(status -> {
+            if (recording) {
+                recordingFile = file;
+                seconds = 0;
+                elapsed.setText(time(0));
+                setShown(elapsed, true);
+                clock.playFromStart();
+                MobileCamera.startRecording(file, VIDEO_FPS, status == PermissionStatus.GRANTED, RECORDING_LISTENER);
+            }
+        }, Platform::runLater);
+    }
+
+    // the file finished off the FX thread, which takes up to a few 100 ms, then in the thumbnail
+    private void stopRecording() {
+        recording = false;
+        clock.stop();
+        setShown(elapsed, false);
+        shutter.pseudoClassStateChanged(RECORDING, false);
+        shutter.setAccessibleText("Record video");
+        mode.setDisable(false);
+        mic.setDisable(false);
+        var file = recordingFile;
+        recordingFile = null;
+        if (file != null) {
+            finishing = CompletableFuture.runAsync(MobileCamera::stopRecording);
+            finishing.thenRunAsync(() -> showCapture(file, null), Platform::runLater);
+        }
+    }
+
+    private void tick() {
+        elapsed.setText(time(++seconds));
+    }
+
+    // a recording ends with the camera
+    private void failed(MobileCamera.Failure failure) {
+        if (recording) {
+            stopRecording();
+        }
+        new Snackbar("Camera: " + failure.name().toLowerCase(Locale.ROOT).replace('_', ' ')).show(getShell());
+    }
+
+    // the photo's image or, for a video, a play badge
+    private void showCapture(Path file, Image image) {
+        capture = file;
+        thumbnail.setImage(image);
+        thumbnail.setVisible(true);
+        badge.setVisible(image == null);
+    }
+
+    // a photo in the viewer with share where the phone has it, a video in the player
+    private void openCapture() {
+        if (capture == null) {
+            return;
+        }
+        if (capture.toString().endsWith(".mp4")) {
+            getShell().push(new VideoPage(capture));
+            return;
+        }
+        var file = capture;
+        var viewer = new PhotoViewer(List.of(new Image(file.toUri().toString(), true)));
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), spacer);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        if (MobileFiles.isAvailable()) {
+            var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareFiles(List.of(file), "Photo"));
+            share.setAccessibleText("Share");
+            bar.getChildren().add(share);
+        }
+        viewer.setTopBar(bar);
+        viewer.show(thumbnail);
+    }
+
+    private static Path cacheFile(String extension) {
+        return MobilePlatform.getCacheDirectory().resolve("camera-" + FILE_TIME.format(LocalDateTime.now()) + extension);
+    }
+
+    private static String time(int seconds) {
+        return String.format(Locale.ROOT, "● %02d:%02d", seconds / 60, seconds % 60);
+    }
+
+    private static void setShown(Region node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
+    }
+
+    // two lines across and two down at the thirds
+    private static final class Grid extends Pane {
+
+        Grid() {
+            for (int i = 0; i < 4; i++) {
+                var line = new Region();
+                line.getStyleClass().add("camera-grid-line");
+                getChildren().add(line);
+            }
+            getStyleClass().add("camera-grid");
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double width = getWidth();
+            double height = getHeight();
+            for (int i = 0; i < 2; i++) {
+                getChildren().get(i).resizeRelocate(snapPositionX(width * (i + 1) / 3), 0, 1, height);
+                getChildren().get(2 + i).resizeRelocate(0, snapPositionY(height * (i + 1) / 3), width, 1);
+            }
+        }
+
+    }
+
+    // the fixed ticks at the sides, the horizon turning between them and the angle below
+    private StackPane level() {
+        var left = new Region();
+        var right = new Region();
+        left.getStyleClass().add("camera-level-tick");
+        right.getStyleClass().add("camera-level-tick");
+        var gap = new Region();
+        gap.getStyleClass().add("camera-level-gap");
+        var ticks = new HBox(left, gap, right);
+        ticks.setAlignment(Pos.CENTER);
+        ticks.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        horizon.getStyleClass().add("camera-horizon");
+        readout.getStyleClass().add("camera-level-text");
+        readout.getStyleClass().addAll(TextRole.FOOTNOTE.getStyleClass());
+        StackPane.setMargin(readout, new Insets(READOUT_OFFSET, 0, 0, 0));
+        var pane = new StackPane(ticks, horizon, readout);
+        pane.getStyleClass().add("camera-level");
+        pane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return pane;
+    }
+
+    private static final String STYLESHEET = CameraPage.class.getResource("camera.css").toExternalForm();
+    private static final String SURFACE = "camera-surface";
+    private static final PseudoClass VIDEO = PseudoClass.getPseudoClass("video");
+    private static final PseudoClass RECORDING = PseudoClass.getPseudoClass("recording");
+    private static final PseudoClass LEVEL_STATE = PseudoClass.getPseudoClass("level");
+    private static final PseudoClass FLAT_STATE = PseudoClass.getPseudoClass("flat");
+    private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
+    private static final Icon GRID = Icon.ofPath("grid", "Grid", "M3 9h18M3 15h18M9 3v18M15 3v18");
+    private static final Icon FILL = Icon.ofPath("fill", "Fill", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+    private static final MobileCamera.RecordingListener RECORDING_LISTENER = new MobileCamera.RecordingListener() {
+
+        @Override
+        public void onStarted(int width, int height, int fps, int rotationDegrees, boolean audio) {
+        }
+
+        @Override
+        public void onFrame(MobileCamera.Frame frame) {
+        }
+
+    };
+    private static final int PHOTO = 0;
+    private static final int VIDEO_MODE = 1;
+    private static final int VIDEO_FPS = 30;
+    // [Hz] of the accelerometer, [px] of the thumbnail's image and of the angle below the horizon
+    private static final double LEVEL_HZ = 60;
+    private static final double THUMBNAIL_PX = 96;
+    private static final double READOUT_OFFSET = 44;
+    // [m/s^2] below which in the screen's plane the phone lies flat, [1] of a new angle per sample, [deg] within
+    // which it is level and beyond which it is no longer, [deg] by which the shown angle steps and the change that moves it
+    private static final double FLAT = 1.5;
+    private static final double SMOOTHING = 0.15;
+    private static final double STEP = 0.1;
+    private static final double MOVE = 0.06;
+    private static final double LEVEL = 0.5;
+    private static final double UNLEVEL = 1.0;
+
+    private final StackPane content = new StackPane();
+    private final Grid grid = new Grid();
+    private final Region horizon = new Region();
+    private final Label readout = new Label("0.0°");
+    private final StackPane level = level();
+    private final Region flash = new Region();
+    private final BorderPane overlay = new BorderPane();
+    private final IconButton close = new IconButton(Icons.CLOSE, button -> MobileRoot.of(button).back());
+    private final IconButton gridButton = new IconButton(GRID, () -> {
+    });
+    private final IconButton fill = new IconButton(FILL, () -> {
+    });
+    private final IconButton look = LookMenu.create();
+    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final Label elapsed = new Label();
+    private final SegmentedControl mode = new SegmentedControl("Photo", "Video");
+    private final Button shutter = new Button();
+    private final ImageRegion thumbnail = new ImageRegion();
+    private final Node badge = Icons.PLAY.create();
+    private final IconButton mic = new IconButton(Icons.MIC, () -> {
+    });
+    private final Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
+    private final AtomicBoolean pending = new AtomicBoolean();
+    private final Consumer<MobileCamera.Failure> onFailure = this::failed;
+    private Runnable onLevel = () -> MobilePlatform.haptic(MobilePlatform.Haptic.SELECTION);
+    private volatile double ax;
+    private volatile double ay;
+    private volatile double az;
+    private double roll = Double.NaN;
+    private double shownRoll = Double.NaN;
+    private boolean levelled;
+    private boolean live;
+    private boolean shown;
+    private boolean sensing;
+    private boolean recording;
+    private int seconds;
+    private Path recordingFile;
+    private CompletableFuture<Void> finishing = CompletableFuture.completedFuture(null);
+    private Path capture;
+    private CameraView preview;
+
+}

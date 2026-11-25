@@ -65,7 +65,7 @@ final class TextFieldsPage {
         price.setPrefix("$");
         var weight = new FormField("Suffix", "3.5");
         weight.setSuffix("kg");
-        var description = new FormField("With supporting text", "Arm");
+        var description = new FormField("With supporting text", "Text");
         description.setSupportingText("Supporting text");
         description.setMaxLength(20);
         var secret = FormField.secure();
@@ -149,7 +149,7 @@ final class TextFieldsPage {
         address.setPromptText("10.0.0.1");
         var name = new FormField("Name", "");
         name.setPromptText("Example text");
-        return column(section("Form fields", "FormField"), new FormField("Name", "Arm"), field,
+        return column(section("Form fields", "FormField"), new FormField("Name", "Alex"), field,
                 section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
                 section("Example text", "FormField"), address, name);
     }

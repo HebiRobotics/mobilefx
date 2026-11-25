@@ -381,6 +381,10 @@ public final class DalvikCamera {
                 new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(CameraCaptureSession configured) {
+                // the camera stopped meanwhile and closed the session with the device
+                if (device == null) {
+                    return;
+                }
                 session = configured;
                 repeat(false, 30);
             }

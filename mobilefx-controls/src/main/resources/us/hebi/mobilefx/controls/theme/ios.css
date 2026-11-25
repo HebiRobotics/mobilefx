@@ -5011,7 +5011,7 @@ Text {
 }
 
 .search-bar, .search-view {
-  -color-search-bar-bg: -color-surface-container-highest;
+  -color-search-bar-bg: -color-secondary-container;
   -color-search-view-bg: -color-surface;
 }
 
@@ -5143,7 +5143,7 @@ Text {
   -fx-max-width: 24px;
   -fx-max-height: 24px;
   -fx-border-width: 1.8px;
-  -fx-border-color: -color-search-bar-bg;
+  -fx-border-color: -color-surface;
   -fx-scale-x: 0.67;
   -fx-scale-y: 0.67;
 }
@@ -7213,17 +7213,17 @@ Text {
   -fx-max-height: 52px;
   -fx-alignment: center;
   -fx-text-fill: -color-on-surface;
-  -fx-background-color: -color-code-box-border, -color-code-box-bg;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 10px, 9px;
+  -fx-background-color: -color-code-box-border, -color-surface, -color-code-box-bg;
+  -fx-background-insets: 0, 1px, 1px;
+  -fx-background-radius: 10px, 9px, 9px;
 }
 .one-time-code-field > .boxes > .box:current {
-  -fx-background-color: -color-primary, -color-code-box-bg;
-  -fx-background-insets: 0, 2px;
-  -fx-background-radius: 10px, 8px;
+  -fx-background-color: -color-primary, -color-surface, -color-code-box-bg;
+  -fx-background-insets: 0, 2px, 2px;
+  -fx-background-radius: 10px, 8px, 8px;
 }
 .one-time-code-field:invalid > .boxes > .box {
-  -fx-background-color: -color-error, -color-code-box-bg;
+  -fx-background-color: -color-error, -color-surface, -color-code-box-bg;
 }
 .one-time-code-field > .problem {
   -fx-text-fill: -color-error;

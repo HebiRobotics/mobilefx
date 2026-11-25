@@ -25,7 +25,7 @@ android | [pressed] | fill-radii | .trailing .segmented-control ToggleButton.tog
 android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Adaptive navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Cards & Sheets - demo | opacity | .shell .frame Region.edge-fade
-ios | Catalog | opacity | .shell .frame Region.edge-fade
+ios | Components | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
 ios | Dialogs and snackbars + alert | opened
 ios | Dialogs and snackbars + choice dialog | opened
@@ -53,6 +53,7 @@ ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - demo + action sheet | opened
 ios | Shell navigation - demo + bar actions | effect | .root .scene-popover Group.frame
 ios | Shell navigation - demo + bar actions | opened
+ios | Showcase | opacity | .shell .frame Region.edge-fade
 ios | Stacked overlays - demo + dialog with field | opened
 ios | Stacked overlays - demo + popover | opened
 ios | Stacked overlays - demo + side sheet | opened

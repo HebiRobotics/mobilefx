@@ -7,21 +7,23 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.RadioMenuItem;
-import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.testing.FxTester;
@@ -33,8 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look menu, which
- * checks the platform, the appearance and the text size that show and shows the ones chosen
+ * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look sheet, which
+ * sets the platform, the appearance, the accent and the text size and follows them while it shows
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -52,10 +54,10 @@ public class SamplerPageSwitchTest {
             // without the app's saved appearance, which would write the desktop's settings
             new Sampler(MobileOs.current()).start(root);
             stage.show();
-            // the tab's root, the catalog beside or below the page
-            split = (ListDetailPage) ((Shell) root.getContent()).getCurrentPage();
         });
         FxTester.waitForEvents();
+        // the Components tab's root, the catalog beside or below the page
+        split = CatalogTest.split((MobileRoot) stage.getScene().getRoot());
     }
 
     @AfterAll
@@ -98,47 +100,65 @@ public class SamplerPageSwitchTest {
         }
     }
 
-    // the light and dark button and the platform's name were two switches, one menu has both, captioned
+    // the look's sheet has the platform, the appearance and the accent as segments, both ways with the theme while it shows
     @Test
-    public void theLookMenuChecksAndSetsThePlatformAndTheAppearance() {
+    public void theLookSheetSetsAndFollowsThePlatformTheAppearanceAndTheAccent() {
         FxTester.runAndWait(() -> {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
-            var look = (MenuButton) actions.getFirst();
-            assertEquals(List.of("Platform", "iOS", "Material", "Appearance", "Light", "Dark", "System",
-                            "Text size", "System", "xSmall", "Large", "xxxLarge", "AX1", "AX5"),
-                    look.getItems().stream().filter(item -> !(item instanceof SeparatorMenuItem)).map(MenuItem::getText).toList());
+            var look = (IconButton) actions.getFirst();
+            assertTrue(look.getStyleClass().contains(LookMenu.STYLE_CLASS));
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
-                assertEquals(List.of("iOS", "System", "System"), checked(look));
-                item(look, "Material").fire();
-                item(look, "Dark").fire();
+                MobileTheme.setAccent(null);
+                var sheet = LookMenu.sheet();
+                var segments = segments(sheet);
+                assertEquals(List.of(List.of("iOS", "Material"), List.of("Light", "Dark", "System"), List.of("Default", "Orange")),
+                        segments.stream().map(control -> control.getSegments().stream().map(ToggleButton::getText).toList()).toList());
+                assertEquals(List.of(0, 2, 0), selected(segments));
+                segments.get(0).setSelectedIndex(1);
+                segments.get(1).setSelectedIndex(1);
+                segments.get(2).setSelectedIndex(1);
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
                 assertEquals(Appearance.DARK, MobileTheme.getAppearance());
-                assertEquals(List.of("Material", "Dark", "System"), checked(look));
+                assertEquals(SettingsPage.FIELD_ORANGE, MobileTheme.getAccent());
+                MobileTheme.setPlatform(MobileOs.IOS);
+                MobileTheme.setAppearance(Appearance.LIGHT);
+                MobileTheme.setAccent(null);
+                assertEquals(List.of(0, 0, 0), selected(segments));
+                // once it hid, the theme reaches it no more
+                sheet.getOnHidden().run();
+                MobileTheme.setAppearance(Appearance.DARK);
+                assertEquals(List.of(0, 0, 0), selected(segments));
             } finally {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
+                MobileTheme.setAccent(null);
             }
         });
     }
 
     // a step keeps its place on the other platform and takes that platform's size, System the system's
     @Test
-    public void theLookMenuSetsTheTextSizeOnEitherPlatform() {
+    public void theLookSheetSetsTheTextSizeOnEitherPlatform() {
         FxTester.runAndWait(() -> {
-            var look = (MenuButton) Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().getFirst();
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
-                item(look, "AX5").fire();
+                var sheet = LookMenu.sheet();
+                var slider = (Slider) sheet.lookup(".slider");
+                slider.setValue(slider.getMax());
+                assertEquals(TextSize.LARGEST, TextSize.selectedProperty().get());
                 assertEquals(53, buttonFontSize());
-                item(look, "Material").fire();
-                assertEquals(List.of("Material", "System", "200 %"), checked(look));
+                assertTrue(texts(sheet).contains("AX5"), texts(sheet).toString());
+                segments(sheet).getFirst().setSelectedIndex(1);
                 assertEquals(26, buttonFontSize());
-                look.getItems().stream().filter(item -> "System".equals(item.getText()))
-                        .reduce((first, last) -> last).orElseThrow().fire();
+                assertTrue(texts(sheet).contains("200 %"), texts(sheet).toString());
+                slider.setValue(0);
+                assertTrue(texts(sheet).contains("System"), texts(sheet).toString());
                 assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet());
+                TextSize.selectedProperty().set(TextSize.LARGE);
+                assertEquals(TextSize.LARGE.ordinal(), slider.getValue());
             } finally {
                 TextSize.selectedProperty().set(TextSize.SYSTEM);
                 MobileTheme.Host.setSystemFontScale(null);
@@ -155,13 +175,16 @@ public class SamplerPageSwitchTest {
         return button.getFont().getSize();
     }
 
-    private static List<String> checked(MenuButton menu) {
-        return menu.getItems().stream().filter(item -> item instanceof RadioMenuItem radio && radio.isSelected())
-                .map(MenuItem::getText).toList();
+    private static List<SegmentedControl> segments(BottomSheet sheet) {
+        return sheet.lookupAll(".segmented-control").stream().map(SegmentedControl.class::cast).toList();
     }
 
-    private static MenuItem item(MenuButton menu, String text) {
-        return menu.getItems().stream().filter(item -> text.equals(item.getText())).findFirst().orElseThrow();
+    private static List<Integer> selected(List<SegmentedControl> segments) {
+        return segments.stream().map(SegmentedControl::getSelectedIndex).toList();
+    }
+
+    private static List<String> texts(BottomSheet sheet) {
+        return sheet.lookupAll(".label").stream().map(label -> ((Label) label).getText()).toList();
     }
 
     // a check under Settings, a component on its tab
@@ -172,8 +195,8 @@ public class SamplerPageSwitchTest {
             return;
         }
         FxTester.runAndWait(() -> {
-            if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Sampler")) {
-                root.lookup("#tab-sampler").executeAccessibleAction(AccessibleAction.FIRE);
+            if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Components")) {
+                root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
             }
         });
         CatalogTest.open(split, name);

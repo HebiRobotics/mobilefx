@@ -82,17 +82,18 @@ final class DialogsPage {
         tooltip.getStyleClass().add("tooltip");
 
         var withAction = new Button("Hold for a rich tooltip");
-        withAction.setTooltip(richTooltip("Save for later", GAINS, last));
+        withAction.setTooltip(richTooltip("Save for later", PIN_ACTIONS, last));
 
         var withCaret = new Button("Hold for one with a caret");
-        var caret = richTooltip("Points at its button", GAINS, last);
+        var caret = richTooltip("Points at its button", PIN_ACTIONS, last);
         caret.setCaretVisible(true);
         withCaret.setTooltip(caret);
         withCaret.setId(SamplerPages.OPEN);
+        VBox.setMargin(withCaret, new Insets(196, 0, 0, 0));
 
-        var tip = new Tip("sampler.tips.gains");
-        tip.setTitle("Keep your gains");
-        tip.setText("Save a module's gains to apply them to the next module you connect.");
+        var tip = new Tip("sampler.tips.pin");
+        tip.setTitle("Pin actions");
+        tip.setText(PIN_ACTIONS);
         tip.setActionText("Got it");
         tip.setMaxDisplayCount(3);
         var showTip = new Button("Show the tip");
@@ -202,7 +203,7 @@ final class DialogsPage {
     static Shell stackedOverlays() {
         var shell = new Shell();
         var snackbar = new ListItem("Snackbar");
-        snackbar.setOnAction(event -> undoSnackbar("Arm deleted").show(shell));
+        snackbar.setOnAction(event -> undoSnackbar("Item deleted").show(shell));
         var sheet = new ListItem("Sheet with field");
         sheet.setOnAction(e -> {
             var name = nameField();
@@ -261,7 +262,7 @@ final class DialogsPage {
         var done = new Button("Done");
         var save = new Button("Save");
         save.getStyleClass().add(Styles.ACCENT);
-        var edit = new BottomSheet("Edit arm")
+        var edit = new BottomSheet("Edit item")
                 .closeAction(() -> {
                 })
                 .headerAction(done)
@@ -305,12 +306,12 @@ final class DialogsPage {
 
     // a page's standard sheet, which peeks at the bottom of the page and drags up to a medium and a large detent
     private static BottomSheet standardSheet() {
-        var sheet = new BottomSheet("Nearby modules").detents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
+        var sheet = new BottomSheet("Nearby devices").detents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
                         BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                .message("12 modules in reach of this phone");
+                .message("12 devices in reach");
         // docked, so a tapped choice moves the check and the sheet stays
-        for (int i = 0; i < 12; i++) {
-            sheet.choice(INDEXED_MODULES[INDEXED_MODULES.length - 12 + i], i == 0, () -> {
+        for (int i = 1; i <= 12; i++) {
+            sheet.choice("Device " + i, i == 1, () -> {
             });
         }
         return sheet;
@@ -356,22 +357,18 @@ final class DialogsPage {
     private static Region sheetContent() {
         var open = new Button("Chips in a sheet");
         open.setOnAction(event -> {
-            var chips = new FlowPane(8, 8, chip("Actuators", true), chip("I/O boards", false), chip("Grippers", true),
-                    chip("Cameras", false), chip("Mobile bases", false), chip("Arms", false), chip("Sensors", false));
+            var chips = new FlowPane(8, 8, chip("Unread", true), chip("Starred", false), chip("Shared", true),
+                    chip("Archived", false), chip("Drafts", false), chip("Flagged", false));
             chips.setPadding(new Insets(8, 16, 8, 16));
             new BottomSheet("Chips").content(chips).show(open);
         });
         return column(open);
     }
 
-    private static final String GAINS = "Keep a module's gains to apply them to the next module you connect.";
+    private static final String PIN_ACTIONS = "Pin frequently used actions so they stay one tap away.";
 
     // [px] the standard sheet's peek, its handle and title
     private static final double STANDARD_SHEET_PEEK = 96;
-
-    private static final String[] INDEXED_MODULES = {"Ankle left", "Ankle right", "Arm base", "Base left wheel",
-            "Base right wheel", "Camera mast", "Elbow", "End effector", "Gripper", "Gripper camera", "Hip left", "Hip right",
-            "Knee left", "Knee right", "Shoulder", "Spool", "Wheel front", "Wrist 1", "Wrist 2", "Wrist 3"};
 
     private DialogsPage() {
     }

@@ -73,8 +73,11 @@ public class SlowPathsTest {
             var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
             String os = platform.name().toLowerCase();
             // the tab bar and the catalog once, a page's bar once, then each page's content
-            findings.addAll(walkInStates(os, "Catalog", root));
+            findings.addAll(walkInStates(os, "Showcase", root));
             var split = CatalogTest.split(root);
+            // the tab once its switch has settled, as the edge fade over its list shows only then
+            settle();
+            findings.addAll(walkInStates(os, "Components", root));
             var pages = SamplerPages.all();
             for (var page : pages) {
                 var detail = FxTester.runAndWait(() -> {

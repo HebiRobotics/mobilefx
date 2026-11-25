@@ -93,20 +93,6 @@ final class CatalogApps extends VBox {
         return header;
     }
 
-    /**
-     * The demo's preview on a card at the top of its intro, null for a demo without one
-     */
-    static Node introPreview(String name) {
-        var drawing = drawing(name);
-        if (drawing == null) {
-            return null;
-        }
-        var card = new Card(preview(drawing));
-        card.getStyleClass().add("app-intro");
-        card.getStylesheets().add(STYLESHEET);
-        return card;
-    }
-
     private static SamplerPage page(List<SamplerPage> demos, String name) {
         return demos.stream().filter(page -> page.getName().equals(name)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No demo " + name));

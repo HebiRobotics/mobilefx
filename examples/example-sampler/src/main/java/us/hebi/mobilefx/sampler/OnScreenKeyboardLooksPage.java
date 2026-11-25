@@ -36,6 +36,12 @@ final class OnScreenKeyboardLooksPage {
             nodes.add(section(returnKey.name(), "OnScreenKeyboard"));
             nodes.add(keyboard);
         }
+        nodes.addAll(looks());
+        return column(nodes.toArray(Node[]::new));
+    }
+
+    // the Done strip, the globe and the held key under their titles
+    static List<Node> looks() {
         var number = keyboard(Keys.NUMBER);
         number.setAccessory(true);
         var languages = keyboard(Keys.TEXT);
@@ -44,14 +50,15 @@ final class OnScreenKeyboardLooksPage {
         var held = keyboard(Keys.TEXT);
         held.setLocale(Locale.US);
         held.setId(SamplerPages.OPEN);
-        nodes.addAll(List.of(section("Done strip", "OnScreenKeyboard"), number,
+        // room above for the long-press popup of 'e' in snapshots
+        VBox.setMargin(held, new Insets(48, -16, 0, -16));
+        return List.of(section("Done strip", "OnScreenKeyboard"), number,
                 section("Two languages", "OnScreenKeyboard"), languages,
-                section("Held key", "OnScreenKeyboard"), held));
-        return column(nodes.toArray(Node[]::new));
+                section("Held key", "OnScreenKeyboard"), held);
     }
 
     // at the page's whole width, as at the bottom of a phone
-    private static OnScreenKeyboard keyboard(Keys keys) {
+    static OnScreenKeyboard keyboard(Keys keys) {
         var keyboard = new OnScreenKeyboard();
         keyboard.setKeys(keys);
         VBox.setMargin(keyboard, new Insets(0, -16, 0, -16));

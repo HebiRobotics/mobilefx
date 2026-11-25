@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,8 +25,8 @@ import us.hebi.mobilefx.testing.FxTester;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The video of the Photos & Video demo on the desktop, which has no media player: the gallery's video opens it, the
- * player halts into the empty state under the controls, a new source gets a new player, and leaving closes the player
+ * The video of the Photos & Video demo on the desktop, which has no media player: the play button on the gallery's
+ * video in the viewer opens it, the player halts into the empty state under the controls, a new source gets a new player, and leaving closes the player
  * and the view
  *
  * @author Florian Enner
@@ -54,6 +55,8 @@ public class VideoAppTest {
         var shell = FxTester.runAndWait(GalleryPage::create);
         showScene(shell);
         FxTester.runAndWait(() -> tap(shell.lookup(".gallery-play").getParent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> tap(root.lookup(".gallery-viewer-play")));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> assertInstanceOf(VideoPage.class, shell.getCurrentPage()));
     }
@@ -132,7 +135,8 @@ public class VideoAppTest {
         var bounds = node.getLayoutBounds();
         var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                new PickResult(node, scene.getX(), scene.getY()));
     }
 
     private static MobileRoot root;

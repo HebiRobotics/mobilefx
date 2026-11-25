@@ -49,6 +49,7 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -61,7 +62,8 @@ import java.util.function.LongSupplier;
  * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
  * with a flick, as back does. A tap shows or hides the app's top and bottom bars ("top-bar", "bottom-bar", :immersive
- * while hidden) and the photo's caption ("caption"). Android's system bars turn light on dark over the black backdrop
+ * while hidden) and the photo's caption ("caption"), an app's node over a photo, e.g. a video's play button, pages with
+ * it and takes its own taps. Android's system bars turn light on dark over the black backdrop
  * through {@link MobileTheme.Host#setSystemAppearance}, iOS's status bar hides with the top bar through
  * {@link MobileTheme.Host#setSystemStatusBarHidden}.
  *
@@ -194,6 +196,23 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     public final void setCaptionFactory(Callback<Integer, String> value) {
         captionFactory.set(value);
+    }
+
+    /**
+     * The node over the middle of the photo of an index, e.g. a play button on a video's poster, null for none. It
+     * pages with its photo, hides while the photo is zoomed in or flies, and takes its own taps, while a drag from it
+     * still pages. Asked again when the photos or the factory change.
+     */
+    public final ObjectProperty<Callback<Integer, Node>> overlayFactoryProperty() {
+        return overlayFactory;
+    }
+
+    public final Callback<Integer, Node> getOverlayFactory() {
+        return overlayFactory.get();
+    }
+
+    public final void setOverlayFactory(Callback<Integer, Node> value) {
+        overlayFactory.set(value);
     }
 
     /**
@@ -384,6 +403,15 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         caption.resizeRelocate(0, getHeight() - bottomHeight - captionHeight, width, captionHeight);
         fit();
         clampToReplaced();
+        // in the middle of its photo's fit, which is the viewer's, where place pages and drags it with the photo
+        for (var node : overlays) {
+            if (node != null) {
+                double overlayWidth = snapSizeX(node.prefWidth(-1));
+                double overlayHeight = snapSizeY(node.prefHeight(overlayWidth));
+                node.resizeRelocate(snapPositionX((width - overlayWidth) / 2), snapPositionY((getHeight() - overlayHeight) / 2),
+                        overlayWidth, overlayHeight);
+            }
+        }
         place();
     }
 
@@ -447,6 +475,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         while (change.next()) {
             replaced &= change.wasReplaced() && change.getAddedSize() == change.getRemovedSize();
         }
+        Arrays.fill(overlayIndexes, NO_INDEX);
         if (!replaced) {
             rebase(clampIndex(getSelectedIndex()));
             return;
@@ -457,6 +486,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
                 attach(views[k], image);
             }
         }
+        updateOverlays();
         if (getWidth() > 0) {
             if (!clampOwed) {
                 replacedWidth = fitWidths[1];
@@ -503,10 +533,51 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         }
         settleOn(base);
         updateCaption(true);
+        updateOverlays();
         if (getWidth() > 0) {
             fit();
             place();
         }
+    }
+
+    // The overlays of the three photos around the base, each index asked once until the photos or the factory change.
+    // A new one joins in front of the photos and behind the caption and the bars, the layout centers it.
+    private void updateOverlays() {
+        var factory = getOverlayFactory();
+        var next = new Node[overlays.length];
+        var nextIndexes = new int[overlays.length];
+        for (int k = 0; k < overlays.length; k++) {
+            int index = base + k - 1;
+            nextIndexes[k] = index;
+            int known = indexOf(overlayIndexes, index);
+            if (known >= 0) {
+                next[k] = overlays[known];
+            } else if (factory != null && imageAt(index) != null) {
+                next[k] = factory.call(index);
+            }
+        }
+        var kept = Arrays.asList(next);
+        for (var node : overlays) {
+            if (node != null && !kept.contains(node)) {
+                getChildren().remove(node);
+            }
+        }
+        for (var node : next) {
+            if (node != null && node.getParent() != this) {
+                getChildren().add(1 + views.length, node);
+            }
+        }
+        System.arraycopy(next, 0, overlays, 0, overlays.length);
+        System.arraycopy(nextIndexes, 0, overlayIndexes, 0, overlays.length);
+    }
+
+    private static int indexOf(int[] indexes, int index) {
+        for (int k = 0; k < indexes.length; k++) {
+            if (indexes[k] == index) {
+                return k;
+            }
+        }
+        return -1;
     }
 
     private void attach(ImageView view, Image image) {
@@ -569,12 +640,14 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             boolean visible = fitWidths[k] > 0 && left > -stride && left < stride;
             view.setVisible(visible);
             if (!visible) {
+                placeOverlay(k, false, 0, 0);
                 continue;
             }
             boolean current = k == 1;
             double scale = current ? state[SCALE] * (1 - DISMISS_SHRINK * away) * (flight == null ? grow : 1) : 1;
             double x = left + (current ? state[X] + state[DRAG_X] : 0);
             double y = current ? state[Y] + state[DRAG_Y] : 0;
+            placeOverlay(k, flight == null && shown >= 1 && !closing && !(current && isZoomed()), x, y);
             if (current && flight != null) {
                 fly(view, scale, x, y, shown);
                 continue;
@@ -593,6 +666,17 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         bottom.setVisible(barShown > 0);
         caption.setOpacity(barShown);
         caption.setVisible(barShown > 0 && caption.getText() != null && !caption.getText().isEmpty());
+    }
+
+    // with its photo's translation, not its scale
+    private void placeOverlay(int k, boolean visible, double x, double y) {
+        var node = overlays[k];
+        if (node == null) {
+            return;
+        }
+        node.setVisible(visible);
+        node.setTranslateX(x);
+        node.setTranslateY(y);
     }
 
     // The current photo between the thumbnail's crop, where it covers the thumbnail and is clipped to it, and where it
@@ -716,6 +800,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (event.getButton() != MouseButton.PRIMARY || closing || pinching || isOnBar(event.getPickResult().getIntersectedNode())) {
             return;
         }
+        pressOnOverlay = isOnOverlay(event.getPickResult().getIntersectedNode());
         if (opening) {
             finishMotion();
         }
@@ -769,6 +854,10 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             // from where the finger left the touch slop, without a jump
             pressX = event.getX();
             pressY = event.getY();
+            // the overlay lets go of the press, as a button in a pager does, since the drag events are the viewer's
+            if (pressOnOverlay) {
+                Gestures.cancelPress(this, event.getTarget(), this);
+            }
         }
         event.consume();
         follow(event.getX(), event.getY());
@@ -799,8 +888,14 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         var was = mode;
         mode = Mode.NONE;
         if (was == Mode.NONE) {
+            // a tap on an overlay is its own, one that caught the pager none
+            if (pressOnOverlay && caught) {
+                Gestures.cancelPress(this, event.getTarget(), this);
+            }
             if (!caught) {
-                tapped(event.getX(), event.getY(), now);
+                if (!pressOnOverlay) {
+                    tapped(event.getX(), event.getY(), now);
+                }
             } else if (state[DRAG_X] != 0 || state[DRAG_Y] != 0) {
                 releaseDrag(0);
             } else {
@@ -1201,6 +1296,17 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         return false;
     }
 
+    private boolean isOnOverlay(Node node) {
+        for (var at = node; at != null && at != this; at = at.getParent()) {
+            for (var overlay : overlays) {
+                if (at == overlay) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private boolean isZoomed() {
         return state[SCALE] > 1 + ZOOMED;
     }
@@ -1300,6 +1406,19 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             place();
         }
     };
+    private final ObjectProperty<Callback<Integer, Node>> overlayFactory = new SimpleObjectProperty<>(this, "overlayFactory") {
+        @Override
+        protected void invalidated() {
+            Arrays.fill(overlayIndexes, NO_INDEX);
+            updateOverlays();
+            place();
+        }
+    };
+    // the overlays of the photos before, at and after the base, null for none, and the index each was asked for
+    private final Node[] overlays = new Node[3];
+    private final int[] overlayIndexes = {NO_INDEX, NO_INDEX, NO_INDEX};
+    // the press is on an overlay, whose own tap it is
+    private boolean pressOnOverlay;
     private final ObjectProperty<Callback<Integer, Node>> thumbnailLookup = new SimpleObjectProperty<>(this, "thumbnailLookup");
     // the thumbnail the photo flies from or to in the viewer, hidden until it lands, null for the fade
     private Bounds flight;
@@ -1383,6 +1502,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     private static final int SHOWN = 6;
     private static final int STATE = 7;
     private static final int NO_TOUCH = -1;
+    // of an overlay not asked for, as the index before the first photo is one
+    private static final int NO_INDEX = Integer.MIN_VALUE;
 
     // of the progress of a settle
     private static final double PRECISION = 0.001;

@@ -148,7 +148,6 @@ public class MapsAppTest {
             assertTrue(isIn(look, page.getSearch()), "in the search bar");
             var editor = inScene(page.getSearch().getEditor());
             assertTrue(inScene(look).getMinX() >= editor.getMaxX(), "after the field: " + inScene(look));
-            assertFalse(look.getItems().isEmpty());
         });
     }
 

@@ -45,11 +45,11 @@ final class CardsPage {
     }
 
     private static Region cardGrid() {
-        var text = new Label("A gripper on the last module, cycled every few seconds.");
-        text.setWrapText(true);
-        return new CardGrid(new Card(TextRole.TITLE_3.label("Arm"), new Label("6 modules")),
-                new Card(TextRole.TITLE_3.label("Gripper"), text),
-                new Card(TextRole.TITLE_3.label("Base"), new Label("2 modules")));
+        var second = new Label("Columns share the row's width above the minimum column width.");
+        second.setWrapText(true);
+        return new CardGrid(new Card(TextRole.TITLE_3.label("Card 1"), new Label("Short content")),
+                new Card(TextRole.TITLE_3.label("Card 2"), second),
+                new Card(TextRole.TITLE_3.label("Card 3"), new Label("Next row on a phone")));
     }
 
     private static Region photoGrid() {

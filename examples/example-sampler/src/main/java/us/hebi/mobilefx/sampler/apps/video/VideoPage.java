@@ -25,6 +25,7 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.media.MediaPlayer;
 import us.hebi.mobilefx.media.MediaView;
 
+import java.nio.file.Path;
 import java.util.Locale;
 
 /**
@@ -37,11 +38,22 @@ import java.util.Locale;
 public final class VideoPage extends Page {
 
     public VideoPage() {
-        super("Video");
+        this("Video", CLIP);
+    }
+
+    /**
+     * A recording of the app's own, e.g. the Native Camera's
+     */
+    public VideoPage(Path file) {
+        this("Recording", file.toUri().toString());
+    }
+
+    private VideoPage(String title, String source) {
+        super(title);
         var group = new ToggleGroup();
         bundled.setToggleGroup(group);
         hls.setToggleGroup(group);
-        bundled.setSelected(true);
+        bundled.setSelected(source.equals(CLIP));
         bundled.setOnAction(event -> open(CLIP));
         hls.setOnAction(event -> open(HLS));
         loop.selectedProperty().addListener(obs -> player.setLooping(loop.isSelected()));
@@ -86,7 +98,7 @@ public final class VideoPage extends Page {
         failed.setVisible(false);
         view.setFit(MediaView.Fit.FIT);
         view.setAccessibleText("Video");
-        open(CLIP);
+        open(source);
 
         content.getStyleClass().add("video");
         content.getStylesheets().add(STYLESHEET);

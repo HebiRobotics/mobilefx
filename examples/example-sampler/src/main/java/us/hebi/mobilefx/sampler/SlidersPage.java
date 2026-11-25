@@ -46,7 +46,7 @@ final class SlidersPage {
         range.setContent(limits);
         range.valueProperty().bind(Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty()));
         return column(
-                section("Sliders", "Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::percent),
+                section("Continuous and discrete", "Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::percent),
                 ListItem.slider("Slider with ticks", force, SlidersPage::percent),
                 section("Range slider", "RangeSlider"), range,
                 section("Vertical sliders", "Slider"), verticalSliders());

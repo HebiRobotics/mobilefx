@@ -53,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
- * style or a kind, a zip with the Settings tab, the catalog and its pages in each style picked and the test pages only when
+ * style or a kind, a zip with the Settings and Showcase tabs, the catalog and its pages in each style picked and the test pages only when
  * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
  * status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under the bar of its
  * style, not the live one's, and the demos opened over the root, their whole pages without the bars the sampler shows
@@ -99,12 +99,11 @@ public class SamplerExportTest {
             MobileTheme.setAccent(SettingsPage.FIELD_ORANGE);
         });
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        var components = FxTester.runAndWait(() -> ((Shell) root.getContent()).getSelectedTab());
         var sheet = showSheet(root);
         var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
         var styles = checks.subList(0, SamplerExport.STYLES.size());
         var kinds = checks.subList(SamplerExport.STYLES.size(), checks.size());
-        var button = FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button"));
+        var button = FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button"));
         FxTester.runAndWait(() -> {
             assertEquals(SamplerExport.STYLES, styles.stream().map(CheckBox::getUserData).toList());
             assertEquals(List.of(true, false, false, false), styles.stream().map(CheckBox::isSelected).toList());
@@ -123,7 +122,7 @@ public class SamplerExportTest {
             styles.get(3).setSelected(true);
         });
 
-        // each style's Settings tab, then its pages on the Components tab, as the catalog shows them, then back on Settings
+        // each style's Settings tab, its Showcase, then its pages on the Components tab, as the catalog shows them, then back on Settings
         var shell = FxTester.runAndWait(() -> (Shell) root.getContent());
         var settings = FxTester.runAndWait(shell::getSelectedTab);
         var tabs = new ArrayList<Shell.Tab>();
@@ -133,7 +132,8 @@ public class SamplerExportTest {
         var end = Instant.now();
 
         FxTester.runAndWait(() -> {
-            assertEquals(List.of(components, settings, components, settings), tabs);
+            assertEquals(List.of("Showcase", "Components", "Settings", "Showcase", "Components", "Settings"),
+                    tabs.stream().map(Shell.Tab::getName).toList());
             assertInstanceOf(SettingsPage.class, shell.getCurrentPage());
             assertEquals("ios-light", MobileTheme.getName());
             assertEquals(Animations.SYSTEM, MobileTheme.getAnimations());
@@ -161,13 +161,14 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {
                 assertTrue(pages.contains(style + "/settings.png"), style);
-                assertTrue(pages.contains(style + "/sampler.png"), style);
+                assertTrue(pages.contains(style + "/showcase.png"), style);
+                assertTrue(pages.contains(style + "/components.png"), style);
                 for (var page : SamplerPages.all()) {
                     String name = style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                     assertEquals(!page.getGroup().equals(SamplerPages.CHECKS), pages.contains(name), name);
                 }
             }
-            assertEquals(2 * (2 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+            assertEquals(2 * (3 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
             // UTC wall time in the DOS field, in steps of 2 s
             var utcStart = LocalDateTime.ofInstant(start.minus(Duration.ofSeconds(2)), ZoneOffset.UTC);
             var utcEnd = LocalDateTime.ofInstant(end, ZoneOffset.UTC);
@@ -194,7 +195,7 @@ public class SamplerExportTest {
         boolean turning = SamplerExport.turns;
         SamplerExport.turns = true;
         try {
-            zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+            zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
         } finally {
             SamplerExport.turns = turning;
             FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(host.getOrientationLocks()::add));
@@ -204,7 +205,7 @@ public class SamplerExportTest {
             assertFalse(root.isFullScreenShowing());
             assertTrue(root.lookupAll(".full-screen-cover").isEmpty());
         });
-        assertEquals(4, turns.get());
+        assertEquals(2, turns.get());
         double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
         int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
         int height = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getHeight()) * scale);
@@ -214,7 +215,8 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             var all = new ArrayList<>(SamplerPages.all().stream().map(page -> SamplerExport.fileName(page.getName())).toList());
             all.add("settings");
-            all.add("sampler");
+            all.add("showcase");
+            all.add("components");
             for (String page : all) {
                 String name = page + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -229,8 +231,10 @@ public class SamplerExportTest {
             // the whole rows, not what the scroll shows of them
             var settings = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/settings.png")))));
             assertTrue(settings.getHeight() > height, "settings " + settings.getHeight() + " over " + height);
-            var catalog = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/sampler.png")))));
-            assertTrue(catalog.getHeight() > height, "sampler " + catalog.getHeight() + " over " + height);
+            var showcase = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/showcase.png")))));
+            assertTrue(showcase.getHeight() > height, "showcase " + showcase.getHeight() + " over " + height);
+            var catalog = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/components.png")))));
+            assertTrue(catalog.getHeight() > height, "components " + catalog.getHeight() + " over " + height);
             for (var page : DEMOS) {
                 String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -258,7 +262,7 @@ public class SamplerExportTest {
                 }
                 assertTrue(changed > 100, name + " changed " + changed);
             }
-            assertEquals(2 * (2 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
+            assertEquals(2 * (3 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
         }
     }
 
@@ -267,7 +271,7 @@ public class SamplerExportTest {
     public void exportsALandscapeDemoTurnedOnTheDesktop() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
-        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
 
         FxTester.runAndWait(() -> assertEquals("393.0x852.0", root.getScene().getWidth() + "x" + root.getScene().getHeight()));
         try (var file = new ZipFile(zip.toFile())) {
@@ -288,7 +292,7 @@ public class SamplerExportTest {
     public void skipsALandscapeDemoWhenThePhoneDoesNotTurn() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
-        var button = FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button"));
+        var button = FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button"));
         boolean turning = SamplerExport.turns;
         SamplerExport.turns = true;
         Path zip;
@@ -312,7 +316,7 @@ public class SamplerExportTest {
     public void leavesTheDemosIntrosOutOfTheStoreBuild() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark(new Sampler(MobileOs.current(), false));
-        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var pages = file.stream().map(ZipEntry::getName).map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
@@ -322,7 +326,7 @@ public class SamplerExportTest {
                 String demo = "android-dark/" + SamplerExport.fileName(page.getName() + " - demo") + ".png";
                 assertEquals(page.isDemo(), pages.contains(demo), demo);
             }
-            assertEquals(2 + CATALOG.size() + 1, pages.size());
+            assertEquals(3 + CATALOG.size() + 1, pages.size());
         }
     }
 
@@ -330,12 +334,21 @@ public class SamplerExportTest {
     public void exportsTheScreenWithoutTheStatusBar() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
+        // the last export's snackbar, still up, would be on every screen
+        var last = FxTester.runAndWait(() -> {
+            var snackbar = new Snackbar("Last export");
+            snackbar.setDuration(javafx.util.Duration.INDEFINITE);
+            snackbar.show(root.getContent());
+            return snackbar;
+        });
+        SamplerExport.saved = last;
         var sheet = showSheet(root);
         FxTester.runAndWait(() -> {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(false);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        FxTester.runAndWait(() -> assertFalse(last.isShowing()));
 
         assertFalse(CATALOG_DEMOS.isEmpty());
         try (var file = new ZipFile(zip.toFile())) {
@@ -367,7 +380,7 @@ public class SamplerExportTest {
             var root = startAndroidDark(system, new Insets(59, 0, 34, 0));
             var sheet = showSheet(root);
             FxTester.runAndWait(() -> check(sheet, "Screen").setSelected(true));
-            var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+            var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
             FxTester.runAndWait(() -> {
                 var bars = (SystemBarsPreview) root.lookup(".system-bars-preview");
                 assertTrue(bars.isNavigationBarVisible(), system + " live again");
@@ -409,7 +422,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var names = file.stream().map(ZipEntry::getName).toList();
@@ -469,7 +482,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var entry = file.stream().filter(e -> e.getName().startsWith("screen/ios-light/settings")).findFirst().orElseThrow();
@@ -495,7 +508,7 @@ public class SamplerExportTest {
             check(sheet, "System bars").setSelected(false);
             check(sheet, "Test pages").setSelected(true);
         });
-        export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
 
         var again = showSheet(root);
         FxTester.runAndWait(() -> {
@@ -516,7 +529,7 @@ public class SamplerExportTest {
             assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "renamed when whole");
             FxTester.runAndWait(() -> {
                 var shell = (Shell) root.getContent();
-                assertEquals("Sampler", shell.getSelectedTab().getName());
+                assertEquals("Showcase", shell.getSelectedTab().getName());
                 assertFalse(shell.getCurrentPage() instanceof SettingsPage);
                 assertEquals(TextSize.LARGE, TextSize.selectedProperty().get());
                 assertEquals("android-dark", MobileTheme.getName());
@@ -533,14 +546,15 @@ public class SamplerExportTest {
                 for (String size : List.of("smallest", "default", "large", "larger", "largest")) {
                     for (String style : SamplerExport.STYLES) {
                         assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
-                        assertTrue(pages.contains(size + "/" + style + "/sampler.png"), size + "/" + style);
+                        assertTrue(pages.contains(size + "/" + style + "/showcase.png"), size + "/" + style);
+                        assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
                         for (var page : CATALOG) {
                             String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                             assertTrue(pages.contains(name), name);
                         }
                     }
                 }
-                assertEquals(20 * (2 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+                assertEquals(20 * (3 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
             }
 
             // the next start finds it there
@@ -548,7 +562,7 @@ public class SamplerExportTest {
             var again = startAndroidDark();
             FxTester.waitOut(javafx.util.Duration.seconds(1));
             assertEquals(written, Files.getLastModifiedTime(zip));
-            FxTester.runAndWait(() -> assertEquals("Sampler", ((Shell) again.getContent()).getSelectedTab().getName()));
+            FxTester.runAndWait(() -> assertEquals("Showcase", ((Shell) again.getContent()).getSelectedTab().getName()));
         } finally {
             System.clearProperty(AUTO_EXPORT);
             FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
@@ -571,13 +585,13 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
         assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), "live again");
 
         try (var file = new ZipFile(zip.toFile())) {
             var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(manifest.contains("    \"safeArea\": \"59,0,34,0\",\n"), manifest);
-            var entry = file.stream().filter(e -> e.getName().startsWith("screen/android-dark/sampler")).findFirst().orElseThrow();
+            var entry = file.stream().filter(e -> e.getName().startsWith("screen/android-dark/components")).findFirst().orElseThrow();
             var image = new Image(file.getInputStream(entry));
             double scale = image.getWidth() / SamplerPages.PHONE_WIDTH;
             var pixels = image.getPixelReader();
@@ -744,7 +758,7 @@ public class SamplerExportTest {
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
     private static final List<SamplerPage> CATALOG_DEMOS = CATALOG.stream().filter(SamplerPage::isDemo).toList();
     // the demos that lock the phone to landscape
-    private static final Set<String> LANDSCAPE_DEMOS = Set.of("Native Camera", "Orientation lock");
+    private static final Set<String> LANDSCAPE_DEMOS = Set.of("Orientation lock");
     // its antialiased SubScene comes out a little different in each snapshot on the GPU, where meshes meet
     private static final String MSAA_DEMO = SamplerExport.fileName("3D viewer - demo") + ".png";
 

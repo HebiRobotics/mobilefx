@@ -106,6 +106,6 @@ final class Albums {
                     photo("t5-t8-t25", "T5, T8 and T25"),
                     photo("h-inchworm", "H-Series inchworm"))),
             new Album("Videos", List.of(
-                    video("clip", "Test pattern"))));
+                    video("clip", "Allegheny River field test"))));
 
 }

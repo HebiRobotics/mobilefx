@@ -82,8 +82,8 @@ final class SelectionPage {
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
         // null for all, on from the start as in a filter
-        var joints = new ChipGroup<>(Arrays.asList(null, "Base", "Elbow", "Wrist"),
-                joint -> joint == null ? "All" : joint);
+        var group = new ChipGroup<>(Arrays.asList(null, "One", "Two", "Three"),
+                choice -> choice == null ? "All" : choice);
         // Compose's elevated chips on Android, the same capsules on iOS
         var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
         elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
@@ -106,7 +106,7 @@ final class SelectionPage {
                 section("Segments with icons", "SegmentedControl"), modes, icons,
                 section("Tabs", "TabPane"), tabs,
                 section("Filter chips", "FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
-                section("Chip group", "ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
+                section("Chip group", "ChipGroup"), flow(group.getChips().toArray(Node[]::new)),
                 section("Input and assist chips", "InputChip · AssistChip"), tokens,
                 section("Elevated chips", "FilterChip · AssistChip"), elevated,
                 section("Menu chip", "MenuChip"), flow(size));

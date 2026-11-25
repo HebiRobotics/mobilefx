@@ -8,7 +8,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -39,10 +38,10 @@ import java.time.temporal.WeekFields;
 import java.util.Locale;
 
 /**
- * The sampler: a shell whose Sampler tab lists the apps and pages in the {@link Catalog} beside or above the page that
- * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
- * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
- * platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
+ * The sampler: a shell whose Showcase tab has the demos ({@link Showcase}), each with a shell of its own full screen
+ * over it, whose Components tab lists the pages in the {@link Catalog} beside or above the page that shows, and whose
+ * Settings tab is the {@link SettingsPage}, in a phone-sized window on the desktop. On a phone with the system's dark
+ * mode, reduced motion and touches from the platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
  * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
  * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion, and a stylesheet pushed into the theme directory of its files
  * replaces the theme's ({@link CssReload}), a page named in its files opens at the start ({@link LaunchPage}) and the
@@ -104,7 +103,9 @@ public class Sampler implements MobileApplication {
         }
 
         var shell = new Shell();
-        var components = shell.addTab("Sampler", COMPONENTS, tab -> components(dev));
+        var showcase = shell.addTab("Showcase", SHOWCASE, tab -> new Showcase(SamplerPages.all().stream()
+                .filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList()));
+        var components = shell.addTab("Components", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
@@ -112,8 +113,8 @@ public class Sampler implements MobileApplication {
         var navigation = new SimpleObjectProperty<>(bars.getNavigationMode());
         navigation.addListener((obs, old, mode) -> bars.setNavigationMode(mode));
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty(),
-                navigation, bars, dev));
+                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), showcase, components,
+                slowPaths.showingProperty(), navigation, bars, dev));
         root.setContent(shell);
 
         if (!dev) {
@@ -124,8 +125,9 @@ public class Sampler implements MobileApplication {
         WebView.setInspectable(true);
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
-        boolean exporting = SamplerExport.autoExport(shell, components, settings, bars, system != MobileOs.DESKTOP);
-        LaunchPage.open(shell, settings, exporting);
+        boolean exporting = SamplerExport.autoExport(shell, showcase, components, settings, bars,
+                system != MobileOs.DESKTOP);
+        LaunchPage.open(shell, components, settings, exporting);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
@@ -133,22 +135,12 @@ public class Sampler implements MobileApplication {
         logLocale();
     }
 
-    // the catalog beside a placeholder, or alone with the page pushed above it, in dev mode with a mark in its bar
-    private static Page components(boolean dev) {
+    // the catalog of the pages that are neither demos nor checks beside a placeholder, or alone with the page pushed above it
+    private static Page components() {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
-        var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
-        var catalog = new Catalog("MobileFX", pages);
-        catalog.search.setPromptText("Search apps and components");
-        if (dev) {
-            var mark = Icons.FLAG.create();
-            mark.setAccessibleText("Development mode");
-            Tooltip.install(mark, new Tooltip("Development mode"));
-            catalog.getTopAppBar().getActions().add(mark);
-        }
+        var catalog = new Catalog("Components", SamplerPages.all().stream()
+                .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList());
         catalog.getTopAppBar().getActions().add(LookMenu.create());
-        catalog.setHeader(CatalogApps.platforms());
-        catalog.setApps(pages.stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList());
-        catalog.setFooter(ABOUT);
         var split = new ListDetailPage(catalog, placeholder);
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
@@ -224,6 +216,11 @@ public class Sampler implements MobileApplication {
                     + "M15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
+
+    // a four-pointed sparkle for the highlights
+    private static final Icon SHOWCASE = Icon.ofPath("showcase", "Showcase",
+            "M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3l5.8 1.9l-5.8 1.9a2 2 0 0 0 -1.3 1.3l-1.9 5.8l-1.9 -5.8a2 2 0 0 0 -1.3 -1.3"
+                    + "l-5.8 -1.9l5.8 -1.9a2 2 0 0 0 1.3 -1.3z");
 
     private final MobileOs system;
     private final boolean dev;

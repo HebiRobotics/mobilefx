@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Shell;
@@ -73,11 +72,11 @@ public class LaunchPageTest {
     }
 
     @Test
-    public void unknownNameLeavesTheCatalog() throws Exception {
+    public void unknownNameLeavesTheShowcase() throws Exception {
         var root = start("page=Teapot\n");
         assertTrue(printed().contains("sampler: launch page Teapot not found\n"), printed());
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertInstanceOf(ListDetailPage.class, shell(root).getCurrentPage()));
+        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, shell(root).getCurrentPage()));
     }
 
     @Test
@@ -85,7 +84,7 @@ public class LaunchPageTest {
         var root = start("");
         FxTester.waitForEvents();
         assertFalse(printed().contains("launch page"), printed());
-        FxTester.runAndWait(() -> assertInstanceOf(ListDetailPage.class, shell(root).getCurrentPage()));
+        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, shell(root).getCurrentPage()));
     }
 
     // the sampler on a phone started with the file in its support directory, its log kept until the test ends

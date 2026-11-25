@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
  * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
- * pager, the drag down that closes or springs back, back, the bars' tap, the caption, a replaced photo, the system bars, rest without pulses
+ * pager, the drag down that closes or springs back, back, the bars' tap, the caption, an overlay's page and taps, a replaced photo, the system bars, rest without pulses
  * and the show under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
  *
  * @author Florian Enner
@@ -542,6 +542,121 @@ public class PhotoViewerTest {
             }
         });
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+    }
+
+    // e.g. a play button on a video's poster, on its own page only and in the middle of its photo
+    @FxTest
+    public void overlayOfAnIndexPagesWithItsPhoto() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            var asked = new ArrayList<Integer>();
+            var play = new Region();
+            play.setPrefSize(56, 56);
+            viewer.setOverlayFactory(index -> {
+                asked.add(index);
+                return index == 1 ? play : null;
+            });
+            viewer.layout();
+            assertEquals(List.of(0, 1), asked, "the photos around the first");
+            assertSame(viewer, play.getParent());
+            assertFalse(play.isVisible(), "on the next page");
+
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            drag(viewer, nanos, 300, 426, -150, 0);
+            assertTrue(play.isVisible(), "pages in with its photo");
+            // iOS's 20 px between the photos
+            double stride = 393 + 20;
+            assertEquals(196.5 + (1 - viewer.getPosition()) * stride, play.getBoundsInParent().getCenterX(), 0.51);
+            release(viewer, nanos);
+
+            viewer.setSelectedIndex(1);
+            assertEquals(List.of(0, 1, 2), asked, "the next photo's once");
+            assertTrue(play.isVisible());
+            var photo = viewer.current().getBoundsInParent();
+            assertEquals(photo.getCenterX(), play.getBoundsInParent().getCenterX(), 0.51, "in the middle, snapped to the pixel");
+            assertEquals(photo.getCenterY(), play.getBoundsInParent().getCenterY(), 0.51);
+            viewer.setSelectedIndex(2);
+            assertEquals(List.of(0, 1, 2), asked, "none past the last");
+            assertFalse(play.isVisible(), "on the page before");
+
+            viewer.getImages().set(0, new WritableImage(400, 300));
+            assertEquals(List.of(0, 1, 2, 1, 2), asked, "again for new photos");
+            viewer.setOverlayFactory(index -> null);
+            assertEquals(List.of(0, 1, 2, 1, 2), asked);
+            assertNull(play.getParent(), "gone with its factory");
+        });
+    }
+
+    @FxTest
+    public void overlayHidesWhileZoomed() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            var play = new Region();
+            play.setPrefSize(56, 56);
+            viewer.setOverlayFactory(index -> index == 0 ? play : null);
+            viewer.layout();
+            assertTrue(play.isVisible());
+            zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM, 2, 196.5, 426);
+            assertFalse(play.isVisible(), "zoomed in");
+            zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
+            assertFalse(play.isVisible(), "stays zoomed");
+            zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM, 0.5, 196.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
+            assertEquals(1, viewer.getScale(), 1E-9);
+            assertTrue(play.isVisible(), "back at the fit");
+        });
+    }
+
+    // neither shows nor hides the bars, nor starts a double tap with the next tap on the photo
+    @FxTest
+    public void overlayTakesItsOwnTap() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            var played = new AtomicInteger();
+            var play = new IconButton(Icons.PLAY, () -> played.incrementAndGet());
+            viewer.setOverlayFactory(index -> index == 0 ? play : null);
+            // as the pulse styles it in a shown scene
+            viewer.applyCss();
+            viewer.layout();
+            var at = play.localToScene(play.getWidth() / 2, play.getHeight() / 2);
+            fireAt(play, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            fireAt(play, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
+            assertEquals(1, played.get());
+            assertTrue(viewer.isChromeShowing());
+            tap(viewer, at.getX(), at.getY() + 60);
+            assertEquals(1, viewer.getScale(), 1E-9, "no double tap");
+        });
+    }
+
+    // as a button in a pager, the drag is the viewer's and the button does not fire at the release
+    @FxTest
+    public void dragFromTheOverlayPages() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            var played = new AtomicInteger();
+            var play = new IconButton(Icons.PLAY, () -> played.incrementAndGet());
+            viewer.setOverlayFactory(index -> index == 0 ? play : null);
+            // as the pulse styles it in a shown scene
+            viewer.applyCss();
+            viewer.layout();
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            var at = play.localToScene(play.getWidth() / 2, play.getHeight() / 2);
+            fireAt(play, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            for (int i = 1; i <= 10; i++) {
+                nanos[0] += 8_000_000;
+                fireAt(play, MouseEvent.MOUSE_DRAGGED, at.getX() - 30 * i, at.getY());
+            }
+            assertTrue(viewer.getPosition() > 0.5, "paged: " + viewer.getPosition());
+            assertFalse(play.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("active")), "let go of the press");
+            nanos[0] += 200_000_000;
+            fireAt(play, MouseEvent.MOUSE_RELEASED, at.getX() - 300, at.getY());
+            assertEquals(1, viewer.getSelectedIndex());
+            assertEquals(0, played.get());
+        });
     }
 
     @FxTest
@@ -1186,6 +1301,13 @@ public class PhotoViewerTest {
     private static void fire(PhotoViewer viewer, EventType<MouseEvent> type, double sceneX, double sceneY) {
         Event.fireEvent(viewer, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // at a node in the viewer, which the scene's drag and release go to as well
+    private static void fireAt(Node node, EventType<MouseEvent> type, double sceneX, double sceneY) {
+        Event.fireEvent(node, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                new PickResult(node, sceneX, sceneY)));
     }
 
     private static double lastX;

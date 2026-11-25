@@ -1,5 +1,6 @@
 /* The Photos & Video demo (GalleryPage): a video's thumbnail with a play badge in its center, an opaque dark circle
-   with a white triangle in every theme, as Photos marks a video. */
+   with a white triangle in every theme, as Photos marks a video, and the same as a 56 px button over its poster in the
+   viewer, opaque so that it reads over any picture. */
 
 .gallery-play {
     -fx-min-width: 36px;
@@ -17,5 +18,28 @@
     -fx-pref-height: 20px;
     -fx-max-width: 20px;
     -fx-max-height: 20px;
+    -fx-border-color: white;
+}
+
+.gallery-viewer-play {
+    -fx-min-width: 56px;
+    -fx-min-height: 56px;
+    -fx-max-width: 56px;
+    -fx-max-height: 56px;
+    -fx-background-color: #1c1b1f;
+    -fx-background-radius: 28px;
+}
+
+.gallery-viewer-play:active {
+    -fx-background-color: #48464c;
+}
+
+.gallery-viewer-play .icon {
+    -fx-min-width: 28px;
+    -fx-min-height: 28px;
+    -fx-pref-width: 28px;
+    -fx-pref-height: 28px;
+    -fx-max-width: 28px;
+    -fx-max-height: 28px;
     -fx-border-color: white;
 }

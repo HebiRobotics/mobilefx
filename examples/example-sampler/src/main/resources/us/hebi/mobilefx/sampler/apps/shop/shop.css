@@ -3,12 +3,24 @@
 
 .shop-content {
     -fx-spacing: 12px;
-    -fx-padding: 4px 16px 16px 16px;
+    -fx-padding: 4px 0 16px 0;
+}
+
+.shop-strip,
+.shop-strip > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.shop-chips {
+    -fx-padding: 0 16px 0 16px;
 }
 
 .shop-grid {
     -fx-hgap: 12px;
     -fx-vgap: 12px;
+    -fx-padding: 0 16px 0 16px;
 }
 
 .shop-picture {

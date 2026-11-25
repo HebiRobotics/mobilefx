@@ -60,45 +60,20 @@
   -fx-padding: 8px 4px 0 4px;
 }
 
-/* the preview at the top of a demo's intro */
-.app-intro {
-  -fx-padding: 8px;
-  -preview-bg: -color-surface-container;
-  -preview-fill: -color-list-cell;
-}
-.root:ios .app-intro {
-  -fx-background-radius: 16px;
-}
-.root:android .app-intro {
-  -preview-bg: -color-surface;
-  -preview-fill: -color-surface-container-highest;
-}
-.app-intro > .app-preview {
-  -fx-min-height: 140px;
-  -fx-pref-height: 140px;
-  -fx-max-height: 140px;
-  -fx-background-color: -preview-bg;
-  -fx-background-radius: 10px;
-  -fx-padding: 8px;
-}
-.root:android .app-intro > .app-preview {
-  -fx-background-radius: 8px;
-}
-
 /* the map's streets and the blocks between them */
-.app-card, .app-intro {
+.app-card {
   -map-street: -preview-fill;
   -map-block: -color-surface-container-high;
 }
-.root:dark .app-card, .root:dark .app-intro {
+.root:dark .app-card {
   -map-street: -color-list-cell-selected;
   -map-block: -color-list-cell;
 }
-.root:android .app-card, .root:android .app-intro {
+.root:android .app-card {
   -map-street: -color-surface;
   -map-block: -color-surface-container-highest;
 }
-.root:android:dark .app-card, .root:android:dark .app-intro {
+.root:android:dark .app-card {
   -map-street: -color-outline-variant;
   -map-block: -color-surface-container-high;
 }

@@ -9,7 +9,6 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
@@ -22,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
@@ -32,6 +32,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -45,9 +46,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's catalog: a section per group over a row per page, a search that keeps the matching rows under their
- * sections, a tap that shows the page, a demo that opens full screen from its page, and the checks in a catalog of
- * their own under Settings
+ * The sampler's catalog: the demos on the Showcase, a section per group over a row per page on Components, a search
+ * that keeps the matching rows under their sections, a tap that shows the page, a demo that opens full screen from its
+ * page, and the checks in a catalog of their own under Settings
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -90,7 +91,7 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
+            assertEquals(List.of("# Navigation and overlays", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
             assertEquals(List.of("# Controls", "Selection - Check box, switch, segments, chips"), lines(matches), "by what it shows");
@@ -120,11 +121,10 @@ public class CatalogTest {
             assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
+            assertEquals(List.of("# Navigation and overlays", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
                     lines(rows(catalog)));
             catalog.search.setText("");
-            long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 6;
-            assertEquals(expected, items(rows(catalog)).size(), "all again once it is cleared, the highlight demos as cards");
+            assertEquals(COMPONENTS.size(), items(rows(catalog)).size(), "all again once it is cleared");
         });
     }
 
@@ -175,7 +175,7 @@ public class CatalogTest {
             var root = startSampler(360, 800);
             var catalog = (Catalog) split(root).getList();
             var shell = (Shell) root.getContent();
-            var page = shell.lookup(".page");
+            var page = shell.lookupAll(".page").stream().filter(Node::isVisible).findFirst().orElseThrow();
             double bottom = bottom(page);
             catalog.search.setExpanded(true);
             FxTester.finishTransitions();
@@ -234,15 +234,13 @@ public class CatalogTest {
                 var bar = catalog.getTopAppBar();
                 for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                     MobileTheme.setPlatform(platform);
-                    var look = (MenuButton) bar.getActions().getLast();
+                    var look = (IconButton) bar.getActions().getLast();
                     assertTrue(look.getStyleClass().contains(LookMenu.STYLE_CLASS), platform.toString());
                     assertNull(bar.getTitleGraphic(), platform.toString());
                     assertNull(bar.lookup(".segmented-control"), platform.toString());
                 }
                 MobileTheme.setPlatform(MobileOs.IOS);
-                var android = ((MenuButton) bar.getActions().getLast()).getItems().stream()
-                        .filter(item -> "Material".equals(item.getText())).findFirst().orElseThrow();
-                android.fire();
+                lookPlatform(1);
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
             });
         } finally {
@@ -250,46 +248,60 @@ public class CatalogTest {
         }
     }
 
-    // the highlight demos as cards, two by three, no row of theirs until a search, the other demos as rows under Patterns,
-    // and the styles under a title of their own below the components
+    // the first tab: a large title without a search, the highlight demos as cards two by three, the other demos as rows
+    // under Patterns and what the app is below them, on both platforms
     @Test
-    public void theAppsAreCardsAboveTheComponents() throws Exception {
-        var root = startSampler(393, 852);
-        var catalog = (Catalog) split(root).getList();
+    public void theShowcaseHasTheCardsAndThePatterns() throws Exception {
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+                var showcase = showcase(startSampler(393, 852));
+                FxTester.runAndWait(() -> {
+                    var bar = showcase.getTopAppBar();
+                    assertEquals("MobileFX", bar.getTitle(), platform.toString());
+                    assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize(), platform.toString());
+                    assertNull(bar.getSearch(), platform.toString());
+                    assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat", "Photos & Video"),
+                            showcase.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
+                    assertEquals(List.of("Demos", "Patterns"), showcase.getContent().lookupAll(".app-section-title")
+                            .stream().map(title -> ((Label) title).getText()).toList());
+                    var patterns = (ListGroup) showcase.getTop().getChildren().getLast();
+                    assertEquals(List.of("Swipe Lists", "Cards & Sheets", "Sign-in Flow", "Hybrid Web View"), titles(patterns));
+                    assertEquals(Sampler.ABOUT, patterns.getFooter());
+                });
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
+    // the second tab: the pages that are neither demos nor checks under their groups, below a search
+    @Test
+    public void theComponentsTabListsTheRest() throws Exception {
+        var catalog = (Catalog) split(startSampler(393, 852)).getList();
         FxTester.runAndWait(() -> {
-            assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
-            assertEquals("Search apps and components", catalog.search.getPromptText());
-            assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat", "Photos & Video"),
-                    catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
-            assertEquals(List.of("Demos", "Patterns", "Components", "Styles"), catalog.getContent().lookupAll(".app-section-title")
-                    .stream().map(title -> ((Label) title).getText()).toList());
-            var groups = rows(catalog).getChildren().stream().filter(ListGroup.class::isInstance).map(ListGroup.class::cast).toList();
-            assertEquals(List.of("Swipe Lists", "Cards & Sheets", "Sign-in Flow", "Hybrid Web View"),
-                    titles(groups.getFirst()));
-            assertEquals(List.of("Color", "Typography", "Icons"), titles(groups.getLast()));
-            assertNull(groups.getFirst().getHeader());
-            assertNull(groups.getLast().getHeader());
-            catalog.search.setText("pid");
-            var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
-            assertEquals(List.of("# " + SamplerPages.DEMOS, "Live Charts - Live PID tuning on a chart"), lines(matches));
-            catalog.search.setText("");
+            assertEquals("Components", catalog.getTopAppBar().getTitle());
+            assertEquals("Search components", catalog.search.getPromptText());
+            assertSame(catalog.search, catalog.getTopAppBar().getSearch());
+            assertEquals(List.of(SamplerPages.CONTROLS, SamplerPages.CONTENT, SamplerPages.NAVIGATION, SamplerPages.STYLES),
+                    rows(catalog).getChildren().stream().map(group -> ((ListGroup) group).getHeader()).toList());
+            assertEquals(COMPONENTS.stream().map(SamplerPage::getName).toList(), items(rows(catalog)).stream().map(ListItem::getTitle).toList());
         });
     }
 
     // the cards' drawings kept two columns of cards 386 dp wide on the S20's 360 dp, past the screen's edge (S20 round
     // 93edc7a08)
     @Test
-    public void theCatalogFitsA360dpPhone() throws Exception {
+    public void theShowcaseFitsA360dpPhone() throws Exception {
         try {
             for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
                 FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
-                var root = startSampler(360, 800);
-                var catalog = (Catalog) split(root).getList();
+                var showcase = showcase(startSampler(360, 800));
                 FxTester.runAndWait(() -> {
-                    var scroll = (ScrollPane) catalog.getContent();
+                    var scroll = (ScrollPane) showcase.getContent();
                     double viewport = scroll.getViewportBounds().getWidth();
                     assertTrue(((Region) scroll.getContent()).getWidth() <= viewport, platform + " " + viewport);
-                    for (var card : catalog.getContent().lookupAll(".card")) {
+                    for (var card : showcase.getContent().lookupAll(".card")) {
                         var at = card.localToScene(card.getLayoutBounds());
                         assertTrue(at.getMinX() >= 0 && at.getMaxX() <= 360, platform + " " + cardName(card) + " at " + at);
                     }
@@ -300,30 +312,34 @@ public class CatalogTest {
         }
     }
 
-    // the segments below the bar pick the platform and follow it when the look menu picks one, Android's as Material
+    // the segments below the bar pick the platform and follow it when the look sheet picks one, Android's as Material
     // (App Store guideline 2.3.10)
     @Test
     public void theSegmentsSwitchThePlatformBothWays() throws Exception {
-        var root = startSampler(393, 852);
-        var catalog = (Catalog) split(root).getList();
+        var showcase = showcase(startSampler(393, 852));
         try {
             FxTester.runAndWait(() -> {
-                var segments = (SegmentedControl) catalog.getContent().lookup(".segmented-control");
+                var segments = (SegmentedControl) showcase.getContent().lookup(".segmented-control");
                 assertEquals(List.of("iOS", "Material"), segments.getSegments().stream().map(ToggleButton::getText).toList());
                 assertEquals(0, segments.getSelectedIndex(), "iOS to start with");
                 segments.getSegments().get(1).fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
                 assertEquals(1, segments.getSelectedIndex());
-                var ios = ((MenuButton) catalog.getTopAppBar().getActions().getLast()).getItems().stream()
-                        .filter(item -> "iOS".equals(item.getText())).findFirst().orElseThrow();
-                ios.fire();
+                lookPlatform(0);
                 assertEquals(MobileOs.IOS, MobileTheme.getPlatform());
-                assertEquals(0, segments.getSelectedIndex(), "followed the look menu");
+                assertEquals(0, segments.getSelectedIndex(), "followed the look sheet");
                 assertTrue(segments.getSegments().get(0).isSelected());
             });
         } finally {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
+    }
+
+    // the platform's segment of a look sheet picked, its listeners gone after
+    private static void lookPlatform(int index) {
+        var sheet = LookMenu.sheet();
+        ((SegmentedControl) sheet.lookup(".segmented-control")).setSelectedIndex(index);
+        sheet.getOnHidden().run();
     }
 
     // the catalog's first screen in the four themes, to look at
@@ -352,24 +368,6 @@ public class CatalogTest {
         return ((Label) card.lookup(".app-card > .label")).getText();
     }
 
-    // what the app is, below the last group and not among the search's results
-    @Test
-    public void theFooterSaysWhatTheAppIs() throws Exception {
-        var root = startSampler(393, 852);
-        var catalog = (Catalog) split(root).getList();
-        FxTester.runAndWait(() -> {
-            var groups = rows(catalog).getChildren();
-            var last = ((ListGroup) groups.getLast()).getChildren().getLast();
-            assertEquals(Sampler.ABOUT, ((Label) last).getText());
-            catalog.search.setText("drawer");
-            var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
-            assertTrue(matches.lookupAll(".label").stream().noneMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
-            assertTrue(rows(catalog).lookupAll(".label").stream().noneMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())),
-                    "nor under the filtered list");
-            catalog.search.setText("");
-        });
-    }
-
     @Test
     public void aTapShowsThePageAndBackLeavesIt() throws Exception {
         var root = startSampler(393, 852);
@@ -382,6 +380,8 @@ public class CatalogTest {
             assertEquals("Buttons", shell.getCurrentPage().getTopAppBar().getTitle());
             assertTrue(new Sampler().back(root));
             assertSame(split, shell.getCurrentPage(), "back at the catalog");
+            assertTrue(new Sampler().back(root));
+            assertEquals("Showcase", shell.getSelectedTab().getName(), "then on the first tab");
             assertFalse(new Sampler().back(root), "the app leaves");
         });
     }
@@ -482,17 +482,44 @@ public class CatalogTest {
     }
 
     /**
-     * The tab's root, the catalog beside or below the page, while no page is pushed
+     * The Components tab's root, the catalog beside or below the page, while no page is pushed
      */
     static ListDetailPage split(MobileRoot sampler) {
+        select(sampler, "Components");
         return FxTester.runAndWait(() -> (ListDetailPage) ((Shell) sampler.getContent()).getCurrentPage());
     }
 
     /**
-     * A tap on the page's row, which pushes the page or takes the place of the one that shows
+     * The Showcase tab's root
+     */
+    static Showcase showcase(MobileRoot sampler) {
+        select(sampler, "Showcase");
+        return FxTester.runAndWait(() -> (Showcase) ((Shell) sampler.getContent()).getCurrentPage());
+    }
+
+    private static void select(MobileRoot sampler, String tab) {
+        FxTester.runAndWait(() -> {
+            if (!((Shell) sampler.getContent()).getSelectedTab().getName().equals(tab)) {
+                sampler.lookup("#tab-" + tab.toLowerCase(Locale.ROOT)).executeAccessibleAction(AccessibleAction.FIRE);
+            }
+        });
+        FxTester.waitForEvents();
+    }
+
+    /**
+     * A tap on the page's row, which pushes the page or takes the place of the one that shows, a demo's row or card on
+     * the Showcase
      */
     static void open(ListDetailPage split, String name) {
-        open((Catalog) split.getList(), name);
+        if (SamplerPages.all().stream().noneMatch(page -> page.getName().equals(name) && page.getGroup().equals(SamplerPages.DEMOS))) {
+            open((Catalog) split.getList(), name);
+            return;
+        }
+        var showcase = showcase((MobileRoot) FxTester.runAndWait(() -> split.getList().<Node>getContent().getScene().getRoot()));
+        FxTester.runAndWait(() -> showcase.getTop().lookupAll(".list-item").stream()
+                .filter(row -> name.equals(((ListItem) row).getTitle()))
+                .findFirst().or(() -> showcase.getTop().lookupAll(".card").stream().filter(card -> name.equals(cardName(card))).findFirst())
+                .orElseThrow().fireEvent(new ActionEvent()));
     }
 
     /**
@@ -516,11 +543,10 @@ public class CatalogTest {
         FxTester.waitForEvents();
     }
 
-    // a page's row, an app's card, or the search's row of a demo without one (Chat)
+    // a page's row, or the search's row of one that a search filters out
     private static void open(Catalog catalog, String name) {
         FxTester.runAndWait(() -> items(rows(catalog)).stream()
-                .filter(row -> name.equals(row.getTitle())).map(Node.class::cast)
-                .findFirst().or(() -> catalog.getContent().lookupAll(".card").stream().filter(card -> name.equals(cardName(card))).findFirst())
+                .filter(row -> name.equals(row.getTitle())).findFirst()
                 .orElseGet(() -> {
                     catalog.search.setText(name);
                     return items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).stream()
@@ -533,6 +559,9 @@ public class CatalogTest {
     private static VBox rows(Catalog catalog) {
         return (VBox) catalog.getContent().lookup(".list-group").getParent();
     }
+
+    private static final List<SamplerPage> COMPONENTS = SamplerPages.all().stream()
+            .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList();
 
     private static long visibleHandles(MobileRoot root) {
         return root.lookupAll(".text-handle").stream().filter(Node::isVisible).count();

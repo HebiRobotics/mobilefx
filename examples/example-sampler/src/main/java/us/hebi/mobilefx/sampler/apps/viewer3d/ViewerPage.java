@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.viewer3d;
 
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
@@ -27,6 +28,8 @@ import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.sensors.MobileSensors;
+import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.AssistChip;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.FloatingToolbar;
@@ -41,13 +44,15 @@ import us.hebi.mobilefx.controls.Styles;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The T8 actuator standing on a floor grid in a 3D view over the page's surface (viewer3d.css): one finger or the mouse
  * turns it, two fingers, the secondary button or shift move it, a pinch or the wheel zooms, and a double tap or the
  * home button goes back to the home view. A card at the bottom turns it to the Front, Top or Iso preset at its
  * distance, Iso being the home view, until a finger turns it, and spins it as a turntable until anything else moves
- * it or the page is left. A chip at the top opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
+ * it or the page is left. On a phone with an orientation sensor, tilt keeps it in place as the phone moves around it,
+ * until a finger, a preset, home, the turntable or leaving the page ends it. A chip at the top opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
  */
 @Reachable(resources = {"viewer3d.css", "t8-actuator.mesh"})
 final class ViewerPage extends Page {
@@ -76,7 +81,10 @@ final class ViewerPage extends Page {
         for (int i = 0; i < PRESETS.length; i++) {
             double[] angles = PRESET_ANGLES[i];
             var segment = new ToggleButton(PRESETS[i]);
-            segment.setOnAction(event -> orbit.turnTo(angles[0], angles[1]));
+            segment.setOnAction(event -> {
+                tilt.setSelected(false);
+                orbit.turnTo(angles[0], angles[1]);
+            });
             presets.getSegments().add(segment);
         }
         presets.setSelectedIndex(HOME_PRESET);
@@ -84,6 +92,7 @@ final class ViewerPage extends Page {
         turntable.setAccessibleText("Turntable");
         turntable.selectedProperty().addListener((obs, old, on) -> {
             if (on && !orbit.spinningProperty().get()) {
+                tilt.setSelected(false);
                 orbit.spin();
                 presets.setSelectedIndex(-1);
             } else if (!on) {
@@ -91,9 +100,23 @@ final class ViewerPage extends Page {
             }
         });
         orbit.spinningProperty().addListener((obs, old, on) -> turntable.setSelected(on));
+        tilt.setToggleable(true);
+        tilt.setAccessibleText("Tilt with phone");
+        tilt.selectedProperty().addListener((obs, old, on) -> {
+            if (on) {
+                turntable.setSelected(false);
+                orbit.stop();
+                presets.setSelectedIndex(-1);
+                startW = Double.NaN;
+                MobileSensors.start(Sensor.ORIENTATION, TILT_HZ, this::onTilt);
+            } else {
+                MobileSensors.stop(Sensor.ORIENTATION);
+            }
+        });
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var controls = new FloatingToolbar(presets, spacer, turntable);
+        var controls = MobileSensors.isAvailable(Sensor.ORIENTATION) ? new FloatingToolbar(presets, spacer, tilt, turntable)
+                : new FloatingToolbar(presets, spacer, turntable);
 
         specs = specs(bounds);
         summary.setIcon(Icons.INFO);
@@ -119,6 +142,7 @@ final class ViewerPage extends Page {
         content.addEventHandler(ZoomEvent.ZOOM, this::zoomed);
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
+                tilt.setSelected(false);
                 orbit.stop();
             }
         });
@@ -155,13 +179,68 @@ final class ViewerPage extends Page {
         return specs;
     }
 
+    IconButton getTilt() {
+        return tilt;
+    }
+
+    /**
+     * Keeps the model in place as the phone moves around it from where it was held when tilt went on, smoothed
+     *
+     * @param w [1] the orientation's quaternion of the phone, x to the right, y up the screen and z out of it
+     */
+    void applyTiltSample(double w, double x, double y, double z) {
+        if (Double.isNaN(startW)) {
+            startW = w;
+            startX = x;
+            startY = y;
+            startZ = z;
+            startAzimuth = tiltAzimuth = orbit.getAzimuth();
+            startElevation = tiltElevation = orbit.getElevation();
+        }
+        // the rotation since the start, conj(start) * now, turns the screen's normal into the start's frame
+        double rw = startW * w + startX * x + startY * y + startZ * z;
+        double rx = startW * x - startX * w - startY * z + startZ * y;
+        double ry = startW * y + startX * z - startY * w - startZ * x;
+        double rz = startW * z - startX * y + startY * x - startZ * w;
+        double vx = 2 * (rx * rz + rw * ry);
+        double vy = 2 * (ry * rz - rw * rx);
+        double vz = 1 - 2 * (rx * rx + ry * ry);
+        // the camera sits on the normal: to the right is a lower azimuth, flatter looks from higher up
+        double azimuth = startAzimuth - Math.toDegrees(Math.atan2(vx, vz));
+        double elevation = Math.max(OrbitCamera.MIN_ELEVATION, Math.min(OrbitCamera.MAX_ELEVATION,
+                startElevation + Math.toDegrees(Math.atan2(vy, Math.hypot(vx, vz)))));
+        tiltAzimuth += TILT_SMOOTHING * Math.IEEEremainder(azimuth - tiltAzimuth, 360);
+        tiltElevation += TILT_SMOOTHING * (elevation - tiltElevation);
+        if (Math.abs(tiltAzimuth - orbit.getAzimuth()) >= TILT_REST || Math.abs(tiltElevation - orbit.getElevation()) >= TILT_REST) {
+            orbit.lookFrom(tiltAzimuth, tiltElevation);
+        }
+    }
+
+    // on the sensors' thread: the latest sample, taken on the FX thread at most once per pulse
+    private void onTilt(long nanos, double w, double x, double y, double z) {
+        qw = w;
+        qx = x;
+        qy = y;
+        qz = z;
+        if (pending.compareAndSet(false, true)) {
+            Platform.runLater(() -> {
+                pending.set(false);
+                if (tilt.isSelected()) {
+                    applyTiltSample(qw, qx, qy, qz);
+                }
+            });
+        }
+    }
+
     // the home view is the Iso preset's
     private void reset() {
+        tilt.setSelected(false);
         orbit.reset();
         presets.setSelectedIndex(HOME_PRESET);
     }
 
     private void pressed(MouseEvent event) {
+        tilt.setSelected(false);
         pressX = lastX = event.getSceneX();
         pressY = lastY = event.getSceneY();
         moved = false;
@@ -339,11 +418,33 @@ final class ViewerPage extends Page {
     // after SF Symbols' rotate.3d, an arrow circling an upright axis
     private static final Icon TURNTABLE = Icon.ofPath("turntable", "Turntable", "M17.2 17.3A9 4 0 1 1 21 14"
             + "M18.5 12.5l2.5 2 2-2.5M12 3v11");
+    // a phone between two arcs, rocking
+    private static final Icon TILT = Icon.ofPath("tilt", "Tilt with phone", "M10 4h4a1.5 1.5 0 0 1 1.5 1.5v13"
+            + "a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 10 4zM4.5 8.5a8 8 0 0 0 0 7M19.5 8.5a8 8 0 0 1 0 7");
+    // [Hz] of the orientation, [1] of a new angle per sample, [deg] of a change too small to show
+    private static final double TILT_HZ = 60;
+    private static final double TILT_SMOOTHING = 0.25;
+    private static final double TILT_REST = 0.05;
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);
     private final SegmentedControl presets = new SegmentedControl();
     private final IconButton turntable = new IconButton(TURNTABLE, () -> {});
+    private final IconButton tilt = new IconButton(TILT, () -> {});
+    private final AtomicBoolean pending = new AtomicBoolean();
+    private volatile double qw;
+    private volatile double qx;
+    private volatile double qy;
+    private volatile double qz;
+    // the phone's quaternion and the view's [deg] at tilt's start, NaN before its first sample, and the smoothed view's
+    private double startW = Double.NaN;
+    private double startX;
+    private double startY;
+    private double startZ;
+    private double startAzimuth;
+    private double startElevation;
+    private double tiltAzimuth;
+    private double tiltElevation;
     private final AssistChip summary = new AssistChip();
     private final BottomSheet specs;
     private final OrbitCamera orbit;

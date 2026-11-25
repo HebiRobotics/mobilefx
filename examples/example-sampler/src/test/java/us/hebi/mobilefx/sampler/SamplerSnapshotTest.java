@@ -33,6 +33,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.ControlClock;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -62,7 +63,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
  * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
  * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page. The app's
- * catalog goes first, as it starts (catalog.png) and tall enough for all of its rows (catalog-all.png). No pixel
+ * tabs go first, the Showcase as it starts (showcase.png), with its look sheet open and tall enough for all of its
+ * rows (showcase-all.png), then the Components tab the same without the sheet. No pixel
  * asserts yet, only that the stylesheets parse and resolve and that every control got its skin.
  *
  * @author Florian Enner
@@ -117,7 +119,7 @@ public class SamplerSnapshotTest {
         assertEquals(platform.name().toLowerCase() + "-" + scheme.name().toLowerCase(), theme);
         snapshots.setDirectory(theme);
         var images = new LinkedHashMap<String, Image>();
-        snapshotCatalog(theme, images, problems);
+        snapshotTabs(theme, images, problems);
         for (var page : SamplerPages.all()) {
             var content = FxTester.runAndWait(page::create);
             // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
@@ -242,31 +244,44 @@ public class SamplerSnapshotTest {
         assertEquals(List.of(), problems);
     }
 
-    // The sampler as it starts in a phone's window, with its look menu open, then in one as much taller as its catalog's
-    // rows scroll below it
-    private static void snapshotCatalog(String theme, Map<String, Image> images, List<String> problems) throws Exception {
+    // The sampler as it starts in a phone's window, with its look sheet open, then in one as much taller as the
+    // Showcase's rows scroll below it, then its Components tab the same without the sheet
+    private static void snapshotTabs(String theme, Map<String, Image> images, List<String> problems) throws Exception {
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        var scroll = (ScrollPane) FxTester.runAndWait(() -> CatalogTest.split(root).getList().getContent());
-        double below = FxTester.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
-        snapshotCatalog(theme, "Catalog", root, images, problems);
-        var look = FxTester.runAndWait(() -> (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS));
+        double below = below((ScrollPane) FxTester.runAndWait(() -> CatalogTest.showcase(root).getContent()));
+        snapshotTab(theme, "Showcase", root, images, problems);
+        var look = FxTester.runAndWait(() -> (IconButton) root.lookup("." + LookMenu.STYLE_CLASS));
         FxTester.runAndWait(() -> {
-            look.show();
+            look.fire();
             FxTester.finishTransitions();
         });
         FxTester.waitForEvents();
         var lookImage = FxTester.runAndWait(() -> withPopups(root, root));
-        images.put("Catalog - look", lookImage);
-        snapshots.write(SamplerExport.fileName("Catalog - look"), lookImage);
+        images.put("Showcase - look", lookImage);
+        snapshots.write(SamplerExport.fileName("Showcase - look"), lookImage);
         FxTester.runAndWait(() -> {
-            look.hide();
+            root.lookupAll(".bottom-sheet").stream().map(BottomSheet.class::cast).filter(BottomSheet::isShowing)
+                    .findFirst().orElseThrow().hide();
             FxTester.finishTransitions();
         });
         FxTester.waitForEvents();
-        snapshotCatalog(theme, "Catalog - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + Math.max(0, below)), images, problems);
+        snapshotTab(theme, "Showcase - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + below), images, problems);
+
+        var components = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        below = below((ScrollPane) FxTester.runAndWait(() -> CatalogTest.split(components).getList().getContent()));
+        snapshotTab(theme, "Components", components, images, problems);
+        var all = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + below);
+        CatalogTest.split(all);
+        snapshotTab(theme, "Components - all", all, images, problems);
     }
 
-    private static void snapshotCatalog(String theme, String name, MobileRoot root, Map<String, Image> images, List<String> problems) {
+    // how far the scroll's content runs below its viewport
+    private static double below(ScrollPane scroll) {
+        return FxTester.runAndWait(() -> Math.max(0, scroll.getContent().getLayoutBounds().getHeight()
+                - scroll.getViewportBounds().getHeight()));
+    }
+
+    private static void snapshotTab(String theme, String name, MobileRoot root, Map<String, Image> images, List<String> problems) {
         FxTester.runAndWait(() -> {
             FxTester.finishTransitions();
             unskinned(root).forEach(control -> problems.add(theme + "/" + name + ": no skin on " + control));

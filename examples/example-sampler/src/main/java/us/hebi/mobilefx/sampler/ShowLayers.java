@@ -75,7 +75,7 @@ final class ShowLayers {
     private void place() {
         var views = views();
         if (views.size() > outlines.size() && !growing) {
-            // e.g. Teleop's live camera, shown while the layers are, outlined from the next pulse
+            // e.g. the Native Camera's preview, shown while the layers are, outlined from the next pulse
             growing = true;
             Platform.runLater(() -> {
                 if (scene != null) {

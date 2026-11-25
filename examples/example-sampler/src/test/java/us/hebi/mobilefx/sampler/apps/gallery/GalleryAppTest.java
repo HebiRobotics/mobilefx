@@ -8,6 +8,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,6 +20,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Album;
+import us.hebi.mobilefx.sampler.apps.video.VideoPage;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Path;
@@ -30,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Photos & Video demo: every picture is there, the grid shows the albums or all pictures and videos, and a tapped
- * thumbnail opens the viewer at its picture among its grid's pictures, which pages on with its caption
+ * thumbnail opens the viewer at its picture among its grid's pictures and videos, which pages on with its caption. A
+ * video's poster has a play button that opens the VideoPage, back from which returns to the poster.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -100,22 +103,56 @@ public class GalleryAppTest {
             assertEquals(album.photos().stream().map(Albums.Photo::full).toList(), viewer.getImages(), "its album");
             assertEquals("R8 under water", caption(viewer));
             assertEquals("3 of 5", ((Label) viewer.lookup(".top-bar .label")).getText());
+            assertNull(viewer.lookup(".gallery-viewer-play"), "no play button on a picture");
         });
     }
 
-    // the video is among the pictures in All, the viewer pages through the pictures only
+    // the video is among the pictures in All, in the viewer too, as its poster
     @Test
-    public void theViewerInAllSkipsTheVideos() throws Exception {
+    public void theViewerInAllHasTheVideos() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> page.getAll().setSelected(true));
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(14)));
+        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(15)));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var viewer = page.getViewer();
-            assertEquals(15, viewer.getImages().size(), "the pictures only");
-            assertEquals(14, viewer.getSelectedIndex());
-            assertEquals("H-Series inchworm", caption(viewer));
+            assertEquals(16, viewer.getImages().size(), "the pictures and the video");
+            assertEquals(15, viewer.getSelectedIndex());
+            assertEquals("Allegheny River field test", caption(viewer));
+            assertSame(Albums.photos().get(15).thumbnail(), viewer.getImages().get(15), "its poster");
+            assertTrue(viewer.lookup(".gallery-viewer-play").isVisible());
+        });
+    }
+
+    @Test
+    public void theVideoPlaysFromItsPosterAndBackReturnsToIt() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> tap(thumbnail(page, 3, 0)));
+        FxTester.waitForEvents();
+        var shell = FxTester.runAndWait(page::getShell);
+        FxTester.runAndWait(() -> {
+            var play = page.getViewer().lookup(".gallery-viewer-play");
+            var viewer = play.getParent().getLayoutBounds();
+            var bounds = play.getBoundsInParent();
+            assertEquals(viewer.getCenterX(), bounds.getCenterX(), 0.51, "over the poster's middle");
+            assertEquals(viewer.getCenterY(), bounds.getCenterY(), 0.51);
+            tap(play);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertInstanceOf(VideoPage.class, shell.getCurrentPage());
+            assertFalse(page.getViewer().isShowing(), "closed by the push");
+            shell.back();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(page, shell.getCurrentPage());
+            var viewer = page.getViewer();
+            assertTrue(viewer.isShowing(), "back on the poster");
+            assertEquals(0, viewer.getSelectedIndex());
+            assertEquals("Allegheny River field test", caption(viewer));
+            assertTrue(viewer.lookup(".gallery-viewer-play").isVisible());
         });
     }
 
@@ -187,7 +224,8 @@ public class GalleryAppTest {
         var bounds = node.getLayoutBounds();
         var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                new PickResult(node, scene.getX(), scene.getY()));
     }
 
 }

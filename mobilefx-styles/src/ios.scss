@@ -287,6 +287,8 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $cancel-size: 44px,
   // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27
   $text-medium: true,
+  // UISearchTextField's tertiarySystemFill, which shows on the plain and the grouped page
+  $bar-bg: -color-secondary-container,
   // the field at the top of the 54 pt bar, the bar's color over the status bar
   $view-padding: 0 0 10px 0,
   $view-bg: -color-surface,

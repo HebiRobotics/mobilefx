@@ -108,6 +108,74 @@ public class PidAppTest {
         assertTrue(FxTester.isAtRest(scene), "nothing redraws before Run");
     }
 
+    // a slider moved while stopped redrew nothing until Run
+    @FxTest
+    public void aSliderWhileStoppedRedrawsTheRunAtOnce() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        var scene = page.getChart().getScene();
+        var series = page.getChart().getRenderers().get(0).getDatasets();
+        double before = series.get(1).get(DataSet.DIM_Y, 100);
+        slider(page.getContent(), "Kp").setValue(40);
+        assertNotEquals(before, series.get(1).get(DataSet.DIM_Y, 100), "the state redrawn without Run");
+        assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "a 5 s run at 200 Hz");
+        page.getSegments().setSelectedIndex(1);
+        page.getSetpoint().setValue(2.5);
+        assertEquals(2.5, series.get(0).get(DataSet.DIM_Y, 0), "the run to the new setpoint");
+        assertEquals(2.5, page.getSetpoint().getValue(), "the setpoint where it was put, also after the run's flips");
+        assertFalse(page.isRunning());
+        FxTester.settle(scene);
+        FxTester.advance(Duration.seconds(1));
+        assertTrue(FxTester.isAtRest(scene), "nothing redraws once drawn");
+    }
+
+    // Phone IMU charts the accelerometer's x, y and z in place of the loop, its samples once per frame, until Stop
+    @FxTest
+    public void phoneImuChartsTheAccelerometer() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        var scene = page.getChart().getScene();
+        assertNull(page.getSource().getScene(), "no accelerometer on the desktop");
+        page.showSource();
+        assertSame(scene, page.getSource().getScene());
+        page.getSource().setSelectedIndex(1);
+        var series = page.getChart().getRenderers().get(0).getDatasets();
+        assertEquals(List.of("X", "Y", "Z"), series.stream().map(DataSet::getName).toList());
+        assertEquals("Accelerometer x, y, z at 200 Hz (m/s²)", page.getHeader().getSubtitle());
+        assertFalse(page.getSegments().isVisible(), "no groups");
+        assertFalse(shown(slider(page.getContent(), "Kp")), "no gains");
+
+        page.getRun().fire();
+        assertTrue(page.isRunning());
+        for (int i = 0; i < 3; i++) {
+            page.onImuSample(1_000_000_000L + i * 5_000_000L, 0.1 * i, 9.81, -0.2);
+        }
+        FxTester.advance(Duration.millis(50));
+        assertEquals(List.of(3, 3, 3), series.stream().map(DataSet::getDataCount).toList());
+        assertEquals(0.01, series.get(0).get(DataSet.DIM_X, 2), 1e-9, "[s] since the first sample");
+        assertEquals(9.81, series.get(1).get(DataSet.DIM_Y, 2));
+        page.getRun().fire();
+        assertFalse(page.isRunning());
+        FxTester.settle(scene);
+        FxTester.advance(Duration.seconds(1));
+        assertTrue(FxTester.isAtRest(scene), "nothing redraws after Stop");
+
+        page.getRun().fire();
+        page.getSource().setSelectedIndex(0);
+        assertFalse(page.isRunning(), "stopped on PID");
+        assertEquals(List.of("Setpoint", "State"), series.stream().map(DataSet::getName).toList());
+        assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "the loop's run again");
+        assertTrue(page.getSegments().isVisible());
+        assertTrue(shown(slider(page.getContent(), "Kp")));
+    }
+
+    private static boolean shown(Node node) {
+        for (; node != null; node = node.getParent()) {
+            if (!node.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @FxTest
     public void runsFromRunUntilStopOrLeavingThePage() throws Exception {
         var shell = show();
@@ -194,6 +262,22 @@ public class PidAppTest {
         assertEquals(List.of("Position loop", "Mass", "Damping", "Stiffness"), titles(content));
         FxTester.runAndWait(() -> page.getSegments().setSelectedIndex(0));
         assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
+    }
+
+    // the slider of the row with the title
+    private static Slider slider(Node node, String title) {
+        if (node instanceof ListItem item && title.equals(item.getTitle())) {
+            return (Slider) item.lookup(".slider");
+        }
+        if (node instanceof Parent parent) {
+            for (var child : parent.getChildrenUnmodifiable()) {
+                var slider = slider(child, title);
+                if (slider != null) {
+                    return slider;
+                }
+            }
+        }
+        return null;
     }
 
     private static List<String> titles(Node root) {

@@ -2,7 +2,6 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.ColorScheme;
 import javafx.scene.AccessibleAction;
-import javafx.scene.Node;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,8 +17,8 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler as the store build starts it, without the test pages, the CSS reload, the logs and the mark of dev mode
- * in the catalog's bar, which the tests' dev mode shows
+ * The sampler as the store build starts it, without the test pages, the CSS reload and the logs, and the test pages
+ * in the tests' dev mode
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -50,7 +49,6 @@ public class DevModeTest {
         }
         assertFalse(printed.toString(StandardCharsets.UTF_8).contains("sampler"), printed.toString(StandardCharsets.UTF_8));
         assertEquals(reloads, reloadThreads(), "no CSS reload");
-        FxTester.runAndWait(() -> assertNull(mark(root)));
 
         FxTester.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
         FxTester.waitForEvents();
@@ -64,16 +62,15 @@ public class DevModeTest {
     }
 
     @Test
-    public void devModeMarksTheCatalog() throws Exception {
+    public void devModeHasTheTestPages() throws Exception {
         assertTrue(DevMode.ON, "the pom's surefire setting");
         var root = CatalogTest.startSampler(393, 852);
-        FxTester.runAndWait(() -> assertNotNull(mark(root)));
-    }
-
-    private static Node mark(MobileRoot root) {
-        return root.lookupAll(".icon").stream()
-                .filter(node -> "Development mode".equals(node.getAccessibleText()))
-                .findFirst().orElse(null);
+        FxTester.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var titles = root.lookupAll(".list-item").stream().map(row -> ((ListItem) row).getTitle()).toList();
+            assertTrue(titles.contains("Test pages"), titles.toString());
+        });
     }
 
     private static long reloadThreads() {

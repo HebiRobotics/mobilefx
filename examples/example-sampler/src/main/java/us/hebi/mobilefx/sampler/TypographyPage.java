@@ -7,6 +7,9 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
@@ -28,9 +31,14 @@ final class TypographyPage {
         for (TextRole role : EnumSet.range(TextRole.LARGE_TITLE, TextRole.CAPTION_2)) {
             page.getChildren().add(step(role));
         }
-        page.getChildren().add(TextRole.HEADLINE.label("Material only"));
+        var material = MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID);
+        var materialHeader = TextRole.HEADLINE.label("Material only");
+        Nodes.bindShown(materialHeader, material);
+        page.getChildren().add(materialHeader);
         for (TextRole role : EnumSet.range(TextRole.TITLE_LARGE, TextRole.LABEL_LARGE)) {
-            page.getChildren().add(step(role));
+            var step = step(role);
+            Nodes.bindShown(step, material);
+            page.getChildren().add(step);
         }
         page.setPadding(new Insets(16));
         return page;

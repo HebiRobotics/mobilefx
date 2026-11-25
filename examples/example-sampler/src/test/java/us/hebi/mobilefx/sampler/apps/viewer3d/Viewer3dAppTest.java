@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler.apps.viewer3d;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -199,6 +200,72 @@ public class Viewer3dAppTest {
             turntable.fire();
             ((Pane) page.getView().getParent()).getChildren().remove(page.getView());
             assertFalse(orbit.isAnimating(), "leaving the page stops it");
+        });
+    }
+
+    @Test
+    public void tiltTurnsItWithThePhoneUntilAnythingElseMovesIt() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            var orbit = page.getOrbit();
+            var tilt = page.getTilt();
+            page.getTurntable().fire();
+            tilt.fire();
+            assertTrue(tilt.isSelected());
+            assertFalse(page.getTurntable().isSelected(), "tilt stops the turntable");
+            assertFalse(orbit.isAnimating());
+            assertEquals(-1, page.getPresets().getSelectedIndex(), "a tilt is no preset");
+
+            // from where it was held, 10 degrees about the phone's y moves to the model's right: a lower azimuth
+            double azimuth = orbit.getAzimuth();
+            double elevation = orbit.getElevation();
+            page.applyTiltSample(1, 0, 0, 0);
+            assertEquals(azimuth, orbit.getAzimuth(), "no jump when tilt goes on");
+            assertEquals(elevation, orbit.getElevation());
+            for (int i = 0; i < 60; i++) {
+                page.applyTiltSample(Math.cos(Math.toRadians(5)), 0, Math.sin(Math.toRadians(5)), 0);
+            }
+            assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
+            assertEquals(elevation, orbit.getElevation(), 1e-9);
+
+            // and from there 10 degrees flatter, about the phone's x, looks from higher up
+            tilt.fire();
+            tilt.fire();
+            azimuth = orbit.getAzimuth();
+            page.applyTiltSample(1, 0, 0, 0);
+            for (int i = 0; i < 60; i++) {
+                page.applyTiltSample(Math.cos(Math.toRadians(5)), -Math.sin(Math.toRadians(5)), 0, 0);
+            }
+            assertEquals(azimuth, orbit.getAzimuth(), 1e-9);
+            assertEquals(elevation + 10, orbit.getElevation(), 0.05);
+
+            // a phone at rest moves nothing
+            int[] invalidations = {0};
+            InvalidationListener counter = obs -> invalidations[0]++;
+            orbit.azimuthProperty().addListener(counter);
+            orbit.elevationProperty().addListener(counter);
+            for (int i = 0; i < 10; i++) {
+                page.applyTiltSample(Math.cos(Math.toRadians(5)), -Math.sin(Math.toRadians(5)), 0, 0);
+            }
+            assertEquals(0, invalidations[0]);
+            orbit.azimuthProperty().removeListener(counter);
+            orbit.elevationProperty().removeListener(counter);
+
+            drag(page, 60, 30);
+            assertFalse(tilt.isSelected(), "a finger ends it");
+            tilt.fire();
+            Touch.tap(page.getPresets().getSegments().get(0));
+            assertFalse(tilt.isSelected(), "a preset ends it");
+            tilt.fire();
+            doubleTap(page);
+            assertFalse(tilt.isSelected(), "going home ends it");
+            tilt.fire();
+            page.getTurntable().fire();
+            assertFalse(tilt.isSelected(), "the turntable ends it");
+            assertTrue(orbit.spinningProperty().get());
+            tilt.fire();
+            ((Pane) page.getView().getParent()).getChildren().remove(page.getView());
+            assertFalse(tilt.isSelected(), "leaving the page ends it");
         });
     }
 

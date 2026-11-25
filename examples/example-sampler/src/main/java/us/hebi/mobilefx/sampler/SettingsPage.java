@@ -37,7 +37,7 @@ import java.util.List;
  */
 final class SettingsPage extends Page {
 
-    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths,
+    SettingsPage(List<SamplerPage> checks, Shell.Tab showcase, Shell.Tab components, BooleanProperty slowPaths,
             ObjectProperty<NavigationMode> navigation, SystemBarsPreview bars, boolean dev) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
@@ -70,7 +70,8 @@ final class SettingsPage extends Page {
                         choices("Material motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths, bars, dev)));
+                new ListGroup("About", version(), about(), licenses(),
+                        export(showcase, components, slowPaths, bars, dev)));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -124,9 +125,10 @@ final class SettingsPage extends Page {
         });
     }
 
-    private ListItem export(Shell.Tab components, BooleanProperty slowPaths, SystemBarsPreview bars, boolean dev) {
+    private ListItem export(Shell.Tab showcase, Shell.Tab components, BooleanProperty slowPaths,
+            SystemBarsPreview bars, boolean dev) {
         return ListItem.disclosure("Export pages...",
-                () -> SamplerExport.showSheet(getContent(), components, slowPaths, bars, dev));
+                () -> SamplerExport.showSheet(getContent(), showcase, components, slowPaths, bars, dev));
     }
 
     private final VBox rows;

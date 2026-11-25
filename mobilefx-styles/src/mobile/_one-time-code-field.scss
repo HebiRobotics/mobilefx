@@ -1,4 +1,4 @@
-// OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg inside a
+// OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg over the surface inside a
 // $border-width outline in -color-code-box-border, the box the next digit goes into outlined $current-border-width in
 // the accent with the caret in it, all outlines and the problem under them in the danger color while :invalid. The field
 // over the boxes, which takes the typing, draws nothing.
@@ -32,20 +32,20 @@ $color-border: -color-outline !default;
       -fx-max-height: $box-height;
       -fx-alignment: center;
       -fx-text-fill: -color-on-surface;
-      -fx-background-color: -color-code-box-border, -color-code-box-bg;
-      -fx-background-insets: 0, $border-width;
-      -fx-background-radius: $radius, max(0px, $radius - $border-width);
+      -fx-background-color: -color-code-box-border, -color-surface, -color-code-box-bg;
+      -fx-background-insets: 0, $border-width, $border-width;
+      -fx-background-radius: $radius, max(0px, $radius - $border-width), max(0px, $radius - $border-width);
 
       &:current {
-        -fx-background-color: -color-primary, -color-code-box-bg;
-        -fx-background-insets: 0, $current-border-width;
-        -fx-background-radius: $radius, max(0px, $radius - $current-border-width);
+        -fx-background-color: -color-primary, -color-surface, -color-code-box-bg;
+        -fx-background-insets: 0, $current-border-width, $current-border-width;
+        -fx-background-radius: $radius, max(0px, $radius - $current-border-width), max(0px, $radius - $current-border-width);
       }
     }
   }
 
   &:invalid > .boxes > .box {
-    -fx-background-color: -color-error, -color-code-box-bg;
+    -fx-background-color: -color-error, -color-surface, -color-code-box-bg;
   }
 
   > .problem {

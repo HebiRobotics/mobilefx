@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -28,17 +27,18 @@ public class SamplerFractionalScaleTest {
     @BeforeAll
     public static void start() throws Exception {
         FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> {
-            var root = new MobileRoot();
+        var root = FxTester.runAndWait(() -> {
+            var sampler = new MobileRoot();
             stage = new Stage();
-            stage.setScene(new Scene(root, 1536, 960));
-            new Sampler(MobileOs.current()).start(root);
+            stage.setScene(new Scene(sampler, 1536, 960));
+            new Sampler(MobileOs.current()).start(sampler);
             stage.show();
             // a 14" 1920x1200 panel at -Dglass.gtk.uiScale=1.25
             stage.setRenderScaleX(1.25);
             stage.setRenderScaleY(1.25);
-            split = (ListDetailPage) ((Shell) root.getContent()).getCurrentPage();
+            return sampler;
         });
+        split = CatalogTest.split(root);
         FxTester.waitForEvents();
     }
 

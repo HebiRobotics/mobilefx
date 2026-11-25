@@ -8,6 +8,7 @@ import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Point3D;
 import javafx.scene.PerspectiveCamera;
@@ -57,6 +58,14 @@ final class OrbitCamera {
         return elevation.get();
     }
 
+    ReadOnlyDoubleProperty azimuthProperty() {
+        return azimuth;
+    }
+
+    ReadOnlyDoubleProperty elevationProperty() {
+        return elevation;
+    }
+
     double getDistance() {
         return distance.get();
     }
@@ -90,6 +99,13 @@ final class OrbitCamera {
     void zoom(double factor) {
         stop();
         distance.set(clamp(distance.get() / factor, MIN_DISTANCE, MAX_DISTANCE));
+    }
+
+    /** Straight to the angles around the pivot, e.g. as the phone tilts */
+    void lookFrom(double azimuth, double elevation) {
+        stop();
+        this.azimuth.set(azimuth);
+        this.elevation.set(clamp(elevation, MIN_ELEVATION, MAX_ELEVATION));
     }
 
     /** Back to the home view, on the shorter way around */

@@ -26,11 +26,13 @@ import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.location.MobileLocation.LocationListener;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
@@ -163,7 +165,14 @@ public final class MapsPage extends Page {
 
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
-        content.getChildren().setAll(map, overlay);
+        if (MobileOs.current() == MobileOs.DESKTOP) {
+            var empty = new EmptyState(PLACE, "Runs on the phone",
+                    "MapKit on iOS and Google Maps on Android draw the map under these JavaFX controls.");
+            empty.setMouseTransparent(true);
+            content.getChildren().setAll(map, empty, overlay);
+        } else {
+            content.getChildren().setAll(map, overlay);
+        }
         // the map closes with the page, which the sampler makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
@@ -204,7 +213,7 @@ public final class MapsPage extends Page {
         return suggestions;
     }
 
-    MenuButton getLook() {
+    IconButton getLook() {
         return look;
     }
 
@@ -479,7 +488,7 @@ public final class MapsPage extends Page {
     private final MapView map = new MapView();
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
-    private final MenuButton look = LookMenu.create();
+    private final IconButton look = LookMenu.create();
     private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
     private final IconButton myLocation = new IconButton(MY_LOCATION, this::locate);
     private final MenuButton types = new MenuButton(null, LAYERS.create());

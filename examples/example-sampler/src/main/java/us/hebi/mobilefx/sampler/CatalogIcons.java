@@ -36,6 +36,7 @@ final class CatalogIcons {
             case "Pickers" -> tile(PICKERS, Tint.TEAL);
             case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
             case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
+            case "Keyboard" -> tile(Icons.KEYBOARD, Tint.GRAY);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
             case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
@@ -79,13 +80,14 @@ final class CatalogIcons {
             case "Open search view" -> tile(Icons.SEARCH, Tint.GRAY);
             case "Scroll panes" -> tile(LONG_LIST, Tint.TEAL);
             case "Focus and keyboard" -> tile(Icons.KEYBOARD, Tint.ORANGE);
+            case "Keyboard layouts" -> tile(Icons.KEYBOARD, Tint.GRAY);
+            case "Keyboard looks" -> tile(Icons.KEYBOARD, Tint.INDIGO);
             case "Bars, rows and fields" -> tile(LISTS, Tint.GRAY);
             case "FXML" -> tile(FXML, Tint.PURPLE);
             default -> switch (page.getGroup()) {
                 case SamplerPages.CONTROLS -> tile(BUTTONS, Tint.BLUE);
                 case SamplerPages.CONTENT -> tile(LISTS, Tint.INDIGO);
                 case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
-                case SamplerPages.DIALOGS -> tile(DIALOG, Tint.RED);
                 case SamplerPages.DEMOS -> tile(CHAT, Tint.GREEN);
                 default -> tile(Icons.CHECK, Tint.GRAY);
             };

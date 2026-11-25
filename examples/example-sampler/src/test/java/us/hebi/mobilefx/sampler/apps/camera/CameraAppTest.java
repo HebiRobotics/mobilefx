@@ -1,0 +1,340 @@
+package us.hebi.mobilefx.sampler.apps.camera;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.AccessibleAction;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerFonts;
+import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The Native Camera demo: the desktop says it runs on the phone, the viewfinder has the camera's view under the grid,
+ * the level and the controls, which fit a phone's width, the grid, fill, Photo | Video and the microphone toggle, the
+ * level turns with gravity and turns yellow with one haptic tick when level, and leaving closes the view and stops the
+ * accelerometer, nothing redraws at rest
+ *
+ * @author Florian Enner
+ * @since 25 Nov 2026
+ */
+public class CameraAppTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @FxTest
+    public void theDesktopSaysItRunsOnThePhone() throws Exception {
+        var page = show();
+        assertFalse(page.isLive());
+        assertTrue(page.isTopAppBarVisible(), "the page's bar for close, the look and the intro");
+        var empty = assertInstanceOf(EmptyState.class, page.getContent());
+        assertEquals("Runs on the phone", empty.getTitle());
+        assertNull(page.getPreview());
+        assertFalse(page.isSensing());
+        FxTester.settle(scene(page));
+        assertTrue(FxTester.isAtRest(scene(page)));
+    }
+
+    @FxTest
+    public void liveTheCameraIsUnderTheGridTheLevelAndTheControls() throws Exception {
+        var page = show();
+        page.setLive(true);
+        var children = page.<Region>getContent().getChildrenUnmodifiable();
+        assertInstanceOf(NativeView.class, children.getFirst(), "the camera at the bottom");
+        assertSame(page.getPreview(), children.getFirst());
+        assertEquals(List.of(page.getGrid(), page.getLevel()), children.subList(1, 3));
+        assertSame(page.getOverlay(), children.getLast(), "the controls on top");
+        assertFalse(page.isTopAppBarVisible());
+        assertTrue(page.isExtendsUnderSystemBars());
+        assertTrue(page.isKeepScreenOn());
+        assertEquals(Appearance.DARK, page.getSystemBarsAppearance());
+        assertTrue(page.isSensing(), "the accelerometer for the level");
+        assertNull(page.getOrientationLock(), "turns with the phone");
+        FxTester.settle(scene(page));
+        assertTrue(FxTester.isAtRest(scene(page)), "nothing redraws without a sample");
+    }
+
+    @FxTest
+    public void theGridAndFillToggle() throws Exception {
+        var page = show();
+        page.setLive(true);
+        assertTrue(page.getGrid().isVisible(), "the grid on at first");
+        page.getGridButton().fire();
+        assertFalse(page.getGrid().isVisible());
+        page.getGridButton().fire();
+        assertTrue(page.getGrid().isVisible());
+        assertTrue(page.getFill().isSelected(), "fill at first");
+        page.getFill().fire();
+        assertFalse(page.getFill().isSelected(), "fit");
+    }
+
+    @FxTest
+    public void videoShowsTheMicrophoneWhichToggles() throws Exception {
+        var page = show();
+        page.setLive(true);
+        assertEquals(0, page.getMode().getSelectedIndex(), "Photo at first");
+        assertFalse(page.getMic().isVisible(), "a spacer in its place");
+        assertEquals("Take photo", page.getShutter().getAccessibleText());
+        page.getMode().setSelectedIndex(1);
+        assertTrue(page.getMic().isVisible());
+        assertEquals("Record video", page.getShutter().getAccessibleText());
+        assertTrue(page.getShutter().getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("video")));
+        assertTrue(page.getMic().isSelected(), "sound on at first");
+        page.getMic().fire();
+        assertFalse(page.getMic().isSelected());
+        assertEquals(Icons.MIC_OFF, page.getMic().getIcon());
+        FxTester.settle(scene(page));
+        assertEquals(scene(page).getWidth() / 2, inScene(page.getShutter()).getCenterX(), 1, "the shutter in the middle");
+        page.getMode().setSelectedIndex(0);
+        assertFalse(page.getMic().isVisible());
+    }
+
+    // close, the grid, fill, the look and the intro on the iPhone 14 Pro and the S20 in portrait
+    @Test
+    public void theTopBarFitsAPhonesWidth() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                boolean ios = platform == MobileOs.IOS;
+                double width = ios ? 393 : 360;
+                var safeArea = ios ? new Insets(59, 0, 34, 0) : new Insets(24, 0, 48, 0);
+                var page = show(safeArea, width, ios ? 852 : 800);
+                FxTester.runAndWait(() -> page.setLive(true));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    var buttons = new ArrayList<Node>();
+                    collect(page.getOverlay().getTop(), buttons);
+                    assertEquals(5, buttons.size(), platform + " close, grid, fill, look and info " + buttons);
+                    var sorted = buttons.stream().map(CameraAppTest::inScene).sorted(Comparator.comparingDouble(Bounds::getMinX)).toList();
+                    for (int i = 0; i < sorted.size(); i++) {
+                        var at = sorted.get(i);
+                        assertTrue(at.getMinX() >= 0 && at.getMaxX() <= width && at.getMinY() >= safeArea.getTop(), platform + " at " + at);
+                        assertTrue(i == 0 || sorted.get(i - 1).getMaxX() <= at.getMinX(), platform + " apart " + sorted);
+                    }
+                });
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    @FxTest
+    public void theLevelTurnsWithGravityAndTicksOnceWhenLevel() throws Exception {
+        var page = show();
+        page.setLive(true);
+        var haptics = new AtomicInteger();
+        page.setOnLevel(haptics::incrementAndGet);
+        for (int i = 0; i < 3; i++) {
+            page.updateHorizon(0, 9.81, 0);
+        }
+        assertEquals("0.0°", page.getReadout().getText());
+        assertEquals(0, page.getHorizon().getRotate(), 1e-9);
+        assertTrue(isLevel(page), "level upright");
+        assertEquals(1, haptics.get(), "one tick on getting level");
+
+        // tilted by 30 degrees, the horizon turned back the other way to stay with the real one
+        for (int i = 0; i < 60; i++) {
+            page.updateHorizon(4.9, 8.5, 0);
+        }
+        assertEquals(30, page.getHorizon().getRotate(), 0.2);
+        assertEquals("30.0°", page.getReadout().getText());
+        assertFalse(isLevel(page));
+        assertEquals(1, haptics.get());
+
+        // within a degree of level after the tick it stays level without another
+        for (int i = 0; i < 60; i++) {
+            page.updateHorizon(0, 9.81, 0);
+        }
+        assertEquals(2, haptics.get(), "level again");
+        for (int i = 0; i < 30; i++) {
+            page.updateHorizon(9.81 * Math.sin(Math.toRadians(0.8)), 9.81 * Math.cos(Math.toRadians(0.8)), 0);
+        }
+        assertTrue(isLevel(page), "0.8 degrees is still level");
+        for (int i = 0; i < 30; i++) {
+            page.updateHorizon(0, 9.81, 0);
+        }
+        assertEquals(2, haptics.get(), "no tick within the band");
+
+        // flat on a table the level holds still
+        double rotate = page.getHorizon().getRotate();
+        page.updateHorizon(0.3, -0.4, 9.8);
+        assertEquals(rotate, page.getHorizon().getRotate());
+        assertTrue(page.getLevel().getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("flat")));
+    }
+
+    @FxTest
+    public void aPhoneAtRestRedrawsNothingAndATurnThroughAFullCircleEndsLevel() throws Exception {
+        var page = show();
+        page.setLive(true);
+        for (int i = 0; i < 60; i++) {
+            page.updateHorizon(4.9, 8.5, 0);
+        }
+        // settled, the same samples change neither the rotate nor the text
+        var rotate = page.getHorizon().rotateProperty();
+        var text = page.getReadout().textProperty();
+        var changes = new AtomicInteger();
+        rotate.addListener((observable, before, after) -> changes.incrementAndGet());
+        text.addListener((observable, before, after) -> changes.incrementAndGet());
+        for (int i = 0; i < 60; i++) {
+            page.updateHorizon(4.9, 8.5, 0);
+        }
+        assertEquals(0, changes.get(), "no redraw at rest");
+
+        // turned once around in steps of 30 degrees, then held upright
+        for (int step = 1; step <= 12; step++) {
+            double angle = Math.toRadians(30 + 30 * step);
+            for (int i = 0; i < 20; i++) {
+                page.updateHorizon(9.81 * Math.sin(angle), 9.81 * Math.cos(angle), 0);
+            }
+        }
+        for (int i = 0; i < 60; i++) {
+            page.updateHorizon(0, 9.81, 0);
+        }
+        assertEquals(0, page.getHorizon().getRotate(), 0.1);
+        assertTrue(isLevel(page), "level after a full turn");
+    }
+
+    @FxTest
+    public void leavingClosesTheViewAndStopsTheAccelerometer() throws Exception {
+        var page = show();
+        page.setLive(true);
+        var preview = page.getPreview();
+        scene(page).setRoot(new StackPane());
+        assertTrue(preview.isClosed(), "the camera's view closed");
+        assertNull(page.getPreview());
+        assertFalse(page.isSensing());
+    }
+
+    @Test
+    public void theLiveInfoButtonShowsTheIntro() throws Exception {
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
+        var demo = SamplerPages.all().stream().filter(page -> page.getName().equals("Native Camera")).findFirst().orElseThrow();
+        var shell = FxTester.runAndWait(() -> demo.openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var page = (CameraPage) shell.getCurrentPage();
+            page.setLive(true);
+            page.getOverlay().lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertTrue(root.lookupAll(".bottom-sheet").stream().anyMatch(sheet -> ((BottomSheet) sheet).isShowing()), "the intro");
+            scene.getWindow().hide();
+        });
+    }
+
+    @FxTest
+    public void snapshotInEveryTheme() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
+            snapshots.setScale(1);
+            snapshots.setDirectory("apps");
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (ColorScheme scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                    FxTester.useTheme(platform, scheme);
+                    String name = "camera-" + platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
+                    var page = show();
+                    FxTester.settle(scene(page));
+                    snapshots.write(name + ".png", scene(page).getRoot());
+                    page.setLive(true);
+                    page.getMode().setSelectedIndex(1);
+                    page.updateHorizon(1.2, 9.7, 0);
+                    FxTester.settle(scene(page));
+                    snapshots.write(name + "-live.png", scene(page).getRoot());
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    private static boolean isLevel(CameraPage page) {
+        return page.getLevel().getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("level"));
+    }
+
+    // the controls a tap fires, the icon buttons among them
+    private static void collect(Node node, List<Node> buttons) {
+        if (!node.isVisible()) {
+            return;
+        }
+        if (node instanceof ButtonBase || node instanceof IconButton || node instanceof SegmentedControl) {
+            buttons.add(node);
+        } else if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collect(child, buttons));
+        }
+    }
+
+    private static Scene scene(CameraPage page) {
+        return page.<Node>getContent().getScene();
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static CameraPage show() throws Exception {
+        var page = show(null, 393, 852);
+        FxTester.waitForEvents();
+        return page;
+    }
+
+    // on a phone of the size with the safe area, null for none
+    private static CameraPage show(Insets safeArea, double width, double height) throws Exception {
+        var shell = FxTester.runAndWait(CameraApp::create);
+        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
+        var root = FxTester.runAndWait(() -> new MobileRoot(shell));
+        FxTester.showScene(() -> {
+            var scene = new Scene(root);
+            SamplerFonts.install(scene);
+            return scene;
+        }, width, height);
+        return FxTester.runAndWait(() -> (CameraPage) shell.getCurrentPage());
+    }
+
+}

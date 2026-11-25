@@ -6915,17 +6915,17 @@ Text {
   -fx-max-height: 56px;
   -fx-alignment: center;
   -fx-text-fill: -color-on-surface;
-  -fx-background-color: -color-code-box-border, -color-code-box-bg;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 4px, 3px;
+  -fx-background-color: -color-code-box-border, -color-surface, -color-code-box-bg;
+  -fx-background-insets: 0, 1px, 1px;
+  -fx-background-radius: 4px, 3px, 3px;
 }
 .one-time-code-field > .boxes > .box:current {
-  -fx-background-color: -color-primary, -color-code-box-bg;
-  -fx-background-insets: 0, 2px;
-  -fx-background-radius: 4px, 2px;
+  -fx-background-color: -color-primary, -color-surface, -color-code-box-bg;
+  -fx-background-insets: 0, 2px, 2px;
+  -fx-background-radius: 4px, 2px, 2px;
 }
 .one-time-code-field:invalid > .boxes > .box {
-  -fx-background-color: -color-error, -color-code-box-bg;
+  -fx-background-color: -color-error, -color-surface, -color-code-box-bg;
 }
 .one-time-code-field > .problem {
   -fx-text-fill: -color-error;

@@ -10,6 +10,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
@@ -20,6 +21,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.sensors.MobileSensors;
+import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -31,6 +34,7 @@ import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.DoubleConsumer;
@@ -39,8 +43,9 @@ import java.util.function.DoubleConsumer;
  * The Live Chart demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
  * (Simulation) over the last 5 s in a chart-fx chart above a segmented control that picks the gains, the target or the plant
  * to show below it, so that they tune in view of the chart, in landscape with the chart on the left and the controls scrolling on the right. The
- * chart opens on a finished run with the default gains; Run steps a fresh one at 200 Hz until Stop is tapped, pausing
- * while the page is left; stopped, nothing redraws.
+ * chart opens on a finished run with the default gains, which a change of the settings while stopped redraws at once;
+ * Run steps a fresh one at 200 Hz until Stop is tapped, pausing while the page is left; stopped, nothing redraws. Where
+ * the phone has an accelerometer, PID | Phone IMU switches to its x, y and z at 200 Hz while running.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -84,21 +89,28 @@ public final class PidPage extends Page {
 
         var yAxis = new DefaultNumericAxis();
         yAxis.setAutoRangePadding(0.1);
-        var renderer = new DotLegendRenderer(target, state);
         renderer.setDrawMarker(false);
         chart = new XYChart(new DefaultNumericAxis(), yAxis);
         chart.getRenderers().setAll(renderer);
         // the toolbar and the hidden sides slide in from the edges on a mouse over, which a phone has no use for
         chart.getPlotArea().setTriggerDistance(0);
-        var header = new ListItem("Position loop", "A simulated mass-spring-damper at 200 Hz");
         var response = new ListItem();
         response.setContent(chart);
         // the chart alone, without the line of an empty title above it
         response.getTitleLabel().setManaged(false);
 
-        setpoint.valueProperty().addListener((obs, old, value) -> simulation.setTarget(value.doubleValue()));
-        autoFlip.addListener((obs, old, value) -> simulation.setAutoFlip(value));
-        iClamp.addListener((obs, old, value) -> simulation.setIClamp(value));
+        setpoint.valueProperty().addListener((obs, old, value) -> {
+            simulation.setTarget(value.doubleValue());
+            recomputePreview();
+        });
+        autoFlip.addListener((obs, old, value) -> {
+            simulation.setAutoFlip(value);
+            recomputePreview();
+        });
+        iClamp.addListener((obs, old, value) -> {
+            simulation.setIClamp(value);
+            recomputePreview();
+        });
         var targetGroup = new ListGroup("Target",
                 ListItem.slider("Setpoint", setpoint, PidPage::oneDecimal),
                 ListItem.toggle("Auto flip", autoFlip));
@@ -113,7 +125,10 @@ public final class PidPage extends Page {
                 slider("Stiffness", 0, 20, 0, simulation::setStiffness));
 
         var groups = new ListGroup[]{gains, targetGroup, system};
-        var controls = new VBox(tabs, gains);
+        source.setMaxWidth(Double.MAX_VALUE);
+        source.setSelectedIndex(PID);
+        source.selectedIndexProperty().addListener((obs, old, index) -> setImu(index.intValue() == IMU));
+        controls.getChildren().setAll(tabs, gains);
         segments.setMaxWidth(Double.MAX_VALUE);
         // in landscape Run sits at the top of the controls, where the floating one would cover a slider
         columnRun.getStyleClass().add(Styles.FILLED);
@@ -144,7 +159,8 @@ public final class PidPage extends Page {
                 layout.getChildren().setAll(landscape ? List.of(card, scroll) : List.of(scroll));
                 column.getChildren().setAll(landscape ? List.of(controls) : List.of(card, controls));
                 card.getRows().setAll(landscape ? List.of(response) : List.of(header, response));
-                tabs.getChildren().setAll(landscape ? List.of(columnRun, segments) : List.of(segments));
+                this.landscape = landscape;
+                updateTabs();
                 setFab(landscape ? null : run);
                 HBox.setHgrow(scroll, landscape ? null : Priority.ALWAYS);
                 scroll.setPrefWidth(landscape ? CONTROLS_WIDTH : Region.USE_COMPUTED_SIZE);
@@ -155,8 +171,11 @@ public final class PidPage extends Page {
         setContent(layout);
         setScroller(scroll);
         setFab(run);
+        if (MobileSensors.isAvailable(Sensor.ACCELEROMETER)) {
+            showSource();
+        }
         // a finished run in the chart from the start, which Run replaces
-        sample(WINDOW_SAMPLES * DT);
+        recomputePreview();
         // a closed demo or a hidden window gives no onHide
         showing = chart.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         showing.addListener(obs -> update());
@@ -198,6 +217,107 @@ public final class PidPage extends Page {
         return timer != null;
     }
 
+    SegmentedControl getSource() {
+        return source;
+    }
+
+    ListItem getHeader() {
+        return header;
+    }
+
+    // PID | Phone IMU above the controls, where the phone has an accelerometer
+    void showSource() {
+        sourceShown = true;
+        updateTabs();
+    }
+
+    /**
+     * On the sensors' thread: a sample for the next frame, none while that frame's are full
+     *
+     * @param nanos [ns] on MobilePlatform.clockNanos(), [m/s^2] x, y, z
+     */
+    void onImuSample(long nanos, double x, double y, double z) {
+        synchronized (imu) {
+            if (imuCount < IMU_BUFFER) {
+                imuNanos[imuCount] = nanos;
+                imu[3 * imuCount] = x;
+                imu[3 * imuCount + 1] = y;
+                imu[3 * imuCount + 2] = z;
+                imuCount++;
+            }
+        }
+    }
+
+    private void updateTabs() {
+        var children = new ArrayList<Node>();
+        if (landscape) {
+            children.add(columnRun);
+        }
+        if (sourceShown) {
+            children.add(source);
+        }
+        children.add(segments);
+        tabs.getChildren().setAll(children);
+    }
+
+    // the accelerometer's traces in place of the loop's, the loop's controls hidden, stopped either way
+    private void setImu(boolean on) {
+        wanted = false;
+        update();
+        renderer.getDatasets().setAll(on ? List.of(imuX, imuY, imuZ) : List.of(target, state));
+        header.setSubtitle(on ? "Accelerometer x, y, z at 200 Hz (m/s²)" : SUBTITLE);
+        segments.setVisible(!on);
+        segments.setManaged(!on);
+        var group = controls.getChildren().get(1);
+        group.setVisible(!on);
+        group.setManaged(!on);
+        if (!on) {
+            recomputePreview();
+        }
+    }
+
+    private boolean isImu() {
+        return source.getSelectedIndex() == IMU;
+    }
+
+    // a finished run of the settings in the chart while stopped, the setpoint left where it is
+    private void recomputePreview() {
+        if (timer != null || isImu()) {
+            return;
+        }
+        double setpoint = simulation.getTarget();
+        simulation.reset();
+        target.clear();
+        state.clear();
+        for (int i = 0; i < WINDOW_SAMPLES; i++) {
+            simulation.step(DT);
+            target.add(simulation.getTime(), simulation.getTarget());
+            state.add(simulation.getTime(), simulation.getState());
+        }
+        target.publish();
+        state.publish();
+        simulation.setTarget(setpoint);
+    }
+
+    // the frame's samples into the traces, their time from the first since Run
+    private void drainImu() {
+        synchronized (imu) {
+            for (int i = 0; i < imuCount; i++) {
+                if (imuStart < 0) {
+                    imuStart = imuNanos[i];
+                }
+                double time = (imuNanos[i] - imuStart) / 1e9;
+                imuX.add(time, imu[3 * i]);
+                imuY.add(time, imu[3 * i + 1]);
+                imuZ.add(time, imu[3 * i + 2]);
+            }
+            imuCount = 0;
+        }
+        imuX.publish();
+        imuY.publish();
+        imuZ.publish();
+    }
+
     private void toggle() {
         wanted = !wanted;
         update();
@@ -216,6 +336,10 @@ public final class PidPage extends Page {
     }
 
     private void start() {
+        if (isImu()) {
+            startImu();
+            return;
+        }
         simulation.reset();
         target.clear();
         state.clear();
@@ -235,7 +359,29 @@ public final class PidPage extends Page {
         timer.start();
     }
 
+    // the accelerometer's samples published once per frame
+    private void startImu() {
+        imuX.clear();
+        imuY.clear();
+        imuZ.clear();
+        synchronized (imu) {
+            imuCount = 0;
+            imuStart = -1;
+        }
+        timer = new AnimationTimer() {
+
+            @Override
+            public void handle(long now) {
+                drainImu();
+            }
+
+        };
+        timer.start();
+        MobileSensors.start(Sensor.ACCELEROMETER, HZ, (nanos, x, y, z, unused) -> onImuSample(nanos, x, y, z));
+    }
+
     private void stop() {
+        MobileSensors.stop(Sensor.ACCELEROMETER);
         timer.stop();
         timer = null;
     }
@@ -252,11 +398,14 @@ public final class PidPage extends Page {
         setpoint.setValue(simulation.getTarget());
     }
 
-    // a settings row whose slider sets the simulation's value, from the start
-    private static ListItem slider(String title, double min, double max, double value, DoubleConsumer setter) {
+    // a settings row whose slider sets the simulation's value, from the start, and redraws its run while stopped
+    private ListItem slider(String title, double min, double max, double value, DoubleConsumer setter) {
         var slider = new Slider(min, max, value);
         setter.accept(value);
-        slider.valueProperty().addListener((obs, old, now) -> setter.accept(now.doubleValue()));
+        slider.valueProperty().addListener((obs, old, now) -> {
+            setter.accept(now.doubleValue());
+            recomputePreview();
+        });
         return ListItem.slider(title, slider, max <= 1 ? PidPage::twoDecimals : PidPage::oneDecimal);
     }
 
@@ -294,13 +443,31 @@ public final class PidPage extends Page {
     private static final int HZ = 200;
     private static final double DT = 1.0 / HZ;
     private static final int WINDOW_SAMPLES = 5 * HZ;
+    private static final String SUBTITLE = "A simulated mass-spring-damper at 200 Hz";
+    private static final int PID = 0;
+    private static final int IMU = 1;
+    // the accelerometer's samples of a frame, well above 200 Hz at 30 frames a second
+    private static final int IMU_BUFFER = 64;
 
     private final Simulation simulation = new Simulation();
     private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES);
     private final Trace state = new Trace("State", WINDOW_SAMPLES);
+    private final Trace imuX = new Trace("X", WINDOW_SAMPLES);
+    private final Trace imuY = new Trace("Y", WINDOW_SAMPLES);
+    private final Trace imuZ = new Trace("Z", WINDOW_SAMPLES);
+    private final DotLegendRenderer renderer = new DotLegendRenderer(target, state);
+    private final ListItem header = new ListItem("Position loop", SUBTITLE);
     private final XYChart chart;
+    private final SegmentedControl source = new SegmentedControl("PID", "Phone IMU");
     private final SegmentedControl segments = new SegmentedControl("Gains", "Target", "System");
     private final VBox tabs = new VBox(segments);
+    private final VBox controls = new VBox();
+    private final long[] imuNanos = new long[IMU_BUFFER];
+    private final double[] imu = new double[3 * IMU_BUFFER];
+    private int imuCount;
+    private long imuStart = -1;
+    private boolean sourceShown;
+    private boolean landscape;
     private final Slider setpoint = new Slider(-5, 5, 1);
     private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
     private final BooleanProperty iClamp = new SimpleBooleanProperty(true);

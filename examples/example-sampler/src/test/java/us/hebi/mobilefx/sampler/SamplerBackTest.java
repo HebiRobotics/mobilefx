@@ -218,6 +218,7 @@ public class SamplerBackTest {
             assertSame(detail, shell.getCurrentPage());
             assertTrue(new Sampler().back(root));
             assertSame(split, shell.getCurrentPage(), "then the shell");
+            assertTrue(new Sampler().back(root), "then the first tab");
             assertFalse(new Sampler().back(root), "then the app leaves");
         });
     }

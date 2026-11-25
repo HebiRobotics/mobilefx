@@ -67,7 +67,7 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-location</artifactId>
         </dependency>
-        <!-- the Teleop app's live camera -->
+        <!-- the Native Camera app's live camera -->
         <dependency>
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-camera</artifactId>
@@ -75,6 +75,11 @@
         <dependency>
             <groupId>us.hebi.mobilefx</groupId>
             <artifactId>mobilefx-camera</artifactId>
+        </dependency>
+        <!-- the Native Camera level, the Live Charts IMU and the 3D Viewer tilt -->
+        <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobile-sensors</artifactId>
         </dependency>
         <!-- the Hybrid Web View demo and the Web browse check -->
         <dependency>

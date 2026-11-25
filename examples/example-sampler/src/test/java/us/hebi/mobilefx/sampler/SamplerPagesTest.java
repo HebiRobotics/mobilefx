@@ -79,7 +79,7 @@ public class SamplerPagesTest {
             assertTrue(page.getGroup().equals(last) || groups.add(page.getGroup()), page + " apart from its group " + page.getGroup());
             last = page.getGroup();
         }
-        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Dialogs and sheets", "Styles", "Demos", "Test pages"), List.copyOf(groups));
+        assertEquals(List.of("Controls", "Lists and content", "Navigation and overlays", "Styles", "Demos", "Test pages"), List.copyOf(groups));
         assertEquals(SamplerPages.all().size(), SamplerPages.all().stream().map(SamplerPage::getName).distinct().count(), "a name once");
     }
 
@@ -291,9 +291,10 @@ public class SamplerPagesTest {
         return shell.lookupAll(".segmented-control").stream().map(SegmentedControl.class::cast).toList();
     }
 
-    // a demo's info shows its preview on top and what it shows below, nothing else, and Maps its Show layers after
+    // a demo's info shows what it shows, without the preview the catalog just showed, then Show layers in a demo with
+    // native views and the frame counter
     @Test
-    public void aDemosInfoShowsItsPreviewAndDescription() throws Exception {
+    public void aDemosInfoShowsItsDescriptionAndToggles() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
@@ -307,12 +308,11 @@ public class SamplerPagesTest {
                 var sheet = root.lookupAll(".bottom-sheet").stream().filter(node -> ((BottomSheet) node).isShowing())
                         .findFirst().orElseThrow();
                 var intro = ((VBox) ((ScrollPane) sheet.lookup(".sheet-list")).getContent()).getChildren();
-                assertNotNull(intro.get(0).lookup(".app-intro .app-preview"), name + " the preview");
-                assertEquals(page.getDescription(), ((Label) intro.get(1)).getText(), name);
-                var rows = intro.subList(2, intro.size()).stream()
+                assertEquals(page.getDescription(), ((Label) intro.get(0)).getText(), name);
+                var rows = intro.subList(1, intro.size()).stream()
                         .flatMap(group -> group.lookupAll(".list-item").stream())
                         .map(row -> ((ListItem) row).getTitle()).toList();
-                assertEquals(name.equals("Native Maps") ? List.of("Show layers") : List.of(), rows, name);
+                assertEquals(name.equals("Chat") ? List.of("Frame counter") : List.of("Show layers", "Frame counter"), rows, name);
                 ((BottomSheet) sheet).hide();
                 FxTester.finishTransitions();
                 root.hideFullScreen(shell);
@@ -320,27 +320,6 @@ public class SamplerPagesTest {
             FxTester.waitForEvents();
         }
         FxTester.runAndWait(() -> scene.getWindow().hide());
-    }
-
-    // Teleop hides its top bar, so its own gear shows the intro
-    @Test
-    public void teleopsGearShowsTheIntro() throws Exception {
-        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
-        var scene = FxTester.showScene(() -> new Scene(root), 852, 393);
-        var shell = FxTester.runAndWait(() -> demo("Native Camera").openDemo(root.getContent()));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertFalse(shell.getCurrentPage().isTopAppBarVisible(), "no bar to hold the gear");
-            shell.lookupAll(".teleop .teleop-surface").stream()
-                    .filter(node -> node instanceof IconButton button && button.getIcon() == Icons.SETTINGS)
-                    .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
-            FxTester.finishTransitions();
-        });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertTrue(root.lookupAll(".bottom-sheet").stream().anyMatch(sheet -> ((BottomSheet) sheet).isShowing()), "the intro");
-            scene.getWindow().hide();
-        });
     }
 
     // Show layers in the Maps intro outlines the map, the native view under the JavaFX search bar and toolbar, and off
@@ -378,7 +357,7 @@ public class SamplerPagesTest {
     }
 
     // The intro's end lay below a sheet that had room for it on the phones, its last rows cut off (nvd5): in
-    // every demo on both phones, Teleop and Maps also in landscape, the sheet shows the whole intro unless it is at its
+    // every demo on both phones, the camera and Maps also in landscape, the sheet shows the whole intro unless it is at its
     // largest, and a finger brings its last row into view
     @FxTest
     public void everyRowOfADemosIntroCanBeReached() throws Exception {
@@ -624,6 +603,7 @@ public class SamplerPagesTest {
             {"Values", "Progress and empty states", "Progress bars"},
             {"Joystick", "Sliders and joysticks", "Joystick"},
             {"Keyboard", "Keyboard", null},
+            {"Keyboard", "Keyboard layouts", null},
             {"Keyboard looks", "Keyboard looks", null},
             {"Placeholders", "Progress and empty states", "Skeletons"},
             {"Pickers", "Pickers", null},

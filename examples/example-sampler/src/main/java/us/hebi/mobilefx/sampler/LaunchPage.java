@@ -23,7 +23,7 @@ final class LaunchPage {
     /**
      * Opens the file's page after the first layout, unless the auto export runs
      */
-    static void open(Shell shell, Shell.Tab settings, boolean exporting) {
+    static void open(Shell shell, Shell.Tab components, Shell.Tab settings, boolean exporting) {
         Path file = SamplerExport.support().resolve("sampler-launch.properties");
         // an empty one counts as none for a host that can copy files but not remove them
         if (CssReload.attributes(file) == null) {
@@ -56,20 +56,21 @@ final class LaunchPage {
             @Override
             public void run() {
                 scene.removePostLayoutPulseListener(this);
-                Platform.runLater(() -> show(shell, settings, page));
+                Platform.runLater(() -> show(shell, components, settings, page));
             }
         });
     }
 
-    // as a tap on its row: a demo over the catalog, a test page pushed by the Settings tab's catalog, any other shown by
-    // the Sampler tab's catalog
-    private static void show(Shell shell, Shell.Tab settings, SamplerPage page) {
+    // as a tap on its row: a demo over the tab that shows, a test page pushed by the Settings tab's catalog, any other
+    // shown by the Components tab's catalog
+    private static void show(Shell shell, Shell.Tab components, Shell.Tab settings, SamplerPage page) {
         if (page.isDemo()) {
             page.openDemo(shell);
         } else if (page.getGroup().equals(SamplerPages.CHECKS)) {
             shell.select(settings);
             shell.push(Sampler.detail(page));
         } else {
+            shell.select(components);
             ((ListDetailPage) shell.getCurrentPage()).showDetail(Sampler.detail(page));
         }
         Sampler.log("sampler: launch page " + page.getName());

@@ -18,7 +18,6 @@ import us.hebi.mobilefx.controls.Skeleton;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.ROSTER;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
@@ -72,10 +71,8 @@ final class ProgressPage {
     // rows that load: the placeholders stand in for their text and icons while the switch is on
     private static Region placeholders() {
         var rows = new VBox();
-        for (int i = 0; i < 3; i++) {
-            var row = new ListItem();
-            row.setTitle(ROSTER[i][0]);
-            row.setSubtitle(ROSTER[i][1]);
+        for (String title : new String[]{"First item", "Second item", "Third item"}) {
+            var row = new ListItem(title, "Secondary text");
             row.setLeading(Icons.CHECK.create());
             rows.getChildren().add(row);
         }
@@ -84,17 +81,17 @@ final class ProgressPage {
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
         var loading = ListItem.control("Loading", toggle);
         // UIKit's search state, and its loading state while the switch is on
-        var search = EmptyState.search("Gripper");
+        var search = EmptyState.search("Query");
         var spinner = EmptyState.loading();
         var state = new StackPane(search);
         var again = briefly();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         var searching = ListItem.control("Searching", again);
-        var empty = new EmptyState(Icons.SCHEDULE, "No logs yet", "Nothing to show yet.");
+        var empty = new EmptyState(Icons.SCHEDULE, "No items yet", "Nothing to show yet.");
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
         retry.setOnAction(event -> Sampler.log("sampler: try again"));
-        var offline = new EmptyState(Icons.REFRESH, "Can't reach the robot", "Nothing to show yet.");
+        var offline = new EmptyState(Icons.REFRESH, "Offline", "Connection lost.");
         offline.setAction(retry);
         return column(section("Skeletons", "Skeleton"), loading, skeleton, section("Search without results", "EmptyState"), searching, state,
                 section("Empty states", "EmptyState"), empty, section("With an action", "EmptyState"), offline);

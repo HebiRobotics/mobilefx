@@ -35,13 +35,14 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
+import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsApp;
+import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
 import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
 import us.hebi.mobilefx.sampler.apps.signin.SignInApp;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
-import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
@@ -156,20 +157,17 @@ public class SamplerPages {
             return shell;
         }
 
-        // the demo's preview, what it shows, and the open demo's layers where given
+        // what the demo shows, the open demo's layers where given and the frame counter
         private Region intro(BooleanProperty layers) {
-            var intro = new VBox();
-            var preview = CatalogApps.introPreview(name);
-            if (preview != null) {
-                intro.getChildren().add(new ListGroup(null, preview));
-            }
             var about = new Label(description);
             about.setWrapText(true);
-            about.setPadding(preview == null ? new Insets(16) : new Insets(0, 16, 0, 16));
-            intro.getChildren().add(about);
+            about.setPadding(new Insets(16));
+            var toggles = new ListGroup(null);
             if (layers != null) {
-                intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
+                toggles.getRows().add(ListItem.toggle("Show layers", layers));
             }
+            toggles.getRows().add(ListItem.toggle("Frame counter", MobileFx.frameCounterProperty()));
+            var intro = new VBox(about, toggles);
             intro.getStyleClass().add(Styles.GROUPED);
             return intro;
         }
@@ -268,8 +266,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", PickersPage::create),
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
-                new SamplerPage(CONTROLS, "Keyboard", "The on-screen keyboard of each keys", OnScreenKeyboardPage::create),
-                new SamplerPage(CONTROLS, "Keyboard looks", "Return keys, Done strip, a held key", OnScreenKeyboardLooksPage::create),
+                new SamplerPage(CONTROLS, "Keyboard", "Layouts, return keys, Done strip, languages", KeyboardPage::create),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder", ListsPage::create),
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags", AvatarsPage::create),
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),
@@ -278,21 +275,23 @@ public class SamplerPages {
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
                 demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar, and drawer",
                         AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
-                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Dialogs, sheets, menus, tooltips, snackbars",
+                new SamplerPage(NAVIGATION, "Dialogs and snackbars", "Dialogs, sheets, menus, tooltips, snackbars",
                         DialogsPage::create),
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
                 demo(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create),
                 demo(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create),
-                demo(DEMOS, "Photos & Video", "Albums, the photo viewer, the platform's video player", GalleryPage::create),
+                demo(DEMOS, "Photos & Video", "Albums, the photo viewer, the platform's video player", GalleryPage::create)
+                        .layers("video-controls", "top-app-bar"),
                 demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
                 demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
                 demo(DEMOS, "Native Maps", "JavaFX search bar and toolbar over the platform's map", MapsApp::create)
                         .layers("search-bar", "floating-toolbar"),
-                demo(DEMOS, "Hybrid Web View", "A page and the app calling each other", WebApp::create),
-                demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
-                        .layers("teleop-surface"),
+                demo(DEMOS, "Hybrid Web View", "A page and the app calling each other", WebApp::create)
+                        .layers("top-app-bar"),
+                demo(DEMOS, "Native Camera", "Camera preview, photo and video, IMU horizon level", CameraApp::create)
+                        .layers("camera-surface"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
                 demo(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
@@ -323,6 +322,8 @@ public class SamplerPages {
                 demo(CHECKS, "Open search view", "Search view open with a query", ShellNavigationPage::openSearchView),
                 new SamplerPage(CHECKS, "Scroll panes", "Sticky lines and a sideways strip", ListVariantsPage::scrolling),
                 new SamplerPage(CHECKS, "Focus and keyboard", "A dialog and tabs beside a focused field", KeyboardPage::focusAndKeyboard),
+                new SamplerPage(CHECKS, "Keyboard layouts", "Every InputTraits.Keys layout", OnScreenKeyboardPage::create),
+                new SamplerPage(CHECKS, "Keyboard looks", "Return keys, Done strip, held key", OnScreenKeyboardLooksPage::create),
                 new SamplerPage(CHECKS, "Bars, rows and fields", "Title graphics, long rows, placeholders",
                         RowsAndFieldsPage::create)));
         if (FxmlPage.ON) {
@@ -498,8 +499,7 @@ public class SamplerPages {
 
     static final String CONTROLS = "Controls";
     static final String CONTENT = "Lists and content";
-    static final String NAVIGATION = "Navigation";
-    static final String DIALOGS = "Dialogs and sheets";
+    static final String NAVIGATION = "Navigation and overlays";
     static final String STYLES = "Styles";
     static final String DEMOS = "Demos";
     static final String CHECKS = "Test pages";
@@ -517,12 +517,6 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
     private static final String CLOSE_PINNED = "sampler-close-pinned";
-
-    // the demo's robots: name, family and firmware, status
-    static final String[][] ROSTER = {
-            {"Arm", "T8-9 and T5-4, firmware 2.4.1", "Connected"},
-            {"Gripper", "T5-1, firmware 2.4.1", "Connected"},
-            {"Mobile base", "R8-16, firmware 2.3.0", "Not responding"}};
 
     // the logs: robot and what, when and how long
     static final String[][] RECORDINGS = {{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},

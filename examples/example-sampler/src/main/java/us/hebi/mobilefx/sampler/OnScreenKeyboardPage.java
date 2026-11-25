@@ -18,7 +18,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
- * The on-screen keyboard of each keys at the page's width, with the return key picked above them and what they type
+ * The on-screen keyboard for each Keys layout at the page's width, with the return key picked above them and what they type
  *
  * @author Florian Enner
  * @since 24 Nov 2026

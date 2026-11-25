@@ -84,8 +84,8 @@ final class ListsPage {
                 })
                 .leadingAction(Icons.CHECK, "Done", () -> {
                 });
-        var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
-                "Wrist 2", "Wrist 3", "Gripper", "Camera"));
+        var list = new ListView<>(FXCollections.observableArrayList("Item 1", "Item 2", "Item 3", "Item 4",
+                "Item 5", "Item 6", "Item 7", "Item 8"));
         Scrolling.setVisibleRowCount(list, 5);
         // rows of ListItems, which start where the page's other rows do
         list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
@@ -131,7 +131,11 @@ final class ListsPage {
             var cell = new ListItemCell<String[]>((row, item) -> {
                 row.setTitle(item[0]);
                 row.setSubtitle(item[1]);
-                status.setKind(item[2].equals("OK") ? Tag.Kind.OK : Tag.Kind.ERROR);
+                status.setKind(switch (item[2]) {
+                    case "OK" -> Tag.Kind.OK;
+                    case "Warning" -> Tag.Kind.WARNING;
+                    default -> Tag.Kind.ERROR;
+                });
                 status.setText(item[2]);
             });
             var row = cell.getListItem();
@@ -160,7 +164,7 @@ final class ListsPage {
         bluetooth.setTrailing(off);
         var on = new Switch();
         on.setSelected(true);
-        var toggle = ListItem.control("Auto-connect", "Join known robots on start", on);
+        var toggle = ListItem.control("Auto-connect", "Join known networks automatically", on);
         var content = new VBox(wifi, bluetooth, toggle);
         return content;
     }
@@ -174,16 +178,16 @@ final class ListsPage {
 
     // the Lists page's rows: title, subtitle, status
     private static final String[][] STATUS_ROWS = {
-            {"Gripper", "Firmware 2.4.1", "OK"},
-            {"Arm", "T8-9 and T5-4", "OK"},
-            {"Mobile base", "No response for 30 s", "Error"}};
+            {"Primary server", "Healthy, 12 ms", "OK"},
+            {"Backup job", "Storage 85 % full", "Warning"},
+            {"Sync worker", "Connection timed out", "Error"}};
 
     private ListsPage() {
     }
 
     // the Lists page's messages: sender, time, subject, preview
     private static final String[][] MESSAGES = {
-            {"Calibration jig", "9:41", "Run finished", "All six modules are within a tenth of a degree. The wrist"
-                    + " needed a second pass, the logs of both passes are attached for comparison."},
-            {"Firmware server", "Yesterday", "Update 2.4.1 available", "Fixes the gripper's current limit at full speed."}};
+            {"Alex Rivera", "9:41", "Weekly notes", "Here is the summary from this morning's review, with the open"
+                    + " items and next week's schedule attached."},
+            {"System update", "Yesterday", "Version 2.4 available", "Includes performance improvements and bug fixes."}};
 }
