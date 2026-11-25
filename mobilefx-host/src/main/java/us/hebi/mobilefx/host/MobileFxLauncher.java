@@ -8,6 +8,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.internal.AppLanguages;
 import us.hebi.mobilefx.host.internal.HostApplication;
+import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
  * Starts a JavaFX application in a library the host app loaded. The host calls mobilefx_host_launch
@@ -26,6 +27,7 @@ public final class MobileFxLauncher {
         AppLanguages.setDefaultLocale();
         HostApplication.app = app;
         HostApplication.systemSettings = HostBridge::setSystemSettings;
+        GtkTouch.prepare();
         if (DesktopKeyboard.isEnabled()) {
             HostBridge.setSystemKeyboard();
             TextInput.watch();

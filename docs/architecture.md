@@ -190,7 +190,7 @@ Most problems are found on the desktop, where the app is a normal Java program.
 
 | Tool | Where | What it is for |
 |---|---|---|
-| JVM preview | any app, desktop | the app in a phone-sized window, with the IDE's debugger. `-Dmobilefx.controls.platform=ios` or `android` picks the theme, `-Dmobilefx.safeArea=iphone`, `android-tall` or `top,right,bottom,left` adds a phone's insets, `-Dmobilefx.enableKeyboard=true` draws the theme's software keyboard for a tap on a field, `-Dmobilefx.keyboardLocale=de-CH` gives its keys a language and `de,en` several that its globe key cycles, Escape is back |
+| JVM preview | any app, desktop | the app in a phone-sized window, with the IDE's debugger. `-Dmobilefx.controls.platform=ios` or `android` picks the theme, `-Dmobilefx.safeArea=iphone`, `android-tall` or `top,right,bottom,left` adds a phone's insets, `-Dmobilefx.enableKeyboard=true` draws the theme's software keyboard for a tap on a field, `-Dmobilefx.keyboardLocale=de-CH` gives its keys a language and `de,en` several that its globe key cycles, `-Dmobilefx.kiosk=true` makes the window full screen for good and hides the cursor, for a touch panel, with the keyboard on unless `mobilefx.enableKeyboard` is false, Escape is back |
 | `MobileTheme` setters | any app | switch platform, appearance, accent, animations and Android's motion scheme while the app runs |
 | `us.hebi.mobilefx.testing` | any app's tests | `@FxTest` runs a test on the FX thread on stepped time, `FxTester` steps frames, `Find` looks nodes up, `Touch` taps and drags, `FakeHost` stands in for the phone |
 | `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, `find` lists the nodes and rules |

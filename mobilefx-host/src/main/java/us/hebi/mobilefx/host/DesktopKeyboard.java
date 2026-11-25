@@ -14,6 +14,7 @@ import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
+import us.hebi.mobilefx.host.internal.HostApplication;
 
 import java.text.BreakIterator;
 import java.util.Arrays;
@@ -21,11 +22,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The desktop's software keyboard with -Dmobilefx.enableKeyboard=true, TextInput's native section in Java: it keeps a
- * copy of the node's text and selection as the phones' editors do, edits it with the keys of its view and sends the
- * states and Enter back as they do, and reports its overlap with the duration and curve of the theme's phone, so that
- * the root, sheets and the scroll to the field move as there. A hardware keyboard still types into the node. Its keys
- * take the app's language, or -Dmobilefx.keyboardLocale's, whose list the globe key cycles.
+ * The desktop's software keyboard with -Dmobilefx.enableKeyboard=true, or in kiosk mode unless that is false,
+ * TextInput's native section in Java: it keeps a copy of the node's text and selection as the phones' editors do, edits
+ * it with the keys of its view and sends the states and Enter back as they do, and reports its overlap with the
+ * duration and curve of the theme's phone, so that the root, sheets and the scroll to the field move as there. A
+ * hardware keyboard still types into the node. Its keys take the app's language, or -Dmobilefx.keyboardLocale's, whose
+ * list the globe key cycles.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -33,7 +35,9 @@ import java.util.Locale;
 final class DesktopKeyboard {
 
     static boolean isEnabled() {
-        return !MobilePlatform.isAndroid() && !MobilePlatform.isIos() && Boolean.getBoolean(ENABLE_PROPERTY);
+        String enabled = System.getProperty(ENABLE_PROPERTY);
+        return !MobilePlatform.isAndroid() && !MobilePlatform.isIos()
+                && (enabled == null ? HostApplication.kiosk() : Boolean.parseBoolean(enabled));
     }
 
     // -Dmobilefx.keyboardLocale's language tags, e.g. de-CH for a kiosk or de,en for the globe, also as LANG's de_CH,

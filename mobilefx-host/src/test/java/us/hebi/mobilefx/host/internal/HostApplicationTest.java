@@ -4,10 +4,12 @@ import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -30,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
  * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges.
- * The Android stage covers the screen from its first layout, not first at the scene's preferred size
+ * The Android stage covers the screen from its first layout, not first at the scene's preferred size. Kiosk mode
+ * stays full screen without a cursor
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -133,6 +136,20 @@ public class HostApplicationTest {
             return laidOut;
         });
         assertEquals(List.of(360.0), widths, "never at the preferred width");
+    }
+
+    @Test
+    public void kioskStaysFullScreenWithoutACursor() {
+        assertFalse(HostApplication.kiosk(), "off without the property");
+        onFx(() -> {
+            show(new VBox());
+            HostApplication.kiosk(stage);
+            assertTrue(stage.isFullScreen());
+            assertEquals(KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination(), "no exit key");
+            assertEquals("", stage.getFullScreenExitHint());
+            assertEquals(Cursor.NONE, stage.getScene().getCursor());
+            return null;
+        });
     }
 
     // the app's Escape on the stage for tests of the host's package, HostApplication.app goes back to null after

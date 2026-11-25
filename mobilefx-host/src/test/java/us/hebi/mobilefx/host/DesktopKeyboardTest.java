@@ -249,6 +249,20 @@ public class DesktopKeyboardTest {
         }
     }
 
+    @Test
+    public void kioskTurnsItOnUnlessSetToFalse() {
+        assertFalse(DesktopKeyboard.isEnabled(), "off by default");
+        System.setProperty("mobilefx.kiosk", "true");
+        try {
+            assertTrue(DesktopKeyboard.isEnabled());
+            System.setProperty(DesktopKeyboard.ENABLE_PROPERTY, "false");
+            assertFalse(DesktopKeyboard.isEnabled());
+        } finally {
+            System.clearProperty("mobilefx.kiosk");
+            System.clearProperty(DesktopKeyboard.ENABLE_PROPERTY);
+        }
+    }
+
     // LANG's form of the tag
     @Test
     public void readsTheFlagsLocaleWithAnUnderscore() {

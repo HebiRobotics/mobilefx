@@ -4,8 +4,10 @@ import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
@@ -17,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
  * The JavaFX application of a {@link MobileApplication}, which MobileFxLauncher hands over before the launch.
@@ -52,6 +55,10 @@ public final class HostApplication extends Application {
         forward(root);
         if (!phone) {
             stage.setTitle(app.desktopTitle());
+            GtkTouch.install();
+            if (kiosk()) {
+                kiosk(stage);
+            }
             escapeGoesBack(stage, root);
             var safeArea = safeArea(System.getProperty("mobilefx.safeArea"));
             if (safeArea != null) {
@@ -81,6 +88,21 @@ public final class HostApplication extends Application {
         stage.setScene(new Scene(root, screen.getWidth(), screen.getHeight()));
         stage.setX(screen.getMinX());
         stage.setY(screen.getMinY());
+    }
+
+    /**
+     * -Dmobilefx.kiosk=true, the desktop as a touch device such as a panel on a Pi
+     */
+    public static boolean kiosk() {
+        return Boolean.getBoolean("mobilefx.kiosk");
+    }
+
+    // Full screen for good, Escape stays the system back
+    static void kiosk(Stage stage) {
+        stage.setFullScreenExitHint("");
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreen(true);
+        stage.getScene().setCursor(Cursor.NONE);
     }
 
     // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.
