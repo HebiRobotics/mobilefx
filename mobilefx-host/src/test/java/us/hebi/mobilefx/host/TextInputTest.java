@@ -11,6 +11,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
@@ -421,7 +422,7 @@ public class TextInputTest {
     }
 
     // as FxActivity sends the Enter of BaseInputConnection.performEditorAction: pressed, a new line typed, released
-    private static void androidNext(TextField field) {
+    private static void androidNext(TextInputControl field) {
         ControlTextTest.run(() -> {
             Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
             Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_TYPED, "\n", "", KeyCode.UNDEFINED, false, false, false, false));

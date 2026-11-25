@@ -11,8 +11,10 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -28,7 +30,8 @@ import java.util.List;
  * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
  * supporting text, which the problem replaces while there is one, and a counter of its characters. A prompt text in
  * the empty field, Compose's placeholder and UITextField's, takes the label's place as its prompt.
- * {@link #secure()} makes one for a password with Compose's eye button that shows it.
+ * {@link #secure()} makes one for a password with Compose's eye button that shows it, {@link #multiline()} one for text
+ * over several lines.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -40,7 +43,7 @@ public class FormField extends VBox {
         this(new TextField());
     }
 
-    private FormField(TextField field) {
+    private FormField(TextInputControl field) {
         this.field = field;
         getStyleClass().add("form-field");
         label.getStyleClass().addAll("name", TextRole.FOOTNOTE.getStyleClass());
@@ -119,7 +122,17 @@ public class FormField extends VBox {
         return form;
     }
 
-    public TextField getField() {
+    /**
+     * A field for text over several lines as Compose's TextField without singleLine and UITextView in a form row, one
+     * row until its text grows it up to {@link InputTraits#setMaxRows}
+     */
+    public static FormField multiline() {
+        var area = new TextArea();
+        area.setPrefRowCount(1);
+        return new FormField(area);
+    }
+
+    public TextInputControl getField() {
         return field;
     }
 
@@ -281,8 +294,11 @@ public class FormField extends VBox {
     // Material's floating label is the prompt, so with a prompt text the skin floats the label instead
     private void updatePrompt() {
         boolean hint = getPromptText() != null && !getPromptText().isEmpty();
+        String labelText = hint ? (getLabel() == null ? "" : getLabel()) : null;
         if (field.getSkin() instanceof MaterialTextFieldSkin skin) {
-            skin.setLabelText(hint ? (getLabel() == null ? "" : getLabel()) : null);
+            skin.setLabelText(labelText);
+        } else if (field.getSkin() instanceof MaterialTextAreaSkin skin) {
+            skin.setLabelText(labelText);
         }
         field.setPromptText(hint ? getPromptText() : getLabel());
     }
@@ -308,9 +324,23 @@ public class FormField extends VBox {
     }
 
     private final Label label = new Label();
-    private final TextField field;
+    private final TextInputControl field;
     private final Label problem = new Label();
-    private final HBox box = new HBox();
+    private final HBox box = new HBox() {
+        // Compose's calculateVerticalPosition puts a prefix and a suffix without singleLine on the text's first line,
+        // the icons stay in the middle (androidx 0fdef378, material3/internal/TextFieldImpl.kt:1260-1291, 1867-1909)
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (field instanceof TextArea) {
+                double baseline = field.getLayoutY() + field.getBaselineOffset();
+                for (Label affix : List.of(prefix, suffix)) {
+                    // a translate, moving the layout position again would ask for the next layout
+                    affix.setTranslateY(snapPositionY(baseline - affix.getBaselineOffset()) - affix.getLayoutY());
+                }
+            }
+        }
+    };
     private final StackPane leading = new StackPane();
     private final Label prefix = new Label();
     private final Label suffix = new Label();

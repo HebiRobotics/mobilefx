@@ -12,6 +12,8 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -26,6 +28,7 @@ import java.util.function.BooleanSupplier;
  * indicator, letting go past the threshold refreshes. The indicator follows the finger at half its speed, and with
  * -mobile-motion ios so does the list. With android the list stays and the indicator comes down over it. Put it on the page's own scroll: nested in another vertical scroller it pulls on
  * Android only with the outer one at its top and on iOS never, as natively.
+ * A ListView goes in the same way as a ScrollPane.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -45,12 +48,30 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
      * @param busy whether the refresh still runs, the indicator keeps turning until it is done
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh, BooleanSupplier busy) {
-        super(scroll);
+        this(scroll, scroll, scroll.getContent(), refresh, busy);
+        Scrolling.install(scroll).onPullDown(this);
+    }
+
+    /**
+     * @param list the list that follows the finger as a whole, with the theme's list skin
+     */
+    public PullToRefresh(ListView<?> list, BooleanSupplier refresh) {
+        this(list, refresh, () -> false);
+    }
+
+    public PullToRefresh(ListView<?> list, BooleanSupplier refresh, BooleanSupplier busy) {
+        this(list, null, list, refresh, busy);
+        // the theme's list skin puts it on its scrolling, also a skin that comes later
+        list.getProperties().put(Scrolling.PULL_DOWN, this);
+    }
+
+    private PullToRefresh(Control scroller, ScrollPane scroll, Node list, BooleanSupplier refresh, BooleanSupplier busy) {
+        super(scroller);
+        this.scroller = scroller;
         this.scroll = scroll;
-        this.list = scroll.getContent();
+        this.list = list;
         this.refresh = refresh;
         this.busy = busy;
-        Scrolling.install(scroll).onPullDown(this);
         indicator.getStyleClass().add("pull-indicator");
         indicator.setMouseTransparent(true);
         indicator.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -79,8 +100,9 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         region.setClip(clip);
     }
 
-    ScrollPane getScroll() {
-        return scroll;
+    // the ScrollPane or ListView
+    Control getScroll() {
+        return scroller;
     }
 
     /**
@@ -214,14 +236,17 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     // the scroll pane's whole content, with the large title and search bar that the app bar puts above the list
-    // on iOS, as they go down with a UIRefreshControl's list
+    // on iOS, as they go down with a UIRefreshControl's list, or the ListView itself
     private Node follower() {
-        return scroll.getContent() != null ? scroll.getContent() : list;
+        return scroll != null && scroll.getContent() != null ? scroll.getContent() : list;
     }
 
     // the indicator comes down from below what the content has above the list on Android, a large title, as
     // Compose's PullToRefreshBox does below the top app bar, and on iOS from the top above the large title
     private void placeLayer() {
+        if (scroll == null) {
+            return;
+        }
         double top = 0;
         Node node = list;
         while (node != null && node != scroll.getContent()) {
@@ -240,13 +265,15 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
-    // SwipeRefreshLayout. By the theme's skin of the scroll pane, without one by the platform.
+    // SwipeRefreshLayout. By the theme's skin of the scroll pane or list, without one by the platform.
     private double listShift(double offset) {
-        Motion.Scheme style = scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        Motion.Scheme style = scroller.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion()
+                : scroller.getSkin() instanceof ScrollingListViewSkin<?> skin ? skin.getMotion() : null;
         boolean overlay = style != null ? style == Motion.Scheme.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
         return overlay ? 0 : offset;
     }
 
+    private final Control scroller;
     private final ScrollPane scroll;
     private final Node list;
     private final BooleanSupplier refresh;

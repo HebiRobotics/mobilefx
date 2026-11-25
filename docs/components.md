@@ -233,7 +233,7 @@ The two stylesheets pick the skin of every control with `-fx-skin`. A stock cont
 | `ProgressBar` | `CupertinoProgressBarSkin` | `MaterialProgressBarSkin` |
 | `ProgressIndicator` | `CupertinoProgressIndicatorSkin` | `MaterialProgressIndicatorSkin` |
 | `TextField`, `PasswordField` | `CaretTextFieldSkin` | `MaterialTextFieldSkin` |
-| `TextArea` | `CaretTextAreaSkin` | `CaretTextAreaSkin` |
+| `TextArea` | `CaretTextAreaSkin` | `CaretTextAreaSkin`, `MaterialTextAreaSkin` in a `FormField` |
 | `Spinner` | `StepperSkin` | `StepperSkin` |
 | `ComboBox` | `ScrollingComboBoxSkin`, rows with a checkmark | `ScrollingComboBoxSkin` |
 | `ChoiceBox` | `DropDownChoiceBoxSkin` | `DropDownChoiceBoxSkin` |

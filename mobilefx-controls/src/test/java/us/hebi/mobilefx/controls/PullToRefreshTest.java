@@ -1,9 +1,11 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Animation;
+import javafx.collections.FXCollections;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -169,6 +171,59 @@ public class PullToRefreshTest {
                 pull.motion.stop();
             });
         }
+    }
+
+    @FxTest
+    public void listViewFollowsOnIosAndStaysOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
+                var refreshes = new AtomicInteger();
+                var pull = new PullToRefresh(list, () -> refreshes.incrementAndGet() > 0);
+                var scene = new Scene(pull, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                pull.applyCss();
+                pull.applyCss();
+                pull.layout();
+                assertInstanceOf(ScrollingListViewSkin.class, list.getSkin(), platform.name());
+                boolean follows = platform == MobileOs.IOS;
+
+                pull.pulled(100);
+                assertEquals(follows ? 50 : 0, list.getTranslateY(), platform + " list");
+                pull.pulled(160);
+                pull.released(160, 0);
+                assertEquals(1, refreshes.get(), platform.name());
+                pull.motion.stop();
+            });
+        }
+    }
+
+    @FxTest
+    public void listViewKeepsThePullAcrossSkins() {
+        FxTester.runAndWait(() -> {
+            var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
+            var pull = new PullToRefresh(list, () -> true);
+            var scene = new Scene(pull, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            pull.applyCss();
+            var first = assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
+            assertSame(pull, first.scrolling().getPull());
+
+            var second = new ScrollingListViewSkin<>(list);
+            list.setSkin(second);
+            assertSame(pull, second.scrolling().getPull(), "the new skin's");
+            assertNull(first.scrolling().getPull(), "not the old one's");
+        });
+    }
+
+    @FxTest
+    public void pageScrollerIsTheListView() {
+        FxTester.runAndWait(() -> {
+            var list = new ListView<String>();
+            assertSame(list, Shell.scroller(new PullToRefresh(list, () -> true)));
+            var scroll = new ScrollPane();
+            assertSame(scroll, Shell.scroller(new PullToRefresh(scroll, () -> true)));
+        });
     }
 
     @FxTest

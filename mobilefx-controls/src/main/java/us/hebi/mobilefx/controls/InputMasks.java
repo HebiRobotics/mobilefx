@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.util.StringConverter;
 
 import java.util.function.Function;
@@ -70,7 +70,7 @@ public final class InputMasks {
      *
      * @param mask from one of the factories here
      */
-    public static void install(TextField field, TextFormatter<String> mask) {
+    public static void install(TextInputControl field, TextFormatter<String> mask) {
         String text = field.getText() == null ? "" : field.getText();
         if (mask.getFilter() instanceof Phone phone) {
             mask.setValue(phone.converter.fromString(phone.kept("", text, "")));

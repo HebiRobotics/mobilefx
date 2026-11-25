@@ -97,11 +97,31 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return chrome + content.snappedTopInset() + rows + content.snappedBottomInset();
     }
 
+    // the first line's baseline below the scroll pane's padding too, which TextAreaSkin leaves out
+    @Override
+    public double computeBaselineOffset(double topInset, double rightInset, double bottomInset, double leftInset) {
+        double baseline = super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset);
+        return getChildren().get(0) instanceof ScrollPane scrollPane ? baseline + scrollPane.snappedTopInset() : baseline;
+    }
+
     // the scroll pane's min can be taller than the measured pref and changes with earlier layouts
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double min = super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset);
         return Math.min(min, computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
+    }
+
+    // one row as computePrefHeight measures it, also for an area whose pref was never asked
+    double rowHeight() {
+        if (text == null) {
+            text = SelectionHandles.findText(getChildren());
+        }
+        if (text == null) {
+            return 0;
+        }
+        lines.setFont(text.getFont());
+        lines.setBoundsType(text.getBoundsType());
+        return rowsHeight(1);
     }
 
     private double rowsHeight(int count) {

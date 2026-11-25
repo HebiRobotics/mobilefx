@@ -42,8 +42,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     public ScrollingListViewSkin(ListView<T> control) {
         super(control);
         getVirtualFlow().setPannable(false);
-        scrolling = Scrolling.install(flow());
-        registerChangeListener(control.orientationProperty(), obs -> scrolling = Scrolling.install(flow()));
+        installScrolling();
+        registerChangeListener(control.orientationProperty(), obs -> installScrolling());
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
         reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::scrolling);
@@ -104,6 +104,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
+        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof Scrolling.Pull pull) {
+            scrolling.removePull(pull);
+        }
         scrolling.uninstall();
         reorder.dispose();
         flow().setOnCellsMoved(null);
@@ -159,8 +162,21 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return reorder;
     }
 
+    // -mobile-motion, from the theme
+    Motion.Scheme getMotion() {
+        return flow().getMotion();
+    }
+
     private ScrollingVirtualFlow<?> flow() {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
+    }
+
+    // with the list's PullToRefresh, also after the orientation changed
+    private void installScrolling() {
+        scrolling = Scrolling.install(flow());
+        if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof Scrolling.Pull pull) {
+            scrolling.onPullDown(pull);
+        }
     }
 
     private void watchItems(ObservableList<T> items) {
@@ -195,6 +211,13 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             stackFromEndChanged();
         } else if (change.getKey() == Scrolling.END_REACHED) {
             Scrolling.rowsMoved(getSkinnable(), flow());
+        } else if (change.getKey() == Scrolling.PULL_DOWN) {
+            if (change.getValueRemoved() instanceof Scrolling.Pull old) {
+                scrolling.removePull(old);
+            }
+            if (change.getValueAdded() instanceof Scrolling.Pull pull) {
+                scrolling.onPullDown(pull);
+            }
         }
     }
 

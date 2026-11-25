@@ -13,6 +13,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -432,9 +433,224 @@ public class FormFieldTest {
         });
     }
 
+    // Compose's TextField without singleLine, the label its prompt that the Android skin floats
+    @FxTest
+    public void multilineIsATextArea() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var form = FormField.multiline();
+                form.setLabel("Notes");
+                layOut(platform, form);
+                var area = assertInstanceOf(TextArea.class, form.getField(), name);
+                assertEquals(platform == MobileOs.ANDROID ? MaterialTextAreaSkin.class : CaretTextAreaSkin.class, area.getSkin().getClass(), name);
+                assertEquals("Notes", area.getPromptText(), name);
+                form.setText("First line\nSecond line");
+                assertEquals("First line\nSecond line", form.textProperty().get(), name);
+                assertEquals("First line\nSecond line", form.getText(), name);
+            }
+        });
+    }
+
+    // Compose's OutlinedTextField with several lines floats its label as the single-line one, a plain TextArea keeps its look
+    @FxTest
+    public void androidMultilineFloatingLabel() {
+        FxTester.runAndWait(() -> {
+            var form = FormField.multiline();
+            form.setLabel("Notes");
+            var ios = FormField.multiline();
+            ios.setLabel("Notes");
+            var plain = new TextArea();
+            var root = new VBox(form, plain);
+            scene(MobileOs.ANDROID, root);
+            root.applyCss();
+            layOut(MobileOs.IOS, ios);
+            assertInstanceOf(MaterialTextAreaSkin.class, form.getField().getSkin());
+            assertEquals("Notes", ((Label) label(form)).getText());
+            assertTrue(form.getField().getPseudoClassStates().contains(LABELED));
+            assertEquals(CaretTextAreaSkin.class, ios.getField().getSkin().getClass(), "iOS");
+            assertEquals(CaretTextAreaSkin.class, plain.getSkin().getClass(), "a plain TextArea");
+        });
+    }
+
+    // Compose places the label of a field without singleLine at the text's top padding, not in its middle
+    @FxTest
+    public void androidMultilineLabelRestsOnTheFirstLine() {
+        FxTester.runAndWait(() -> {
+            var one = FormField.multiline();
+            one.setLabel("Notes");
+            var three = FormField.multiline();
+            three.setLabel("Notes");
+            ((TextArea) three.getField()).setPrefRowCount(3);
+            layOut(MobileOs.ANDROID, one, three);
+            for (FormField form : new FormField[]{one, three}) {
+                var skin = (MaterialTextAreaSkin) form.getField().getSkin();
+                var content = (Region) form.getField().lookup(".content");
+                double lineTop = bounds(content).getMinY() + content.snappedTopInset();
+                double row = skin.rowHeight();
+                String rows = ((TextArea) form.getField()).getPrefRowCount() + " rows";
+                assertTrue(row > 10, rows + " row " + row);
+                assertEquals(0, skin.move.getValue(), rows);
+                assertEquals(lineTop + row / 2, bounds(label(form)).getCenterY(), 0.5, rows + " in the first line from " + lineTop);
+                form.setText("Ada");
+                assertEquals(1, skin.move.getValue(), rows);
+                assertEquals(bounds(form.getField()).getMinY() + 8, bounds(label(form)).getCenterY(), 0.5, rows + " on the outline");
+                assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), rows + " the outline under the overhang");
+            }
+            assertTrue(three.getField().getHeight() > one.getField().getHeight() + 20, "three rows shown");
+        });
+    }
+
+    // Compose's placeholder under the floated label, the label at rest without it
+    @FxTest
+    public void androidMultilinePlaceholder() throws Exception {
+        var form = FxTester.runAndWait(() -> {
+            var created = FormField.multiline();
+            created.setLabel("Notes");
+            created.setPromptText("What changed");
+            return created;
+        });
+        FxTester.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var area = form.getField();
+            assertTrue(area.getPseudoClassStates().contains(PLACEHOLDER));
+            assertEquals("Notes", ((Label) label(form)).getText());
+            assertFalse(prompts(form, "What changed"), "none under the resting label");
+            area.requestFocus();
+            form.applyCss();
+            assertEquals(1, ((MaterialTextAreaSkin) area.getSkin()).move.getValue(), "floated");
+            assertEquals("Notes", ((Label) label(form)).getText(), "the floated label");
+            assertTrue(prompts(form, "What changed"), "under the floated label");
+        });
+    }
+
+    // the area's own outline in the error color, as a single-line field's
+    @FxTest
+    public void multilineCounterAndProblem() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var form = FormField.multiline();
+                form.setLabel("Notes");
+                form.setText("One\nTwo");
+                form.setMaxLength(10);
+                var single = new FormField("Name", "Ada");
+                layOut(platform, form, single);
+                var counter = (Label) form.lookup(".counter");
+                assertEquals("7/10", counter.getText(), name);
+                form.getField().appendText("\nThree");
+                assertEquals(7, form.getField().getLength(), name + " capped");
+                form.getField().appendText("\nab");
+                assertEquals("10/10", counter.getText(), name);
+                form.setProblem("Too long");
+                single.setProblem("Too long");
+                form.applyCss();
+                single.applyCss();
+                assertTrue(form.getField().getPseudoClassStates().contains(INVALID), name);
+                assertTrue(form.lookup(".problem").isVisible(), name);
+                assertEquals(single.getField().getBackground().getFills().get(0).getFill(),
+                        form.getField().getBackground().getFills().get(0).getFill(), name + " the error outline");
+            }
+        });
+    }
+
+    // with a slot the box draws the one outline around the area too
+    @FxTest
+    public void multilineSlotsInsideTheOutline() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var form = FormField.multiline();
+                form.setLeadingIcon(Icons.SEARCH);
+                form.setProblem("Too long");
+                layOut(platform, form);
+                assertTrue(transparent(form.getField()), platform + " the area without its outline");
+                assertEquals(2, box(form).getBackground().getFills().size(), platform + " the outline on the box");
+            }
+        });
+    }
+
+    // Compose's calculateVerticalPosition puts the prefix and suffix of a field without singleLine on the text's top,
+    // its icons stay in the middle
+    @FxTest
+    public void multilineAffixesOnTheFirstLine() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var form = FormField.multiline();
+                form.setLeadingIcon(Icons.SEARCH);
+                form.setPrefix("~");
+                form.setSuffix("kg");
+                form.setText("One\nTwo\nThree");
+                ((TextArea) form.getField()).setPrefRowCount(3);
+                layOut(platform, form);
+                var box = box(form);
+                Bounds text = bounds(line(form.getField(), form.getField().getText()));
+                double rowTop = text.getMinY();
+                double rowBottom = rowTop + text.getHeight() / 3;
+                for (Node affix : new Node[]{box.lookup(".prefix"), box.lookup(".suffix")}) {
+                    double top = bounds(affix).getMinY();
+                    assertTrue(top >= rowTop - 0.5 && top < rowBottom,
+                            name + " " + affix.getStyleClass() + " at " + top + " in the first row from " + rowTop + " to " + rowBottom);
+                }
+                Bounds outline = bounds(box);
+                double middle = (outline.getMinY() + box.snappedTopInset() + outline.getMaxY() - box.snappedBottomInset()) / 2;
+                assertEquals(middle, bounds(box.lookup(".leading .icon")).getCenterY(), 0.5, name + " the icon in the middle");
+            }
+        });
+    }
+
+    @FxTest
+    public void multilineTextAsFarFromTheSlots() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var single = new FormField();
+                single.setLeadingIcon(Icons.SEARCH);
+                single.setText("Ada");
+                var multi = FormField.multiline();
+                multi.setLeadingIcon(Icons.SEARCH);
+                multi.setText("Ada");
+                layOut(platform, single, multi);
+                assertEquals(textStart(single), textStart(multi), 0.5, name + " after the icon");
+            }
+        });
+    }
+
+    @FxTest
+    public void multilineGrowsWithItsText() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var form = FxTester.runAndWait(() -> {
+                var created = FormField.multiline();
+                created.setLabel("Notes");
+                InputTraits.setMaxRows((TextArea) created.getField(), 3);
+                return created;
+            });
+            FxTester.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxTester.waitForEvents();
+            double one = form.getField().getHeight();
+            FxTester.runAndWait(() -> form.setText("One\nTwo\nThree"));
+            FxTester.waitForEvents();
+            assertTrue(form.getField().getHeight() > one + 10, platform + " three rows at " + form.getField().getHeight());
+        }
+    }
+
+    // TextAreaSkin keeps its prompt visible in a transparent fill
     private static boolean prompts(FormField form, String text) {
         return form.getField().lookupAll(".text").stream()
-                .anyMatch(node -> node instanceof Text prompt && text.equals(prompt.getText()) && prompt.isVisible());
+                .anyMatch(node -> node instanceof Text prompt && text.equals(prompt.getText()) && prompt.isVisible()
+                        && !Color.TRANSPARENT.equals(prompt.getFill()));
+    }
+
+    private static Node line(Node field, String text) {
+        return field.lookupAll(".text").stream()
+                .filter(node -> node instanceof Text line && text.equals(line.getText()))
+                .findFirst().orElseThrow();
+    }
+
+    // from the leading icon's target to the text
+    private static double textStart(FormField form) {
+        return bounds(line(form.getField(), form.getField().getText())).getMinX() - bounds(box(form).lookup(".leading")).getMaxX();
     }
 
     private static Region box(FormField form) {
@@ -513,5 +729,7 @@ public class FormFieldTest {
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
     private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
+    private static final PseudoClass LABELED = PseudoClass.getPseudoClass("labeled");
+    private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
 
 }

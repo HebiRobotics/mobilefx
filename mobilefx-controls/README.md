@@ -354,7 +354,7 @@ name.setPromptText("Name");
 
 ### FormField
 
-A text field with its label above it and a problem below it, e.g. a malformed address. `setProblem` shows the message and marks the field `:invalid`, null clears it. `getText()` is the input without surrounding whitespace. The field takes the focus only on a tap, so a form does not open the keyboard when it shows.
+A text field with its label above it and a problem below it, e.g. a malformed address. `setProblem` shows the message and marks the field `:invalid`, null clears it. `getText()` is the input without surrounding whitespace. The field takes the focus only on a tap, so a form does not open the keyboard when it shows. `FormField.multiline()` makes one whose field is a `TextArea`, one row tall until its text grows it up to `InputTraits.setMaxRows`, so `getField()` is a `TextInputControl`. On Android it is an outlined field whose label rests on the first line and floats to the outline, as Compose's `OutlinedTextField` with several lines.
 
 ```java
 var address = new FormField("Address", "10.0.0.");
@@ -567,7 +567,7 @@ module.onlineProperty().subscribe(online -> {
 
 ### PullToRefresh
 
-Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS, whose spokes show one by one as the pull goes on, and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The indicator follows the finger at half its speed. On iOS the list goes down with it, as under a UIRefreshControl, on Android the list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. The pull is a `StackPane` with the scroll pane and the indicator, and takes the place of the scroll pane in the layout, e.g. as the page's content. The scroll pane has its content already.
+Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS, whose spokes show one by one as the pull goes on, and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The indicator follows the finger at half its speed. On iOS the list goes down with it, as under a UIRefreshControl, on Android the list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout. The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. The pull is a `StackPane` with the scroll pane and the indicator, and takes the place of the scroll pane in the layout, e.g. as the page's content. The scroll pane has its content already. A `ListView` goes in the same way, with the theme's list skin.
 
 ```java
 var scroll = new ScrollPane(rows);

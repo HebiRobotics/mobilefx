@@ -178,6 +178,10 @@ public class Scrolling {
         }
     }
 
+    Pull getPull() {
+        return pull;
+    }
+
     /**
      * Where the content settles once a finger let go of it without a fling or its fling ran out, e.g. a large title
      * that shows whole or not at all
@@ -2038,5 +2042,6 @@ public class Scrolling {
     private static final Object VISIBLE_ROW_COUNT = new Object();
     static final Object END_REACHED = new Object();
     private static final Object END_REACHED_WARNED = new Object();
+    static final Object PULL_DOWN = new Object();
 
 }

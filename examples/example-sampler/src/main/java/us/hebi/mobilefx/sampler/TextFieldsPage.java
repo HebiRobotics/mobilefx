@@ -149,9 +149,23 @@ final class TextFieldsPage {
         address.setPromptText("10.0.0.1");
         var name = new FormField("Name", "");
         name.setPromptText("Example text");
+        var notes = FormField.multiline();
+        notes.setLabel("Notes");
+        notes.setText("A note\nover two lines");
+        notes.setSupportingText("Grows up to four lines");
+        notes.setMaxLength(200);
+        InputTraits.setMaxRows((TextArea) notes.getField(), 4);
+        // the prefix on the first line, the icon in the middle
+        var steps = FormField.multiline();
+        steps.setLabel("Steps");
+        steps.setLeadingIcon(Icons.EDIT);
+        steps.setPrefix("1.");
+        steps.setText("Home the arm\nPick the part\nPlace it");
+        InputTraits.setMaxRows((TextArea) steps.getField(), 3);
         return column(section("Form fields", "FormField"), new FormField("Name", "Alex"), field,
                 section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
-                section("Example text", "FormField"), address, name);
+                section("Example text", "FormField"), address, name,
+                section("Multiline", "FormField"), notes, steps);
     }
 
     private TextFieldsPage() {

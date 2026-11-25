@@ -675,7 +675,7 @@ public class TextSkinsTest {
             // the node with the rect, the one with the target around it, and the text
             var rects = new Region[]{field, password, combo, spinner.getEditor(), plainForm.getField(), form.getField()};
             var targets = new Region[]{field, password, combo, spinner, plainForm.getField(), form.getField()};
-            var texts = new TextField[]{field, password, combo.getEditor(), spinner.getEditor(), plainForm.getField(), form.getField()};
+            var texts = new TextInputControl[]{field, password, combo.getEditor(), spinner.getEditor(), plainForm.getField(), form.getField()};
             for (int i = 0; i < rects.length; i++) {
                 String name = targets[i].getClass().getSimpleName() + " " + i;
                 assertEquals(44, targets[i].getHeight(), name + " target");

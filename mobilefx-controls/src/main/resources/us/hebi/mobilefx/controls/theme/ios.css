@@ -2973,6 +2973,10 @@ Text {
   -fx-wrap-text: true;
 }
 
+.form-field .text-area {
+  -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
+}
+
 .text-input .caret {
   -fx-fill: -color-primary;
   -fx-stroke: -color-primary;
@@ -3844,12 +3848,14 @@ Text {
   -fx-font-size: 13px;
 }
 
-.form-field .text-field, .type-body {
+.form-field .text-field, .form-field .text-area, .type-body {
   -fx-font-size: 17px;
 }
 
-.form-field .text-field:invalid {
+.form-field .text-field:invalid, .form-field .text-area:invalid {
   -fx-background-color: -color-error, -color-surface;
+}
+.form-field .text-field:invalid {
   -fx-background-insets: 5px 0, 5.5px 0.5px;
   -fx-background-radius: 5px, 4.5px;
 }
@@ -3909,8 +3915,11 @@ Text {
   -fx-background-insets: 5px 0, 5.3333333333px 0.3333333333px;
   -fx-background-radius: 5px, 4.6666666667px;
 }
-.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid {
+.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid, .form-field > .box:slots > .text-area, .form-field > .box:slots > .text-area:focused, .form-field > .box:slots > .text-area:invalid {
   -fx-background-color: transparent;
+}
+.form-field > .box:slots > .text-area {
+  -fx-padding: 2px 0;
 }
 .form-field > .box:slots:invalid {
   -fx-background-color: -color-error, -color-surface;
@@ -3920,47 +3929,92 @@ Text {
 .form-field > .box:trailing > .text-field {
   -fx-padding: 10px 0 10px 6px;
 }
+.form-field > .box:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 7px;
+}
 .form-field > .box:suffix > .text-field {
   -fx-padding: 10px 0 10px 6px;
+}
+.form-field > .box:suffix > .text-area .content {
+  -fx-padding: 10px 1px 10px 7px;
 }
 .form-field > .box:suffix:trailing > .text-field {
   -fx-padding: 10px 0 10px 6px;
 }
+.form-field > .box:suffix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 7px;
+}
 .form-field > .box:prefix > .text-field {
   -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:prefix > .text-area .content {
+  -fx-padding: 10px 7px 10px 1px;
 }
 .form-field > .box:prefix:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:prefix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:prefix:suffix > .text-field {
   -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:prefix:suffix > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
 }
 .form-field > .box:prefix:suffix:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:prefix:suffix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:leading > .text-field {
   -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:leading > .text-area .content {
+  -fx-padding: 10px 7px 10px 1px;
 }
 .form-field > .box:leading:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:leading:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:leading:suffix > .text-field {
   -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:suffix > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
 }
 .form-field > .box:leading:suffix:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:leading:suffix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:leading:prefix > .text-field {
   -fx-padding: 10px 6px 10px 0;
+}
+.form-field > .box:leading:prefix > .text-area .content {
+  -fx-padding: 10px 7px 10px 1px;
 }
 .form-field > .box:leading:prefix:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:leading:prefix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:leading:prefix:suffix > .text-field {
   -fx-padding: 10px 0 10px 0;
 }
+.form-field > .box:leading:prefix:suffix > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
+}
 .form-field > .box:leading:prefix:suffix:trailing > .text-field {
   -fx-padding: 10px 0 10px 0;
+}
+.form-field > .box:leading:prefix:suffix:trailing > .text-area .content {
+  -fx-padding: 10px 1px 10px 1px;
 }
 
 .toggle-button.switch {

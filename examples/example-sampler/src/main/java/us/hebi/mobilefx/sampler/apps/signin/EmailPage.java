@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler.apps.signin;
 
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.FormField;
 import us.hebi.mobilefx.controls.InputTraits;
@@ -20,7 +21,7 @@ final class EmailPage extends Page {
     EmailPage() {
         super("Sign in");
         email.setPromptText("name@company.com");
-        var field = email.getField();
+        var field = (TextField) email.getField();
         InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
         InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);
         InputTraits.setCapitalization(field, InputTraits.Capitalization.NONE);

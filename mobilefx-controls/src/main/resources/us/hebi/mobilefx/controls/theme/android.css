@@ -2889,14 +2889,21 @@ Text {
   -fx-background-insets: 0, 2px;
 }
 
-.text-field:labeled, .password-field:labeled {
+.text-field:labeled, .password-field:labeled, .form-field .text-area:labeled {
   -mobile-label-overhang: 8px;
-  -fx-min-height: 64px;
-  -fx-padding: 18px 16px 10px 16px;
   -fx-background-insets: 8px 0 0 0, 9px 1px 1px;
 }
-.text-field:labeled:focused, .password-field:labeled:focused {
+.text-field:labeled:focused, .password-field:labeled:focused, .form-field .text-area:labeled:focused {
   -fx-background-insets: 8px 0 0 0, 10px 2px 2px;
+}
+
+.text-field:labeled, .password-field:labeled {
+  -fx-min-height: 64px;
+  -fx-padding: 18px 16px 10px 16px;
+}
+
+.form-field .text-area:labeled {
+  -fx-padding: 10px 2px 2px;
 }
 
 .text-field.filled, .text-field.filled:labeled, .password-field.filled, .password-field.filled:labeled {
@@ -3039,6 +3046,10 @@ Text {
   -fx-wrap-text: true;
 }
 
+.form-field .text-area {
+  -fx-skin: "us.hebi.mobilefx.controls.MaterialTextAreaSkin";
+}
+
 .text-area > .scroll-pane {
   -fx-padding: 10px 0;
 }
@@ -3105,21 +3116,21 @@ Text {
   -fx-translate-y: 4.5px;
 }
 
-.text-field, .text-field:focused, .password-field, .password-field:focused {
+.text-field, .text-field:focused, .password-field, .password-field:focused, .form-field .text-area, .form-field .text-area:focused {
   -fx-prompt-text-fill: transparent;
 }
-.text-field:placeholder, .text-field:placeholder:focused, .text-field:placeholder:labeled:focused, .password-field:placeholder, .password-field:placeholder:focused, .password-field:placeholder:labeled:focused {
+.text-field:placeholder, .text-field:placeholder:focused, .text-field:placeholder:labeled:focused, .password-field:placeholder, .password-field:placeholder:focused, .password-field:placeholder:labeled:focused, .form-field .text-area:placeholder, .form-field .text-area:placeholder:focused, .form-field .text-area:placeholder:labeled:focused {
   -fx-prompt-text-fill: -color-text-field-placeholder;
 }
-.text-field:placeholder:labeled, .password-field:placeholder:labeled {
+.text-field:placeholder:labeled, .password-field:placeholder:labeled, .form-field .text-area:placeholder:labeled {
   -fx-prompt-text-fill: transparent;
 }
-.text-field > .floating-label, .password-field > .floating-label {
+.text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
   -fx-text-fill: -color-on-surface-variant;
   -fx-background-color: -color-input-bg;
   -fx-padding: 0 4px;
 }
-.text-field:focused > .floating-label, .password-field:focused > .floating-label {
+.text-field:focused > .floating-label, .password-field:focused > .floating-label, .form-field .text-area:focused > .floating-label {
   -fx-text-fill: -color-primary;
 }
 
@@ -3138,16 +3149,16 @@ Text {
   -fx-prompt-text-fill: -color-content-disabled;
 }
 
-.text-field:disabled, .password-field:disabled {
+.text-field:disabled, .password-field:disabled, .form-field .text-area:disabled {
   -fx-prompt-text-fill: transparent;
 }
-.text-field:placeholder:disabled, .password-field:placeholder:disabled {
+.text-field:placeholder:disabled, .password-field:placeholder:disabled, .form-field .text-area:placeholder:disabled {
   -fx-prompt-text-fill: -color-content-disabled;
 }
-.text-field:placeholder:labeled:disabled, .password-field:placeholder:labeled:disabled {
+.text-field:placeholder:labeled:disabled, .password-field:placeholder:labeled:disabled, .form-field .text-area:placeholder:labeled:disabled {
   -fx-prompt-text-fill: transparent;
 }
-.text-field:disabled > .floating-label, .password-field:disabled > .floating-label {
+.text-field:disabled > .floating-label, .password-field:disabled > .floating-label, .form-field .text-area:disabled > .floating-label {
   -fx-text-fill: -color-content-disabled;
 }
 
@@ -3717,14 +3728,14 @@ Text {
   visibility: hidden;
   -fx-managed: false;
 }
-.form-field .text-field, .type-body {
+.form-field .text-field, .form-field .text-area, .type-body {
   -fx-font-size: 16px;
 }
 
-.form-field .text-field:invalid {
+.form-field .text-field:invalid, .form-field .text-area:invalid {
   -fx-background-color: -color-error, -color-surface;
 }
-.form-field .text-field:invalid:disabled {
+.form-field .text-field:invalid:disabled, .form-field .text-area:invalid:disabled {
   -fx-background-color: -color-container-disabled, -color-surface;
 }
 .form-field .problem {
@@ -3769,17 +3780,25 @@ Text {
   -fx-background-insets: 0, 1px;
   -fx-background-radius: 4px, 3px;
 }
-.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid {
+.form-field > .box:slots > .text-field, .form-field > .box:slots > .text-field:focused, .form-field > .box:slots > .text-field:invalid, .form-field > .box:slots > .text-area, .form-field > .box:slots > .text-area:focused, .form-field > .box:slots > .text-area:invalid {
   -fx-background-color: transparent;
+}
+.form-field > .box:slots > .text-area {
+  -fx-padding: 2px 0;
 }
 .form-field > .box:slots:focus-within {
   -fx-background-color: -color-primary, -color-surface;
   -fx-background-insets: 0, 2px;
 }
-.form-field > .box:slots > .text-field:labeled {
+.form-field > .box:slots > .text-field:labeled, .form-field > .box:slots > .text-area:labeled {
   -mobile-label-overhang: 0;
   -mobile-label-float-x: 16px;
+}
+.form-field > .box:slots > .text-field:labeled {
   -fx-min-height: 56px;
+}
+.form-field > .box:slots > .text-area:labeled {
+  -fx-padding: 2px 0;
 }
 .form-field > .box:slots:invalid {
   -fx-background-color: -color-error, -color-surface;
@@ -3793,47 +3812,92 @@ Text {
 .form-field > .box:trailing > .text-field {
   -fx-padding: 10px 4px 10px 16px;
 }
+.form-field > .box:trailing > .text-area .content {
+  -fx-padding: 0 5px 0 17px;
+}
 .form-field > .box:suffix > .text-field {
   -fx-padding: 10px 2px 10px 16px;
+}
+.form-field > .box:suffix > .text-area .content {
+  -fx-padding: 0 3px 0 17px;
 }
 .form-field > .box:suffix:trailing > .text-field {
   -fx-padding: 10px 2px 10px 16px;
 }
+.form-field > .box:suffix:trailing > .text-area .content {
+  -fx-padding: 0 3px 0 17px;
+}
 .form-field > .box:prefix > .text-field {
   -fx-padding: 10px 16px 10px 2px;
+}
+.form-field > .box:prefix > .text-area .content {
+  -fx-padding: 0 17px 0 3px;
 }
 .form-field > .box:prefix:trailing > .text-field {
   -fx-padding: 10px 4px 10px 2px;
 }
+.form-field > .box:prefix:trailing > .text-area .content {
+  -fx-padding: 0 5px 0 3px;
+}
 .form-field > .box:prefix:suffix > .text-field {
   -fx-padding: 10px 2px 10px 2px;
+}
+.form-field > .box:prefix:suffix > .text-area .content {
+  -fx-padding: 0 3px 0 3px;
 }
 .form-field > .box:prefix:suffix:trailing > .text-field {
   -fx-padding: 10px 2px 10px 2px;
 }
+.form-field > .box:prefix:suffix:trailing > .text-area .content {
+  -fx-padding: 0 3px 0 3px;
+}
 .form-field > .box:leading > .text-field {
   -fx-padding: 10px 16px 10px 4px;
+}
+.form-field > .box:leading > .text-area .content {
+  -fx-padding: 0 17px 0 5px;
 }
 .form-field > .box:leading:trailing > .text-field {
   -fx-padding: 10px 4px 10px 4px;
 }
+.form-field > .box:leading:trailing > .text-area .content {
+  -fx-padding: 0 5px 0 5px;
+}
 .form-field > .box:leading:suffix > .text-field {
   -fx-padding: 10px 2px 10px 4px;
+}
+.form-field > .box:leading:suffix > .text-area .content {
+  -fx-padding: 0 3px 0 5px;
 }
 .form-field > .box:leading:suffix:trailing > .text-field {
   -fx-padding: 10px 2px 10px 4px;
 }
+.form-field > .box:leading:suffix:trailing > .text-area .content {
+  -fx-padding: 0 3px 0 5px;
+}
 .form-field > .box:leading:prefix > .text-field {
   -fx-padding: 10px 16px 10px 2px;
+}
+.form-field > .box:leading:prefix > .text-area .content {
+  -fx-padding: 0 17px 0 3px;
 }
 .form-field > .box:leading:prefix:trailing > .text-field {
   -fx-padding: 10px 4px 10px 2px;
 }
+.form-field > .box:leading:prefix:trailing > .text-area .content {
+  -fx-padding: 0 5px 0 3px;
+}
 .form-field > .box:leading:prefix:suffix > .text-field {
   -fx-padding: 10px 2px 10px 2px;
 }
+.form-field > .box:leading:prefix:suffix > .text-area .content {
+  -fx-padding: 0 3px 0 3px;
+}
 .form-field > .box:leading:prefix:suffix:trailing > .text-field {
   -fx-padding: 10px 2px 10px 2px;
+}
+.form-field > .box:leading:prefix:suffix:trailing > .text-area .content {
+  -fx-padding: 0 3px 0 3px;
 }
 .form-field:named > .box:slots {
   -fx-padding: 8px 0 0 0;
@@ -4091,11 +4155,11 @@ Text {
   transition: -fx-opacity 110ms linear, -fx-scale-x 125ms linear 205ms, -fx-scale-y 125ms linear 205ms;
 }
 
-.text-field > .floating-label, .password-field > .floating-label {
+.text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
   transition: -fx-text-fill 150ms linear;
 }
 
-.text-field, .password-field, .form-field > .box {
+.text-field, .password-field, .form-field .text-area, .form-field > .box {
   transition: -fx-background-color 150ms linear, -fx-background-insets 150ms linear;
 }
 
@@ -4138,10 +4202,10 @@ Text {
 .root:motion-standard .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms, -fx-scale-y 165ms cubic-bezier(0.3, 0.3, 0.19, 1) 205ms;
 }
-.root:motion-standard .text-field > .floating-label, .root:motion-standard .password-field > .floating-label {
+.root:motion-standard .text-field > .floating-label, .root:motion-standard .password-field > .floating-label, .root:motion-standard .form-field .text-area > .floating-label {
   transition: -fx-text-fill 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
 }
-.root:motion-standard .text-field, .root:motion-standard .password-field, .root:motion-standard .form-field > .box {
+.root:motion-standard .text-field, .root:motion-standard .password-field, .root:motion-standard .form-field .text-area, .root:motion-standard .form-field > .box {
   transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
 }
 .root:motion-standard .slider > .value-indicator:showing, .root:motion-standard .range-slider > .value-indicator:showing {
@@ -4183,10 +4247,10 @@ Text {
 .root:motion-expressive .radio-button:selected > .radio > .dot {
   transition: -fx-opacity 200ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-scale-x 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms, -fx-scale-y 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96) 205ms;
 }
-.root:motion-expressive .text-field > .floating-label, .root:motion-expressive .password-field > .floating-label {
+.root:motion-expressive .text-field > .floating-label, .root:motion-expressive .password-field > .floating-label, .root:motion-expressive .form-field .text-area > .floating-label {
   transition: -fx-text-fill 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
 }
-.root:motion-expressive .text-field, .root:motion-expressive .password-field, .root:motion-expressive .form-field > .box {
+.root:motion-expressive .text-field, .root:motion-expressive .password-field, .root:motion-expressive .form-field .text-area, .root:motion-expressive .form-field > .box {
   transition: -fx-background-color 130ms cubic-bezier(0.3, 0.45, 0.12, 1), -fx-background-insets 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 .root:motion-expressive .slider > .value-indicator:showing, .root:motion-expressive .range-slider > .value-indicator:showing {

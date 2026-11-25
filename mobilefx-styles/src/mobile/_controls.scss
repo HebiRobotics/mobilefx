@@ -1366,16 +1366,25 @@ $tab-badge-offset-y: null !default;
     -fx-background-insets: 0, 2px;
   }
 
-  // MaterialTextFieldSkin's field with a label keeps the label's upper half inside it, the outline below that
-  .text-field:labeled, .password-field:labeled {
+  // MaterialTextFieldSkin's field with a label keeps the label's upper half inside it, the outline below that, as
+  // MaterialTextAreaSkin's area of a form field
+  .text-field:labeled, .password-field:labeled, .form-field .text-area:labeled {
     -mobile-label-overhang: $label-overhang;
-    -fx-min-height: $outlined-field-height + $label-overhang;
-    -fx-padding: (cfg.$padding-y + $label-overhang) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
     -fx-background-insets: $label-overhang 0 0 0, ($label-overhang + cfg.$border-width) cfg.$border-width cfg.$border-width;
 
     &:focused {
       -fx-background-insets: $label-overhang 0 0 0, ($label-overhang + 2px) 2px 2px;
     }
+  }
+
+  .text-field:labeled, .password-field:labeled {
+    -fx-min-height: $outlined-field-height + $label-overhang;
+    -fx-padding: (cfg.$padding-y + $label-overhang) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+  }
+
+  // the area's scroll pane under the overhang, its text in the scroll pane's and the content's padding
+  .form-field .text-area:labeled {
+    -fx-padding: (2px + $label-overhang) 2px 2px;
   }
 
   // Compose's TextField as the style class filled (FilledTextFieldTokens): surfaceContainerHighest over an
@@ -1559,6 +1568,10 @@ $tab-badge-offset-y: null !default;
   -fx-wrap-text: true;
 }
 
+.form-field .text-area {
+  -fx-skin: if($ios, "us.hebi.mobilefx.controls.CaretTextAreaSkin", "us.hebi.mobilefx.controls.MaterialTextAreaSkin");
+}
+
 // EditText clips its scrolled text flat at the padding (S20), so the top and bottom padding is the viewport's, not the
 // content's that scrolls with the text
 @if not $ios {
@@ -1670,8 +1683,9 @@ $tab-badge-offset-y: null !default;
 }
 
 @if not $ios {
-  // MaterialTextFieldSkin shows the prompt as the floating label, on the outline in the primary while focused
-  .text-field, .password-field {
+  // MaterialTextFieldSkin shows the prompt as the floating label, on the outline in the primary while focused, as
+  // MaterialTextAreaSkin in a form field
+  .text-field, .password-field, .form-field .text-area {
     &, &:focused {
       -fx-prompt-text-fill: transparent;
     }
@@ -1719,7 +1733,7 @@ $tab-badge-offset-y: null !default;
     -fx-prompt-text-fill: -color-content-disabled;
   }
 
-  .text-field, .password-field {
+  .text-field, .password-field, .form-field .text-area {
     &:disabled {
       -fx-prompt-text-fill: transparent;
     }
@@ -2929,21 +2943,24 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  .text-field {
+  .text-field, .text-area {
     @include type(body);
 
     &:invalid {
       -fx-background-color: -color-error, -color-surface;
-
-      @if $ios {
-        @include field-box($border-width: $field-box-invalid-border-width);
-      }
     }
 
     @if not $ios {
       &:invalid:disabled {
         -fx-background-color: -color-container-disabled, -color-surface;
       }
+    }
+  }
+
+  // the area is its own box, the field's rect sits inside its target
+  @if $ios {
+    .text-field:invalid {
+      @include field-box($border-width: $field-box-invalid-border-width);
     }
   }
 
@@ -3014,10 +3031,15 @@ $ios-safe-area-bottom: 34px !default;
         -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
       }
 
-      > .text-field {
+      > .text-field, > .text-area {
         &, &:focused, &:invalid {
           -fx-background-color: transparent;
         }
+      }
+
+      // the area's text from the slots in its content's padding, as the field's in its own
+      > .text-area {
+        -fx-padding: 2px 0;
       }
     }
 
@@ -3029,10 +3051,17 @@ $ios-safe-area-bottom: 34px !default;
 
       // the box keeps the label's overhang, the field's top is the outline, and the label floats to the outline's
       // start past an icon or a prefix
-      &:slots > .text-field:labeled {
+      &:slots > .text-field:labeled, &:slots > .text-area:labeled {
         -mobile-label-overhang: 0;
         -mobile-label-float-x: $slot-outline-gap;
+      }
+
+      &:slots > .text-field:labeled {
         -fx-min-height: $outlined-field-height;
+      }
+
+      &:slots > .text-area:labeled {
+        -fx-padding: 2px 0;
       }
     }
 
@@ -3055,7 +3084,8 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // the text's distance from what is before and after it, the most specific rule is the one of all its slots
+    // the text's distance from what is before and after it, the most specific rule is the one of all its slots. The
+    // area's text starts at its content's padding, the field's 1 px further in, where TextFieldSkin keeps half its caret.
     @each $leading in (false, true) {
       @each $prefix in (false, true) {
         @each $suffix in (false, true) {
@@ -3065,6 +3095,10 @@ $ios-safe-area-bottom: 34px !default;
               $end: if($suffix, $slot-affix-gap, if($trailing, $slot-icon-gap, $slot-outline-gap));
               &#{if($leading, ':leading', '')}#{if($prefix, ':prefix', '')}#{if($suffix, ':suffix', '')}#{if($trailing, ':trailing', '')} > .text-field {
                 -fx-padding: cfg.$padding-y $end cfg.$padding-y $start;
+              }
+
+              &#{if($leading, ':leading', '')}#{if($prefix, ':prefix', '')}#{if($suffix, ':suffix', '')}#{if($trailing, ':trailing', '')} > .text-area .content {
+                -fx-padding: if($ios, cfg.$padding-y, 0) ($end + 1px) if($ios, cfg.$padding-y, 0) ($start + 1px);
               }
             }
           }
@@ -3536,11 +3570,11 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   // the outlined text field's label and outline turn to the primary as the focus comes, the outline widening with them
-  .text-field > .floating-label, .password-field > .floating-label {
+  .text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
     transition: -fx-text-fill $outlined-field-fade linear;
   }
 
-  .text-field, .password-field, .form-field > .box {
+  .text-field, .password-field, .form-field .text-area, .form-field > .box {
     transition: -fx-background-color $outlined-field-fade linear, -fx-background-insets $outlined-field-fade linear;
   }
 
@@ -3609,11 +3643,11 @@ $ios-safe-area-bottom: 34px !default;
       }
 
       // OutlinedTextField's colors on FastEffects and its outline's width on FastSpatial
-      .text-field > .floating-label, .password-field > .floating-label {
+      .text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
         transition: -fx-text-fill $effects-fast;
       }
 
-      .text-field, .password-field, .form-field > .box {
+      .text-field, .password-field, .form-field .text-area, .form-field > .box {
         transition: -fx-background-color $effects-fast, -fx-background-insets $spatial-fast;
       }
 

@@ -12,7 +12,7 @@ The library's own CSS properties that an app may set, 11 of them, with the value
 | `-mobile-group-titles` | `true`, `false` | `true` | no | ChoiceBox | Whether the menu shows the groups' titles, false leaves them out and only the line parts the groups as Material's menu does |
 | `-mobile-handles-cross` | `true`, `false` | `true` | no | TextArea, TextField | Whether a dragged selection handle goes past the other one, false stops it a character before as Android's EditText does |
 | `-mobile-motion` | `ios`, `android` | `ios` (ios), `android` (android) | yes | CalendarView, Carousel, ChoiceBox, ComboBox, DatePickerDialog, FloatingToolbar, Joystick, MenuButton, MobileRoot, NavigationDrawer, Pager, PhotoViewer, RangeSlider, SceneDialog, ScrollPane, SearchBar, SegmentedControl, Shell, SideSheet, Snackbar, Spinner, SwipeRow, TabPane, TextArea, TextField, TimePickerDialog, TitledPane, ToggleButton, WheelPicker | How the skins and the shell move, UIKit's springs or Material 3's durations and curves |
-| `-mobile-motion-scheme` | `standard`, `expressive`, `views` | `standard` | yes | CalendarView, Carousel, FloatingActionButton, FloatingToolbar, Joystick, NavigationDrawer, Pager, PhotoViewer, ProgressBar, ProgressIndicator, RangeSlider, ScrollPane, SegmentedControl, Shell, SideSheet, Snackbar, TabPane, TextField, TitledPane, ToggleButton, WheelPicker | Which of Compose Material3's motion schemes Android's motion follows, from `MobileTheme.androidMotionProperty()`, iOS ignores it |
+| `-mobile-motion-scheme` | `standard`, `expressive`, `views` | `standard` | yes | CalendarView, Carousel, FloatingActionButton, FloatingToolbar, Joystick, NavigationDrawer, Pager, PhotoViewer, ProgressBar, ProgressIndicator, RangeSlider, ScrollPane, SegmentedControl, Shell, SideSheet, Snackbar, TabPane, TextArea, TextField, TitledPane, ToggleButton, WheelPicker | Which of Compose Material3's motion schemes Android's motion follows, from `MobileTheme.androidMotionProperty()`, iOS ignores it |
 | `-mobile-shimmer` | `true`, `false` | `false` (ios), `true` (android) | no | Skeleton | Whether a highlight sweeps over the placeholders while loading, never under reduced motion |
 | `-mobile-tab-indicator` | `label`, `tab`, `underline` | `tab` (ios), `label` (android) | no | TabPane | What the indicator spans, the label as Material 3's primary tabs, the whole tab as iOS's segmented control or a line under the whole tab as Material 3's secondary tabs |
 | `-mobile-tab-mode` | `fixed`, `scrollable` | `scrollable` (ios), `fixed` (android) | no | TabPane | Whether the tabs share the header's width as Material's fixed tabs or each is as wide as its label in a row that scrolls |
@@ -35,8 +35,8 @@ The properties the themes set for the controls' own use, 30 of them. They carry 
 | `-mobile-image-radius` | double | `6.0` (ios), `8.0` (android) | no | Skeleton |
 | `-mobile-item-opacity` | double | `0.35` (ios), `1.0` (android) | no | WheelPicker |
 | `-mobile-item-spacing` | double | `8.0` | no | Carousel |
-| `-mobile-label-float-x` | double | `16.0` | no | TextField |
-| `-mobile-label-overhang` | double | `8.0` | no | TextField |
+| `-mobile-label-float-x` | double | `16.0` | no | TextArea, TextField |
+| `-mobile-label-overhang` | double | `8.0` | no | TextArea, TextField |
 | `-mobile-line-inset` | double | `3.0` | no | Skeleton |
 | `-mobile-line-radius` | double | `4.0` | no | Skeleton |
 | `-mobile-max-dots` | integer | `8.0` (ios), `7.0` (android) | no | PageIndicator |
