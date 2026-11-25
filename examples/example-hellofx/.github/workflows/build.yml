@@ -1,0 +1,85 @@
+# Compiles the app and builds an Android debug apk and an iOS simulator app, with the same commands as a local build.
+# The phone jobs need android/ and ios/ committed, which the first local build of each writes. No signing or store upload.
+# It needs the MobileFX libraries on Maven Central, which they are not yet.
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          distribution: graalvm
+          version: '25.5'
+          cache: maven
+
+      - run: mvn -B verify
+
+  android:
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: '29.0.14206865'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          distribution: graalvm
+          version: '25.5'
+          cache: maven
+
+      - name: Install the NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - run: mvn -B package -Pandroid -Dandroid.gradle=assembleDebug
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  ios:
+    runs-on: macos-15
+    env:
+      XCODE_VERSION: '26.3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image's default is Xcode 16
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app"
+          xcodebuild -version
+
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          distribution: graalvm
+          version: '25.5'
+          cache: maven
+
+      - run: mvn -B package -Pios-simulator
+
+      - run: >-
+          xcodebuild -project ios/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath ios/build build CODE_SIGNING_ALLOWED=NO

@@ -580,7 +580,116 @@ public class MobilePackageFeatureTest {
                 compileSdk=36
                 # The API level the app targets, which Google Play raises every year
                 targetSdk=36
+                # :mobile compiles at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
+                android.javaCompile.suppressSourceTargetDeprecationWarning=true
                 """, MobilePackageFeature.gradleProperties("us.hebi.mobilefx.example.hello", "Café \\ Bar", "28", 36));
+    }
+
+    @Test
+    public void packagesOfModulesAreCollectedByPackageDirectory() {
+        Map<String, Map<String, byte[]>> sources = new LinkedHashMap<>();
+        sources.put("mobilefx-host", Map.of("ios/packages/MobileFxHost/Package.swift", bytes("// swift-tools-version:5.9\n"),
+                "ios/packages/MobileFxHost/Sources/MobileFxHost/Host.swift", bytes("import UIKit\n"),
+                "ios/Partial-Info.plist", bytes("<plist/>")));
+        sources.put("mobile-maps", Map.of("ios/packages/MobileMaps/Package.swift", bytes("// maps\n")));
+        assertEquals(List.of("MobileFxHost/Package.swift", "MobileFxHost/Sources/MobileFxHost/Host.swift", "MobileMaps/Package.swift"),
+                List.copyOf(MobilePackageFeature.iosPackages(sources).keySet()));
+
+        sources.put("mobile-other", Map.of("ios/packages/MobileMaps/Package.swift", bytes("// other\n")));
+        IllegalStateException twice = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.iosPackages(sources));
+        assertEquals("Two class path entries contain the Swift package file ios/packages/MobileMaps/Package.swift", twice.getMessage());
+    }
+
+    @Test
+    public void packageFileOutsideAPackageDirectoryIsRefused() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.iosPackages(
+                Map.of("module", Map.of("ios/packages/Package.swift", bytes("// swift-tools-version:5.9\n")))));
+        assertEquals("module!META-INF/mobile/ios/packages/Package.swift is in no package directory of META-INF/mobile/ios/packages/",
+                refused.getMessage());
+    }
+
+    @Test
+    public void projectFilesGetThePropertiesFilledAndGitignoreBecomesDotGitignore() {
+        Map<String, byte[]> project = MobilePackageFeature.iosProject(Map.of("mobilefx-host", Map.of(
+                "ios/project/gitignore", bytes("xcuserdata/\n"),
+                "ios/project/HelloFx.xcodeproj/project.pbxproj", bytes("PRODUCT_BUNDLE_IDENTIFIER = ${mobile.app.id};\n"
+                        + "IPHONEOS_DEPLOYMENT_TARGET = ${mobile.ios.min};\nFRAMEWORK_SEARCH_PATHS = ${mobile.target}/iphoneos;\n"),
+                "ios/Partial-Info.plist", bytes("<plist/>"))),
+                Map.of("mobile.app.id", "com.example.hello", "mobile.ios.min", "15.0", "mobile.target", "../target")::get);
+        assertEquals(List.of(".gitignore", "HelloFx.xcodeproj/project.pbxproj"), List.copyOf(project.keySet()));
+        assertEquals("xcuserdata/\n", new String(project.get(".gitignore"), StandardCharsets.UTF_8));
+        assertEquals("PRODUCT_BUNDLE_IDENTIFIER = com.example.hello;\nIPHONEOS_DEPLOYMENT_TARGET = 15.0;\n"
+                + "FRAMEWORK_SEARCH_PATHS = ../target/iphoneos;\n", new String(project.get("HelloFx.xcodeproj/project.pbxproj"), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void unknownPropertyIsRefusedWithTheFilesName() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.iosProject(
+                Map.of("module", Map.of("ios/project/App/App.swift", bytes("let name = \"${mobile.app.nmae}\"\n"))), name -> null));
+        assertEquals("module!META-INF/mobile/ios/project/App/App.swift asks for ${mobile.app.nmae}, which the image build has no value for",
+                refused.getMessage());
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.fillProjectProperties("module!file",
+                "${mobile.app.main}", Map.of("mobile.app.main", "")::get));
+    }
+
+    @Test
+    public void quotesAndBackslashesAreRefused() {
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.fillProjectProperties("module!file",
+                "\"${mobile.app.label}\"", Map.of("mobile.app.label", "Joe's \"App\"")::get));
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.fillProjectProperties("module!file",
+                "\"${mobile.app.label}\"", Map.of("mobile.app.label", "A\\B")::get));
+        assertEquals("\"Joe's App\"", MobilePackageFeature.fillProjectProperties("module!file",
+                "\"${mobile.app.label}\"", Map.of("mobile.app.label", "Joe's App")::get));
+    }
+
+    @Test
+    public void bytesThatAreNoUtf8AreCopiedAsTheyAre() {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', '$', '{', 'm', '}', (byte) 0xff};
+        Map<String, byte[]> project = MobilePackageFeature.iosProject(Map.of("module", Map.of("ios/project/App/Assets/icon.png", png)),
+                name -> {
+                    throw new AssertionError(name);
+                });
+        assertArrayEquals(png, project.get("App/Assets/icon.png"));
+    }
+
+    @Test
+    public void theAppsInfoPlistHasTheSamplesKeysWithoutTheCopyComment() {
+        String app = MobilePackageFeature.appInfoPlist(MobilePackageFeature.infoPlist("libhello.dylib", "", Map.of("mobile-pictures", plist("""
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                """))));
+        assertEquals("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <!-- Written by the image build from what the modules ask for, from then on it is the app's, the wording of the
+                     usage descriptions too. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
+                <plist version="1.0">
+                <dict>
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                </dict>
+                </plist>
+                """, app);
+    }
+
+    @Test
+    public void anotherXcodeProjectKeepsTheBuildsProjectOut(@TempDir Path app) throws IOException {
+        Path project = app.resolve("ios");
+        Map<String, byte[]> files = Map.of("App.xcodeproj/project.pbxproj", bytes("// !$*UTF8*$!\n"), "App/main.swift", bytes("// app\n"));
+        assertFalse(MobilePackageFeature.hasOtherProject(project, files));
+        Files.createDirectories(project);
+        assertFalse(MobilePackageFeature.hasOtherProject(project, files));
+
+        MobilePackageFeature.writeProject(project, files);
+        Files.delete(project.resolve("App.xcodeproj/project.pbxproj"));
+        assertFalse(MobilePackageFeature.hasOtherProject(project, files));
+
+        Files.createDirectories(project.resolve("Sampler.xcodeproj"));
+        assertTrue(MobilePackageFeature.hasOtherProject(project, files));
+    }
+
+    private static byte[] bytes(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] plist(String keys) {

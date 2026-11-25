@@ -28,8 +28,8 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <!-- The languages of the app's texts, the fallback first (en,de), none for English -->
         <app.languages/>
-        <!-- The directory whose android/ is the app's Android project, which the Android image build writes the files of
-             when they are missing -->
+        <!-- The directory whose android/ and ios/ are the app's Android and Xcode projects, which the image builds write the
+             files of when they are missing -->
         <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir>
         <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug, none to stop at the image -->
         <android.gradle/>
@@ -161,6 +161,7 @@
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}</buildArg>
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>
@@ -198,6 +199,7 @@
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>

@@ -27,6 +27,9 @@
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
         <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
+        <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir> <!-- holds android/ and ios/, which the image build writes the missing files of -->
+        <android.gradle/> <!-- the Gradle tasks -Pandroid runs in android/ after the image, such as installDebug -->
+        <android.gradle.skip>true</android.gradle.skip> <!-- the android-gradle profile turns it off -->
     </properties>
 
     <dependencies>
@@ -48,21 +51,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
-            </plugin>
-            <!-- the JVM preview, mvn compile exec:java -->
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.6.3</version>
-                <configuration>
-                    <mainClass>${app.mainClass}</mainClass>
-                    <systemProperties>
-                        <systemProperty>
-                            <key>mobile.app.name</key>
-                            <value>${app.name}</value>
-                        </systemProperty>
-                    </systemProperties>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.graalvm.buildtools</groupId>
@@ -88,6 +76,21 @@
                     <metadataRepository>
                         <enabled>false</enabled>
                     </metadataRepository>
+                </configuration>
+            </plugin>
+            <!-- the JVM preview, mvn compile exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <configuration>
+                    <mainClass>${app.mainClass}</mainClass>
+                    <systemProperties>
+                        <systemProperty>
+                            <key>mobile.app.name</key>
+                            <value>${app.name}</value>
+                        </systemProperty>
+                    </systemProperties>
                 </configuration>
             </plugin>
         </plugins>
@@ -131,7 +134,7 @@
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
                                 <!-- the app project goes to android/ next to the pom -->
-                                <buildArg>-Dmobile.bundle.dir=${project.basedir}</buildArg>
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
                                 <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
@@ -141,6 +144,25 @@
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>
                         </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>gradle</id>
+                                <phase>package</phase> <!-- after the image, since native-maven-plugin comes first in <build> -->
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${android.gradle.skip}</skip>
+                                    <executable>${mobile.bundle.dir}/android/gradlew</executable>
+                                    <workingDirectory>${mobile.bundle.dir}/android</workingDirectory>
+                                    <commandlineArgs>${android.gradle}</commandlineArgs>
+                                </configuration>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
@@ -180,6 +202,8 @@
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}</buildArg>
+                                <!-- the app project goes to ios/ next to the pom -->
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>
@@ -223,6 +247,8 @@
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
+                                <!-- the app project goes to ios/ next to the pom -->
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>
@@ -265,6 +291,21 @@
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+        <!-- the Gradle step of -Pandroid, active when android.gradle names tasks -->
+        <profile>
+            <id>android-gradle</id>
+            <activation>
+                <property>
+                    <name>android.gradle</name>
+                </property>
+                <file>
+                    <exists>${basedir}/src</exists>
+                </file>
+            </activation>
+            <properties>
+                <android.gradle.skip>false</android.gradle.skip>
+            </properties>
         </profile>
     </profiles>
 

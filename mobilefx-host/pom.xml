@@ -66,6 +66,20 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- the Swift package, which the app's Xcode project refers to in target/mobile/ios -->
+            <resource>
+                <directory>ios</directory>
+                <targetPath>META-INF/mobile/ios/packages/MobileFxHost</targetPath>
+                <includes>
+                    <include>Package.swift</include>
+                    <include>Sources/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

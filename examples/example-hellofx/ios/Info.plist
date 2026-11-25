@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- From examples/example-hellofx/target/mobile/ios/Info.plist.sample, what the modules ask for. Xcode merges it with
-     the build settings' INFOPLIST_KEY_ entries -->
+<!-- Written by the image build from what the modules ask for, from then on it is the app's, the wording of the
+     usage descriptions too. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->
 <plist version="1.0">
 <dict>
     <key>CADisableMinimumFrameDurationOnPhone</key>
@@ -23,5 +23,7 @@
             </array>
         </dict>
     </dict>
+    <key>UILaunchScreen</key>
+    <dict/>
 </dict>
 </plist>

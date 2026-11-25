@@ -58,6 +58,8 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 ## Starting on iOS
 
+**Xcode cannot resolve the package `MobileFxHost`, or the framework is missing.** The project takes both from `target/`, which is empty before the first iOS build and after `mvn clean`. Build with `-Pios` or `-Pios-simulator` first, then open or build the project again.
+
 **The app stops at launch on a current iOS, or shows a black screen.** The scene manifest in the app's `Info.plist` must name `MobileFxHost.SceneDelegate`, as `target/mobile/ios/Info.plist.sample` has it, and Xcode's generated scene manifest (`INFOPLIST_KEY_UIApplicationSceneManifest_Generation`) must be off, since it would replace the entry.
 
 **"Library not loaded" or "image not found" for the framework.** The Xcode project must embed and sign `../target/$(PLATFORM_NAME)/<App>.framework` and have that directory in its framework search paths. A device build needs `mvn -Pios package`, a simulator build `mvn -Pios-simulator package`: the two frameworks are not interchangeable.

@@ -12,6 +12,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -66,7 +68,13 @@ import java.util.zip.ZipFile;
  * mobile/ios/Info.plist.sample   an app Info.plist with the keys of all ios/Partial-Info.plist,
  *                                and -Dmobile.app.languages as its localizations, to copy once and
  *                                own from then on
+ * mobile/ios/&lt;Package&gt;/          the Swift packages of all ios/packages/, which the app's Xcode project refers to
  * </pre>
+ * When modules carry ios/project/ files, the app's Xcode project goes to ios/ in -Dmobile.bundle.dir: those files,
+ * a ${mobile.&lt;name&gt;} in them filled with the app's name, id, label, main class, iOS minimum or the path to the
+ * image's directory, and an Info.plist like the sample. Only the files it does not have yet are written, the project
+ * is the app's. An app whose ios/ has another .xcodeproj, one it made itself, gets nothing there.
+ * <p>
  * Gradle compiles the Dalvik sources of all jars together, against the compileSdk and the libraries of
  * the dependencies. The compileSdk is the app's Gradle property compileSdk, else the newest
  * platform in the SDK that -Dmobile.android.sdk names. Gradle's build/ in the module stays, every
@@ -99,6 +107,9 @@ public class MobilePackageFeature implements Feature {
     private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*");
     private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
+    private static final String IOS_PACKAGES = "ios/packages/";
+    private static final String IOS_PROJECT = "ios/project/";
+    private static final Pattern GITIGNORE = Pattern.compile("(^|/)gitignore$");
     private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
     private static final Pattern NDK_COMPILER = Pattern.compile("-android(\\d+)-clang");
     private static final String PROJECT = "android-project/";
@@ -133,14 +144,20 @@ public class MobilePackageFeature implements Feature {
             } catch (IOException ioe) {
                 throw new UncheckedIOException("Could not list the platforms of the Android SDK", ioe);
             }
-            // The image's path does not say where the app's directory is
-            String bundleDirectory = System.getProperty("mobile.bundle.dir");
-            if (bundleDirectory == null || bundleDirectory.isEmpty()) {
-                throw new IllegalStateException("The Android app project needs -Dmobile.bundle.dir=<the app's directory, such as"
-                        + " ${project.basedir}> in the image's build arguments, it goes to its android/");
-            }
-            bundle = Path.of(bundleDirectory).toAbsolutePath().normalize();
+            bundle = bundleDirectory("Android", "android/");
+        } else if (sources.values().stream().anyMatch(files -> files.keySet().stream().anyMatch(path -> path.startsWith(IOS_PROJECT)))) {
+            bundle = bundleDirectory("iOS", "ios/");
         }
+    }
+
+    // The image's path does not say where the app's directory is
+    private static Path bundleDirectory(String os, String directory) {
+        String bundleDirectory = System.getProperty("mobile.bundle.dir");
+        if (bundleDirectory == null || bundleDirectory.isEmpty()) {
+            throw new IllegalStateException("The " + os + " app project needs -Dmobile.bundle.dir=<the app's directory, such as"
+                    + " ${project.basedir}> in the image's build arguments, it goes to its " + directory);
+        }
+        return Path.of(bundleDirectory).toAbsolutePath().normalize();
     }
 
     // The major API level of the newest platform in the SDK that -Dmobile.android.sdk names
@@ -270,7 +287,7 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // The files of the app project in <mobile.bundle.dir>/android that it does not have yet, from then on they are the
+    // The files of the app project in <mobile.bundle.dir>/android or ios that it does not have yet, from then on they are the
     // app's. Their names
     static List<String> writeProject(Path project, Map<String, byte[]> files) throws IOException {
         List<String> created = new ArrayList<>();
@@ -338,7 +355,7 @@ public class MobilePackageFeature implements Feature {
         }
         int dot = mainClass == null ? -1 : mainClass.lastIndexOf('.');
         if (dot < 0) {
-            throw new IllegalStateException("The applicationId of the Android app needs -Dmobile.app.id=<id> in the image's"
+            throw new IllegalStateException("The id of the app needs -Dmobile.app.id=<id> in the image's"
                     + " build arguments, or a main class in a package, instead of " + mainClass);
         }
         return mainClass.substring(0, dot);
@@ -382,6 +399,8 @@ public class MobilePackageFeature implements Feature {
                 compileSdk=%d
                 # The API level the app targets, which Google Play raises every year
                 targetSdk=%d
+                # :mobile compiles at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
+                android.javaCompile.suppressSourceTargetDeprecationWarning=true
                 """.formatted(propertyValue(applicationId), propertyValue(label), minSdk, compileSdk, compileSdk);
     }
 
@@ -643,7 +662,106 @@ public class MobilePackageFeature implements Feature {
         });
         Path directory = target.resolve("mobile").resolve("ios");
         clear(directory);
-        Files.writeString(directory.resolve("Info.plist.sample"), infoPlist(fileName, System.getProperty("mobile.app.languages", ""), fragments));
+        String sample = infoPlist(fileName, System.getProperty("mobile.app.languages", ""), fragments);
+        Files.writeString(directory.resolve("Info.plist.sample"), sample);
+        for (Map.Entry<String, byte[]> file : iosPackages(sources).entrySet()) {
+            write(directory.resolve(file.getKey()), file.getValue());
+        }
+
+        Path project = bundle == null ? null : bundle.resolve("ios");
+        Map<String, byte[]> files = new LinkedHashMap<>(iosProject(sources, property -> switch (property) {
+            case "mobile.app.name" -> name;
+            case "mobile.app.id" -> applicationId(System.getProperty("mobile.app.id"), (String) MobileLinkFeature.optionValue("Class"));
+            case "mobile.app.label" -> System.getProperty("mobile.app.label", name);
+            case "mobile.app.main" -> (String) MobileLinkFeature.optionValue("Class");
+            case "mobile.ios.min" -> MobileLinkFeature.iosMinimum();
+            case "mobile.target" -> relativePath(project, target);
+            default -> null;
+        }));
+        // No module carries project files, or the app keeps an Xcode project of its own in ios/
+        if (files.isEmpty() || hasOtherProject(project, files)) {
+            return;
+        }
+        files.putIfAbsent("Info.plist", appInfoPlist(sample).getBytes(StandardCharsets.UTF_8));
+        List<String> created = writeProject(project, files);
+        if (!created.isEmpty()) {
+            System.out.println("MobilePackageFeature: created " + String.join(", ", created) + " in " + project);
+        }
+    }
+
+    // Whether the app's ios/ has an .xcodeproj directory that none of the modules' project files would write
+    static boolean hasOtherProject(Path project, Map<String, byte[]> files) throws IOException {
+        if (!Files.isDirectory(project)) {
+            return false;
+        }
+        Set<String> written = new TreeSet<>();
+        files.keySet().forEach(file -> written.add(file.split("/", 2)[0]));
+        try (Stream<Path> entries = Files.list(project)) {
+            return entries.anyMatch(entry -> Files.isDirectory(entry) && entry.getFileName().toString().endsWith(".xcodeproj")
+                    && !written.contains(entry.getFileName().toString()));
+        }
+    }
+
+    // The files of the modules' Swift packages below ios/packages/, by their path from there
+    static Map<String, byte[]> iosPackages(Map<String, Map<String, byte[]>> sources) {
+        Map<String, byte[]> packages = new TreeMap<>();
+        sources.forEach((source, files) -> files.forEach((path, content) -> {
+            if (!path.startsWith(IOS_PACKAGES)) {
+                return;
+            }
+            if (path.indexOf('/', IOS_PACKAGES.length()) < 0) {
+                throw new IllegalStateException(source + "!" + MOBILE + path + " is in no package directory of " + MOBILE + IOS_PACKAGES);
+            }
+            if (packages.put(path.substring(IOS_PACKAGES.length()), content) != null) {
+                throw new IllegalStateException("Two class path entries contain the Swift package file " + path);
+            }
+        }));
+        return packages;
+    }
+
+    // The files of the app's Xcode project below ios/project/ by their path from there, gitignore as .gitignore, with
+    // ${mobile.<name>} filled in text files
+    static Map<String, byte[]> iosProject(Map<String, Map<String, byte[]>> sources, Function<String, String> properties) {
+        Map<String, byte[]> project = new TreeMap<>();
+        sources.forEach((source, files) -> files.forEach((path, content) -> {
+            if (!path.startsWith(IOS_PROJECT)) {
+                return;
+            }
+            String name = GITIGNORE.matcher(path.substring(IOS_PROJECT.length())).replaceAll("$1.gitignore");
+            String text;
+            try {
+                text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(content)).toString();
+            } catch (CharacterCodingException binary) {
+                text = null;
+            }
+            byte[] filled = text == null ? content : fillProjectProperties(source + "!" + MOBILE + path, text, properties)
+                    .getBytes(StandardCharsets.UTF_8);
+            if (project.put(name, filled) != null) {
+                throw new IllegalStateException("Two class path entries contain the Xcode project file " + path);
+            }
+        }));
+        return project;
+    }
+
+    // Each ${mobile.<name>} of a project file as the image build's value of that name
+    static String fillProjectProperties(String file, String content, Function<String, String> properties) {
+        return PROPERTY.matcher(content).replaceAll(property -> {
+            String value = properties.apply(property.group(1));
+            if (value == null || value.isEmpty()) {
+                throw new IllegalStateException(file + " asks for ${" + property.group(1) + "}, which the image build has no value for");
+            }
+            if (value.contains("\"") || value.contains("\\")) {
+                throw new IllegalStateException("${" + property.group(1) + "} of " + file + " is " + value + ", which must not contain \" or \\");
+            }
+            return Matcher.quoteReplacement(value);
+        });
+    }
+
+    // The sample as the app's own Info.plist
+    static String appInfoPlist(String sample) {
+        return XML_COMMENT.matcher(sample).replaceFirst(Matcher.quoteReplacement("""
+                <!-- Written by the image build from what the modules ask for, from then on it is the app's, the wording of the
+                     usage descriptions too. target/mobile/ios/Info.plist.sample shows what a later build asks for. -->"""));
     }
 
     private static String frameworkPlist(String name, String platform) {

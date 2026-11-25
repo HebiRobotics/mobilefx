@@ -33,7 +33,7 @@ public class MyApp implements MobileApplication {
 
 On Android the host is the activity `FxActivity`, which the jar's manifest declares as the launcher activity of the generated library. That library's manifest also carries the main class, `mainClass` of the native plugin, as the application meta-data `us.hebi.mobile.main`, which `FxActivity` launches, so the app's manifest needs neither the activity nor the class.
 
-On iOS the host is the Swift package `MobileFxHost` in `ios/` of this module. The Xcode project adds it as a local package, the example projects by the relative path `../../../mobilefx-host/ios`, and its `main.swift` has two lines:
+On iOS the host is the Swift package `MobileFxHost` in `ios/` of this module, which the jar carries and every iOS build writes to `target/mobile/ios/MobileFxHost`. The Xcode project that the build writes adds it from there as a local package, the sampler's and the services example's by the relative path `../../../mobilefx-host/ios`, and its `main.swift` has two lines:
 
 ```swift
 import MobileFxHost

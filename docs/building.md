@@ -13,6 +13,8 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
 ```
 
+On Windows or a Mac, `docker/android` is a Linux container with this toolchain; [Getting started](getting-started.md#4-run-it-on-an-android-phone) shows how to run Maven in it.
+
 The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom, and next to it `examples/example-hello/target/android`, a Gradle library module that contains the image as `jniLibs/arm64-v8a/libhello.so`, the Java sources of the Android classes of all modules on the class path, a manifest with their permissions, the name of the library and, for a JavaFX app, the launcher activity, a `consumer-rules.pro` that keeps those classes in a build with R8, since native code finds them by name, and a `build.gradle.kts` that declares the Android libraries the modules list. The app's Gradle build compiles those sources itself. An app includes that one module and nothing else from this repository, in `settings.gradle.kts`:
 
 ```
@@ -73,18 +75,20 @@ mvn -Pios-simulator package -pl examples/example-hello -am
 
 That leaves `examples/example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named like the image by `app.name` in the app's pom. Then open `examples/example-hello/ios/Hello.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
 
-The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`, which you copy into your project once as the target's `Info.plist` and edit from there, the wording of usage descriptions included. Xcode merges it with the keys that the build settings generate, where the build settings win.
+A JavaFX app's project is `ios/` in the directory that the image build gets as `-Dmobile.bundle.dir`, next to the `pom.xml` in the examples, and the first iOS build writes it when it is missing, as the Android build writes `android/`: `ios/App.xcodeproj` with the target and scheme `App`, the product named after `app.name`, the bundle id `-Dmobile.app.id` or else the package of the main class, the display name `-Dmobile.app.label` or else `app.name` and the image's iOS minimum as the deployment target, `ios/App/main.swift` with the main class, `ios/Info.plist` and `ios/.gitignore`. The project embeds `../target/$(PLATFORM_NAME)/<app.name>.framework` the same way as the hello example's. From then on it is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. An `ios/` with an `.xcodeproj` of the app's own is left alone, as are the sampler's `ios/Sampler.xcodeproj` and the services example's `ios/Services.xcodeproj`. `examples/example-hellofx/ios` is what the build writes.
+
+The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`. The `ios/Info.plist` that the build writes for a JavaFX app starts as that sample, and a project of its own copies it once as the target's `Info.plist`. Either is edited from there, the wording of usage descriptions included, and when a module that the app adds later asks for more, the sample shows the entries to copy over. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
 App Store Connect asks at every upload whether the app uses encryption, unless the `Info.plist` answers with `ITSAppUsesNonExemptEncryption`. No module sets it, since the answer is the app's. Of the examples only the sampler does, with `false`, as it opens no connection. An https connection of the image goes through the TLS of the JDK that built it, not through the system's.
 
-A JavaFX app's Xcode project has one source file, `main.swift`, with two lines, as in `examples/example-hellofx/ios/HelloFx/main.swift`:
+A JavaFX app's Xcode project has one source file, `main.swift`, with two lines, as in `examples/example-hellofx/ios/App/main.swift`:
 
 ```
 import MobileFxHost
 MobileFxHost.run(application: "us.hebi.mobilefx.example.hello.HelloFx")
 ```
 
-`MobileFxHost` is the Swift package in `mobilefx-host/ios`, which the example projects reference by its relative path as a local package. It is not published, so a project outside this repository adds the folder of a checkout as a local package (File, Add Package Dependencies, Add Local) or copies it into its own tree.
+`MobileFxHost` is the Swift package of the host. The `mobilefx-host` jar carries it, and every iOS build writes it to `target/mobile/ios/MobileFxHost`, from where the written project takes it as a local package, so it always matches the libraries of the build. The sampler's and the services example's projects take it from `mobilefx-host/ios` by its relative path.
 
 The scene manifest in `Info.plist.sample` names the host's scene delegate, `MobileFxHost.SceneDelegate`, for the app's one scene. Keep it in the app's `Info.plist` and leave Xcode's generated scene manifest (`INFOPLIST_KEY_UIApplicationSceneManifest_Generation`) off, since the generated one would replace it: iOS 27 creates a restored scene from this entry alone and stops an app whose scene comes without a delegate.
 
