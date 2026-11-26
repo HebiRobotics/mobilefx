@@ -154,6 +154,7 @@ final class HostBridge {
         }));
         MobileTheme.Host.setSystemReducedMotion(MobileFx.reducedMotionProperty());
         MobileTheme.Host.setSystemCrossFade(MobileFx.crossFadeProperty());
+        MobileTheme.Host.setSystemShowPasswords(MobileFx.showPasswordsProperty());
         MobileTheme.Host.setSystemFontScale(MobileFx.fontScaleProperty());
         MobileTheme.Host.setSystemSafeArea(MobileFx.safeAreaProperty());
         MobileTheme.Host.setSystemTouch(() -> {

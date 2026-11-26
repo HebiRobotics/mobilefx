@@ -189,6 +189,7 @@ Text {
   -color-surface: #fef7ff;
   -color-on-surface: #1d1b20;
   -color-on-surface-variant: #49454f;
+  -color-surface-container-lowest: #ffffff;
   -color-surface-container-low: #f7f2fa;
   -color-surface-container: #f3edf7;
   -color-surface-container-high: #ece6f0;
@@ -237,6 +238,8 @@ Text {
   -color-button-gray-fill: -color-surface;
   -color-joystick-fill: rgba(29, 27, 32, 0.12);
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
+  -color-pressed-primary: rgba(103, 80, 164, 0.1);
+  -color-pressed-black: rgba(0, 0, 0, 0.1);
   -color-map-fill: rgba(103, 80, 164, 0.25);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
@@ -337,6 +340,7 @@ Text {
     -color-surface: #141218;
     -color-on-surface: #e6e0e9;
     -color-on-surface-variant: #cac4d0;
+    -color-surface-container-lowest: #0f0d13;
     -color-surface-container-low: #1d1b20;
     -color-surface-container: #211f26;
     -color-surface-container-high: #2b2930;
@@ -375,6 +379,8 @@ Text {
     -color-button-gray-fill: -color-surface;
     -color-joystick-fill: rgba(230, 224, 233, 0.16);
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
+    -color-pressed-primary: rgba(208, 188, 255, 0.1);
+    -color-pressed-black: rgba(0, 0, 0, 0.1);
     -color-map-fill: rgba(208, 188, 255, 0.25);
     -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
     -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
@@ -440,6 +446,7 @@ Text {
   -color-surface: #141218;
   -color-on-surface: #e6e0e9;
   -color-on-surface-variant: #cac4d0;
+  -color-surface-container-lowest: #0f0d13;
   -color-surface-container-low: #1d1b20;
   -color-surface-container: #211f26;
   -color-surface-container-high: #2b2930;
@@ -478,6 +485,8 @@ Text {
   -color-button-gray-fill: -color-surface;
   -color-joystick-fill: rgba(230, 224, 233, 0.16);
   -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
+  -color-pressed-primary: rgba(208, 188, 255, 0.1);
+  -color-pressed-black: rgba(0, 0, 0, 0.1);
   -color-map-fill: rgba(208, 188, 255, 0.25);
   -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
   -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
@@ -543,6 +552,7 @@ Text {
   -color-surface: #fef7ff;
   -color-on-surface: #1d1b20;
   -color-on-surface-variant: #49454f;
+  -color-surface-container-lowest: #ffffff;
   -color-surface-container-low: #f7f2fa;
   -color-surface-container: #f3edf7;
   -color-surface-container-high: #ece6f0;
@@ -591,6 +601,8 @@ Text {
   -color-button-gray-fill: -color-surface;
   -color-joystick-fill: rgba(29, 27, 32, 0.12);
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
+  -color-pressed-primary: rgba(103, 80, 164, 0.1);
+  -color-pressed-black: rgba(0, 0, 0, 0.1);
   -color-map-fill: rgba(103, 80, 164, 0.25);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
@@ -2964,13 +2976,13 @@ Text {
 }
 
 .check-box:armed > .box, .check-box:armed > .box:hover {
-  -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
+  -fx-background-color: -color-pressed-black, -color-on-surface-variant, -color-selection-control-inside;
   -fx-background-insets: -10px, 0, 2px;
   -fx-background-radius: 999px, 2px, 0;
 }
 
 .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
-  -fx-background-color: -color-pressed, -color-primary, -color-primary;
+  -fx-background-color: -color-pressed-primary, -color-primary, -color-primary;
 }
 
 .radio-button > .radio, .radio-button > .radio:hover {
@@ -3039,6 +3051,10 @@ Text {
 
 .combo-box-base > .text-field, .spinner > .text-field {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
+}
+
+.password-field {
+  -mobile-reveal-last-typed: true;
 }
 
 .text-area {
@@ -5890,12 +5906,12 @@ Text {
 
 .scene-dialog.time-picker-dialog > .dialog-pane {
   -color-time-selector-bg: -color-surface-container-highest;
-  -color-time-selected-bg: -color-inverse-primary;
-  -color-time-on-selected: -color-on-surface;
+  -color-time-selected-bg: -color-primary-container;
+  -color-time-on-selected: -color-on-primary-container;
   -color-time-dial-bg: -color-surface-container-highest;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
-  -color-time-period-bg: -color-list-cell;
+  -color-time-period-bg: -color-surface-container-lowest;
   -fx-min-width: -1;
   -fx-pref-width: -1;
   -fx-max-width: -1;
@@ -5965,7 +5981,7 @@ Text {
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .period > .half {
   -fx-min-height: 0;
-  -fx-padding: 0;
+  -fx-padding: 0 4px;
   -fx-alignment: center;
   -fx-background-color: -color-time-period-bg;
   -fx-background-insets: 0;

@@ -233,6 +233,24 @@ public class TimePickerDialogTest {
         });
     }
 
+    // a long period, as German's "Nachmittags", shrinks into its half inside the padding, a short one keeps its size
+    @FxTest
+    public void longPeriodShrinksIntoItsHalf() throws Exception {
+        var page = page(MobileOs.ANDROID, false);
+        var dialog = open(page);
+        FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var half = bounds(dialog.am);
+            var label = bounds(dialog.am.getGraphic());
+            assertTrue(label.getMinX() >= half.getMinX() + 4 - 0.5 && label.getMaxX() <= half.getMaxX() - 4 + 0.5,
+                    label + " in " + half);
+            assertTrue(dialog.am.getGraphic().getScaleX() < 1, "shrunk");
+            assertEquals(1, dialog.pm.getGraphic().getScaleX(), "PM at the role's size");
+            page.root.back();
+        });
+    }
+
     @FxTest
     public void periodToggleAndScreenReaderNumbers() throws Exception {
         var page = page(MobileOs.ANDROID, false);

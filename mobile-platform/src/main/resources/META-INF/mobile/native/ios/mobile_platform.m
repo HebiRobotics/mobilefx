@@ -15,7 +15,7 @@ void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, double fontScale,
-        int landscape, int dark, int reducedMotion, int crossFade);
+        int landscape, int dark, int reducedMotion, int crossFade, int showPasswords);
 
 // A system property for the image, unless a start parameter of the app sets it
 static void addProperty(NSString *name, NSString *value) {
@@ -94,7 +94,7 @@ static void sendDisplay(void) {
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
             screen.nativeScale, fontScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
-            UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions());
+            UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 0);
 }
 
 @interface MobilePlatformGeometryObserver : NSObject

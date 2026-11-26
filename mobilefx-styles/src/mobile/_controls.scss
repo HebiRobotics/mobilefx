@@ -1471,15 +1471,16 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: transparent, -color-primary, -color-primary;
   }
 
-  // the state layer around a pressed box, behind its fills
+  // the state layer around a pressed box, behind its fills: the primary at 0.1 when checked, black at 0.1 unchecked
+  // (Compose's fixed styling)
   .check-box:armed > .box, .check-box:armed > .box:hover {
-    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
+    -fx-background-color: -color-pressed-black, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full, 2px, 0;
   }
 
   .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
-    -fx-background-color: -color-pressed, -color-primary, -color-primary;
+    -fx-background-color: -color-pressed-primary, -color-primary, -color-primary;
   }
 
   // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
@@ -1561,6 +1562,11 @@ $tab-badge-offset-y: null !default;
 
 .combo-box-base > .text-field, .spinner > .text-field {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
+}
+
+// Compose's TextObfuscationMode.System, UIKit's secure text entry not measured yet
+.password-field {
+  -mobile-reveal-last-typed: if($ios, false, true);
 }
 
 .text-area {

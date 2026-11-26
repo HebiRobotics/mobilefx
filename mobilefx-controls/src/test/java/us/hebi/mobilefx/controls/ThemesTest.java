@@ -130,7 +130,8 @@ public class ThemesTest {
                 "-color-container-disabled", "-color-content-disabled-opaque",
                 "-color-container-disabled-opaque", "-color-switch-track-disabled", "-color-icon-button-outline-disabled",
                 "-color-filled-field-indicator-disabled", "-color-calendar-selected-disabled",
-                "-color-calendar-selected-fg-disabled"),
+                "-color-calendar-selected-fg-disabled", "-color-pressed-primary", "-color-pressed-black",
+                "-color-surface-container-lowest"),
                 androidOnly, "only in android.css");
     }
 

@@ -177,6 +177,13 @@ public final class MobileHost {
                         sendDisplay(app.getResources().getConfiguration());
                     }
                 });
+        app.getContentResolver().registerContentObserver(Settings.System.getUriFor(Settings.System.TEXT_SHOW_PASSWORD), false,
+                new ContentObserver(new Handler(Looper.getMainLooper())) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        sendDisplay(app.getResources().getConfiguration());
+                    }
+                });
         // Sticky, so the current level arrives right away
         app.registerReceiver(new BroadcastReceiver() {
             @Override
@@ -792,7 +799,9 @@ public final class MobileHost {
         nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density, Math.round(configuration.fontScale * 100) / 100.0,
                 configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
                 (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
-                Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
+                Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0,
+                // On when unset, as in Compose
+                Settings.System.getInt(app.getContentResolver(), Settings.System.TEXT_SHOW_PASSWORD, 1) > 0);
     }
 
     // The ordinals of MobilePlatform.BatteryState in the image: not charging while plugged is connected, else discharging
@@ -853,7 +862,7 @@ public final class MobileHost {
     private static native void nativeDevice(String kind, String model, String os, String version, String appVersion, String appBuild);
 
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, double fontScale,
-                                             boolean landscape, boolean dark, boolean reducedMotion);
+                                             boolean landscape, boolean dark, boolean reducedMotion, boolean showPasswords);
 
     private static native void nativePower(double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 

@@ -27,9 +27,13 @@ $period-width: 52px !default;
 $period-gap: 4px !default;
 $period-padding: 4px !default;
 $period-radius: 12px !default;
+// PeriodTogglePaddingSmall either side of the label, which shrinks to fit
+$period-label-padding: 4px !default;
 // the selected hour, minute and period
-$selected-bg: -color-inverse-primary !default;
-$on-selected: -color-on-surface !default;
+$selected-bg: -color-primary-container !default;
+$on-selected: -color-on-primary-container !default;
+// the unselected period
+$period-bg: -color-surface-container-lowest !default;
 // ClockDisplayBottomMargin and ClockFaceBottomMargin
 $display-gap: 36px !default;
 $dial-gap: 24px !default;
@@ -108,7 +112,7 @@ $dial-min-size: 200px !default;
   -color-time-dial-bg: -color-surface-container-highest;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
-  -color-time-period-bg: -color-list-cell;
+  -color-time-period-bg: $period-bg;
   // as wide as its content, which differs between the clocks and the modes
   -fx-min-width: -1;
   -fx-pref-width: -1;
@@ -176,7 +180,7 @@ $dial-min-size: 200px !default;
 
     > .half {
       -fx-min-height: 0;
-      -fx-padding: 0;
+      -fx-padding: 0 $period-label-padding;
       -fx-alignment: center;
       -fx-background-color: -color-time-period-bg;
       -fx-background-insets: 0;

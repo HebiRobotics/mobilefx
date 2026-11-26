@@ -96,6 +96,7 @@ public final class ThemeTokens {
             "-mobile-shimmer",
             "-mobile-tooltips",
             "-mobile-handles-cross",
+            "-mobile-reveal-last-typed",
             "-mobile-group-titles",
             "-mobile-color-by-name");
 
@@ -118,6 +119,8 @@ public final class ThemeTokens {
                     + "instead of the platform's tint"),
             Map.entry("-mobile-handles-cross", "Whether a dragged selection handle goes past the other one, "
                     + "false stops it a character before as Android's EditText does"),
+            Map.entry("-mobile-reveal-last-typed", "Whether a password field shows its last typed character for 1.5 s "
+                    + "while the system's Show passwords is on, as Android's fields do"),
             Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles, "
                     + "false leaves them out and only the line parts the groups as Material's menu does"));
 
@@ -149,7 +152,8 @@ public final class ThemeTokens {
             "-color-button-success-pressed", "-color-button-on-success-pressed",
             "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
             "-color-segment-fg-pressed",
-            "-color-joystick-fill-active", "-color-map-fill",
+            "-color-joystick-fill-active", "-color-map-fill", "-color-pressed-primary", "-color-pressed-black",
+            "-color-surface-container-lowest",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",
             "-color-on-secondary",
             "-color-rich-tooltip-bg",

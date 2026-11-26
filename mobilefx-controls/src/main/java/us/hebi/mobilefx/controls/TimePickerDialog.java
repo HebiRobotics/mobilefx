@@ -20,6 +20,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -31,6 +32,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -486,12 +488,45 @@ public class TimePickerDialog extends SceneDialog {
 
     }
 
+    // A half of the AM/PM toggle on one line as Compose's PeriodToggleAutoSize: its label at the role's size or, where
+    // that does not fit, the largest of 1 sp steps down to 6 sp. A Text graphic, which the skin never clips
+    private static class Half extends ToggleButton {
+
+        Half() {
+            label.textProperty().bind(textProperty());
+            label.fontProperty().bind(fontProperty());
+            label.fillProperty().bind(textFillProperty());
+            setGraphic(label);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setMinWidth(0);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            double room = getWidth() - snappedLeftInset() - snappedRightInset();
+            double width = label.getLayoutBounds().getWidth();
+            double size = getFont().getSize();
+            double sp = MobileTheme.fontScale();
+            double fitted = size;
+            while (width * fitted / size > room && fitted - sp >= MIN_SP * sp) {
+                fitted -= sp;
+            }
+            label.setScaleX(fitted / size);
+            label.setScaleY(fitted / size);
+        }
+
+        private final Text label = new Text();
+        private static final double MIN_SP = 6;
+
+    }
+
     private final Label title = new Label();
     // package-private for the tests
     final ToggleButton hour = new ToggleButton();
     final ToggleButton minute = new ToggleButton();
-    final ToggleButton am = new ToggleButton();
-    final ToggleButton pm = new ToggleButton();
+    final ToggleButton am = new Half();
+    final ToggleButton pm = new Half();
     final VBox period = new VBox(am, pm);
     final HBox periodRow = new HBox();
     final ClockDial dial = new ClockDial();

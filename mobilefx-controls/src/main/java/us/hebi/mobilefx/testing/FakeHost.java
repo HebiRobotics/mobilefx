@@ -96,6 +96,14 @@ public final class FakeHost implements AutoCloseable {
         reducedMotion.set(reduced);
     }
 
+    public void setShowPasswords(boolean show) {
+        if (showPasswords == null) {
+            showPasswords = new SimpleBooleanProperty(show);
+            Host.setSystemShowPasswords(showPasswords);
+        }
+        showPasswords.set(show);
+    }
+
     /**
      * Of the platform's default text size, 1.0 again on close
      */
@@ -192,6 +200,9 @@ public final class FakeHost implements AutoCloseable {
         if (reducedMotion != null) {
             Host.setSystemReducedMotion(null);
         }
+        if (showPasswords != null) {
+            Host.setSystemShowPasswords(null);
+        }
         if (fontScale != null) {
             Host.setSystemFontScale(null);
         }
@@ -220,6 +231,7 @@ public final class FakeHost implements AutoCloseable {
     private ObjectProperty<Node> keyboardOwner;
     private BooleanProperty dark;
     private BooleanProperty reducedMotion;
+    private BooleanProperty showPasswords;
     private DoubleProperty fontScale;
 
 }

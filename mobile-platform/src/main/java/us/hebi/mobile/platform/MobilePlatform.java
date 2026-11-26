@@ -359,8 +359,17 @@ public final class MobilePlatform {
     }
 
     /**
+     * Whether Android's Show passwords setting lets a password field show the last typed character for a
+     * moment. Always false on iOS and the desktop.
+     */
+    public static boolean isShowPasswords() {
+        return showPasswords;
+    }
+
+    /**
      * @param listener called after the screen size, the density, the text size, the orientation, the dark
-     *                 appearance, reduced motion or cross-fade changed, with the getters already updated
+     *                 appearance, reduced motion, cross-fade or show passwords changed, with the getters
+     *                 already updated
      * @param executor runs the listener
      */
     public static void addDisplayListener(Runnable listener, Executor executor) {
@@ -751,10 +760,11 @@ public final class MobilePlatform {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_display")
     static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, double fontScale,
-                        int isLandscape, int isDark, int isReducedMotion, int isCrossFade) {
+                        int isLandscape, int isDark, int isReducedMotion, int isCrossFade, int isShowPasswords) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
                 || fontScale != MobilePlatform.fontScale || (isLandscape != 0) != landscape || (isDark != 0) != dark
-                || (isReducedMotion != 0) != reducedMotion || (isCrossFade != 0) != crossFade;
+                || (isReducedMotion != 0) != reducedMotion || (isCrossFade != 0) != crossFade
+                || (isShowPasswords != 0) != showPasswords;
         screenWidth = widthPixels;
         screenHeight = heightPixels;
         screenDensity = density;
@@ -763,6 +773,7 @@ public final class MobilePlatform {
         dark = isDark != 0;
         reducedMotion = isReducedMotion != 0;
         crossFade = isCrossFade != 0;
+        showPasswords = isShowPasswords != 0;
         if (changed) {
             displayListeners.deliver(Runnable::run);
         }
@@ -869,6 +880,7 @@ public final class MobilePlatform {
     private static volatile boolean dark;
     private static volatile boolean reducedMotion;
     private static volatile boolean crossFade;
+    private static volatile boolean showPasswords;
     private static volatile double batteryLevel = Double.NaN;
     private static volatile BatteryState batteryState = BatteryState.UNKNOWN;
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;

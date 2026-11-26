@@ -136,6 +136,14 @@ public final class MobileFx {
     }
 
     /**
+     * Whether Android's Show passwords setting lets a password field show the last typed character for a
+     * moment. Always false on iOS and the desktop.
+     */
+    public static ReadOnlyBooleanProperty showPasswordsProperty() {
+        return showPasswords.getReadOnlyProperty();
+    }
+
+    /**
      * The system's text size over its default, which the theme follows: Android's font scale, on iOS Body's size over
      * 17, 1.0 on the desktop. On iOS no factor for other sizes, the theme sizes each text role by the platform's own
      * tables
@@ -255,6 +263,7 @@ public final class MobileFx {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
         crossFade.set(MobilePlatform.isCrossFade());
+        showPasswords.set(MobilePlatform.isShowPasswords());
         fontScale.set(MobilePlatform.getFontScale());
         landscape.set(MobilePlatform.isLandscape());
     }
@@ -310,6 +319,7 @@ public final class MobileFx {
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
+    private static final ReadOnlyBooleanWrapper showPasswords = new ReadOnlyBooleanWrapper(MobilePlatform.isShowPasswords());
     private static final ReadOnlyDoubleWrapper fontScale = new ReadOnlyDoubleWrapper(MobilePlatform.getFontScale());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     // HostBridge's reports

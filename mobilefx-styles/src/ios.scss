@@ -450,11 +450,10 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 // compact calendar
 @use "mobile/date-picker-dialog";
 // iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
-// UIDatePicker's wheels. The selected hour, minute and period sit on the tint's container as on a tinted button
+// UIDatePicker's wheels. The unselected period on a list cell, iOS has no surface-container-lowest
 @use "mobile/time-dial" with (
   $skin: "us.hebi.mobilefx.controls.WheelTimePickerSkin",
-  $selected-bg: -color-primary-container,
-  $on-selected: -color-on-primary-container
+  $period-bg: -color-list-cell
 );
 // UICollectionView's outline header in a list of iOS 27: 52 pt, about 15 pt above and below the title, which
 // wraps (78 pt at AX3, 155.3 at AX5, measured on the simulator), the tint's chevron at its end, right and then down,

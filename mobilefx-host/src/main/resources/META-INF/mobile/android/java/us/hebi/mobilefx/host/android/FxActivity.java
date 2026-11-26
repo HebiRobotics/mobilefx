@@ -666,7 +666,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         boolean software = FxTextInput.textKind != FxTextInput.TEXT_NONE && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD;
         if (software && selectionStart >= 0 && (typed || event.getKeyCode() == KeyEvent.KEYCODE_DEL && selectionEnd > 0)) {
             if (down && typed) {
-                text.replace(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd), new String(Character.toChars(character)));
+                // the caret behind it, as QwertyKeyListener's: a replace keeps the selection's start where it was
+                String chars = new String(Character.toChars(character));
+                int from = Math.min(selectionStart, selectionEnd);
+                text.replace(from, Math.max(selectionStart, selectionEnd), chars);
+                Selection.setSelection(text, from + chars.length());
                 textInput.sendText();
             } else if (down && selectionStart != selectionEnd) {
                 text.delete(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd));

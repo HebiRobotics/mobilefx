@@ -2968,6 +2968,10 @@ Text {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
 }
 
+.password-field {
+  -mobile-reveal-last-typed: false;
+}
+
 .text-area {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
   -fx-wrap-text: true;
@@ -6083,7 +6087,7 @@ Text {
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .period > .half {
   -fx-min-height: 0;
-  -fx-padding: 0;
+  -fx-padding: 0 4px;
   -fx-alignment: center;
   -fx-background-color: -color-time-period-bg;
   -fx-background-insets: 0;

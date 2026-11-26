@@ -547,6 +547,11 @@ public final class MobileTheme {
         return systemKeyboardOwner;
     }
 
+    // off without a source, as on the desktop
+    static boolean isSystemShowPasswords() {
+        return systemShowPasswords != null && systemShowPasswords.get();
+    }
+
     // Also for the node around it that the keyboard is up for, e.g. the box of an editable ComboBox's editor
     static boolean hasKeyboard(Node node) {
         if (systemKeyboardOwner == null) {
@@ -731,6 +736,16 @@ public final class MobileTheme {
             if (installed) {
                 Window.getWindows().forEach(MobileTheme::follow);
             }
+        }
+
+        /**
+         * Android's Show passwords, which lets a password field show the last typed character for a moment
+         * (MobileFx.showPasswordsProperty() of mobilefx-host). JavaFX has no such preference.
+         *
+         * @param showPasswords null for off, as on the desktop
+         */
+        public static void setSystemShowPasswords(ObservableBooleanValue showPasswords) {
+            systemShowPasswords = showPasswords;
         }
 
         /**
@@ -1112,6 +1127,7 @@ public final class MobileTheme {
     private static boolean statusBarHidden;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
+    private static ObservableBooleanValue systemShowPasswords;
     private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();
     private static ObservableValue<Insets> reportedSafeArea;
     private static ObservableDoubleValue systemFontScale;

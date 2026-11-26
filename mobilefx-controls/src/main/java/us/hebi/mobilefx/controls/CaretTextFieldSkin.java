@@ -2,19 +2,27 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.SetChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.TextFieldSkin;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +33,8 @@ import java.util.Objects;
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
  * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
  * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
+ * With -mobile-reveal-last-typed, which Android's theme sets, it shows the last typed character for 1.5 s while the
+ * system's Show passwords is on, as Compose's TextObfuscationMode.System.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -46,10 +56,13 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             // TextFieldSkin masks the text only when it changes
             control.getPseudoClassStates().addListener(revealListener);
             revealed.set(control.getPseudoClassStates().contains(REVEALED));
+            control.textProperty().addListener(typedListener);
             handles.text().textProperty().bind(Bindings.createStringBinding(
-                    () -> maskText(control.textProperty().getValueSafe()), control.textProperty(), revealed));
+                    () -> maskText(control.textProperty().getValueSafe()), control.textProperty(), revealed, lastTyped));
             // whose layout places the text anew, a change listener keeps the flag firing
             registerChangeListener(revealed, obs -> control.requestLayout());
+            registerChangeListener(lastTyped, obs -> control.requestLayout());
+            registerChangeListener(control.focusedProperty(), obs -> hideLastTyped());
         }
     }
 
@@ -74,7 +87,52 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     @Override
     protected String maskText(String text) {
         boolean masked = getSkinnable() instanceof PasswordField && !getSkinnable().getPseudoClassStates().contains(REVEALED);
-        return masked ? DOT.repeat(text.length()) : text;
+        if (!masked) {
+            return text;
+        }
+        // per UTF-16 unit, TextFieldSkin maps the caret and hits by index. Null from TextFieldSkin's constructor
+        int start = lastTyped == null ? -1 : lastTyped.get();
+        if (start < 0 || start >= text.length()) {
+            return DOT.repeat(text.length());
+        }
+        // the grapheme that starts there in the whole text, none for a mark typed onto the one before, as Compose's
+        // OutputTransformationPerGlyph
+        var graphemes = BreakIterator.getCharacterInstance();
+        graphemes.setText(text);
+        if (!graphemes.isBoundary(start)) {
+            return DOT.repeat(text.length());
+        }
+        int end = graphemes.following(start);
+        return DOT.repeat(start) + text.substring(start, end) + DOT.repeat(text.length() - end);
+    }
+
+    // Compose's BasicSecureTextField: only one grapheme typed at the caret or over the selection, with the field
+    // focused. The selection is still the one before the change, TextInputControl selects after its content fires
+    private void onTextChanged(String before, String after) {
+        var selection = getSkinnable().getSelection();
+        int at = selection.getStart();
+        int end = selection.getEnd();
+        int added = after.length() - (before.length() - (end - at));
+        boolean typed = added > 0
+                && after.regionMatches(0, before, 0, at) && after.regionMatches(at + added, before, end, before.length() - end)
+                && isOneGrapheme(after.substring(at, at + added));
+        if (typed && revealLastTyped.get() && getSkinnable().isFocused() && MobileTheme.isSystemShowPasswords()) {
+            lastTyped.set(at);
+            hideTyped.start(REVEAL_DURATION);
+        } else {
+            hideLastTyped();
+        }
+    }
+
+    private static boolean isOneGrapheme(String inserted) {
+        var graphemes = BreakIterator.getCharacterInstance();
+        graphemes.setText(inserted);
+        return graphemes.following(0) == inserted.length();
+    }
+
+    private void hideLastTyped() {
+        hideTyped.stop();
+        lastTyped.set(-1);
     }
 
     @Override
@@ -90,6 +148,8 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     @Override
     public void dispose() {
         getSkinnable().getPseudoClassStates().removeListener(revealListener);
+        getSkinnable().textProperty().removeListener(typedListener);
+        hideTyped.stop();
         prediction.dispose();
         touch.dispose();
         handles.dispose();
@@ -105,19 +165,40 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
     private final BooleanProperty revealed = new SimpleBooleanProperty();
     private final SetChangeListener<PseudoClass> revealListener = change -> revealed.set(change.getSet().contains(REVEALED));
+    private final StyleableBooleanProperty revealLastTyped = new SimpleStyleableBooleanProperty(REVEAL_LAST_TYPED, this, "revealLastTyped", false);
+    // the first UTF-16 unit of the grapheme shown, -1 for none
+    private final IntegerProperty lastTyped = new SimpleIntegerProperty(-1);
+    private final Delay hideTyped = new Delay(() -> lastTyped.set(-1));
+    private final ChangeListener<String> typedListener = (obs, before, after) -> onTextChanged(
+            Objects.requireNonNullElse(before, ""), Objects.requireNonNullElse(after, ""));
 
     private static final String DOT = "\u2022";
+    // Compose's LAST_TYPED_CHARACTER_REVEAL_DURATION_MILLIS
+    private static final Duration REVEAL_DURATION = Duration.millis(1500);
     static final PseudoClass REVEALED = PseudoClass.getPseudoClass("revealed");
     private static final CssMetaData<TextField, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
     private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.handlesCross : null);
+    private static final CssMetaData<TextField, Boolean> REVEAL_LAST_TYPED = new CssMetaData<>("-mobile-reveal-last-typed",
+            StyleConverter.getBooleanConverter(), false) {
+        @Override
+        public boolean isSettable(TextField control) {
+            return control.getSkin() instanceof CaretTextFieldSkin skin && !skin.revealLastTyped.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(TextField control) {
+            return control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealLastTyped : Skins.detached(this);
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(TextFieldSkin.getClassCssMetaData());
         list.add(MOTION);
         list.add(HANDLES_CROSS);
+        list.add(REVEAL_LAST_TYPED);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 
