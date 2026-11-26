@@ -337,6 +337,14 @@ public final class MobilePlatform {
     }
 
     /**
+     * @return [deg] 0, 90, 180 or 270: how far the phone is turned counterclockwise from its natural orientation with
+     * the interface following, 90 with its top edge at the left. 0 on the desktop and before the first report
+     */
+    public static int getDisplayRotation() {
+        return displayRotation;
+    }
+
+    /**
      * Whether the system is set to its dark appearance
      */
     public static boolean isDark() {
@@ -367,9 +375,9 @@ public final class MobilePlatform {
     }
 
     /**
-     * @param listener called after the screen size, the density, the text size, the orientation, the dark
-     *                 appearance, reduced motion, cross-fade or show passwords changed, with the getters
-     *                 already updated
+     * @param listener called after the screen size, the density, the text size, the orientation, the display
+     *                 rotation, the dark appearance, reduced motion, cross-fade or show passwords changed, with the
+     *                 getters already updated
      * @param executor runs the listener
      */
     public static void addDisplayListener(Runnable listener, Executor executor) {
@@ -760,16 +768,18 @@ public final class MobilePlatform {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_display")
     static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, double fontScale,
-                        int isLandscape, int isDark, int isReducedMotion, int isCrossFade, int isShowPasswords) {
+                        int isLandscape, int rotation, int isDark, int isReducedMotion, int isCrossFade,
+                        int isShowPasswords) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
-                || fontScale != MobilePlatform.fontScale || (isLandscape != 0) != landscape || (isDark != 0) != dark
-                || (isReducedMotion != 0) != reducedMotion || (isCrossFade != 0) != crossFade
+                || fontScale != MobilePlatform.fontScale || (isLandscape != 0) != landscape || rotation != displayRotation
+                || (isDark != 0) != dark || (isReducedMotion != 0) != reducedMotion || (isCrossFade != 0) != crossFade
                 || (isShowPasswords != 0) != showPasswords;
         screenWidth = widthPixels;
         screenHeight = heightPixels;
         screenDensity = density;
         MobilePlatform.fontScale = fontScale;
         landscape = isLandscape != 0;
+        displayRotation = rotation;
         dark = isDark != 0;
         reducedMotion = isReducedMotion != 0;
         crossFade = isCrossFade != 0;
@@ -877,6 +887,7 @@ public final class MobilePlatform {
     private static volatile double screenDensity;
     private static volatile double fontScale = 1.0;
     private static volatile boolean landscape;
+    private static volatile int displayRotation;
     private static volatile boolean dark;
     private static volatile boolean reducedMotion;
     private static volatile boolean crossFade;

@@ -1791,6 +1791,14 @@ public class Shell extends StackPane {
         }
     }
 
+    // [px] of a page's safe area at the bottom, less the keyboard's lift of the pages over the home indicator that a page
+    // scrolls on under. A page under the system bars keeps all of it.
+    double safeBottom(Page page) {
+        double bottom = page.getSafeArea().getBottom();
+        var current = getCurrentPage();
+        return current != null && current.isExtendsUnderSystemBars() ? bottom : Math.max(0, bottom - pages.getPadding().getBottom());
+    }
+
     // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh
     static Parent scroller(Node node) {
         if (node instanceof ScrollPane || node instanceof ListView<?>) {
@@ -1816,7 +1824,7 @@ public class Shell extends StackPane {
                 // the end of a scroller also clear of the FAB over it, with the FAB's margin above it as well, and of the
                 // system's bottom edge under a page that extends under it
                 var fab = pane.getFab();
-                double scrollerInset = inset + pane.getSafeArea().getBottom() + (fab != null && fab.isVisible()
+                double scrollerInset = inset + safeBottom(pane) + (fab != null && fab.isVisible()
                         ? snapSizeY(fab.prefHeight(-1)) + 2 * Chrome.FAB_MARGIN : 0);
                 if (changed || pane.getScrollerInset() != scrollerInset) {
                     pane.setContentInset(inset);

@@ -48,7 +48,7 @@ import java.util.stream.Stream;
 public final class ShopPage extends Page {
 
     public ShopPage() {
-        super("Cards & Sheets");
+        super("Product Catalog");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         for (int i = 0; i < 2; i++) {
             var column = new ColumnConstraints();

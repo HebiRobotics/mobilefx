@@ -1,0 +1,46 @@
+/* The Platform Services pattern (ServicesPage): colorful iOS/Material settings icon tiles and
+   2x2 tactile haptic buttons. */
+
+.services-tile {
+    -fx-min-width: 29px;
+    -fx-min-height: 29px;
+    -fx-max-width: 29px;
+    -fx-max-height: 29px;
+    -fx-background-radius: 7px;
+}
+
+.services-tile .icon {
+    -fx-min-width: 20px;
+    -fx-min-height: 20px;
+    -fx-pref-width: 20px;
+    -fx-pref-height: 20px;
+    -fx-max-width: 20px;
+    -fx-max-height: 20px;
+    -fx-border-color: white;
+}
+
+.services-tile-pink {
+    -fx-background-color: #FF375F;
+}
+
+.services-tile-blue {
+    -fx-background-color: #0A84FF;
+}
+
+.services-tile-cyan {
+    -fx-background-color: #30B0C7;
+}
+
+.services-tile-indigo {
+    -fx-background-color: #5E5CE6;
+}
+
+.services-tile-green {
+    -fx-background-color: #30D158;
+}
+
+.services-haptic-btn {
+    -fx-min-height: 40px;
+    -fx-background-radius: 10px;
+    -fx-font-weight: bold;
+}

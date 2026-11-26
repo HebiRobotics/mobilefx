@@ -205,7 +205,7 @@ public class SamplerExportTest {
             assertFalse(root.isFullScreenShowing());
             assertTrue(root.lookupAll(".full-screen-cover").isEmpty());
         });
-        assertEquals(2, turns.get());
+        assertEquals(2 * LANDSCAPE_DEMOS.size(), turns.get());
         double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
         int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
         int height = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getHeight()) * scale);
@@ -800,7 +800,7 @@ public class SamplerExportTest {
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
     private static final List<SamplerPage> CATALOG_DEMOS = CATALOG.stream().filter(SamplerPage::isDemo).toList();
     // the demos that lock the phone to landscape
-    private static final Set<String> LANDSCAPE_DEMOS = Set.of("Orientation lock");
+    private static final Set<String> LANDSCAPE_DEMOS = Set.of("Orientation lock", "Robot Teleop");
     // its antialiased SubScene comes out a little different in each snapshot on the GPU, where meshes meet
     private static final String MSAA_DEMO = SamplerExport.fileName("3D viewer - demo") + ".png";
 

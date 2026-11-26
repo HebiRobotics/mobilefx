@@ -282,7 +282,7 @@ public class SamplerSnapshotTest {
 
         // the Showcase's cards in the list's column of a tablet in landscape, beside a pattern
         var tablet = CatalogTest.startSampler(1180, 820);
-        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Cards & Sheets");
+        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Product Catalog");
         snapshotTab(theme, "Showcase - tablet", tablet, images, problems);
     }
 

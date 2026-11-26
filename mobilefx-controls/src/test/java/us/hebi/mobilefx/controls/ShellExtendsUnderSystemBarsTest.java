@@ -164,6 +164,82 @@ public class ShellExtendsUnderSystemBarsTest {
         });
     }
 
+    // UIScrollView's content on under the home indicator below a pushed page without the tab bar, its last row clear of
+    // it, where content that does not scroll and Material's end above it
+    @FxTest
+    public void pushedScrollerRunsOnUnderTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var shell = phone(platform, new Page("Root", new StackPane()), PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
+                var rows = new VBox();
+                for (int i = 0; i < 40; i++) {
+                    var row = new Region();
+                    row.setPrefHeight(50);
+                    rows.getChildren().add(row);
+                }
+                var scroll = Page.scrollPane(rows);
+                var pushed = new Page("Pushed", scroll);
+                pushed.setTabBarVisible(false);
+                shell.push(pushed);
+                layOut(shell);
+                String what = platform.toString();
+                double home = PORTRAIT_HEIGHT - PORTRAIT.getBottom();
+                var viewport = scroll.lookup(".viewport");
+                var shown = viewport.localToScene(viewport.getClip().getBoundsInLocal());
+                assertEquals(platform == MobileOs.IOS ? PORTRAIT_HEIGHT : home, shown.getMaxY(), what + " shows to the window's bottom on iOS");
+                scroll.setVvalue(1);
+                layOut(shell);
+                assertEquals(home, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row above the home indicator");
+
+                var content = new StackPane();
+                var fixed = new Page("Fixed", content);
+                fixed.setTabBarVisible(false);
+                shell.push(fixed);
+                layOut(shell);
+                assertEquals(home, inScene(content).getMaxY(), what + " content that does not scroll above it");
+                assertEquals(Insets.EMPTY, fixed.getSafeArea(), what);
+            }
+        });
+    }
+
+    // UITableView's grouped background runs on under the home indicator with its scroller
+    @FxTest
+    public void groupedScrollerBackgroundUnderTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            var scroll = Page.groupedScrollPane(new VBox());
+            var page = new Page("Page", scroll);
+            page.setTabBarVisible(false);
+            var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
+            assertEquals(PORTRAIT_HEIGHT, inScene(scroll).getMaxY(), "the scroller on under the home indicator");
+            var grouped = scroll.getBackground();
+
+            var plain = Page.scrollPane(new VBox());
+            page.setContent(plain);
+            layOut(shell);
+            assertNotEquals(grouped, plain.getBackground(), "a plain scroller's background");
+        });
+    }
+
+    // grouped content that does not scroll ends above the home indicator, which the frame pads in its background
+    @FxTest
+    public void groupedPageBackgroundBelowItsEnd() {
+        FxTester.runAndWait(() -> {
+            var content = new VBox();
+            content.getStyleClass().add(Styles.GROUPED);
+            var page = new Page("Page", content);
+            page.setTabBarVisible(false);
+            var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
+            var frame = (Region) shell.lookup(".frame");
+            assertEquals(PORTRAIT.getBottom(), frame.getPadding().getBottom(), "the frame keeps the page above the home indicator");
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(content).getMaxY());
+            assertEquals(content.getBackground(), frame.getBackground(), "in the grouped background");
+
+            page.setContent(new VBox());
+            layOut(shell);
+            assertNotEquals(content.getBackground(), frame.getBackground(), "a plain page's background");
+        });
+    }
+
     // a tab with the page on a phone in landscape with its safe area, under reduced motion, so nothing slides
     private static Shell phone(MobileOs platform, Page page) {
         return phone(platform, page, WIDTH, HEIGHT, SAFE_AREA);

@@ -96,10 +96,10 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation and overlays", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
+            assertEquals(List.of("# Demos", "Adaptive Navigation - Phone tabs, tablet rail, sidebar & drawer"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
-            assertEquals(List.of("# Controls", "Selection - Check box, switch, segments, chips"), lines(matches), "by what it shows");
+            assertEquals(List.of("# Controls", "Selection - Checkboxes, switches, segments & chips"), lines(matches), "by what it shows");
             catalog.search.setText("RangeSlider");
             assertEquals(List.of("# Controls", "Sliders and joysticks - Sliders, range slider, joysticks"), lines(matches),
                     "by the class name without the space");
@@ -119,14 +119,14 @@ public class CatalogTest {
         var catalog = (Catalog) split(root).getList();
         FxTester.runAndWait(() -> {
             catalog.search.setExpanded(true);
-            catalog.search.setText("drawer");
+            catalog.search.setText("snackbar");
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
-            assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation and overlays", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
+            assertEquals("snackbar", catalog.search.getText());
+            assertEquals(List.of("# Navigation and overlays", "Dialogs and snackbars - Dialogs, sheets, menus, tooltips, snackbars"),
                     lines(rows(catalog)));
             catalog.search.setText("");
             assertEquals(COMPONENTS.size(), items(rows(catalog)).size(), "all again once it is cleared");
@@ -271,7 +271,8 @@ public class CatalogTest {
                     assertEquals(List.of("Demos", "Patterns"), showcase.getContent().lookupAll(".app-section-title")
                             .stream().map(title -> ((Label) title).getText()).toList());
                     var patterns = (ListGroup) showcase.getTop().getChildren().getLast();
-                    assertEquals(List.of("Chat", "Swipe Lists", "Photos & Video", "Cards & Sheets", "Sign-in Flow",
+                    assertEquals(List.of("Chat", "Alerts Inbox", "Photos & Video", "Product Catalog", "Sign-in Flow",
+                            "Adaptive Navigation", "Robot Teleop", "Onboarding", "Loading & Offline", "Platform Services",
                             "Hybrid Web View"), titles(patterns));
                     assertEquals(Sampler.ABOUT, patterns.getFooter());
                 });
@@ -396,9 +397,9 @@ public class CatalogTest {
     @Test
     public void backPopsInsideTheDemoThenClosesIt() throws Exception {
         var root = startSampler(393, 852);
-        var split = split(root);
         var shell = (Shell) root.getContent();
-        open(split, "Adaptive navigation");
+        var showcase = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(showcase, "Adaptive Navigation");
         var demo = openDemo(root);
         var demoRoot = FxTester.runAndWait(demo::getCurrentPage);
         FxTester.runAndWait(() -> {
@@ -414,7 +415,7 @@ public class CatalogTest {
             assertTrue(root.isFullScreenShowing(), "the demo stays");
             assertTrue(new Sampler().back(root));
             assertFalse(root.isFullScreenShowing(), "then it closes");
-            assertSame(split, shell.getCurrentPage(), "over the catalog");
+            assertSame(showcase, shell.getCurrentPage(), "over the catalog");
         });
         FxTester.waitOut(Duration.seconds(1));
         FxTester.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
@@ -431,13 +432,13 @@ public class CatalogTest {
             assertTrue(root.lookupAll(".empty-state").stream().anyMatch(empty -> empty.isVisible()
                     && "Pick a pattern".equals(((EmptyState) empty).getTitle())), "the placeholder");
         });
-        open(split, "Cards & Sheets");
+        open(split, "Product Catalog");
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertSame(split, shell.getCurrentPage(), "not pushed");
             assertFalse(root.isFullScreenShowing(), "no demo");
             var bar = split.getDetail().getTopAppBar();
-            assertEquals("Cards & Sheets", bar.getTitle());
+            assertEquals("Product Catalog", bar.getTitle());
             assertNull(bar.getNavigation(), "no back beside the list");
             assertTrue(bar.getActions().getFirst().getStyleClass().contains(LookMenu.STYLE_CLASS), "the look");
             bar.getActions().getLast().executeAccessibleAction(AccessibleAction.FIRE);
@@ -453,7 +454,7 @@ public class CatalogTest {
             String what = size[0] + " x " + size[1];
             var showcase = FxTester.runAndWait(() -> (ListDetailPage) ((Shell) root.getContent()).getCurrentPage());
             assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " beside the placeholder");
-            open(showcase, "Cards & Sheets");
+            open(showcase, "Product Catalog");
             FxTester.finishTransitions();
             assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " with a pattern");
             var components = split(root);
@@ -486,7 +487,7 @@ public class CatalogTest {
             assertSame(email, split.getDetail(), "the first step beside the list");
             assertNotNull(email.getContent().getScene());
         });
-        open(split, "Swipe Lists");
+        open(split, "Alerts Inbox");
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var alerts = split.getDetail();
@@ -506,12 +507,12 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         var shell = (Shell) root.getContent();
         var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
-        open(split, "Swipe Lists");
+        open(split, "Alerts Inbox");
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var alerts = shell.getCurrentPage();
             assertSame(split.getDetail(), alerts, "pushed");
-            assertEquals("Swipe Lists", alerts.getTopAppBar().getTitle());
+            assertEquals("Alerts Inbox", alerts.getTopAppBar().getTitle());
             assertNotNull(alerts.getTopAppBar().getNavigation(), "with a back");
             assertFalse(alerts.isTabBarVisible());
             assertFalse(root.isFullScreenShowing(), "no demo");

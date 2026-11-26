@@ -48,7 +48,7 @@ final class SettingsPage extends Page {
         developer.setFooter("Tools for checking how the app draws and behaves.");
         var appearance = new ListGroup("Appearance",
                 choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
-                choices("Light or dark", MobileTheme.appearanceProperty(),
+                choices("Theme", MobileTheme.appearanceProperty(),
                         List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
                 choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"));
         // while the sampler draws Android's navigation bar: on the desktop, and on the iPhone in the Material look

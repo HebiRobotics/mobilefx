@@ -232,6 +232,17 @@ public class ShellContentInsetTest {
         });
     }
 
+    // the grouped ScrollPane of a PullToRefresh groups them like a bare one
+    @FxTest
+    public void groupedPageInPullToRefresh() {
+        FxTester.runAndWait(() -> {
+            var page = page(new PullToRefresh(Page.groupedScrollPane(rows(40)), () -> false));
+            var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page, page(new ScrollPane(rows(40))));
+            assertTrue(page.getTopAppBar().getPseudoClassStates().contains(Shell.GROUPED));
+            assertTrue(shell.lookup(".edge-fade").getPseudoClassStates().contains(Shell.GROUPED));
+        });
+    }
+
     // the ScrollPane of a PullToRefresh takes the inset like a bare one
     @FxTest
     public void pullToRefreshRunsOnUnderTheCapsule() {

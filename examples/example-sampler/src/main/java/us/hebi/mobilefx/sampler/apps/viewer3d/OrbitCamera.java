@@ -18,7 +18,7 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.MobileTheme;
 
 /**
- * A turntable camera as in CAD: it circles a pivot on the floor's vertical (azimuth), looks down on it from above the
+ * A turntable camera as in CAD: it circles a pivot on the floor's vertical (azimuth), looks at it from above or below the
  * floor (elevation) and keeps its distance, all in degrees and the scene's units, with y down as in JavaFX. A tilt may
  * also turn it over the top and roll it, and it levels when the tilt ends
  */
@@ -124,8 +124,8 @@ final class OrbitCamera {
     }
 
     /**
-     * Straight to any rotation of the camera around the pivot as the phone tilts, also over the top and rolled, though
-     * not below the floor
+     * Straight to any rotation of the camera around the pivot as the phone tilts, also over the top and rolled, and
+     * below the floor
      */
     void lookAlong(Orientation view) {
         stop();
@@ -187,7 +187,7 @@ final class OrbitCamera {
         double el = Math.toDegrees(Math.atan2(ahead.getY(), look));
         var right = orbitOrientation(az, el, 0).inverse().times(view).apply(1, 0, 0);
         azimuth.set(az);
-        elevation.set(Math.max(MIN_ELEVATION, el));
+        elevation.set(el);
         roll.set(Math.toDegrees(Math.atan2(right.getY(), right.getX())));
     }
 
@@ -281,7 +281,7 @@ final class OrbitCamera {
     // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range, a turn
     // of the spin
     static final double FIELD_OF_VIEW = 40;
-    static final double MIN_ELEVATION = -5;
+    static final double MIN_ELEVATION = -85;
     static final double MAX_ELEVATION = 85;
     static final double MIN_DISTANCE = 120;
     static final double MAX_DISTANCE = 1200;

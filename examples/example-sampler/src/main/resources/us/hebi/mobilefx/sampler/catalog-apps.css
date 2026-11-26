@@ -53,6 +53,9 @@
   -fx-background-radius: 10px;
   -fx-padding: 8px;
 }
+.app-card > .app-preview.edge-to-edge {
+  -fx-padding: 0;
+}
 .root:android .app-card > .app-preview {
   -fx-background-radius: 8px;
 }
@@ -60,27 +63,44 @@
   -fx-padding: 8px 4px 0 4px;
 }
 
-/* the map's streets and the blocks between them */
-.app-card {
-  -map-street: -preview-fill;
-  -map-block: -color-surface-container-high;
+/* Native Maps preview */
+.app-preview-map {
+  -fx-background-radius: 10px;
+  -color-image-region-bg: -preview-bg;
 }
-.root:dark .app-card {
-  -map-street: -color-list-cell-selected;
-  -map-block: -color-list-cell;
+.root:android .app-preview-map {
+  -fx-background-radius: 8px;
 }
-.root:android .app-card {
-  -map-street: -color-surface;
-  -map-block: -color-surface-container-highest;
+.app-preview-pin-shadow {
+  -fx-fill: black;
+  -fx-opacity: 0.22;
 }
-.root:android:dark .app-card {
-  -map-street: -color-outline-variant;
-  -map-block: -color-surface-container-high;
+.app-preview-pin {
+  -fx-fill: -color-primary;
+  -fx-stroke: white;
+  -fx-stroke-width: 1.5px;
+}
+.app-preview-pin-dot {
+  -fx-fill: white;
 }
 
+/* Shared subtle gridlines for Live Charts & 3D Viewer */
+.app-preview-grid {
+  -fx-stroke: -color-outline-variant;
+  -fx-stroke-width: 1px;
+  -fx-opacity: 0.45;
+}
+
+/* Live Charts preview */
 .app-preview-setpoint {
   -fx-stroke: -color-outline;
-  -fx-stroke-width: 2px;
+  -fx-stroke-width: 1.25px;
+  -fx-stroke-dash-array: 4 3;
+  -fx-opacity: 0.65;
+}
+.app-preview-response-fill {
+  -fx-fill: linear-gradient(to bottom, -color-primary 0%, transparent 100%);
+  -fx-opacity: 0.35;
 }
 .app-preview-response {
   -fx-stroke: -color-primary;
@@ -89,142 +109,73 @@
   -fx-stroke-line-join: round;
 }
 
+/* Native Camera preview */
 .app-preview-lens {
   -fx-fill: -preview-fill;
-  -fx-stroke: -color-outline;
-  -fx-stroke-width: 2px;
+}
+.app-preview-blade-a {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.14;
+}
+.app-preview-blade-b {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.26;
 }
 .app-preview-blades {
-  -fx-stroke: -color-outline;
+  -fx-stroke: -preview-bg;
   -fx-stroke-width: 1.5px;
   -fx-stroke-line-cap: round;
 }
 .app-preview-opening {
-  -fx-fill: -color-primary;
+  -fx-fill: radial-gradient(center 40% 35%, radius 65%, derive(-color-primary, 35%), -color-primary);
+}
+.app-preview-glint {
+  -fx-fill: white;
+  -fx-opacity: 0.5;
+}
+.app-preview-lens-ring {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 1.5px;
 }
 
-.app-preview-orbit {
-  -fx-fill: transparent;
+/* 3D Viewer preview */
+.app-preview-orbit-back {
   -fx-stroke: -color-primary;
-  -fx-stroke-width: 2.5px;
+  -fx-stroke-width: 2px;
+  -fx-stroke-line-cap: round;
+  -fx-opacity: 0.4;
+}
+.app-preview-orbit {
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 2.25px;
   -fx-stroke-line-cap: round;
 }
 .app-preview-orbit-head {
   -fx-fill: -color-primary;
 }
-.app-preview-cube-top, .app-preview-cube-left, .app-preview-cube-right {
-  -fx-stroke: -color-outline;
-  -fx-stroke-width: 1.5px;
-  -fx-stroke-line-join: round;
-}
 .app-preview-cube-top {
-  -fx-fill: -preview-fill;
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.18;
 }
 .app-preview-cube-left {
-  -fx-fill: -color-outline-variant;
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.30;
 }
 .app-preview-cube-right {
-  -fx-fill: derive(-color-outline-variant, 35%);
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.10;
 }
-.root:dark .app-preview-cube-right {
-  -fx-fill: derive(-color-outline-variant, -25%);
-}
-
-.app-preview-tile {
-  -fx-fill: -map-street;
-}
-.app-preview-blocks > * {
-  -fx-fill: -map-block;
-}
-.app-preview-tile-street {
-  -fx-fill: -map-street;
-}
-.app-preview-park > * {
-  -fx-fill: -color-tint-green;
+.app-preview-cube-hidden {
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 1px;
+  -fx-stroke-dash-array: 3 3;
   -fx-opacity: 0.35;
 }
-.app-preview-water {
-  -fx-fill: -color-tint-blue;
-  -fx-opacity: 0.35;
-}
-.app-preview-pin {
-  -fx-fill: -color-primary;
-  -fx-stroke: -preview-fill;
-  -fx-stroke-width: 2px;
-}
-
-.app-preview-picture {
-  -color-image-region-bg: transparent;
-}
-
-.app-preview-code {
-  -fx-spacing: 6px;
-}
-.app-preview-code-box {
-  -fx-min-width: 26px;
-  -fx-pref-width: 26px;
-  -fx-min-height: 34px;
-  -fx-pref-height: 34px;
-  -fx-alignment: center;
-  -fx-background-color: -preview-fill;
-  -fx-background-radius: 6px;
-  -fx-border-color: -color-outline-variant;
-  -fx-border-radius: 6px;
-}
-.app-preview-code-box.focused-box {
-  -fx-border-color: -color-primary;
-  -fx-border-width: 2px;
-}
-
-.app-preview-rows {
-  -fx-spacing: 5px;
-  -fx-alignment: center;
-}
-.app-preview-row {
-  -fx-spacing: 8px;
-  -fx-padding: 0 8px;
-  -fx-min-height: 22px;
-  -fx-pref-height: 22px;
-  -fx-max-height: 22px;
-  -fx-background-color: -preview-fill;
-  -fx-background-radius: 6px;
-}
-.app-preview-dot {
-  -fx-min-width: 8px;
-  -fx-pref-width: 8px;
-  -fx-min-height: 8px;
-  -fx-pref-height: 8px;
-  -fx-max-height: 8px;
-  -fx-background-color: -color-primary;
-  -fx-background-radius: 4px;
-}
-.app-preview-line {
-  -fx-min-height: 6px;
-  -fx-pref-height: 6px;
-  -fx-max-height: 6px;
-  -fx-background-color: -color-outline-variant;
-  -fx-background-radius: 3px;
-}
-
-.app-preview-thumbnails {
-  -fx-hgap: 3px;
-  -fx-vgap: 3px;
-}
-.app-preview-thumbnail {
-  -fx-background-radius: 4px;
-}
-.app-preview-play {
-  -fx-fill: #1c1b1f;
-}
-.app-preview-play-triangle {
-  -fx-fill: white;
-}
-
-.app-preview-bubble {
-  -fx-fill: -color-outline-variant;
-}
-.app-preview-bubble-sent {
-  -fx-fill: -color-primary;
+.app-preview-cube-edges {
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 1.75px;
+  -fx-stroke-line-join: round;
+  -fx-stroke-line-cap: round;
 }
 
 /* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a solid one around each JavaFX

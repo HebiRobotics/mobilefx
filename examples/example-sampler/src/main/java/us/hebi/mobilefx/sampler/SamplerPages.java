@@ -38,11 +38,15 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage;
 import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
+import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
+import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
+import us.hebi.mobilefx.sampler.apps.onboarding.OnboardingPage;
+import us.hebi.mobilefx.sampler.apps.pid.PidPage;
+import us.hebi.mobilefx.sampler.apps.services.ServicesPage;
 import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
 import us.hebi.mobilefx.sampler.apps.signin.EmailPage;
-import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
-import us.hebi.mobilefx.sampler.apps.pid.PidPage;
-import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
+import us.hebi.mobilefx.sampler.apps.states.LoadingStatesPage;
+import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
@@ -291,7 +295,7 @@ public class SamplerPages {
         var pages = new ArrayList<>(List.of(
                 new SamplerPage(CONTROLS, "Buttons", "Buttons, toggles, icon buttons, FAB", ButtonsPage::create),
                 new SamplerPage(CONTROLS, "Text fields", "Fields, search, forms, input masks", TextFieldsPage::create),
-                new SamplerPage(CONTROLS, "Selection", "Check box, switch, segments, chips", SelectionPage::create),
+                new SamplerPage(CONTROLS, "Selection", "Checkboxes, switches, segments & chips", SelectionPage::create),
                 new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", PickersPage::create),
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
@@ -302,28 +306,32 @@ public class SamplerPages {
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
                 new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
-                demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar, and drawer",
-                        AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
                 new SamplerPage(NAVIGATION, "Dialogs and snackbars", "Dialogs, sheets, menus, tooltips, snackbars",
                         DialogsPage::create),
-                new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
-                new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
-                new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
-                pattern(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::new),
-                pattern(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsPage::new),
+                new SamplerPage(STYLES, "Color", "Theme color tokens by role", ColorPage::create),
+                new SamplerPage(STYLES, "Typography", "Platform type scale & text roles", TypographyPage::create),
+                new SamplerPage(STYLES, "Icons", "Built-in icon set by name", IconsPage::create),
+                pattern(DEMOS, "Chat", "Bubbles, photos, typing & receipts", ChatPage::new),
+                pattern(DEMOS, "Alerts Inbox", "Search, filters, swipe & pull to refresh", AlertsPage::new),
                 pattern(DEMOS, "Photos & Video", "Albums, photo viewer & native video", GalleryPage::new)
                         .layers("video-controls", "top-app-bar"),
-                pattern(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::new),
-                pattern(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", EmailPage::new),
-                demo(DEMOS, "Native Maps", "Search & toolbar over native maps", MapsApp::create)
+                pattern(DEMOS, "Product Catalog", "Filter chips, card grid & quote sheet", ShopPage::new),
+                pattern(DEMOS, "Sign-in Flow", "Email validation & one-time code", EmailPage::new),
+                demo(DEMOS, "Adaptive Navigation", "Phone tabs, tablet rail, sidebar & drawer",
+                        AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
+                demo(DEMOS, "Robot Teleop", "Dual joysticks, telemetry & rover sim", TeleopPage::create),
+                pattern(DEMOS, "Onboarding", "Welcome slides, page dots & skip flow", OnboardingPage::new),
+                pattern(DEMOS, "Loading & Offline", "Skeletons, offline banner & retry state", LoadingStatesPage::new),
+                pattern(DEMOS, "Platform Services", "Files, sharing, browser, network & haptics", ServicesPage::new),
+                demo(DEMOS, "Native Maps", "Search & toolbar over live maps", MapsApp::create)
                         .layers("search-bar", "floating-toolbar"),
-                pattern(DEMOS, "Hybrid Web View", "A page and the app calling each other", HybridPage::new)
+                pattern(DEMOS, "Hybrid Web View", "Embedded web page with JS bridge", HybridPage::new)
                         .layers("top-app-bar"),
                 demo(DEMOS, "Native Camera", "Live preview, video & horizon level", CameraApp::create)
                         .layers("camera-surface", "segmented-control", "camera-shutter", "camera-thumbnail", "camera-grid-line",
                                 "camera-level"),
-                demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
-                demo(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create),
+                demo(DEMOS, "Live Charts", "Real-time PID tuning & phone IMU", PidPage::create),
+                demo(DEMOS, "3D Viewer", "Orbit, pan & tilt a T8 actuator", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", PickersPage::openComboBox),

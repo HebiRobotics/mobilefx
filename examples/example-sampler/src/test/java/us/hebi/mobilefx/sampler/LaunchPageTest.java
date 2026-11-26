@@ -64,11 +64,11 @@ public class LaunchPageTest {
 
     @Test
     public void opensAPatternOnTheShowcase() throws Exception {
-        var root = start("page=cards-and-sheets\n");
-        waitForLog("sampler: launch page Cards & Sheets");
+        var root = start("page=product-catalog\n");
+        waitForLog("sampler: launch page Product Catalog");
         FxTester.runAndWait(() -> {
             assertEquals("Showcase", shell(root).getSelectedTab().getName());
-            assertEquals("Cards & Sheets", title(root));
+            assertEquals("Product Catalog", title(root));
         });
         assertNull(FxTester.runAndWait(() -> root.lookup(".full-screen-cover .shell")), "no demo");
     }

@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.web.android;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Application;
 import android.content.ClipData;
 import android.content.Context;
@@ -16,13 +17,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -43,7 +47,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.ScriptHandler;
 import androidx.webkit.WebMessageCompat;
@@ -918,6 +924,10 @@ public final class DalvikWebView {
             dialog.result.cancel();
         }
         state.dialogs.clear();
+        if (state.pageDialog != null) {
+            state.pageDialog.dismiss();
+            state.answerDialog(false, null);
+        }
         for (Permission permission : state.permissions.values()) {
             permission.answer(false);
         }
@@ -1127,18 +1137,18 @@ public final class DalvikWebView {
 
                 @Override
                 public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                    return dialog(ALERT, message, null, result);
+                    return dialog(ALERT, url, message, null, result);
                 }
 
                 @Override
                 public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-                    return dialog(CONFIRM, message, null, result);
+                    return dialog(CONFIRM, url, message, null, result);
                 }
 
                 @Override
                 public boolean onJsPrompt(WebView view, String url, String message, String defaultValue,
                         JsPromptResult result) {
-                    return dialog(PROMPT, message, defaultValue, result);
+                    return dialog(PROMPT, url, message, defaultValue, result);
                 }
 
                 @Override
@@ -1242,15 +1252,98 @@ public final class DalvikWebView {
             });
         }
 
-        // On the UI thread: false for the WebView's own dialog, else keeps the result and hands the dialog to the image
-        boolean dialog(int kind, String message, String defaultValue, JsResult result) {
+        // On the UI thread: hands the dialog to the image while it answers all three, else shows ours
+        boolean dialog(int kind, String url, String message, String defaultValue, JsResult result) {
             if (dialogMask == 0) {
-                return false;
+                showDialog(kind, url, message, defaultValue, result);
+                return true;
             }
             long call = ++lastDialog;
             dialogs.put(call, new Dialog(kind, result));
             nativeDialog(handle, call, kind, message, defaultValue);
             return true;
+        }
+
+        // On the UI thread: an AlertDialog in the page's light or dark and titled as Chrome titles it, as WebView's own
+        // takes the activity's theme and leaves a prompt's field without the dialog's padding
+        void showDialog(int kind, String url, String message, String defaultValue, JsResult result) {
+            Context activity = container.getContext();
+            // a script's dialog between the activity's onDestroy and the container's detach has no window to show in
+            if (activity instanceof Activity && (((Activity) activity).isFinishing() || ((Activity) activity).isDestroyed())) {
+                result.cancel();
+                return;
+            }
+            Context context = new ContextThemeWrapper(activity, theme(activity, appearance));
+            Uri page = url == null ? Uri.EMPTY : Uri.parse(url);
+            boolean web = "http".equals(page.getScheme()) || "https".equals(page.getScheme());
+            AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                    .setTitle(web && page.getHost() != null ? page.getHost() + " says" : "This page says")
+                    .setMessage(message);
+            final EditText field = kind == PROMPT ? new EditText(context) : null;
+            if (field != null) {
+                field.setSingleLine(true);
+                field.setText(defaultValue);
+                field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+                TypedValue padding = new TypedValue();
+                int inset = context.getTheme().resolveAttribute(android.R.attr.dialogPreferredPadding, padding, true)
+                        ? TypedValue.complexToDimensionPixelSize(padding.data, context.getResources().getDisplayMetrics())
+                        : Math.round(24 * context.getResources().getDisplayMetrics().density);
+                FrameLayout frame = new FrameLayout(context);
+                frame.setPadding(inset, 0, inset, 0);
+                frame.addView(field);
+                builder.setView(frame);
+            }
+            builder.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    answerDialog(true, field == null ? null : field.getText().toString());
+                }
+            });
+            if (kind != ALERT) {
+                builder.setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        answerDialog(false, null);
+                    }
+                });
+            }
+            builder.setOnCancelListener(new DialogInterface.OnCancelListener() {
+                @Override
+                public void onCancel(DialogInterface dialog) {
+                    answerDialog(false, null);
+                }
+            });
+            pageDialog = builder.show();
+            pageDialogResult = result;
+            if (field != null) {
+                field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                    @Override
+                    public boolean onEditorAction(TextView view, int action, KeyEvent event) {
+                        if (action != EditorInfo.IME_ACTION_DONE) {
+                            return false;
+                        }
+                        pageDialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+                        return true;
+                    }
+                });
+            }
+        }
+
+        // On the UI thread: confirms the shown dialog's result, with the prompt's text if not null, or cancels it, once
+        void answerDialog(boolean ok, String text) {
+            JsResult result = pageDialogResult;
+            pageDialog = null;
+            pageDialogResult = null;
+            if (result == null) {
+                return;
+            }
+            if (!ok) {
+                result.cancel();
+            } else if (text != null) {
+                ((JsPromptResult) result).confirm(text);
+            } else {
+                result.confirm();
+            }
         }
 
         // On the UI thread: denies a request without camera or microphone or without a handler, else keeps it and
@@ -1321,6 +1414,8 @@ public final class DalvikWebView {
         int dialogMask; // nonzero while the image answers all three
         long lastDialog;
         final Map<Long, Dialog> dialogs = new HashMap<>();
+        AlertDialog pageDialog; // our dialog of the page while it shows, without a handler
+        JsResult pageDialogResult;
         boolean navigationHandler;
         long lastNavigation;
         final Map<Long, String> navigations = new HashMap<>(); // the blocked urls

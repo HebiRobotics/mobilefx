@@ -1,0 +1,198 @@
+package us.hebi.mobilefx.sampler.apps.teleop;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.scene.Scene;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.SpeedMode;
+import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.ViewMode;
+import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The Robot Teleop pattern: landscape orientation lock, Sim mode default with desktop Camera fallback,
+ * Slow | Normal velocity scaling, emergency STOP latch, and zero-drift idle state.
+ *
+ * @author Florian Enner
+ * @since 26 Nov 2026
+ */
+public class TeleopPageTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.DARK);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void opensInLandscapeSimModeAtRest() throws Exception {
+        var shell = show();
+        var page = page(shell);
+        FxTester.runAndWait(() -> {
+            assertEquals(ScreenOrientation.LANDSCAPE, page.getOrientationLock());
+            assertTrue(page.isKeepScreenOn());
+            assertFalse(page.isTopAppBarVisible());
+            assertFalse(page.isTabBarVisible());
+            assertTrue(page.isExtendsUnderSystemBars());
+            assertEquals(Appearance.DARK, page.getSystemBarsAppearance());
+            assertNotNull(page.getContent().lookup(".close-button"));
+            assertNotNull(page.getContent().lookup(".info-button"));
+            assertEquals(ViewMode.SIM, page.getViewMode());
+            assertEquals(SpeedMode.NORMAL, page.getSpeedMode());
+            assertFalse(page.isEmergencyStopped());
+            assertEquals("0.00 m/s", page.getDriveReadout().getText());
+            assertEquals("0.00 rad/s", page.getSteerReadout().getText());
+            assertEquals("Hold sticks to drive", page.getDeadmanLabel().getText());
+        });
+    }
+
+    @Test
+    public void speedModeScalesLinearAndAngularVelocity() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            page.setCommand(0.5, 0.5);
+            assertEquals(0.60, page.getLinearVelocity(), 1e-3);
+            assertEquals(-0.75, page.getAngularVelocity(), 1e-3);
+            assertEquals("0.60 m/s", page.getDriveReadout().getText());
+            assertEquals("-0.75 rad/s", page.getSteerReadout().getText());
+            assertEquals("Driving · Normal", page.getDeadmanLabel().getText());
+
+            page.getSpeedModeControl().setSelectedIndex(SpeedMode.SLOW.ordinal());
+            page.setCommand(0.5, 0.5);
+            assertEquals(SpeedMode.SLOW, page.getSpeedMode());
+            assertTrue(page.getLinearVelocity() < 0.30);
+            assertEquals("Driving · Slow", page.getDeadmanLabel().getText());
+
+            page.setCommand(0, 0);
+            assertEquals(0.0, page.getLinearVelocity(), 1e-6);
+            assertEquals(0.0, page.getAngularVelocity(), 1e-6);
+        });
+    }
+
+    @Test
+    public void emergencyStopZeroesVelocityAndResetsCleanly() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            page.setCommand(1.0, -0.5);
+            assertTrue(page.getLinearVelocity() > 0.5);
+
+            page.getStopButton().fire();
+            assertTrue(page.isEmergencyStopped());
+            assertEquals("RESET", page.getStopButton().getText());
+            assertEquals(0.0, page.getLinearVelocity(), 1e-6);
+            assertEquals(0.0, page.getAngularVelocity(), 1e-6);
+
+            // Commands while stopped stay zeroed
+            page.setCommand(1.0, 1.0);
+            assertEquals(0.0, page.getLinearVelocity(), 1e-6);
+
+            // Tapping RESET clears E-STOP
+            page.getStopButton().fire();
+            assertFalse(page.isEmergencyStopped());
+            assertEquals("STOP", page.getStopButton().getText());
+        });
+    }
+
+    @FxTest
+    public void rightSteerCurvesRight() throws Exception {
+        var page = page(show());
+        page.setCommand(1.0, 0.5);
+        FxTester.advance(Duration.seconds(1));
+        assertTrue(page.getAngularVelocity() < 0, "a right turn is negative rad/s");
+        assertTrue(page.getNorthMeters() > 0.5, "drives forward");
+        assertTrue(page.getEastMeters() > 0.05, "to the right of its start heading");
+
+        var xs = new double[31];
+        var ys = new double[31];
+        page.tracePreview(xs, ys);
+        assertTrue(ys[30] < -20, "the preview leads up the screen");
+        assertTrue(xs[30] > 20, "and bends right");
+        page.setCommand(0, 0);
+    }
+
+    @FxTest
+    public void trailAgesWithDrivingAndRestsWithTheRover() throws Exception {
+        var page = page(show());
+        page.setCommand(1.0, 0.5);
+        FxTester.advance(Duration.seconds(1));
+        int length = page.getTrailLength();
+        double driven = page.getDriveTime();
+        assertTrue(length > 10, "samples the path while driving");
+
+        page.setCommand(0, 0);
+        FxTester.advance(Duration.seconds(1));
+        assertEquals(length, page.getTrailLength());
+        assertEquals(driven, page.getDriveTime(), 1e-9, "the trail does not age at rest");
+        assertTrue(FxTester.isAtRest(page.getContent().getScene()), "nothing redraws at rest");
+    }
+
+    @FxTest
+    public void snapshotsWhileDriving() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
+            snapshots.setScale(1);
+            snapshots.setDirectory("apps");
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double scale : new double[]{1, 1.3}) {
+                    FxTester.useTheme(platform, ColorScheme.DARK);
+                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                    var page = page(show());
+                    page.setCommand(0.8, 0.6);
+                    FxTester.advance(Duration.seconds(3));
+                    String name = "teleop-driving-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
+                    snapshots.write(name + ".png", page.getContent().getScene().getRoot());
+                    page.setCommand(0, 0);
+                }
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.DARK);
+        }
+    }
+
+    @Test
+    public void cameraToggleFallsBackToSimOnDesktop() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            page.getViewModeControl().setSelectedIndex(ViewMode.CAMERA.ordinal());
+            assertEquals(ViewMode.SIM, page.getViewMode(), "falls back to Sim on desktop without MobileCamera");
+        });
+    }
+
+    private static Shell show() throws Exception {
+        var shell = FxTester.runAndWait(TeleopPage::create);
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 852, 393);
+        FxTester.waitForEvents();
+        return shell;
+    }
+
+    private static TeleopPage page(Shell shell) {
+        return FxTester.runAndWait(() -> (TeleopPage) shell.getCurrentPage());
+    }
+
+}

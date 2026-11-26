@@ -261,9 +261,10 @@ public class Page {
 
     /**
      * [px] the edges of the content that the status bar, a cutout and the home indicator or navigation bar cover while
-     * the page {@link #extendsUnderSystemBarsProperty() extends under them}, as Compose's WindowInsets, empty
-     * otherwise. Unlike SwiftUI's safeAreaInsets it leaves out the page's own bars: 0 at an edge where one of them
-     * shows, which keeps out of the system's: see
+     * the page {@link #extendsUnderSystemBarsProperty() extends under them}, as Compose's WindowInsets. On iOS also the
+     * home indicator's edge of a page without the tab bar whose content is its scroller, which scrolls on under it as a
+     * UIScrollView. Empty otherwise. Unlike SwiftUI's safeAreaInsets it leaves out the page's own bars: 0 at an edge
+     * where one of them shows, which keeps out of the system's: see
      * {@link #topContentInsetProperty()} under a transparent top app bar and {@link #getContentInset()} over a bar that
      * floats. Follows a rotation. From the shell's chrome.
      */
@@ -397,9 +398,10 @@ public class Page {
         this.contentInset = contentInset;
     }
 
-    // the content has the style class grouped, whose background the bar and the edge fade take on iOS
+    // the content, or the scroll pane a PullToRefresh holds, has the style class grouped, whose background the bar and the
+    // edge fade take on iOS
     boolean isGrouped() {
-        var content = getContent();
+        var content = getContent() instanceof PullToRefresh pull ? pull.getScroll() : getContent();
         return content != null && content.getStyleClass().contains(Styles.GROUPED);
     }
 

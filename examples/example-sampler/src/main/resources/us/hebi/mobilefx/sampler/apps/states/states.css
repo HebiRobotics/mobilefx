@@ -1,0 +1,49 @@
+/* The Loading, Error & Offline States pattern (LoadingStatesPage): amber offline banner,
+   muted cached list state, and bottom inspector hint card. */
+
+.states-offline-banner {
+    -fx-background-color: rgba(245, 166, 35, 0.14);
+    -fx-border-color: rgba(245, 166, 35, 0.45);
+    -fx-border-width: 1px;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-padding: 8px 10px 8px 14px;
+}
+
+.states-offline-icon {
+    -fx-border-color: #E69500;
+}
+
+.root:dark .states-offline-icon {
+    -fx-border-color: #FFB340;
+}
+
+.states-offline-text {
+    -fx-text-fill: -color-on-surface;
+}
+
+.states-offline-retry {
+    -fx-text-fill: #C77C00;
+    -fx-font-weight: bold;
+}
+
+.root:dark .states-offline-retry {
+    -fx-text-fill: #FFB340;
+}
+
+.list-group:cached {
+    -fx-opacity: 0.72;
+}
+
+.states-hint {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 14px;
+    -fx-border-color: -color-outline-variant;
+    -fx-border-width: 1px;
+    -fx-border-radius: 14px;
+    -fx-padding: 12px 16px;
+}
+
+.states-hint-text {
+    -fx-text-alignment: center;
+}

@@ -69,6 +69,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The manifest's DayNight is from Android 10, before it the platform's default, as without a theme
+        if (Build.VERSION.SDK_INT < 29) {
+            setTheme(android.R.style.Theme_DeviceDefault_Light_DarkActionBar);
+        }
         super.onCreate(savedInstanceState);
         Bundle metaData;
         try {

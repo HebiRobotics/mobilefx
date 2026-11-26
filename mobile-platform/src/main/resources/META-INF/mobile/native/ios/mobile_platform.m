@@ -15,7 +15,7 @@ void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, double fontScale,
-        int landscape, int dark, int reducedMotion, int crossFade, int showPasswords);
+        int landscape, int rotation, int dark, int reducedMotion, int crossFade, int showPasswords);
 
 // A system property for the image, unless a start parameter of the app sets it
 static void addProperty(NSString *name, NSString *value) {
@@ -81,6 +81,17 @@ graal_isolatethread_t *mobile_platform_start(void) {
 // The first window scene, a phone has one. Kept for good, since it is observed
 static UIWindowScene *windowScene;
 
+// MobilePlatform.getDisplayRotation's degrees, counted the way the phone turned: the interface's landscape right is
+// the phone turned to the left
+static int rotationOf(UIInterfaceOrientation orientation) {
+    switch (orientation) {
+        case UIInterfaceOrientationLandscapeRight: return 90;
+        case UIInterfaceOrientationPortraitUpsideDown: return 180;
+        case UIInterfaceOrientationLandscapeLeft: return 270;
+        default: return 0;
+    }
+}
+
 static void sendDisplay(void) {
     UIScreen *screen = UIScreen.mainScreen;
     BOOL landscape = windowScene != nil
@@ -93,7 +104,8 @@ static void sendDisplay(void) {
     double fontScale = [UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17;
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, fontScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
+            screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(windowScene.interfaceOrientation) : 0,
+            traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 0);
 }
 

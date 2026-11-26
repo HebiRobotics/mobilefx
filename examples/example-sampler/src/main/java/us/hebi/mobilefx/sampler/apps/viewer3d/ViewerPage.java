@@ -28,6 +28,7 @@ import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.sensors.MobileSensors;
 import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.AssistChip;
@@ -190,16 +191,20 @@ final class ViewerPage extends Page {
      * is upright, from above while it lies flat and on over the top, and the model stays level as the phone rolls.
      * Only the turn about the vertical is relative, circling the model from the azimuth tilt started at.
      *
+     * @param rotation [deg] the interface's turn on the phone, MobilePlatform.getDisplayRotation, so that the screen's
+     *                 top stays the view's whichever way the interface is turned
      * @param w [1] the orientation's quaternion from the phone, x to the right, y up the screen and z out of it, to a
      *          frame with z up
      */
-    void applyTiltSample(double w, double x, double y, double z) {
+    void applyTiltSample(int rotation, double w, double x, double y, double z) {
         // no orientation in a zero or broken sample, and a NaN view would never move again
         double norm = w * w + x * x + y * y + z * z;
         if (!(norm > 0 && Double.isFinite(norm))) {
             return;
         }
-        var camera = SENSORS_TO_SCENE.times(new Orientation(w, x, y, z)).times(CAMERA_TO_PHONE);
+        // the screen's axes are the phone's turned back by the rotation about z
+        var screen = Orientation.about(-rotation, 0, 0, 1);
+        var camera = SENSORS_TO_SCENE.times(new Orientation(w, x, y, z)).times(screen).times(CAMERA_TO_SCREEN);
         if (tiltTurn == null) {
             tiltTurn = Orientation.about(orbit.getAzimuth() - OrbitCamera.headingOf(camera), 0, 1, 0);
             tiltView = tiltShown = orbit.getOrientation();
@@ -217,7 +222,7 @@ final class ViewerPage extends Page {
             Platform.runLater(() -> {
                 double[] q = sample.getAndSet(null);
                 if (tilt.isSelected()) {
-                    applyTiltSample(q[0], q[1], q[2], q[3]);
+                    applyTiltSample(MobilePlatform.getDisplayRotation(), q[0], q[1], q[2], q[3]);
                 }
             });
         }
@@ -416,10 +421,10 @@ final class ViewerPage extends Page {
     private static final double TILT_HZ = 60;
     private static final double TILT_SMOOTHING = 0.25;
     private static final double TILT_REST = 0.05;
-    // the sensors' frame, z up, into the scene's, y down, and the phone's axes, x right, y up the screen and z out of
-    // it, into the camera's, x right, y down and z where it looks
+    // the sensors' frame, z up, into the scene's, y down, and the screen's axes, x right, y up and z out of it, into
+    // the camera's, x right, y down and z where it looks
     private static final Orientation SENSORS_TO_SCENE = Orientation.about(90, 1, 0, 0);
-    private static final Orientation CAMERA_TO_PHONE = Orientation.about(180, 1, 0, 0);
+    private static final Orientation CAMERA_TO_SCREEN = Orientation.about(180, 1, 0, 0);
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);

@@ -4554,7 +4554,7 @@ Text {
   -fx-background-color: transparent;
 }
 
-.grouped {
+.grouped, .shell .frame:grouped {
   -fx-background-color: -color-list-grouped-background;
 }
 

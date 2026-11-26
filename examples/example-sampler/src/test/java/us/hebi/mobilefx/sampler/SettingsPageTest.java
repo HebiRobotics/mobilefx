@@ -65,7 +65,7 @@ public class SettingsPageTest {
             FxTester.waitForEvents();
             var rows = rows(root);
             FxTester.runAndWait(() -> {
-                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "Material navigation", "# Motion", "Animations", "Material motion",
+                assertEquals(List.of("# Appearance", "Platform", "Theme", "Accent", "Material navigation", "# Motion", "Animations", "Material motion",
                         "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "About", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
@@ -74,7 +74,7 @@ public class SettingsPageTest {
                 assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                 assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
             });
-            choose(root, rows, "Light or dark", List.of("System", "Light", "Dark"), "System", "Dark");
+            choose(root, rows, "Theme", List.of("System", "Light", "Dark"), "System", "Dark");
             assertEquals(Appearance.DARK, FxTester.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
             choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
             assertEquals(SettingsPage.FIELD_ORANGE, FxTester.runAndWait(() -> MobileTheme.getAccent()), start.name());

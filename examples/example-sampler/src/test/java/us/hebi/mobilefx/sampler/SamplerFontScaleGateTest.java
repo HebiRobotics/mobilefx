@@ -135,7 +135,7 @@ public class SamplerFontScaleGateTest {
 
     private static FxTester.FrozenMotion frozen;
     private static FakeHost host;
-    private static final Set<String> PAGES = Set.of("Adaptive navigation", "Selection", "Date and time");
+    private static final Set<String> PAGES = Set.of("Adaptive Navigation", "Selection", "Date and time");
     private static final Set<TextRole> ON_PAGES = EnumSet.of(TextRole.TAB, TextRole.COUNT, TextRole.WHEEL,
             TextRole.DAY, TextRole.WEEKDAY, TextRole.SEGMENT);
 

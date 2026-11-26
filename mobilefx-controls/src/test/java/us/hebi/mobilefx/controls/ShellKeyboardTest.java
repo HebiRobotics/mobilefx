@@ -415,6 +415,51 @@ public class ShellKeyboardTest {
         });
     }
 
+    // the keyboard covers the home indicator a page without the tab bar scrolls on under, so as UIScrollView's its
+    // last row and its floating toolbar end at the keyboard
+    @FxTest
+    public void pageThatScrollsUnderTheHomeIndicatorEndsAtTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            var fields = new VBox(8);
+            for (int i = 0; i < 30; i++) {
+                fields.getChildren().add(new TextField("Field " + i));
+            }
+            var scroll = Page.scrollPane(fields);
+            var page = new Page("First", scroll);
+            var toolbar = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
+            }));
+            page.setFloatingToolbar(toolbar);
+            var shell = new Shell(page);
+            var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, 852);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+            layOut(shell);
+            layOut(shell);
+            var last = fields.getChildren().getLast();
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(852, bounds(scroll).getMaxY(), 0.5, "on under the home indicator");
+            assertEquals(818, bounds(last).getMaxY(), 0.5, "the last row above it");
+            last.requestFocus();
+            assertSame(last, scene.getFocusOwner());
+
+            MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(852 - 336, bounds(scroll).getMaxY(), 0.5, "at the keyboard");
+            assertEquals(852 - 336, bounds(last).getMaxY(), 0.5, "the last row on the keyboard");
+            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, bounds(toolbar).getMaxY(), 0.5, "the toolbar above it");
+
+            MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            scroll.setVvalue(1);
+            layOut(shell);
+            assertEquals(818, bounds(last).getMaxY(), 0.5, "above the home indicator again");
+        });
+    }
+
     // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
     @FxTest
     public void shellAboveTheSceneBottomLiftsByLess() {

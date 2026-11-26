@@ -359,6 +359,8 @@ class Chrome {
         }
         edge.follow(Shell.scroller(last.getScroller()), last.getTopAppBar().getEdgeFade());
         edgeFade.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
+        // the safe area the frame pads, below a page without the tab bar, in the page's grouped background
+        frame.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
@@ -367,9 +369,13 @@ class Chrome {
         // UIKit's undimmed sheet over the window docks on the screen's bottom, the page's area keeps out of the home indicator
         boolean docked = !none && !under && !material && !bottomVisible && panes.stream().anyMatch(pane -> pane.getBottomSheet() != null);
         dockedHome = docked ? insets.getBottom() : 0;
+        // UIScrollView's content runs on under the home indicator below a page without the tab bar, its end inset clear
+        // of it, where content that does not scroll ends above it
+        boolean scrollsUnder = visible && !none && !under && !material && !top && !bottomVisible && !docked && panes.stream()
+                .allMatch(pane -> pane.getScroller() == pane.getContent() && Shell.scroller(pane.getContent()) != null);
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
-                bottomVisible || docked ? 0 : insets.getBottom(), insets.getLeft()));
+                bottomVisible || docked || scrollsUnder ? 0 : insets.getBottom(), insets.getLeft()));
         boolean sides = under && (insets.getLeft() > 0 || insets.getRight() > 0);
         boolean drawerVisible = visible && tiledDrawer != null;
         if (tiledDrawer != null) {
@@ -378,12 +384,13 @@ class Chrome {
         boolean railBeside = railVisible && !(sidebar && railModal);
         double left = under && !railBeside && !drawerVisible ? insets.getLeft() : 0;
         double right = under ? insets.getRight() : 0;
-        double bottomEdge = under && !bottomVisible ? insets.getBottom() : 0;
+        double bottomEdge = (under && !bottomVisible) || scrollsUnder ? insets.getBottom() : 0;
         boolean barsShown = panes.stream().allMatch(pane -> visible && pane.isTopAppBarVisible());
         // the tab bar at the top's row in place of a hidden top bar, which UIKit counts in the safe area
         double row = top && visible ? TOP_TAB_ROW : 0;
         double safeTop = (none ? 0 : insets.getTop()) + row;
-        page.setSafeArea(under ? new Insets(barsShown ? 0 : safeTop, right, bottomEdge, left) : Insets.EMPTY);
+        var homeOnly = scrollsUnder ? new Insets(0, 0, bottomEdge, 0) : Insets.EMPTY;
+        page.setSafeArea(under ? new Insets(barsShown ? 0 : safeTop, right, bottomEdge, left) : homeOnly);
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
         // Android's navigation bar holds buttons there, so on an Android phone they float above it.
         var tabInset = none || floats && !material ? null : new Insets(0, 0, insets.getBottom(), 0);
@@ -411,7 +418,7 @@ class Chrome {
                 padArea(area, barTop && !docked ? null : new Insets(barTop ? 0 : safeTop, 0, 0, 0));
             }
             if (pane != page) {
-                pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : Insets.EMPTY);
+                pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : homeOnly);
             }
             // the scroller's start below the status bar, which it scrolls on under, see ScrollingScrollPaneSkin
             var safe = pane.getSafeArea();
@@ -428,11 +435,12 @@ class Chrome {
                 StackPane.setMargin(toolbar, floatingToolbarMargin(pane));
             }
         }
-        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, under ? insets.getLeft() : 0));
-        // as the rail, and out of the bottom edge of a page under the system bars, which the frame does not pad
+        // out of the home indicator beside a page that scrolls on under it, which the frame does not pad
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+        // as the rail, and out of the bottom edge of a page under the system bars, which the frame does not pad either
         if (tiledDrawer != null) {
             padForSafeArea(tiledDrawer.getPanel(), none ? null
-                    : new Insets(insets.getTop(), 0, under ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+                    : new Insets(insets.getTop(), 0, under || scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
         }
     }
 
@@ -607,12 +615,14 @@ class Chrome {
 
     // Compose's ScreenOffset below a floating toolbar over the bottom center of the content, above the safe area and the
     // bottom bar or tab bar that floats over the end of a page that scrolls on under it. UIToolbar's capsules sit 6 pt
-    // into the safe area (iOS 27, iPhone 14 Pro, measured: 34 -> 28).
+    // into the safe area (iOS 27, iPhone 14 Pro, measured: 34 -> 28), which the keyboard covers.
     static Insets floatingToolbarMargin(Page page) {
         var safe = page.getSafeArea();
         double bar = floatingBar(page, true);
-        boolean ios = page.getShell() != null && !page.getShell().isMaterial();
-        double bottom = ios ? Math.max(SCREEN_OFFSET, safe.getBottom() - IOS_TOOLBAR_INTO_SAFE_AREA) : SCREEN_OFFSET + safe.getBottom();
+        var shell = page.getShell();
+        double safeBottom = shell == null ? safe.getBottom() : shell.safeBottom(page);
+        boolean ios = shell != null && !shell.isMaterial();
+        double bottom = ios ? Math.max(SCREEN_OFFSET, safeBottom - IOS_TOOLBAR_INTO_SAFE_AREA) : SCREEN_OFFSET + safeBottom;
         return new Insets(0, safe.getRight(), bottom + bar, safe.getLeft());
     }
 

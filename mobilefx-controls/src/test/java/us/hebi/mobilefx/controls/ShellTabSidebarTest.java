@@ -4,6 +4,7 @@ import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -122,6 +123,30 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100);
             assertFalse(isShown(shell.lookup(".rail")));
             assertTrue(shell.lookup(".tab-bar").isVisible(), "the tab bar at the top, which UIKit keeps over the page");
+        });
+    }
+
+    // the sidebar runs on under the home indicator beside a page that scrolls on under it, its rows clear of it, as beside
+    // one the frame keeps above it
+    @FxTest
+    public void sidebarKeepsOutOfTheHomeIndicator() {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, new Page("First", Page.scrollPane(new VBox())));
+            shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
+            shell.setSidebarExpanded(true);
+            show(shell, MobileOs.IOS, 1100);
+            shell.setSafeArea(new Insets(24, 0, 20, 0));
+            layOut(shell, 1100);
+            var rail = (Region) shell.lookup(".rail");
+            assertTrue(isShown(rail));
+            assertEquals(700, inScene(rail).getMaxY(), "on under it beside a scroller");
+            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+
+            select(shell, "Second");
+            layOut(shell, 1100);
+            assertEquals(680, inScene(rail).getMaxY(), "above it beside content that does not scroll");
+            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom());
         });
     }
 

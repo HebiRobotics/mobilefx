@@ -48,7 +48,9 @@ public class FloatingToolbarScrollTest {
                 var area = (Region) toolbar.getParent();
                 assertSame(area, page.scroll.getParent(), platform + " over the content");
                 assertEquals(WIDTH / 2, inScene(toolbar).getCenterX(), 0.5, platform + " centered");
-                assertEquals(inScene(area).getMaxY() - 16, inScene(toolbar).getMaxY(), 0.5, platform + " 16 above the end");
+                // UIKit's into the home indicator, under which the content scrolls on
+                double above = platform == MobileOs.IOS ? SAFE_BOTTOM - Chrome.IOS_TOOLBAR_INTO_SAFE_AREA : 16;
+                assertEquals(inScene(area).getMaxY() - above, inScene(toolbar).getMaxY(), 0.5, platform + " above the end");
                 assertTrue(area.getChildrenUnmodifiable().indexOf(toolbar) > area.getChildrenUnmodifiable().indexOf(page.scroll), platform + " over it");
             }
 
@@ -346,7 +348,7 @@ public class FloatingToolbarScrollTest {
         var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.safeAreaProperty().set(new Insets(STATUS_BAR, 0, 24, 0));
+        shell.safeAreaProperty().set(new Insets(STATUS_BAR, 0, SAFE_BOTTOM, 0));
         for (int i = 0; i < 2; i++) {
             MobileRoot.of(shell).applyCss();
             MobileRoot.of(shell).resize(WIDTH, HEIGHT);
@@ -408,5 +410,6 @@ public class FloatingToolbarScrollTest {
     private static final double WIDTH = 393;
     private static final double HEIGHT = 700;
     private static final double STATUS_BAR = 26;
+    private static final double SAFE_BOTTOM = 24;
 
 }

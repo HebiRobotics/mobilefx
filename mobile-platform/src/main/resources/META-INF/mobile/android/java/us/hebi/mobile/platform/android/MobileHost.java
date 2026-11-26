@@ -184,6 +184,25 @@ public final class MobileHost {
                         sendDisplay(app.getResources().getConfiguration());
                     }
                 });
+        // Turning straight from one landscape side to the other keeps the size, which is no configuration change.
+        // Other changes of the display, such as its refresh rate, and a turn the configuration already reported send nothing
+        DisplayManager displays = (DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE);
+        displays.registerDisplayListener(new DisplayManager.DisplayListener() {
+            @Override
+            public void onDisplayChanged(int displayId) {
+                if (displayId == Display.DEFAULT_DISPLAY && displays.getDisplay(displayId).getRotation() != sentRotation) {
+                    sendDisplay(app.getResources().getConfiguration());
+                }
+            }
+
+            @Override
+            public void onDisplayAdded(int displayId) {
+            }
+
+            @Override
+            public void onDisplayRemoved(int displayId) {
+            }
+        }, new Handler(Looper.getMainLooper()));
         // Sticky, so the current level arrives right away
         app.registerReceiver(new BroadcastReceiver() {
             @Override
@@ -792,12 +811,15 @@ public final class MobileHost {
         nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE, versionName, Long.toString(versionCode));
     }
 
-    // The whole screen, which the application's own metrics leave the system bars out of on some versions
+    // The whole screen, which the application's own metrics leave the system bars out of on some versions. Size, landscape
+    // and rotation from the display, as its callback and the configuration's arrive in either order
     private static void sendDisplay(Configuration configuration) {
         DisplayMetrics metrics = new DisplayMetrics();
-        ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(metrics);
+        Display display = ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY);
+        display.getRealMetrics(metrics);
+        sentRotation = display.getRotation();
         nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density, Math.round(configuration.fontScale * 100) / 100.0,
-                configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+                metrics.widthPixels > metrics.heightPixels, sentRotation * 90,
                 (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
                 Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0,
                 // On when unset, as in Compose
@@ -862,7 +884,8 @@ public final class MobileHost {
     private static native void nativeDevice(String kind, String model, String os, String version, String appVersion, String appBuild);
 
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, double fontScale,
-                                             boolean landscape, boolean dark, boolean reducedMotion, boolean showPasswords);
+                                             boolean landscape, int rotation, boolean dark, boolean reducedMotion,
+                                             boolean showPasswords);
 
     private static native void nativePower(double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 
@@ -880,6 +903,7 @@ public final class MobileHost {
     private static double batteryCelsius = Double.NaN;
     private static int batteryState;
     private static int thermalState;
+    private static int sentRotation; // main thread, Surface.ROTATION_*
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
     private static long lastActivityRequest; // guarded by activityResults
     private static final Map<Long, String[]> queuedPermissions = new LinkedHashMap<>();

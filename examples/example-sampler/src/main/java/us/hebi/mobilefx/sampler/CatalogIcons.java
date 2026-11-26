@@ -43,16 +43,20 @@ final class CatalogIcons {
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);
             case "Progress and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
             case "Top app bars" -> tile(BARS, Tint.INDIGO);
-            case "Adaptive navigation" -> tile(DRAWER, Tint.GREEN);
+            case "Adaptive Navigation" -> tile(DRAWER, Tint.GREEN);
             case "Dialogs and snackbars" -> tile(DIALOG, Tint.RED);
             case "Color" -> tile(PALETTE, Tint.PINK);
             case "Typography" -> tile(TEXT, Tint.INDIGO);
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
             case "Sign-in Flow" -> tile(PERSON, Tint.BLUE);
-            case "Swipe Lists" -> tile(LISTS, Tint.ORANGE);
+            case "Alerts Inbox" -> tile(Icons.BELL, Tint.ORANGE);
             case "Photos & Video" -> tile(PHOTO, Tint.PINK);
-            case "Cards & Sheets" -> tile(CARDS, Tint.TEAL);
+            case "Product Catalog" -> tile(Icons.BAG, Tint.TEAL);
             case "Chat" -> tile(CHAT, Tint.GREEN);
+            case "Robot Teleop" -> tile(JOYSTICK, Tint.CYAN);
+            case "Onboarding" -> tile(COMPASS, Tint.PURPLE);
+            case "Loading & Offline" -> tile(Icons.REFRESH, Tint.ORANGE);
+            case "Platform Services" -> tile(Icons.SHARE, Tint.INDIGO);
             case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
             case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);
             case "Hybrid Web View" -> tile(WebApp.GLOBE, Tint.BLUE);
@@ -181,6 +185,12 @@ final class CatalogIcons {
     private static final Icon SCREEN_READER = Icon.ofPath("screen_reader", "Screen reader",
             "M12 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6");
     private static final Icon FXML = Icon.ofPath("fxml", "FXML", "M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14");
+    // a joystick handle on its base
+    private static final Icon JOYSTICK = Icon.ofPath("joystick", "Robot Teleop",
+            "M12 9a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM12 9v6M6 19a6 4 0 0 1 12 0zM4 19h16");
+    // a compass dial with its needle for the guided onboarding tour
+    private static final Icon COMPASS = Icon.ofPath("compass", "Onboarding",
+            "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM15.5 8.5l-2 5-5 2 2-5z");
 
     private CatalogIcons() {
     }

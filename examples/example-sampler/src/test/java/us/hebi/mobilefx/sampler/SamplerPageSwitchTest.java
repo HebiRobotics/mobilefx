@@ -114,11 +114,11 @@ public class SamplerPageSwitchTest {
                 MobileTheme.setAccent(null);
                 var sheet = LookMenu.sheet();
                 var segments = segments(sheet);
-                assertEquals(List.of(List.of("iOS", "Material"), List.of("Light", "Dark", "System"), List.of("Default", "Orange")),
+                assertEquals(List.of(List.of("iOS", "Material"), List.of("System", "Light", "Dark"), List.of("Default", "Orange")),
                         segments.stream().map(control -> control.getSegments().stream().map(ToggleButton::getText).toList()).toList());
-                assertEquals(List.of(0, 2, 0), selected(segments));
+                assertEquals(List.of(0, 0, 0), selected(segments));
                 segments.get(0).setSelectedIndex(1);
-                segments.get(1).setSelectedIndex(1);
+                segments.get(1).setSelectedIndex(2);
                 segments.get(2).setSelectedIndex(1);
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
                 assertEquals(Appearance.DARK, MobileTheme.getAppearance());
@@ -126,11 +126,11 @@ public class SamplerPageSwitchTest {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.LIGHT);
                 MobileTheme.setAccent(null);
-                assertEquals(List.of(0, 0, 0), selected(segments));
+                assertEquals(List.of(0, 1, 0), selected(segments));
                 // once it hid, the theme reaches it no more
                 sheet.getOnHidden().run();
                 MobileTheme.setAppearance(Appearance.DARK);
-                assertEquals(List.of(0, 0, 0), selected(segments));
+                assertEquals(List.of(0, 1, 0), selected(segments));
             } finally {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);

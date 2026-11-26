@@ -462,7 +462,7 @@ $index-padding-y: 1px !default;
 }
 
 @if $grouped-bg {
-  .grouped {
+  .grouped, .shell .frame:grouped {
     -fx-background-color: $grouped-bg;
   }
 }

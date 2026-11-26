@@ -42,7 +42,7 @@ public final class AlertsPage extends Page {
     }
 
     public AlertsPage() {
-        super("Swipe Lists");
+        super("Alerts Inbox");
         content.getStylesheets().add(STYLESHEET);
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);

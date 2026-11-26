@@ -220,7 +220,7 @@ public class Viewer3dAppTest {
             double azimuth = orbit.getAzimuth();
             double elevation = orbit.getElevation();
             double[] maxStep = {0};
-            page.applyTiltSample(UPRIGHT[0], UPRIGHT[1], UPRIGHT[2], UPRIGHT[3]);
+            page.applyTiltSample(0, UPRIGHT[0], UPRIGHT[1], UPRIGHT[2], UPRIGHT[3]);
             assertEquals(azimuth, orbit.getAzimuth(), 1e-9, "no turn when tilt goes on");
             assertEquals(0.75 * elevation, orbit.getElevation(), 1e-9, "a glide, no jump");
             var q = turn(page, UPRIGHT, 0, 0, 1, 0, false, maxStep);
@@ -242,7 +242,7 @@ public class Viewer3dAppTest {
             double[] rest = q;
             assertEquals(0, invalidations(orbit, () -> {
                 for (int i = 0; i < 10; i++) {
-                    page.applyTiltSample(rest[0], rest[1], rest[2], rest[3]);
+                    page.applyTiltSample(0, rest[0], rest[1], rest[2], rest[3]);
                 }
             }));
 
@@ -307,10 +307,10 @@ public class Viewer3dAppTest {
             assertEquals(30, orbit.getElevation(), 0.06);
             q = turn(page, q, 60, 1, 0, 0, false, maxStep);
 
-            // and back past upright, the screen facing down, to the floor
+            // and back past upright, the screen facing down, it goes below the floor
             q = turn(page, q, 130, 1, 0, 0, false, maxStep);
             assertHeading(azimuth + 20, orbit);
-            assertEquals(OrbitCamera.MIN_ELEVATION, orbit.getElevation(), 0.06);
+            assertTrue(orbit.getElevation() < -5, "below the floor: " + orbit.getElevation());
             assertTrue(maxStep[0] <= 5 + 1e-9, "a step of 5 degrees moved the view by " + maxStep[0]);
         });
     }
@@ -345,6 +345,44 @@ public class Viewer3dAppTest {
         });
     }
 
+    // in landscape the interface turns against the phone, so the screen's top stays the view's as in portrait
+    @Test
+    public void tiltFollowsTheScreenInLandscape() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            var orbit = page.getOrbit();
+            var tilt = page.getTilt();
+            for (int rotation : new int[]{90, 270}) {
+                tilt.fire();
+                double azimuth = orbit.getAzimuth();
+
+                // upright with the screen to the user, then turned a quarter about the screen's normal: to the left,
+                // the top edge at the left, for 90 and to the right for 270. It looks from the side, level
+                var q = multiply(UPRIGHT, about(rotation, 0, 0, 1));
+                settle(page, rotation, q);
+                assertEquals(azimuth, orbit.getAzimuth(), 0.05);
+                assertEquals(0, orbit.getElevation(), 0.05);
+                assertEquals(0, orbit.getRoll(), 0.05);
+
+                // 10 degrees to the left around the vertical looks from a lower azimuth
+                q = multiply(about(10, 0, 0, 1), q);
+                settle(page, rotation, q);
+                assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
+                assertEquals(0, orbit.getElevation(), 0.05);
+
+                // and 10 degrees flatter, the screen's top away about its horizontal axis, the phone's -y at 90 and
+                // its y at 270, looks from higher up
+                double radians = Math.toRadians(rotation);
+                q = multiply(q, about(-10, Math.cos(radians), -Math.sin(radians), 0));
+                settle(page, rotation, q);
+                assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
+                assertEquals(10, orbit.getElevation(), 0.05);
+                assertEquals(0, orbit.getRoll(), 0.05);
+                tilt.fire();
+            }
+        });
+    }
+
     // q and -q are the same pose, and a sensor may report either
     @Test
     public void aFlippedSignMovesNothing() throws Exception {
@@ -355,7 +393,7 @@ public class Viewer3dAppTest {
             double[] q = turn(page, UPRIGHT, 0, 0, 1, 0, false, new double[1]);
             double azimuth = orbit.getAzimuth();
             double elevation = orbit.getElevation();
-            page.applyTiltSample(-q[0], -q[1], -q[2], -q[3]);
+            page.applyTiltSample(0, -q[0], -q[1], -q[2], -q[3]);
             assertEquals(azimuth, orbit.getAzimuth());
             assertEquals(elevation, orbit.getElevation());
 
@@ -367,7 +405,7 @@ public class Viewer3dAppTest {
                 double x = q[1] * Math.cos(half) - q[3] * Math.sin(half);
                 double y = q[2] * Math.cos(half) + q[0] * Math.sin(half);
                 double z = q[3] * Math.cos(half) + q[1] * Math.sin(half);
-                page.applyTiltSample(sign * w, sign * x, sign * y, sign * z);
+                page.applyTiltSample(0, sign * w, sign * x, sign * y, sign * z);
             }
             assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
             assertEquals(elevation, orbit.getElevation(), 0.05);
@@ -381,11 +419,11 @@ public class Viewer3dAppTest {
         FxTester.runAndWait(() -> {
             var orbit = page.getOrbit();
             page.getTilt().fire();
-            page.applyTiltSample(0, 0, 0, 0);
+            page.applyTiltSample(0, 0, 0, 0, 0);
             double[] q = turn(page, UPRIGHT, 0, 0, 1, 0, false, new double[1]);
             double azimuth = orbit.getAzimuth();
-            page.applyTiltSample(Double.NaN, 0, 0, 0);
-            page.applyTiltSample(0, 0, 0, 0);
+            page.applyTiltSample(0, Double.NaN, 0, 0, 0);
+            page.applyTiltSample(0, 0, 0, 0, 0);
             assertEquals(azimuth, orbit.getAzimuth());
             turn(page, q, 10, 0, 1, 0, false, new double[1]);
             assertEquals(azimuth - 10, orbit.getAzimuth(), 0.05);
@@ -503,10 +541,17 @@ public class Viewer3dAppTest {
                 q = new double[]{sign * q[0], sign * q[1], sign * q[2], sign * q[3]};
             }
             var view = orbit.getOrientation();
-            page.applyTiltSample(q[0], q[1], q[2], q[3]);
+            page.applyTiltSample(0, q[0], q[1], q[2], q[3]);
             maxStep[0] = Math.max(maxStep[0], view.degreesTo(orbit.getOrientation()));
         }
         return q;
+    }
+
+    // the phone held still until the view settles
+    private static void settle(ViewerPage page, int rotation, double[] q) {
+        for (int i = 0; i < 80; i++) {
+            page.applyTiltSample(rotation, q[0], q[1], q[2], q[3]);
+        }
     }
 
     private static void assertHeading(double expected, OrbitCamera orbit) {
@@ -521,6 +566,11 @@ public class Viewer3dAppTest {
         action.run();
         angles.forEach(angle -> angle.removeListener(counter));
         return invalidations[0];
+    }
+
+    private static double[] about(double degrees, double axisX, double axisY, double axisZ) {
+        double half = Math.toRadians(degrees) / 2;
+        return new double[]{Math.cos(half), axisX * Math.sin(half), axisY * Math.sin(half), axisZ * Math.sin(half)};
     }
 
     private static double[] multiply(double[] p, double[] q) {

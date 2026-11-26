@@ -46,10 +46,10 @@ public final class LookMenu {
     static BottomSheet sheet() {
         var removals = new ArrayList<Runnable>();
         var platform = new SegmentedControl();
-        platform.getSegments().addAll(new ToggleButton("iOS", IPHONE.create()), new ToggleButton("Material", Icons.PALETTE.create()));
+        platform.getSegments().addAll(new ToggleButton("iOS", IPHONE.create()), new ToggleButton("Material", MATERIAL.create()));
         follow(platform, MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), removals);
-        var appearance = new SegmentedControl("Light", "Dark", "System");
-        follow(appearance, MobileTheme.appearanceProperty(), List.of(Appearance.LIGHT, Appearance.DARK, Appearance.SYSTEM), removals);
+        var appearance = new SegmentedControl("System", "Light", "Dark");
+        follow(appearance, MobileTheme.appearanceProperty(), List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), removals);
         var accent = new SegmentedControl("Default", "Orange");
         follow(accent, MobileTheme.accentProperty(), Arrays.asList(null, SettingsPage.FIELD_ORANGE), removals);
 
@@ -90,7 +90,7 @@ public final class LookMenu {
 
         var sheet = new BottomSheet("Appearance")
                 .section("Platform").content(inset(platform))
-                .section("Style").content(inset(appearance))
+                .section("Theme").content(inset(appearance))
                 .section("Accent").content(inset(accent))
                 .content(textSize);
         sheet.setOnHidden(() -> removals.forEach(Runnable::run));
@@ -125,6 +125,10 @@ public final class LookMenu {
     static final Icon IPHONE = Icon.ofPath("iphone", "iOS",
             "M10 2.5h4a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1 -3.5 3.5h-4a3.5 3.5 0 0 1 -3.5 -3.5v-12a3.5 3.5 0 0 1 3.5 -3.5z"
                     + "M10.5 6.25h3a0.5 0.5 0 0 1 0 1h-3a0.5 0.5 0 0 1 0 -1z");
+
+    // Material Design's geometric mark: a square, an inscribed circle and an inverted triangle
+    static final Icon MATERIAL = Icon.ofPath("material", "Material",
+            "M4.5 4.5h15v15h-15zM12 19.5a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM12 19.5L5.5 8.25h13z");
 
     private LookMenu() {
     }

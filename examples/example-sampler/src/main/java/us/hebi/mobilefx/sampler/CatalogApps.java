@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
-import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -9,24 +8,20 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
+import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.HLineTo;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Polygon;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.VLineTo;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
-import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -45,7 +40,7 @@ import java.util.function.Consumer;
  * @author Florian Enner
  * @since 17 Nov 2026
  */
-@Reachable(resources = "catalog-apps.css")
+@Reachable(resources = {"catalog-apps.css", "previews/maps-light.png", "previews/maps-dark.png"})
 final class CatalogApps extends VBox {
 
     CatalogApps(List<SamplerPage> demos, Consumer<SamplerPage> open) {
@@ -58,7 +53,10 @@ final class CatalogApps extends VBox {
         }
         grid.getStyleClass().add("app-grid");
         for (int i = 0; i < pages.size(); i++) {
-            grid.add(card(pages.get(i), open), i % 2, i / 2);
+            var card = card(pages.get(i), open);
+            card.setMaxHeight(Double.MAX_VALUE);
+            GridPane.setFillHeight(card, true);
+            grid.add(card, i % 2, i / 2);
         }
         getChildren().addAll(title("Demos"), grid);
         getStyleClass().add("catalog-apps");
@@ -77,14 +75,14 @@ final class CatalogApps extends VBox {
      */
     static Node platforms() {
         var ios = new ToggleButton("iOS", LookMenu.IPHONE.create());
-        var android = new ToggleButton("Material", Icons.PALETTE.create());
+        var android = new ToggleButton("Material", LookMenu.MATERIAL.create());
         ios.setOnAction(event -> MobileTheme.setPlatform(MobileOs.IOS));
         android.setOnAction(event -> MobileTheme.setPlatform(MobileOs.ANDROID));
         var segments = new SegmentedControl();
         segments.getSegments().addAll(ios, android);
         segments.selectedIndexProperty().bind(MobileTheme.platformProperty().map(platform -> platform == MobileOs.ANDROID ? 1 : 0));
         segments.setMaxWidth(Double.MAX_VALUE);
-        var line = TextRole.FOOTNOTE.label("The same JavaFX code, drawn as each platform draws it.");
+        var line = TextRole.FOOTNOTE.label("One JavaFX codebase, native on every platform.");
         line.getStyleClass().add(Styles.TEXT_MUTED);
         line.setWrapText(true);
         var header = new VBox(segments, line);
@@ -114,232 +112,249 @@ final class CatalogApps extends VBox {
         var description = TextRole.FOOTNOTE.label(page.getDescription());
         description.getStyleClass().add(Styles.TEXT_MUTED);
         description.setWrapText(true);
-        var card = new Card(preview(drawing(page.getName())), name, description);
+        var card = new Card(preview(page.getName()), name, description);
         card.getStyleClass().add("app-card");
         card.setAccessibleText(page.getName() + ", " + page.getDescription());
         card.setOnAction(event -> open.accept(page));
         return card;
     }
 
-    // a still drawing of what the demo shows, in the theme's colors, null for a demo without one
-    private static Node drawing(String name) {
+    private static Node preview(String name) {
         return switch (name) {
-            case "Native Camera" -> aperture();
-            case "Live Charts" -> stepResponse();
-            case "3D Viewer" -> cubeInOrbit();
-            case "Sign-in Flow" -> code();
-            case "Swipe Lists" -> alerts();
-            case "Photos & Video" -> thumbnails();
-            case "Chat" -> bubbles();
-            case "Cards & Sheets" -> picture(image("apps/shop/products/t-series-arm.png"));
-            case "Native Maps" -> parkAndWater();
-            default -> null;
+            case "Native Maps" -> nativeMap();
+            case "Live Charts" -> scaledPreview(stepResponse(), true);
+            case "Native Camera" -> scaledPreview(aperture(), false);
+            case "3D Viewer" -> scaledPreview(cubeInOrbit(), false);
+            default -> scaledPreview(new Group(), false);
         };
     }
 
-    private static Node preview(Node drawing) {
+    private static Node scaledPreview(Node drawing, boolean edgeToEdge) {
         var preview = new StackPane(drawing);
         preview.getStyleClass().add("app-preview");
+        if (edgeToEdge) {
+            preview.getStyleClass().add("edge-to-edge");
+        }
         // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20 round 93edc7a08)
         preview.setMinWidth(0);
         var scale = Bindings.createDoubleBinding(() -> {
             double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();
-            return width <= 0 ? 1 : Math.min(1, width / drawing.getLayoutBounds().getWidth());
+            double drawingWidth = drawing.getLayoutBounds().getWidth();
+            return width <= 0 || drawingWidth <= 0 ? 1 : Math.min(1, width / drawingWidth);
         }, preview.widthProperty(), preview.paddingProperty(), drawing.layoutBoundsProperty());
         drawing.scaleXProperty().bind(scale);
         drawing.scaleYProperty().bind(scale);
         return preview;
     }
 
-    // a gray setpoint step and the accent's response that overshoots and settles
-    private static Node stepResponse() {
-        var setpoint = new Path(new MoveTo(0, 52), new HLineTo(24), new VLineTo(12), new HLineTo(132));
-        setpoint.getStyleClass().add("app-preview-setpoint");
-        var response = new Path(new MoveTo(0, 52), new HLineTo(24),
-                new CubicCurveTo(34, 52, 36, 2, 48, 4),
-                new CubicCurveTo(58, 6, 60, 18, 70, 16),
-                new CubicCurveTo(80, 14, 84, 11, 94, 12),
-                new HLineTo(132));
-        response.getStyleClass().add("app-preview-response");
-        return new Group(setpoint, response);
+    // light/dark map tile bleeding edge-to-edge with a theme-reactive vector teardrop pin on top
+    private static Node nativeMap() {
+        var tile = new ImageRegion();
+        tile.imageProperty().bind(MobileTheme.darkProperty().map(dark -> dark ? MAP_DARK : MAP_LIGHT));
+        tile.getStyleClass().add("app-preview-map");
+        tile.setMinWidth(0);
+        tile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        var shadow = new Ellipse(0, 14, 7.5, 2.5);
+        shadow.setStroke(null);
+        shadow.getStyleClass().add("app-preview-pin-shadow");
+
+        var pin = new Path(
+                new MoveTo(0, 13),
+                new CubicCurveTo(-2.5, 8.5, -10.5, 2.5, -10.5, -4),
+                new CubicCurveTo(-10.5, -10, -5.8, -14.5, 0, -14.5),
+                new CubicCurveTo(5.8, -14.5, 10.5, -10, 10.5, -4),
+                new CubicCurveTo(10.5, 2.5, 2.5, 8.5, 0, 13),
+                new ClosePath());
+        pin.getStyleClass().add("app-preview-pin");
+
+        var dot = new Circle(0, -4, 3.6);
+        dot.setStroke(null);
+        dot.getStyleClass().add("app-preview-pin-dot");
+
+        var preview = new StackPane(tile, new Group(shadow, pin, dot));
+        preview.getStyleClass().addAll("app-preview", "edge-to-edge");
+        preview.setMinWidth(0);
+        return preview;
     }
 
-    // a lens ring with six blades around the accent's opening
+    // faint 4x3 grid, dashed setpoint, smooth PID overshoot curve and a primary-tinted vertical gradient area fill
+    private static Node stepResponse() {
+        double w = 152, h = 84;
+        var grid = new Path();
+        for (int i = 1; i <= 3; i++) {
+            double x = w * i / 4.0;
+            grid.getElements().addAll(new MoveTo(x, 6), new LineTo(x, h - 6));
+        }
+        for (int j = 1; j <= 2; j++) {
+            double y = 6 + (h - 12) * j / 3.0;
+            grid.getElements().addAll(new MoveTo(4, y), new LineTo(w - 4, y));
+        }
+        grid.setFill(null);
+        grid.getStyleClass().add("app-preview-grid");
+
+        var setpoint = new Path(new MoveTo(4, 28), new HLineTo(w - 4));
+        setpoint.setFill(null);
+        setpoint.getStyleClass().add("app-preview-setpoint");
+
+        var fill = new Path(
+                new MoveTo(4, 72),
+                new HLineTo(20),
+                new CubicCurveTo(32, 72, 36, 10, 50, 12),
+                new CubicCurveTo(64, 14, 68, 36, 82, 33),
+                new CubicCurveTo(96, 30, 102, 25, 116, 28),
+                new HLineTo(w - 4),
+                new LineTo(w - 4, h - 4),
+                new LineTo(4, h - 4),
+                new ClosePath());
+        fill.setStroke(null);
+        fill.getStyleClass().add("app-preview-response-fill");
+
+        var response = new Path(
+                new MoveTo(4, 72),
+                new HLineTo(20),
+                new CubicCurveTo(32, 72, 36, 10, 50, 12),
+                new CubicCurveTo(64, 14, 68, 36, 82, 33),
+                new CubicCurveTo(96, 30, 102, 25, 116, 28),
+                new HLineTo(w - 4));
+        response.setFill(null);
+        response.getStyleClass().add("app-preview-response");
+
+        return new Group(grid, setpoint, fill, response);
+    }
+
+    // dimensional 6-blade aperture shutter with accent-tinted blades and a deep lens opening
     private static Node aperture() {
-        double cx = 66, cy = 32, ring = 28, blade = 26, hole = 10;
+        double cx = 66, cy = 36, ring = 31, blade = 28.5, hole = 11;
         var lens = new Circle(cx, cy, ring);
         lens.getStyleClass().add("app-preview-lens");
+
         var opening = new Polygon();
-        var blades = new Path();
+        var bladesGroup = new Group();
+        var seams = new Path();
+        double[] hx = new double[6], hy = new double[6];
+        double[] ox = new double[6], oy = new double[6];
         for (int i = 0; i < 6; i++) {
             double a0 = Math.toRadians(i * 60 + 30);
             double a1 = Math.toRadians(i * 60 + 90);
             double x0 = hole * Math.cos(a0), y0 = hole * Math.sin(a0);
             double x1 = hole * Math.cos(a1), y1 = hole * Math.sin(a1);
-            opening.getPoints().addAll(cx + x0, cy + y0);
-            // the edge continued past its second corner out to the blades' circle
+            hx[i] = cx + x0;
+            hy[i] = cy + y0;
+            opening.getPoints().addAll(hx[i], hy[i]);
             double dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
             dx /= len;
             dy /= len;
             double b = x1 * dx + y1 * dy;
             double t = -b + Math.sqrt(b * b - (x1 * x1 + y1 * y1 - blade * blade));
-            blades.getElements().addAll(new MoveTo(cx + x0, cy + y0), new LineTo(cx + x1 + t * dx, cy + y1 + t * dy));
+            ox[i] = cx + x1 + t * dx;
+            oy[i] = cy + y1 + t * dy;
+            seams.getElements().addAll(new MoveTo(hx[i], hy[i]), new LineTo(ox[i], oy[i]));
         }
-        opening.getStyleClass().add("app-preview-opening");
-        blades.getStyleClass().add("app-preview-blades");
-        return new Group(lens, blades, opening);
-    }
-
-    // a map tile of blocks with the streets as lighter gaps, the left blocks a park, one water and the accent's pin
-    private static Node parkAndWater() {
-        var tile = new Rectangle(0, 0, 132, 64);
-        tile.setArcWidth(4);
-        tile.setArcHeight(4);
-        tile.getStyleClass().add("app-preview-tile");
-        var blocks = new Group();
-        double[] xs = {0, 31, 37, 91, 97, 132};
-        double[] ys = {0, 15, 21, 43, 49, 64};
-        for (int i = 0; i < xs.length; i += 2) {
-            for (int j = 0; j < ys.length; j += 2) {
-                blocks.getChildren().add(block(xs[i], ys[j], xs[i + 1], ys[j + 1]));
+        for (int i = 0; i < 6; i++) {
+            int next = (i + 1) % 6;
+            double aStart = Math.atan2(oy[i] - cy, ox[i] - cx);
+            double aEnd = Math.atan2(oy[next] - cy, ox[next] - cx);
+            if (aEnd < aStart) {
+                aEnd += 2 * Math.PI;
             }
+            double aMid = (aStart + aEnd) / 2;
+            var poly = new Polygon(
+                    hx[i], hy[i],
+                    ox[i], oy[i],
+                    cx + blade * Math.cos(aMid), cy + blade * Math.sin(aMid),
+                    ox[next], oy[next],
+                    hx[next], hy[next]);
+            poly.setStroke(null);
+            poly.getStyleClass().add(i % 2 == 0 ? "app-preview-blade-a" : "app-preview-blade-b");
+            bladesGroup.getChildren().add(poly);
         }
-        blocks.getStyleClass().add("app-preview-blocks");
-        var park = new Group(block(0, 0, 31, 15), block(0, 21, 31, 43));
-        park.getStyleClass().add("app-preview-park");
-        var water = block(97, 49, 132, 64);
-        water.getStyleClass().add("app-preview-water");
-        // the diagonal street as a band cut off at the tile's edges and corners, so the tile needs no rounded clip
-        double half = 3 * Math.hypot(1, 64.0 / 132), run = half * 132 / 64;
-        var street = new Polygon(0, 64 - half, 0, 62, 2, 64, run, 64, 132, half, 132, 2, 130, 0, 132 - run, 0);
-        street.getStyleClass().add("app-preview-tile-street");
-        var pin = new Circle(94, 18, 7);
-        pin.getStyleClass().add("app-preview-pin");
-        return new Group(tile, blocks, park, water, street, pin);
+        seams.setFill(null);
+        seams.getStyleClass().add("app-preview-blades");
+
+        opening.setStroke(null);
+        opening.getStyleClass().add("app-preview-opening");
+
+        var glint = new Circle(cx - 3.2, cy - 3.2, 2.4);
+        glint.setStroke(null);
+        glint.getStyleClass().add("app-preview-glint");
+
+        var outerRing = new Circle(cx, cy, ring);
+        outerRing.setFill(null);
+        outerRing.getStyleClass().add("app-preview-lens-ring");
+
+        return new Group(lens, bladesGroup, seams, opening, glint, outerRing);
     }
 
-    // an isometric cube in the accent's orbit, the orbit's back half behind it and its front half with the arrow before
+    // translucent glass-like isometric cube on a faint perspective floor grid with an orbit arc and arrowhead
     private static Node cubeInOrbit() {
-        double cx = 66, cy = 34, rx = 52, ry = 14;
-        var back = new Arc(cx, cy, rx, ry, 0, 180);
-        var front = new Arc(cx, cy, rx, ry, 200, 135);
-        back.getStyleClass().add("app-preview-orbit");
+        double cx = 66, cy = 42;
+        var grid = new Path();
+        double gx = 16, gy = 7.5;
+        for (int i = -2; i <= 2; i++) {
+            double x0 = cx + i * gx - 2 * gx, y0 = cy + 16 + i * gy + 2 * gy;
+            double x1 = cx + i * gx + 2 * gx, y1 = cy + 16 + i * gy - 2 * gy;
+            grid.getElements().addAll(new MoveTo(x0, y0), new LineTo(x1, y1));
+            double x2 = cx - i * gx - 2 * gx, y2 = cy + 16 + i * gy - 2 * gy;
+            double x3 = cx - i * gx + 2 * gx, y3 = cy + 16 + i * gy + 2 * gy;
+            grid.getElements().addAll(new MoveTo(x2, y2), new LineTo(x3, y3));
+        }
+        grid.setFill(null);
+        grid.getStyleClass().add("app-preview-grid");
+
+        double rx = 54, ry = 15, orbitY = 39;
+        var back = new Arc(cx, orbitY, rx, ry, 5, 170);
+        back.setFill(null);
+        back.getStyleClass().add("app-preview-orbit-back");
+
+        var front = new Arc(cx, orbitY, rx, ry, 198, 138);
+        front.setFill(null);
         front.getStyleClass().add("app-preview-orbit");
-        // the arrow at 335 degrees, pointing on along the ellipse
-        double a = Math.toRadians(335);
-        double px = cx + rx * Math.cos(a), py = cy - ry * Math.sin(a);
+
+        double a = Math.toRadians(336);
+        double px = cx + rx * Math.cos(a), py = orbitY - ry * Math.sin(a);
         double tx = -rx * Math.sin(a), ty = -ry * Math.cos(a), length = Math.hypot(tx, ty);
         tx /= length;
         ty /= length;
-        var head = new Polygon(px + 6 * tx, py + 6 * ty, px - 2 * tx - 4.5 * ty, py - 2 * ty + 4.5 * tx,
-                px - 2 * tx + 4.5 * ty, py - 2 * ty - 4.5 * tx);
+        var head = new Polygon(
+                px + 6 * tx, py + 6 * ty,
+                px - 2 * tx - 4.2 * ty, py - 2 * ty + 4.2 * tx,
+                px - 2 * tx + 4.2 * ty, py - 2 * ty - 4.2 * tx);
+        head.setStroke(null);
         head.getStyleClass().add("app-preview-orbit-head");
-        // the faces of a cube with its bottom front corner at x, y and edges s long
-        double x = 66, y = 55, s = 22, dx = s * Math.cos(Math.toRadians(30)), dy = s / 2;
+
+        // isometric cube with bottom front corner at (x, y) and edge length s
+        double x = 66, y = 58, s = 23, dx = s * Math.cos(Math.toRadians(30)), dy = s / 2;
         var left = new Polygon(x, y, x - dx, y - dy, x - dx, y - dy - s, x, y - s);
+        left.setStroke(null);
         left.getStyleClass().add("app-preview-cube-left");
+
         var right = new Polygon(x, y, x + dx, y - dy, x + dx, y - dy - s, x, y - s);
+        right.setStroke(null);
         right.getStyleClass().add("app-preview-cube-right");
+
         var top = new Polygon(x, y - s, x - dx, y - dy - s, x, y - 2 * dy - s, x + dx, y - dy - s);
+        top.setStroke(null);
         top.getStyleClass().add("app-preview-cube-top");
-        return new Group(back, left, right, top, front, head);
-    }
 
-    private static Node picture(Image image) {
-        var picture = new ImageRegion(image);
-        picture.setContentScale(ImageRegion.ContentScale.FIT);
-        picture.getStyleClass().add("app-preview-picture");
-        return picture;
-    }
+        var hidden = new Path(
+                new MoveTo(x, y - 2 * dy - s), new LineTo(x, y - 2 * dy),
+                new MoveTo(x, y - 2 * dy), new LineTo(x - dx, y - dy),
+                new MoveTo(x, y - 2 * dy), new LineTo(x + dx, y - dy));
+        hidden.setFill(null);
+        hidden.getStyleClass().add("app-preview-cube-hidden");
 
-    // three digits typed and the box of the next one focused
-    private static Node code() {
-        var boxes = new HBox();
-        for (String digit : new String[]{"4", "8", "1", ""}) {
-            var box = TextRole.HEADLINE.label(digit);
-            box.getStyleClass().add("app-preview-code-box");
-            if (digit.isEmpty()) {
-                box.getStyleClass().add("focused-box");
-            }
-            boxes.getChildren().add(box);
-        }
-        boxes.getStyleClass().add("app-preview-code");
-        boxes.setAlignment(Pos.CENTER);
-        return boxes;
-    }
+        var edges = new Path(
+                new MoveTo(x, y), new LineTo(x - dx, y - dy), new LineTo(x - dx, y - dy - s),
+                new LineTo(x, y - 2 * dy - s), new LineTo(x + dx, y - dy - s), new LineTo(x + dx, y - dy),
+                new ClosePath(),
+                new MoveTo(x, y), new LineTo(x, y - s),
+                new MoveTo(x, y - s), new LineTo(x - dx, y - dy - s),
+                new MoveTo(x, y - s), new LineTo(x + dx, y - dy - s));
+        edges.setFill(null);
+        edges.getStyleClass().add("app-preview-cube-edges");
 
-    // three rows, each with the accent's unread dot and a line of text
-    private static Node alerts() {
-        var rows = new VBox();
-        for (double width : new double[]{88, 60, 76}) {
-            var dot = new Region();
-            dot.getStyleClass().add("app-preview-dot");
-            var line = new Region();
-            line.getStyleClass().add("app-preview-line");
-            line.setPrefWidth(width);
-            var row = new HBox(dot, line);
-            row.getStyleClass().add("app-preview-row");
-            row.setAlignment(Pos.CENTER_LEFT);
-            rows.getChildren().add(row);
-        }
-        rows.getStyleClass().add("app-preview-rows");
-        return rows;
-    }
-
-    // the Gallery's first pictures, three by two
-    private static Node thumbnails() {
-        var grid = new GridPane();
-        for (int i = 0; i < 3; i++) {
-            var column = new ColumnConstraints();
-            column.setPercentWidth(100.0 / 3);
-            grid.getColumnConstraints().add(column);
-        }
-        for (int i = 0; i < 2; i++) {
-            var row = new RowConstraints();
-            row.setPercentHeight(50);
-            grid.getRowConstraints().add(row);
-        }
-        for (int i = 0; i < THUMBNAILS.size(); i++) {
-            var thumbnail = new ImageRegion(image("apps/gallery/photos/" + THUMBNAILS.get(i) + "-thumb.jpg"));
-            thumbnail.getStyleClass().add("app-preview-thumbnail");
-            grid.add(i < THUMBNAILS.size() - 1 ? thumbnail : new StackPane(thumbnail, playBadge()), i % 3, i / 3);
-        }
-        grid.getStyleClass().add("app-preview-thumbnails");
-        return grid;
-    }
-
-    // a gray message on the left, the accent's reply on the right and a shorter gray one below
-    private static Node bubbles() {
-        var incoming = bubble(0, 0, 84);
-        var reply = bubble(48, 23, 84);
-        var last = bubble(0, 46, 56);
-        incoming.getStyleClass().add("app-preview-bubble");
-        reply.getStyleClass().add("app-preview-bubble-sent");
-        last.getStyleClass().add("app-preview-bubble");
-        return new Group(incoming, reply, last);
-    }
-
-    private static Rectangle bubble(double x, double y, double width) {
-        var bubble = new Rectangle(x, y, width, 18);
-        bubble.setArcWidth(18);
-        bubble.setArcHeight(18);
-        return bubble;
-    }
-
-    // a dark circle with a white triangle, the last thumbnail's a video
-    private static Node playBadge() {
-        var circle = new Circle(8, 8, 8);
-        circle.getStyleClass().add("app-preview-play");
-        var triangle = new Polygon(6, 4.5, 6, 11.5, 12, 8);
-        triangle.getStyleClass().add("app-preview-play-triangle");
-        return new Group(circle, triangle);
-    }
-
-    private static Rectangle block(double x0, double y0, double x1, double y1) {
-        var block = new Rectangle(x0, y0, x1 - x0, y1 - y0);
-        block.setArcWidth(4);
-        block.setArcHeight(4);
-        return block;
+        return new Group(grid, back, left, right, top, hidden, edges, front, head);
     }
 
     private static Image image(String path) {
@@ -347,9 +362,9 @@ final class CatalogApps extends VBox {
     }
 
     static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
+    private static final Image MAP_LIGHT = image("previews/maps-light.png");
+    private static final Image MAP_DARK = image("previews/maps-dark.png");
     private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer");
-    private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
-            "h25", "hexapod-lily", "t5-t8-t25");
 
     private final List<SamplerPage> pages;
 

@@ -231,8 +231,7 @@ public class Sampler implements MobileApplication {
                 + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
     }
 
-    static final String ABOUT = "JavaFX controls that follow UIKit on iOS and Material 3 on Android. Every control in this app"
-            + " is drawn by JavaFX.";
+    static final String ABOUT = "UIKit on iOS and Material 3 on Android \u2014 every control in this app is drawn by JavaFX.";
 
     // four rounded squares, as the catalogs' own icon for their components
     private static final Icon COMPONENTS = Icon.ofPath("components", "Components",
@@ -241,10 +240,9 @@ public class Sampler implements MobileApplication {
                     + "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
 
-    // a four-pointed sparkle for the highlights
+    // SF Symbols' rectangle.stack: a card with two behind it
     private static final Icon SHOWCASE = Icon.ofPath("showcase", "Showcase",
-            "M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3l5.8 1.9l-5.8 1.9a2 2 0 0 0 -1.3 1.3l-1.9 5.8l-1.9 -5.8a2 2 0 0 0 -1.3 -1.3"
-                    + "l-5.8 -1.9l5.8 -1.9a2 2 0 0 0 1.3 -1.3z");
+            "M7 9h10a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM6.5 6h11M8.5 3h7");
 
     private final MobileOs system;
     private final boolean dev;

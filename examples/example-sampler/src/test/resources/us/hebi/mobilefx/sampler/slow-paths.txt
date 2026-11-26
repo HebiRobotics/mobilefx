@@ -19,11 +19,13 @@ android | Stacked overlays - demo + side sheet | opened
 android | [pressed] | fill-radii | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .states-page .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .teleop-hud-bar .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .trailing .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | Adaptive navigation - Large title | opacity | .shell .frame Region.edge-fade
+ios | Adaptive Navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Components | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
 ios | Dialogs and snackbars + alert | opened
@@ -65,6 +67,7 @@ ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick
 ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick.large
 ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
+ios | [disabled] | opacity | .teleop-overlay .teleop-bottom Joystick.joystick.on-media.teleop-stick
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
 ios | [pressed] | fill-radii | .trailing .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .trailing .spinner .increment-arrow-button

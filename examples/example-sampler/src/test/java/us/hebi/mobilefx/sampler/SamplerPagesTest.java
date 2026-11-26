@@ -29,6 +29,7 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -153,27 +154,27 @@ public class SamplerPagesTest {
     public void aNewPageIsANewScreen() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         var root = CatalogTest.startSampler(393, 852);
-        var split = CatalogTest.split(root);
         var shell = (Shell) root.getContent();
+        var showcase = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        CatalogTest.open(showcase, "Adaptive Navigation");
+        FxTester.waitForEvents();
+        var demo = CatalogTest.openDemo(root);
+        FxTester.runAndWait(() -> {
+            var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
+            assertEquals("Options", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
+            root.hideFullScreen(demo);
+        });
+        var split = CatalogTest.split(root);
         var sent = new ArrayList<String>();
         Node last = null;
         String shown = null;
-        for (String name : List.of("Adaptive navigation", "Buttons", "Text fields", "Text fields", "Buttons")) {
+        for (String name : List.of("Buttons", "Text fields", "Text fields", "Buttons")) {
             if (!name.equals(shown)) {
                 CatalogTest.open(split, name);
                 shown = name;
                 FxTester.waitForEvents();
             }
             var page = FxTester.runAndWait(shell::getCurrentPage);
-            if (name.equals("Adaptive navigation")) {
-                var demo = CatalogTest.openDemo(root);
-                FxTester.runAndWait(() -> {
-                    var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
-                    assertEquals("Options", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
-                    root.hideFullScreen(demo);
-                });
-                continue;
-            }
             // the page's bar is the tree's first element
             var pane = FxTester.runAndWait(() -> paneOf(page.getTopAppBar()));
             sent.add(pane == null || pane == last ? "" : "pane	" + FxTester.runAndWait(() -> pane.queryAccessibleAttribute(AccessibleAttribute.TEXT)));
@@ -212,7 +213,7 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
+        var shell = FxTester.runAndWait(() -> demo("Adaptive Navigation").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             // as narrow as the bar of a page with actions of its own
@@ -239,7 +240,7 @@ public class SamplerPagesTest {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
             var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
             var scene = FxTester.showScene(() -> new Scene(root), 1210, 834);
-            var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
+            var shell = FxTester.runAndWait(() -> demo("Adaptive Navigation").openDemo(root.getContent()));
             FxTester.waitForEvents();
             var options = FxTester.runAndWait(() -> options(shell));
             var width = options.getFirst().getSegments();
@@ -714,7 +715,7 @@ public class SamplerPagesTest {
             {"Library forms", "Dialogs and snackbars", "Sheets"},
             {"Library forms", "Progress and empty states", "Empty states"},
             {"Shell", "Shell navigation", null},
-            {"Navigation drawer", "Adaptive navigation", null},
+            {"Navigation drawer", "Adaptive Navigation", null},
             {"Side sheet", "Stacked overlays", null},
             // the bottom app bar's and the search's pages are pushed from the large title's tab
             {"Bottom app bar", "Shell navigation", "Large title"},
@@ -728,15 +729,15 @@ public class SamplerPagesTest {
             {"Popover compact", "Popover compact", null},
             {"Photo viewer", "Photos & Video", null},
             {"Sheet detents", "Dialogs and snackbars", "Detents and popover"},
-            {"Wide shell", "Adaptive navigation", null},
-            {"Tablet chrome", "Adaptive navigation", null},
-            {"Tablet tabs", "Adaptive navigation", null},
+            {"Wide shell", "Adaptive Navigation", null},
+            {"Tablet chrome", "Adaptive Navigation", null},
+            {"Tablet tabs", "Adaptive Navigation", null},
             {"Edit menu", "Edit menu", null},
             {"Search", "Shell navigation", "Large title"},
             {"Open search view", "Open search view", null},
             {"FXML", "FXML", null},
             // pages since the groups
-            {"Tabs and pages", "Adaptive navigation", null},
+            {"Tabs and pages", "Adaptive Navigation", null},
             {"Sheets and popovers", "Dialogs and snackbars", "Detents and popover"},
             {"Input masks", "Input masks", null},
             {"Typography", "Typography", null},
@@ -744,8 +745,8 @@ public class SamplerPagesTest {
             {"Icons", "Icons", null},
             {"Chat", "Chat", null},
             {"Sign in", "Sign-in Flow", null},
-            {"Alerts", "Swipe Lists", null},
-            {"Shop", "Cards & Sheets", null},
+            {"Alerts", "Alerts Inbox", null},
+            {"Shop", "Product Catalog", null},
             {"Teleop", "Native Camera", null},
             {"Maps", "Native Maps", null},
             {"PID controller", "Live Charts", null},
@@ -763,5 +764,9 @@ public class SamplerPagesTest {
             {"Native Web View", "Hybrid Web View", null},
             {"Native Video", "Photos & Video", "Videos"},
             {"Web checks", "Web checks", null},
-            {"Web browse", "Web browse", null}};
+            {"Web browse", "Web browse", null},
+            {"Robot Teleop", "Robot Teleop", null},
+            {"Onboarding", "Onboarding", null},
+            {"Loading & Offline", "Loading & Offline", null},
+            {"Platform Services", "Platform Services", null}};
 }
