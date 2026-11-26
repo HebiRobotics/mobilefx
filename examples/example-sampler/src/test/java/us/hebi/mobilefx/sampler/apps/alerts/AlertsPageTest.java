@@ -44,15 +44,13 @@ public class AlertsPageTest {
     }
 
     @Test
-    public void unreadAndFaultsFilterTheList() throws Exception {
+    public void unreadFiltersTheList() throws Exception {
         var page = page(show());
         FxTester.runAndWait(() -> {
             assertEquals(8, page.getShown().size());
             page.getFilters().setSelectedIndex(Filter.UNREAD.ordinal());
             assertEquals(List.of("Tready", "Rosie", "Daisy", "Treadward"), robots(page));
             assertTrue(page.getShown().stream().noneMatch(AlertRow::isRead));
-            page.getFilters().setSelectedIndex(Filter.FAULTS.ordinal());
-            assertEquals(List.of("Tready", "Daisy", "Inchworm"), robots(page));
             assertNull(page.getEmptyState());
         });
     }

@@ -208,21 +208,13 @@ public final class ServicesPage extends Page {
         var button = new Button(label);
         button.setMaxWidth(Double.MAX_VALUE);
         button.getStyleClass().addAll(Styles.TONAL, "services-haptic-btn");
-        button.setOnAction(event -> triggerHaptic(button, label, kind));
+        button.setOnAction(event -> triggerHaptic(label, kind));
         return button;
     }
 
-    private void triggerHaptic(Button active, String label, Haptic kind) {
+    private void triggerHaptic(String label, Haptic kind) {
         lastHaptic = kind;
         MobilePlatform.haptic(kind);
-        for (Button button : hapticButtons) {
-            button.getStyleClass().remove(Styles.ACCENT);
-            if (!button.getStyleClass().contains(Styles.TONAL)) {
-                button.getStyleClass().add(Styles.TONAL);
-            }
-        }
-        active.getStyleClass().remove(Styles.TONAL);
-        active.getStyleClass().add(Styles.ACCENT);
         notifyUser(MobilePlatform.isMobile() ? "Played " + label + " haptic" : label + " haptic (silent on desktop)");
     }
 

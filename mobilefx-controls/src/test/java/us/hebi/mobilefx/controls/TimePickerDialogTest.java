@@ -18,11 +18,14 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -249,6 +252,55 @@ public class TimePickerDialogTest {
             assertEquals(1, dialog.pm.getGraphic().getScaleX(), "PM at the role's size");
             page.root.back();
         });
+    }
+
+    // at twice the text size the label steps down 2 px at a time to 12 px, where Compose's first line shows from the
+    // start: the graphemes of one long word, the words that fit, the right end of a right-to-left word
+    @FxTest
+    public void longPeriodShowsItsStartAtTwiceTheTextSize() throws Exception {
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            FxTester.runAndWait(() -> host.setFontScale(2));
+            var page = page(MobileOs.ANDROID, false);
+            FxTester.runAndWait(() -> page.scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 2)));
+            var dialog = open(page);
+            FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var half = bounds(dialog.am);
+                var label = shown(dialog.am);
+                double size = dialog.am.getFont().getSize();
+                assertTrue(size > 20, "the role at twice the text size, " + size);
+                double fitted = size * dialog.am.getGraphic().getScaleX();
+                assertEquals(12, fitted, 1e-6, "6 sp of " + size);
+                assertEquals(Math.rint((size - fitted) / 2), (size - fitted) / 2, 1e-6, "1 sp steps");
+                assertEquals(half.getMinX() + 4, label.getMinX(), 0.5, "from the start");
+                assertTrue(label.getWidth() > 0 && label.getMaxX() <= half.getMaxX() - 4 + 0.5, label + " in " + half);
+                assertNull(dialog.pm.getGraphic().getClip());
+                dialog.am.setText("de la tarde");
+                dialog.am.layout();
+                var words = (Text) dialog.am.getGraphic();
+                assertEquals(((MoveTo) words.caretShape(6, true)[0]).getX() * words.getScaleX(), shown(dialog.am).getWidth(), 0.5,
+                        "de la");
+                dialog.am.setText("אחריהצהריים");
+                dialog.am.layout();
+                label = shown(dialog.am);
+                assertEquals(half.getMaxX() - 4, label.getMaxX(), 0.5, "from the right");
+                var rtl = (Text) dialog.am.getGraphic();
+                var first = rtl.localToScene(((MoveTo) rtl.caretShape(0, true)[0]).getX(), rtl.getLayoutBounds().getCenterY());
+                assertTrue(label.contains(first.getX() - 1, label.getCenterY()), "the first letter shows, " + first + " in " + label);
+                assertTrue(label.getWidth() > 0 && label.getMinX() >= half.getMinX() + 4 - 0.5, label + " in " + half);
+                page.root.back();
+            });
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
+    }
+
+    // with the clip
+    private static Bounds shown(ToggleButton half) {
+        var graphic = half.getGraphic();
+        return graphic.localToScene(graphic.getBoundsInLocal());
     }
 
     @FxTest

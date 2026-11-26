@@ -38,7 +38,7 @@ public class ServicesPageTest {
     }
 
     @Test
-    public void hapticPadTriggersAndHighlightsActiveButton() throws Exception {
+    public void hapticPadTriggersWithoutKeepingASelection() throws Exception {
         var page = page(show());
         FxTester.runAndWait(() -> {
             assertEquals(4, page.getHapticButtons().size());
@@ -46,12 +46,11 @@ public class ServicesPageTest {
 
             page.getHapticButtons().get(0).fire();
             assertEquals(Haptic.TAP, page.getLastHaptic());
-            assertTrue(page.getHapticButtons().get(0).getStyleClass().contains(Styles.ACCENT));
+            assertFalse(page.getHapticButtons().get(0).getStyleClass().contains(Styles.ACCENT));
 
             page.getHapticButtons().get(2).fire();
             assertEquals(Haptic.SUCCESS, page.getLastHaptic());
-            assertFalse(page.getHapticButtons().get(0).getStyleClass().contains(Styles.ACCENT));
-            assertTrue(page.getHapticButtons().get(2).getStyleClass().contains(Styles.ACCENT));
+            assertTrue(page.getHapticButtons().get(2).getStyleClass().contains(Styles.TONAL));
 
             page.getHapticButtons().get(3).fire();
             assertEquals(Haptic.ERROR, page.getLastHaptic());

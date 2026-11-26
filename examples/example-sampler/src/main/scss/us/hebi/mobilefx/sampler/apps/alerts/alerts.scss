@@ -1,5 +1,5 @@
 /* The Alerts demo (AlertsPage): the dot of an unread alert in the accent before the robot's picture, its subject in
-   bold, and the subject of a fault in the error color, as the mail lists of both platforms. */
+   bold, as the mail lists of both platforms. */
 
 @use "helpers";
 
@@ -15,8 +15,4 @@
 
 .alert-subject:unread {
   -fx-font-weight: bold;
-}
-
-.alert-subject:fault {
-  -fx-text-fill: -color-error;
 }

@@ -15,6 +15,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -32,10 +33,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.text.BreakIterator;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -489,7 +493,9 @@ public class TimePickerDialog extends SceneDialog {
     }
 
     // A half of the AM/PM toggle on one line as Compose's PeriodToggleAutoSize: its label at the role's size or, where
-    // that does not fit, the largest of 1 sp steps down to 6 sp. A Text graphic, which the skin never clips
+    // that does not fit, the largest of 1 sp steps down to 6 sp. Still too wide there, Compose's first line shows from
+    // the text's start: the words that fit, or the graphemes of the first. A Text graphic, which the skin never clips
+    // or ellipsizes
     private static class Half extends ToggleButton {
 
         Half() {
@@ -512,11 +518,49 @@ public class TimePickerDialog extends SceneDialog {
             while (width * fitted / size > room && fitted - sp >= MIN_SP * sp) {
                 fitted -= sp;
             }
-            label.setScaleX(fitted / size);
-            label.setScaleY(fitted / size);
+            double scale = fitted / size;
+            label.setScaleX(scale);
+            label.setScaleY(scale);
+            if (width * scale <= room) {
+                label.setClip(null);
+                label.setTranslateX(0);
+                return;
+            }
+            var bounds = label.getLayoutBounds();
+            // the side of the first character, the right for a right-to-left script
+            boolean fromRight = caretX(0) > bounds.getCenterX();
+            double edge = fromRight ? bounds.getMaxX() - room / scale : bounds.getMinX() + room / scale;
+            int end = lineEnd(label.getText(), label.hitTest(new Point2D(edge, bounds.getCenterY())).getCharIndex());
+            double cut = caretX(end);
+            clip.setX(fromRight ? cut : bounds.getMinX());
+            clip.setY(bounds.getMinY());
+            clip.setWidth(fromRight ? bounds.getMaxX() - cut : cut - bounds.getMinX());
+            clip.setHeight(bounds.getHeight());
+            label.setClip(clip);
+            double shift = (width * scale - room) / 2;
+            label.setTranslateX(fromRight ? -shift : shift);
+        }
+
+        private double caretX(int index) {
+            return ((MoveTo) label.caretShape(index, true)[0]).getX();
+        }
+
+        // the end of the first line where the character at limit no longer fits: after the last word that fits, or
+        // in the first word after its last whole grapheme
+        private static int lineEnd(String text, int limit) {
+            var lines = BreakIterator.getLineInstance();
+            lines.setText(text);
+            int word = lines.isBoundary(limit) ? limit : lines.preceding(limit);
+            if (word > 0) {
+                return word;
+            }
+            var graphemes = BreakIterator.getCharacterInstance();
+            graphemes.setText(text);
+            return graphemes.isBoundary(limit) ? limit : graphemes.preceding(limit);
         }
 
         private final Text label = new Text();
+        private final Rectangle clip = new Rectangle();
         private static final double MIN_SP = 6;
 
     }

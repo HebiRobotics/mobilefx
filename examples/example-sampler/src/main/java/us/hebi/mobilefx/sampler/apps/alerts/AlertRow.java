@@ -17,8 +17,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * An alert's row with its robot's picture, a dot while unread and the subject in the error color for a fault, that
- * swipes to Done from its trailing edge and to Read or Unread from its leading one, as Mail does
+ * An alert's row with its robot's picture and a dot while unread, that swipes to Done from its trailing edge and to
+ * Read or Unread from its leading one, as Mail does
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -35,7 +35,6 @@ final class AlertRow extends SwipeRow {
         item.setTitle(alert.subject());
         item.setSubtitle(alert.detail());
         item.getTitleLabel().getStyleClass().add("alert-subject");
-        item.getTitleLabel().pseudoClassStateChanged(FAULT, alert.fault());
         item.getTitleLabel().setWrapText(false);
         item.getSubtitleLabel().setWrapText(false);
         item.setOnAction(event -> onOpen.accept(this));
@@ -66,7 +65,6 @@ final class AlertRow extends SwipeRow {
         boolean shown = switch (filter) {
             case ALL -> true;
             case UNREAD -> !isRead();
-            case FAULTS -> alert.fault();
         };
         return shown && (query.isEmpty() || (alert.robot() + " " + alert.subject() + " " + alert.detail())
                 .toLowerCase(Locale.ROOT).contains(query));
@@ -110,7 +108,6 @@ final class AlertRow extends SwipeRow {
         item.setOverline(alert.robot() + " · " + alert.time());
     }
 
-    private static final PseudoClass FAULT = PseudoClass.getPseudoClass("fault");
     private static final PseudoClass UNREAD = PseudoClass.getPseudoClass("unread");
 
     private final Alert alert;
