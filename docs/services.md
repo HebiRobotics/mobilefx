@@ -11,7 +11,7 @@ What an app can ask of the phone beyond its user interface: the base that every 
 | camera preview and video recording | `mobile-camera` | `us.hebi.mobile.camera.MobileCamera` |
 | one picture from the system's camera | `mobile-pictures` | `us.hebi.mobile.pictures.MobilePictures` |
 | location | `mobile-location` | `us.hebi.mobile.location.MobileLocation` |
-| share sheet and document picker | `mobile-files` | `us.hebi.mobile.files.MobileFiles` |
+| share sheet, document and photo pickers | `mobile-files` | `us.hebi.mobile.files.MobileFiles` |
 | web pages over the app | `mobile-browser` | `us.hebi.mobile.browser.MobileBrowser` |
 | UDP on the local network, https for `HttpURLConnection` | `mobile-network` | `us.hebi.mobile.network.MobileNetwork` |
 
@@ -168,20 +168,21 @@ On the desktop `isAvailable()` and `isEnabled()` are false, the permission is `D
 
 ## MobileFiles
 
-The system's share sheet and its document picker. Neither needs a permission.
+The system's share sheet and its document and photo pickers. None needs a permission, not even to the photo library.
 
 ```java
 MobileFiles.shareFiles(List.of(report), "This week's report");
 MobileFiles.shareText("https://example.com/item/42", "A link");
 
 MobileFiles.pickFiles(directory, List.of("pdf", "csv")).thenAcceptAsync(copies -> copies.forEach(this::open), Platform::runLater);
+MobileFiles.pickPhotos(directory, 10).thenAcceptAsync(photos -> photos.forEach(this::show), Platform::runLater);
 ```
 
-`pickFiles` copies what the user picks into a directory of the app and completes with the copies, empty on a cancel. The app never works on the original, so there is no access to keep or give back. A share returns at once and does not tell whether the user sent the files anywhere.
+`pickFiles` and `pickPhotos` copy what the user picks into a directory of the app and complete with the copies, empty on a cancel. The app never works on the original, so there is no access to keep or give back. A share returns at once and does not tell whether the user sent the files anywhere.
 
-Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file.
+Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file. `pickPhotos` shows PHPicker on iOS and Android's photo picker from Android 13, and on 11 and 12 with the system update that brings it. Elsewhere the document picker for images picks instead, which may hand over more than the count, and only the first ones are copied. The photo picker's own limit, `MediaStore.getPickImagesMaxLimit()`, caps the count. The module compiles against an app's `compileSdk` of 33 or later. iOS hands over a HEIC photo as JPEG. Android keeps the camera's format, which may be HEIF, and JavaFX cannot read HEIF.
 
-On the desktop `isAvailable()` is false, a share does nothing and `pickFiles` completes empty at once. A desktop build of the app uses JavaFX's `FileChooser` there.
+On the desktop `isAvailable()` is false, a share does nothing and both pickers complete empty at once. A desktop build of the app uses JavaFX's `FileChooser` there.
 
 ## MobileBrowser
 
@@ -212,4 +213,4 @@ It brings Android's `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and
 
 ## Not there
 
-Bluetooth, notifications, background execution, in-app purchases, biometrics, contacts, a picker for the photo library and the connectivity status have no module. An app that needs one writes a module of its own, with its natives as sources in its jar: [Writing a module with native code](native-modules.md).
+Bluetooth, notifications, background execution, in-app purchases, biometrics, contacts and the connectivity status have no module. An app that needs one writes a module of its own, with its natives as sources in its jar: [Writing a module with native code](native-modules.md).

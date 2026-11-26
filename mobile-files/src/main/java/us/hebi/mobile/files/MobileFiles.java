@@ -23,16 +23,17 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongToIntFunction;
 
 /**
- * The system's share sheet for files of the app or a text, and its document picker, which copies
- * what the user picks into a directory of the app. Neither needs a permission. On Android the
- * module brings a content provider that the receivers of a share read the files through, its
- * authority is the application id plus ".mobile.files".
+ * The system's share sheet for files of the app or a text, and its document and photo pickers,
+ * which copy what the user picks into a directory of the app. None needs a permission. On
+ * Android the module brings a content provider that the receivers of a share read the files
+ * through, its authority is the application id plus ".mobile.files".
  * <p>
  * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
  * future to another. In the background Android has no activity to show anything over, a share then
- * does nothing and pickFiles completes empty at once.
+ * does nothing and a pick completes empty at once.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -105,15 +106,45 @@ public final class MobileFiles {
         for (int i = 0; i < wanted.length; i++) {
             wanted[i] = extensions.get(i).toLowerCase(Locale.ROOT);
         }
+        return startPick(request -> {
+            try (CTypeConversion.CCharPointerHolder directoryChars = MobileNatives.toCString(directory.toAbsolutePath().toString());
+                 CTypeConversion.CCharPointerPointerHolder extensionChars = MobileNatives.toCStrings(wanted)) {
+                return pick0(directoryChars.get(), extensionChars.get(), wanted.length, request);
+            }
+        });
+    }
+
+    /**
+     * Shows the system's photo picker over the app, from any thread, and copies the photos the user
+     * picks into the directory as pickFiles does, under the names they have in the library where the
+     * system tells them. iOS hands over a HEIC photo as JPEG, since JavaFX cannot read HEIC.
+     * Needs no permission to the photo library.
+     *
+     * @param directory an existing directory of the app
+     * @param maxCount  how many photos the user may pick, 1 for a single one. Android's photo picker
+     *                  has a lower limit of its own, MediaStore.getPickImagesMaxLimit. Where Android
+     *                  has no photo picker, before 13 without the system update that brings it, the
+     *                  document picker for images picks instead and only the first maxCount are copied
+     * @return the copies, completed as pickFiles' are
+     */
+    public static CompletableFuture<List<Path>> pickPhotos(Path directory, int maxCount) {
+        Objects.requireNonNull(directory, "directory");
+        if (maxCount < 1) {
+            throw new IllegalArgumentException("maxCount must be at least 1: " + maxCount);
+        }
+        return startPick(request -> {
+            try (CTypeConversion.CCharPointerHolder directoryChars = MobileNatives.toCString(directory.toAbsolutePath().toString())) {
+                return pickPhotos0(directoryChars.get(), maxCount, request);
+            }
+        });
+    }
+
+    // Completes the pick at once when show returns 0
+    private static CompletableFuture<List<Path>> startPick(LongToIntFunction show) {
         Pick pick = new Pick();
         long request = lastPick.incrementAndGet();
         picks.put(request, pick);
-        int shown;
-        try (CTypeConversion.CCharPointerHolder directoryChars = MobileNatives.toCString(directory.toAbsolutePath().toString());
-             CTypeConversion.CCharPointerPointerHolder extensionChars = MobileNatives.toCStrings(wanted)) {
-            shown = pick0(directoryChars.get(), extensionChars.get(), wanted.length, request);
-        }
-        if (shown == 0) {
+        if (show.applyAsInt(request) == 0) {
             pickDone(request);
         }
         return pick.result;
@@ -134,7 +165,7 @@ public final class MobileFiles {
         }
     }
 
-    // Upcall on the host's main thread, once per pick0 that returned 1
+    // Upcall on the host's main thread, once per pick0 or pickPhotos0 that returned 1
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_files_on_pick_done")
     static void onPickDone(IsolateThread thread, long request) {
@@ -163,6 +194,12 @@ public final class MobileFiles {
 
     // 0 when no picker is shown, onPickDone is not called then
     private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // 0 when no picker is shown, onPickDone is not called then
+    private static int pickPhotos0(CCharPointer directory, int maxCount, long request) {
         MobileNatives.missing();
         return 0;
     }
@@ -197,5 +234,9 @@ final class MobileFilesSubstitutions {
     @Substitute
     @CFunction("mobile_files_pick")
     private static native int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request);
+
+    @Substitute
+    @CFunction("mobile_files_pick_photos")
+    private static native int pickPhotos0(CCharPointer directory, int maxCount, long request);
 
 }

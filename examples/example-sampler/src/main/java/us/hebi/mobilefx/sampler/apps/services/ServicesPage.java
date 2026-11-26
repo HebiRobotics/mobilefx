@@ -111,7 +111,7 @@ public final class ServicesPage extends Page {
         if (dir == null) {
             return;
         }
-        MobileFiles.pickFiles(dir, List.of("jpg", "jpeg", "png", "heic")).thenAccept(files -> Platform.runLater(() -> {
+        MobileFiles.pickPhotos(dir, 10).thenAccept(files -> Platform.runLater(() -> {
             if (files.isEmpty()) {
                 notifyUser("No photos selected");
             } else {
@@ -154,7 +154,6 @@ public final class ServicesPage extends Page {
             Path sample = Files.writeString(dir.resolve("tready-telemetry.csv"),
                     "time_s,linear_mps,angular_radps,battery_v\n0.0,0.68,-0.42,24.1\n");
             MobileFiles.shareFiles(List.of(sample), "Tready telemetry log");
-            shareFileRow.setValue("Shared");
         } catch (IOException e) {
             notifyUser("Could not prepare share file");
         }

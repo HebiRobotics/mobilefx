@@ -1,5 +1,5 @@
-// Android natives of MobileFiles, linked into the image. The share sheet, the document picker and
-// the provider behind a share are Dalvik's (DalvikFiles in the dalvik directory), which reports the
+// Android natives of MobileFiles, linked into the image. The share sheet, the document and photo
+// pickers and the provider behind a share are Dalvik's (DalvikFiles in the dalvik directory), which reports the
 // picked copies on Android's main thread.
 
 #include <jni.h>
@@ -91,6 +91,25 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
         shown = JNI_FALSE; // logged and cleared by the detach
     }
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikExtensions);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikDirectory);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return shown;
+}
+
+// MobileFiles.pickPhotos in the image calls this directly
+int mobile_files_pick_photos(char *directory, int maxCount, long long request) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("pickPhotos", "(Landroid/content/Context;Ljava/lang/String;IJ)Z", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    jstring dalvikDirectory = mobile_platform_new_string(dalvikEnv, directory);
+    jboolean shown = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikFilesClass, id, mobile_platform_context(),
+            dalvikDirectory, (jint) maxCount, (jlong) request);
+    if ((*dalvikEnv)->ExceptionCheck(dalvikEnv)) {
+        shown = JNI_FALSE; // logged and cleared by the detach
+    }
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikDirectory);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return shown;

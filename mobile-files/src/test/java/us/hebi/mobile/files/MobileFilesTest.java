@@ -31,4 +31,17 @@ public class MobileFilesTest {
         assertEquals(List.of(), copies.join());
     }
 
+    @Test
+    public void desktopPicksNoPhotos(@TempDir Path directory) {
+        CompletableFuture<List<Path>> copies = MobileFiles.pickPhotos(directory, 5);
+        assertTrue(copies.isDone());
+        assertEquals(List.of(), copies.join());
+    }
+
+    @Test
+    public void photosNeedAtLeastOne(@TempDir Path directory) {
+        assertThrows(IllegalArgumentException.class, () -> MobileFiles.pickPhotos(directory, 0));
+        assertThrows(NullPointerException.class, () -> MobileFiles.pickPhotos(null, 1));
+    }
+
 }

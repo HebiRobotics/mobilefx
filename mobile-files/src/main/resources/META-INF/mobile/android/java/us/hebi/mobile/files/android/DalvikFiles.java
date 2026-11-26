@@ -11,9 +11,12 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.ext.SdkExtensions;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
@@ -27,6 +30,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -35,10 +39,11 @@ import java.util.UUID;
 
 /**
  * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c): the
- * share sheet and the document picker. Receivers of a share cannot read file URIs since Android
- * 7, so this is also the provider that hands them a content URI for each shared file in the app's
- * data directory (the support library's FileProvider is not in the app). Not exported, receivers
- * get a read grant per URI. The module's android-manifest.xml declares it.
+ * share sheet, the document picker and the photo picker. Receivers of a share cannot read file
+ * URIs since Android 7, so this is also the provider that hands them a content URI for each
+ * shared file in the app's data directory (the support library's FileProvider is not in the
+ * app). Not exported, receivers get a read grant per URI. The module's android-manifest.xml
+ * declares it.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -113,13 +118,40 @@ public final class DalvikFiles extends ContentProvider {
      *
      * @return false without an activity in front, nativePickDone is not called then
      */
-    static boolean pick(final Context context, String directory, String[] extensions, final long request) {
-        final File target = new File(directory);
-        final Set<String> wanted = new HashSet<>(Arrays.asList(extensions));
+    static boolean pick(Context context, String directory, String[] extensions, long request) {
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        return startPick(context, pick, new File(directory), new HashSet<>(Arrays.asList(extensions)), Integer.MAX_VALUE, request);
+    }
+
+    /**
+     * The system's photo picker where Android has one, from 13 and on the 11 and 12 that system
+     * updates brought it to, else the document picker for images, which cannot be held to the
+     * limit, so only the first maxCount are copied. Not GET_CONTENT, its grant ends before the copies
+     *
+     * @return false without an activity in front, nativePickDone is not called then
+     */
+    static boolean pickPhotos(Context context, String directory, int maxCount, long request) {
+        Intent pick;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2) {
+            pick = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+            if (maxCount > 1) { // the picker takes no limit of 1
+                pick.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(maxCount, MediaStore.getPickImagesMaxLimit()));
+            }
+        } else {
+            pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("image/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, maxCount > 1);
+        }
+        return startPick(context, pick, new File(directory), Collections.<String>emptySet(), maxCount, request);
+    }
+
+    private static boolean startPick(final Context context, Intent pick, final File target, final Set<String> wanted,
+                                     final int maxCount, final long request) {
         return MobileHost.startForResult(pick, new MobileHost.ActivityResult() {
             @Override
             public void onResult(int resultCode, Intent data) {
@@ -133,6 +165,10 @@ public final class DalvikFiles extends ContentProvider {
                     } else if (data.getData() != null) {
                         uris.add(data.getData());
                     }
+                }
+                if (uris.size() > maxCount) {
+                    Log.i(TAG, "copying the first " + maxCount + " of " + uris.size() + " picked");
+                    uris.subList(maxCount, uris.size()).clear();
                 }
                 // The result's grant ends with the activity that got it, which finishes after this call
                 final ContentResolver resolver = context.getContentResolver();

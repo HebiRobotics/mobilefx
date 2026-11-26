@@ -1,8 +1,10 @@
-// iOS natives of MobileFiles, linked into the image: the share sheet (UIActivityViewController) and
-// the document picker (UIDocumentPickerViewController), presented on the main thread from the view
-// controller in front. The picker's delegate calls back into the image.
+// iOS natives of MobileFiles, linked into the image: the share sheet (UIActivityViewController), the
+// document picker (UIDocumentPickerViewController) and the photo picker (PHPickerViewController),
+// presented on the main thread from the view controller in front. A picker's delegate calls back
+// into the image.
 
 #import <UIKit/UIKit.h>
+#import <PhotosUI/PhotosUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 #include "mobile_platform.h"
@@ -12,7 +14,7 @@ void mobile_files_on_picked(void *thread, long long request, char *path);
 void mobile_files_on_pick_done(void *thread, long long request);
 
 static char delegateKey; // its address names the picker's delegate
-static __weak UIDocumentPickerViewController *shownPicker; // main thread
+static __weak UIViewController *shownPicker; // main thread
 
 // Main thread
 static void pickDone(long long request) {
@@ -47,6 +49,32 @@ static UIViewController *frontViewController(void) {
         controller = controller.presentedViewController;
     }
     return controller;
+}
+
+// Two documents of one name in one pick both stay, the second as name-1.txt
+static NSString *takeName(NSString *original, NSMutableSet<NSString *> *names) {
+    NSString *name = original;
+    for (int n = 1; [names containsObject:name]; n++) {
+        name = [NSString stringWithFormat:@"%@-%d", original.stringByDeletingPathExtension, n];
+        if (original.pathExtension.length > 0) {
+            name = [name stringByAppendingPathExtension:original.pathExtension];
+        }
+    }
+    [names addObject:name];
+    return name;
+}
+
+// The photo's name in the library where the picker has it, with the extension of the file it handed over
+static NSString *photoName(NSString *suggested, NSURL *file) {
+    if (suggested.length == 0) {
+        return file.lastPathComponent;
+    }
+    NSString *name = [suggested stringByReplacingOccurrencesOfString:@"/" withString:@"_"];
+    NSString *extension = file.pathExtension;
+    if (extension.length == 0 || [name.pathExtension caseInsensitiveCompare:extension] == NSOrderedSame) {
+        return name;
+    }
+    return [name stringByAppendingPathExtension:extension];
 }
 
 // The file's URL or the text plus a subject for mail and the like
@@ -91,16 +119,7 @@ static UIViewController *frontViewController(void) {
             [files removeItemAtURL:url error:nil];
             continue;
         }
-        // Two documents of one name in one pick both stay, the second as name-1.txt
-        NSString *original = url.lastPathComponent;
-        NSString *name = original;
-        for (int n = 1; [names containsObject:name]; n++) {
-            name = [NSString stringWithFormat:@"%@-%d", original.stringByDeletingPathExtension, n];
-            if (original.pathExtension.length > 0) {
-                name = [name stringByAppendingPathExtension:original.pathExtension];
-            }
-        }
-        [names addObject:name];
+        NSString *name = takeName(url.lastPathComponent, names);
         NSURL *target = [NSURL fileURLWithPath:[self.directory stringByAppendingPathComponent:name]];
         NSError *error = nil;
         [files removeItemAtURL:target error:nil];
@@ -116,6 +135,97 @@ static UIViewController *frontViewController(void) {
 // Also a sheet that the user swiped away
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
     pickDone(self.request);
+}
+
+@end
+
+// Copies the picked photos into the directory and reports them, one per picker
+@interface MobileFilesPhotoPickerDelegate : NSObject <PHPickerViewControllerDelegate, UIAdaptivePresentationControllerDelegate>
+@property(nonatomic, copy) NSString *directory;
+@property(nonatomic) long long request;
+@property(nonatomic) BOOL done; // main thread
+@end
+
+@implementation MobileFilesPhotoPickerDelegate
+
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    // the picker does not dismiss itself, also not on a cancel
+    [picker dismissViewControllerAnimated:YES completion:nil];
+    if (self.done) {
+        return;
+    }
+    self.done = YES;
+    long long request = self.request;
+    NSString *directory = self.directory;
+    NSString *type = UTTypeImage.identifier;
+    NSMutableArray *staged = [NSMutableArray array]; // main thread, per result NSNull or the staged file and its name
+    for (NSUInteger i = 0; i < results.count; i++) {
+        [staged addObject:NSNull.null];
+    }
+    dispatch_group_t loads = dispatch_group_create();
+    for (NSUInteger i = 0; i < results.count; i++) {
+        NSItemProvider *provider = results[i].itemProvider;
+        if (![provider hasItemConformingToTypeIdentifier:type]) {
+            NSLog(@"mobile-files: skipped a picked item that is no image");
+            continue;
+        }
+        NSString *suggested = provider.suggestedName;
+        dispatch_group_enter(loads);
+        // A photo may come from iCloud
+        [provider loadFileRepresentationForTypeIdentifier:type completionHandler:^(NSURL *url, NSError *error) {
+            // On a queue of the provider, which deletes the file once this returns
+            NSURL *copy = nil;
+            NSString *name = nil;
+            if (url == nil) {
+                NSLog(@"mobile-files: could not load a picked photo: %@", error);
+            } else {
+                NSString *part = [NSString stringWithFormat:@".%@.part", NSUUID.UUID.UUIDString];
+                copy = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:part]];
+                NSError *copyError = nil;
+                if ([NSFileManager.defaultManager copyItemAtURL:url toURL:copy error:&copyError]) {
+                    name = photoName(suggested, url);
+                } else {
+                    NSLog(@"mobile-files: could not copy %@: %@", url, copyError);
+                    copy = nil;
+                }
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (copy != nil) {
+                    staged[i] = @[copy, name];
+                }
+                dispatch_group_leave(loads);
+            });
+        }];
+    }
+    dispatch_group_notify(loads, dispatch_get_main_queue(), ^{
+        NSFileManager *files = NSFileManager.defaultManager;
+        NSMutableSet<NSString *> *names = [NSMutableSet set];
+        void *thread = mobile_platform_thread();
+        for (id entry in staged) {
+            if (entry == NSNull.null) {
+                continue;
+            }
+            NSURL *copy = entry[0];
+            NSURL *target = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:takeName(entry[1], names)]];
+            NSError *error = nil;
+            [files removeItemAtURL:target error:nil];
+            if (![files moveItemAtURL:copy toURL:target error:&error]) {
+                NSLog(@"mobile-files: could not move %@: %@", copy, error);
+                [files removeItemAtURL:copy error:nil];
+            } else if (thread != NULL) {
+                mobile_files_on_picked(thread, request, (char *) target.path.UTF8String);
+            }
+        }
+        pickDone(request);
+    });
+}
+
+// A sheet that the user swiped away, which the picker does not report as a cancel
+- (void)presentationControllerDidDismiss:(UIPresentationController *)controller {
+    if (!self.done) {
+        self.done = YES;
+        pickDone(self.request);
+    }
 }
 
 @end
@@ -198,6 +308,36 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
             picker.delegate = delegate;
             picker.allowsMultipleSelection = YES;
             // the picker only keeps a weak reference
+            objc_setAssociatedObject(picker, &delegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            shownPicker = picker;
+            [front presentViewController:picker animated:YES completion:nil];
+        });
+    }
+    return 1;
+}
+
+// No permission: the picker runs out of the app's process and hands over only what the user picks
+int mobile_files_pick_photos(char *directory, int maxCount, long long request) {
+    @autoreleasepool { // a thread of the image has none
+        MobileFilesPhotoPickerDelegate *delegate = [[MobileFilesPhotoPickerDelegate alloc] init];
+        delegate.directory = [NSString stringWithUTF8String:directory];
+        delegate.request = request;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIViewController *front = frontViewController();
+            // UIKit drops a presentation over a picker or over a controller on its way out, and nobody would answer
+            if (front == nil || shownPicker.presentingViewController != nil || front.isBeingDismissed || front.isBeingPresented) {
+                NSLog(@"mobile-files: no view controller to pick from");
+                pickDone(request);
+                return;
+            }
+            PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init];
+            configuration.filter = PHPickerFilter.imagesFilter;
+            configuration.selectionLimit = maxCount;
+            configuration.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCompatible;
+            PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:configuration];
+            picker.delegate = delegate;
+            picker.presentationController.delegate = delegate;
+            // the picker and its presentation only keep weak references
             objc_setAssociatedObject(picker, &delegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             shownPicker = picker;
             [front presentViewController:picker animated:YES completion:nil];
