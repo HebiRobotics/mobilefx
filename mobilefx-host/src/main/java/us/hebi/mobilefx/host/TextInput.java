@@ -492,8 +492,12 @@ final class TextInput {
     }
 
     static void press(Node node, KeyCode key) {
-        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
-        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
+        press(node, key, false);
+    }
+
+    private static void press(Node node, KeyCode key, boolean shift) {
+        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_PRESSED, "", "", key, shift, false, false, false));
+        Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_RELEASED, "", "", key, shift, false, false, false));
     }
 
     /* The keyboard's side */
@@ -606,10 +610,27 @@ final class TextInput {
         Platform.runLater(() -> edited(basedOn, target, selectionStart, selectionEnd, composingStart, composingEnd));
     }
 
-    // What the keyboard does not edit the text with. Android's host sends these to glass as the keys they are
+    // What the keyboard does not edit the text with, and iOS's hardware Shift+Return. Android's host sends these to glass
+    // as the keys they are
     @CEntryPoint(name = "mobilefx_host_text_key")
     static void key(IsolateThread thread, int key) {
-        Platform.runLater(() -> key(key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE));
+        Platform.runLater(() -> {
+            switch (key) {
+                case BACKSPACE -> key(KeyCode.BACK_SPACE);
+                case ENTER -> key(KeyCode.ENTER);
+                case SHIFT_ENTER -> shiftEnter();
+                default -> throw new IllegalArgumentException("key " + key);
+            }
+        });
+    }
+
+    // A new line in a text area with an action key. JavaFX binds only an unshifted Enter, so elsewhere it is a Return
+    private static void shiftEnter() {
+        if (node != null && isMultiLine(node) && returnKeyOf(node) != ReturnKey.DEFAULT) {
+            press(node, KeyCode.ENTER, true);
+        } else {
+            key(KeyCode.ENTER);
+        }
     }
 
     // on the FX thread
@@ -676,6 +697,8 @@ final class TextInput {
     }
 
     private static final int ENTER = 1;
+    private static final int BACKSPACE = 2;
+    static final int SHIFT_ENTER = 3;
     private static final double TAP_SLOP = 10; // [scene px] between a tap's press and its release
 
     // FX thread only

@@ -699,6 +699,7 @@ public class SamplerPagesTest {
             {"Context menu", "Dialogs and snackbars", "Context menu"},
             {"Lists", "Lists", null},
             {"Long list", "Long list", null},
+            {"Pull stack from end", "Pull stack from end", null},
             {"Navigation", "Selection", "TabPane"},
             {"Overlays", "Dialogs and snackbars", null},
             {"Overlays", "Dialog layouts", "Scene dialogs"},

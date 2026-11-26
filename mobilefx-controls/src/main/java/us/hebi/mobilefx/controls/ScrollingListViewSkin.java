@@ -210,17 +210,16 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private int followTop(ListChangeListener.Change<? extends T> change) {
         var flow = getVirtualFlow();
         boolean stackFromEnd = Scrolling.isStackFromEnd(getSkinnable());
-        if (stackFromEnd && flow().isAtEnd() || flow.getFirstVisibleCell() == null
-                || getSkinnable().getOrientation() != Orientation.VERTICAL) {
+        if (stackFromEnd && flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
             return -1;
         }
         ListCell<T> top = flow.getFirstVisibleCell();
         // a list that loads older rows at its start keeps the rows in view, or it would reach the start again at once
-        if (!stackFromEnd && top.getIndex() == 0 && top.getLayoutY() >= 0
+        if (!stackFromEnd && top.getIndex() == 0 && start(top) >= 0
                 && getSkinnable().getProperties().get(Scrolling.START_REACHED) == null) {
             return -1;
         }
-        while (top != null && top.getLayoutY() + top.getHeight() <= 0) {
+        while (top != null && start(top) + length(top) <= 0) {
             top = flow.getVisibleCell(top.getIndex() + 1);
         }
         if (top == null || top.isEmpty()) {
@@ -228,9 +227,18 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
         int index = movedIndex(change, top.getIndex(), top.getItem());
         if (index >= 0 && index != top.getIndex()) {
-            flow().keep(index, top.getLayoutY());
+            flow().keep(index, start(top));
         }
         return index;
+    }
+
+    // along the list's axis, as the flow's
+    private double start(ListCell<T> cell) {
+        return getSkinnable().getOrientation() == Orientation.VERTICAL ? cell.getLayoutY() : cell.getLayoutX();
+    }
+
+    private double length(ListCell<T> cell) {
+        return getSkinnable().getOrientation() == Orientation.VERTICAL ? cell.getHeight() : cell.getWidth();
     }
 
     // any change that replaced every row

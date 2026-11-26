@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -10,6 +11,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -17,8 +19,11 @@ import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListItemCell;
 import us.hebi.mobilefx.controls.ListSection;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SectionIndex;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
@@ -31,6 +36,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.flow;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 import static us.hebi.mobilefx.sampler.SamplerPages.sticky;
+import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
 
 /**
  * The list checks: ListView with selection and sections, list items, a chat list, a long list and scroll panes
@@ -149,6 +155,45 @@ final class ListVariantsPage {
             }
         });
         return list;
+    }
+
+    // a refresh that prepends rows to a list that opens at its end, on a fixed page with no outer scroller
+    static Shell pullStackFromEnd() {
+        var list = new ListView<String>();
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
+        Scrolling.setStackFromEnd(list, true);
+        var full = new ArrayList<String>();
+        for (int i = 1; i <= 40; i++) {
+            full.add("Message " + i);
+        }
+        list.getItems().addAll(full);
+        int[] older = {0};
+        var refresh = new PullToRefresh(list, () -> {
+            var rows = new ArrayList<String>();
+            for (int i = 1; i <= 5; i++) {
+                rows.add("Older " + (older[0] + i));
+            }
+            older[0] += 5;
+            list.getItems().addAll(0, rows);
+            Sampler.log("sampler: refresh " + rows.size() + " rows");
+            return true;
+        });
+        VBox.setVgrow(refresh, Priority.ALWAYS);
+        var shortList = new Button("Short list");
+        shortList.setOnAction(event -> {
+            older[0] = 0;
+            list.getItems().setAll("Message 1", "Message 2", "Message 3");
+        });
+        var fullList = new Button("Full list");
+        fullList.setOnAction(event -> {
+            older[0] = 0;
+            list.getItems().setAll(full);
+        });
+        var buttons = flow(shortList, fullList);
+        VBox.setMargin(buttons, new Insets(16));
+        return titleShell(new Page("Pull stack from end", new VBox(refresh, buttons)));
     }
 
     // the letters as rows of a section each, the fixture of the index

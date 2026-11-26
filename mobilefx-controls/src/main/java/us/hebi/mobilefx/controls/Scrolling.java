@@ -368,7 +368,7 @@ public class Scrolling {
      * {@link #setOnStartReached(ScrollPane, Runnable)} for a list, again after more items came in above, which leave the
      * rows in view where they are. Rows that {@link #setStackFromEnd stack from the end} and start in view count from
      * the start. Rows are followed by identity, so a handler that loads older items keeps the existing item objects: a
-     * list rebuilt from equal but new objects starts over at its start, as does a horizontal list after any setAll.
+     * list rebuilt from equal but new objects starts over at its start.
      * Needs the theme's list skin.
      */
     public static void setOnStartReached(ListView<?> list, Runnable handler) {

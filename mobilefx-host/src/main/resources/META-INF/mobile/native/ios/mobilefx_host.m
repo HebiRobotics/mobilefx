@@ -1155,6 +1155,7 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 #define CONTENT_CREDIT_CARD_NUMBER 13
 #define KEY_ENTER 1
 #define KEY_BACKSPACE 2
+#define KEY_SHIFT_ENTER 3
 
 @interface MobileFxTextPosition : UITextPosition
 @property (nonatomic) NSUInteger index;
@@ -1319,6 +1320,22 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
     }
     [self replace:marked.location != NSNotFound ? marked : selected with:inserted];
     [self send];
+}
+
+// A hardware Shift+Return in a multi-line node with an action key, a new line there that keeps the keyboard, where
+// insertText gets a plain one. Elsewhere and over marked text it stays the keyboard's, which commits a composition
+- (NSArray<UIKeyCommand *> *)keyCommands {
+    if (!self.multiLine || self.returnKey == RETURN_DEFAULT || marked.location != NSNotFound) {
+        return @[];
+    }
+    UIKeyCommand *command = [UIKeyCommand keyCommandWithInput:@"\r" modifierFlags:UIKeyModifierShift
+                                                       action:@selector(shiftReturn:)];
+    command.wantsPriorityOverSystemBehavior = YES;
+    return @[command];
+}
+
+- (void)shiftReturn:(UIKeyCommand *)command {
+    mobilefx_host_text_key(mobile_platform_thread(), KEY_SHIFT_ENTER);
 }
 
 // A node that does not tell its text may have more before the caret than the editor knows of

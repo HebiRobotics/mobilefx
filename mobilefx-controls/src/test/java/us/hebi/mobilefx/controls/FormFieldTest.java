@@ -501,9 +501,13 @@ public class FormFieldTest {
             form.getField().end();
             press(form, false);
             assertEquals("Ada\n", form.getText());
+            press(form, true);
+            assertEquals("Ada\n\n", form.getText(), "Shift+Return a new line");
             InputTraits.setReturnKey(form.getField(), InputTraits.ReturnKey.DEFAULT);
             press(form, false);
-            assertEquals("Ada\n\n", form.getText(), "the default key");
+            assertEquals("Ada\n\n\n", form.getText(), "the default key");
+            press(form, true);
+            assertEquals("Ada\n\n\n\n", form.getText(), "Shift+Return with the default key");
             assertEquals(List.of(), runs);
         });
     }

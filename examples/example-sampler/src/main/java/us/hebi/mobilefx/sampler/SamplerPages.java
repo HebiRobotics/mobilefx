@@ -335,6 +335,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "List variants", "Selection, three lines, dividers, truncation, chat",
                         ListVariantsPage::create),
                 new SamplerPage(CHECKS, "Long list","A list view of 200 rows", ListVariantsPage::longList),
+                demo(CHECKS, "Pull stack from end", "Pull to refresh on a list that opens at its end",
+                        ListVariantsPage::pullStackFromEnd),
                 new SamplerPage(CHECKS, "Dialog layouts", "Long actions and sign-in fields in dialogs", DialogsPage::dialogLayouts),
                 demo(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", DialogsPage::stackedOverlays),
                 demo(CHECKS, "Keyboard pan", "Fields under the keyboard on a fixed page", KeyboardPage::keyboardPan),

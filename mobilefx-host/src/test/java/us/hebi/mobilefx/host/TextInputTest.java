@@ -364,6 +364,7 @@ public class TextInputTest {
         var send = ControlTextTest.fx(TextArea::new);
         var done = ControlTextTest.fx(TextArea::new);
         var field = ControlTextTest.fx(TextField::new);
+        var plain = ControlTextTest.fx(TextArea::new);
         InputTraits.setReturnKey(send, ReturnKey.SEND);
         InputTraits.setReturnKey(done, ReturnKey.DONE);
         InputTraits.setReturnKey(field, ReturnKey.SEND);
@@ -372,7 +373,7 @@ public class TextInputTest {
         }
         ControlTextTest.run(() -> {
             MobileTheme.Host.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
-            var scene = new Scene(new VBox(send, done, field), 300, 400);
+            var scene = new Scene(new VBox(send, done, field, plain), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             TextInput.watch(scene);
             var stage = new Stage();
@@ -393,6 +394,11 @@ public class TextInputTest {
             assertEquals(List.of(send), actions, "no action for Shift, Ctrl, Alt or Meta");
             assertSame(send, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Shift, Ctrl, Alt and Meta keep the keyboard");
             tap(done, 0);
+            // as iOS's host sends a hardware Shift+Return
+            TextInput.key(null, TextInput.SHIFT_ENTER);
+            settle();
+            assertEquals("\n", ControlTextTest.fx(done::getText), "iOS's Shift+Return is a new line");
+            assertEquals(List.of(send), actions, "iOS's Shift+Return runs no action");
             press(done, KeyCode.ENTER, false, false, false, false);
             assertEquals(List.of(send, done), actions, "Done runs its action");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Done puts the keyboard down");
@@ -400,6 +406,19 @@ public class TextInputTest {
             press(field, KeyCode.ENTER, false, false, false, false);
             assertEquals(List.of(send, done, field), actions, "one line runs its action");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "one line puts the keyboard down");
+            // a Shift+Return that reaches the image elsewhere is a Return, which JavaFX binds unshifted only
+            tap(field, 0);
+            TextInput.key(null, TextInput.SHIFT_ENTER);
+            settle();
+            assertEquals(List.of(send, done, field, field), actions, "iOS's Shift+Return in one line runs its action");
+            tap(plain, 0);
+            TextInput.key(null, TextInput.SHIFT_ENTER);
+            settle();
+            assertEquals("\n", ControlTextTest.fx(plain::getText), "iOS's Shift+Return in a default area is a new line");
+            // Android's host sends the shifted key itself
+            press(plain, KeyCode.ENTER, true, false, false, false);
+            assertEquals("\n\n", ControlTextTest.fx(plain::getText), "Shift+Return in a default area is a new line");
+            assertSame(plain, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Shift+Return in a default area keeps the keyboard");
         } finally {
             ControlTextTest.run(() -> {
                 MobileTheme.Host.setSystemKeyboardOwner(null);

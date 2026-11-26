@@ -5,6 +5,7 @@ import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -1455,6 +1456,38 @@ public class ScrollingTest {
             }
             assertEquals(2, reached.get(), "the next batch after a short one, until a viewport off the start");
             assertEquals("Row 0", flow.getFirstVisibleCell().getItem(), "the rows in view");
+        });
+    }
+
+    // a horizontal list that sets older cards and the current ones anew, a batch shorter than a viewport
+    @FxTest
+    public void olderColumnsSetBeforeTheFirstPageOn() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Card " + i).toList());
+            var list = new ListView<>(items);
+            list.setOrientation(Orientation.HORIZONTAL);
+            list.setFixedCellSize(44);
+            var scene = new Scene(new MobileRoot(list), 600, 300);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, () -> {
+                int batch = reached.incrementAndGet();
+                var older = IntStream.range(0, 10).mapToObj(i -> "Older " + batch + "." + i).toList();
+                items.setAll(Stream.concat(older.stream(), items.stream()).toList());
+            });
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            assertTrue(10 * 44 < flow.getViewportLength(), "a batch shorter than a viewport");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(0);
+            for (int i = 0; i < 4; i++) {
+                FxTester.layoutPulse(scene);
+            }
+            assertEquals(2, reached.get(), "the next batch after a short one, until a viewport off the start");
+            assertEquals("Card 0", flow.getFirstVisibleCell().getItem(), "the cards in view");
         });
     }
 

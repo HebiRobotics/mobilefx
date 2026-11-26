@@ -161,11 +161,13 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     }
 
     // Compose's rule for a field without singleLine: with an action as its return key Return is that action, which a
-    // multiline FormField runs its onAction for, Shift+Return from a hardware keyboard still a new line
+    // multiline FormField runs its onAction for. Shift+Return from a hardware keyboard is a new line with any return
+    // key, as JavaFX binds only an unshifted Enter
     private void returnPressed(KeyEvent event) {
         TextArea area = getSkinnable();
         InputTraits.ReturnKey returnKey = InputTraits.getReturnKey(area);
-        if (event.getCode() != KeyCode.ENTER || returnKey == null || returnKey == InputTraits.ReturnKey.DEFAULT
+        boolean action = returnKey != null && returnKey != InputTraits.ReturnKey.DEFAULT;
+        if (event.getCode() != KeyCode.ENTER || !action && !event.isShiftDown()
                 || event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
             return;
         }
