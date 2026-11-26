@@ -765,6 +765,7 @@ public class SamplerPagesTest {
             {"Native Video", "Photos & Video", "Videos"},
             {"Web checks", "Web checks", null},
             {"Web browse", "Web browse", null},
+            {"Wakeup latency", "Wakeup latency", null},
             {"Robot Teleop", "Robot Teleop", null},
             {"Onboarding", "Onboarding", null},
             {"Loading & Offline", "Loading & Offline", null},

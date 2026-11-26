@@ -4,7 +4,6 @@ import io.fair_acc.chartfx.XYChart;
 import io.fair_acc.chartfx.axes.AxisMode;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.chartfx.plugins.Zoomer;
-import io.fair_acc.chartfx.ui.css.DataSetNode;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
@@ -14,6 +13,8 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -24,7 +25,12 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobile.sensors.MobileSensors;
+import us.hebi.mobile.sensors.MobileSensors.Sensor;
+import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -38,22 +44,23 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.sampler.demos.charts.AudioDataSet.AudioWaveRenderer;
-import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastLineRenderer;
-import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastPointsRenderer;
 import us.hebi.mobilefx.sampler.demos.charts.RandomWalkDataSet.MinMaxLineRenderer;
 
 import java.text.NumberFormat;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 
 /**
- * The Live Charts demo: a 1 kHz wakeup latency profile, a random walk of 1M points and a 48 kHz microphone waveform.
+ * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points and live PID tuning.
  * <p>
- * The latency mode plots {@link Thread#sleep(long, int)} and a tiered spin wait in a scatter chart above their
- * HdrHistogram percentiles and the target line. The walk streams at up to 500 kHz and zooms down to single samples.
- * Each mode opens on a preview, runs only when started and stops its thread or capture and its timer when paused,
- * switched or hidden.
+ * The waveform needs a phone that allows the microphone, the desktop and a refused permission show why in its place.
+ * The walk streams at up to 500 kHz and zooms down to single samples. PID steps the position loop of hebi-charts'
+ * example 05 at 200 Hz over the last 5 s, a segmented control picking its gains, target or plant below the chart, and
+ * where the phone has a gyroscope PID | Phone IMU switches to its x, y and z. Each mode opens on a preview, runs only
+ * when started and stops its thread, capture or sensor and its timer when paused, switched or hidden.
  */
 @Reachable(resources = "charts.css")
 @Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
@@ -75,11 +82,9 @@ import java.util.Locale;
         io.fair_acc.chartfx.ui.css.DataSetNodeParameter.class,
         io.fair_acc.chartfx.ui.layout.TitleLabel.class,
         io.fair_acc.chartfx.ui.css.TextStyle.class,
-        PercentileAxis.class,
-        FastPointsRenderer.class,
-        FastLineRenderer.class,
         MinMaxLineRenderer.class,
         AudioWaveRenderer.class,
+        PidData.DotLegendRenderer.class,
 }, resources = {
         "/io/fair_acc/chartfx/chart.css",
         // TODO: remove when chart-fx's Zoomer no longer builds its hidden toolbar's icons; ikonli loads every pack's font
@@ -92,34 +97,37 @@ import java.util.Locale;
 public final class ChartsPage extends Page {
 
     public static Shell create() {
+        return create(NATIVE_MICROPHONE);
+    }
+
+    static Shell create(Microphone microphone) {
         var shell = new Shell();
         shell.getStylesheets().addAll(CHART_STYLESHEET, STYLESHEET);
-        shell.addTab("Live Charts", Icons.SETTINGS, new ChartsPage());
+        shell.addTab("Live Charts", Icons.SETTINGS, new ChartsPage(microphone));
         return shell;
     }
 
-    ChartsPage() {
+    /** The microphone's platform support and permission, which the tests replace */
+    interface Microphone {
+
+        boolean isSupported();
+
+        PermissionStatus checkPermission();
+
+        CompletableFuture<PermissionStatus> requestPermission();
+
+    }
+
+    ChartsPage(Microphone microphone) {
         super("Live Charts");
-
-        var scopeX = new DefaultNumericAxis("Time", "s");
-        var scopeY = new DefaultNumericAxis("Wakeup", "ms");
-        scopeY.setAutoRangePadding(0.1);
-        scopeChart = new XYChart(scopeX, scopeY);
-        scopeChart.setTitle("Wakeup latency");
-        scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyData.getSleepScope(), latencyData.getSpinScope()));
-        scopeChart.getPlotArea().setTriggerDistance(0);
-        scopeZoomer = addZoomer(scopeChart, AxisMode.XY);
-
-        var pctX = new PercentileAxis();
-        var pctY = new DefaultNumericAxis("Latency", "ms");
-        pctY.setForceZeroInRange(true);
-        pctY.setAutoRangePadding(0.1);
-        percentileChart = new XYChart(pctX, pctY);
-        percentileChart.setTitle("Latency percentiles");
-        percentileChart.getRenderers().setAll(new FastLineRenderer(
-                latencyData.getTargetLine(), latencyData.getSleepPercentile(), latencyData.getSpinPercentile()));
-        percentileChart.getPlotArea().setTriggerDistance(0);
-        percentileZoomer = addZoomer(percentileChart, AxisMode.X);
+        this.microphone = microphone;
+        if (microphone.isSupported()) {
+            audioAllow.setOnAction(event -> askForMicrophone());
+            audioSettings.setOnAction(event -> MobilePlatform.openAppSettings());
+            audioMissing = new EmptyState(Icons.MIC_OFF, "No access to the microphone", null);
+        } else {
+            audioMissing = new EmptyState(Icons.MIC_OFF, "No microphone on the desktop", "Audio capture needs a phone.");
+        }
 
         var walkX = new DefaultNumericAxis("Sample", null);
         walkX.setTickLabelFormatter(new StringConverter<>() {
@@ -150,43 +158,36 @@ public final class ChartsPage extends Page {
         audioChart.getPlotArea().setTriggerDistance(0);
         audioZoomer = addZoomer(audioChart, AxisMode.XY);
 
-        latencyChartsBox = new VBox(card(scopeChart), card(percentileChart));
-        latencyChartsBox.getStyleClass().add("charts-stack");
+        var pidY = new DefaultNumericAxis();
+        pidY.setAutoRangePadding(0.1);
+        pidRenderer.setDrawMarker(false);
+        pidChart = new XYChart(new DefaultNumericAxis(), pidY);
+        pidChart.getRenderers().setAll(pidRenderer);
+        pidChart.getPlotArea().setTriggerDistance(0);
+        pidResponse.setContent(pidChart);
+        // the chart alone, without the line of an empty title above it
+        pidResponse.getTitleLabel().setManaged(false);
+        pidCard = new ListGroup(null, pidHeader, pidResponse);
+
         chartsPane.getStyleClass().add("charts-pane");
         walkCard = card(walkChart);
         walkChart.getStyleClass().add("walk-chart");
         audioCard = card(audioChart);
-        audioChart.getStyleClass().add("audio-chart");
+        audioColumn = audioColumn();
+        pidChart.getStyleClass().add("pid-chart");
+        // in landscape the chart takes the height beside the controls, which scroll on their own
+        VBox.setVgrow(pidChart, Priority.ALWAYS);
+        VBox.setVgrow(pidResponse, Priority.ALWAYS);
+        VBox.setVgrow(pidResponse.getParent(), Priority.ALWAYS);
+        VBox.setVgrow(pidCard, Priority.ALWAYS);
 
         mode.setMaxWidth(Double.MAX_VALUE);
-        mode.setSelectedIndex(MODE_LATENCY);
+        mode.setSelectedIndex(MODE_AUDIO);
         mode.selectedIndexProperty().addListener((obs, old, idx) -> {
             if (idx != null && idx.intValue() >= 0) {
                 switchMode(idx.intValue());
             }
         });
-
-        targetPicker.setMaxWidth(Double.MAX_VALUE);
-        targetPicker.setSelectedIndex(1); // 1 ms
-        targetPicker.selectedIndexProperty().addListener((obs, old, idx) -> {
-            if (idx != null && idx.intValue() >= 0) {
-                applyTargetInterval(TARGET_NANOS[idx.intValue()]);
-            }
-        });
-
-        spinToggle.addListener((obs, old, on) -> {
-            latencyData.setSpinEnabled(on);
-            setSeriesVisible(scopeChart, "Spin", on);
-            setSeriesVisible(percentileChart, "Spin", on);
-        });
-
-        var targetRow = new ListItem("Target interval");
-        targetRow.setContent(targetPicker);
-        var resetLatencyRow = ListItem.disclosure("Reset history", "Clear samples and zoom", this::resetLatency);
-        latencyControls = new ListGroup("Profiler",
-                targetRow,
-                ListItem.toggle("Compare tiered spin", spinToggle),
-                resetLatencyRow);
 
         ratePicker.setMaxWidth(Double.MAX_VALUE);
         ratePicker.setSelectedIndex(1); // 100 kHz
@@ -202,9 +203,52 @@ public final class ChartsPage extends Page {
         var resetWalkRow = ListItem.disclosure("Reset view & walk", "Restore zoom and 1M points", this::resetWalk);
         walkControls = new ListGroup("1M Points", rateRow, resetWalkRow);
 
-        var resetAudioRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::resetAudio);
+        resetAudioRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::resetAudio);
         audioControls = new ListGroup("48 kHz Audio", audioSourceRow, resetAudioRow);
 
+        var simulation = pidData.getSimulation();
+        setpoint.valueProperty().addListener((obs, old, value) -> {
+            simulation.setTarget(value.doubleValue());
+            loadPidPreview();
+        });
+        autoFlip.addListener((obs, old, value) -> {
+            simulation.setAutoFlip(value);
+            loadPidPreview();
+        });
+        iClamp.addListener((obs, old, value) -> {
+            simulation.setIClamp(value);
+            loadPidPreview();
+        });
+        var pidTarget = new ListGroup("Target",
+                ListItem.slider("Setpoint", setpoint, ChartsPage::oneDecimal),
+                ListItem.toggle("Auto flip", autoFlip));
+        var gains = new ListGroup("PID gains",
+                pidSlider("Kp", 0, 100, 5, simulation::setKp),
+                pidSlider("Ki", 0, 50, 0, simulation::setKi),
+                pidSlider("Kd", 0, 10, 0, simulation::setKd),
+                ListItem.toggle("i Clamp", iClamp));
+        var system = new ListGroup("System",
+                pidSlider("Mass", 0.01, 1, 0.5, simulation::setMass),
+                pidSlider("Damping", 0, 5, 1, simulation::setDamping),
+                pidSlider("Stiffness", 0, 20, 0, simulation::setStiffness));
+        pidGroups = new ListGroup[]{gains, pidTarget, system};
+        pidSource.setMaxWidth(Double.MAX_VALUE);
+        pidSource.setSelectedIndex(SOURCE_LOOP);
+        pidSource.selectedIndexProperty().addListener((obs, old, index) -> setImu(index.intValue() == SOURCE_IMU));
+        pidSegments.setMaxWidth(Double.MAX_VALUE);
+        pidSegments.setSelectedIndex(0);
+        pidSegments.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() >= 0 && currentMode == MODE_PID) {
+                controls.getChildren().set(1, pidGroups[index.intValue()]);
+            }
+        });
+        if (MobileSensors.isAvailable(Sensor.GYROSCOPE)) {
+            showPidSource();
+        }
+        // a finished run in the chart from the start, which Run replaces
+        loadPidPreview();
+
+        // in landscape Run sits at the top of the controls, where the floating one would cover a slider
         columnRun.getStyleClass().add(Styles.FILLED);
         columnRun.setMaxWidth(Double.MAX_VALUE);
         columnRun.textProperty().bind(run.textProperty());
@@ -212,19 +256,19 @@ public final class ChartsPage extends Page {
         columnRun.setOnAction(event -> toggle());
 
         tabs.getStyleClass().add("tabs");
-        controls.getChildren().setAll(tabs, latencyControls);
+        tabs.getChildren().setAll(columnRun, mode, pidSource, pidSegments);
+        controls.getChildren().setAll(tabs, audioControls);
 
-        var scroll = Page.groupedScrollPane(column);
+        scroll = Page.groupedScrollPane(column);
         var layout = new HBox(scroll);
         layout.getStyleClass().addAll("charts-demo", Styles.GROUPED);
 
         HBox.setHgrow(chartsPane, Priority.ALWAYS);
         VBox.setVgrow(chartsPane, Priority.ALWAYS);
-        VBox.setVgrow(latencyChartsBox, Priority.ALWAYS);
         // in portrait the charts take the height the controls leave, down to their minimum, below which the page scrolls
         scroll.setFitToHeight(true);
 
-        chartsPane.getChildren().setAll(latencyChartsBox);
+        chartsPane.getChildren().setAll(audioColumn);
         column.getChildren().setAll(chartsPane, controls);
         updateTabs();
 
@@ -232,7 +276,7 @@ public final class ChartsPage extends Page {
             boolean nowLandscape = bounds.getWidth() > bounds.getHeight();
             if (nowLandscape != landscape) {
                 landscape = nowLandscape;
-                applyOrientation(layout, scroll);
+                applyOrientation(layout);
             }
         });
         HBox.setHgrow(scroll, Priority.ALWAYS);
@@ -240,8 +284,7 @@ public final class ChartsPage extends Page {
         setScroller(scroll);
         setFab(run);
 
-        latencyData.loadPreview();
-        updateAudioSource();
+        updateAudioAvailable();
 
         // stop when the window hides or closes
         showing = layout.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
@@ -251,21 +294,18 @@ public final class ChartsPage extends Page {
     @Override
     public void onShow() {
         shown = true;
+        if (microphone.isSupported()) {
+            MobilePlatform.addAppStateListener(onAppState, Platform::runLater);
+        }
+        updateAudioAvailable();
         update();
     }
 
     @Override
     public void onHide() {
         shown = false;
+        MobilePlatform.removeAppStateListener(onAppState);
         update();
-    }
-
-    XYChart getScopeChart() {
-        return scopeChart;
-    }
-
-    XYChart getPercentileChart() {
-        return percentileChart;
     }
 
     XYChart getWalkChart() {
@@ -276,32 +316,12 @@ public final class ChartsPage extends Page {
         return audioChart;
     }
 
-    Zoomer getScopeZoomer() {
-        return scopeZoomer;
-    }
-
-    Zoomer getPercentileZoomer() {
-        return percentileZoomer;
-    }
-
     Zoomer getWalkZoomer() {
         return walkZoomer;
     }
 
-    Zoomer getAudioZoomer() {
-        return audioZoomer;
-    }
-
     SegmentedControl getMode() {
         return mode;
-    }
-
-    SegmentedControl getTargetPicker() {
-        return targetPicker;
-    }
-
-    SegmentedControl getRatePicker() {
-        return ratePicker;
     }
 
     FloatingActionButton getRun() {
@@ -317,19 +337,41 @@ public final class ChartsPage extends Page {
     }
 
     boolean isWorkerRunning() {
-        return latencyData.isWorkerRunning() || walkData.isWorkerRunning() || NativeAudioInput.isRunning();
-    }
-
-    LatencyData getLatencyData() {
-        return latencyData;
+        return walkData.isWorkerRunning() || NativeAudioInput.isRunning();
     }
 
     RandomWalkDataSet getWalkData() {
         return walkData;
     }
 
-    AudioDataSet getAudioData() {
-        return audioData;
+    XYChart getPidChart() {
+        return pidChart;
+    }
+
+    SegmentedControl getPidSegments() {
+        return pidSegments;
+    }
+
+    SegmentedControl getPidSource() {
+        return pidSource;
+    }
+
+    Slider getSetpoint() {
+        return setpoint;
+    }
+
+    ListItem getPidHeader() {
+        return pidHeader;
+    }
+
+    PidData getPidData() {
+        return pidData;
+    }
+
+    // PID | Phone IMU above the PID mode's controls, where the phone has a gyroscope
+    void showPidSource() {
+        pidSourceShown = true;
+        updateTabs();
     }
 
     private void switchMode(int index) {
@@ -339,19 +381,24 @@ public final class ChartsPage extends Page {
         currentMode = index;
         Node chartNode = switch (index) {
             case MODE_WALK -> walkCard;
-            case MODE_AUDIO -> audioCard;
-            default -> latencyChartsBox;
+            case MODE_PID -> pidCard;
+            default -> audioColumn;
         };
-        ListGroup controlGroup = switch (index) {
+        Node controlGroup = switch (index) {
             case MODE_WALK -> walkControls;
-            case MODE_AUDIO -> audioControls;
-            default -> latencyControls;
+            case MODE_PID -> pidGroups[pidSegments.getSelectedIndex()];
+            default -> audioControls;
         };
         chartsPane.getChildren().setAll(chartNode);
+        chartsPane.pseudoClassStateChanged(PID, index == MODE_PID);
+        // in portrait PID's chart keeps its height so the y axis keeps its ticks, and the page scrolls
+        scroll.setFitToHeight(index != MODE_PID);
         controls.getChildren().set(1, controlGroup);
+        updateTabs();
+        updateAudioAvailable();
     }
 
-    private void applyOrientation(HBox layout, javafx.scene.control.ScrollPane scroll) {
+    private void applyOrientation(HBox layout) {
         if (landscape) {
             column.getChildren().setAll(controls);
             layout.getChildren().setAll(chartsPane, scroll);
@@ -365,36 +412,47 @@ public final class ChartsPage extends Page {
             scroll.setPrefWidth(Region.USE_COMPUTED_SIZE);
             setFab(run);
         }
+        pidCard.getRows().setAll(landscape ? List.of(pidResponse) : List.of(pidHeader, pidResponse));
         updateTabs();
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
+    // Run in landscape, in the PID mode its source where there is a gyroscope and its groups for the loop
     private void updateTabs() {
-        var children = new ArrayList<Node>();
-        if (landscape) {
-            children.add(columnRun);
-        }
-        children.add(mode);
-        tabs.getChildren().setAll(children);
+        setShown(columnRun, landscape);
+        setShown(pidSource, currentMode == MODE_PID && pidSourceShown);
+        setShown(pidSegments, currentMode == MODE_PID && !isImu());
     }
 
-    private void applyTargetInterval(long nanos) {
-        latencyData.setTargetNanos(nanos);
-        if (!isRunning()) {
-            latencyData.loadPreview();
-        } else {
-            latencyData.reset();
+    // the gyroscope's traces in place of the loop's, the loop's controls hidden, the new source running if the old one was
+    private void setImu(boolean on) {
+        if (timer != null) {
+            stop();
         }
+        pidRenderer.getDatasets().setAll(on
+                ? List.of(pidData.getImuX(), pidData.getImuY(), pidData.getImuZ())
+                : List.of(pidData.getTarget(), pidData.getState()));
+        pidHeader.setSubtitle(on ? IMU_SUBTITLE : PID_SUBTITLE);
+        updateTabs();
+        for (var group : pidGroups) {
+            setShown(group, !on);
+        }
+        if (!on && !wanted) {
+            loadPidPreview();
+        }
+        update();
     }
 
-    private void resetLatency() {
-        scopeZoomer.zoomOrigin();
-        percentileZoomer.zoomOrigin();
-        if (isRunning()) {
-            latencyData.reset();
-        } else {
-            latencyData.loadPreview();
+    private boolean isImu() {
+        return pidSource.getSelectedIndex() == SOURCE_IMU;
+    }
+
+    // a finished run of the settings in the chart while stopped
+    private void loadPidPreview() {
+        if (timer != null || isImu()) {
+            return;
         }
+        pidData.loadPreview();
     }
 
     private void resetWalk() {
@@ -425,17 +483,7 @@ public final class ChartsPage extends Page {
     }
 
     private void start() {
-        if (currentMode == MODE_LATENCY) {
-            latencyData.reset();
-            latencyData.startWorker();
-            timer = new AnimationTimer() {
-                @Override
-                public void handle(long now) {
-                    latencyData.drainToCharts();
-                }
-            };
-            timer.start();
-        } else if (currentMode == MODE_WALK) {
+        if (currentMode == MODE_WALK) {
             walkData.setRateHz(walkRateHz);
             walkData.startWorker();
             timer = new AnimationTimer() {
@@ -445,28 +493,70 @@ public final class ChartsPage extends Page {
                 }
             };
             timer.start();
+        } else if (currentMode == MODE_PID) {
+            if (isImu()) {
+                startImu();
+            } else {
+                startPid();
+            }
         } else {
             startAudioWithPermission();
         }
     }
 
+    // a fresh run at 200 Hz, the setpoint following a flip
+    private void startPid() {
+        pidData.reset();
+        timer = new AnimationTimer() {
+
+            @Override
+            public void handle(long now) {
+                if (start < 0) {
+                    start = now;
+                }
+                pidData.sample((now - start) / 1e9);
+                setpoint.setValue(pidData.getSimulation().getTarget());
+            }
+
+            private long start = -1;
+
+        };
+        timer.start();
+    }
+
+    // the gyroscope's samples published once per frame
+    private void startImu() {
+        pidData.resetImu();
+        timer = new AnimationTimer() {
+
+            @Override
+            public void handle(long now) {
+                pidData.drainImu();
+            }
+
+        };
+        timer.start();
+        MobileSensors.start(Sensor.GYROSCOPE, PidData.HZ, (nanos, x, y, z, unused) -> pidData.onImuSample(nanos, x, y, z));
+    }
+
     private void startAudioWithPermission() {
-        if (NativeAudioInput.checkPermission() == PermissionStatus.GRANTED) {
+        if (microphone.checkPermission() == PermissionStatus.GRANTED) {
             startAudioCapture();
             return;
         }
         audioPermissionPending = true;
-        NativeAudioInput.requestPermission().thenAccept(status -> Platform.runLater(() -> {
+        microphone.requestPermission().thenAccept(status -> Platform.runLater(() -> {
             if (!audioPermissionPending) {
                 return;
             }
             audioPermissionPending = false;
+            notePermission(status, true);
+            updateAudioAvailable();
             if (status == PermissionStatus.GRANTED && wanted && shown && showing.getValue() && currentMode == MODE_AUDIO) {
                 startAudioCapture();
             } else {
                 wanted = false;
                 update();
-                Snackbar.show(audioChart, "Microphone permission is required for live audio");
             }
         }));
     }
@@ -494,9 +584,9 @@ public final class ChartsPage extends Page {
     }
 
     private void stop() {
-        latencyData.stopWorker();
         walkData.stopWorker();
         NativeAudioInput.stop();
+        MobileSensors.stop(Sensor.GYROSCOPE);
         if (timer != null) {
             timer.stop();
             timer = null;
@@ -507,11 +597,58 @@ public final class ChartsPage extends Page {
     }
 
     private void updateAudioSource() {
-        if (!NativeAudioInput.isRunning()) {
-            audioSourceRow.setValue("Preview");
-        } else {
-            audioSourceRow.setValue(NativeAudioInput.isLiveHardware() ? "Microphone" : "Simulated 48 kHz");
+        audioSourceRow.setValue(NativeAudioInput.isRunning() ? "Microphone" : isAudioAvailable() ? "Preview" : "None");
+    }
+
+    private boolean isAudioAvailable() {
+        return microphone.isSupported() && audioRefusal == null;
+    }
+
+    // a request's DENIED or BLOCKED answer or a check's BLOCKED counts until a grant; a check's DENIED is also the
+    // status before the first question, which leaves Run to ask
+    private void notePermission(PermissionStatus status, boolean answer) {
+        if (status == PermissionStatus.GRANTED) {
+            audioRefusal = null;
+        } else if (answer || status == PermissionStatus.BLOCKED) {
+            audioRefusal = status;
         }
+    }
+
+    // asks again from the empty state, a grant puts the waveform back
+    private void askForMicrophone() {
+        microphone.requestPermission().thenAccept(status -> Platform.runLater(() -> {
+            notePermission(status, true);
+            updateAudioAvailable();
+        }));
+    }
+
+    // the waveform where the microphone may capture or Run may ask for it, else the reason and its way out in the chart's
+    // place and Run disabled in Audio
+    private void updateAudioAvailable() {
+        if (microphone.isSupported()) {
+            notePermission(microphone.checkPermission(), false);
+            boolean blocked = audioRefusal == PermissionStatus.BLOCKED;
+            audioMissing.setText(blocked ? "Allow the microphone in the app's settings to see its waveform." : "Allow the microphone to see its waveform.");
+            audioMissing.setAction(blocked ? audioSettings : audioAllow);
+        }
+        boolean available = isAudioAvailable();
+        Node child = available ? audioChart : audioMissing;
+        if (audioCard.getChildren().getFirst() != child) {
+            audioCard.getChildren().setAll(child);
+        }
+        run.setDisable(currentMode == MODE_AUDIO && !available);
+        columnRun.setDisable(run.isDisable());
+        resetAudioRow.setDisable(!available);
+        updateAudioSource();
+    }
+
+    // the waveform's card, the column the audio mode shows
+    private VBox audioColumn() {
+        audioChart.getStyleClass().add("audio-chart");
+        var column = new VBox(audioCard);
+        column.getStyleClass().add("charts-stack");
+        VBox.setVgrow(column, Priority.ALWAYS);
+        return column;
     }
 
     // grouped thousands or millions without an exponent, e.g. -800k
@@ -526,7 +663,31 @@ public final class ChartsPage extends Page {
         return format.format(index);
     }
 
-    private static StackPane card(XYChart chart) {
+    // a settings row whose slider sets the simulation's value, from the start, and redraws its run while stopped
+    private ListItem pidSlider(String title, double min, double max, double value, DoubleConsumer setter) {
+        var slider = new Slider(min, max, value);
+        setter.accept(value);
+        slider.valueProperty().addListener((obs, old, now) -> {
+            setter.accept(now.doubleValue());
+            loadPidPreview();
+        });
+        return ListItem.slider(title, slider, max <= 1 ? ChartsPage::twoDecimals : ChartsPage::oneDecimal);
+    }
+
+    private static String oneDecimal(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    private static String twoDecimals(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
+    }
+
+    static StackPane card(XYChart chart) {
         var card = new StackPane(chart);
         card.getStyleClass().add("chart-card");
         VBox.setVgrow(card, Priority.ALWAYS);
@@ -535,7 +696,7 @@ public final class ChartsPage extends Page {
 
     // as Scope's ChartFxUtil.newZoomer, a mostly horizontal drag zooms into an X band and a mostly vertical one into a
     // Y band, and as touch has no secondary click a double tap zooms all the way out
-    private static Zoomer addZoomer(XYChart chart, AxisMode mode) {
+    static Zoomer addZoomer(XYChart chart, AxisMode mode) {
         var zoomer = new Zoomer(mode);
         zoomer.setZoomScrollFilter(event -> false);
         zoomer.setAutoZoomEnabled(mode == AxisMode.XY);
@@ -554,70 +715,99 @@ public final class ChartsPage extends Page {
         return canvas.getBoundsInLocal().contains(canvas.sceneToLocal(event.getSceneX(), event.getSceneY()));
     }
 
-    private static void setSeriesVisible(XYChart chart, String name, boolean visible) {
-        for (var renderer : chart.getRenderers()) {
-            for (DataSetNode node : renderer.getDatasetNodes()) {
-                if (name.equals(node.getName())) {
-                    node.setVisible(visible);
-                }
-            }
+    static final String STYLESHEET = ChartsPage.class.getResource("charts.css").toExternalForm();
+    static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
+    private static final Microphone NATIVE_MICROPHONE = new Microphone() {
+
+        @Override
+        public boolean isSupported() {
+            return NativeAudioInput.isSupported();
         }
-    }
 
-    private static final String STYLESHEET = ChartsPage.class.getResource("charts.css").toExternalForm();
-    private static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
+        @Override
+        public PermissionStatus checkPermission() {
+            return NativeAudioInput.checkPermission();
+        }
+
+        @Override
+        public CompletableFuture<PermissionStatus> requestPermission() {
+            return NativeAudioInput.requestPermission();
+        }
+
+    };
     private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
-    private static final double CONTROLS_WIDTH = 300;
+    private static final PseudoClass PID = PseudoClass.getPseudoClass("pid");
+    static final double CONTROLS_WIDTH = 300;
 
-    private static final int MODE_LATENCY = 0;
+    private static final int MODE_AUDIO = 0;
     private static final int MODE_WALK = 1;
-    private static final int MODE_AUDIO = 2;
-    private static final int SCOPE_CAPACITY = 2500;
-    private static final long[] TARGET_NANOS = {500_000L, 1_000_000L, 2_000_000L};
+    private static final int MODE_PID = 2;
+    private static final int SOURCE_LOOP = 0;
+    private static final int SOURCE_IMU = 1;
+    private static final String PID_SUBTITLE = "200 Hz mass-spring-damper";
+    private static final String IMU_SUBTITLE = "Gyroscope x, y, z at 200 Hz (rad/s)";
     private static final int[] WALK_RATES_HZ = {10_000, 100_000, 500_000};
 
-    private final LatencyData latencyData = new LatencyData(SCOPE_CAPACITY);
     private final RandomWalkDataSet walkData = new RandomWalkDataSet("Random walk");
     private final AudioDataSet audioData = new AudioDataSet("48 kHz PCM");
+    private final Microphone microphone;
+    // a permission changed in the settings counts on the return to the app
+    private final Consumer<AppState> onAppState = state -> {
+        if (state == AppState.ACTIVE) {
+            updateAudioAvailable();
+        }
+    };
     private final float[] audioDrainScratch = new float[NativeAudioInput.MAX_DRAIN];
+    private final PidData pidData = new PidData();
+    private final PidData.DotLegendRenderer pidRenderer = new PidData.DotLegendRenderer(pidData.getTarget(), pidData.getState());
 
-    private final XYChart scopeChart;
-    private final XYChart percentileChart;
     private final XYChart walkChart;
     private final XYChart audioChart;
-    private final Zoomer scopeZoomer;
-    private final Zoomer percentileZoomer;
+    private final XYChart pidChart;
     private final Zoomer walkZoomer;
     private final Zoomer audioZoomer;
 
     private final ListItem audioSourceRow = new ListItem("Input source");
+    private final ListItem resetAudioRow;
 
-    private final VBox latencyChartsBox;
     private final StackPane walkCard;
     private final StackPane audioCard;
+    private final VBox audioColumn;
+    private final EmptyState audioMissing;
+    private final Button audioAllow = new Button("Allow");
+    private final Button audioSettings = new Button("Open Settings");
+    private final ListItem pidHeader = new ListItem("Position loop", PID_SUBTITLE);
+    private final ListItem pidResponse = new ListItem();
+    private final ListGroup pidCard;
     private final VBox chartsPane = new VBox();
 
-    private final SegmentedControl mode = new SegmentedControl("Latency", "1M Walk", "Audio");
-    private final SegmentedControl targetPicker = new SegmentedControl("0.5 ms", "1 ms", "2 ms");
+    private final SegmentedControl mode = new SegmentedControl("Audio", "1M Walk", "PID");
     private final SegmentedControl ratePicker = new SegmentedControl("10 kHz", "100 kHz", "500 kHz");
-    private final BooleanProperty spinToggle = new SimpleBooleanProperty(true);
-    private final ListGroup latencyControls;
     private final ListGroup walkControls;
     private final ListGroup audioControls;
+    private final SegmentedControl pidSource = new SegmentedControl("PID", "Phone IMU");
+    private final SegmentedControl pidSegments = new SegmentedControl("Gains", "Target", "System");
+    private final ListGroup[] pidGroups;
+    private final Slider setpoint = new Slider(-5, 5, 1);
+    private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
+    private final BooleanProperty iClamp = new SimpleBooleanProperty(true);
 
     private final VBox tabs = new VBox();
     private final VBox controls = new VBox();
     private final VBox column = new VBox();
+    private final ScrollPane scroll;
     private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
     private final Button columnRun = new Button();
     private final ObservableValue<Boolean> showing;
 
-    private int currentMode = MODE_LATENCY;
+    private int currentMode = MODE_AUDIO;
     private int walkRateHz = WALK_RATES_HZ[1];
+    private boolean pidSourceShown;
     private boolean landscape;
     private boolean wanted;
     private boolean shown;
     private boolean audioPermissionPending;
+    private PermissionStatus audioRefusal;
     private AnimationTimer timer;
 
 }

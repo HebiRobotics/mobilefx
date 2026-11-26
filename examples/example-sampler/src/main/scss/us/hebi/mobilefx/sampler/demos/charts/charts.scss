@@ -1,6 +1,6 @@
-/* The Live Charts demo (ChartsPage): the latency profiler (scope and HdrHistogram), the 1M-point random walk and the
-   microphone waveform. The styles use only what Prism draws on its fast path (no dashed CSS borders, no opacity < 1,
-   uniform radii). */
+/* The Live Charts demo (ChartsPage): the microphone waveform, the 1M-point random walk and the PID chart in a row under
+   a slim header, and the Wakeup latency check (LatencyPage): its scope and HdrHistogram percentiles. The styles use only
+   what Prism draws on its fast path (no dashed CSS borders, no opacity < 1, uniform radii). */
 .charts-demo .chart {
   -fx-pref-width: 0;
   -fx-pref-height: 200px;
@@ -18,6 +18,11 @@
 .root:android .charts-demo .chart-card {
   -fx-background-color: -color-surface-container;
   -fx-background-radius: 16px;
+}
+
+/* the reason there is no waveform on the card in the chart's place */
+.charts-demo .chart-card > .empty-state {
+  -fx-background-color: transparent;
 }
 
 .charts-demo .charts-pane {
@@ -42,10 +47,34 @@
   -fx-min-height: 15em;
 }
 
+/* taller with larger text, in em of the chart's Caption 1, so the y axis keeps its ticks (chart-fx fits a label per
+   twice its font size) */
+.charts-demo .chart.pid-chart {
+  -fx-pref-height: 280px;
+  -fx-min-height: 14em;
+}
+
+/* the PID card's header names the chart, its axes stay unnamed as chart-fx.css leaves them */
+.charts-demo .chart.pid-chart .axis .axis-label {
+  visibility: hidden;
+}
+
 .charts-demo:landscape .chart,
 .charts-demo:landscape .chart.walk-chart,
-.charts-demo:landscape .chart.audio-chart {
+.charts-demo:landscape .chart.audio-chart,
+.charts-demo:landscape .chart.pid-chart {
   -fx-min-height: 0;
+}
+
+/* the PID card is a grouped list's own, inset as one */
+.charts-demo .charts-pane:pid,
+.root:android .charts-demo .charts-pane:pid {
+  -fx-padding: 0;
+}
+
+/* level with the segmented control at the top of the controls */
+.charts-demo:landscape .charts-pane:pid > .list-group {
+  -fx-padding: 8px 16px;
 }
 
 /* chart-fx.css hides the chart and axis titles, these cards name their chart and its axes with units */
@@ -86,4 +115,25 @@
 .charts-demo .chart .dataset.audio {
   -color-dataset: -color-tint-green;
   -fx-line-width: 1.5px;
+}
+
+/* the setpoint as a reference in the muted text color, the state in the accent, as one series in Swift Charts */
+.charts-demo .chart .dataset.setpoint {
+  -color-dataset: -color-on-surface-variant;
+}
+
+.charts-demo .chart .dataset.state {
+  -color-dataset: -color-primary;
+}
+
+/* M3's on-surface-variant is as dark as its primary in light and as pale in dark, its outline a gray between */
+.root:android .charts-demo .chart .dataset.setpoint {
+  -color-dataset: -color-outline;
+}
+
+/* the gyroscope's x, y and z in the theme's red, green and blue, as the axes of a 3D view */
+@each $axis, $tint in (x: "red", y: "green", z: "blue") {
+  .charts-demo .chart .dataset.#{$axis} {
+    -color-dataset: -color-tint-#{$tint};
+  }
 }

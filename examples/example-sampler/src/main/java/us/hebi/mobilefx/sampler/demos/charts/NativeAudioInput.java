@@ -12,19 +12,14 @@ import org.graalvm.word.WordFactory;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.PermissionStatus;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.TargetDataLine;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.locks.LockSupport;
 
 /**
  * 48 kHz mono float microphone capture with native front/back buffer handoff on Android (AAudio) and iOS
- * (AVAudioEngine), and a desktop JVM fallback using {@code javax.sound.sampled} (or a 48 kHz simulated signal if no
- * microphone is available).
+ * (AVAudioEngine). The desktop captures nothing.
  * <p>
  * The audio callback on a phone writes into a C11 double buffer without touching the isolate or the GC. The FX
  * application thread calls {@link #drain(float[])} once per frame to swap and copy out the samples.
@@ -45,21 +40,25 @@ final class NativeAudioInput {
         return MIC_PERMISSION.request();
     }
 
+    /** Whether this platform captures audio, the phones only */
+    static boolean isSupported() {
+        return isNativeMobile();
+    }
+
     /**
      * Starts 48 kHz capture and returns the actual sample rate (0 if unavailable).
      */
     static int start(int sampleRate) {
-        if (isNativeMobile()) {
-            ensureNativeBuffer();
-            int rate = start0(sampleRate);
-            activeRate = rate;
-            liveHardware = rate > 0;
-            if (rate <= 0) {
-                freeNativeBuffer();
-            }
-            return rate;
+        if (!isNativeMobile()) {
+            return 0;
         }
-        return startDesktop(sampleRate);
+        ensureNativeBuffer();
+        int rate = start0(sampleRate);
+        activeRate = rate;
+        if (rate <= 0) {
+            freeNativeBuffer();
+        }
+        return rate;
     }
 
     /** Stops the capture, so a paused or hidden page does not use the microphone. */
@@ -67,22 +66,12 @@ final class NativeAudioInput {
         if (isNativeMobile()) {
             stop0();
             freeNativeBuffer();
-        } else {
-            stopDesktop();
         }
         activeRate = 0;
     }
 
     static boolean isRunning() {
         return activeRate > 0;
-    }
-
-    static int getSampleRate() {
-        return activeRate > 0 ? activeRate : TARGET_SAMPLE_RATE;
-    }
-
-    static boolean isLiveHardware() {
-        return liveHardware;
     }
 
     /**
@@ -95,140 +84,12 @@ final class NativeAudioInput {
             return 0;
         }
         int limit = Math.min(dst.length, MAX_DRAIN);
-        if (isNativeMobile()) {
-            int n = drain0(nativeDrainMem, limit);
-            if (n > 0) {
-                nativeDrainFloats.position(0);
-                nativeDrainFloats.get(dst, 0, n);
-            }
-            return n;
-        }
-        FloatBatch ready = desktopBuffer.swap();
-        int n = Math.min(ready.count, limit);
+        int n = drain0(nativeDrainMem, limit);
         if (n > 0) {
-            System.arraycopy(ready.samples, 0, dst, 0, n);
-            ready.count = 0;
+            nativeDrainFloats.position(0);
+            nativeDrainFloats.get(dst, 0, n);
         }
         return n;
-    }
-
-    // desktop fallback: the javax.sound.sampled microphone, or a simulated 48 kHz signal without one
-
-    private static int startDesktop(int sampleRate) {
-        stopDesktop();
-        int rate = sampleRate > 0 ? sampleRate : TARGET_SAMPLE_RATE;
-        desktopBuffer.swap().count = 0;
-        desktopRunning = true;
-
-        TargetDataLine line = openDesktopMic(rate);
-        liveHardware = line != null;
-        desktopLine = line;
-        activeRate = rate;
-
-        Thread thread = new Thread(
-                line != null ? () -> desktopMicLoop(line) : () -> desktopSimLoop(rate),
-                "mobilefx-audio-capture");
-        thread.setDaemon(true);
-        desktopThread = thread;
-        thread.start();
-        return rate;
-    }
-
-    private static void stopDesktop() {
-        desktopRunning = false;
-        TargetDataLine line = desktopLine;
-        desktopLine = null;
-        if (line != null) {
-            try {
-                line.stop();
-                line.close();
-            } catch (Exception ignored) {
-            }
-        }
-        Thread thread = desktopThread;
-        desktopThread = null;
-        if (thread != null) {
-            thread.interrupt();
-        }
-        desktopBuffer.swap().count = 0;
-    }
-
-    private static TargetDataLine openDesktopMic(int rate) {
-        try {
-            var format = new AudioFormat(rate, 16, 1, true, false);
-            if (!AudioSystem.isLineSupported(new javax.sound.sampled.DataLine.Info(TargetDataLine.class, format))) {
-                return null;
-            }
-            TargetDataLine line = AudioSystem.getTargetDataLine(format);
-            line.open(format, 4096);
-            line.start();
-            return line;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static void desktopMicLoop(TargetDataLine line) {
-        byte[] raw = new byte[1024]; // 512 mono 16-bit samples
-        while (desktopRunning && !Thread.currentThread().isInterrupted()) {
-            int bytes = line.read(raw, 0, raw.length);
-            if (bytes <= 0 || !desktopRunning) {
-                break;
-            }
-            int frames = bytes / 2;
-            long crit = desktopBuffer.enter();
-            try {
-                FloatBatch active = desktopBuffer.active();
-                int room = MAX_DRAIN - active.count;
-                int n = Math.min(frames, room);
-                float[] dst = active.samples;
-                int offset = active.count;
-                for (int i = 0; i < n; i++) {
-                    int lo = raw[2 * i] & 0xFF;
-                    int hi = raw[2 * i + 1];
-                    short pcm = (short) ((hi << 8) | lo);
-                    dst[offset + i] = pcm / 32768.0f;
-                }
-                active.count = offset + n;
-            } finally {
-                desktopBuffer.exit(crit);
-            }
-        }
-    }
-
-    private static void desktopSimLoop(int rate) {
-        long sampleIndex = 0;
-        long lastNanos = System.nanoTime();
-        while (desktopRunning && !Thread.currentThread().isInterrupted()) {
-            LockSupport.parkNanos(5_000_000L);
-            if (!desktopRunning) {
-                break;
-            }
-            long now = System.nanoTime();
-            double dt = Math.min((now - lastNanos) * 1e-9, 0.05);
-            lastNanos = now;
-            int n = Math.max(1, Math.min(MAX_DRAIN, (int) Math.round(rate * dt)));
-
-            long crit = desktopBuffer.enter();
-            try {
-                FloatBatch active = desktopBuffer.active();
-                int room = MAX_DRAIN - active.count;
-                int count = Math.min(n, room);
-                float[] dst = active.samples;
-                int offset = active.count;
-                for (int i = 0; i < count; i++) {
-                    double t = (sampleIndex++) / (double) rate;
-                    double env = 0.45 + 0.45 * Math.sin(2.0 * Math.PI * 1.4 * t);
-                    double wave = 0.55 * Math.sin(2.0 * Math.PI * 220.0 * t)
-                            + 0.25 * Math.sin(2.0 * Math.PI * 440.0 * t + 0.4)
-                            + 0.15 * Math.sin(2.0 * Math.PI * 880.0 * t);
-                    dst[offset + i] = (float) (env * wave);
-                }
-                active.count = offset + count;
-            } finally {
-                desktopBuffer.exit(crit);
-            }
-        }
     }
 
     private static void ensureNativeBuffer() {
@@ -246,11 +107,6 @@ final class NativeAudioInput {
             UnmanagedMemory.free(nativeDrainMem);
             nativeDrainMem = WordFactory.nullPointer();
         }
-    }
-
-    private static final class FloatBatch {
-        final float[] samples = new float[MAX_DRAIN];
-        int count;
     }
 
     // substituted on Android and iOS
@@ -291,12 +147,7 @@ final class NativeAudioInput {
         return false;
     }
 
-    private static final PhasedBuffer<FloatBatch> desktopBuffer = new PhasedBuffer<>(FloatBatch::new);
-    private static volatile boolean desktopRunning;
-    private static volatile Thread desktopThread;
-    private static volatile TargetDataLine desktopLine;
     private static volatile int activeRate;
-    private static volatile boolean liveHardware;
 
     private static VoidPointer nativeDrainMem;
     private static FloatBuffer nativeDrainFloats;

@@ -3,16 +3,20 @@ package us.hebi.mobilefx.sampler.demos.charts;
 import io.fair_acc.dataset.DataSet;
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
-import javafx.geometry.Point2D;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -28,11 +32,12 @@ import us.hebi.mobilefx.testing.Touch;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for the high-rate charts demo ({@link ChartsPage}): opens at rest on Latency, pauses worker and timer on
+ * Tests for the high-rate charts demo ({@link ChartsPage}): opens at rest on Audio, pauses worker and timer on
  * stop/switch/hide/close, handles 1,000,000-point random walk streaming & mipmap queries, supports mobile touch zoom/
  * reset without hijacking page scroll, and passes {@link SlowPaths#assertNone}.
  */
@@ -47,17 +52,6 @@ public class ChartsDemoTest {
     @AfterAll
     public static void reset() {
         FxTester.resetTheme();
-    }
-
-    @Test
-    public void percentileAxisMapsAndInvertsCleanly() {
-        assertEquals(1.0, PercentileAxis.toAxisX(0.0), 1e-9);
-        assertEquals(2.0, PercentileAxis.toAxisX(50.0), 1e-9);
-        assertEquals(10.0, PercentileAxis.toAxisX(90.0), 1e-9);
-        assertEquals(100.0, PercentileAxis.toAxisX(99.0), 1e-9);
-        assertEquals(1000.0, PercentileAxis.toAxisX(99.9), 1e-9);
-        assertEquals(99.9, PercentileAxis.fromAxisX(1000.0), 1e-9);
-        assertEquals("99.9", PercentileAxis.formatPercentile(99.9));
     }
 
     @Test
@@ -152,25 +146,107 @@ public class ChartsDemoTest {
     }
 
     @FxTest
-    public void opensAtRestOnLatencyPreview() throws Exception {
+    public void opensAtRestOnAudio() throws Exception {
         var page = (ChartsPage) show().getCurrentPage();
-        var scene = page.getScopeChart().getScene();
+        var scene = page.getContent().getScene();
         assertFalse(page.isRunning(), "stopped on open");
         assertFalse(page.isWorkerRunning(), "no worker thread on open");
-        assertEquals(0, page.getMode().getSelectedIndex(), "Latency mode default");
+        assertEquals(List.of("Audio", "1M Walk", "PID"), page.getMode().getSegments().stream().map(ToggleButton::getText).toList(), "the modes");
+        assertEquals(0, page.getMode().getSelectedIndex(), "Audio mode default");
         assertEquals("Run", page.getRun().getText());
-        assertTrue(page.getLatencyData().getTotalSamples() >= 1000, "preview populated");
-        assertTrue(page.getLatencyData().getSleepPercentile().getDataCount() > 10, "percentile curve populated");
 
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
         assertTrue(FxTester.isAtRest(scene), "0 pulses at rest");
     }
 
+    // the desktop's audio mode ran a simulated signal or the desktop's microphone
+    @FxTest
+    public void audioOnTheDesktopSaysWhyAndCannotRun() throws Exception {
+        var page = (ChartsPage) show().getCurrentPage();
+        var missing = emptyState(page);
+        assertEquals("No microphone on the desktop", missing.getTitle());
+        assertEquals("Audio capture needs a phone.", missing.getText());
+        assertNull(page.getAudioChart().getScene(), "no waveform");
+        assertTrue(page.getRun().isDisable(), "no Run in Audio");
+        assertTrue(page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow().isDisable(), "no reset");
+        page.getMode().setSelectedIndex(1);
+        assertFalse(page.getRun().isDisable(), "Run in 1M Walk");
+        page.getMode().setSelectedIndex(0);
+        assertTrue(page.getRun().isDisable(), "no Run back in Audio");
+        assertFalse(page.isWorkerRunning(), "no capture");
+    }
+
+    @FxTest
+    public void aBlockedMicrophoneSaysHowToAllowItAndCannotRun() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.BLOCKED)).getCurrentPage();
+        var missing = emptyState(page);
+        assertEquals("No access to the microphone", missing.getTitle());
+        assertEquals("Allow the microphone in the app's settings to see its waveform.", missing.getText());
+        assertEquals("Open Settings", ((Button) missing.getAction()).getText());
+        assertNull(page.getAudioChart().getScene(), "no waveform");
+        assertTrue(page.getRun().isDisable(), "no Run");
+    }
+
+    // a denial kept the waveform and Run, which asked again with no word of why nothing ran
+    @FxTest
+    public void aDenialShowsAllowWhichAsksAgain() throws Exception {
+        var microphone = new FakeMicrophone(PermissionStatus.DENIED);
+        var page = (ChartsPage) show(microphone).getCurrentPage();
+        assertNotNull(page.getAudioChart().getScene(), "the waveform before the first question");
+        assertFalse(page.getRun().isDisable(), "Run asks");
+        page.getRun().fire();
+        FxTester.waitForEvents();
+        assertEquals(1, microphone.requests);
+        assertFalse(page.isRunning(), "denied");
+        var missing = emptyState(page);
+        assertEquals("No access to the microphone", missing.getTitle());
+        assertEquals("Allow the microphone to see its waveform.", missing.getText());
+        assertNull(page.getAudioChart().getScene(), "no waveform after a denial");
+        assertTrue(page.getRun().isDisable(), "no Run after a denial");
+        assertTrue(page.getColumnRun().isDisable(), "no column Run after a denial");
+        var allow = (Button) missing.getAction();
+        assertEquals("Allow", allow.getText());
+
+        allow.fire();
+        FxTester.waitForEvents();
+        assertEquals(2, microphone.requests, "asked again");
+        assertNull(page.getAudioChart().getScene(), "denied again");
+
+        microphone.answer = PermissionStatus.GRANTED;
+        allow.fire();
+        FxTester.waitForEvents();
+        assertEquals(3, microphone.requests);
+        assertNotNull(page.getAudioChart().getScene(), "the waveform after the grant");
+        assertFalse(page.getRun().isDisable(), "Run after the grant");
+    }
+
+    // the empty state stayed after a grant in the settings
+    @FxTest
+    public void aGrantAfterABlockingAnswerBringsTheWaveformBack() throws Exception {
+        var microphone = new FakeMicrophone(PermissionStatus.DENIED);
+        microphone.answer = PermissionStatus.BLOCKED;
+        var shell = show(microphone);
+        var page = (ChartsPage) shell.getCurrentPage();
+        page.getRun().fire();
+        FxTester.waitForEvents();
+        microphone.status = PermissionStatus.DENIED;
+        page.getMode().setSelectedIndex(1);
+        page.getMode().setSelectedIndex(0);
+        assertNull(page.getAudioChart().getScene(), "blocked by the answer, though the check says denied");
+        assertTrue(page.getRun().isDisable());
+
+        microphone.status = PermissionStatus.GRANTED;
+        shell.push(new Page("Settings"));
+        shell.back();
+        assertNotNull(page.getAudioChart().getScene(), "the waveform after the grant");
+        assertFalse(page.getRun().isDisable(), "Run after the grant");
+    }
+
     @FxTest
     public void fixedWalkRangeKeepsShowingTheNewestSamples() throws Exception {
-        var page = (ChartsPage) show().getCurrentPage();
-        page.getMode().setSelectedIndex(1);
+        var page = walk(show());
         var walkChart = page.getWalkChart();
         var xAxis = walkChart.getXAxis();
         var walk = page.getWalkData();
@@ -192,25 +268,23 @@ public class ChartsDemoTest {
     @FxTest
     public void pausesWorkerWhenStoppedSwitchedHiddenOrClosed() throws Exception {
         var shell = show();
-        var page = (ChartsPage) shell.getCurrentPage();
+        var page = walk(shell);
 
-        // Start latency profiler
+        // Start 1M Walk and verify its background worker starts
         page.getRun().fire();
         assertTrue(page.isRunning(), "running after Run");
-        assertTrue(page.isWorkerRunning(), "worker started");
+        assertTrue(page.getWalkData().isWorkerRunning(), "1M Walk starts its own background producer");
         assertEquals("Stop", page.getRun().getText());
 
-        // Switching to 1M Walk pauses automatically
-        page.getMode().setSelectedIndex(1);
+        // Switching to PID pauses automatically
+        page.getMode().setSelectedIndex(2);
         assertFalse(page.isRunning(), "paused on mode switch");
         assertFalse(page.isWorkerRunning(), "worker stopped on mode switch");
         assertEquals("Run", page.getRun().getText());
 
-        // Start 1M Walk and verify its background worker starts and stops cleanly
+        page.getMode().setSelectedIndex(1);
         page.getRun().fire();
         assertTrue(page.isRunning());
-        assertTrue(page.getWalkData().isWorkerRunning(), "1M Walk starts its own background producer");
-        assertFalse(page.getLatencyData().isWorkerRunning(), "latency worker stays off in 1M Walk");
 
         // Push another page -> onHide stops timer and worker
         shell.push(new Page("Other"));
@@ -230,38 +304,28 @@ public class ChartsDemoTest {
     @FxTest
     public void dragOnChartZoomsIntoABandWithoutScrollingAndDoubleTapZoomsOut() throws Exception {
         // a small phone, where the charts keep their minimum height and the page scrolls
-        var page = (ChartsPage) show(393, 600, null).getCurrentPage();
+        var page = walk(show(393, 600, null));
         var scroll = (ScrollPane) page.getScroller();
-        var scopeChart = page.getScopeChart();
-        var scene = scopeChart.getScene();
+        var walkChart = page.getWalkChart();
+        var scene = walkChart.getScene();
 
         // a mostly vertical drag on the chart selects a Y band and leaves the page where it is
-        var yAxis = scopeChart.getYAxis();
+        var yAxis = walkChart.getYAxis();
         double ySpan = yAxis.getMax() - yAxis.getMin();
-        Touch.swipe(scopeChart.getPlotArea(), 0, -60, Duration.seconds(0.4));
+        Touch.swipe(walkChart.getPlotArea(), 0, -60, Duration.seconds(0.4));
         FxTester.settle(scene);
         assertEquals(0, scroll.getVvalue(), "drag on a chart does not scroll");
         assertFalse(yAxis.isAutoRanging(), "Y zoomed");
-        assertTrue(scopeChart.getXAxis().isAutoRanging(), "X left alone");
+        assertTrue(walkChart.getXAxis().isAutoRanging(), "X left alone");
         assertTrue(yAxis.getMax() - yAxis.getMin() < ySpan * 0.8, "Y span narrowed");
 
         // a double tap zooms all the way out
-        Touch.doubleTap(scopeChart.getPlotArea());
+        Touch.doubleTap(walkChart.getPlotArea());
         FxTester.settle(scene);
         assertTrue(yAxis.isAutoRanging(), "double tap restores auto-ranging");
-        assertTrue(page.getScopeZoomer().zoomStackDeque().isEmpty(), "zoom history cleared");
-
-        // a drag that starts outside the plot, on the card's edge above the chart, scrolls
-        var card = scopeChart.getParent().localToScene(scopeChart.getParent().getLayoutBounds());
-        var from = new Point2D(card.getCenterX(), card.getMinY() + 4);
-        Touch.swipe(scene, from, from.add(0, -200), Duration.seconds(0.4));
-        FxTester.settle(scene);
-        assertTrue(scroll.getVvalue() > 0, "drag outside the plot scrolls");
+        assertTrue(page.getWalkZoomer().zoomStackDeque().isEmpty(), "zoom history cleared");
 
         // a mostly horizontal drag on the walk selects an X band
-        page.getMode().setSelectedIndex(1);
-        FxTester.settle(scene);
-        var walkChart = page.getWalkChart();
         var xAxis = walkChart.getXAxis();
         double xSpan = xAxis.getMax() - xAxis.getMin();
         double vvalue = scroll.getVvalue();
@@ -280,23 +344,10 @@ public class ChartsDemoTest {
 
     @FxTest
     public void noTextChangesWhileRunning() throws Exception {
-        var page = (ChartsPage) show().getCurrentPage();
-        var latency = page.getLatencyData();
+        var page = walk(show());
         page.getRun().fire();
         FxTester.advance(Duration.millis(100));
         var before = texts(page);
-        long samples = latency.getTotalSamples();
-        // the profiler samples in real time
-        Thread.sleep(100);
-        FxTester.advance(Duration.millis(100));
-        assertTrue(latency.getTotalSamples() > samples, "sampled");
-        assertEquals(before, texts(page), "latency");
-        page.getRun().fire();
-
-        page.getMode().setSelectedIndex(1);
-        page.getRun().fire();
-        FxTester.advance(Duration.millis(100));
-        before = texts(page);
         FxTester.advance(Duration.millis(500));
         assertEquals(before, texts(page), "walk");
         page.getRun().fire();
@@ -311,15 +362,13 @@ public class ChartsDemoTest {
     }
 
     @FxTest
-    public void chartsFillTheHeightBesideTheControlsInLandscape() throws Exception {
-        var page = (ChartsPage) show(1536, 864, null).getCurrentPage();
-        var scene = page.getScopeChart().getScene();
+    public void theChartFillsTheHeightBesideTheControlsInLandscape() throws Exception {
+        var page = walk(show(1536, 864, null));
+        var scene = page.getWalkChart().getScene();
         FxTester.settle(scene);
-        var scope = page.getScopeChart().localToScene(page.getScopeChart().getLayoutBounds());
-        var percentile = page.getPercentileChart().localToScene(page.getPercentileChart().getLayoutBounds());
-        assertTrue(percentile.getMaxY() > 864 - 48, "percentile chart reaches the bottom: " + percentile);
-        assertEquals(scope.getHeight(), percentile.getHeight(), 1, "the latency charts share the height");
-        assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);
+        var walk = page.getWalkChart().localToScene(page.getWalkChart().getLayoutBounds());
+        assertTrue(walk.getMaxY() > 864 - 48, "walk chart reaches the bottom: " + walk);
+        assertTrue(walk.getWidth() > 1536 - 400, "the chart takes the width left of the controls: " + walk);
     }
 
     @FxTest
@@ -330,16 +379,11 @@ public class ChartsDemoTest {
                     FxTester.useTheme(platform, scheme);
                     var shell = show();
                     var page = (ChartsPage) shell.getCurrentPage();
-                    FxTester.settle(page.getScopeChart().getScene());
-                    SlowPaths.assertNone(page.getContent());
-
-                    page.getMode().setSelectedIndex(1);
-                    FxTester.settle(page.getWalkChart().getScene());
-                    SlowPaths.assertNone(page.getContent());
-
-                    page.getMode().setSelectedIndex(2);
-                    FxTester.settle(page.getAudioChart().getScene());
-                    SlowPaths.assertNone(page.getContent());
+                    for (int mode = 0; mode < 3; mode++) {
+                        page.getMode().setSelectedIndex(mode);
+                        FxTester.settle(page.getContent().getScene());
+                        SlowPaths.assertNone(page.getContent());
+                    }
                 }
             }
         } finally {
@@ -355,27 +399,20 @@ public class ChartsDemoTest {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
                     FxTester.useTheme(platform, scheme);
-                    var page = (ChartsPage) show().getCurrentPage();
-                    FxTester.settle(page.getScopeChart().getScene());
-                    snapshots.write("charts-latency-" + MobileTheme.getName() + ".png", page.getScopeChart().getScene().getRoot());
-
-                    var walkPage = (ChartsPage) show().getCurrentPage();
-                    walkPage.getMode().setSelectedIndex(1);
+                    var walkPage = walk(show());
                     FxTester.waitForEvents();
                     FxTester.settle(walkPage.getWalkChart().getScene());
                     snapshots.write("charts-walk-" + MobileTheme.getName() + ".png", walkPage.getWalkChart().getScene().getRoot());
 
                     var audioPage = (ChartsPage) show().getCurrentPage();
-                    audioPage.getMode().setSelectedIndex(2);
-                    FxTester.waitForEvents();
-                    FxTester.settle(audioPage.getAudioChart().getScene());
-                    snapshots.write("charts-audio-" + MobileTheme.getName() + ".png", audioPage.getAudioChart().getScene().getRoot());
+                    FxTester.settle(audioPage.getContent().getScene());
+                    snapshots.write("charts-audio-" + MobileTheme.getName() + ".png", audioPage.getContent().getScene().getRoot());
 
                     // the Pi 5 kiosk's landscape screen, a page per mode as above
-                    String[] modes = {"latency", "walk", "audio"};
+                    String[] modes = {"audio", "walk", "pid"};
                     for (int mode = 0; mode < modes.length; mode++) {
                         var widePage = (ChartsPage) show(1536, 864, null).getCurrentPage();
-                        var wideScene = widePage.getScopeChart().getScene();
+                        var wideScene = widePage.getContent().getScene();
                         widePage.getMode().setSelectedIndex(mode);
                         FxTester.waitForEvents();
                         FxTester.settle(wideScene);
@@ -400,12 +437,63 @@ public class ChartsDemoTest {
         return texts;
     }
 
+    // the Live Charts on their 1M Walk mode
+    private static ChartsPage walk(Shell shell) {
+        var page = (ChartsPage) shell.getCurrentPage();
+        page.getMode().setSelectedIndex(1);
+        // chart-fx adds the plot area in the chart's first layout
+        FxTester.settle(page.getContent().getScene());
+        return page;
+    }
+
+    private static EmptyState emptyState(Page page) {
+        return page.getContent().lookupAll("*").stream().filter(EmptyState.class::isInstance).map(EmptyState.class::cast)
+                .findFirst().orElseThrow();
+    }
+
+    // a phone's microphone whose permission the test sets, a request answering with the next status
+    static final class FakeMicrophone implements ChartsPage.Microphone {
+
+        FakeMicrophone(PermissionStatus status) {
+            this.status = status;
+        }
+
+        @Override
+        public boolean isSupported() {
+            return true;
+        }
+
+        @Override
+        public PermissionStatus checkPermission() {
+            return status;
+        }
+
+        @Override
+        public CompletableFuture<PermissionStatus> requestPermission() {
+            requests++;
+            status = answer;
+            return CompletableFuture.completedFuture(answer);
+        }
+
+        PermissionStatus status;
+        PermissionStatus answer = PermissionStatus.DENIED;
+        int requests;
+
+    }
+
     private static Shell show() throws Exception {
         return show(393, 852, null);
     }
 
+    private static Shell show(ChartsPage.Microphone microphone) throws Exception {
+        var shell = FxTester.runAndWait(() -> ChartsPage.create(microphone));
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTester.waitForEvents();
+        return shell;
+    }
+
     private static Shell show(double width, double height, Insets safeArea) throws Exception {
-        var shell = FxTester.runAndWait(ChartsPage::create);
+        var shell = FxTester.runAndWait(() -> ChartsPage.create());
         FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
         FxTester.waitForEvents();

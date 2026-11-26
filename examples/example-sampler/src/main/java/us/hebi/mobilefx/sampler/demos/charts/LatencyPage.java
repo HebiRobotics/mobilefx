@@ -1,0 +1,304 @@
+package us.hebi.mobilefx.sampler.demos.charts;
+
+import io.fair_acc.chartfx.XYChart;
+import io.fair_acc.chartfx.axes.AxisMode;
+import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
+import io.fair_acc.chartfx.plugins.Zoomer;
+import io.fair_acc.chartfx.ui.css.DataSetNode;
+import javafx.animation.AnimationTimer;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Window;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListGroup;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastLineRenderer;
+import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastPointsRenderer;
+
+/**
+ * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1
+ * or 2 ms in a scatter chart above their HdrHistogram percentiles and the target line.
+ * <p>
+ * It opens on a preview, samples only when started and stops its thread and timer when paused or hidden.
+ *
+ * @author Florian Enner
+ * @since 27 Nov 2026
+ */
+@Reachable(resources = "charts.css")
+@Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
+        PercentileAxis.class,
+        FastPointsRenderer.class,
+        FastLineRenderer.class,
+})
+public final class LatencyPage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.getStylesheets().addAll(ChartsPage.CHART_STYLESHEET, ChartsPage.STYLESHEET);
+        shell.addTab("Wakeup latency", Icons.SETTINGS, new LatencyPage());
+        return shell;
+    }
+
+    LatencyPage() {
+        super("Wakeup latency");
+
+        var scopeX = new DefaultNumericAxis("Time", "s");
+        var scopeY = new DefaultNumericAxis("Wakeup", "ms");
+        scopeY.setAutoRangePadding(0.1);
+        scopeChart = new XYChart(scopeX, scopeY);
+        scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyData.getSleepScope(), latencyData.getSpinScope()));
+        scopeChart.getPlotArea().setTriggerDistance(0);
+        scopeZoomer = ChartsPage.addZoomer(scopeChart, AxisMode.XY);
+
+        var pctX = new PercentileAxis();
+        var pctY = new DefaultNumericAxis("Latency", "ms");
+        pctY.setForceZeroInRange(true);
+        pctY.setAutoRangePadding(0.1);
+        percentileChart = new XYChart(pctX, pctY);
+        percentileChart.getRenderers().setAll(new FastLineRenderer(
+                latencyData.getTargetLine(), latencyData.getSleepPercentile(), latencyData.getSpinPercentile()));
+        percentileChart.getPlotArea().setTriggerDistance(0);
+        percentileZoomer = ChartsPage.addZoomer(percentileChart, AxisMode.X);
+
+        charts.getChildren().setAll(ChartsPage.card(scopeChart), ChartsPage.card(percentileChart));
+        charts.getStyleClass().addAll("charts-pane", "charts-stack");
+
+        targetPicker.setMaxWidth(Double.MAX_VALUE);
+        targetPicker.setSelectedIndex(1); // 1 ms
+        targetPicker.selectedIndexProperty().addListener((obs, old, idx) -> {
+            if (idx != null && idx.intValue() >= 0) {
+                applyTargetInterval(TARGET_NANOS[idx.intValue()]);
+            }
+        });
+
+        spinToggle.addListener((obs, old, on) -> {
+            latencyData.setSpinEnabled(on);
+            setSeriesVisible(scopeChart, "Spin", on);
+            setSeriesVisible(percentileChart, "Spin", on);
+        });
+
+        var targetRow = new ListItem("Target interval");
+        targetRow.setContent(targetPicker);
+        var resetRow = ListItem.disclosure("Reset history", "Clear samples and zoom", this::resetLatency);
+        profiler = new ListGroup("Profiler",
+                targetRow,
+                ListItem.toggle("Compare tiered spin", spinToggle),
+                resetRow);
+
+        columnRun.getStyleClass().add(Styles.FILLED);
+        columnRun.setMaxWidth(Double.MAX_VALUE);
+        columnRun.textProperty().bind(run.textProperty());
+        columnRun.graphicProperty().bind(run.iconProperty().map(Icon::create));
+        columnRun.setOnAction(event -> toggle());
+        tabs.getStyleClass().add("tabs");
+        controls.getChildren().setAll(profiler);
+
+        var scroll = Page.groupedScrollPane(column);
+        var layout = new HBox(scroll);
+        layout.getStyleClass().addAll("charts-demo", Styles.GROUPED);
+
+        HBox.setHgrow(charts, Priority.ALWAYS);
+        VBox.setVgrow(charts, Priority.ALWAYS);
+        // in portrait the charts take the height the controls leave, down to their minimum, below which the page scrolls
+        scroll.setFitToHeight(true);
+        column.getChildren().setAll(charts, controls);
+
+        layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
+            boolean nowLandscape = bounds.getWidth() > bounds.getHeight();
+            if (nowLandscape != landscape) {
+                landscape = nowLandscape;
+                applyOrientation(layout, scroll);
+            }
+        });
+        HBox.setHgrow(scroll, Priority.ALWAYS);
+        setContent(layout);
+        setScroller(scroll);
+        setFab(run);
+
+        loadPreview();
+
+        // stop when the window hides or closes
+        showing = layout.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
+        showing.addListener(obs -> update());
+    }
+
+    @Override
+    public void onShow() {
+        shown = true;
+        update();
+    }
+
+    @Override
+    public void onHide() {
+        shown = false;
+        update();
+    }
+
+    XYChart getScopeChart() {
+        return scopeChart;
+    }
+
+    XYChart getPercentileChart() {
+        return percentileChart;
+    }
+
+    Zoomer getScopeZoomer() {
+        return scopeZoomer;
+    }
+
+    FloatingActionButton getRun() {
+        return run;
+    }
+
+    Button getColumnRun() {
+        return columnRun;
+    }
+
+    boolean isRunning() {
+        return timer != null;
+    }
+
+    boolean isWorkerRunning() {
+        return latencyData.isWorkerRunning();
+    }
+
+    LatencyData getLatencyData() {
+        return latencyData;
+    }
+
+    private void applyOrientation(HBox layout, ScrollPane scroll) {
+        if (landscape) {
+            column.getChildren().setAll(controls);
+            controls.getChildren().setAll(tabs, profiler);
+            tabs.getChildren().setAll(columnRun);
+            layout.getChildren().setAll(charts, scroll);
+            HBox.setHgrow(scroll, null);
+            scroll.setPrefWidth(ChartsPage.CONTROLS_WIDTH);
+            setFab(null);
+        } else {
+            layout.getChildren().setAll(scroll);
+            controls.getChildren().setAll(profiler);
+            column.getChildren().setAll(charts, controls);
+            HBox.setHgrow(scroll, Priority.ALWAYS);
+            scroll.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            setFab(run);
+        }
+        layout.pseudoClassStateChanged(LANDSCAPE, landscape);
+    }
+
+    // the invented samples of LatencyData.loadPreview, named so in the title until a start measures real ones
+    private void loadPreview() {
+        latencyData.loadPreview();
+        scopeChart.setTitle("Wakeup latency (preview)");
+        percentileChart.setTitle("Latency percentiles (preview)");
+    }
+
+    private void applyTargetInterval(long nanos) {
+        latencyData.setTargetNanos(nanos);
+        if (!isRunning()) {
+            loadPreview();
+        } else {
+            latencyData.reset();
+        }
+    }
+
+    private void resetLatency() {
+        scopeZoomer.zoomOrigin();
+        percentileZoomer.zoomOrigin();
+        if (isRunning()) {
+            latencyData.reset();
+        } else {
+            loadPreview();
+        }
+    }
+
+    private void toggle() {
+        wanted = !wanted;
+        update();
+    }
+
+    private void update() {
+        boolean shouldRun = wanted && shown && showing.getValue();
+        if (shouldRun && timer == null) {
+            start();
+        } else if (!shouldRun && timer != null) {
+            stop();
+        }
+        run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
+        run.setText(wanted ? "Stop" : "Run");
+    }
+
+    private void start() {
+        latencyData.reset();
+        latencyData.startWorker();
+        scopeChart.setTitle("Wakeup latency");
+        percentileChart.setTitle("Latency percentiles");
+        timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                latencyData.drainToCharts();
+            }
+        };
+        timer.start();
+    }
+
+    private void stop() {
+        latencyData.stopWorker();
+        timer.stop();
+        timer = null;
+    }
+
+    private static void setSeriesVisible(XYChart chart, String name, boolean visible) {
+        for (var renderer : chart.getRenderers()) {
+            for (DataSetNode node : renderer.getDatasetNodes()) {
+                if (name.equals(node.getName())) {
+                    node.setVisible(visible);
+                }
+            }
+        }
+    }
+
+    private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
+    private static final int SCOPE_CAPACITY = 2500;
+    private static final long[] TARGET_NANOS = {500_000L, 1_000_000L, 2_000_000L};
+
+    private final LatencyData latencyData = new LatencyData(SCOPE_CAPACITY);
+    private final XYChart scopeChart;
+    private final XYChart percentileChart;
+    private final Zoomer scopeZoomer;
+    private final Zoomer percentileZoomer;
+
+    private final VBox charts = new VBox();
+    private final SegmentedControl targetPicker = new SegmentedControl("0.5 ms", "1 ms", "2 ms");
+    private final BooleanProperty spinToggle = new SimpleBooleanProperty(true);
+    private final ListGroup profiler;
+
+    private final VBox tabs = new VBox();
+    private final VBox controls = new VBox();
+    private final VBox column = new VBox();
+    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
+    private final Button columnRun = new Button();
+    private final ObservableValue<Boolean> showing;
+
+    private boolean landscape;
+    private boolean wanted;
+    private boolean shown;
+    private AnimationTimer timer;
+
+}

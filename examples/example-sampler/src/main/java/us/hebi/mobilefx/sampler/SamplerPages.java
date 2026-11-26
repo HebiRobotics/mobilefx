@@ -50,6 +50,7 @@ import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 import us.hebi.mobilefx.sampler.demos.charts.ChartsPage;
+import us.hebi.mobilefx.sampler.demos.charts.LatencyPage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -330,7 +331,7 @@ public class SamplerPages {
                 demo(DEMOS, "Native Camera", "Live preview, video & horizon level", CameraApp::create)
                         .layers("camera-surface", "segmented-control", "camera-shutter", "camera-thumbnail", "camera-grid-line",
                                 "camera-level"),
-                demo(DEMOS, "Live Charts", "1 kHz latency, 1M walk & 48 kHz audio", ChartsPage::create),
+                demo(DEMOS, "Live Charts", "48 kHz audio, 1M walk & PID", ChartsPage::create),
                 demo(DEMOS, "3D Viewer", "Orbit, pan & tilt a T8 actuator", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),
@@ -355,6 +356,7 @@ public class SamplerPages {
                 demo(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover", OrientationLockPage::create),
                 demo(CHECKS, "Web checks", "One web view behavior per row, logged", WebChecksPage::create),
                 demo(CHECKS, "Web browse", "A site with history, progress and a failed load", WebApp::browse),
+                demo(CHECKS, "Wakeup latency", "Sleep and spin wakeups with percentiles", LatencyPage::create),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", TextRenderingPage::create),
                 new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", TextFieldsPage::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", TextFieldsPage::editMenu),
