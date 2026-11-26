@@ -71,7 +71,9 @@ public final class InputTraits {
 
     /**
      * The return key of a node's keyboard, UIKit's UIReturnKeyType and Compose's ImeAction. Each sends Enter, which
-     * fires a text field's action, and puts the keyboard down, except {@link #NEXT}. A text area keeps its new line
+     * fires a text field's action, and puts the keyboard down, except {@link #NEXT}. A text area's is a new line by default,
+     * one set to an action fires an ActionEvent at the area instead, which a multiline FormField runs its action for. A
+     * text area keeps the keyboard for Go, Search and Send, only Done puts it down, as Compose's default actions
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ReturnKey {

@@ -4,11 +4,15 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.TextAreaSkin;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.text.HitInfo;
 import javafx.scene.text.Text;
@@ -33,6 +37,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
 
     public CaretTextAreaSkin(TextArea control) {
         super(control);
+        control.addEventFilter(KeyEvent.KEY_PRESSED, onReturn);
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -89,7 +94,12 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         lines.setFont(text.getFont());
         lines.setBoundsType(text.getBoundsType());
         int prefRows = area.getPrefRowCount();
-        double rows = Math.min(Math.max(text.getLayoutBounds().getHeight(), rowsHeight(prefRows)), rowsHeight(Math.max(maxRows, prefRows)));
+        double textHeight = text.getLayoutBounds().getHeight();
+        // the text has no more lines than its height holds rows, so a larger max, such as FormField's Integer.MAX_VALUE
+        // for no limit, is measured one row above that instead of as that many empty lines
+        int held = (int) Math.min(Math.ceil(textHeight / rowsHeight(1)) + 1, Integer.MAX_VALUE);
+        int cap = Math.max(Math.min(maxRows, held), prefRows);
+        double rows = Math.min(Math.max(textHeight, rowsHeight(prefRows)), rowsHeight(cap));
         // wrapped text never scrolls sideways, but the stock pref keeps room for the horizontal scroll bar
         double chrome = area.isWrapText()
                 ? topInset + scrollPane.snappedTopInset() + scrollPane.snappedBottomInset() + bottomInset
@@ -124,12 +134,18 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return rowsHeight(1);
     }
 
+    // n rows as the first line and n - 1 steps to a second, so a huge min lays out no string of that many lines
     private double rowsHeight(int count) {
         if (count <= 0) {
             return 0;
         }
-        lines.setText("\n".repeat(count - 1));
-        return lines.getLayoutBounds().getHeight();
+        lines.setText("");
+        double one = lines.getLayoutBounds().getHeight();
+        if (count == 1) {
+            return one;
+        }
+        lines.setText("\n");
+        return one + (count - 1) * (lines.getLayoutBounds().getHeight() - one);
     }
 
     // getIndex takes the coordinates of the content, which scrolls inside the area
@@ -144,8 +160,28 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return touch;
     }
 
+    // Compose's rule for a field without singleLine: with an action as its return key Return is that action, which a
+    // multiline FormField runs its onAction for, Shift+Return from a hardware keyboard still a new line
+    private void returnPressed(KeyEvent event) {
+        TextArea area = getSkinnable();
+        InputTraits.ReturnKey returnKey = InputTraits.getReturnKey(area);
+        if (event.getCode() != KeyCode.ENTER || returnKey == null || returnKey == InputTraits.ReturnKey.DEFAULT
+                || event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
+            return;
+        }
+        event.consume();
+        if (!event.isShiftDown()) {
+            area.fireEvent(new ActionEvent(area, area));
+        } else if (area.isEditable()) {
+            area.replaceSelection("\n");
+        }
+    }
+
     @Override
     public void dispose() {
+        if (getSkinnable() != null) {
+            getSkinnable().removeEventFilter(KeyEvent.KEY_PRESSED, onReturn);
+        }
         if (prediction != null) {
             prediction.dispose();
         }
@@ -161,6 +197,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         super.dispose();
     }
 
+    private final EventHandler<KeyEvent> onReturn = this::returnPressed;
     private Caret caret;
     private SelectionHandles handles;
     private TextTouch touch;

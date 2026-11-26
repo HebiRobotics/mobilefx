@@ -183,7 +183,7 @@ public class FxmlTest {
             assertEquals("Address", controller.formField.getLabel());
             assertEquals("Address", controller.formField.getField().getPromptText());
             assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
-            assertEquals("10.0.0.2", controller.formField.getText(), "trimmed");
+            assertEquals(" 10.0.0.2 ", controller.formField.getText(), "as typed");
             assertEquals(Icons.SEARCH, controller.formField.getLeadingIcon());
 
             assertEquals(4, controller.oneTimeCodeField.lookupAll(".box").size());

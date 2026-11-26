@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ListCell;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -33,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Chat demo: it opens at the newest message, a sent one is delivered and read and Support answers it after typing,
- * with the list at its end throughout, and a blank one sends nothing
+ * with the list at its end throughout, and a blank one sends nothing. Older days load at the top, with the rows in view
+ * where they are.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -62,6 +64,32 @@ public class ChatPageTest {
             assertTrue(items.getLast().receipt(), "the receipt under the last own message");
             assertEquals(1, items.stream().filter(Row::receipt).count());
             assertTrue(skin(page).isAtEnd());
+        });
+    }
+
+    @FxTest
+    public void loadsOlderDaysAtTheTop() throws Exception {
+        var page = show();
+        var top = FxTester.runAndWait(() -> page.getList().getItems().getFirst());
+        FxTester.runAndWait(() -> page.getList().scrollTo(0));
+        // a day each pass while the start shows
+        for (int i = 0; i < 4; i++) {
+            FxTester.waitForEvents();
+        }
+        FxTester.runAndWait(() -> {
+            assertNotEquals(top, page.getList().getItems().getFirst(), "an older day above");
+            double flowY = page.getList().lookup(".virtual-flow").localToScene(0, 0).getY();
+            assertEquals(flowY, cell(page, top).localToScene(0, 0).getY(), 0.5, "the first row where the jump put it");
+        });
+        for (int i = 0; i < 4; i++) {
+            FxTester.runAndWait(() -> page.getList().scrollTo(0));
+            FxTester.waitForEvents();
+        }
+        FxTester.runAndWait(() -> {
+            var items = page.getList().getItems();
+            assertEquals(6, items.stream().filter(row -> row.kind() == Kind.DAY).count(), "three days and three before");
+            assertEquals("hello! we're a university lab looking at the Rosie for a mobile manipulation course", items.get(1).message().text());
+            assertEquals(1, items.stream().filter(Row::receipt).count(), "the receipt under the last own message only");
         });
     }
 
@@ -303,6 +331,14 @@ public class ChatPageTest {
 
     private static void send(ChatPage page) {
         ((IconButton) page.getComposer().lookup(".chat-composer > .send")).fire();
+    }
+
+    private static ListCell<?> cell(ChatPage page, Row row) {
+        return page.getList().lookupAll(".list-cell").stream()
+                .map(ListCell.class::cast)
+                .filter(cell -> cell.isVisible() && cell.getItem() == row)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static ScrollingListViewSkin<?> skin(ChatPage page) {

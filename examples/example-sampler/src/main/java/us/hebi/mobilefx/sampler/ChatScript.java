@@ -8,7 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Chat demo's history: a lab with a Rosie and a Tready asking HEBI Support over three days
+ * The Chat demo's history: a lab with a Rosie and a Tready asking HEBI Support over three days, and the three days
+ * before, which load at the top
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -150,6 +151,41 @@ final class ChatScript {
                 .messages;
     }
 
+    /**
+     * The messages of a day before the first of messages(), 1 for the day just before, up to {@link #OLDER_DAYS}
+     */
+    static List<Message> older(int days) {
+        return switch (days) {
+            case 1 -> new ChatScript()
+                    .on(-3)
+                    .you("10:02", "hey, our Rosie arrived today 🎉")
+                    .you("10:02", "everything boots, but Scope says two modules have old firmware")
+                    .support("10:05", "Congrats! Select them in Scope and hit Update Firmware, it takes a minute per module")
+                    .you("10:06", "do I need to unplug anything?")
+                    .support("10:07", "No, just keep the power on until it's done")
+                    .you("10:15", "done, all green now")
+                    .support("10:16", "Great, have fun with it")
+                    .messages;
+            case 2 -> new ChatScript()
+                    .on(-4)
+                    .you("14:20", "hi, is our order on its way? it's the Rosie kit")
+                    .support("14:31", "Hi! It shipped this morning, you should have the tracking email")
+                    .you("14:33", "found it, thanks")
+                    .you("14:34", "anything we should prepare before it arrives?")
+                    .support("14:36", "Install Scope and the Python API, and give the modules a free subnet on the lab network")
+                    .you("14:37", "will do")
+                    .messages;
+            default -> new ChatScript()
+                    .on(-5)
+                    .you("11:00", "hello! we're a university lab looking at the Rosie for a mobile manipulation course")
+                    .support("11:04", "Hi, happy to help! What would you like to know?")
+                    .you("11:05", "can students program it in Python?")
+                    .support("11:06", "Yes, Python, C++ and MATLAB all work, and there are examples for Rosie in each")
+                    .you("11:08", "perfect, we'll put in the order this week")
+                    .messages;
+        };
+    }
+
     private ChatScript on(int value) {
         day = value;
         return this;
@@ -174,6 +210,8 @@ final class ChatScript {
         int colon = time.indexOf(':');
         return Integer.parseInt(time.substring(0, colon)) * 60 + Integer.parseInt(time.substring(colon + 1));
     }
+
+    static final int OLDER_DAYS = 3;
 
     private final List<Message> messages = new ArrayList<>();
     private int day;

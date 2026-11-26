@@ -350,11 +350,56 @@ public class Scrolling {
         }
     }
 
-    // the list's skin after its rows moved or came in, or the handler changed
+    /**
+     * {@link #setOnEndReached(ScrollPane, Runnable)} at the content's start, e.g. for a chat that loads older messages
+     * above, once the scroll has gone a viewport or all the way from the start: content that starts in view does not
+     * count. A pane keeps its offset as content comes in above, so the handler runs again for each while it shows the start.
+     */
+    public static void setOnStartReached(ScrollPane scroll, Runnable handler) {
+        if (scroll.getProperties().remove(START_REACHED) instanceof PaneEnd old) {
+            old.dispose();
+        }
+        if (handler != null) {
+            scroll.getProperties().put(START_REACHED, new PaneStart(scroll, handler));
+        }
+    }
+
+    /**
+     * {@link #setOnStartReached(ScrollPane, Runnable)} for a list, again after more items came in above, which leave the
+     * rows in view where they are. Rows that {@link #setStackFromEnd stack from the end} and start in view count from
+     * the start. Rows are followed by identity, so a handler that loads older items keeps the existing item objects: a
+     * list rebuilt from equal but new objects starts over at its start, as does a horizontal list after any setAll.
+     * Needs the theme's list skin.
+     */
+    public static void setOnStartReached(ListView<?> list, Runnable handler) {
+        if (handler != null) {
+            list.getProperties().put(START_REACHED, new RowsStart(list, handler));
+        } else {
+            list.getProperties().remove(START_REACHED);
+        }
+        if (handler != null && list.getSkin() != null && !(list.getSkin() instanceof ScrollingListViewSkin)
+                && list.getProperties().put(START_REACHED_WARNED, Boolean.TRUE) == null) {
+            System.getLogger("mobilefx-controls").log(System.Logger.Level.WARNING,
+                    "onStartReached needs the theme's list skin, the list has a " + list.getSkin().getClass().getName());
+        }
+    }
+
+    // the list's skin after its rows moved or came in, or a handler changed
     static void rowsMoved(ListView<?> list, ScrollingVirtualFlow<?> flow) {
         if (list.getProperties().get(END_REACHED) instanceof RowsEnd end) {
             end.flow = flow;
             end.changed();
+        }
+        if (list.getProperties().get(START_REACHED) instanceof RowsEnd start) {
+            start.flow = flow;
+            start.changed();
+        }
+    }
+
+    // the list's skin after its items were replaced as a whole
+    static void itemsReplaced(ListView<?> list) {
+        if (list.getProperties().get(START_REACHED) instanceof RowsStart start) {
+            start.left = false;
         }
     }
 
@@ -1728,16 +1773,18 @@ public class Scrolling {
 
     }
 
-    // the handler of setOnEndReached, checked after the layout that moved the scroll or gave the content its length
+    // the handler of setOnEndReached or setOnStartReached, checked after the layout that moved the scroll or gave the
+    // content its length
     private abstract static class EndReached implements Runnable, InvalidationListener {
 
-        EndReached(Region scroll, Runnable handler) {
+        EndReached(Region scroll, Runnable handler, Object key) {
             this.scroll = scroll;
             this.handler = handler;
+            this.key = key;
             changed();
         }
 
-        // within a viewport of the content's end, once laid out
+        // within a viewport of the content's end or start, once laid out
         abstract boolean near();
 
         // grows with the content
@@ -1759,7 +1806,7 @@ public class Scrolling {
         @Override
         public final void run() {
             pending = false;
-            if (scroll.getProperties().get(END_REACHED) != this) {
+            if (scroll.getProperties().get(key) != this) {
                 return;
             }
             boolean near = near();
@@ -1776,16 +1823,21 @@ public class Scrolling {
 
         private final Region scroll;
         private final Runnable handler;
+        private final Object key;
         private boolean pending;
         private boolean reached;
         private double length;
 
     }
 
-    private static final class PaneEnd extends EndReached {
+    private static class PaneEnd extends EndReached {
 
         PaneEnd(ScrollPane scroll, Runnable handler) {
-            super(scroll, handler);
+            this(scroll, handler, END_REACHED);
+        }
+
+        PaneEnd(ScrollPane scroll, Runnable handler, Object key) {
+            super(scroll, handler, key);
             this.scroll = scroll;
             scroll.vvalueProperty().addListener(this);
             scroll.viewportBoundsProperty().addListener(this);
@@ -1815,7 +1867,7 @@ public class Scrolling {
             }
         }
 
-        private final ScrollPane scroll;
+        final ScrollPane scroll;
         private final ChangeListener<Node> contentChanged = (obs, old, content) -> {
             if (old != null) {
                 old.layoutBoundsProperty().removeListener(this);
@@ -1828,11 +1880,35 @@ public class Scrolling {
 
     }
 
+    private static final class PaneStart extends PaneEnd {
+
+        PaneStart(ScrollPane scroll, Runnable handler) {
+            super(scroll, handler, START_REACHED);
+        }
+
+        @Override
+        boolean near() {
+            var viewport = scroll.getViewportBounds();
+            double offset = getOffset(scroll);
+            double range = range(scroll);
+            left |= viewport != null && range > 0.5 && offset >= Math.min(viewport.getHeight(), range) - 0.5;
+            return left && viewport != null && viewport.getHeight() > 0 && offset <= viewport.getHeight();
+        }
+
+        // whether the scroll went a viewport or all the way from the start, never for content that starts in view
+        private boolean left;
+
+    }
+
     // by the rows, the skin hands over its flow
-    private static final class RowsEnd extends EndReached {
+    private static class RowsEnd extends EndReached {
 
         RowsEnd(ListView<?> list, Runnable handler) {
-            super(list, handler);
+            this(list, handler, END_REACHED);
+        }
+
+        RowsEnd(ListView<?> list, Runnable handler, Object key) {
+            super(list, handler, key);
         }
 
         @Override
@@ -1845,7 +1921,32 @@ public class Scrolling {
             return flow == null ? 0 : flow.getCellCount();
         }
 
-        private ScrollingVirtualFlow<?> flow;
+        ScrollingVirtualFlow<?> flow;
+
+    }
+
+    // rows that stack from the end count from the start, as a chat's
+    private static final class RowsStart extends RowsEnd {
+
+        RowsStart(ListView<?> list, Runnable handler) {
+            super(list, handler, START_REACHED);
+            this.list = list;
+        }
+
+        @Override
+        boolean near() {
+            if (flow == null || flow.getViewportLength() <= 0) {
+                return false;
+            }
+            double scrolled = flow.getScrolled();
+            double range = scrolled + flow.getToEnd();
+            left |= range > 0.5 && scrolled >= Math.min(flow.getViewportLength(), range) - 0.5 || isStackFromEnd(list);
+            return left && scrolled <= flow.getViewportLength();
+        }
+
+        private final ListView<?> list;
+        // see PaneStart, again for new items
+        private boolean left;
 
     }
 
@@ -2042,6 +2143,8 @@ public class Scrolling {
     private static final Object VISIBLE_ROW_COUNT = new Object();
     static final Object END_REACHED = new Object();
     private static final Object END_REACHED_WARNED = new Object();
+    static final Object START_REACHED = new Object();
+    private static final Object START_REACHED_WARNED = new Object();
     static final Object PULL_DOWN = new Object();
 
 }

@@ -1131,6 +1131,7 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 #define TEXT_DATE 9
 #define TEXT_ONE_TIME_CODE 10
 #define TEXT_CHARACTERS 11
+#define RETURN_DEFAULT 0
 #define RETURN_DONE 1
 #define RETURN_GO 2
 #define RETURN_SEARCH 3
@@ -1198,7 +1199,7 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 @property (nonatomic) int capitalization;
 @property (nonatomic) int contentType;
 @property (nonatomic) int accessory; // 1 for the bar with Done over the keyboard
-@property (nonatomic) int multiLine; // 1 for a TextArea, whose return key is a new line
+@property (nonatomic) int multiLine; // 1 for a TextArea, whose default return key is a new line
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
 @property (nonatomic) BOOL secured; // a secure field used this responder
 @property (nonatomic) int readerIdent; // of the reader's element of the field that it stands in for, 0 for none
@@ -1305,12 +1306,13 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
     return text.length > 0;
 }
 
-// JavaFX takes a new line as the key, which is the action of a text field. Return on a single-line node then puts
-// the keyboard down as Done does, and the focus stays. After Next the image moves the focus with the keyboard up
+// JavaFX takes a new line as the key, which is the action of a text field. Return on a single-line node, or Done on a
+// multi-line one, then puts the keyboard down, and the focus stays. A multi-line node keeps it for Go, Search and Send,
+// as Compose's default keyboard actions. After Next the image moves the focus with the keyboard up
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
         mobilefx_host_text_key(mobile_platform_thread(), KEY_ENTER);
-        if (!self.multiLine && self.returnKey != RETURN_NEXT) {
+        if (self.multiLine ? self.returnKey == RETURN_DONE : self.returnKey != RETURN_NEXT) {
             [self resignFirstResponder];
         }
         return;
@@ -1601,7 +1603,7 @@ void mobilefx_host_text_state(int version, const unichar *chars, int length, int
     [input take:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
 }
 
-// The return key of a multi-line node is UIKit's new line already
+// The default return key of a multi-line node is UIKit's new line already
 void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     MobileFxTextInput *input = editor();
     if (kind == TEXT_NONE) {

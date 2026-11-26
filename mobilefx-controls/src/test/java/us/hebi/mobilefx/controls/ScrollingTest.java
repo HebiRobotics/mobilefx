@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleSupplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -1199,6 +1200,403 @@ public class ScrollingTest {
             FxTester.layoutPulse(shortScene);
             FxTester.layoutPulse(shortScene);
             assertEquals(1, shortReached.get(), "rows shorter than the list, once they are laid out");
+        });
+    }
+
+    // e.g. a chat that loads older messages above
+    @FxTest
+    public void pageReachesItsStart() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setMinHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            assertEquals(0, reached.get(), "at the top without a scroll");
+
+            double viewport = scroll.getViewportBounds().getHeight();
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            assertEquals(0, reached.get(), "at the end");
+            scrollTo(scroll, viewport - 50);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "within a viewport of the start");
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "on inside that range");
+
+            var older = new Region();
+            older.setMinHeight(50);
+            rows.getChildren().addFirst(older);
+            FxTester.layoutPulse(scene);
+            assertEquals(2, reached.get(), "after the content got longer");
+
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "back after it left the range");
+
+            Scrolling.setOnStartReached(scroll, null);
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(3, reached.get(), "removed");
+
+            var shorter = new ScrollPane(new Label("first page"));
+            var shortScene = new Scene(new MobileRoot(shorter), 300, 400);
+            shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var shortReached = new AtomicInteger();
+            Scrolling.setOnStartReached(shorter, shortReached::incrementAndGet);
+            FxTester.layoutPulse(shortScene);
+            FxTester.layoutPulse(shortScene);
+            assertEquals(0, shortReached.get(), "content shorter than the pane, at rest");
+        });
+    }
+
+    // a chat's older messages, which come in above the rows in view
+    @FxTest
+    public void listReachesItsStart() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (boolean stackFromEnd : new boolean[]{false, true}) {
+                String where = stackFromEnd ? "from the end " : "";
+                var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+                var list = new ListView<>(items);
+                Scrolling.setStackFromEnd(list, stackFromEnd);
+                var scene = new Scene(new MobileRoot(list), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                var reached = new AtomicInteger();
+                Scrolling.setOnStartReached(list, reached::incrementAndGet);
+                FxTester.layoutPulse(scene);
+                FxTester.layoutPulse(scene);
+                assertInstanceOf(ScrollingListViewSkin.class, list.getSkin());
+                assertEquals(0, reached.get(), where + "at rest");
+
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                list.scrollTo(items.size() - 1);
+                FxTester.layoutPulse(scene);
+                list.scrollTo(0);
+                FxTester.layoutPulse(scene);
+                assertEquals(1, reached.get(), where + "at the start");
+                flow.scrollPixels(20);
+                FxTester.layoutPulse(scene);
+                assertEquals(1, reached.get(), where + "on inside that range");
+
+                items.addFirst("Older");
+                FxTester.layoutPulse(scene);
+                assertEquals(2, reached.get(), where + "after more items came in above");
+
+                list.scrollTo(items.size() - 1);
+                FxTester.layoutPulse(scene);
+                list.scrollTo(0);
+                FxTester.layoutPulse(scene);
+                assertEquals(3, reached.get(), where + "back after it left the range");
+
+                Scrolling.setOnStartReached(list, null);
+                list.scrollTo(items.size() - 1);
+                FxTester.layoutPulse(scene);
+                list.scrollTo(0);
+                FxTester.layoutPulse(scene);
+                assertEquals(3, reached.get(), where + "removed");
+
+                var shorter = new ListView<>(FXCollections.observableArrayList("Row 0", "Row 1"));
+                Scrolling.setStackFromEnd(shorter, stackFromEnd);
+                var shortScene = new Scene(new MobileRoot(shorter), 300, 400);
+                shortScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                var shortReached = new AtomicInteger();
+                Scrolling.setOnStartReached(shorter, shortReached::incrementAndGet);
+                FxTester.layoutPulse(shortScene);
+                FxTester.layoutPulse(shortScene);
+                assertEquals(stackFromEnd ? 1 : 0, shortReached.get(), where + "rows shorter than the list, once laid out");
+            }
+        });
+    }
+
+    // a scroll that comes back within a viewport of the start never left it
+    @FxTest
+    public void startCountsAsLeftPastAViewport() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setMinHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            double viewport = scroll.getViewportBounds().getHeight();
+            scrollTo(scroll, 1);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(0, reached.get(), "a pane scrolled by a pixel");
+            scrollTo(scroll, viewport + 50);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "a pane back from past a viewport");
+
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+            var list = new ListView<>(items);
+            var listScene = new Scene(new MobileRoot(list), 300, 400);
+            listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var listReached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, listReached::incrementAndGet);
+            FxTester.layoutPulse(listScene);
+            FxTester.layoutPulse(listScene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            flow.scrollPixels(1);
+            FxTester.layoutPulse(listScene);
+            flow.scrollPixels(-1);
+            FxTester.layoutPulse(listScene);
+            assertEquals(0, listReached.get(), "a list scrolled by a pixel");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(listScene);
+            list.scrollTo(0);
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "a list back from past a viewport");
+
+            list.setItems(FXCollections.observableArrayList(IntStream.range(0, 200).mapToObj(i -> "Other " + i).toList()));
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "more new items at the start");
+            flow.scrollPixels(1);
+            FxTester.layoutPulse(listScene);
+            flow.scrollPixels(-1);
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "new items scrolled by a pixel");
+        });
+    }
+
+    // e.g. a refresh that sets the rows anew on the same list
+    @FxTest
+    public void rowsSetAnewStartOverAtTheStart() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+            var list = new ListView<>(items);
+            var scene = new Scene(new MobileRoot(list), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "at the start");
+
+            items.setAll(IntStream.range(0, 200).mapToObj(i -> "Other " + i).toList());
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "set anew at the start");
+            flow.scrollPixels(1);
+            FxTester.layoutPulse(scene);
+            flow.scrollPixels(-1);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "set anew and scrolled by a pixel");
+
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(0);
+            FxTester.layoutPulse(scene);
+            assertEquals(2, reached.get(), "back at the start");
+            items.clear();
+            items.addAll(IntStream.range(0, 300).mapToObj(i -> "Newer " + i).toList());
+            FxTester.layoutPulse(scene);
+            assertEquals(2, reached.get(), "cleared and filled at the start");
+        });
+    }
+
+    // a chat that sets older rows and the current ones anew, a batch shorter than a viewport
+    @FxTest
+    public void olderRowsSetAboveTheTopRowPageOn() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+            var list = new ListView<>(items);
+            list.setFixedCellSize(44);
+            var scene = new Scene(new MobileRoot(list), 300, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, () -> {
+                int batch = reached.incrementAndGet();
+                var older = IntStream.range(0, 10).mapToObj(i -> "Older " + batch + "." + i).toList();
+                items.setAll(Stream.concat(older.stream(), items.stream()).toList());
+            });
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            assertTrue(10 * 44 < flow.getViewportLength(), "a batch shorter than a viewport");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(0);
+            for (int i = 0; i < 4; i++) {
+                FxTester.layoutPulse(scene);
+            }
+            assertEquals(2, reached.get(), "the next batch after a short one, until a viewport off the start");
+            assertEquals("Row 0", flow.getFirstVisibleCell().getItem(), "the rows in view");
+        });
+    }
+
+    // e.g. a chat with one and a half screens of history
+    @FxTest
+    public void shortContentLeavesTheStartAtItsEnd() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 12; i++) {
+                var row = new Region();
+                row.setMinHeight(50);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            double viewport = scroll.getViewportBounds().getHeight();
+            assertTrue(rows.getHeight() > viewport && rows.getHeight() < 2 * viewport, "between one and two viewports");
+            scrollTo(scroll, rows.getHeight() - viewport);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "a pane at its end, within a viewport of the start");
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "a pane on to its start");
+
+            var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 12).mapToObj(i -> "Row " + i).toList()));
+            list.setFixedCellSize(50);
+            var listScene = new Scene(new MobileRoot(list), 300, 400);
+            listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var listReached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, listReached::incrementAndGet);
+            FxTester.layoutPulse(listScene);
+            FxTester.layoutPulse(listScene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            assertTrue(flow.getToEnd() > 0 && flow.getToEnd() < flow.getViewportLength(), "between one and two viewports");
+            list.scrollTo(11);
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "a list at its end, within a viewport of the start");
+            list.scrollTo(0);
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "a list on to its start");
+        });
+    }
+
+    // e.g. rows at a font scale of 1.3 on a 3x screen, whose end the estimates reach only to a fraction of a pixel
+    @FxTest
+    public void fractionalContentLeavesTheStartAtItsEnd() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 14; i++) {
+                var row = new Region();
+                row.setMinHeight(44.1);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(scroll, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            double viewport = scroll.getViewportBounds().getHeight();
+            assertTrue(rows.getHeight() > viewport && rows.getHeight() < 2 * viewport, "between one and two viewports");
+            scrollTo(scroll, rows.getHeight() - viewport - 1 / 3.0);
+            FxTester.layoutPulse(scene);
+            scrollTo(scroll, 0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "a pane back from a third of a pixel short of its end");
+
+            var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 14).mapToObj(i -> "Row " + i).toList()));
+            list.setFixedCellSize(44.1);
+            var listScene = new Scene(new MobileRoot(list), 300, 400);
+            listScene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var listReached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, listReached::incrementAndGet);
+            FxTester.layoutPulse(listScene);
+            FxTester.layoutPulse(listScene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            assertTrue(flow.getToEnd() > 0 && flow.getToEnd() < flow.getViewportLength(), "between one and two viewports");
+            list.scrollTo(13);
+            FxTester.layoutPulse(listScene);
+            list.scrollTo(0);
+            FxTester.layoutPulse(listScene);
+            assertEquals(1, listReached.get(), "a list back from its end");
+        });
+    }
+
+    // VirtualFlow leaves the position above 1 for a row in the last viewport, which put these a row short or at the top
+    @FxTest
+    public void scrollToTheLastFractionalRowShowsTheEnd() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (double[] rows : new double[][]{{43.7, 10}, {43.7, 11}, {33.3, 21}, {44.4, 17}}) {
+                int count = (int) rows[1];
+                var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, count).mapToObj(i -> "Row " + i).toList()));
+                list.setFixedCellSize(rows[0]);
+                var scene = new Scene(new MobileRoot(list), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                FxTester.layoutPulse(scene);
+                list.scrollTo(count - 1);
+                FxTester.layoutPulse(scene);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                var last = flow.getLastVisibleCell();
+                String at = rows[0] + " px x " + count;
+                assertEquals(count - 1, last.getIndex(), at);
+                assertEquals(flow.getViewportLength(), last.getLayoutY() + last.getHeight(), 0.5, at);
+            }
+        });
+    }
+
+    // older messages loaded while the list shows its very start, which a refreshed feed's rows would push out of view
+    @FxTest
+    public void listAtItsStartKeepsItsRowsAsOlderOnesComeIn() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList());
+            var list = new ListView<>(items);
+            var scene = new Scene(new MobileRoot(list), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            var reached = new AtomicInteger();
+            Scrolling.setOnStartReached(list, reached::incrementAndGet);
+            FxTester.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            list.scrollTo(items.size() - 1);
+            FxTester.layoutPulse(scene);
+            list.scrollTo(0);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, reached.get(), "at the start");
+
+            items.addAll(0, IntStream.range(0, 20).mapToObj(i -> "Older " + i).toList());
+            FxTester.layoutPulse(scene);
+            assertEquals("Row 0", flow.getFirstVisibleCell().getItem(), "the rows in view");
+            assertEquals(1, reached.get(), "no longer at the start");
         });
     }
 

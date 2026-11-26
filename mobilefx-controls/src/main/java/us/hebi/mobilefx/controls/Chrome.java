@@ -639,7 +639,7 @@ class Chrome {
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
 
-    // Under the status bar on iOS, above the tab bar or the gesture area on Android and above a FAB as
+    // Under the status bar on iOS, above the tab bar, the keyboard or the gesture area on Android and above a FAB as
     // Material anchors it, also without a safe area. Again in the shell's layout, with the sizes of its pulse.
     void padSnackbar(Snackbar snackbar) {
         var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
@@ -655,6 +655,10 @@ class Chrome {
                 below = bottom.prefHeight(-1) + exited;
                 end += bottom == frame.getBottom() ? below : 0;
             }
+            // the window resizes for the keyboard, which covers the bars
+            double keyboard = shell.getKeyboardOverlap();
+            below = Math.max(below, keyboard);
+            end = Math.max(end, keyboard);
             var page = shell.getCurrentPage() == null ? null : Shell.bottomPane(shell.getCurrentPage());
             if (page != null && page.getFab() != null && page.getFab().isVisible()) {
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);

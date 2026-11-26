@@ -7,8 +7,10 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -127,6 +129,73 @@ public class SnackbarTest {
                     assertEquals(tabBar.getLayoutY() - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), platform.name());
                 }
                 // its timeout would play the exit during a later test, which counts the pulses of any animation
+                snackbar.hide();
+            });
+        }
+    }
+
+    // Android resizes the window for the keyboard, which covers the tab bar
+    @FxTest
+    public void aboveTheKeyboardOnAndroid() throws Exception {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
+            shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
+            var root = new MobileRoot(shell);
+            var scene = new Scene(root, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            shell.safeAreaProperty().set(new Insets(24, 0, 48, 0));
+            root.applyCss();
+            root.layout();
+            var snackbar = new Snackbar("Sent");
+            snackbar.show(shell);
+            root.layout();
+            var bar = (Region) snackbar.lookup(".bar");
+            for (double overlap : new double[]{300, 0}) {
+                root.applyKeyboard(overlap, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                double end = overlap > 0 ? 700 - overlap : shell.lookup(".tab-bar").getLayoutY();
+                assertEquals(end - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), "overlap " + overlap);
+            }
+            snackbar.hide();
+        });
+    }
+
+    // a page that pans for its field lays no shell out, the snackbar moves with the keyboard all the same. No safe area,
+    // as layoutPulse restyles the whole root and the bars' safe area then lays the shell out in every pulse
+    @FxTest
+    public void aboveTheKeyboardOfAPageThatPans() throws Exception {
+        for (boolean showFirst : new boolean[]{false, true}) {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Field");
+                var shell = new Shell();
+                shell.addTab("Page", Icons.CHECK, new Page("Page", new VBox(field)));
+                shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
+                var root = new MobileRoot(shell);
+                var scene = new Scene(root, 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                root.applyCss();
+                root.layout();
+                field.requestFocus();
+                FxTester.layoutPulse(scene);
+                var snackbar = new Snackbar("Sent");
+                if (showFirst) {
+                    snackbar.show(shell);
+                    FxTester.layoutPulse(scene);
+                }
+                root.applyKeyboard(300, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                if (!showFirst) {
+                    snackbar.show(shell);
+                    FxTester.layoutPulse(scene);
+                }
+                var bar = (Region) snackbar.lookup(".bar");
+                String order = showFirst ? "shown first" : "shown with the keyboard";
+                assertEquals(700 - 300 - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), order);
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                double tabBar = shell.lookup(".tab-bar").getLayoutY();
+                assertEquals(tabBar - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), order + ", keyboard down");
                 snackbar.hide();
             });
         }

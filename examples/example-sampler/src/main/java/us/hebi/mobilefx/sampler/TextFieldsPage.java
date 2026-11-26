@@ -13,6 +13,7 @@ import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 
 import java.util.List;
@@ -154,18 +155,32 @@ final class TextFieldsPage {
         notes.setText("A note\nover two lines");
         notes.setSupportingText("Grows up to four lines");
         notes.setMaxLength(200);
-        InputTraits.setMaxRows((TextArea) notes.getField(), 4);
+        notes.setMaxRows(4);
         // the prefix on the first line, the icon in the middle
         var steps = FormField.multiline();
         steps.setLabel("Steps");
         steps.setLeadingIcon(Icons.EDIT);
         steps.setPrefix("1.");
         steps.setText("Home the arm\nPick the part\nPlace it");
-        InputTraits.setMaxRows((TextArea) steps.getField(), 3);
+        steps.setMaxRows(3);
+        // three rows when empty, growing without a limit
+        var comment = FormField.multiline();
+        comment.setLabel("Comment");
+        comment.setMinRows(3);
+        // the keyboard's Send posts it instead of a new line
+        InputTraits.setReturnKey(comment.getField(), InputTraits.ReturnKey.SEND);
+        comment.setOnAction(event -> {
+            if (comment.getText().isBlank()) {
+                return;
+            }
+            Sampler.log("sampler: comment sent " + comment.getText().length() + " chars");
+            Snackbar.show(comment, "Comment sent");
+            comment.setText("");
+        });
         return column(section("Form fields", "FormField"), new FormField("Name", "Alex"), field,
                 section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
                 section("Example text", "FormField"), address, name,
-                section("Multiline", "FormField"), notes, steps);
+                section("Multiline", "FormField"), notes, steps, comment);
     }
 
     private TextFieldsPage() {

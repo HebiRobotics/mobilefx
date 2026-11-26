@@ -24,6 +24,8 @@ import javafx.scene.input.MouseEvent;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.List;
+
 /**
  * ListView's own skin whose cells a finger scrolls like a Shell page ({@link Scrolling}), and a tap
  * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
@@ -58,7 +60,10 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
         flow().addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         control.getProperties().addListener(onProperties);
-        registerChangeListener(control.itemsProperty(), obs -> watchItems(control.getItems()));
+        registerChangeListener(control.itemsProperty(), obs -> {
+            watchItems(control.getItems());
+            Scrolling.itemsReplaced(control);
+        });
         watchItems(control.getItems());
         flow().setOnUserScroll(this::userScrolled);
         flow().setOnAtEnd(() -> atEnd.set(flow().isAtEnd()));
@@ -189,27 +194,86 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    // The row at the top as the cells still show it keeps its place, found by its item, as Compose's by its key. The
-    // stock skin keeps the index at the top, so a row that comes in above would push the rows in view down.
+    // The row at the top as the cells still show it keeps its place, followed through the change, as Compose's by its key
+    // (lazy/LazyListScrollPosition.kt:95 at androidx 0fdef378). The stock skin keeps the index at the top, so a row
+    // that comes in above would push the rows in view down. A list at its top shows the new row, as UITableView's.
     private void itemsChanged(ListChangeListener.Change<? extends T> change) {
+        boolean all = replacedAll(change);
+        int index = followTop(change);
+        // not for older rows that came in above the top row, as a chat's, or a short batch would stop the paging
+        if (all && index < 0) {
+            Scrolling.itemsReplaced(getSkinnable());
+        }
+    }
+
+    // the top row's index after the change, once kept in its place, -1 without one to follow
+    private int followTop(ListChangeListener.Change<? extends T> change) {
         var flow = getVirtualFlow();
-        if (!Scrolling.isStackFromEnd(getSkinnable()) || flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
-            return;
+        boolean stackFromEnd = Scrolling.isStackFromEnd(getSkinnable());
+        if (stackFromEnd && flow().isAtEnd() || flow.getFirstVisibleCell() == null
+                || getSkinnable().getOrientation() != Orientation.VERTICAL) {
+            return -1;
         }
         ListCell<T> top = flow.getFirstVisibleCell();
+        // a list that loads older rows at its start keeps the rows in view, or it would reach the start again at once
+        if (!stackFromEnd && top.getIndex() == 0 && top.getLayoutY() >= 0
+                && getSkinnable().getProperties().get(Scrolling.START_REACHED) == null) {
+            return -1;
+        }
         while (top != null && top.getLayoutY() + top.getHeight() <= 0) {
             top = flow.getVisibleCell(top.getIndex() + 1);
         }
-        int index = top == null || top.isEmpty() ? -1 : change.getList().indexOf(top.getItem());
-        if (index >= 0) {
+        if (top == null || top.isEmpty()) {
+            return -1;
+        }
+        int index = movedIndex(change, top.getIndex(), top.getItem());
+        if (index >= 0 && index != top.getIndex()) {
             flow().keep(index, top.getLayoutY());
         }
+        return index;
+    }
+
+    // any change that replaced every row
+    private static boolean replacedAll(ListChangeListener.Change<?> change) {
+        boolean all = change.next() && change.wasRemoved() && change.getAddedSize() == change.getList().size()
+                && !change.next();
+        change.reset();
+        return all;
+    }
+
+    // the row at index after the change, in the rows that replaced it by identity, -1 once removed
+    private static int movedIndex(ListChangeListener.Change<?> change, int index, Object item) {
+        while (change.next() && index >= 0) {
+            if (change.getFrom() > index) {
+                break;
+            } else if (change.wasPermutated()) {
+                index = index < change.getTo() ? change.getPermutation(index) : index;
+            } else if (change.wasRemoved() && index < change.getFrom() + change.getRemovedSize()) {
+                var added = change.getAddedSubList();
+                int at = index - change.getFrom();
+                at = at < added.size() && added.get(at) == item ? at : sameIndex(added, item);
+                index = at < 0 ? -1 : change.getFrom() + at;
+            } else {
+                index += change.getAddedSize() - change.getRemovedSize();
+            }
+        }
+        return index;
+    }
+
+    // by identity, an equal item is another row
+    private static int sameIndex(List<?> rows, Object item) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i) == item) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void propertyChanged(MapChangeListener.Change<?, ?> change) {
         if (change.getKey() == Scrolling.STACK_FROM_END) {
             stackFromEndChanged();
-        } else if (change.getKey() == Scrolling.END_REACHED) {
+        } else if (change.getKey() == Scrolling.END_REACHED || change.getKey() == Scrolling.START_REACHED) {
             Scrolling.rowsMoved(getSkinnable(), flow());
         } else if (change.getKey() == Scrolling.PULL_DOWN) {
             if (change.getValueRemoved() instanceof Scrolling.Pull old) {

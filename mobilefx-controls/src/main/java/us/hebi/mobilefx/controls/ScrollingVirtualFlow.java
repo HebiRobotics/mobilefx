@@ -81,15 +81,31 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     @Override
     public void scrollTo(int index) {
         super.scrollTo(index);
+        clampPosition();
         jumped = true;
         jumpedTo = index;
     }
 
     @Override
     public void scrollToTop(int index) {
-        super.scrollToTop(index);
+        rowToTop(index);
         jumped = true;
         jumpedTo = index;
+    }
+
+    private void rowToTop(int index) {
+        super.scrollToTop(index);
+        clampPosition();
+    }
+
+    // A jump to a row in the last viewport leaves the position above 1, as the position's clamp in setValue clamps the
+    // old value and setPosition does not call it (jfx27u VirtualFlow.java:933-947).
+    // Its invalidation takes the offset back from that position, a hair short for some fractional rows, and the next
+    // layout then starts a row early and ends at the top (43.7 px rows, 10 of them in 400 px).
+    private void clampPosition() {
+        if (getPosition() > 1) {
+            setPosition(1);
+        }
     }
 
     /**
@@ -164,9 +180,9 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     @Override
     protected void layoutChildren() {
-        boolean keep = stackFromEnd && !atEnd && kept >= 0 && kept < getCellCount();
+        boolean keep = !(stackFromEnd && atEnd) && kept >= 0 && kept < getCellCount();
         if (keep) {
-            super.scrollToTop(kept);
+            rowToTop(kept);
         }
         var row = keep || jumped || stackFromEnd && atEnd || !placed() ? null : heldRow();
         int held = row == null ? -1 : row.getIndex();
@@ -324,7 +340,9 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     // The last row's end on the flow's. VirtualFlow places a row it jumps to from estimates of the rows above, and at
-    // position 1 it scrolls no further although the last row may end below it, so then the row goes to the top first.
+    // position 1 it scrolls no further although the last row may end below it, so then the row goes to the top first,
+    // unclamped, as at 1 the estimates would place it below again, and the scroll back to its end then takes the
+    // position back to 1 or below.
     private void toEnd() {
         int last = getCellCount() - 1;
         // a flow without room shows no row, and the jump to the last one would ask for the next layout every time

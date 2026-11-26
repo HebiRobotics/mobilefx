@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.host;
 
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -164,7 +165,7 @@ public class TextInputTest {
         InputTraits.setReturnKey(field, ReturnKey.NEXT);
         assertEquals(ReturnKey.NEXT, TextInput.returnKeyOf(field));
         field.setAccessibleRole(AccessibleRole.TEXT_AREA);
-        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field), "a text area's new line");
+        assertEquals(ReturnKey.NEXT, TextInput.returnKeyOf(field), "a text area's, as Compose's imeAction without singleLine");
         field.setAccessibleRole(AccessibleRole.TEXT_FIELD);
         InputTraits.setReturnKey(field, null);
         assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field), "the default again");
@@ -353,6 +354,61 @@ public class TextInputTest {
         }
     }
 
+    // Compose's default keyboard actions: in a text area only Done puts the keyboard down, Shift+Return and Ctrl+Return
+    // run no action and keep it too. One line still puts it down for Send
+    @Test
+    public void textAreaKeepsTheKeyboardForItsAction() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var actions = new ArrayList<Object>();
+        var send = ControlTextTest.fx(TextArea::new);
+        var done = ControlTextTest.fx(TextArea::new);
+        var field = ControlTextTest.fx(TextField::new);
+        InputTraits.setReturnKey(send, ReturnKey.SEND);
+        InputTraits.setReturnKey(done, ReturnKey.DONE);
+        InputTraits.setReturnKey(field, ReturnKey.SEND);
+        for (TextInputControl at : List.of(send, done, field)) {
+            at.addEventHandler(ActionEvent.ACTION, event -> actions.add(at));
+        }
+        ControlTextTest.run(() -> {
+            MobileTheme.Host.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
+            var scene = new Scene(new VBox(send, done, field), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+        });
+        try {
+            tap(send, 0);
+            press(send, KeyCode.ENTER, false, false, false, false);
+            assertEquals(List.of(send), actions, "Send runs its action");
+            assertSame(send, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Send keeps the keyboard");
+            press(send, KeyCode.ENTER, true, false, false, false);
+            assertEquals("\n", ControlTextTest.fx(send::getText), "Shift+Return is a new line");
+            press(send, KeyCode.ENTER, false, true, false, false);
+            press(send, KeyCode.ENTER, false, false, true, false);
+            press(send, KeyCode.ENTER, false, false, false, true);
+            assertEquals(List.of(send), actions, "no action for Shift, Ctrl, Alt or Meta");
+            assertSame(send, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Shift, Ctrl, Alt and Meta keep the keyboard");
+            tap(done, 0);
+            press(done, KeyCode.ENTER, false, false, false, false);
+            assertEquals(List.of(send, done), actions, "Done runs its action");
+            assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Done puts the keyboard down");
+            tap(field, 0);
+            press(field, KeyCode.ENTER, false, false, false, false);
+            assertEquals(List.of(send, done, field), actions, "one line runs its action");
+            assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "one line puts the keyboard down");
+        } finally {
+            ControlTextTest.run(() -> {
+                MobileTheme.Host.setSystemKeyboardOwner(null);
+                TextInput.jvmKeyboard = null;
+                send.getScene().getWindow().hide();
+            });
+        }
+    }
+
     // VoiceOver's and TalkBack's double tap on a field, as a tap on a UITextField or EditText
     @Test
     public void screenReaderAsksForTheKeyboard() throws Exception {
@@ -434,6 +490,16 @@ public class TextInputTest {
     // as iOS's host sends Return
     private static void enter(TextField field) {
         ControlTextTest.run(() -> TextInput.press(field, KeyCode.ENTER));
+        settle();
+    }
+
+    // a hardware Return with its modifiers
+    private static void press(TextInputControl at, KeyCode key, boolean shift, boolean control, boolean alt,
+                              boolean meta) {
+        ControlTextTest.run(() -> {
+            Event.fireEvent(at, new KeyEvent(at, at, KeyEvent.KEY_PRESSED, "", "", key, shift, control, alt, meta));
+            Event.fireEvent(at, new KeyEvent(at, at, KeyEvent.KEY_RELEASED, "", "", key, shift, control, alt, meta));
+        });
         settle();
     }
 

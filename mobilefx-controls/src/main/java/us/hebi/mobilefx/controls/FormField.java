@@ -7,6 +7,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -72,6 +74,13 @@ public class FormField extends VBox {
         counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
+        // consumed as TextField consumes Enter for its own onAction
+        field.addEventHandler(ActionEvent.ACTION, event -> {
+            if (getOnAction() != null) {
+                getOnAction().handle(event);
+                event.consume();
+            }
+        });
         field.accessibleHelpProperty().addListener((obs, old, value) -> {
             if (!writingHelp) {
                 help = value;
@@ -124,12 +133,12 @@ public class FormField extends VBox {
 
     /**
      * A field for text over several lines as Compose's TextField without singleLine and UITextView in a form row, one
-     * row until its text grows it up to {@link InputTraits#setMaxRows}
+     * row until its text grows it, without a limit until {@link #setMaxRows}
      */
     public static FormField multiline() {
-        var area = new TextArea();
-        area.setPrefRowCount(1);
-        return new FormField(area);
+        var form = new FormField(new TextArea());
+        form.updateRows();
+        return form;
     }
 
     public TextInputControl getField() {
@@ -167,17 +176,17 @@ public class FormField extends VBox {
     }
 
     /**
-     * The field's text as typed, {@link #getText} trims it
+     * The field's text as typed
      */
     public final StringProperty textProperty() {
         return field.textProperty();
     }
 
     /**
-     * The input without surrounding whitespace
+     * The field's text as typed, empty for none
      */
     public final String getText() {
-        return field.getText() == null ? "" : field.getText().trim();
+        return field.getText() == null ? "" : field.getText();
     }
 
     public final void setText(String value) {
@@ -276,6 +285,47 @@ public class FormField extends VBox {
     }
 
     /**
+     * The rows a multiline field shows also with less text, Compose's minLines, 1 by default. Above the max rows it
+     * wins. A single-line field ignores it. The form owns its area's rows, so this replaces the area's pref row count.
+     */
+    public final IntegerProperty minRowsProperty() {
+        return minRows;
+    }
+
+    public final int getMinRows() {
+        return minRows.get();
+    }
+
+    public final void setMinRows(int rows) {
+        minRows.set(rows);
+    }
+
+    /**
+     * The rows a multiline field grows to with its text before it scrolls, Compose's maxLines, Integer.MAX_VALUE for
+     * no limit, the default. A single-line field ignores it. The form owns its area's rows, so this replaces
+     * InputTraits.setMaxRows on it.
+     */
+    public final IntegerProperty maxRowsProperty() {
+        return maxRows;
+    }
+
+    public final int getMaxRows() {
+        return maxRows.get();
+    }
+
+    public final void setMaxRows(int rows) {
+        maxRows.set(rows);
+    }
+
+    // Compose's validateMinMaxLines without its min <= max, as the minimum wins here
+    private static int requireRows(int rows, String which) {
+        if (rows < 1) {
+            throw new IllegalArgumentException(which + " rows " + rows + " must be at least 1");
+        }
+        return rows;
+    }
+
+    /**
      * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one and
      * the app's help again after
      */
@@ -289,6 +339,22 @@ public class FormField extends VBox {
 
     public final void setProblem(String message) {
         problemMessage.set(message);
+    }
+
+    /**
+     * What Return runs, TextField.onAction on every kind of field and Compose's keyboard action. A multiline field
+     * keeps Return a new line until its return key, InputTraits.setReturnKey on {@link #getField()}, is an action.
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
+        return onAction;
+    }
+
+    public final EventHandler<ActionEvent> getOnAction() {
+        return onAction.get();
+    }
+
+    public final void setOnAction(EventHandler<ActionEvent> handler) {
+        onAction.set(handler);
     }
 
     // Material's floating label is the prompt, so with a prompt text the skin floats the label instead
@@ -307,6 +373,14 @@ public class FormField extends VBox {
         int length = field.getText() == null ? 0 : field.getText().length();
         int max = getMaxLength();
         counter.setText(max <= 0 ? "" : Strings.format("field.counter", length, max));
+    }
+
+    // the area's skin lets the pref row count win over a lower max
+    private void updateRows() {
+        if (field instanceof TextArea area) {
+            area.setPrefRowCount(getMinRows());
+            InputTraits.setMaxRows(area, getMaxRows());
+        }
     }
 
     // the box draws the outline while a slot shows, its pseudo-classes say which
@@ -371,6 +445,29 @@ public class FormField extends VBox {
             updateCounter();
         }
     };
+    private final IntegerProperty minRows = new SimpleIntegerProperty(this, "minRows", 1) {
+        @Override
+        public void set(int rows) {
+            super.set(requireRows(rows, "min"));
+        }
+
+        @Override
+        protected void invalidated() {
+            updateRows();
+        }
+    };
+    private final IntegerProperty maxRows = new SimpleIntegerProperty(this, "maxRows", Integer.MAX_VALUE) {
+        @Override
+        public void set(int rows) {
+            super.set(requireRows(rows, "max"));
+        }
+
+        @Override
+        protected void invalidated() {
+            updateRows();
+        }
+    };
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
     private final StringProperty promptText = new SimpleStringProperty(this, "promptText") {
         @Override
         protected void invalidated() {

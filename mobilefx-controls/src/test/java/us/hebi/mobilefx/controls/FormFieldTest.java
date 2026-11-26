@@ -4,6 +4,7 @@ import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
@@ -13,7 +14,11 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -21,6 +26,10 @@ import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -433,6 +442,96 @@ public class FormFieldTest {
         });
     }
 
+    @FxTest
+    public void textIsReturnedAsTyped() {
+        FxTester.runAndWait(() -> {
+            var plain = new FormField("Name", "");
+            plain.setText(" a ");
+            assertEquals(" a ", plain.getText());
+            var secure = FormField.secure();
+            secure.setText(" a ");
+            assertEquals(" a ", secure.getText());
+            var multiline = FormField.multiline();
+            multiline.setText("a\n");
+            assertEquals("a\n", multiline.getText());
+            assertEquals("", new FormField().getText());
+        });
+    }
+
+    @FxTest
+    public void returnRunsTheAction() {
+        FxTester.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var secure = FormField.secure();
+            layOut(MobileOs.IOS, plain, secure);
+            for (FormField form : new FormField[]{plain, secure}) {
+                var sources = new ArrayList<Object>();
+                form.setOnAction(event -> sources.add(event.getSource()));
+                press(form, false);
+                assertEquals(List.of(form.getField()), sources, form.getField().getClass().getSimpleName());
+            }
+        });
+    }
+
+    @FxTest
+    public void fieldsOwnActionStillRuns() {
+        FxTester.runAndWait(() -> {
+            var form = new FormField("Email", "");
+            layOut(MobileOs.IOS, form);
+            var runs = new ArrayList<String>();
+            ((TextField) form.getField()).setOnAction(event -> runs.add("field"));
+            press(form, false);
+            assertEquals(List.of("field"), runs);
+            runs.clear();
+            form.setOnAction(event -> runs.add("form"));
+            press(form, false);
+            assertEquals(2, runs.size(), "both");
+            assertTrue(runs.containsAll(List.of("field", "form")), "both");
+        });
+    }
+
+    // Compose's TextField without singleLine and with ImeAction.Default: Return is a new line
+    @FxTest
+    public void multilineReturnIsANewLine() {
+        FxTester.runAndWait(() -> {
+            var form = multiline("Ada");
+            layOut(MobileOs.IOS, form);
+            var runs = new ArrayList<Object>();
+            form.setOnAction(runs::add);
+            form.getField().end();
+            press(form, false);
+            assertEquals("Ada\n", form.getText());
+            InputTraits.setReturnKey(form.getField(), InputTraits.ReturnKey.DEFAULT);
+            press(form, false);
+            assertEquals("Ada\n\n", form.getText(), "the default key");
+            assertEquals(List.of(), runs);
+        });
+    }
+
+    // Compose's TextField without singleLine and with ImeAction.Send, a chat composer
+    @FxTest
+    public void multilineReturnKeyRunsTheAction() {
+        FxTester.runAndWait(() -> {
+            var form = multiline("Ada");
+            layOut(MobileOs.IOS, form);
+            var sources = new ArrayList<Object>();
+            form.setOnAction(event -> sources.add(event.getSource()));
+            InputTraits.setReturnKey(form.getField(), InputTraits.ReturnKey.SEND);
+            form.getField().end();
+            press(form, false);
+            assertEquals(List.of(form.getField()), sources, "once, from the field as a TextField's");
+            assertEquals("Ada", form.getText(), "no new line");
+            press(form, true);
+            assertEquals("Ada\n", form.getText(), "Shift+Return a new line");
+            assertEquals(1, sources.size(), "no action for Shift+Return");
+        });
+    }
+
+    private static void press(FormField form, boolean shift) {
+        Event.fireEvent(form.getField(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, shift, false, false, false));
+        Event.fireEvent(form.getField(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, shift, false, false, false));
+    }
+
     // Compose's TextField without singleLine, the label its prompt that the Android skin floats
     @FxTest
     public void multilineIsATextArea() {
@@ -633,6 +732,151 @@ public class FormFieldTest {
             FxTester.waitForEvents();
             assertTrue(form.getField().getHeight() > one + 10, platform + " three rows at " + form.getField().getHeight());
         }
+    }
+
+    // Compose's maxLines is Int.MAX_VALUE by default
+    @FxTest
+    public void multilineGrowsWithoutALimit() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var form = FxTester.runAndWait(() -> {
+                var created = FormField.multiline();
+                created.setLabel("Notes");
+                return created;
+            });
+            FxTester.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxTester.runAndWait(() -> form.setText(lines(11)));
+            FxTester.waitForEvents();
+            double eleven = form.getField().getHeight();
+            FxTester.runAndWait(() -> form.setText(lines(12)));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var area = (TextArea) form.getField();
+                assertTrue(area.getHeight() > eleven + 5, platform + " a twelfth row at " + area.getHeight());
+                var scrollPane = (ScrollPane) area.lookup(".scroll-pane");
+                var content = (Region) area.lookup(".content");
+                assertTrue(scrollPane.getViewportBounds().getHeight() >= content.getHeight() - 0.5,
+                        platform + " all lines in the viewport " + scrollPane.getViewportBounds() + " for " + content.getHeight());
+                assertEquals(0, area.getScrollTop(), platform + " not scrolled");
+            });
+        }
+    }
+
+    @FxTest
+    public void multilineMaxRowsStopsGrowing() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var capped = FxTester.runAndWait(() -> {
+                var created = FormField.multiline();
+                created.setMaxRows(3);
+                created.setText(lines(5));
+                return created;
+            });
+            var three = FxTester.runAndWait(() -> multiline(lines(3)));
+            var one = FxTester.runAndWait(() -> multiline(lines(1)));
+            FxTester.showScene(() -> scene(platform, new VBox(capped, three, one)), 300, 400);
+            FxTester.waitForEvents();
+            double rows = three.getField().getHeight();
+            assertTrue(rows > one.getField().getHeight() + 10, platform + " three rows taller than one");
+            assertEquals(rows, capped.getField().getHeight(), 0.5, platform + " five lines in three rows");
+        }
+    }
+
+    // Compose's minLines, which also wins over a lower maxLines here, as a TextArea's pref row count
+    @FxTest
+    public void multilineMinRowsWhenEmpty() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var forms = FxTester.runAndWait(() -> {
+                var min = FormField.multiline();
+                min.setMinRows(3);
+                var over = FormField.multiline();
+                over.setMinRows(3);
+                over.setMaxRows(2);
+                return new FormField[]{min, over, multiline(lines(3))};
+            });
+            FxTester.showScene(() -> scene(platform, new VBox(forms)), 300, 400);
+            FxTester.waitForEvents();
+            double rows = forms[2].getField().getHeight();
+            assertEquals(rows, forms[0].getField().getHeight(), 0.5, platform + " three rows empty");
+            assertEquals(rows, forms[1].getField().getHeight(), 0.5, platform + " the minimum over the maximum");
+        }
+    }
+
+    @FxTest
+    public void multilineRowsChangeAfterShow() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var forms = FxTester.runAndWait(() -> new FormField[]{FormField.multiline(), multiline(lines(5)), multiline(lines(3))});
+            FxTester.showScene(() -> scene(platform, new VBox(forms)), 300, 400);
+            FxTester.waitForEvents();
+            double rows = forms[2].getField().getHeight();
+            assertTrue(forms[0].getField().getHeight() < rows - 10, platform + " one row at first");
+            assertTrue(forms[1].getField().getHeight() > rows + 10, platform + " five rows at first");
+            FxTester.runAndWait(() -> {
+                forms[0].setMinRows(3);
+                forms[1].setMaxRows(3);
+            });
+            FxTester.waitForEvents();
+            assertEquals(rows, forms[0].getField().getHeight(), 0.5, platform + " three rows by the minimum");
+            assertEquals(rows, forms[1].getField().getHeight(), 0.5, platform + " three rows by the maximum");
+        }
+    }
+
+    // Compose's require in validateMinMaxLines, where 0 rows used to remove the area's max rows
+    @FxTest
+    public void rowsBelowOneAreRejected() throws Exception {
+        var form = FxTester.runAndWait(FormField::multiline);
+        FxTester.runAndWait(() -> {
+            assertThrows(IllegalArgumentException.class, () -> form.setMinRows(0));
+            assertThrows(IllegalArgumentException.class, () -> form.setMinRows(-1));
+            assertThrows(IllegalArgumentException.class, () -> form.setMaxRows(0));
+            assertThrows(IllegalArgumentException.class, () -> form.minRowsProperty().set(0));
+            assertThrows(IllegalArgumentException.class, () -> form.maxRowsProperty().setValue(0));
+            assertEquals(1, form.getMinRows());
+            assertEquals(Integer.MAX_VALUE, form.getMaxRows());
+            assertEquals(Integer.MAX_VALUE, InputTraits.getMaxRows((TextArea) form.getField()));
+        });
+    }
+
+    // the rows are measured without a string of that many lines
+    @FxTest
+    public void multilineHugeMinRows() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var forms = FxTester.runAndWait(() -> new FormField[]{FormField.multiline(), multiline(lines(3))});
+            FxTester.showScene(() -> scene(platform, new VBox(forms)), 300, 400);
+            FxTester.waitForEvents();
+            double rows = forms[1].getField().getHeight();
+            double huge = FxTester.runAndWait(() -> {
+                forms[0].setMinRows(Integer.MAX_VALUE);
+                double pref = forms[0].getField().prefHeight(-1);
+                forms[0].setMinRows(1);
+                return pref;
+            });
+            assertTrue(huge > rows * 1e6 && Double.isFinite(huge), platform + " huge at " + huge);
+        }
+    }
+
+    @FxTest
+    public void singleLineIgnoresRows() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var form = FxTester.runAndWait(() -> new FormField("Name", "Ada"));
+            FxTester.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxTester.waitForEvents();
+            double height = form.getHeight();
+            FxTester.runAndWait(() -> form.setMinRows(3));
+            FxTester.waitForEvents();
+            assertEquals(height, form.getHeight(), 0.01, platform + " min rows");
+            FxTester.runAndWait(() -> form.setMaxRows(1));
+            FxTester.waitForEvents();
+            assertEquals(height, form.getHeight(), 0.01, platform + " max rows");
+        }
+    }
+
+    private static FormField multiline(String text) {
+        var form = FormField.multiline();
+        form.setText(text);
+        return form;
+    }
+
+    private static String lines(int count) {
+        return String.join("\n", IntStream.rangeClosed(1, count).mapToObj(i -> "Line " + i).toList());
     }
 
     // TextAreaSkin keeps its prompt visible in a transparent fill

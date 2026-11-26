@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Orientation;
@@ -34,8 +35,11 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -255,6 +259,136 @@ public class ScrollingSkinsTest {
                 assertEquals(1, told[0], platform + " a wheel");
                 flow.scrollPixels(-100);
                 assertEquals(1, told[0], platform + " the app after a wheel");
+            }
+        });
+    }
+
+    // e.g. a chat that loads older messages at its top, as LazyColumn keeps its first visible item by its key
+    @FxTest
+    public void olderRowsLeaveTheRowsInViewWhereTheyAre() throws Exception {
+        FxTester.runAndWait(() -> {
+            var missed = new ArrayList<String>();
+            for (MobileOs platform : PLATFORMS) {
+                for (boolean stackFromEnd : new boolean[]{false, true}) {
+                    var list = list(100);
+                    list.setCellFactory(view -> new ListCell<>() {
+                        @Override
+                        protected void updateItem(String row, boolean empty) {
+                            super.updateItem(row, empty);
+                            setText(row);
+                            setPrefHeight(empty ? USE_COMPUTED_SIZE : 30 + (row.hashCode() & 0x7fffffff) % 90);
+                        }
+                    });
+                    Scrolling.setStackFromEnd(list, stackFromEnd);
+                    var root = layOut(platform, list);
+                    var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                    flow.scrollPixels(stackFromEnd ? -1500 : 1500);
+                    root.layout();
+                    String where = platform + (stackFromEnd ? " from the end" : "");
+                    var top = flow.getFirstVisibleCell();
+                    while (top.getLayoutY() < 0) {
+                        top = flow.getVisibleCell(top.getIndex() + 1);
+                    }
+                    Object item = top.getItem();
+                    double y = top.localToScene(0, 0).getY();
+
+                    var older = IntStream.range(0, 20).mapToObj(i -> "Older " + i).toList();
+                    list.getItems().addAll(0, older);
+                    root.layout();
+                    var moved = cell(list, list.getItems().indexOf(item));
+                    if (moved == null) {
+                        missed.add(where + " " + item + " out of view, row " + flow.getFirstVisibleCell().getItem() + " at the top");
+                    } else if (Math.abs(moved.localToScene(0, 0).getY() - y) > 0.5) {
+                        missed.add(where + " " + item + " moved by " + (moved.localToScene(0, 0).getY() - y));
+                    }
+                }
+            }
+            assertEquals(List.of(), missed);
+        });
+    }
+
+    // e.g. a feed that a refresh adds its newest rows to
+    @FxTest
+    public void listAtItsTopShowsARowAddedThere() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(100);
+                var root = layOut(platform, list);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                list.getItems().add(0, "Newest");
+                root.layout();
+                assertEquals("Newest", flow.getFirstVisibleCell().getItem(), platform + " at the top");
+            }
+        });
+    }
+
+    // e.g. a log whose lines repeat, which an equal line further up must not pull to
+    @FxTest
+    public void rowAddedBelowLeavesRepeatedRowsInView() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = repeated(1000);
+                var root = layOut(platform, list);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                list.scrollTo(500);
+                root.layout();
+                int first = shown(flow).getIndex();
+                list.getItems().add("Line 0");
+                root.layout();
+                assertEquals(first, shown(flow).getIndex(), platform.toString());
+            }
+        });
+    }
+
+    @FxTest
+    public void olderRowsEqualToRowsInViewLeaveThemInView() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = repeated(1000);
+                var root = layOut(platform, list);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                list.scrollTo(500);
+                root.layout();
+                Object item = shown(flow).getItem();
+                list.getItems().addAll(0, IntStream.range(0, 20).mapToObj(i -> "Line " + i % 10).toList());
+                root.layout();
+                assertSame(item, shown(flow).getItem(), platform.toString());
+                assertEquals(520, shown(flow).getIndex(), platform.toString());
+            }
+        });
+    }
+
+    // e.g. enum values or cached numbers, one instance in many rows
+    @FxTest
+    public void rowsOfOneInstanceStayInView() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var line = "Line";
+                var rows = Collections.nCopies(1000, line);
+                assertEquals(520, topAfter(platform, rows, items -> items.addAll(0, Collections.nCopies(20, line))), platform + " prepended");
+                assertEquals(500, topAfter(platform, rows, items -> items.setAll(Collections.nCopies(1000, line))), platform + " set anew");
+            }
+        });
+    }
+
+    @FxTest
+    public void topRowFollowsTheChange() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var rows = IntStream.range(0, 1000).mapToObj(i -> "Row " + i).toList();
+                assertEquals(520, topAfter(platform, rows, items -> {
+                    var older = new ArrayList<>(IntStream.range(0, 20).mapToObj(i -> "Older " + i).toList());
+                    older.addAll(items);
+                    items.setAll(older);
+                }), platform + " set anew with older rows");
+                assertEquals(500, topAfter(platform, rows, items -> items.setAll(IntStream.range(0, 1000).mapToObj(i -> "Other " + i).toList())),
+                        platform + " set anew without the row, as the stock skin");
+                var sorted = rows.stream().sorted(Comparator.reverseOrder()).toList();
+                assertEquals(sorted.indexOf("Row 500"), topAfter(platform, rows, items -> items.sort(Comparator.reverseOrder())),
+                        platform + " sorted");
+                var above = new ArrayList<>(rows.subList(0, 10));
+                above.addAll(rows.subList(100, 110));
+                assertEquals(480, topAfter(platform, rows, items -> items.removeAll(above)), platform + " rows above removed");
             }
         });
     }
@@ -1073,6 +1207,36 @@ public class ScrollingSkinsTest {
         var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
         list.setPrefSize(300, 400);
         return list;
+    }
+
+    // equal lines that are not the same strings
+    private static ListView<String> repeated(int rows) {
+        var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Line " + i % 10).toList()));
+        list.setPrefSize(300, 400);
+        return list;
+    }
+
+    // the first row shown after the change, from a list of the rows scrolled to row 500
+    private static int topAfter(MobileOs platform, List<String> rows, Consumer<ObservableList<String>> change) {
+        var list = new ListView<>(FXCollections.observableArrayList(rows));
+        list.setPrefSize(300, 400);
+        var root = layOut(platform, list);
+        var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+        list.scrollTo(500);
+        root.layout();
+        assertEquals(500, shown(flow).getIndex(), platform + " scrolled");
+        change.accept(list.getItems());
+        root.layout();
+        return shown(flow).getIndex();
+    }
+
+    // the first row whose bottom shows
+    private static ListCell<?> shown(VirtualFlow<?> flow) {
+        var top = (ListCell<?>) flow.getFirstVisibleCell();
+        while (top.getLayoutY() + top.getHeight() <= 0) {
+            top = (ListCell<?>) flow.getVisibleCell(top.getIndex() + 1);
+        }
+        return top;
     }
 
     private static VBox rows(int count) {

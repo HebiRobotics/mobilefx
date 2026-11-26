@@ -25,7 +25,8 @@ import java.util.Locale;
 /**
  * The Chat demo: a lab's questions to HEBI Support over three days (ChatScript), as bubbles in a list that stacks from the end
  * over a composer, in the look of iOS Messages on iOS and of Google Messages and Signal on Android (chat.css). A sent
- * message goes from pending to delivered to read, then Support types and answers.
+ * message goes from pending to delivered to read, then Support types and answers. Older days load as the list nears its
+ * top.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -74,6 +75,7 @@ final class ChatPage extends Page {
         list.setCellFactory(view -> new ChatCell());
         InputTraits.setKeyboardDismissMode(list, KeyboardDismissMode.INTERACTIVE);
         Scrolling.setStackFromEnd(list, true);
+        Scrolling.setOnStartReached(list, this::loadOlder);
         VBox.setVgrow(list, Priority.ALWAYS);
         content.getStyleClass().add("chat");
         composer.setOnSend(text -> send(new Message(0, true, NOW, text, null, Delivery.PENDING)));
@@ -97,6 +99,15 @@ final class ChatPage extends Page {
         sync();
         list.scrollTo(list.getItems().size() - 1);
         reply.playFromStart();
+    }
+
+    // the day before the first that shows, as a messaging app loads its history at the top
+    private void loadOlder() {
+        if (older < ChatScript.OLDER_DAYS) {
+            messages.addAll(0, ChatScript.older(++older));
+            var rows = rows(messages, typing);
+            list.getItems().addAll(0, rows.subList(0, rows.size() - list.getItems().size()));
+        }
     }
 
     // the own messages in the one state moved on to the other
@@ -175,6 +186,8 @@ final class ChatPage extends Page {
     private final VBox content = new VBox(list, composer);
     private boolean typing;
     private int replies;
+    // days of ChatScript.older that show
+    private int older;
     // delivered, read with Support typing, then Support's answer, again from the start for each message sent
     private final Timeline reply = new Timeline(
             new KeyFrame(Duration.millis(400), event -> deliver(Delivery.PENDING, Delivery.DELIVERED)),

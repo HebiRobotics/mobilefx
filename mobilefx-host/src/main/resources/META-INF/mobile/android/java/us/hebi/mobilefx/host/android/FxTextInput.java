@@ -130,12 +130,15 @@ final class FxTextInput {
         // no editor of the keyboard's own over the app in landscape
         attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
         // the node's action, by default the one most apps have, Compose's: Done on one line, a return key for a new
-        // line on more
-        if (!textMultiLine) {
+        // line on more, whose set action is the key as Compose's imeAction without singleLine
+        if (!textMultiLine || textReturnKey != RETURN_DEFAULT) {
             attributes.imeOptions |= imeAction(textReturnKey);
-        } else if ((attributes.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+        }
+        if (textMultiLine && (attributes.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
             attributes.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
-            attributes.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+            if (textReturnKey == RETURN_DEFAULT) {
+                attributes.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+            }
         }
         attributes.initialSelStart = Selection.getSelectionStart(text);
         attributes.initialSelEnd = Selection.getSelectionEnd(text);
@@ -490,13 +493,14 @@ final class FxTextInput {
         }
 
         // The action sends the key as before, then the keyboard goes, the focus stays in JavaFX and a tap on the node
-        // brings the keyboard back. After Next the image moves the focus with the keyboard up
+        // brings the keyboard back. After Next the image moves the focus with the keyboard up. A multi-line node keeps
+        // it for Go, Search and Send, as Compose's default keyboard actions
         @Override
         public boolean performEditorAction(int action) {
             Log.v("mobilefx-host", "editor action " + action + ", Enter down and up to the image");
             boolean sent = super.performEditorAction(action);
-            if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_GO
-                    || action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND) {
+            if (action == EditorInfo.IME_ACTION_DONE || !textMultiLine && (action == EditorInfo.IME_ACTION_GO
+                    || action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND)) {
                 ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE))
                         .hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
             }
@@ -636,6 +640,7 @@ final class FxTextInput {
     private static final int TEXT_URL = 8;
     private static final int TEXT_DATE = 9;
     private static final int TEXT_ONE_TIME_CODE = 10;
+    private static final int RETURN_DEFAULT = 0;
     private static final int RETURN_GO = 2;
     private static final int RETURN_SEARCH = 3;
     private static final int RETURN_SEND = 4;

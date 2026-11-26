@@ -126,7 +126,10 @@ final class TextInput {
         // after the action that Enter fires, unless that moved the focus itself
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             Node from = node;
-            if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner()) {
+            // Shift+Enter in a text area is a new line also with an action key, Ctrl, Alt or Meta+Enter runs no action
+            if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner()
+                    && !((event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown())
+                    && isMultiLine(from))) {
                 AutofillForm.entered(from);
                 if (returnKeyOf(from) == ReturnKey.NEXT) {
                     Platform.runLater(() -> {
@@ -138,9 +141,8 @@ final class TextInput {
                             }
                         }
                     });
-                } else if (!isMultiLine(from)) {
-                    // the phones' host put the keyboard down for Return and Done, the desktop's goes here, also for a
-                    // hardware Enter. The focus stays
+                } else if (!isMultiLine(from) || returnKeyOf(from) == ReturnKey.DONE) {
+                    // as the phones' hosts, also for a hardware Enter, and in a text area only for Done. The focus stays
                     asked(false);
                     if (DesktopKeyboard.isEnabled()) {
                         textInput(Keys.NONE);
@@ -329,9 +331,9 @@ final class TextInput {
         };
     }
 
-    // A text area's is a new line
+    // A text area's default is a new line
     static ReturnKey returnKeyOf(Node owner) {
-        ReturnKey set = owner == null || isMultiLine(owner) ? null : InputTraits.getReturnKey(owner);
+        ReturnKey set = owner == null ? null : InputTraits.getReturnKey(owner);
         return set != null ? set : ReturnKey.DEFAULT;
     }
 

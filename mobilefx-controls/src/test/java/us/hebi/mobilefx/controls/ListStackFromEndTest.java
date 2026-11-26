@@ -165,6 +165,43 @@ public class ListStackFromEndTest {
         }
     }
 
+    // a jump to the last row from far above, where the rows at the end are taller than the flow's estimates, and short
+    // rows there that grow after a jump to the end, which VirtualFlow then places from those estimates below the flow
+    @FxTest
+    public void theEndStaysInViewForRowsTallerThanTheEstimates() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(0);
+            var items = new ArrayList<String>();
+            for (int i = 0; i < 200; i++) {
+                items.add("Row " + i + " " + (i < 194 ? 30 : 150));
+            }
+            list.getItems().setAll(items);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            var skin = (ScrollingListViewSkin<?>) list.getSkin();
+            list.scrollTo(0);
+            root.layout();
+            assertEquals(0, flow.getFirstVisibleCell().getIndex(), platform + " at the start");
+            list.scrollTo(199);
+            root.layout();
+            assertTrue(skin.isAtEnd(), platform + " jumped to the end");
+            assertEquals(flow.getViewportLength(), end(list, 199), 0.5, platform + " jumped to the end");
+
+            list.scrollTo(0);
+            root.layout();
+            for (int i = 194; i < 200; i++) {
+                list.getItems().set(i, "Row " + i + " 30");
+            }
+            list.scrollTo(199);
+            root.layout();
+            for (int i = 194; i < 200; i++) {
+                list.getItems().set(i, "Row " + i + " 260");
+            }
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, 199), 0.5, platform + " rows grown");
+        }
+    }
+
     // a chat's send, where the row before loses its receipt, a row comes in at the end and the app jumps to it, which
     // the flow places from its estimates
     @FxTest

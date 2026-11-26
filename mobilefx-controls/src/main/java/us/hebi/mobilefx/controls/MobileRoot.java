@@ -784,8 +784,9 @@ public class MobileRoot extends Region {
         return child == getContent() || child == layers.get(Layer.FULL_SCREEN) ? scroll : null;
     }
 
-    // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
-    // itself by the keyboard, and its layer would not lay it out again at the same size. False without one.
+    // A sheet stays a gap above the keyboard, a side sheet's body ends above it and a shell's snackbar pads for it,
+    // also when the shell is not laid out. Any other overlay places itself by the keyboard, and its layer would not
+    // lay it out again at the same size. False without one.
     private boolean moveOverlays() {
         double height = getKeyboardOverlap();
         var overlays = overlays();
@@ -794,6 +795,9 @@ public class MobileRoot extends Region {
                 sheet.setKeyboard(height);
             } else if (overlay instanceof SideSheet side) {
                 side.setKeyboard(height);
+            } else if (overlay instanceof Snackbar snackbar) {
+                snackbar.pad();
+                snackbar.requestLayout();
             } else if (overlay instanceof Parent parent) {
                 parent.requestLayout();
             }

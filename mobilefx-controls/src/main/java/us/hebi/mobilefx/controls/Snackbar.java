@@ -281,10 +281,7 @@ public class Snackbar extends StackPane implements Overlay {
         if (!overlays.contains(this)) {
             overlays.add(this);
         }
-        var shell = Shell.of(from);
-        if (shell != null) {
-            shell.padSnackbar(this);
-        }
+        pad();
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its edge and motion, and the
         // banner slides by its styled height
         applyCss();
@@ -328,6 +325,14 @@ public class Snackbar extends StackPane implements Overlay {
     @Override
     public void hide() {
         close(Result.DISMISSED);
+    }
+
+    // above the bars and the keyboard of the shell it was shown from
+    void pad() {
+        var shell = Shell.of(from);
+        if (shell != null) {
+            shell.padSnackbar(this);
+        }
     }
 
     private void close(Result result) {
