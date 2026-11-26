@@ -104,7 +104,7 @@ public final class ServicesPage extends Page {
 
     private void pickPhotos() {
         if (!MobileFiles.isAvailable()) {
-            notifyUser("Photo picker runs on iOS and Android");
+            notifyUser("No photo picker on the desktop");
             return;
         }
         Path dir = ensureCacheDir("picked-photos");
@@ -123,7 +123,7 @@ public final class ServicesPage extends Page {
 
     private void openDocument() {
         if (!MobileFiles.isAvailable()) {
-            notifyUser("Document picker runs on iOS and Android");
+            notifyUser("No document picker on the desktop");
             return;
         }
         Path dir = ensureCacheDir("picked-docs");
@@ -143,7 +143,7 @@ public final class ServicesPage extends Page {
 
     private void shareSampleFile() {
         if (!MobileFiles.isAvailable()) {
-            notifyUser("Native share sheet runs on iOS and Android");
+            notifyUser("No share sheet on the desktop");
             return;
         }
         Path dir = ensureCacheDir("shared");
@@ -165,7 +165,7 @@ public final class ServicesPage extends Page {
             return;
         }
         if (getShell() != null) {
-            new Snackbar("In-app browser runs on iOS and Android")
+            new Snackbar("No in-app browser on the desktop")
                     .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URI.toString()))
                     .show(getShell());
         }

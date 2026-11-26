@@ -231,7 +231,7 @@ public class Sampler implements MobileApplication {
                 + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
     }
 
-    static final String ABOUT = "UIKit on iOS and Material 3 on Android \u2014 every control in this app is drawn by JavaFX.";
+    static final String ABOUT = "All controls are drawn by JavaFX, with styling that follows UIKit on iOS and Material 3 on Android.";
 
     // four rounded squares, as the catalogs' own icon for their components
     private static final Icon COMPONENTS = Icon.ofPath("components", "Components",

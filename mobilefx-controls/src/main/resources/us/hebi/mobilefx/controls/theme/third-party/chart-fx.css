@@ -116,3 +116,17 @@
   -fx-symbol-width: 10px;
   -fx-symbol-height: 10px;
 }
+
+/* chart-fx marks the entry of a hidden series :disabled. The renderer draws the dot in the series color on a canvas,
+   so only opacity dims it, at the disabled text's alpha: a 10 px offscreen pass while the series is hidden */
+.chart .chart-legend-item:disabled {
+  -fx-text-fill: -color-content-disabled;
+}
+
+.chart .chart-legend-item:disabled > Canvas {
+  -fx-opacity: 0.38;
+}
+
+.root:ios .chart .chart-legend-item:disabled > Canvas {
+  -fx-opacity: 0.3;
+}

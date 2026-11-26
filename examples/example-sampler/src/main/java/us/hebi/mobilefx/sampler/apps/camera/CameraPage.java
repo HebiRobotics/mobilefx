@@ -67,7 +67,7 @@ final class CameraPage extends Page {
         super("Native Camera");
         setTabBarVisible(false);
         setContent(MobileCamera.isAvailable() ? new Region() : new EmptyState(Icons.CAMERA, "Runs on the phone",
-                "Live camera preview, 1080p video recording, and the IMU horizon level run on iOS and Android."));
+                "The camera, video recording, and the horizon level need a phone."));
 
         // the top bar: close and the recording's time, the view's toggles, the look and the intro
         close.getStyleClass().addAll(SURFACE, "close-button");

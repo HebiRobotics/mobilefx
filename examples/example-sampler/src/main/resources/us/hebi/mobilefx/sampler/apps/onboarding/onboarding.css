@@ -1,5 +1,5 @@
-/* The Onboarding / Welcome Flow pattern (OnboardingPage): theme-reactive vector hero illustrations
-   and balanced typography across Light/Dark and iOS/Material. */
+/* The Onboarding / Welcome Flow pattern (OnboardingPage): vector illustrations that take their colors
+   from the theme, and the slide text, in light and dark on both platforms. */
 .onboarding {
   -fx-background-color: -color-surface;
 }

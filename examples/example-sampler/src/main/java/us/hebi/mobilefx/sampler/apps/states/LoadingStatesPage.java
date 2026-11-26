@@ -14,7 +14,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
 import us.hebi.mobilefx.controls.Avatar;
-import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -81,16 +80,9 @@ public final class LoadingStatesPage extends Page {
         errorState.setAction(errorRetry);
         VBox.setMargin(errorState, new Insets(24, 16, 24, 16));
 
-        var hint = TextRole.FOOTNOTE.label("Toggle states above to inspect Skeleton, EmptyState, and offline recovery.");
-        hint.getStyleClass().addAll(Styles.TEXT_MUTED, "states-hint-text");
-        hint.setWrapText(true);
-        hintCard.getChildren().add(hint);
-        hintCard.setAlignment(Pos.CENTER);
-        VBox.setMargin(hintCard, new Insets(12, 16, 20, 16));
-
         content.getStylesheets().add(STYLESHEET);
         content.getStyleClass().add("states-page");
-        content.getChildren().addAll(switcher, offlineBanner, skeleton, errorState, hintCard);
+        content.getChildren().addAll(switcher, offlineBanner, skeleton, errorState);
 
         applyState(State.LOADED);
 
@@ -232,7 +224,6 @@ public final class LoadingStatesPage extends Page {
     private final Skeleton skeleton = new Skeleton(fleetGroup);
     private final EmptyState errorState = new EmptyState(Icons.ERROR, "Couldn't load fleet status",
             "The server didn't respond. Check your connection and try again.");
-    private final Card hintCard = new Card(Card.Kind.OUTLINED);
     private final VBox content = new VBox();
     private final PullToRefresh pullToRefresh;
     private final PauseTransition retryTimer = new PauseTransition(Duration.millis(750));

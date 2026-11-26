@@ -1,5 +1,5 @@
-/* The Robot Teleop pattern (TeleopPage): dark tactical HUD surface with translucent top status pill,
-   dual joysticks, monospace telemetry readouts, and high-contrast emergency STOP. */
+/* The Robot Teleop pattern (TeleopPage): a dark page with a translucent status pill at the top, two joysticks,
+   monospace readouts and a red emergency stop. */
 .teleop {
   -fx-background-color: #090C12;
 }

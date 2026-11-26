@@ -146,7 +146,7 @@ public final class MapsPage extends Page {
         types.setAccessibleText("Map options");
         var options = new FloatingToolbar(types, myLocation);
         options.setOrientation(Orientation.VERTICAL);
-        // a pair of its own above the options, as Google's zoom controls
+        // a pair above the options, as Google's zoom controls
         var zoom = new FloatingToolbar(zoomIn, zoomOut);
         zoom.setOrientation(Orientation.VERTICAL);
         var bottom = new VBox(zoom, options);
@@ -560,7 +560,7 @@ public final class MapsPage extends Page {
     private final CheckMenuItem underBars = new CheckMenuItem("Map under system bars");
     private final IconButton zoomIn = new IconButton(ZOOM_IN, () -> zoom(1));
     private final IconButton zoomOut = new IconButton(ZOOM_OUT, () -> zoom(-1));
-    private final CheckMenuItem ownCompass = new CheckMenuItem("Own compass");
+    private final CheckMenuItem ownCompass = new CheckMenuItem("JavaFX compass");
     private final IconButton compass = new IconButton(COMPASS, this::north);
     private final MenuItem visibleRegion = new MenuItem("Visible region");
     private final MenuItem snapshot = new MenuItem("Snapshot");

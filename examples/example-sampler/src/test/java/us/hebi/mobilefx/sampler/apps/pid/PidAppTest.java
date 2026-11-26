@@ -8,6 +8,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.StackPane;
@@ -272,6 +273,26 @@ public class PidAppTest {
             assertFalse(series.isVisible(), "hidden by a tap on " + series.getName() + "'s label");
             Touch.tap(chart.getScene(), at.getCenterX(), at.getMaxY() + 4);
             assertTrue(series.isVisible(), "shown by a tap just below the label");
+        });
+    }
+
+    // the entry of a hidden series kept the shown entry's label and dot
+    @FxTest
+    public void aHiddenSeriesEntryLooksDisabled() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        var chart = page.getChart();
+        var series = chart.getRenderers().get(0).getDatasetNodes().get(1);
+        var item = (Label) chart.lookupAll(".chart-legend-item").stream().skip(1).findFirst().orElseThrow();
+        FxTester.runAndWait(() -> {
+            var shown = item.getTextFill();
+            series.setVisible(false);
+            item.applyCss();
+            assertNotEquals(shown, item.getTextFill(), "label of the hidden series");
+            assertTrue(item.getGraphic().getOpacity() < 1, "dot of the hidden series");
+            series.setVisible(true);
+            item.applyCss();
+            assertEquals(shown, item.getTextFill(), "label of the shown series");
+            assertEquals(1, item.getGraphic().getOpacity(), "dot of the shown series");
         });
     }
 

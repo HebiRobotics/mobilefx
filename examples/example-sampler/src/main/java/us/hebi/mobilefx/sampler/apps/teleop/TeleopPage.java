@@ -182,7 +182,7 @@ public final class TeleopPage extends Page {
         overlay.setBottom(bottomRow);
         overlay.getStyleClass().add("teleop-overlay");
         overlay.setPickOnBounds(false);
-        // the sim / camera fills under the system bars, the HUD controls stay inside safe area
+        // the sim or camera fills under the system bars, the controls stay inside the safe area
         safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
 
         content.getStyleClass().addAll("teleop", Styles.DARK_SCHEME);
@@ -336,7 +336,7 @@ public final class TeleopPage extends Page {
             if (!MobileCamera.isAvailable()) {
                 MobilePlatform.haptic(Haptic.ERROR);
                 if (getShell() != null) {
-                    new Snackbar("Live camera underlay runs on iOS and Android").show(getShell());
+                    new Snackbar("No live camera underlay on the desktop").show(getShell());
                 }
                 viewMode.setSelectedIndex(ViewMode.SIM.ordinal());
                 return;
@@ -554,7 +554,7 @@ public final class TeleopPage extends Page {
             GraphicsContext g = canvas.getGraphicsContext2D();
             g.clearRect(0, 0, w, h);
 
-            // Subtle radial vignette background
+            // radial gradient background
             g.setFill(new RadialGradient(0, 0, w * 0.5, h * 0.48, Math.max(w, h) * 0.65, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#141923")),
                     new Stop(1, Color.web("#090C12"))));
@@ -588,7 +588,7 @@ public final class TeleopPage extends Page {
             strokeGridLines(g, reach, cell, ox, oy, true);
             g.restore();
 
-            // Soft outer fade vignette over grid edges
+            // fade over the grid's edges
             g.setFill(new RadialGradient(0, 0, cx, cy, Math.max(w, h) * 0.52, false, CycleMethod.NO_CYCLE,
                     new Stop(0.45, Color.TRANSPARENT),
                     new Stop(1.0, Color.web("#090C12", 0.92))));
@@ -682,7 +682,7 @@ public final class TeleopPage extends Page {
                 }
             }
 
-            // Center cyan pointer triangle
+            // pointer triangle
             g.setFill(ACCENT_CYAN);
             g.fillPolygon(new double[]{cx - 4.5, cx + 4.5, cx}, new double[]{y - 17, y - 17, y - 11}, 3);
             g.restore();
@@ -697,7 +697,7 @@ public final class TeleopPage extends Page {
             double v = linearVelocity;
             double omega = angularVelocity;
             if (Math.abs(v) < 0.02 && Math.abs(omega) < 0.02) {
-                // Subtle idle ring around rover
+                // ring around the rover
                 g.setStroke(Color.rgb(64, 212, 255, 0.16));
                 g.setLineWidth(1.2);
                 g.setLineDashes(3, 6);
@@ -706,7 +706,7 @@ public final class TeleopPage extends Page {
                 return;
             }
 
-            // Curved dotted trajectory preview integrated forward 1.5 s
+            // path of the next 1.5 s at the current command
             g.setStroke(Color.rgb(64, 212, 255, 0.55));
             g.setLineWidth(1.6);
             g.setLineDashes(2, 6);
@@ -719,7 +719,7 @@ public final class TeleopPage extends Page {
             g.translate(-cx, -cy - startY);
             g.setLineDashes(null);
 
-            // Glowing velocity vector arrow
+            // velocity arrow
             double vecLen = clamp(v / getSpeedMode().maxLinear(), -1, 1) * 76;
             if (Math.abs(vecLen) > 4) {
                 double ex = cx;
@@ -751,7 +751,7 @@ public final class TeleopPage extends Page {
             g.setFill(Color.rgb(0, 0, 0, 0.45));
             g.fillOval(-42, -26, 84, 56);
 
-            // Left & right tracks
+            // left and right tracks
             drawTrack(g, -34, -30, 14, 60);
             drawTrack(g, 20, -30, 14, 60);
 
@@ -771,7 +771,7 @@ public final class TeleopPage extends Page {
             g.setFill(Color.web("#232A37"));
             g.fillRoundRect(-15, -16, 30, 34, 6, 6);
 
-            // Front LED light bar (cyan when active/ready, red when E-STOP)
+            // front light bar, cyan when ready and red when stopped
             Color led = emergencyStopped ? Color.web("#FF453A") : ACCENT_CYAN;
             g.setFill(led.deriveColor(0, 1, 1, 0.35));
             g.fillRoundRect(-14, -25, 28, 6, 3, 3);

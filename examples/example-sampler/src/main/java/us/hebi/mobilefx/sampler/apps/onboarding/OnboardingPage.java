@@ -32,9 +32,9 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.List;
 
 /**
- * The Onboarding / Welcome Flow pattern: a multi-slide {@link Pager} with a synchronized {@link PageIndicator}, Skip
- * and Continue / Get Started transitions, and theme-reactive vector hero illustrations that adapt to Light/Dark mode
- * and the active accent color.
+ * The Onboarding / Welcome Flow pattern: slides in a {@link Pager} with a {@link PageIndicator}, a Skip button and
+ * Continue that becomes Get Started on the last slide. The illustrations are vectors that take their colors from the
+ * theme.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -171,13 +171,13 @@ public final class OnboardingPage extends Page {
         return container;
     }
 
-    // Two overlapping stylized phone cards (UIKit & Material 3) reacting to theme tokens
+    // two phone cards, the Material one behind the iOS one
     private static Node nativeUiArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
         canvas.setMaxSize(200, 190);
 
-        // Back card (Material 3)
+        // back card, Material
         var backCard = new Rectangle(84, 18, 86, 134);
         backCard.setArcWidth(22);
         backCard.setArcHeight(22);
@@ -193,7 +193,7 @@ public final class OnboardingPage extends Page {
         var backFab = new Circle(142, 126, 12);
         backFab.getStyleClass().add("hero-accent-soft");
 
-        // Front card (iOS)
+        // front card, iOS
         var frontCard = new Rectangle(30, 32, 92, 140);
         frontCard.setArcWidth(24);
         frontCard.setArcHeight(24);
@@ -231,7 +231,7 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Live chart waveform + isometric diamond badge
+    // chart waveform and a diamond badge
     private static Node charts3dArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
@@ -242,22 +242,22 @@ public final class OnboardingPage extends Page {
         card.setArcHeight(24);
         card.getStyleClass().add("hero-card-surface");
 
-        // Subtle grid lines
+        // grid lines
         for (int i = 1; i <= 3; i++) {
             var hLine = new Line(38, 34 + i * 30, 162, 34 + i * 30);
             hLine.getStyleClass().add("hero-grid-line");
             canvas.getChildren().add(hLine);
         }
 
-        // PID step-response curve
+        // step response
         var curve = new Polyline(38, 132, 56, 130, 72, 66, 90, 54, 108, 76, 126, 68, 146, 72, 162, 71);
         curve.getStyleClass().add("hero-accent-stroke");
 
-        // Floating accent dot on peak
+        // peak dot
         var peak = new Circle(90, 54, 5.5);
         peak.getStyleClass().add("hero-accent-fill");
 
-        // Small isometric diamond badge
+        // diamond badge
         var diamond = new Polygon(146, 104, 164, 114, 146, 124, 128, 114);
         diamond.getStyleClass().add("hero-accent-soft");
 
@@ -266,7 +266,7 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Native map pin + radar/sensor arcs
+    // map pin and sensor arcs
     private static Node sensorsMapsArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
@@ -296,7 +296,7 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Round badge with a check mark
+    // round badge with a check mark
     private static Node productionArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
@@ -316,17 +316,17 @@ public final class OnboardingPage extends Page {
     }
 
     private static final List<Slide> SLIDES = List.of(
-            new Slide("One Codebase,\nNative Feel",
-                    "Build once in JavaFX and render authentic UIKit on iOS and Material 3 on Android.",
+            new Slide("One Codebase",
+                    "Single JavaFX app with a native look and feel on all platforms.",
                     HeroKind.NATIVE_UI),
-            new Slide("Hardware Charts\n& Live 3D",
-                    "Drive 200 Hz telemetry plots and interactive 3D meshes with zero bridge overhead.",
+            new Slide("Charts and 3D",
+                    "Live charts with ChartFX and 3D models with JavaFX 3D.",
                     HeroKind.CHARTS_3D),
-            new Slide("Maps, Camera\n& Sensors",
-                    "Combine native maps, 1080p camera previews, IMU sensors, and platform haptics.",
+            new Slide("Platform Views",
+                    "JavaFX controls on top of native maps and the camera, with the phone's sensors and haptics.",
                     HeroKind.SENSORS_MAPS),
-            new Slide("Ready for\nProduction",
-                    "Compiled ahead of time with GraalVM Native Image for instant startup everywhere.",
+            new Slide("AOT Compiled",
+                    "The app is compiled ahead of time with GraalVM Native Image.",
                     HeroKind.PRODUCTION));
 
     private static final String STYLESHEET = OnboardingPage.class.getResource("onboarding.css").toExternalForm();

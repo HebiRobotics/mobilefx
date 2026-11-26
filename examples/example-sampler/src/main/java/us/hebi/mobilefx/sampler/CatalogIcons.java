@@ -188,7 +188,7 @@ final class CatalogIcons {
     // a joystick handle on its base
     private static final Icon JOYSTICK = Icon.ofPath("joystick", "Robot Teleop",
             "M12 9a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM12 9v6M6 19a6 4 0 0 1 12 0zM4 19h16");
-    // a compass dial with its needle for the guided onboarding tour
+    // a compass dial for the Onboarding page
     private static final Icon COMPASS = Icon.ofPath("compass", "Onboarding",
             "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM15.5 8.5l-2 5-5 2 2-5z");
 

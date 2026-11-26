@@ -82,7 +82,7 @@ final class CatalogApps extends VBox {
         segments.getSegments().addAll(ios, android);
         segments.selectedIndexProperty().bind(MobileTheme.platformProperty().map(platform -> platform == MobileOs.ANDROID ? 1 : 0));
         segments.setMaxWidth(Double.MAX_VALUE);
-        var line = TextRole.FOOTNOTE.label("One JavaFX codebase, native on every platform.");
+        var line = TextRole.FOOTNOTE.label("One JavaFX codebase styled for each platform.");
         line.getStyleClass().add(Styles.TEXT_MUTED);
         line.setWrapText(true);
         var header = new VBox(segments, line);
@@ -147,7 +147,7 @@ final class CatalogApps extends VBox {
         return preview;
     }
 
-    // light/dark map tile bleeding edge-to-edge with a theme-reactive vector teardrop pin on top
+    // map tile over the whole card with a teardrop pin
     private static Node nativeMap() {
         var tile = new ImageRegion();
         tile.imageProperty().bind(MobileTheme.darkProperty().map(dark -> dark ? MAP_DARK : MAP_LIGHT));
@@ -178,7 +178,7 @@ final class CatalogApps extends VBox {
         return preview;
     }
 
-    // faint 4x3 grid, dashed setpoint, smooth PID overshoot curve and a primary-tinted vertical gradient area fill
+    // grid, dashed setpoint, step response with overshoot and a gradient under the curve
     private static Node stepResponse() {
         double w = 152, h = 84;
         var grid = new Path();
@@ -223,7 +223,7 @@ final class CatalogApps extends VBox {
         return new Group(grid, setpoint, fill, response);
     }
 
-    // dimensional 6-blade aperture shutter with accent-tinted blades and a deep lens opening
+    // shutter of six blades in the accent color around the lens opening
     private static Node aperture() {
         double cx = 66, cy = 36, ring = 31, blade = 28.5, hole = 11;
         var lens = new Circle(cx, cy, ring);
@@ -286,7 +286,7 @@ final class CatalogApps extends VBox {
         return new Group(lens, bladesGroup, seams, opening, glint, outerRing);
     }
 
-    // translucent glass-like isometric cube on a faint perspective floor grid with an orbit arc and arrowhead
+    // isometric cube on a floor grid with an orbit arc
     private static Node cubeInOrbit() {
         double cx = 66, cy = 42;
         var grid = new Path();
