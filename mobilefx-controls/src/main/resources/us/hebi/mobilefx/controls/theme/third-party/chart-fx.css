@@ -97,6 +97,13 @@
   -fx-stroke: -color-outline-variant;
 }
 
+/* the Zoomer's band in the accent, without chart.css's outline: opacity on a filled and stroked shape is an offscreen
+   pass, on a fill-only one it is free */
+.chart .chart-zoom-rect {
+  -fx-fill: -color-primary;
+  -fx-stroke: null;
+}
+
 /* in front of the plot, which chart-fx lays out over the legend's lower edge by the axis padding, so that a tap on an
    entry toggles its series */
 .chart .chart-legend {

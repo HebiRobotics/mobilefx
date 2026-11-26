@@ -115,8 +115,8 @@
             <groupId>${chartfx.groupId}</groupId>
             <artifactId>chartfx</artifactId>
             <version>${chartfx.version}</version>
-            <!-- the Live Charts chart reaches none of these, only chartfx's plugins, measurements, bench and math's
-                 transforms do; SamplerLicenses lists what stays -->
+            <!-- the Live Charts chart reaches none of these, only chartfx's other plugins, measurements, bench and
+                 math's transforms do; ControlsFX stays for the Zoomer's range slider, SamplerLicenses lists what stays -->
             <exclusions>
                 <exclusion>
                     <groupId>com.github.wendykierp</groupId>
@@ -125,10 +125,6 @@
                 <exclusion>
                     <groupId>org.apache.commons</groupId>
                     <artifactId>commons-math3</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.controlsfx</groupId>
-                    <artifactId>controlsfx</artifactId>
                 </exclusion>
                 <exclusion>
                     <groupId>ar.com.hjg</groupId>

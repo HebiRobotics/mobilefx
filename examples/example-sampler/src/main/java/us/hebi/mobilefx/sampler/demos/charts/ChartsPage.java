@@ -1,9 +1,12 @@
 package us.hebi.mobilefx.sampler.demos.charts;
 
 import io.fair_acc.chartfx.XYChart;
+import io.fair_acc.chartfx.axes.AxisMode;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
+import io.fair_acc.chartfx.plugins.Zoomer;
 import io.fair_acc.chartfx.ui.css.DataSetNode;
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
@@ -11,12 +14,17 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -24,29 +32,28 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.sampler.demos.charts.AudioDataSet.AudioWaveRenderer;
 import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastLineRenderer;
 import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastPointsRenderer;
 import us.hebi.mobilefx.sampler.demos.charts.RandomWalkDataSet.MinMaxLineRenderer;
-import us.hebi.mobilefx.sampler.demos.charts.TouchChartPlugin.AxisMode;
 
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * High-rate mobile charts showcase with two switchable demos:
- * <ol>
- *     <li><b>Latency</b> (default): a 1 kHz background wakeup profiler comparing {@link Thread#sleep(long, int)}
- *     against a tiered spin wait, rendered as a live scatter scope above an aggregate HdrHistogram percentile chart
- *     with a target reference line.</li>
- *     <li><b>1M Walk</b>: a 1,000,000-point random walk backed by a flat primitive ring buffer and min/max mipmap,
- *     streaming up to 500 kHz live while remaining pinch-zoomable down to individual samples.</li>
- * </ol>
- * Both modes open on a populated preview at rest (0 pulses/s), run only when started, and immediately stop their
- * worker thread and timer when paused, switched, hidden, or closed.
+ * The Live Charts demo: a 1 kHz wakeup latency profile, a random walk of 1M points and a 48 kHz microphone waveform.
+ * <p>
+ * The latency mode plots {@link Thread#sleep(long, int)} and a tiered spin wait in a scatter chart above their
+ * HdrHistogram percentiles and the target line. The walk streams at up to 500 kHz and zooms down to single samples.
+ * Each mode opens on a preview, runs only when started and stops its thread or capture and its timer when paused,
+ * switched or hidden.
  */
 @Reachable(resources = "charts.css")
 @Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
@@ -72,8 +79,15 @@ import java.util.Locale;
         FastPointsRenderer.class,
         FastLineRenderer.class,
         MinMaxLineRenderer.class,
+        AudioWaveRenderer.class,
 }, resources = {
-        "/io/fair_acc/chartfx/chart.css"
+        "/io/fair_acc/chartfx/chart.css",
+        // TODO: remove when chart-fx's Zoomer no longer builds its hidden toolbar's icons; ikonli loads every pack's font
+        "/META-INF/resources/ikonli/0.0.0/fonts/ikonli.ttf",
+        "/META-INF/resources/fontawesome/4.7.0/fonts/fontawesome-webfont.ttf",
+        "/META-INF/resources/fontawesome5/5.15.3/fonts/fa-brands-400.ttf",
+        "/META-INF/resources/fontawesome5/5.15.3/fonts/fa-regular-400.ttf",
+        "/META-INF/resources/fontawesome5/5.15.3/fonts/fa-solid-900.ttf"
 })
 public final class ChartsPage extends Page {
 
@@ -87,56 +101,63 @@ public final class ChartsPage extends Page {
     ChartsPage() {
         super("Live Charts");
 
-        // ---- 1. Latency profiler charts ----
-        var scopeX = new DefaultNumericAxis();
-        var scopeY = new DefaultNumericAxis();
+        var scopeX = new DefaultNumericAxis("Time", "s");
+        var scopeY = new DefaultNumericAxis("Wakeup", "ms");
         scopeY.setAutoRangePadding(0.1);
         scopeChart = new XYChart(scopeX, scopeY);
+        scopeChart.setTitle("Wakeup latency");
         scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyData.getSleepScope(), latencyData.getSpinScope()));
         scopeChart.getPlotArea().setTriggerDistance(0);
-        scopeTouch = new TouchChartPlugin(AxisMode.XY);
-        scopeTouch.setXFormatter(v -> String.format(Locale.ROOT, "%.2f s", v));
-        scopeTouch.setYFormatter(v -> String.format(Locale.ROOT, "%.2f ms", v));
-        scopeChart.getPlugins().add(scopeTouch);
+        scopeZoomer = addZoomer(scopeChart, AxisMode.XY);
 
         var pctX = new PercentileAxis();
-        var pctY = new DefaultNumericAxis();
+        var pctY = new DefaultNumericAxis("Latency", "ms");
         pctY.setForceZeroInRange(true);
         pctY.setAutoRangePadding(0.1);
         percentileChart = new XYChart(pctX, pctY);
+        percentileChart.setTitle("Latency percentiles");
         percentileChart.getRenderers().setAll(new FastLineRenderer(
                 latencyData.getTargetLine(), latencyData.getSleepPercentile(), latencyData.getSpinPercentile()));
         percentileChart.getPlotArea().setTriggerDistance(0);
-        percentileTouch = new TouchChartPlugin(AxisMode.X_ONLY);
-        percentileTouch.setXFormatter(v -> "p" + PercentileAxis.formatPercentile(PercentileAxis.fromAxisX(v)));
-        percentileTouch.setYFormatter(v -> String.format(Locale.ROOT, "%.2f ms", v));
-        percentileChart.getPlugins().add(percentileTouch);
+        percentileZoomer = addZoomer(percentileChart, AxisMode.X);
 
-        // ---- 2. 1M points random walk chart ----
-        var walkX = new DefaultNumericAxis();
-        var walkY = new DefaultNumericAxis();
+        var walkX = new DefaultNumericAxis("Sample", null);
+        walkX.setTickLabelFormatter(new StringConverter<>() {
+            @Override
+            public String toString(Number value) {
+                return formatSampleIndex(value.doubleValue());
+            }
+
+            @Override
+            public Number fromString(String string) {
+                throw new UnsupportedOperationException();
+            }
+        });
+        var walkY = new DefaultNumericAxis("Value", null);
         walkY.setAutoRangePadding(0.08);
         walkChart = new XYChart(walkX, walkY);
+        walkChart.setTitle("1M-point random walk");
         walkChart.getRenderers().setAll(new MinMaxLineRenderer(walkData));
         walkChart.getPlotArea().setTriggerDistance(0);
-        walkTouch = new TouchChartPlugin(AxisMode.XY);
-        walkTouch.setXFormatter(v -> String.format(Locale.ROOT, "#%,.0f", v));
-        walkTouch.setYFormatter(v -> String.format(Locale.ROOT, "%.1f", v));
-        walkChart.getPlugins().add(walkTouch);
+        walkZoomer = addZoomer(walkChart, AxisMode.XY);
 
-        // ---- Chart cards ----
-        var scopeRow = chartRow(scopeChart);
-        var pctRow = chartRow(percentileChart);
-        scopeCard = new ListGroup(null, scopeHeader, scopeRow);
-        percentileCard = new ListGroup(null, percentileHeader, pctRow);
-        latencyChartsBox = new VBox(scopeCard, percentileCard);
+        var audioX = new DefaultNumericAxis("Time", "s");
+        var audioY = new DefaultNumericAxis("Amplitude", null);
+        audioY.setAutoRangePadding(0.05);
+        audioChart = new XYChart(audioX, audioY);
+        audioChart.setTitle("Microphone");
+        audioChart.getRenderers().setAll(new AudioWaveRenderer(audioData));
+        audioChart.getPlotArea().setTriggerDistance(0);
+        audioZoomer = addZoomer(audioChart, AxisMode.XY);
+
+        latencyChartsBox = new VBox(card(scopeChart), card(percentileChart));
         latencyChartsBox.getStyleClass().add("charts-stack");
-
-        var walkRow = chartRow(walkChart);
-        walkCard = new ListGroup(null, walkHeader, walkRow);
+        chartsPane.getStyleClass().add("charts-pane");
+        walkCard = card(walkChart);
         walkChart.getStyleClass().add("walk-chart");
+        audioCard = card(audioChart);
+        audioChart.getStyleClass().add("audio-chart");
 
-        // ---- Mode & controls ----
         mode.setMaxWidth(Double.MAX_VALUE);
         mode.setSelectedIndex(MODE_LATENCY);
         mode.selectedIndexProperty().addListener((obs, old, idx) -> {
@@ -173,7 +194,6 @@ public final class ChartsPage extends Page {
             if (idx != null && idx.intValue() >= 0) {
                 walkRateHz = WALK_RATES_HZ[idx.intValue()];
                 walkData.setRateHz(walkRateHz);
-                updateWalkHeader();
             }
         });
 
@@ -181,6 +201,9 @@ public final class ChartsPage extends Page {
         rateRow.setContent(ratePicker);
         var resetWalkRow = ListItem.disclosure("Reset view & walk", "Restore zoom and 1M points", this::resetWalk);
         walkControls = new ListGroup("1M Points", rateRow, resetWalkRow);
+
+        var resetAudioRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::resetAudio);
+        audioControls = new ListGroup("48 kHz Audio", audioSourceRow, resetAudioRow);
 
         columnRun.getStyleClass().add(Styles.FILLED);
         columnRun.setMaxWidth(Double.MAX_VALUE);
@@ -191,22 +214,15 @@ public final class ChartsPage extends Page {
         tabs.getStyleClass().add("tabs");
         controls.getChildren().setAll(tabs, latencyControls);
 
-        // ---- Responsive portrait / landscape layout ----
         var scroll = Page.groupedScrollPane(column);
         var layout = new HBox(scroll);
         layout.getStyleClass().addAll("charts-demo", Styles.GROUPED);
 
-        VBox.setVgrow(scopeChart, Priority.ALWAYS);
-        VBox.setVgrow(scopeRow, Priority.ALWAYS);
-        VBox.setVgrow(scopeCard, Priority.ALWAYS);
-        VBox.setVgrow(percentileChart, Priority.ALWAYS);
-        VBox.setVgrow(pctRow, Priority.ALWAYS);
-        VBox.setVgrow(percentileCard, Priority.ALWAYS);
-        VBox.setVgrow(walkChart, Priority.ALWAYS);
-        VBox.setVgrow(walkRow, Priority.ALWAYS);
-        VBox.setVgrow(walkCard, Priority.ALWAYS);
         HBox.setHgrow(chartsPane, Priority.ALWAYS);
+        VBox.setVgrow(chartsPane, Priority.ALWAYS);
         VBox.setVgrow(latencyChartsBox, Priority.ALWAYS);
+        // in portrait the charts take the height the controls leave, down to their minimum, below which the page scrolls
+        scroll.setFitToHeight(true);
 
         chartsPane.getChildren().setAll(latencyChartsBox);
         column.getChildren().setAll(chartsPane, controls);
@@ -224,12 +240,10 @@ public final class ChartsPage extends Page {
         setScroller(scroll);
         setFab(run);
 
-        // Initial preview at rest (0 CPU, 0 pulses)
         latencyData.loadPreview();
-        updateLatencyHeaders();
-        updateWalkHeader();
+        updateAudioSource();
 
-        // Stop automatically if the demo is closed or window hidden
+        // stop when the window hides or closes
         showing = layout.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         showing.addListener(obs -> update());
     }
@@ -246,8 +260,6 @@ public final class ChartsPage extends Page {
         update();
     }
 
-    // ---- Package-private accessors for tests ----
-
     XYChart getScopeChart() {
         return scopeChart;
     }
@@ -260,16 +272,24 @@ public final class ChartsPage extends Page {
         return walkChart;
     }
 
-    TouchChartPlugin getScopeTouch() {
-        return scopeTouch;
+    XYChart getAudioChart() {
+        return audioChart;
     }
 
-    TouchChartPlugin getPercentileTouch() {
-        return percentileTouch;
+    Zoomer getScopeZoomer() {
+        return scopeZoomer;
     }
 
-    TouchChartPlugin getWalkTouch() {
-        return walkTouch;
+    Zoomer getPercentileZoomer() {
+        return percentileZoomer;
+    }
+
+    Zoomer getWalkZoomer() {
+        return walkZoomer;
+    }
+
+    Zoomer getAudioZoomer() {
+        return audioZoomer;
     }
 
     SegmentedControl getMode() {
@@ -297,7 +317,7 @@ public final class ChartsPage extends Page {
     }
 
     boolean isWorkerRunning() {
-        return latencyData.isWorkerRunning() || walkData.isWorkerRunning();
+        return latencyData.isWorkerRunning() || walkData.isWorkerRunning() || NativeAudioInput.isRunning();
     }
 
     LatencyData getLatencyData() {
@@ -308,16 +328,27 @@ public final class ChartsPage extends Page {
         return walkData;
     }
 
-    // ---- Mode & lifecycle ----
+    AudioDataSet getAudioData() {
+        return audioData;
+    }
 
     private void switchMode(int index) {
-        // Pause on switch so no background CPU is wasted
+        // a switch pauses
         wanted = false;
         update();
         currentMode = index;
-        boolean isLatency = index == MODE_LATENCY;
-        chartsPane.getChildren().setAll(isLatency ? latencyChartsBox : walkCard);
-        controls.getChildren().set(1, isLatency ? latencyControls : walkControls);
+        Node chartNode = switch (index) {
+            case MODE_WALK -> walkCard;
+            case MODE_AUDIO -> audioCard;
+            default -> latencyChartsBox;
+        };
+        ListGroup controlGroup = switch (index) {
+            case MODE_WALK -> walkControls;
+            case MODE_AUDIO -> audioControls;
+            default -> latencyControls;
+        };
+        chartsPane.getChildren().setAll(chartNode);
+        controls.getChildren().set(1, controlGroup);
     }
 
     private void applyOrientation(HBox layout, javafx.scene.control.ScrollPane scroll) {
@@ -354,24 +385,26 @@ public final class ChartsPage extends Page {
         } else {
             latencyData.reset();
         }
-        updateLatencyHeaders();
     }
 
     private void resetLatency() {
-        scopeTouch.resetZoom();
-        percentileTouch.resetZoom();
+        scopeZoomer.zoomOrigin();
+        percentileZoomer.zoomOrigin();
         if (isRunning()) {
             latencyData.reset();
         } else {
             latencyData.loadPreview();
         }
-        updateLatencyHeaders();
     }
 
     private void resetWalk() {
-        walkTouch.resetZoom();
+        walkZoomer.zoomOrigin();
         walkData.fillInitial();
-        updateWalkHeader();
+    }
+
+    private void resetAudio() {
+        audioZoomer.zoomOrigin();
+        audioData.loadPreview();
     }
 
     private void toggle() {
@@ -381,9 +414,10 @@ public final class ChartsPage extends Page {
 
     private void update() {
         boolean shouldRun = wanted && shown && showing.getValue();
-        if (shouldRun && timer == null) {
+        if (shouldRun && timer == null && !audioPermissionPending) {
             start();
-        } else if (!shouldRun && timer != null) {
+        } else if (!shouldRun && (timer != null || audioPermissionPending)) {
+            audioPermissionPending = false;
             stop();
         }
         run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
@@ -397,64 +431,127 @@ public final class ChartsPage extends Page {
             timer = new AnimationTimer() {
                 @Override
                 public void handle(long now) {
-                    if (latencyData.drainToCharts()) {
-                        updateLatencyHeaders();
-                    }
+                    latencyData.drainToCharts();
                 }
             };
-        } else {
+            timer.start();
+        } else if (currentMode == MODE_WALK) {
             walkData.setRateHz(walkRateHz);
             walkData.startWorker();
             timer = new AnimationTimer() {
                 @Override
                 public void handle(long now) {
-                    if (walkData.drainToChart()) {
-                        updateWalkHeader();
-                    }
+                    walkData.drainToChart();
                 }
             };
+            timer.start();
+        } else {
+            startAudioWithPermission();
         }
+    }
+
+    private void startAudioWithPermission() {
+        if (NativeAudioInput.checkPermission() == PermissionStatus.GRANTED) {
+            startAudioCapture();
+            return;
+        }
+        audioPermissionPending = true;
+        NativeAudioInput.requestPermission().thenAccept(status -> Platform.runLater(() -> {
+            if (!audioPermissionPending) {
+                return;
+            }
+            audioPermissionPending = false;
+            if (status == PermissionStatus.GRANTED && wanted && shown && showing.getValue() && currentMode == MODE_AUDIO) {
+                startAudioCapture();
+            } else {
+                wanted = false;
+                update();
+                Snackbar.show(audioChart, "Microphone permission is required for live audio");
+            }
+        }));
+    }
+
+    private void startAudioCapture() {
+        int rate = NativeAudioInput.start(NativeAudioInput.TARGET_SAMPLE_RATE);
+        if (rate <= 0) {
+            wanted = false;
+            update();
+            Snackbar.show(audioChart, "Audio input is not available");
+            return;
+        }
+        audioData.setSampleRate(rate);
+        updateAudioSource();
+        timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                int n = NativeAudioInput.drain(audioDrainScratch);
+                if (n > 0) {
+                    audioData.append(audioDrainScratch, n);
+                }
+            }
+        };
         timer.start();
     }
 
     private void stop() {
         latencyData.stopWorker();
         walkData.stopWorker();
+        NativeAudioInput.stop();
         if (timer != null) {
             timer.stop();
             timer = null;
         }
-    }
-
-    private void updateLatencyHeaders() {
-        double targetMs = latencyData.getTargetNanos() * 1e-6;
-        long total = latencyData.getTotalSamples();
-        String rateText = targetMs < 1.0
-                ? String.format(Locale.ROOT, "%.1f ms", targetMs)
-                : String.format(Locale.ROOT, "%.0f ms", targetMs);
-        scopeHeader.setSubtitle(String.format(Locale.ROOT, "%s target · %,d samples · pinch to zoom", rateText, total));
-        if (total > 0) {
-            if (spinToggle.get()) {
-                percentileHeader.setSubtitle(String.format(Locale.ROOT, "p99: sleep %.2f ms · spin %.2f ms",
-                        latencyData.getSleepP99Ms(), latencyData.getSpinP99Ms()));
-            } else {
-                percentileHeader.setSubtitle(String.format(Locale.ROOT, "p99: sleep %.2f ms", latencyData.getSleepP99Ms()));
-            }
-        } else {
-            percentileHeader.setSubtitle("Collecting wakeup samples…");
+        if (currentMode == MODE_AUDIO) {
+            updateAudioSource();
         }
     }
 
-    private void updateWalkHeader() {
-        walkHeader.setSubtitle(String.format(Locale.ROOT, "%,d pts · +%d kHz · pinch to zoom",
-                RandomWalkDataSet.CAPACITY, walkRateHz / 1000));
+    private void updateAudioSource() {
+        if (!NativeAudioInput.isRunning()) {
+            audioSourceRow.setValue("Preview");
+        } else {
+            audioSourceRow.setValue(NativeAudioInput.isLiveHardware() ? "Microphone" : "Simulated 48 kHz");
+        }
     }
 
-    private static ListItem chartRow(XYChart chart) {
-        var row = new ListItem();
-        row.setContent(chart);
-        row.getTitleLabel().setManaged(false);
-        return row;
+    // grouped thousands or millions without an exponent, e.g. -800k
+    static String formatSampleIndex(double value) {
+        long index = Math.round(value);
+        var format = NumberFormat.getIntegerInstance(Locale.ROOT);
+        if (Math.abs(index) >= 1_000_000) {
+            return format.format(index / 1e6) + "M";
+        } else if (Math.abs(index) >= 1_000) {
+            return format.format(index / 1e3) + "k";
+        }
+        return format.format(index);
+    }
+
+    private static StackPane card(XYChart chart) {
+        var card = new StackPane(chart);
+        card.getStyleClass().add("chart-card");
+        VBox.setVgrow(card, Priority.ALWAYS);
+        return card;
+    }
+
+    // as Scope's ChartFxUtil.newZoomer, a mostly horizontal drag zooms into an X band and a mostly vertical one into a
+    // Y band, and as touch has no secondary click a double tap zooms all the way out
+    private static Zoomer addZoomer(XYChart chart, AxisMode mode) {
+        var zoomer = new Zoomer(mode);
+        zoomer.setZoomScrollFilter(event -> false);
+        zoomer.setAutoZoomEnabled(mode == AxisMode.XY);
+        zoomer.setAddButtonsToToolBar(false);
+        zoomer.setSliderVisible(false);
+        zoomer.setZoomOriginMouseFilter(event -> event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
+                && isOnCanvas(chart, event));
+        chart.getPlugins().add(zoomer);
+        Scrolling.ownsDrags(chart.getPlotArea());
+        return zoomer;
+    }
+
+    // Zoomer also listens on the scene
+    private static boolean isOnCanvas(XYChart chart, MouseEvent event) {
+        var canvas = chart.getCanvas();
+        return canvas.getBoundsInLocal().contains(canvas.sceneToLocal(event.getSceneX(), event.getSceneY()));
     }
 
     private static void setSeriesVisible(XYChart chart, String name, boolean visible) {
@@ -474,36 +571,39 @@ public final class ChartsPage extends Page {
 
     private static final int MODE_LATENCY = 0;
     private static final int MODE_WALK = 1;
+    private static final int MODE_AUDIO = 2;
     private static final int SCOPE_CAPACITY = 2500;
     private static final long[] TARGET_NANOS = {500_000L, 1_000_000L, 2_000_000L};
     private static final int[] WALK_RATES_HZ = {10_000, 100_000, 500_000};
 
     private final LatencyData latencyData = new LatencyData(SCOPE_CAPACITY);
     private final RandomWalkDataSet walkData = new RandomWalkDataSet("Random walk");
+    private final AudioDataSet audioData = new AudioDataSet("48 kHz PCM");
+    private final float[] audioDrainScratch = new float[NativeAudioInput.MAX_DRAIN];
 
     private final XYChart scopeChart;
     private final XYChart percentileChart;
     private final XYChart walkChart;
-    private final TouchChartPlugin scopeTouch;
-    private final TouchChartPlugin percentileTouch;
-    private final TouchChartPlugin walkTouch;
+    private final XYChart audioChart;
+    private final Zoomer scopeZoomer;
+    private final Zoomer percentileZoomer;
+    private final Zoomer walkZoomer;
+    private final Zoomer audioZoomer;
 
-    private final ListItem scopeHeader = new ListItem("Wakeup latency", "");
-    private final ListItem percentileHeader = new ListItem("Aggregate HdrHistogram", "");
-    private final ListItem walkHeader = new ListItem("1M-point random walk", "");
+    private final ListItem audioSourceRow = new ListItem("Input source");
 
-    private final ListGroup scopeCard;
-    private final ListGroup percentileCard;
     private final VBox latencyChartsBox;
-    private final ListGroup walkCard;
+    private final StackPane walkCard;
+    private final StackPane audioCard;
     private final VBox chartsPane = new VBox();
 
-    private final SegmentedControl mode = new SegmentedControl("Latency", "1M Walk");
+    private final SegmentedControl mode = new SegmentedControl("Latency", "1M Walk", "Audio");
     private final SegmentedControl targetPicker = new SegmentedControl("0.5 ms", "1 ms", "2 ms");
     private final SegmentedControl ratePicker = new SegmentedControl("10 kHz", "100 kHz", "500 kHz");
     private final BooleanProperty spinToggle = new SimpleBooleanProperty(true);
     private final ListGroup latencyControls;
     private final ListGroup walkControls;
+    private final ListGroup audioControls;
 
     private final VBox tabs = new VBox();
     private final VBox controls = new VBox();
@@ -517,6 +617,7 @@ public final class ChartsPage extends Page {
     private boolean landscape;
     private boolean wanted;
     private boolean shown;
+    private boolean audioPermissionPending;
     private AnimationTimer timer;
 
 }

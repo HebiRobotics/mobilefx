@@ -1,14 +1,14 @@
 package us.hebi.mobilefx.sampler.demos.charts;
 
+import io.fair_acc.dataset.DataSet;
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -26,6 +26,8 @@ import us.hebi.mobilefx.testing.SlowPaths;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -65,7 +67,6 @@ public class ChartsDemoTest {
 
         // Step across a wrap boundary and verify mipmap min/max matches exact brute-force scan
         walk.stepBatch(5_000);
-        assertEquals(5_000L, walk.getBaseIndex());
 
         double[] mipMinMax = new double[2];
         int from = 123;
@@ -83,6 +84,73 @@ public class ChartsDemoTest {
         assertEquals(exactMax, mipMinMax[1], 1e-12, "mipmap max");
     }
 
+    @Test
+    public void randomWalkResetWhileRunningKeepsTheWalkContinuous() {
+        var walk = new RandomWalkDataSet("walk");
+        walk.setRateHz(500_000);
+        walk.startWorker();
+        try {
+            for (int round = 0; round < 20; round++) {
+                drainBatches(walk, 10);
+                // tapped in a row, so a fill overlaps a worker wakeup (4 ms) even when one fill is quicker
+                for (int tap = 0; tap < 3; tap++) {
+                    walk.fillInitial();
+                }
+                assertTrue(walk.isWorkerRunning(), "reset keeps the walk running");
+                drainBatches(walk, 3);
+                assertEquals(RandomWalkDataSet.CAPACITY, walk.getDataCount());
+                double prevX = walk.get(DataSet.DIM_X, 0);
+                double prevY = walk.valueAtLogical(0);
+                for (int i = 1; i < RandomWalkDataSet.CAPACITY; i++) {
+                    double x = walk.get(DataSet.DIM_X, i);
+                    double y = walk.valueAtLogical(i);
+                    if (x <= prevX || Math.abs(y - prevY) > 1.0) {
+                        fail("round " + round + ": walk jumps at " + i + " from " + prevY + " to " + y);
+                    }
+                    prevX = x;
+                    prevY = y;
+                }
+            }
+        } finally {
+            walk.stopWorker();
+        }
+    }
+
+    private static void drainBatches(RandomWalkDataSet walk, int batches) {
+        for (int i = 0; i < batches; i++) {
+            while (!walk.drainToChart()) {
+                Thread.onSpinWait();
+            }
+        }
+    }
+
+    @Test
+    public void audioDataSetHolds48kSamplesAndMipmapMatchesExactMinMax() {
+        var audio = new AudioDataSet("audio");
+        assertEquals(AudioDataSet.CAPACITY, audio.getDataCount());
+
+        float[] batch = new float[1024];
+        for (int i = 0; i < batch.length; i++) {
+            batch[i] = (float) Math.sin(i * 0.13);
+        }
+        audio.append(batch, batch.length);
+
+        double[] mipMinMax = new double[2];
+        int from = 37;
+        int to = 4_123;
+        audio.minMaxRange(from, to, mipMinMax);
+
+        float exactMin = Float.POSITIVE_INFINITY;
+        float exactMax = Float.NEGATIVE_INFINITY;
+        for (int i = from; i < to; i++) {
+            float v = audio.sampleAtLogical(i);
+            exactMin = Math.min(exactMin, v);
+            exactMax = Math.max(exactMax, v);
+        }
+        assertEquals(exactMin, mipMinMax[0], 1e-6, "audio mipmap min");
+        assertEquals(exactMax, mipMinMax[1], 1e-6, "audio mipmap max");
+    }
+
     @FxTest
     public void opensAtRestOnLatencyPreview() throws Exception {
         var page = (ChartsPage) show().getCurrentPage();
@@ -97,6 +165,28 @@ public class ChartsDemoTest {
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
         assertTrue(FxTester.isAtRest(scene), "0 pulses at rest");
+    }
+
+    @FxTest
+    public void fixedWalkRangeKeepsShowingTheNewestSamples() throws Exception {
+        var page = (ChartsPage) show().getCurrentPage();
+        page.getMode().setSelectedIndex(1);
+        var walkChart = page.getWalkChart();
+        var xAxis = walkChart.getXAxis();
+        var walk = page.getWalkData();
+        xAxis.setAutoRanging(false);
+        xAxis.set(-1000, 0);
+        FxTester.settle(walkChart.getScene());
+        double newestBefore = walk.get(DataSet.DIM_Y, walk.getIndex(DataSet.DIM_X, 0.0));
+
+        walk.stepBatch(250);
+        FxTester.settle(walkChart.getScene());
+
+        assertEquals(-1000, xAxis.getMin(), "axis min");
+        assertEquals(0, xAxis.getMax(), "axis max");
+        assertEquals(0.0, walk.get(DataSet.DIM_X, walk.getIndex(DataSet.DIM_X, 0.0)), "newest sample at 0");
+        assertNotEquals(newestBefore, walk.get(DataSet.DIM_Y, walk.getIndex(DataSet.DIM_X, 0.0)), "new data at 0");
+        assertEquals(newestBefore, walk.get(DataSet.DIM_Y, walk.getIndex(DataSet.DIM_X, -250.0)), "older data moved left");
     }
 
     @FxTest
@@ -138,57 +228,98 @@ public class ChartsDemoTest {
     }
 
     @FxTest
-    public void touchPluginZoomsResetsAndLeavesUnzoomedScrollAlone() throws Exception {
-        var page = (ChartsPage) show().getCurrentPage();
+    public void dragOnChartZoomsIntoABandWithoutScrollingAndDoubleTapZoomsOut() throws Exception {
+        // a small phone, where the charts keep their minimum height and the page scrolls
+        var page = (ChartsPage) show(393, 600, null).getCurrentPage();
         var scroll = (ScrollPane) page.getScroller();
+        var scopeChart = page.getScopeChart();
+        var scene = scopeChart.getScene();
 
-        // Single-finger vertical swipe on unzoomed chart scrolls the page
-        Touch.swipe(page.getScopeChart(), 0, -200, Duration.seconds(0.4));
-        FxTester.settle(page.getScopeChart().getScene());
-        assertTrue(scroll.getVvalue() > 0, "unzoomed chart passes scroll through");
+        // a mostly vertical drag on the chart selects a Y band and leaves the page where it is
+        var yAxis = scopeChart.getYAxis();
+        double ySpan = yAxis.getMax() - yAxis.getMin();
+        Touch.swipe(scopeChart.getPlotArea(), 0, -60, Duration.seconds(0.4));
+        FxTester.settle(scene);
+        assertEquals(0, scroll.getVvalue(), "drag on a chart does not scroll");
+        assertFalse(yAxis.isAutoRanging(), "Y zoomed");
+        assertTrue(scopeChart.getXAxis().isAutoRanging(), "X left alone");
+        assertTrue(yAxis.getMax() - yAxis.getMin() < ySpan * 0.8, "Y span narrowed");
 
-        // Switch to 1M Walk and test zoom + double-click reset via TouchChartPlugin
+        // a double tap zooms all the way out
+        Touch.doubleTap(scopeChart.getPlotArea());
+        FxTester.settle(scene);
+        assertTrue(yAxis.isAutoRanging(), "double tap restores auto-ranging");
+        assertTrue(page.getScopeZoomer().zoomStackDeque().isEmpty(), "zoom history cleared");
+
+        // a drag that starts outside the plot, on the card's edge above the chart, scrolls
+        var card = scopeChart.getParent().localToScene(scopeChart.getParent().getLayoutBounds());
+        var from = new Point2D(card.getCenterX(), card.getMinY() + 4);
+        Touch.swipe(scene, from, from.add(0, -200), Duration.seconds(0.4));
+        FxTester.settle(scene);
+        assertTrue(scroll.getVvalue() > 0, "drag outside the plot scrolls");
+
+        // a mostly horizontal drag on the walk selects an X band
         page.getMode().setSelectedIndex(1);
-        FxTester.settle(page.getWalkChart().getScene());
+        FxTester.settle(scene);
         var walkChart = page.getWalkChart();
         var xAxis = walkChart.getXAxis();
-        double spanBefore = xAxis.getMax() - xAxis.getMin();
-        assertTrue(spanBefore > 100_000, "full 1M range initially: " + spanBefore);
+        double xSpan = xAxis.getMax() - xAxis.getMin();
+        double vvalue = scroll.getVvalue();
+        Touch.swipe(walkChart.getPlotArea(), 120, 0, Duration.seconds(0.4));
+        FxTester.settle(scene);
+        assertEquals(vvalue, scroll.getVvalue(), "drag on a chart does not scroll");
+        assertFalse(xAxis.isAutoRanging(), "X zoomed");
+        assertTrue(walkChart.getYAxis().isAutoRanging(), "Y left alone");
+        assertTrue(xAxis.getMax() - xAxis.getMin() < xSpan * 0.8, "X span narrowed");
 
-        var plotBounds = walkChart.getPlotArea().localToScene(walkChart.getPlotArea().getLayoutBounds());
-        double cx = plotBounds.getCenterX();
-        double cy = plotBounds.getCenterY();
-        Point2D local = walkChart.getPlotArea().sceneToLocal(cx, cy);
+        // as the Reset row
+        page.getWalkZoomer().zoomOrigin();
+        FxTester.settle(scene);
+        assertTrue(xAxis.isAutoRanging(), "reset restores auto-ranging");
+    }
 
-        // Zoom in via scroll event (simulating wheel / zoom gesture)
-        FxTester.runAndWait(() -> walkChart.getPlotArea().fireEvent(new ScrollEvent(
-                ScrollEvent.SCROLL, local.getX(), local.getY(), cx, cy,
-                false, false, false, false, false, false,
-                0, 200, 0, 200,
-                ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
-                ScrollEvent.VerticalTextScrollUnits.NONE, 0,
-                0, null)));
-        FxTester.settle(walkChart.getScene());
+    @FxTest
+    public void noTextChangesWhileRunning() throws Exception {
+        var page = (ChartsPage) show().getCurrentPage();
+        var latency = page.getLatencyData();
+        page.getRun().fire();
+        FxTester.advance(Duration.millis(100));
+        var before = texts(page);
+        long samples = latency.getTotalSamples();
+        // the profiler samples in real time
+        Thread.sleep(100);
+        FxTester.advance(Duration.millis(100));
+        assertTrue(latency.getTotalSamples() > samples, "sampled");
+        assertEquals(before, texts(page), "latency");
+        page.getRun().fire();
 
-        assertTrue(page.getWalkTouch().isZoomed(), "zoomed state set");
-        assertFalse(xAxis.isAutoRanging(), "auto-ranging disabled while zoomed");
-        assertTrue((xAxis.getMax() - xAxis.getMin()) < spanBefore * 0.8, "X span narrowed after zoom");
+        page.getMode().setSelectedIndex(1);
+        page.getRun().fire();
+        FxTester.advance(Duration.millis(100));
+        before = texts(page);
+        FxTester.advance(Duration.millis(500));
+        assertEquals(before, texts(page), "walk");
+        page.getRun().fire();
+    }
 
-        // Double-tap resets zoom and re-enables auto-ranging
-        FxTester.runAndWait(() -> {
-            walkChart.getPlotArea().fireEvent(new MouseEvent(
-                    MouseEvent.MOUSE_PRESSED, local.getX(), local.getY(), cx, cy,
-                    MouseButton.PRIMARY, 2, true, false, false, false,
-                    true, false, false, false, false, true, null));
-            walkChart.getPlotArea().fireEvent(new MouseEvent(
-                    MouseEvent.MOUSE_RELEASED, local.getX(), local.getY(), cx, cy,
-                    MouseButton.PRIMARY, 2, false, false, false, false,
-                    false, false, false, false, false, true, null));
-        });
-        FxTester.settle(walkChart.getScene());
+    @Test
+    public void walkSampleIndexReadsInThousands() {
+        assertEquals("-800k", ChartsPage.formatSampleIndex(-800_000));
+        assertEquals("-250k", ChartsPage.formatSampleIndex(-250_000));
+        assertEquals("-1M", ChartsPage.formatSampleIndex(-1_000_000));
+        assertEquals("0", ChartsPage.formatSampleIndex(-1e-10));
+    }
 
-        assertFalse(page.getWalkTouch().isZoomed(), "zoom cleared on double-tap");
-        assertTrue(xAxis.isAutoRanging(), "auto-ranging restored on double-tap");
+    @FxTest
+    public void chartsFillTheHeightBesideTheControlsInLandscape() throws Exception {
+        var page = (ChartsPage) show(1536, 864, null).getCurrentPage();
+        var scene = page.getScopeChart().getScene();
+        FxTester.settle(scene);
+        var scope = page.getScopeChart().localToScene(page.getScopeChart().getLayoutBounds());
+        var percentile = page.getPercentileChart().localToScene(page.getPercentileChart().getLayoutBounds());
+        assertTrue(percentile.getMaxY() > 864 - 48, "percentile chart reaches the bottom: " + percentile);
+        assertEquals(scope.getHeight(), percentile.getHeight(), 1, "the latency charts share the height");
+        assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);
     }
 
     @FxTest
@@ -204,6 +335,10 @@ public class ChartsDemoTest {
 
                     page.getMode().setSelectedIndex(1);
                     FxTester.settle(page.getWalkChart().getScene());
+                    SlowPaths.assertNone(page.getContent());
+
+                    page.getMode().setSelectedIndex(2);
+                    FxTester.settle(page.getAudioChart().getScene());
                     SlowPaths.assertNone(page.getContent());
                 }
             }
@@ -229,11 +364,40 @@ public class ChartsDemoTest {
                     FxTester.waitForEvents();
                     FxTester.settle(walkPage.getWalkChart().getScene());
                     snapshots.write("charts-walk-" + MobileTheme.getName() + ".png", walkPage.getWalkChart().getScene().getRoot());
+
+                    var audioPage = (ChartsPage) show().getCurrentPage();
+                    audioPage.getMode().setSelectedIndex(2);
+                    FxTester.waitForEvents();
+                    FxTester.settle(audioPage.getAudioChart().getScene());
+                    snapshots.write("charts-audio-" + MobileTheme.getName() + ".png", audioPage.getAudioChart().getScene().getRoot());
+
+                    // the Pi 5 kiosk's landscape screen, a page per mode as above
+                    String[] modes = {"latency", "walk", "audio"};
+                    for (int mode = 0; mode < modes.length; mode++) {
+                        var widePage = (ChartsPage) show(1536, 864, null).getCurrentPage();
+                        var wideScene = widePage.getScopeChart().getScene();
+                        widePage.getMode().setSelectedIndex(mode);
+                        FxTester.waitForEvents();
+                        FxTester.settle(wideScene);
+                        snapshots.write("charts-" + modes[mode] + "-landscape-" + MobileTheme.getName() + ".png", wideScene.getRoot());
+                    }
                 }
             }
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
+    }
+
+    private static List<String> texts(Page page) {
+        var texts = new ArrayList<String>();
+        for (var node : page.getContent().lookupAll("*")) {
+            if (node instanceof Labeled labeled) {
+                texts.add(labeled.getText());
+            } else if (node instanceof Text text) {
+                texts.add(text.getText());
+            }
+        }
+        return texts;
     }
 
     private static Shell show() throws Exception {

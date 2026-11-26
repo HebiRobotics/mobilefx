@@ -4,6 +4,7 @@ gradlew.bat text eol=crlf
 mobilefx-controls/**/theme/*.css text eol=lf
 examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler/*.css text eol=lf
 examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler/apps/**/*.css text eol=lf
+examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler/demos/**/*.css text eol=lf
 mobilefx-host/ios/** text=auto eol=lf
 mobilefx-host/**/ios/project/** text=auto eol=lf
 examples/example-sampler/src/main/java/us/hebi/mobilefx/sampler/DevMode.java export-subst

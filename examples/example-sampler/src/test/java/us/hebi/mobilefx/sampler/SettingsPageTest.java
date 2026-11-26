@@ -145,7 +145,7 @@ public class SettingsPageTest {
             var names = licenses.getLicenses().stream().map(LicensesPage.License::getName).toList();
             int first = names.indexOf("ChartFX");
             assertNotEquals(-1, first, "no ChartFX row in " + names);
-            assertEquals(List.of("ChartFX", "Ikonli", "Font Awesome", "ControlsFX", "SLF4J", "androidx.webkit", "AndroidX Media3"),
+            assertEquals(List.of("ChartFX", "Ikonli", "Font Awesome", "ControlsFX", "SLF4J", "HdrHistogram", "androidx.webkit", "AndroidX Media3"),
                     names.subList(first, names.size()));
             String chartFx = licenses.getLicenses().get(first).getText();
             assertTrue(chartFx.contains("GNU LESSER GENERAL PUBLIC LICENSE") && chartFx.contains("GNU GENERAL PUBLIC LICENSE"));

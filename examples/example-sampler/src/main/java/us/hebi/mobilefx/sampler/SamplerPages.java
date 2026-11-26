@@ -41,7 +41,6 @@ import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.onboarding.OnboardingPage;
-import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.services.ServicesPage;
 import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
 import us.hebi.mobilefx.sampler.apps.signin.EmailPage;
@@ -331,7 +330,7 @@ public class SamplerPages {
                 demo(DEMOS, "Native Camera", "Live preview, video & horizon level", CameraApp::create)
                         .layers("camera-surface", "segmented-control", "camera-shutter", "camera-thumbnail", "camera-grid-line",
                                 "camera-level"),
-                demo(DEMOS, "Live Charts", "1 kHz latency profiler & 1M-point walk", ChartsPage::create),
+                demo(DEMOS, "Live Charts", "1 kHz latency, 1M walk & 48 kHz audio", ChartsPage::create),
                 demo(DEMOS, "3D Viewer", "Orbit, pan & tilt a T8 actuator", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),

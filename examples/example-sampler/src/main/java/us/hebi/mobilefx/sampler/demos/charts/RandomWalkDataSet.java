@@ -11,13 +11,12 @@ import javafx.scene.canvas.GraphicsContext;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * A 1,000,000-point random walk backed by a single flat {@code double[]} ring buffer (8 MB) and a 256-sample
- * min/max mipmap (~3,907 blocks = 62 KB).
+ * A 1,000,000-point random walk in one flat {@code double[]} ring buffer (8 MB) with a 256-sample min/max mipmap
+ * (3,907 blocks, 62 KB).
  * <p>
- * When running, a background daemon thread generates random-walk samples at the configured rate (10–500 kHz) into a
- * wait-free {@link PhasedBuffer}. Once per frame (~60 Hz), the FX thread swaps front/back buffers, appends the batch
- * into the 1M-point ring, and updates only the touched mipmap blocks. The paired {@link MinMaxLineRenderer} renders
- * full 1M-point views in O(plotWidth) GPU {@code gc.strokeLine} calls (< 0.2 ms) with zero per-frame allocations.
+ * When running, a daemon thread generates samples at the configured rate (10 to 500 kHz) into a {@link PhasedBuffer}.
+ * Once per frame the FX thread swaps the buffers, appends the batch to the ring and updates the touched mipmap blocks.
+ * {@link MinMaxLineRenderer} draws a view of all 1M points with O(plot width) {@code gc.strokeLine} calls.
  */
 final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
@@ -62,7 +61,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         thread.start();
     }
 
-    /** Stops the background generator thread immediately so zero CPU is used while paused or hidden. */
+    /** Stops the generator thread, so a paused or hidden page uses no CPU. */
     void stopWorker() {
         running = false;
         var thread = worker;
@@ -88,8 +87,10 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         return true;
     }
 
-    /** Generates 1,000,000 deterministic random-walk samples at rest in ~10 ms. */
+    /** Generates 1,000,000 deterministic random-walk samples, a running worker restarts from them. */
     void fillInitial() {
+        boolean restart = isWorkerRunning();
+        stopWorker();
         staging.swap().count = 0;
         rng = 0x123456789ABCDEF1L;
         double y = 0.0;
@@ -112,16 +113,18 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
             if (bMax > gMax) gMax = bMax;
         }
         head = 0;
-        baseIndex = 0;
         lastY = y;
         workerY = y;
         workerRng = rng;
         globalYMin = gMin;
         globalYMax = gMax;
         publishRanges();
+        if (restart) {
+            startWorker();
+        }
     }
 
-    /** Appends {@code count} deterministic random-walk samples directly on the FX thread (useful for tests). */
+    /** Appends {@code count} deterministic random-walk samples directly on the FX thread, for tests. */
     void stepBatch(int count) {
         if (count <= 0) {
             return;
@@ -144,7 +147,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         }
         recomputeBlock(lastBlock);
         head = h;
-        baseIndex += count;
         lastY = y;
         recomputeGlobalRange();
         publishRanges();
@@ -164,6 +166,10 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
             long crit = staging.enter();
             try {
+                // a stopped worker can still get here once; only the current one writes, and swap() waits for one already inside
+                if (worker != Thread.currentThread()) {
+                    break;
+                }
                 Batch active = staging.active();
                 int room = BATCH_CAPACITY - active.count;
                 int toWrite = Math.min(n, room);
@@ -199,7 +205,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         }
         recomputeBlock(lastBlock);
         head = h;
-        baseIndex += count;
         lastY = src[count - 1];
         recomputeGlobalRange();
         publishRanges();
@@ -231,7 +236,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
     }
 
     private void publishRanges() {
-        getAxisDescription(DIM_X).set(baseIndex, baseIndex + CAPACITY - 1);
+        getAxisDescription(DIM_X).set(xAtLogical(0), 0.0);
         getAxisDescription(DIM_Y).set(globalYMin, globalYMax);
         fireInvalidated(ChartBits.DataSetData);
     }
@@ -250,8 +255,9 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         return (bits * 0x1.0p-53) * 2.0 - 1.0;
     }
 
-    long getBaseIndex() {
-        return baseIndex;
+    /** X in samples before the newest, which is at 0 */
+    static double xAtLogical(double index) {
+        return index - (CAPACITY - 1);
     }
 
     double valueAtLogical(int index) {
@@ -290,13 +296,13 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
     @Override
     public double get(int dimIndex, int index) {
-        return dimIndex == DIM_X ? (double) (baseIndex + index) : valueAtLogical(index);
+        return dimIndex == DIM_X ? xAtLogical(index) : valueAtLogical(index);
     }
 
     @Override
     public int getIndex(int dimIndex, double... value) {
         if (dimIndex == DIM_X && value.length > 0) {
-            long idx = (long) Math.floor(value[0]) - baseIndex;
+            long idx = (long) Math.floor(value[0]) + (CAPACITY - 1);
             if (idx < 0) return 0;
             if (idx >= CAPACITY) return CAPACITY - 1;
             return (int) idx;
@@ -320,8 +326,8 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
     }
 
     /**
-     * Renders a {@link RandomWalkDataSet} in O(plotWidth) GPU {@code gc.strokeLine} calls using the min/max mipmap
-     * when zoomed out, and exact raw samples when zoomed in. Zero per-frame heap allocations.
+     * Draws a {@link RandomWalkDataSet} with O(plot width) {@code gc.strokeLine} calls, from the min/max mipmap when
+     * zoomed out and from the raw samples when zoomed in.
      */
     static final class MinMaxLineRenderer extends BasicDataSetRenderer {
 
@@ -348,11 +354,10 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
             style.applyLineStrokeStyle(gc);
 
             if (count <= (int) (plotWidth * 2.0)) {
-                long base = walk.getBaseIndex();
-                double prevX = xAxis.getDisplayPosition(base + indexMin);
+                double prevX = xAxis.getDisplayPosition(xAtLogical(indexMin));
                 double prevY = yAxis.getDisplayPosition(walk.valueAtLogical(indexMin));
                 for (int i = indexMin + 1; i < indexMax; i++) {
-                    double px = xAxis.getDisplayPosition(base + i);
+                    double px = xAxis.getDisplayPosition(xAtLogical(i));
                     double py = yAxis.getDisplayPosition(walk.valueAtLogical(i));
                     gc.strokeLine(prevX, prevY, px, py);
                     prevX = px;
@@ -364,7 +369,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
             int buckets = Math.max(2, (int) Math.ceil(plotWidth));
             double samplesPerBucket = (double) count / buckets;
-            long base = walk.getBaseIndex();
             double prevX = Double.NaN;
             double prevMidY = Double.NaN;
 
@@ -375,7 +379,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
                     continue;
                 }
                 walk.minMaxRange(from, to, minMaxScratch);
-                double px = xAxis.getDisplayPosition(base + (from + to) * 0.5);
+                double px = xAxis.getDisplayPosition(xAtLogical((from + to) * 0.5));
                 double yTop = yAxis.getDisplayPosition(minMaxScratch[1]);
                 double yBot = yAxis.getDisplayPosition(minMaxScratch[0]);
                 double midY = (yTop + yBot) * 0.5;
@@ -409,7 +413,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
     private final PhasedBuffer<Batch> staging = new PhasedBuffer<>(Batch::new);
 
     private int head;
-    private long baseIndex;
     private double lastY;
     private double globalYMin;
     private double globalYMax;

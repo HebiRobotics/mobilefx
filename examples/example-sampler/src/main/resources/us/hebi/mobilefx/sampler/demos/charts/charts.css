@@ -1,23 +1,57 @@
-/* High-rate charts showcase (ChartsPage): Latency profiler (scope + HdrHistogram) and 1M-point random walk.
-   All styling sticks to Prism fast paths (no dashed CSS borders, no opacity < 1, uniform radii). */
+/* The Live Charts demo (ChartsPage): the latency profiler (scope and HdrHistogram), the 1M-point random walk and the
+   microphone waveform. The styles use only what Prism draws on its fast path (no dashed CSS borders, no opacity < 1,
+   uniform radii). */
 .charts-demo .chart {
   -fx-pref-width: 0;
   -fx-pref-height: 200px;
   -fx-min-height: 11em;
 }
 
-.charts-demo .chart.walk-chart {
+/* each chart on a card as a grouped list's (.list-group > .rows in _list-item.scss with ios.scss's and android.scss's
+   $group-* values), the row's 16 px padding inside: a box of its own, as padding on .chart offsets the Zoomer's drag */
+.charts-demo .chart-card {
+  -fx-padding: 8px 16px;
+  -fx-background-color: -color-list-cell;
+  -fx-background-radius: 26px;
+}
+
+.root:android .charts-demo .chart-card {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
+}
+
+.charts-demo .charts-pane {
+  -fx-padding: 24px 16px;
+}
+
+.charts-demo .charts-stack {
+  -fx-spacing: 24px;
+}
+
+.root:android .charts-demo .charts-pane {
+  -fx-padding: 16px;
+}
+
+.root:android .charts-demo .charts-stack {
+  -fx-spacing: 16px;
+}
+
+.charts-demo .chart.walk-chart,
+.charts-demo .chart.audio-chart {
   -fx-pref-height: 300px;
   -fx-min-height: 15em;
 }
 
 .charts-demo:landscape .chart,
-.charts-demo:landscape .chart.walk-chart {
+.charts-demo:landscape .chart.walk-chart,
+.charts-demo:landscape .chart.audio-chart {
   -fx-min-height: 0;
 }
 
-.charts-demo:landscape .charts-stack {
-  -fx-spacing: 0;
+/* chart-fx.css hides the chart and axis titles, these cards name their chart and its axes with units */
+.charts-demo .chart .chart-title,
+.charts-demo .chart .axis .axis-label {
+  visibility: visible;
 }
 
 .charts-demo .tabs {
@@ -43,21 +77,13 @@
   -color-dataset: -color-outline;
 }
 
-/* 1M random walk series */
+/* 1M random walk and 48 kHz audio series */
 .charts-demo .chart .dataset.walk {
   -color-dataset: -color-primary;
   -fx-line-width: 1.5px;
 }
 
-/* TouchChartPlugin crosshair & readout pill (Prism fast path: plain Region + uniform-radius Label) */
-.touch-chart-crosshair {
-  -fx-background-color: -color-on-surface-variant;
-}
-
-.touch-chart-readout {
-  -fx-background-color: -color-surface-container-high;
-  -fx-background-radius: 6px;
-  -fx-text-fill: -color-on-surface;
-  -fx-padding: 3px 8px;
-  -fx-font-size: 0.92em;
+.charts-demo .chart .dataset.audio {
+  -color-dataset: -color-tint-green;
+  -fx-line-width: 1.5px;
 }

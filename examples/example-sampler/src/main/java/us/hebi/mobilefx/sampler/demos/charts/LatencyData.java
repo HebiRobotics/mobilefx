@@ -16,12 +16,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * Wait-free, zero-per-sample-allocation data pipeline for the wakeup latency profiler.
+ * The samples of the wakeup latency profiler, written without locks or allocation.
  * <p>
- * A background daemon thread measures {@link Thread#sleep(long, int)} (and optionally a tiered spin wait) against a
- * target interval and records into a front/back {@link PhasedBuffer} backed by {@code WriterReaderPhaser} (no
- * {@code synchronized} monitors, scales from 1 kHz to MHz loops). Once per frame (~60 Hz), the FX thread swaps buffers,
- * merges the ready histograms and scope points into the charts, and resets the ready buffer.
+ * A daemon thread measures {@link Thread#sleep(long, int)} (and optionally a tiered spin wait) against a target
+ * interval and records into a front/back {@link PhasedBuffer} backed by {@code WriterReaderPhaser}. Once per frame the
+ * FX thread swaps the buffers, merges the ready histograms and scope points into the charts and resets the ready
+ * buffer.
  */
 final class LatencyData {
 
@@ -57,14 +57,6 @@ final class LatencyData {
         return sleepHistory.getTotalCount();
     }
 
-    double getSleepP99Ms() {
-        return sleepHistory.getTotalCount() == 0 ? 0.0 : sleepHistory.getValueAtPercentile(99.0) * 1e-6;
-    }
-
-    double getSpinP99Ms() {
-        return spinHistory.getTotalCount() == 0 ? 0.0 : spinHistory.getValueAtPercentile(99.0) * 1e-6;
-    }
-
     long getTargetNanos() {
         return targetNanos;
     }
@@ -87,12 +79,12 @@ final class LatencyData {
     }
 
     /**
-     * Populates a deterministic preview run at rest so the page opens with realistic data and zero CPU load.
+     * Fills the charts with a fixed preview run, so the page has data without a running thread.
      */
     void loadPreview() {
         reset();
         double targetMs = targetNanos * 1e-6;
-        // Deterministic LCG for reproducible snapshots and tests
+        // deterministic LCG for reproducible snapshots and tests
         long seed = 0x5DEECE66DL;
         int samples = 1200;
         double dt = targetMs * 1e-3;
@@ -103,7 +95,7 @@ final class LatencyData {
             seed = seed * 6364136223846793005L + 1442695040888963407L;
             double u2 = ((seed >>> 33) & 0x7FFFFFFFL) / (double) 0x80000000L;
 
-            // Typical mobile/desktop OS sleep wakeup: ~1.35x-1.55x baseline + occasional scheduler spikes
+            // sleep wakeups at 1.35 to 1.55 times the target with occasional scheduler spikes
             double sleepJitter = 0.38 * targetMs + 0.14 * targetMs * u1;
             if (u2 > 0.985) {
                 sleepJitter += targetMs * (0.6 + 1.4 * u1);
@@ -112,7 +104,7 @@ final class LatencyData {
             }
             double sleepMs = targetMs + sleepJitter;
 
-            // Tiered spin: hugs target tightly with tiny occasional OS preemption tail
+            // spin wakeups close to the target with a rare preemption tail
             double spinJitter = 0.008 * targetMs + 0.015 * targetMs * u1;
             if (u2 > 0.992) {
                 spinJitter += targetMs * (0.18 + 0.35 * u1);
@@ -124,9 +116,10 @@ final class LatencyData {
             sleepHistory.recordValue(clampNanos((long) (sleepMs * 1e6)));
             spinHistory.recordValue(clampNanos((long) (spinMs * 1e6)));
         }
+        newestSec = (samples - 1) * dt;
         rebuildPercentiles();
-        sleepScope.publish();
-        spinScope.publish();
+        sleepScope.publish(newestSec);
+        spinScope.publish(newestSec);
         updateTargetLine();
     }
 
@@ -135,6 +128,7 @@ final class LatencyData {
         staging.swap().reset();
         sleepHistory.reset();
         spinHistory.reset();
+        newestSec = 0;
         sleepScope.clear();
         spinScope.clear();
         sleepPercentile.clear();
@@ -154,7 +148,7 @@ final class LatencyData {
         thread.start();
     }
 
-    /** Stops the background measurement thread immediately so zero CPU is used while paused or hidden. */
+    /** Stops the measurement thread, so a paused or hidden page uses no CPU. */
     void stopWorker() {
         running = false;
         var thread = worker;
@@ -189,10 +183,13 @@ final class LatencyData {
         if (ready.spinHist.getTotalCount() > 0) {
             spinHistory.add(ready.spinHist);
         }
+        if (n > 0) {
+            newestSec = ready.times[n - 1];
+        }
         ready.reset();
 
-        sleepScope.publish();
-        spinScope.publish();
+        sleepScope.publish(newestSec);
+        spinScope.publish(newestSec);
         rebuildPercentiles();
         updateTargetLine();
         return true;
@@ -203,7 +200,6 @@ final class LatencyData {
         while (running && !Thread.currentThread().isInterrupted()) {
             final long target = targetNanos;
 
-            // 1. Measure OS sleep
             long t0 = System.nanoTime();
             sleepNanos(target);
             long t1 = System.nanoTime();
@@ -213,7 +209,6 @@ final class LatencyData {
                 break;
             }
 
-            // 2. Measure tiered spin (optional)
             long spinDt = -1L;
             if (spinEnabled) {
                 long s0 = System.nanoTime();
@@ -347,9 +342,7 @@ final class LatencyData {
 
     }
 
-    // ---- Datasets & fast GPU renderers ----
-
-    /** Circular buffer trace for the live scope, published once per frame. */
+    /** Circular buffer trace for the live scope, published once per frame, X in seconds before the newest sample. */
     static final class RingTrace extends AbstractDataSet<RingTrace> {
 
         RingTrace(String name, int capacity) {
@@ -363,7 +356,8 @@ final class LatencyData {
             y.put(yVal);
         }
 
-        void publish() {
+        void publish(double newestX) {
+            this.newestX = newestX;
             recomputeLimits(DIM_X);
             recomputeLimits(DIM_Y);
             fireInvalidated(ChartBits.DataSetData);
@@ -372,12 +366,12 @@ final class LatencyData {
         void clear() {
             x.reset();
             y.reset();
-            publish();
+            publish(0);
         }
 
         @Override
         public double get(int dimIndex, int index) {
-            return dimIndex == DIM_X ? x.get(index) : y.get(index);
+            return dimIndex == DIM_X ? x.get(index) - newestX : y.get(index);
         }
 
         @Override
@@ -392,10 +386,11 @@ final class LatencyData {
 
         private final DoubleCircularBuffer x;
         private final DoubleCircularBuffer y;
+        private double newestX;
 
     }
 
-    /** Reusable primitive array trace for percentile curves (zero allocation per frame). */
+    /** Primitive array trace for the percentile curves, reused every frame. */
     static final class ArrayTrace extends AbstractDataSet<ArrayTrace> {
 
         ArrayTrace(String name, int initialCapacity) {
@@ -492,8 +487,8 @@ final class LatencyData {
     }
 
     /**
-     * Fast GPU-only scatter renderer: draws each sample as a crisp {@code fillRect} quad with zero Marlin software
-     * path rasterization, and draws a dot in the legend.
+     * Scatter renderer that fills each sample with {@code fillRect}, which avoids Marlin, and draws a dot in the
+     * legend.
      */
     static final class FastPointsRenderer extends BasicDataSetRenderer {
 
@@ -526,8 +521,8 @@ final class LatencyData {
     }
 
     /**
-     * Fast GPU-only line renderer with circular dot legend symbols (uses {@link BasicDataSetRenderer}'s individual
-     * {@code gc.strokeLine} GPU fast path).
+     * Line renderer that draws with {@link BasicDataSetRenderer}'s individual {@code gc.strokeLine} calls and a dot in
+     * the legend.
      */
     static final class FastLineRenderer extends BasicDataSetRenderer {
 
@@ -564,6 +559,7 @@ final class LatencyData {
     private final Histogram spinHistory = new Histogram(MIN_NANOS, MAX_NANOS, HIST_DIGITS);
     private final PercentileIterator sleepIterator = new PercentileIterator(sleepHistory, PERCENTILE_TICKS_PER_HALF);
     private final PercentileIterator spinIterator = new PercentileIterator(spinHistory, PERCENTILE_TICKS_PER_HALF);
+    private double newestSec;
 
     private volatile long targetNanos = 1_000_000L; // 1 ms default
     private volatile boolean spinEnabled = true;
