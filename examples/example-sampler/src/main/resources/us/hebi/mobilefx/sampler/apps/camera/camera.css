@@ -1,190 +1,176 @@
 /* The Native Camera demo (CameraPage): the preview is dark whatever the app's theme, so the surfaces over it have
    fixed colors, a translucent near black with white text, and the page takes the dark scheme for everything else. */
-
 .camera {
-    -fx-background-color: black;
+  -fx-background-color: black;
 }
 
 .camera-overlay {
-    -fx-padding: 8px 12px 24px 12px;
+  -fx-padding: 8px 12px 24px 12px;
 }
 
 .camera-surface {
-    -fx-background-color: rgba(20, 18, 24, 0.72);
-    -fx-background-radius: 20px;
-    -fx-min-height: 40px;
-    -fx-padding: 0 12px;
-    -fx-alignment: center;
+  -fx-background-color: rgba(20, 18, 24, 0.72);
+  -fx-background-radius: 20px;
+  -fx-min-height: 40px;
+  -fx-padding: 0 12px;
+  -fx-alignment: center;
 }
 
 .camera .camera-surface.label {
-    -fx-text-fill: white;
+  -fx-text-fill: white;
 }
 
 /* round buttons 40 px across, in the platform's touch target: 48 dp on Android, 44 pt on iOS */
 .camera .icon-button.camera-surface {
-    -fx-background-color: rgba(20, 18, 24, 0.72), -color-icon-button-pressed;
-    -fx-background-insets: 4px, 4px;
-    -fx-background-radius: 20px, 20px;
-    -fx-padding: 0;
-    -fx-min-width: 48px;
-    -fx-min-height: 48px;
-    -fx-max-width: 48px;
-    -fx-max-height: 48px;
+  -fx-background-color: rgba(20, 18, 24, 0.72), -color-icon-button-pressed;
+  -fx-background-insets: 4px;
+  -fx-padding: 0;
 }
-
 .root:ios .camera .icon-button.camera-surface {
-    -fx-background-insets: 2px, 2px;
-    -fx-min-width: 44px;
-    -fx-min-height: 44px;
-    -fx-max-width: 44px;
-    -fx-max-height: 44px;
+  -fx-background-insets: 2px;
+}
+.camera .icon-button.camera-surface .icon {
+  -fx-border-color: white;
 }
 
 /* the toggles white while on, as the Camera app's */
-.camera .icon-button.camera-surface .icon {
-    -fx-border-color: white;
-}
-
 .camera .icon-button.camera-surface:toggle .icon {
-    -fx-border-color: rgba(255, 255, 255, 0.6);
+  -fx-border-color: rgba(255, 255, 255, 0.6);
 }
 
 .camera .icon-button.camera-surface:toggle:selected .icon {
-    -fx-border-color: white;
+  -fx-border-color: white;
 }
 
 .camera .camera-elapsed {
-    -fx-text-fill: white;
+  -fx-text-fill: white;
 }
 
 /* Photo | Video on the surfaces' color */
 .camera .segmented-control {
-    -color-segment-bg: rgba(20, 18, 24, 0.72);
+  -color-segment-bg: rgba(20, 18, 24, 0.72);
 }
 
 .root:ios .camera .segmented-control {
-    -fx-background-radius: 20px;
+  -fx-background-radius: 20px;
 }
 
 .root:ios .camera .segmented-control > .indicator {
-    -color-segment-bg-selected: #636366;
-    -fx-background-radius: 18px;
+  -color-segment-bg-selected: #636366;
+  -fx-background-radius: 18px;
 }
 
 .camera .camera-flash {
-    -fx-background-color: white;
+  -fx-background-color: white;
 }
 
 .camera .camera-grid-line {
-    -fx-background-color: rgba(255, 255, 255, 0.22);
+  -fx-background-color: rgba(255, 255, 255, 0.22);
 }
 
 /* the shutter: a white ring around a white disc for a photo, a red one for a video that turns a square while
    recording */
 .camera .button.camera-shutter {
-    -fx-background-color: transparent;
-    -fx-background-insets: 0;
-    -fx-border-color: white;
-    -fx-border-width: 4px;
-    -fx-border-radius: 36px;
-    -fx-padding: 0;
-    -fx-min-width: 72px;
-    -fx-min-height: 72px;
-    -fx-max-width: 72px;
-    -fx-max-height: 72px;
-    -fx-effect: null;
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-padding: 0;
+  -fx-min-width: 72px;
+  -fx-min-height: 72px;
+  -fx-max-width: 72px;
+  -fx-max-height: 72px;
+  -fx-border-color: white;
+  -fx-border-width: 4px;
+  -fx-border-radius: 36px;
+  -fx-effect: null;
 }
 
 .camera .camera-shutter-disc {
-    -fx-background-color: white;
-    -fx-background-radius: 28px;
-    -fx-min-width: 56px;
-    -fx-min-height: 56px;
-    -fx-max-width: 56px;
-    -fx-max-height: 56px;
+  -fx-min-width: 56px;
+  -fx-min-height: 56px;
+  -fx-max-width: 56px;
+  -fx-max-height: 56px;
+  -fx-background-radius: 28px;
+  -fx-background-color: white;
 }
 
 .camera .button.camera-shutter:pressed .camera-shutter-disc {
-    -fx-background-color: #d1d1d6;
+  -fx-background-color: #d1d1d6;
 }
 
 .camera .button.camera-shutter:video .camera-shutter-disc {
-    -fx-background-color: #ff3b30;
+  -fx-background-color: #ff3b30;
 }
 
 .camera .button.camera-shutter:video:recording .camera-shutter-disc {
-    -fx-background-radius: 6px;
-    -fx-min-width: 28px;
-    -fx-min-height: 28px;
-    -fx-max-width: 28px;
-    -fx-max-height: 28px;
+  -fx-min-width: 28px;
+  -fx-min-height: 28px;
+  -fx-max-width: 28px;
+  -fx-max-height: 28px;
+  -fx-background-radius: 6px;
 }
 
 .camera .camera-slot {
-    -fx-min-width: 48px;
-    -fx-min-height: 48px;
-    -fx-max-width: 48px;
-    -fx-max-height: 48px;
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-max-width: 48px;
+  -fx-max-height: 48px;
 }
 
 .camera .camera-thumbnail {
-    -fx-background-color: #1c1c1e;
-    -fx-background-radius: 8px;
-    -fx-min-width: 44px;
-    -fx-min-height: 44px;
-    -fx-max-width: 44px;
-    -fx-max-height: 44px;
+  -fx-min-width: 44px;
+  -fx-min-height: 44px;
+  -fx-max-width: 44px;
+  -fx-max-height: 44px;
+  -fx-background-color: #1c1c1e;
+  -fx-background-radius: 8px;
 }
 
 .camera .camera-play-badge {
-    -fx-background-color: white;
-    -fx-border-color: white;
+  -fx-background-color: white;
+  -fx-border-color: white;
 }
 
 /* the level: fixed ticks, the horizon between them, white and yellow when level as the Camera app's */
 .camera .camera-level-tick {
-    -fx-background-color: rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.55);
-    -fx-background-insets: -0.5px, 0;
-    -fx-min-width: 16px;
-    -fx-min-height: 1.5px;
-    -fx-max-width: 16px;
-    -fx-max-height: 1.5px;
+  -fx-background-color: rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.55);
+  -fx-background-insets: -0.5px, 0;
+  -fx-min-width: 16px;
+  -fx-min-height: 1.5px;
+  -fx-max-width: 16px;
+  -fx-max-height: 1.5px;
 }
 
 .camera .camera-level-gap {
-    -fx-min-width: 130px;
-    -fx-max-width: 130px;
+  -fx-min-width: 130px;
+  -fx-max-width: 130px;
 }
 
 .camera .camera-horizon {
-    -fx-background-color: rgba(0, 0, 0, 0.35), white;
-    -fx-background-insets: -0.5px, 0;
-    -fx-min-width: 110px;
-    -fx-min-height: 2px;
-    -fx-max-width: 110px;
-    -fx-max-height: 2px;
+  -fx-background-color: rgba(0, 0, 0, 0.35), white;
+  -fx-background-insets: -0.5px, 0;
+  -fx-min-width: 110px;
+  -fx-min-height: 2px;
+  -fx-max-width: 110px;
+  -fx-max-height: 2px;
 }
 
 .camera .camera-level-text {
-    -fx-text-fill: white;
+  -fx-text-fill: white;
 }
 
 .camera .camera-level:level .camera-horizon {
-    -fx-background-color: rgba(0, 0, 0, 0.35), #ffd60a;
-    -fx-background-insets: -0.5px, 0;
+  -fx-background-color: rgba(0, 0, 0, 0.35), -color-tint-yellow;
+  -fx-background-insets: -0.5px, 0;
 }
-
 .camera .camera-level:level .camera-level-text {
-    -fx-text-fill: #ffd60a;
+  -fx-text-fill: -color-tint-yellow;
 }
 
 .camera .camera-level:flat .camera-horizon,
 .camera .camera-level:flat .camera-level-tick {
-    -fx-background-color: rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.3);
-    -fx-background-insets: -0.5px, 0;
+  -fx-background-color: rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.3);
+  -fx-background-insets: -0.5px, 0;
 }
-
 .camera .camera-level:flat .camera-level-text {
-    -fx-text-fill: rgba(255, 255, 255, 0.3);
+  -fx-text-fill: rgba(255, 255, 255, 0.3);
 }

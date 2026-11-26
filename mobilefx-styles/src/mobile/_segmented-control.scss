@@ -4,6 +4,7 @@
 @use "type" as *;
 @use "shape";
 @use "controls";
+@use "utils";
 
 @use "platform";
 
@@ -73,7 +74,7 @@ $color-fg-disabled: -color-segment-fg !default;
 
     // an icon in the label's color
     .icon {
-      @include controls.icon-size($icon-size);
+      @include utils.icon-size($icon-size);
       -fx-border-color: -color-segment-fg;
     }
 

@@ -8,6 +8,7 @@
 @use "type" as *;
 @use "shape";
 @use "controls";
+@use "utils";
 
 $radius: shape.$radius-large !default;
 // the strip of scrim that stays beside the panel on a narrow screen
@@ -268,14 +269,14 @@ $rail-item-gap: 8px !default;
 
   // UITabBarController's button that hides the sidebar, a disc with a rim in the band of the top bar
   .shell .rail > .header > .sidebar-toggle {
-    @include controls.icon-size($sidebar-toggle-size);
+    @include utils.icon-size($sidebar-toggle-size);
     -fx-padding: 0;
     -fx-background-color: -color-sidebar-button-rim, -color-sidebar-button;
     -fx-background-insets: 0, $sidebar-toggle-rim;
     -fx-background-radius: shape.$radius-full;
 
     .icon {
-      @include controls.icon-size($sidebar-toggle-icon-size);
+      @include utils.icon-size($sidebar-toggle-icon-size);
       -fx-border-color: -color-on-surface;
     }
 

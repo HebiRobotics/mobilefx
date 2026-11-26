@@ -1,46 +1,50 @@
-/* The Platform Services pattern (ServicesPage): colorful iOS/Material settings icon tiles and
-   2x2 tactile haptic buttons. */
-
-.services-tile {
-    -fx-min-width: 29px;
-    -fx-min-height: 29px;
-    -fx-max-width: 29px;
-    -fx-max-height: 29px;
-    -fx-background-radius: 7px;
+/* The Platform Services pattern (ServicesPage): the rows' tiles as the catalog's, iOS Settings' on iOS and Material's
+   leading icons on Android, and 2x2 tactile haptic buttons. */
+.root:ios .services-tile {
+  -fx-min-width: 29px;
+  -fx-min-height: 29px;
+  -fx-max-width: 29px;
+  -fx-max-height: 29px;
+  -fx-background-radius: 7px;
 }
-
-.services-tile .icon {
-    -fx-min-width: 20px;
-    -fx-min-height: 20px;
-    -fx-pref-width: 20px;
-    -fx-pref-height: 20px;
-    -fx-max-width: 20px;
-    -fx-max-height: 20px;
-    -fx-border-color: white;
+.root:ios .services-tile > .icon {
+  -fx-min-width: 20px;
+  -fx-min-height: 20px;
+  -fx-pref-width: 20px;
+  -fx-pref-height: 20px;
+  -fx-max-width: 20px;
+  -fx-max-height: 20px;
+  -fx-border-color: white;
 }
-
-.services-tile-pink {
-    -fx-background-color: #FF375F;
+.root:ios .services-tile.services-tile-pink {
+  -fx-background-color: -color-tint-pink;
 }
-
-.services-tile-blue {
-    -fx-background-color: #0A84FF;
+.root:ios .services-tile.services-tile-blue {
+  -fx-background-color: -color-tint-blue;
 }
-
-.services-tile-cyan {
-    -fx-background-color: #30B0C7;
+.root:ios .services-tile.services-tile-teal {
+  -fx-background-color: -color-tint-teal;
 }
-
-.services-tile-indigo {
-    -fx-background-color: #5E5CE6;
+.root:ios .services-tile.services-tile-indigo {
+  -fx-background-color: -color-tint-indigo;
 }
-
-.services-tile-green {
-    -fx-background-color: #30D158;
+.root:ios .services-tile.services-tile-green {
+  -fx-background-color: -color-tint-green;
+}
+.root:android .services-tile {
+  -fx-min-width: 40px;
+  -fx-min-height: 40px;
+  -fx-max-width: 40px;
+  -fx-max-height: 40px;
+  -fx-background-radius: 20px;
+  -fx-background-color: -color-secondary-container;
+}
+.root:android .services-tile > .icon {
+  -fx-border-color: -color-on-surface;
 }
 
 .services-haptic-btn {
-    -fx-min-height: 40px;
-    -fx-background-radius: 10px;
-    -fx-font-weight: bold;
+  -fx-min-height: 40px;
+  -fx-background-radius: 10px;
+  -fx-font-weight: bold;
 }

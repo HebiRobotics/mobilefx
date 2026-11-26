@@ -7,6 +7,7 @@
 @use "type" as *;
 @use "shape";
 @use "button";
+@use "utils";
 
 @use "platform";
 
@@ -155,6 +156,8 @@ $date-picker-radius: shape.$radius-medium !default;
 $date-picker-padding-x: 11px !default;
 // Material's outlined text field, and with a label the half of it above the outline inside the field
 $outlined-field-height: 56px !default;
+// the text of Material's multi-line text field from the outline's top and bottom
+$outlined-field-padding: 16px !default;
 // the DatePicker's field at least TextFieldDefaults.MinWidth, as the TimePicker's ($field-min-width of _time-dial)
 $date-field-min-width: 280px !default;
 $label-overhang: 0 !default;
@@ -290,16 +293,6 @@ $tab-badge-offset-x: null !default;
 $tab-badge-offset-y: null !default;
 
 // the outline and the fill of UITextField's rect, $inset from the top and the bottom of the node that draws them
-// an icon's box, Icons draws the glyph into it
-@mixin icon-size($size) {
-  -fx-min-width: $size;
-  -fx-min-height: $size;
-  -fx-pref-width: $size;
-  -fx-pref-height: $size;
-  -fx-max-width: $size;
-  -fx-max-height: $size;
-}
-
 @mixin field-box($inset: $field-box-inset, $border-width: $field-box-border-width) {
   -fx-background-insets: $inset 0, ($inset + $border-width) $border-width;
   -fx-background-radius: $field-box-radius, $field-box-radius - $border-width;
@@ -1220,7 +1213,7 @@ $tab-badge-offset-y: null !default;
       -fx-background-color: -color-primary;
       -fx-background-insets: 0;
       -fx-background-radius: $slider-thumb-radius;
-      -fx-effect: null;
+      -fx-effect: #{"null"};
     }
 
     // the value indicator of a discrete slider, 48 x 44 dp in inverse colors
@@ -1382,8 +1375,20 @@ $tab-badge-offset-y: null !default;
     -fx-padding: (cfg.$padding-y + $label-overhang) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
   }
 
+  // Compose's multi-line field: the text at the top, its padding below the outline and above the bottom, at least
+  // the field's height (TextFieldImpl.kt:1867-1876, TextFieldDefaults.kt:78 at androidx 0fdef378). The area's own
+  // 2 px is part of that padding.
+  .form-field .text-area {
+    -fx-min-height: $outlined-field-height;
+
+    > .scroll-pane {
+      -fx-padding: ($outlined-field-padding - 2px) 0;
+    }
+  }
+
   // the area's scroll pane under the overhang, its text in the scroll pane's and the content's padding
   .form-field .text-area:labeled {
+    -fx-min-height: $outlined-field-height + $label-overhang;
     -fx-padding: (2px + $label-overhang) 2px 2px;
   }
 
@@ -1897,7 +1902,7 @@ $tab-badge-offset-y: null !default;
 
 // the glyph is the region's shape, stroked as its border
 .icon {
-  @include icon-size(24px);
+  @include utils.icon-size(24px);
   -fx-border-color: -color-on-surface;
   -fx-border-width: 1.8;
   -fx-border-style: solid centered line-join round line-cap round;
@@ -2064,7 +2069,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     .icon {
-      @include icon-size($tab-capsule-icon-size);
+      @include utils.icon-size($tab-capsule-icon-size);
     }
 
     @if $tab-badge-offset-x {
@@ -2127,7 +2132,7 @@ $ios-safe-area-bottom: 34px !default;
 
     .pill {
       visibility: hidden;
-      @include icon-size(0);
+      @include utils.icon-size(0);
       -fx-padding: 0;
     }
 
@@ -2177,7 +2182,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: 0;
 
     .icon {
-      @include icon-size(31.5px);
+      @include utils.icon-size(31.5px);
       -fx-border-color: -color-on-surface;
     }
   }
@@ -2241,7 +2246,7 @@ $ios-safe-area-bottom: 34px !default;
 
     // the measured house symbol's width as the box, which the 24 px box of Icons draws a little inside
     .icon {
-      @include icon-size(62.7px);
+      @include utils.icon-size(62.7px);
       -fx-border-color: $tab-icon-selected;
     }
 
@@ -2317,7 +2322,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-insets: 0;
 
       .icon {
-        @include icon-size(24px);
+        @include utils.icon-size(24px);
       }
 
       &:selected, &:active {
@@ -2462,7 +2467,7 @@ $ios-safe-area-bottom: 34px !default;
   @if $ios {
     > .navigation .icon, > .actions .icon {
       @include symbol(bar-button);
-      @include icon-size(24px);
+      @include utils.icon-size(24px);
       -fx-border-width: 1.8px;
     }
   }
@@ -2711,7 +2716,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .badge-dot {
-  @include icon-size($badge-dot-size);
+  @include utils.icon-size($badge-dot-size);
   -fx-translate-x: $badge-dot-offset-x;
   -fx-translate-y: $badge-dot-offset-y;
 }
@@ -2829,7 +2834,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     .increment-arrow, .decrement-arrow {
-      -fx-shape: null;
+      -fx-shape: #{"null"};
       -fx-padding: 0;
     }
   }
@@ -2983,6 +2988,22 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
+  // the area without slots in the field's rounded rect and with its text inset, as with slots, not UITextView's
+  @if $ios {
+    .text-area {
+      @include field-box($inset: 0);
+      -fx-padding: 2px 0;
+
+      .content {
+        -fx-padding: cfg.$padding-y ($field-box-text-padding + 1px);
+      }
+
+      &:invalid {
+        @include field-box($inset: 0, $border-width: $field-box-invalid-border-width);
+      }
+    }
+  }
+
   .problem {
     -fx-text-fill: -color-error;
     @include type(footnote);
@@ -3015,7 +3036,7 @@ $ios-safe-area-bottom: 34px !default;
 
         > .icon {
           @include symbol(search-clear);
-          @include icon-size(24px);
+          @include utils.icon-size(24px);
           -fx-border-width: 1.8px;
         }
       }
@@ -3080,6 +3101,7 @@ $ios-safe-area-bottom: 34px !default;
       }
 
       &:slots > .text-area:labeled {
+        -fx-min-height: $outlined-field-height;
         -fx-padding: 2px 0;
       }
     }

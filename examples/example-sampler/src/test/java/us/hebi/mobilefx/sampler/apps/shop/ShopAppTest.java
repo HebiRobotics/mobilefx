@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler.apps.shop;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
@@ -18,7 +17,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
-import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -54,12 +52,7 @@ public class ShopAppTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @Test

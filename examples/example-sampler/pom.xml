@@ -176,6 +176,28 @@
     <build>
         <plugins>
             <plugin>
+                <!-- the pages' sheets, written next to the classes that load them and committed like the theme's -->
+                <groupId>us.hebi.sass</groupId>
+                <artifactId>sass-cli-maven-plugin</artifactId>
+                <configuration>
+                    <args>
+                        <arg>${project.basedir}/src/main/scss:${project.basedir}/src/main/resources</arg>
+                        <arg>--load-path=${project.basedir}/../../mobilefx-styles/src</arg>
+                        <arg>--load-path=${project.basedir}/src/main/scss/us/hebi/mobilefx/sampler</arg>
+                        <arg>--no-source-map</arg>
+                    </args>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>sass-exec</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.graalvm.buildtools</groupId>
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>

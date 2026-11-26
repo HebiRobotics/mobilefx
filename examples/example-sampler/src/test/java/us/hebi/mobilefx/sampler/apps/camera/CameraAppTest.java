@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler.apps.camera;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -59,12 +58,7 @@ public class CameraAppTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest

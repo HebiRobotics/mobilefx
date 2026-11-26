@@ -1,0 +1,31 @@
+/* The Photos & Video demo (GalleryPage): a video's thumbnail with a play badge in its center, an opaque dark circle
+   with a white triangle in every theme, as Photos marks a video, and the same as a 56 px button over its poster in the
+   viewer, opaque so that it reads over any picture. */
+
+@use "mobile/utils";
+@use "helpers";
+
+// Material's baseline dark surface
+$material-surface-dark: #1c1b1f;
+
+@mixin play-badge($size, $icon) {
+  @include helpers.circle($size);
+  -fx-background-color: $material-surface-dark;
+
+  .icon {
+    @include utils.icon-size($icon);
+    -fx-border-color: white;
+  }
+}
+
+.gallery-play {
+  @include play-badge(36px, 20px);
+}
+
+.gallery-viewer-play {
+  @include play-badge(56px, 28px);
+}
+
+.gallery-viewer-play:active {
+  -fx-background-color: #48464c;
+}

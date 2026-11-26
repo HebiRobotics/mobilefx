@@ -50,8 +50,8 @@ import us.hebi.mobilefx.sampler.SamplerPages;
 import java.util.Locale;
 
 /**
- * The Robot Teleop pattern: DRIVE and STEER {@link Joystick}s drive a simulated rover, seen from above with the grid
- * turning under it. On phones with a camera, Sim | Camera switches the underlay to a live {@link CameraView}.
+ * The Robot Teleop pattern: DRIVE and STEER {@link Joystick}s drive a simulated rover, seen from above with north up
+ * and the rover turning on the grid. On phones with a camera, Sim | Camera switches the underlay to a live {@link CameraView}.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -263,6 +263,13 @@ public final class TeleopPage extends Page {
     }
 
     /**
+     * The rover's turn on the north-up screen in degrees, clockwise like the canvas
+     */
+    double getRoverRotation() {
+        return -Math.toDegrees(heading);
+    }
+
+    /**
      * Simulated rover position east of the start in meters
      */
     double getEastMeters() {
@@ -381,7 +388,8 @@ public final class TeleopPage extends Page {
 
     private void toggleEmergencyStop() {
         emergencyStopped = !emergencyStopped;
-        stopButton.pseudoClassStateChanged(STOPPED_STATE, emergencyStopped);
+        stopButton.getStyleClass().removeAll(Styles.DESTRUCTIVE, Styles.SUCCESS);
+        stopButton.getStyleClass().add(emergencyStopped ? Styles.SUCCESS : Styles.DESTRUCTIVE);
         stopButton.setText(emergencyStopped ? "RESET" : "STOP");
         MobilePlatform.haptic(emergencyStopped ? Haptic.ERROR : Haptic.SUCCESS);
         if (emergencyStopped) {
@@ -518,7 +526,7 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Canvas with the rover at the center pointing up, the grid and trail turning under it, the compass and the preview
+     * Canvas with north up and the rover at the center turning with its heading, the compass and the preview
      */
     private final class RoverViewport extends Pane {
 
@@ -573,7 +581,6 @@ public final class TeleopPage extends Page {
         private void drawGrid(GraphicsContext g, double w, double h, double cx, double cy) {
             g.save();
             g.translate(cx, cy);
-            g.rotate(Math.toDegrees(heading));
             double reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
             double cell = GRID_CELL * PIXELS_PER_METER;
             double ox = positionX * PIXELS_PER_METER;
@@ -592,7 +599,7 @@ public final class TeleopPage extends Page {
             g.fillRect(0, 0, w, h);
         }
 
-        // world lines in the rover's frame before its rotation, x east and y up the screen for north
+        // world lines around the rover, x east and y up the screen for north
         private void strokeGridLines(GraphicsContext g, double reach, double cell, double ox, double oy, boolean major) {
             long first = (long) Math.floor((ox - reach) / cell);
             long last = (long) Math.ceil((ox + reach) / cell);
@@ -618,7 +625,6 @@ public final class TeleopPage extends Page {
             }
             g.save();
             g.translate(cx, cy);
-            g.rotate(Math.toDegrees(heading));
             g.setLineWidth(2.4);
             g.setLineCap(StrokeLineCap.BUTT);
             g.setLineJoin(StrokeLineJoin.ROUND);
@@ -688,6 +694,10 @@ public final class TeleopPage extends Page {
 
         private void drawTrajectoryAndVector(GraphicsContext g, double cx, double cy) {
             g.save();
+            // drawn with the rover's nose up, turned with it around its center
+            g.translate(cx, cy);
+            g.rotate(getRoverRotation());
+            g.translate(-cx, -cy);
             double v = linearVelocity;
             double omega = angularVelocity;
             if (Math.abs(v) < 0.02 && Math.abs(omega) < 0.02) {
@@ -739,6 +749,7 @@ public final class TeleopPage extends Page {
         private void drawRover(GraphicsContext g, double cx, double cy) {
             g.save();
             g.translate(cx, cy);
+            g.rotate(getRoverRotation());
 
             // Ground shadow
             g.setFill(Color.rgb(0, 0, 0, 0.45));

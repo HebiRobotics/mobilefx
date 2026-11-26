@@ -1,0 +1,44 @@
+/* The Shop demo (ShopPage): chips over a grid of two columns of cards, and the product's sheet. The pictures are
+   cut-outs, on white in the light scheme and on the raised surface in the dark one, as Apple's store shows them. */
+
+@use "helpers";
+
+.shop-content {
+  -fx-spacing: 12px;
+  -fx-padding: 4px 0 16px 0;
+}
+
+.shop-strip,
+.shop-strip > .viewport {
+  @include helpers.reset-transparent;
+}
+
+.shop-chips {
+  -fx-padding: 0 16px 0 16px;
+}
+
+.shop-grid {
+  -fx-hgap: 12px;
+  -fx-vgap: 12px;
+  -fx-padding: 0 16px 0 16px;
+}
+
+.shop-picture {
+  -color-image-region-bg: white;
+  -fx-background-radius: 8px;
+  -fx-padding: 8px;
+  -fx-pref-height: 128px;
+}
+
+.root:dark .shop-picture {
+  -color-image-region-bg: transparent;
+}
+
+.shop-details {
+  -fx-spacing: 12px;
+  -fx-padding: 0 20px 12px 20px;
+}
+
+.shop-details > .shop-picture {
+  -fx-pref-height: 200px;
+}

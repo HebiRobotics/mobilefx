@@ -20,6 +20,8 @@ The tests take snapshots of every page in both themes, light and dark, into `tar
 mvn verify -pl mobilefx-styles,examples/example-sampler -am
 ```
 
+The pages' stylesheets are written in Sass in `src/main/scss` and compiled into the CSS next to their classes in `src/main/resources` by the desktop build, while the phone builds take the CSS as it is committed. A change to a stylesheet goes into the `.scss` file, and the commit has both the source and the CSS it compiles to.
+
 ## On a phone
 
 The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as [Building](../../docs/building.md) describes. For Android, the library module `examples/example-sampler/target/android` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:

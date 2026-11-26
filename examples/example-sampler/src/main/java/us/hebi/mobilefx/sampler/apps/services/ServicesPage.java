@@ -50,7 +50,7 @@ public final class ServicesPage extends Page {
         // Section 1: Files & Media
         pickPhotosRow = actionRow("Pick Photos", null, "None", tile(Icons.IMAGE, "pink"), this::pickPhotos);
         openDocumentRow = actionRow("Open Document", null, "None", tile(Icons.FOLDER, "blue"), this::openDocument);
-        shareFileRow = actionRow("Share File", null, "Native sheet", tile(Icons.SHARE, "cyan"), this::shareSampleFile);
+        shareFileRow = actionRow("Share File", null, "Native sheet", tile(Icons.SHARE, "teal"), this::shareSampleFile);
         var filesGroup = new ListGroup("Files & Media", pickPhotosRow, openDocumentRow, shareFileRow);
 
         // Section 2: Browser & Network

@@ -132,8 +132,8 @@ public class FormField extends VBox {
     }
 
     /**
-     * A field for text over several lines as Compose's TextField without singleLine and UITextView in a form row, one
-     * row until its text grows it, without a limit until {@link #setMaxRows}
+     * A field for text over several lines as Compose's TextField without singleLine and, on iOS, a UITextView in
+     * UITextField's rounded rect, one row until its text grows it, without a limit until {@link #setMaxRows}
      */
     public static FormField multiline() {
         var form = new FormField(new TextArea());

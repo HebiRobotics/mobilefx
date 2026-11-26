@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler.apps.states;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -11,7 +10,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
-import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.apps.states.LoadingStatesPage.State;
 import us.hebi.mobilefx.testing.FxTester;
@@ -35,12 +33,7 @@ public class LoadingStatesPageTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @Test

@@ -1,29 +1,28 @@
 /* The Sign in demo (SignInApp): a column of the step, a headline, the field and its buttons on the page's own
    background, the code's problem in the theme's error color. */
-
 .sign-in {
-    -fx-spacing: 16px;
-    -fx-padding: 16px 16px 24px 16px;
+  -fx-spacing: 16px;
+  -fx-padding: 16px 16px 24px 16px;
 }
 
 /* iOS names the field by the heading and the placeholder, Android keeps M3's label */
 .root:ios .sign-in .form-field > .name {
-    -fx-min-height: 0;
-    -fx-pref-height: 0;
-    -fx-max-height: 0;
-    visibility: hidden;
+  -fx-min-height: 0;
+  -fx-pref-height: 0;
+  -fx-max-height: 0;
+  visibility: hidden;
 }
 
 .sign-in-step {
-    -fx-spacing: 6px;
+  -fx-spacing: 6px;
 }
 
 .sign-in .problem {
-    -fx-text-fill: -color-error;
-    -fx-wrap-text: true;
+  -fx-text-fill: -color-error;
+  -fx-wrap-text: true;
 }
 
 .sign-in-again {
-    -fx-alignment: center-left;
-    -fx-min-height: 36px;
+  -fx-alignment: center-left;
+  -fx-min-height: 36px;
 }

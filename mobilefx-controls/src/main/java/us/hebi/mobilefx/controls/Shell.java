@@ -1792,11 +1792,9 @@ public class Shell extends StackPane {
     }
 
     // [px] of a page's safe area at the bottom, less the keyboard's lift of the pages over the home indicator that a page
-    // scrolls on under. A page under the system bars keeps all of it.
+    // scrolls on under or extends under
     double safeBottom(Page page) {
-        double bottom = page.getSafeArea().getBottom();
-        var current = getCurrentPage();
-        return current != null && current.isExtendsUnderSystemBars() ? bottom : Math.max(0, bottom - pages.getPadding().getBottom());
+        return Math.max(0, page.getSafeArea().getBottom() - pages.getPadding().getBottom());
     }
 
     // a page's ScrollPane or ListView, or the ScrollPane of its PullToRefresh
@@ -2118,6 +2116,7 @@ public class Shell extends StackPane {
             return false;
         }
         var focused = getScene() == null ? null : getScene().getFocusOwner();
+        holdScrolls();
         if (height <= 0) {
             keyboardCovers = false;
         } else if (isPageField(focused)) {
@@ -2143,8 +2142,29 @@ public class Shell extends StackPane {
         return true;
     }
 
-    // after the layout of padPages
+    // The tiled panes keep their rows where they are as the pages pad, as the iPad's primary column keeps its rows under
+    // the keyboard (iOS 27, iPad Pro 11" simulator, Settings; Android not measured). The vvalue is a fraction of the
+    // range, which the padding changes. A single page moves by its fraction as it did before.
+    private void holdScrolls() {
+        heldScrolls.clear();
+        var page = getCurrentPage();
+        if (page == null || panes(page).size() < 2) {
+            return;
+        }
+        for (Page pane : panes(page)) {
+            if (scroller(pane.getScroller()) instanceof ScrollPane scroll) {
+                heldScrolls.put(scroll, scroll.getVvalue() * KeyboardLift.range(scroll));
+            }
+        }
+    }
+
+    // after the layout of padPages: the held panes back where they were, then the field above the keyboard
     void revealPageField() {
+        heldScrolls.forEach((scroll, offset) -> {
+            double range = KeyboardLift.range(scroll);
+            scroll.setVvalue(range <= 0 ? 0 : Math.min(1, offset / range));
+        });
+        heldScrolls.clear();
         if (keyboardCovers) {
             var focused = getScene() == null ? null : getScene().getFocusOwner();
             pan(isPageField(focused) ? focused : null, false);
@@ -2664,6 +2684,8 @@ public class Shell extends StackPane {
     // the keyboard is up over a page without a scroller, which it covers (iOS) or Android pans at its full height,
     // see applyKeyboard
     private boolean keyboardCovers;
+    // [px] how far each tiled pane scrolled before the pages padded, see holdScrolls
+    private final Map<ScrollPane, Double> heldScrolls = new IdentityHashMap<>();
     // [px] where a press in the pages went down while a field of theirs had the focus, see besideTapped
     private Point2D fieldPress;
     // null without one, the shell then has no keyboard

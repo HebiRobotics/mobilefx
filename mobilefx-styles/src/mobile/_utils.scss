@@ -54,3 +54,13 @@
 
   @return rgb($red * 255, $green * 255, $blue * 255);
 }
+
+// an icon's box, Icons draws the glyph into it
+@mixin icon-size($size) {
+  -fx-min-width: $size;
+  -fx-min-height: $size;
+  -fx-pref-width: $size;
+  -fx-pref-height: $size;
+  -fx-max-width: $size;
+  -fx-max-height: $size;
+}

@@ -1,7 +1,6 @@
 /* The catalog's platform segments and its apps (CatalogApps): the theme's cards, white with the App Store's 16 px
    corners on the grouped background on iOS and Material's filled cards on Android, each over a preview on a tinted
    surface. The previews draw in the stock accent the catalog has. */
-
 .catalog-platforms {
   -fx-spacing: 8px;
   -fx-padding: 4px 16px 20px 16px;
@@ -16,9 +15,11 @@
 .app-section-title {
   -fx-padding: 0 20px 0 20px;
 }
+
 .catalog-apps > .app-section-title {
   -fx-padding: 8px 4px 0 4px;
 }
+
 .root:ios .app-section-title {
   -fx-font-weight: bold;
 }
@@ -38,13 +39,16 @@
   -preview-bg: -color-surface-container;
   -preview-fill: -color-list-cell;
 }
+
 .root:android .app-card {
   -preview-bg: -color-surface;
   -preview-fill: -color-surface-container-highest;
 }
+
 .app-card > .label {
   -fx-padding: 0 4px;
 }
+
 .app-card > .app-preview {
   -fx-min-height: 96px;
   -fx-pref-height: 96px;
@@ -53,12 +57,15 @@
   -fx-background-radius: 10px;
   -fx-padding: 8px;
 }
+
 .app-card > .app-preview.edge-to-edge {
   -fx-padding: 0;
 }
+
 .root:android .app-card > .app-preview {
   -fx-background-radius: 8px;
 }
+
 .app-card > .app-name {
   -fx-padding: 8px 4px 0 4px;
 }
@@ -68,18 +75,22 @@
   -fx-background-radius: 10px;
   -color-image-region-bg: -preview-bg;
 }
+
 .root:android .app-preview-map {
   -fx-background-radius: 8px;
 }
+
 .app-preview-pin-shadow {
   -fx-fill: black;
   -fx-opacity: 0.22;
 }
+
 .app-preview-pin {
   -fx-fill: -color-primary;
   -fx-stroke: white;
   -fx-stroke-width: 1.5px;
 }
+
 .app-preview-pin-dot {
   -fx-fill: white;
 }
@@ -98,10 +109,12 @@
   -fx-stroke-dash-array: 4 3;
   -fx-opacity: 0.65;
 }
+
 .app-preview-response-fill {
   -fx-fill: linear-gradient(to bottom, -color-primary 0%, transparent 100%);
   -fx-opacity: 0.35;
 }
+
 .app-preview-response {
   -fx-stroke: -color-primary;
   -fx-stroke-width: 2.5px;
@@ -113,26 +126,32 @@
 .app-preview-lens {
   -fx-fill: -preview-fill;
 }
+
 .app-preview-blade-a {
   -fx-fill: -color-primary;
   -fx-opacity: 0.14;
 }
+
 .app-preview-blade-b {
   -fx-fill: -color-primary;
   -fx-opacity: 0.26;
 }
+
 .app-preview-blades {
   -fx-stroke: -preview-bg;
   -fx-stroke-width: 1.5px;
   -fx-stroke-line-cap: round;
 }
+
 .app-preview-opening {
   -fx-fill: radial-gradient(center 40% 35%, radius 65%, derive(-color-primary, 35%), -color-primary);
 }
+
 .app-preview-glint {
   -fx-fill: white;
   -fx-opacity: 0.5;
 }
+
 .app-preview-lens-ring {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 1.5px;
@@ -142,40 +161,47 @@
 .app-preview-orbit-back {
   -fx-stroke: -color-primary;
   -fx-stroke-width: 2px;
-  -fx-stroke-line-cap: round;
   -fx-opacity: 0.4;
+  -fx-stroke-line-cap: round;
 }
+
 .app-preview-orbit {
   -fx-stroke: -color-primary;
   -fx-stroke-width: 2.25px;
   -fx-stroke-line-cap: round;
 }
+
 .app-preview-orbit-head {
   -fx-fill: -color-primary;
 }
+
 .app-preview-cube-top {
   -fx-fill: -color-primary;
   -fx-opacity: 0.18;
 }
+
 .app-preview-cube-left {
   -fx-fill: -color-primary;
-  -fx-opacity: 0.30;
+  -fx-opacity: 0.3;
 }
+
 .app-preview-cube-right {
   -fx-fill: -color-primary;
-  -fx-opacity: 0.10;
+  -fx-opacity: 0.1;
 }
+
 .app-preview-cube-hidden {
   -fx-stroke: -color-primary;
   -fx-stroke-width: 1px;
-  -fx-stroke-dash-array: 3 3;
   -fx-opacity: 0.35;
+  -fx-stroke-dash-array: 3 3;
 }
+
 .app-preview-cube-edges {
   -fx-stroke: -color-primary;
   -fx-stroke-width: 1.75px;
-  -fx-stroke-line-join: round;
   -fx-stroke-line-cap: round;
+  -fx-stroke-line-join: round;
 }
 
 /* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a solid one around each JavaFX
@@ -187,11 +213,13 @@
   -fx-padding: 6px;
   -fx-alignment: top-left;
 }
+
 .layers-surface {
-  -fx-fill: transparent;
   -fx-stroke: -color-primary;
   -fx-stroke-width: 2px;
+  -fx-fill: transparent;
 }
+
 .layers-tag {
   -fx-text-fill: -color-on-primary;
   -fx-background-color: -color-primary;

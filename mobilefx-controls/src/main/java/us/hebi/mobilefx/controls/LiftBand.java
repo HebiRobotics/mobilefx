@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
 import javafx.scene.Node;
@@ -71,8 +72,14 @@ final class LiftBand {
             if (node instanceof ButtonBase button) {
                 if (button.isArmed()) {
                     button.pseudoClassStateChanged(RELEASED, true);
+                    // a style class that the action sets changes at once, as a UIButton's new configuration
+                    ListChangeListener<String> restyled = change -> button.pseudoClassStateChanged(RELEASED, false);
+                    button.getStyleClass().addListener(restyled);
                     // a fade that has started runs on, CSS restarts none for a value that it already goes to
-                    MobileRoot.afterNextLayout(button, () -> button.pseudoClassStateChanged(RELEASED, false));
+                    MobileRoot.afterNextLayout(button, () -> {
+                        button.getStyleClass().removeListener(restyled);
+                        button.pseudoClassStateChanged(RELEASED, false);
+                    });
                 }
                 return;
             }

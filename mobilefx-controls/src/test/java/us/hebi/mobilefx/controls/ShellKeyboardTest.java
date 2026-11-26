@@ -342,6 +342,82 @@ public class ShellKeyboardTest {
         }
     }
 
+    // The tab sidebar and a list beside its detail keep their rows where they are under the keyboard, as the iPad's
+    // primary column keeps its rows (iOS 27, iPad Pro 11" simulator, Settings, its scroll indicator ending at the
+    // keyboard; its end above the keyboard not seen, a drag dismissed it; Android not measured). The detail keeps a field
+    // that shows above the keyboard where it is, through the keyboard's hide after a tap beside the field, cycle after
+    // cycle.
+    @FxTest
+    public void listBesideTheDetailKeepsItsRowsUnderTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var items = new VBox();
+                for (int i = 0; i < 40; i++) {
+                    var item = new Region();
+                    item.setPrefHeight(44);
+                    items.getChildren().add(item);
+                }
+                var list = Page.scrollPane(items);
+                var fields = new VBox(8);
+                for (int i = 0; i < 20; i++) {
+                    fields.getChildren().add(new TextField("Field " + i));
+                }
+                var form = Page.scrollPane(fields);
+                var detail = new Page("Detail", form);
+                var split = new ListDetailPage(new Page("List", list), new Page("", new StackPane()));
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, split);
+                shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
+                shell.setSidebarExpanded(true);
+                var scene = new Scene(new MobileRoot(shell), IPAD_WIDTH, IPAD_HEIGHT);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                shell.setSafeArea(new Insets(24, 0, 20, 0));
+                MobileRoot.of(shell).resize(IPAD_WIDTH, IPAD_HEIGHT);
+                layOut(shell);
+                split.showDetail(detail);
+                layOut(shell);
+                list.setVvalue(0.5);
+                form.setVvalue(0.3);
+                layOut(shell);
+                var tab = shell.lookup(".rail #tab-second");
+                var tabAt = platform == MobileOs.IOS ? bounds(tab) : null;
+                double listAt = offset(list);
+                var field = fields.getChildren().get(6);
+                double fieldAt = bounds(field).getMinY();
+                assertTrue(offset(form) > 0 && bounds(field).getMaxY() < IPAD_HEIGHT - KEYBOARD - 2 * Shell.KEYBOARD_GAP,
+                        platform + " a field that shows above the keyboard at " + bounds(field));
+
+                for (int cycle = 0; cycle < 3; cycle++) {
+                    String message = platform + " in cycle " + cycle;
+                    field.requestFocus();
+                    assertSame(field, scene.getFocusOwner(), message);
+                    MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    layOut(shell);
+                    if (platform == MobileOs.IOS) {
+                        assertEquals(tabAt, bounds(tab), message + ", the sidebar's row in place");
+                    }
+                    assertEquals(listAt, offset(list), 0.5, message + ", the list's rows in place");
+                    assertEquals(fieldAt, bounds(field).getMinY(), 0.5, message + ", the field in place");
+
+                    shell.requestFocus();
+                    MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                    layOut(shell);
+                    assertEquals(listAt, offset(list), 0.5, message + ", the list's rows in place after the keyboard");
+                    assertEquals(fieldAt, bounds(field).getMinY(), 0.5, message + ", the field in place after the keyboard");
+                }
+
+                field.requestFocus();
+                MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                layOut(shell);
+                list.setVvalue(1);
+                layOut(shell);
+                assertTrue(bounds(items.getChildren().getLast()).getMaxY() <= IPAD_HEIGHT - KEYBOARD,
+                        platform + " the list's end above the keyboard at " + bounds(items.getChildren().getLast()));
+            });
+        }
+    }
+
     // A scroller anywhere in the page keeps the padding, also for a field outside it: a search field over a table
     // ends its rows above the keyboard on both platforms
     @FxTest
@@ -457,6 +533,72 @@ public class ShellKeyboardTest {
             scroll.setVvalue(1);
             layOut(shell);
             assertEquals(818, bounds(last).getMaxY(), 0.5, "above the home indicator again");
+        });
+    }
+
+    @FxTest
+    public void pageUnderTheSystemBarsLiftsItsToolbarOnTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            var fields = new VBox(8);
+            for (int i = 0; i < 30; i++) {
+                fields.getChildren().add(new TextField("Field " + i));
+            }
+            var page = new Page("First", Page.scrollPane(fields));
+            page.setExtendsUnderSystemBars(true);
+            var toolbar = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
+            }));
+            page.setFloatingToolbar(toolbar);
+            var shell = new Shell(page);
+            var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, 852);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+            layOut(shell);
+            layOut(shell);
+            var last = fields.getChildren().getLast();
+            last.requestFocus();
+            assertSame(last, scene.getFocusOwner());
+
+            MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, bounds(toolbar).getMaxY(), 0.5, "the toolbar above the keyboard");
+        });
+    }
+
+    @FxTest
+    public void fabDrawnOverAPageUnderTheSystemBarsSitsAboveTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            var fields = new VBox(8);
+            for (int i = 0; i < 30; i++) {
+                fields.getChildren().add(new TextField("Field " + i));
+            }
+            var page = new Page("First", Page.scrollPane(fields));
+            page.setExtendsUnderSystemBars(true);
+            page.setFabVisibleWithoutChrome(true);
+            var fab = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            page.setFab(fab);
+            var shell = new Shell(page);
+            var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, 852);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+            page.setChromeVisible(false);
+            layOut(shell);
+            layOut(shell);
+            assertTrue(fab.isVisible(), "the FAB is drawn");
+            assertEquals(852 - 34 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the home indicator");
+            var last = fields.getChildren().getLast();
+            last.requestFocus();
+            assertSame(last, scene.getFocusOwner());
+
+            MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(852 - 336 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the keyboard");
+
+            MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(852 - 34 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the home indicator again");
         });
     }
 
@@ -669,6 +811,9 @@ public class ShellKeyboardTest {
     private static final double PHONE_WIDTH = 393;
     private static final double TABLET_WIDTH = 840;
     private static final double HEIGHT = 700;
+    // [pt] the iPad Pro 11" in landscape
+    private static final double IPAD_WIDTH = 1194;
+    private static final double IPAD_HEIGHT = 834;
     private static final double KEYBOARD = 300;
     private static final double[] PULSES = keyboardPulses();
 }

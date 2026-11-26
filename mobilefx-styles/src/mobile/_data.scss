@@ -350,7 +350,7 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
 // reset inherited font weight for context menu
 .table-view .column-header .context-menu,
 .table-view>.column-header-background>.show-hide-columns-button .context-menu {
-  -fx-font-weight: null;
+  -fx-font-weight: #{"null"};
 }
 
 // table cells

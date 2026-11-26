@@ -1,0 +1,22 @@
+/* The Alerts demo (AlertsPage): the dot of an unread alert in the accent before the robot's picture, its subject in
+   bold, and the subject of a fault in the error color, as the mail lists of both platforms. */
+
+@use "helpers";
+
+.alert-leading {
+  -fx-spacing: 6px;
+  -fx-alignment: center-left;
+}
+
+.alert-dot {
+  @include helpers.circle(8px);
+  -fx-background-color: -color-primary;
+}
+
+.alert-subject:unread {
+  -fx-font-weight: bold;
+}
+
+.alert-subject:fault {
+  -fx-text-fill: -color-error;
+}

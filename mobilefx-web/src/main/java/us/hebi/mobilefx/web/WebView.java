@@ -325,7 +325,7 @@ public class WebView extends NativeView {
 
     /**
      * Answers the page's alert, confirm and prompt, which wait for the event's answer, now or later. A handler that
-     * throws cancels, and without a handler the platform's dialog shows
+     * throws cancels, and without a handler an alert titled with a web page's host shows
      */
     public final ObjectProperty<EventHandler<WebDialogEvent>> onDialogProperty() {
         return onDialog;

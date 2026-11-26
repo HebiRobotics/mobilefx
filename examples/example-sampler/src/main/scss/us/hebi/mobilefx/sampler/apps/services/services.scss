@@ -1,0 +1,14 @@
+/* The Platform Services pattern (ServicesPage): the rows' tiles as the catalog's, iOS Settings' on iOS and Material's
+   leading icons on Android, and 2x2 tactile haptic buttons. */
+
+@use "helpers";
+
+.services-tile {
+  @include helpers.settings-tile("services-tile-", "pink", "blue", "teal", "indigo", "green");
+}
+
+.services-haptic-btn {
+  -fx-min-height: 40px;
+  -fx-background-radius: 10px;
+  -fx-font-weight: bold;
+}

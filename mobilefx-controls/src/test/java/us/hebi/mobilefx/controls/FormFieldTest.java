@@ -329,6 +329,42 @@ public class FormFieldTest {
         });
     }
 
+    // Compose's multi-line field: one row as tall as a field, the text its padding below the outline
+    @FxTest
+    public void androidMultilineOneRowAsTallAsAField() {
+        FxTester.runAndWait(() -> {
+            var form = FormField.multiline();
+            form.setLabel("Notes");
+            form.setText("Ada");
+            var slots = FormField.multiline();
+            slots.setLabel("Steps");
+            slots.setLeadingIcon(Icons.SEARCH);
+            slots.setText("Ada");
+            layOut(MobileOs.ANDROID, form, slots);
+            assertEquals(64, form.getField().getHeight(), "56 under the overhang");
+            assertEquals(64, box(slots).getHeight(), "with slots");
+            var content = (Region) form.getField().lookup(".content");
+            assertEquals(bounds(form.getField()).getMinY() + 8 + 16, bounds(content).getMinY() + content.snappedTopInset(), 0.5,
+                    "the text below the outline");
+        });
+    }
+
+    // a multi-line field without slots in UITextField's rounded rect with its text inset, as one with slots
+    @FxTest
+    public void iosMultilineInTheFieldsBox() {
+        FxTester.runAndWait(() -> {
+            var form = FormField.multiline();
+            form.setText("Ada");
+            layOut(MobileOs.IOS, form);
+            var fills = form.getField().getBackground().getFills();
+            assertEquals(1 / 3.0, fills.get(1).getInsets().getTop(), 1e-6, "the field's hairline");
+            assertEquals(5, fills.get(0).getRadii().getTopLeftHorizontalRadius(), "the field's radius");
+            var content = (Region) form.getField().lookup(".content");
+            assertEquals(bounds(form.getField()).getMinX() + 7, bounds(content).getMinX() + content.snappedLeftInset(), 0.5,
+                    "the text as far in as a field's");
+        });
+    }
+
     // Compose's OutlinedTextFieldMeasurePolicy places the floated label at the start padding, past a leading icon
     @FxTest
     public void androidLabelFloatsToTheOutlinesStart() {

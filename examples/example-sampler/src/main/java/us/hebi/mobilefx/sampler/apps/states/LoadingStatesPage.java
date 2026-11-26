@@ -14,6 +14,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
 import us.hebi.mobilefx.controls.Avatar;
+import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -36,7 +37,7 @@ import java.util.List;
 
 /**
  * The Loading, Error &amp; Offline States pattern: an interactive state switcher ({@link SegmentedControl}) over a
- * fleet status list demonstrating {@link PullToRefresh}, {@link Skeleton} shimmer placeholders, an amber offline
+ * fleet status list demonstrating {@link PullToRefresh}, {@link Skeleton} shimmer placeholders, an offline
  * banner with cached rows, and {@link EmptyState} error recovery.
  *
  * @author Florian Enner
@@ -59,15 +60,14 @@ public final class LoadingStatesPage extends Page {
         switcher.selectedIndexProperty().addListener((obs, old, idx) -> applyState(stateOf(idx.intValue())));
         VBox.setMargin(switcher, new Insets(8, 16, 8, 16));
 
-        // Amber offline status banner with Retry button
+        // Offline status banner, a quiet card with a warning border and icon, with a flat Retry button
         var cloudOff = CLOUD_OFF.create();
         cloudOff.getStyleClass().add("states-offline-icon");
         var bannerText = TextRole.SUBHEADLINE.label("Offline · Waiting for network");
-        bannerText.getStyleClass().add("states-offline-text");
         bannerText.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(bannerText, Priority.ALWAYS);
         var bannerRetry = new Button("Retry");
-        bannerRetry.getStyleClass().addAll(Styles.FLAT, "states-offline-retry");
+        bannerRetry.getStyleClass().add(Styles.FLAT);
         bannerRetry.setOnAction(event -> retry());
         offlineBanner.getChildren().addAll(cloudOff, bannerText, bannerRetry);
         offlineBanner.setAlignment(Pos.CENTER_LEFT);
@@ -91,7 +91,6 @@ public final class LoadingStatesPage extends Page {
         hint.setWrapText(true);
         hintCard.getChildren().add(hint);
         hintCard.setAlignment(Pos.CENTER);
-        hintCard.getStyleClass().add("states-hint");
         VBox.setMargin(hintCard, new Insets(12, 16, 20, 16));
 
         content.getStylesheets().add(STYLESHEET);
@@ -241,7 +240,7 @@ public final class LoadingStatesPage extends Page {
     private final Skeleton skeleton = new Skeleton(fleetGroup);
     private final EmptyState errorState = new EmptyState(Icons.ERROR, "Couldn't load fleet status",
             "The server didn't respond. Check your connection and try again.");
-    private final HBox hintCard = new HBox();
+    private final Card hintCard = new Card(Card.Kind.OUTLINED);
     private final VBox content = new VBox();
     private final PullToRefresh pullToRefresh;
     private final PauseTransition retryTimer = new PauseTransition(Duration.millis(750));

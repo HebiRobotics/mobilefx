@@ -151,6 +151,25 @@ public class ShellTabSidebarTest {
     }
 
     @FxTest
+    public void sidebarKeepsOutOfTheHomeIndicatorBesideAPageUnderTheSystemBars() {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            var page = new Page("First", new StackPane());
+            page.setExtendsUnderSystemBars(true);
+            shell.addTab("First", Icons.CHECK, page);
+            shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
+            shell.setSidebarExpanded(true);
+            show(shell, MobileOs.IOS, 1100);
+            shell.setSafeArea(new Insets(24, 0, 20, 0));
+            layOut(shell, 1100);
+            var rail = (Region) shell.lookup(".rail");
+            assertTrue(isShown(rail));
+            assertEquals(700, inScene(rail).getMaxY(), "on under it");
+            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+        });
+    }
+
+    @FxTest
     public void usersChoiceSurvivesAWidthChangeAcrossIt() {
         FxTester.runAndWait(() -> {
             var shell = sidebar(1100);

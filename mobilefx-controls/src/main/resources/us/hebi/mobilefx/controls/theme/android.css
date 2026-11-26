@@ -1122,6 +1122,11 @@ Text {
   -fx-border-color: transparent;
 }
 
+.table-view .column-header .context-menu,
+.table-view > .column-header-background > .show-hide-columns-button .context-menu {
+  -fx-font-weight: null;
+}
+
 .table-view .table-row-cell > .table-cell.check-box-table-cell {
   -fx-alignment: BASELINE_LEFT;
 }
@@ -2762,6 +2767,7 @@ Text {
   -fx-background-color: -color-primary;
   -fx-background-insets: 0;
   -fx-background-radius: 2px;
+  -fx-effect: null;
 }
 .slider > .value-indicator {
   visibility: hidden;
@@ -2914,7 +2920,15 @@ Text {
   -fx-padding: 18px 16px 10px 16px;
 }
 
+.form-field .text-area {
+  -fx-min-height: 56px;
+}
+.form-field .text-area > .scroll-pane {
+  -fx-padding: 14px 0;
+}
+
 .form-field .text-area:labeled {
+  -fx-min-height: 64px;
   -fx-padding: 10px 2px 2px;
 }
 
@@ -3644,6 +3658,7 @@ Text {
   -fx-padding: 0;
 }
 .sheet-scroll .scroll-bar:vertical .increment-arrow, .sheet-scroll .scroll-bar:vertical .decrement-arrow, .sheet-list .scroll-bar:vertical .increment-arrow, .sheet-list .scroll-bar:vertical .decrement-arrow, .popover-scroll .scroll-bar:vertical .increment-arrow, .popover-scroll .scroll-bar:vertical .decrement-arrow {
+  -fx-shape: null;
   -fx-padding: 0;
 }
 
@@ -3814,6 +3829,7 @@ Text {
   -fx-min-height: 56px;
 }
 .form-field > .box:slots > .text-area:labeled {
+  -fx-min-height: 56px;
   -fx-padding: 2px 0;
 }
 .form-field > .box:slots:invalid {
@@ -7030,6 +7046,7 @@ Text {
 .one-time-code-field > .text-field, .one-time-code-field > .text-field:focused, .one-time-code-field > .text-field:invalid {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
+  -fx-effect: null;
   -fx-text-fill: transparent;
   -fx-prompt-text-fill: transparent;
   -fx-highlight-fill: transparent;
@@ -7357,5 +7374,8 @@ Text {
     -color-keyboard-accents: #333a40;
     -color-keyboard-accent: #76d1ff;
     -color-keyboard-accent-glyph: #003549;
+  }
+  .on-screen-keyboard > .callout {
+    -fx-effect: null;
   }
 }

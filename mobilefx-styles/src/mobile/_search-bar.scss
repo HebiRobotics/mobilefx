@@ -6,6 +6,7 @@
 // opaque fill and the elevated card's shadow, for a bar over a map, a video or a picture.
 @use "type" as *;
 @use "controls";
+@use "utils";
 @use "shape";
 
 @use "platform";
@@ -188,11 +189,11 @@ $floating-elevation: none !default;
   // the magnifier grows with the text, less than it from AX1, measured on the iOS 27 simulator
   .search-row > .field > .leading {
     @include symbol(search);
-    @include controls.icon-size($icon-size);
+    @include utils.icon-size($icon-size);
 
     > .search-icon {
       @include symbol(search);
-      @include controls.icon-size(24px);
+      @include utils.icon-size(24px);
       -fx-border-width: 1.8px;
     }
   }
@@ -211,7 +212,7 @@ $floating-elevation: none !default;
 
     > .icon {
       @include symbol(search-clear);
-      @include controls.icon-size(24px);
+      @include utils.icon-size(24px);
       -fx-border-width: 1.8px;
       -fx-border-color: -color-surface;
       -fx-scale-x: 0.67;

@@ -1,107 +1,89 @@
 /* The Robot Teleop pattern (TeleopPage): dark tactical HUD surface with translucent top status pill,
    dual joysticks, monospace telemetry readouts, and high-contrast emergency STOP. */
-
 .teleop {
-    -fx-background-color: #090C12;
+  -fx-background-color: #090C12;
 }
 
 .teleop-overlay {
-    -fx-padding: 8px 12px 16px 12px;
+  -fx-padding: 8px 12px 16px 12px;
 }
 
 /* round translucent buttons matching CameraPage's touch targets: 48 dp Android, 44 pt iOS */
 .teleop .icon-button.teleop-surface {
-    -fx-background-color: rgba(24, 30, 40, 0.82);
-    -fx-background-insets: 4px;
-    -fx-background-radius: 20px;
-    -fx-padding: 0;
-    -fx-min-width: 48px;
-    -fx-min-height: 48px;
-    -fx-max-width: 48px;
-    -fx-max-height: 48px;
+  -fx-background-color: rgba(24, 30, 40, 0.82);
+  -fx-background-insets: 4px;
+  -fx-padding: 0;
 }
-
-.teleop .icon-button.teleop-surface:armed {
-    -fx-background-color: rgba(255, 255, 255, 0.22);
-}
-
 .root:ios .teleop .icon-button.teleop-surface {
-    -fx-background-insets: 2px;
-    -fx-min-width: 44px;
-    -fx-min-height: 44px;
-    -fx-max-width: 44px;
-    -fx-max-height: 44px;
+  -fx-background-insets: 2px;
 }
-
 .teleop .icon-button.teleop-surface .icon {
-    -fx-border-color: white;
+  -fx-border-color: white;
+}
+.teleop .icon-button.teleop-surface:armed {
+  -fx-background-color: rgba(255, 255, 255, 0.22);
 }
 
 .teleop-hud-bar {
-    -fx-background-color: rgba(24, 30, 40, 0.82);
-    -fx-background-radius: 22px;
-    -fx-border-color: rgba(255, 255, 255, 0.12);
-    -fx-border-radius: 22px;
-    -fx-border-width: 1px;
-    -fx-padding: 6px 12px 6px 14px;
+  -fx-background-color: rgba(24, 30, 40, 0.82);
+  -fx-background-radius: 22px;
+  -fx-border-color: rgba(255, 255, 255, 0.12);
+  -fx-border-radius: 22px;
+  -fx-border-width: 1px;
+  -fx-padding: 6px 12px 6px 14px;
 }
 
 .teleop-dot {
-    -fx-min-width: 10px;
-    -fx-min-height: 10px;
-    -fx-max-width: 10px;
-    -fx-max-height: 10px;
-    -fx-background-color: #30D158;
-    -fx-background-radius: 5px;
+  -fx-min-width: 10px;
+  -fx-min-height: 10px;
+  -fx-max-width: 10px;
+  -fx-max-height: 10px;
+  -fx-background-radius: 5px;
+  -fx-background-color: -color-success;
 }
 
 .teleop .teleop-signal {
-    -fx-min-width: 18px;
-    -fx-min-height: 18px;
-    -fx-pref-width: 18px;
-    -fx-pref-height: 18px;
-    -fx-max-width: 18px;
-    -fx-max-height: 18px;
-    -fx-border-color: rgba(255, 255, 255, 0.85);
+  -fx-min-width: 18px;
+  -fx-min-height: 18px;
+  -fx-pref-width: 18px;
+  -fx-pref-height: 18px;
+  -fx-max-width: 18px;
+  -fx-max-height: 18px;
+  -fx-border-color: rgba(255, 255, 255, 0.85);
 }
 
 .teleop-telemetry-sub {
-    -fx-text-fill: rgba(255, 255, 255, 0.75);
-    -fx-font-family: monospace;
+  -fx-text-fill: rgba(255, 255, 255, 0.75);
+  -fx-font-family: monospace;
 }
 
 .teleop-bottom {
-    -fx-padding: 0 8px 4px 8px;
+  -fx-padding: 0 8px 4px 8px;
 }
 
 .teleop-stick-label {
-    -fx-text-fill: rgba(255, 255, 255, 0.65);
-    -fx-font-weight: bold;
+  -fx-text-fill: rgba(255, 255, 255, 0.65);
+  -fx-font-weight: bold;
 }
 
 .teleop-readout {
-    -fx-font-family: monospace;
-    -fx-font-size: 14px;
-    -fx-text-fill: rgba(255, 255, 255, 0.92);
+  -fx-font-family: monospace;
+  -fx-font-size: 14px;
+  -fx-text-fill: rgba(255, 255, 255, 0.92);
 }
 
 .teleop-stop {
-    -fx-min-width: 96px;
-    -fx-min-height: 40px;
-    -fx-background-radius: 20px;
-    -fx-font-weight: bold;
-}
-
-.teleop-stop:stopped {
-    -fx-background-color: #30D158;
-    -fx-text-fill: #08120B;
+  -fx-min-width: 96px;
+  -fx-min-height: 40px;
+  -fx-background-radius: 20px;
+  -fx-font-weight: bold;
 }
 
 .teleop-deadman {
-    -fx-text-fill: rgba(255, 255, 255, 0.60);
+  -fx-text-fill: rgba(255, 255, 255, 0.6);
 }
 
 .teleop-deadman:stopped {
-    -fx-text-fill: #FF6961;
-    -fx-font-weight: bold;
+  -fx-text-fill: -color-error;
+  -fx-font-weight: bold;
 }

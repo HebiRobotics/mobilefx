@@ -73,7 +73,7 @@ final class KeyboardLift {
     }
 
     // [px] how far the content scrolls
-    private static double range(ScrollPane scroll) {
+    static double range(ScrollPane scroll) {
         return scroll.getContent() == null ? 0 : Math.max(0, scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 

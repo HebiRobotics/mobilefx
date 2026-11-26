@@ -1,0 +1,8 @@
+/* The tiles of the catalog's rows (CatalogIcons): iOS Settings' white glyph on a system color, Material's leading
+   icon on secondaryContainer */
+
+@use "helpers";
+
+.catalog-icon {
+  @include helpers.settings-tile("", "blue", "green", "orange", "red", "purple", "pink", "teal", "indigo", "cyan", "gray");
+}

@@ -34,9 +34,11 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Paint;
 import javafx.stage.Popup;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -746,6 +748,51 @@ public class TouchHoldTest {
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> controls.forEach(control -> assertFalse(isReleased(control), control.getText() + " set by code")));
+    }
+
+    // UIButton's configuration set by the action changes at once, without a fade, e.g. a stop that resets
+    @FxTest
+    public void styleSetAtTheLiftChangesAtOnce() throws Exception {
+        MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
+        try {
+            var button = new Button("Stop");
+            button.getStyleClass().add(Styles.DESTRUCTIVE);
+            button.setOnAction(event -> {
+                button.getStyleClass().remove(Styles.DESTRUCTIVE);
+                button.getStyleClass().add(Styles.SUCCESS);
+            });
+            var dark = new StackPane(button);
+            dark.getStyleClass().add(Styles.DARK_SCHEME);
+            var scene = show(MobileOs.IOS, dark);
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            FxTester.waitForEvents();
+            var pressed = fill(button);
+            finger.lift();
+            var fills = new ArrayList<Paint>();
+            for (int i = 0; i < 18; i++) {
+                FxTester.advance(Duration.millis(16));
+                fills.add(fill(button));
+            }
+            var success = fill(button);
+            assertEquals(List.of(success), fills.stream().distinct().toList(), "from " + pressed);
+
+            button.setOnAction(null);
+            finger.down(center(button));
+            FxTester.waitForEvents();
+            finger.lift();
+            FxTester.advance(Duration.millis(100));
+            assertNotEquals(success, fill(button), "a plain lift still fades");
+            FxTester.finishTransitions();
+            assertEquals(success, fill(button));
+        } finally {
+            MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
+        }
+    }
+
+    private static Paint fill(Region region) {
+        var fills = region.getBackground().getFills();
+        return fills.get(fills.size() - 1).getFill();
     }
 
     // a View's press is gone once the finger leaves it

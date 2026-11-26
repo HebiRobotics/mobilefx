@@ -435,9 +435,10 @@ class Chrome {
                 StackPane.setMargin(toolbar, floatingToolbarMargin(pane));
             }
         }
-        // out of the home indicator beside a page that scrolls on under it, which the frame does not pad
-        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
-        // as the rail, and out of the bottom edge of a page under the system bars, which the frame does not pad either
+        // out of the home indicator beside a page under the system bars or one that scrolls on under it, which the frame
+        // does not pad
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, under || scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+        // as the rail
         if (tiledDrawer != null) {
             padForSafeArea(tiledDrawer.getPanel(), none ? null
                     : new Insets(insets.getTop(), 0, under || scrollsUnder ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
@@ -610,7 +611,9 @@ class Chrome {
     static Insets fabMargin(Page page) {
         var safe = page.getSafeArea();
         double bar = floatingBar(page, false);
-        return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safe.getBottom() + bar, FAB_MARGIN + safe.getLeft());
+        var shell = page.getShell();
+        double safeBottom = shell == null ? safe.getBottom() : shell.safeBottom(page);
+        return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safeBottom + bar, FAB_MARGIN + safe.getLeft());
     }
 
     // Compose's ScreenOffset below a floating toolbar over the bottom center of the content, above the safe area and the

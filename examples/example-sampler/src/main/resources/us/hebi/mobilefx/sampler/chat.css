@@ -2,267 +2,259 @@
    white on the accent, the time above the conversation and the receipt under the last own message; on Android Google
    Messages' and Signal's, 20 px with the corners towards the run at 4 px, the time and ticks inside a run's last
    bubble. After MatrixFX's timeline (matrixfx.css). */
-
 .chat {
-    -fx-background-color: -color-surface;
-    -fx-border-color: -color-outline-variant transparent transparent transparent;
-    -fx-border-width: 0.5px 0 0 0;
+  -fx-background-color: -color-surface;
+  -fx-border-color: -color-outline-variant transparent transparent transparent;
+  -fx-border-width: 0.5px 0 0 0;
 }
 
 .chat-list,
 .chat-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
-    -fx-background-color: transparent;
-    -fx-background-insets: 0;
-    -fx-border-width: 0;
-    -fx-padding: 0;
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-padding: 0;
+  -fx-border-width: 0;
 }
 
 .chat-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
-    -fx-cell-size: 24px;
+  -fx-cell-size: 24px;
 }
 
 .chat-day {
-    -fx-spacing: 4px;
-    -fx-padding: 12px 16px 8px 16px;
+  -fx-spacing: 4px;
+  -fx-padding: 12px 16px 8px 16px;
 }
 
 .chat-day > .label {
-    -fx-text-fill: -color-on-surface-variant;
+  -fx-text-fill: -color-on-surface-variant;
 }
 
 .root:ios .chat-day > .day {
-    -fx-font-weight: 600;
+  -fx-font-weight: 600;
 }
 
 .chat-message {
-    -fx-padding: 8px 16px 0 16px;
+  -fx-padding: 8px 16px 0 16px;
 }
 
 .chat-message:grouped-above {
-    -fx-padding: 2px 16px 0 16px;
+  -fx-padding: 2px 16px 0 16px;
 }
 
 .chat-bubble {
-    -fx-background-color: -color-surface-container-high;
-    -fx-background-radius: 18px;
-    -fx-padding: 7px 12px 7px 12px;
-    -fx-spacing: 2px;
+  -fx-background-color: -color-surface-container-high;
+  -fx-background-radius: 18px;
+  -fx-padding: 7px 12px 7px 12px;
+  -fx-spacing: 2px;
 }
 
 .chat-message:own .chat-bubble {
-    -fx-background-color: -color-primary;
-}
-
-.chat-bubble > .body {
-    -fx-text-fill: -color-on-surface;
+  -fx-background-color: -color-primary;
 }
 
 .chat-message:own .chat-bubble > .body {
-    -fx-text-fill: -color-on-primary;
+  -fx-text-fill: -color-on-primary;
 }
 
 .chat-message:photo .chat-bubble {
-    -fx-background-color: transparent;
-    -fx-padding: 0;
+  -fx-background-color: transparent;
+  -fx-padding: 0;
 }
 
 .chat-bubble > .photo {
-    -fx-background-color: -color-pressed;
-    -fx-background-radius: 18px;
+  -fx-background-color: -color-pressed;
+  -fx-background-radius: 18px;
 }
 
 /* three dots that light up in turn */
 .typing-dots {
-    -fx-spacing: 5px;
-    -fx-padding: 6px 2px 6px 2px;
-    -fx-alignment: center;
+  -fx-spacing: 5px;
+  -fx-padding: 6px 2px 6px 2px;
+  -fx-alignment: center;
 }
 
 .typing-dots > .dot {
-    -fx-fill: -color-on-surface-variant;
+  -fx-fill: -color-on-surface-variant;
 }
 
 .chat-meta,
 .chat-message .tail,
 .chat-message .status {
-    visibility: hidden;
+  visibility: hidden;
 }
 
 .chat-meta {
-    -fx-spacing: 3px;
+  -fx-spacing: 3px;
 }
 
 .chat-meta > .time {
-    -fx-text-fill: -color-on-surface-variant;
+  -fx-text-fill: -color-on-surface-variant;
 }
 
 .chat-meta > .icon {
-    -fx-min-width: 15px;
-    -fx-pref-width: 15px;
-    -fx-max-width: 15px;
-    -fx-min-height: 15px;
-    -fx-pref-height: 15px;
-    -fx-max-height: 15px;
-    -fx-border-width: 1.4;
-    -fx-border-color: -color-on-surface-variant;
+  -fx-min-width: 15px;
+  -fx-min-height: 15px;
+  -fx-pref-width: 15px;
+  -fx-pref-height: 15px;
+  -fx-max-width: 15px;
+  -fx-max-height: 15px;
+  -fx-border-width: 1.4;
+  -fx-border-color: -color-on-surface-variant;
 }
 
 /* iOS: a tail at the end of a run, the receipt under the last own message */
 .root:ios .chat-message:run-end .tail {
-    visibility: visible;
-    -fx-min-width: 15px;
-    -fx-pref-width: 15px;
-    -fx-max-width: 15px;
-    -fx-min-height: 17px;
-    -fx-pref-height: 17px;
-    -fx-max-height: 17px;
-    -fx-shape: "M15 0H5C5 8 3.5 13.5 0 17C4 17.4 7 16.5 9 15C10.5 16.3 12.5 17 15 17Z";
-    -fx-background-color: -color-surface-container-high;
+  visibility: visible;
+  -fx-min-width: 15px;
+  -fx-pref-width: 15px;
+  -fx-max-width: 15px;
+  -fx-min-height: 17px;
+  -fx-pref-height: 17px;
+  -fx-max-height: 17px;
+  -fx-shape: "M15 0H5C5 8 3.5 13.5 0 17C4 17.4 7 16.5 9 15C10.5 16.3 12.5 17 15 17Z";
+  -fx-background-color: -color-surface-container-high;
 }
 
 /* mirrored in the path, a mirroring scale would keep the shape from its image cache */
 .root:ios .chat-message:run-end:own .tail {
-    -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
-    -fx-background-color: -color-primary;
+  -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
+  -fx-background-color: -color-primary;
 }
 
 .root:ios .chat-message:run-end:photo .tail {
-    visibility: hidden;
+  visibility: hidden;
 }
 
 .root:ios .chat-message:receipt .status {
-    visibility: visible;
-    -fx-text-fill: -color-on-surface-variant;
-    -fx-padding: 2px 2px 0 0;
+  visibility: visible;
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-padding: 2px 2px 0 0;
 }
 
 /* Android: the corners towards the run, the time and the ticks inside a run's last bubble */
 .root:android .chat-message {
-    -fx-padding: 8px 12px 0 12px;
+  -fx-padding: 8px 12px 0 12px;
 }
 
 .root:android .chat-message:grouped-above {
-    -fx-padding: 2px 12px 0 12px;
+  -fx-padding: 2px 12px 0 12px;
 }
 
 .root:android .chat-bubble {
-    -chat-bubble-color: -color-surface-container-high;
-    -fx-background-color: -chat-bubble-color;
-    -fx-background-radius: 20px;
-    -fx-padding: 10px 14px 9px 14px;
+  -chat-bubble-color: -color-surface-container-high;
+  -fx-background-color: -chat-bubble-color;
+  -fx-background-radius: 20px;
+  -fx-padding: 10px 14px 9px 14px;
 }
 
 /* the corners of 4 px as a second layer that stays clear of the ones of 20 px, as a fill of unequal radii is a path */
 .root:android .chat-message:grouped-above .chat-bubble,
 .root:android .chat-message:grouped-below .chat-bubble {
-    -fx-background-color: -chat-bubble-color, -chat-bubble-color;
-    -fx-background-radius: 20px, 4px;
+  -fx-background-color: -chat-bubble-color, -chat-bubble-color;
+  -fx-background-radius: 20px, 4px;
 }
 
 .root:android .chat-message:grouped-above .chat-bubble {
-    -fx-background-insets: 0, 0 20px 20px 0;
+  -fx-background-insets: 0, 0 20px 20px 0;
 }
 
 .root:android .chat-message:grouped-below .chat-bubble {
-    -fx-background-insets: 0, 20px 20px 0 0;
+  -fx-background-insets: 0, 20px 20px 0 0;
 }
 
 .root:android .chat-message:grouped-above:grouped-below .chat-bubble {
-    -fx-background-insets: 0, 0 20px 0 0;
+  -fx-background-insets: 0, 0 20px 0 0;
 }
 
 .root:android .chat-message:own .chat-bubble {
-    -chat-bubble-color: -color-primary-container;
+  -chat-bubble-color: -color-primary-container;
 }
 
 .root:android .chat-message:own:grouped-above .chat-bubble {
-    -fx-background-insets: 0, 0 0 20px 20px;
+  -fx-background-insets: 0, 0 0 20px 20px;
 }
 
 .root:android .chat-message:own:grouped-below .chat-bubble {
-    -fx-background-insets: 0, 20px 0 0 20px;
+  -fx-background-insets: 0, 20px 0 0 20px;
 }
 
 .root:android .chat-message:own:grouped-above:grouped-below .chat-bubble {
-    -fx-background-insets: 0, 0 0 0 20px;
+  -fx-background-insets: 0, 0 0 0 20px;
 }
 
 .root:android .chat-message:own .chat-bubble > .body {
-    -fx-text-fill: -color-on-primary-container;
+  -fx-text-fill: -color-on-primary-container;
 }
 
 .root:android .chat-message:photo .chat-bubble {
-    -fx-background-color: transparent;
-    -fx-padding: 0;
+  -fx-background-color: transparent;
+  -fx-padding: 0;
 }
 
 .root:android .chat-bubble > .photo {
-    -fx-background-radius: 20px;
+  -fx-background-radius: 20px;
 }
 
 .root:android .chat-message:run-end .chat-meta {
-    visibility: visible;
+  visibility: visible;
 }
 
 .root:android .chat-message:typing .chat-meta {
-    visibility: hidden;
+  visibility: hidden;
 }
 
 .root:android .chat-message:photo .chat-meta {
-    -fx-padding: 4px 8px 0 0;
+  -fx-padding: 4px 8px 0 0;
 }
 
 .root:android .chat-message:own .chat-meta > .time {
-    -fx-text-fill: -color-on-primary-container;
+  -fx-text-fill: -color-on-primary-container;
 }
 
 .root:android .chat-message:own .chat-meta > .icon {
-    -fx-border-color: -color-on-primary-container;
+  -fx-border-color: -color-on-primary-container;
 }
 
 .root:android .chat-message:read .chat-meta > .icon {
-    -fx-border-color: -color-primary;
+  -fx-border-color: -color-primary;
 }
 
 /* The composer: iOS's add button in a circle beside a bordered capsule with the send button in it, Android's pill with
    add, emoji and camera inside and the round send button beside it */
 .chat-composer {
-    -fx-background-color: -color-surface;
-    -fx-alignment: bottom-center;
-    -fx-spacing: 8px;
-    -fx-padding: 6px 16px 15px 12px;
+  -fx-background-color: -color-surface;
+  -fx-alignment: bottom-center;
+  -fx-spacing: 8px;
+  -fx-padding: 6px 16px 15px 12px;
 }
 
 .chat-field {
-    -fx-alignment: bottom-left;
+  -fx-alignment: bottom-left;
 }
 
-.chat-field > .text-area,
-.chat-field > .text-area:focused {
-    -fx-background-color: transparent;
-    -fx-padding: 0;
-    -fx-pref-width: 100px;
+.chat-field > .text-area, .chat-field > .text-area:focused {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+  -fx-pref-width: 100px;
 }
-
 .chat-field > .text-area .scroll-pane,
 .chat-field > .text-area .scroll-pane > .viewport,
 .chat-field > .text-area .content {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
-
 .chat-field > .text-area .content {
-    -fx-padding: 9px 4px 9px 4px;
+  -fx-padding: 9px 4px 9px 4px;
 }
 
 .chat-composer .icon-button {
-    -fx-min-width: 36px;
-    -fx-min-height: 36px;
-    -fx-max-width: 36px;
-    -fx-max-height: 36px;
+  -fx-min-width: 36px;
+  -fx-min-height: 36px;
+  -fx-max-width: 36px;
+  -fx-max-height: 36px;
 }
 
 .chat-composer .icon-button > .icon {
-    -fx-border-color: -color-on-surface-variant;
+  -fx-border-color: -color-on-surface-variant;
 }
 
 .root:ios .chat-field > .add,
@@ -272,113 +264,108 @@
 .root:android .chat-composer > .add,
 .root:android .chat-field > .inside,
 .root:android .chat-field > .camera {
-    visibility: hidden;
+  visibility: hidden;
 }
 
 /* the gallery only while there is no text, as Google Messages */
 .root:android .chat-composer:empty .chat-field > .camera {
-    visibility: visible;
+  visibility: visible;
 }
 
 /* centered on the field's line */
 .root:ios .chat-composer > .add {
-    -fx-translate-y: -2px;
-    -fx-background-color: -color-surface-container-high;
+  -fx-translate-y: -2px;
+  -fx-background-color: -color-surface-container-high;
 }
 
 .root:ios .chat-field {
-    -fx-background-color: -color-outline-variant, -color-surface;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 18px, 17px;
-    -fx-padding: 0 6px 0 10px;
-    -fx-min-height: 40px;
+  -fx-background-color: -color-outline-variant, -color-surface;
+  -fx-background-insets: 0, 1px;
+  -fx-background-radius: 18px, 17px;
+  -fx-padding: 0 6px 0 10px;
+  -fx-min-height: 40px;
 }
 
 /* with text a filled capsule 6 pt inside the field's corner, as Messages */
 .root:ios .chat-field > .inside {
-    -fx-min-width: 38px;
-    -fx-min-height: 28px;
-    -fx-max-width: 38px;
-    -fx-max-height: 28px;
-    -fx-translate-y: -6px;
-    -fx-background-color: -color-primary;
+  -fx-min-width: 38px;
+  -fx-min-height: 28px;
+  -fx-max-width: 38px;
+  -fx-max-height: 28px;
+  -fx-translate-y: -6px;
+  -fx-background-color: -color-primary;
 }
-
 .root:ios .chat-field > .inside > .icon {
-    -fx-min-width: 20px;
-    -fx-pref-width: 20px;
-    -fx-max-width: 20px;
-    -fx-min-height: 20px;
-    -fx-pref-height: 20px;
-    -fx-max-height: 20px;
-    -fx-border-color: -color-on-primary;
-    -fx-border-width: 2.2;
+  -fx-min-width: 20px;
+  -fx-min-height: 20px;
+  -fx-pref-width: 20px;
+  -fx-pref-height: 20px;
+  -fx-max-width: 20px;
+  -fx-max-height: 20px;
+  -fx-border-color: -color-on-primary;
+  -fx-border-width: 2.2;
 }
 
 /* while empty the waveform's bars alone, the button as wide as they are */
 .root:ios .chat-composer:empty .chat-field > .inside {
-    -fx-min-width: 18px;
-    -fx-max-width: 18px;
-    -fx-background-color: transparent;
+  -fx-min-width: 18px;
+  -fx-max-width: 18px;
+  -fx-background-color: transparent;
 }
-
 .root:ios .chat-composer:empty .chat-field > .inside > .icon {
-    -fx-min-width: 24px;
-    -fx-pref-width: 24px;
-    -fx-max-width: 24px;
-    -fx-min-height: 24px;
-    -fx-pref-height: 24px;
-    -fx-max-height: 24px;
-    -fx-border-color: -color-text-field-placeholder;
-    -fx-border-width: 2;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-color: -color-text-field-placeholder;
+  -fx-border-width: 2;
 }
 
 .root:android .chat-composer {
-    -fx-padding: 8px;
-    -fx-spacing: 8px;
+  -fx-padding: 8px;
 }
 
 .root:android .chat-composer .icon-button {
-    -fx-min-width: 40px;
-    -fx-min-height: 40px;
-    -fx-max-width: 40px;
-    -fx-max-height: 40px;
+  -fx-min-width: 40px;
+  -fx-min-height: 40px;
+  -fx-max-width: 40px;
+  -fx-max-height: 40px;
 }
 
 .root:android .chat-field {
-    -fx-background-color: -color-surface-container-high;
-    -fx-background-radius: 28px;
-    -fx-padding: 8px 4px 8px 4px;
-    -fx-min-height: 56px;
+  -fx-background-color: -color-surface-container-high;
+  -fx-background-radius: 28px;
+  -fx-padding: 8px 4px 8px 4px;
+  -fx-min-height: 56px;
 }
 
 /* the theme's padding of an Android text area is the scroll pane's, where the scrolled text clips */
 .root:android .chat-field > .text-area > .scroll-pane {
-    -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 0 10px 0;
 }
 
 .root:android .chat-field > .text-area .content {
-    -fx-padding: 0 4px 0 4px;
+  -fx-padding: 0 4px 0 4px;
 }
 
 /* as tall as the pill's line, filled with text and tonal with the waveform while empty */
 .root:android .chat-composer > .send {
-    -fx-min-width: 56px;
-    -fx-min-height: 56px;
-    -fx-max-width: 56px;
-    -fx-max-height: 56px;
-    -fx-background-color: -color-primary;
+  -fx-min-width: 56px;
+  -fx-min-height: 56px;
+  -fx-max-width: 56px;
+  -fx-max-height: 56px;
+  -fx-background-color: -color-primary;
 }
-
 .root:android .chat-composer > .send > .icon {
-    -fx-border-color: -color-on-primary;
+  -fx-border-color: -color-on-primary;
 }
 
 .root:android .chat-composer:empty > .send {
-    -fx-background-color: -color-tertiary-container;
+  -fx-background-color: -color-tertiary-container;
 }
-
 .root:android .chat-composer:empty > .send > .icon {
-    -fx-border-color: -color-on-tertiary-container;
-    -fx-border-width: 2;
+  -fx-border-color: -color-on-tertiary-container;
+  -fx-border-width: 2;
 }

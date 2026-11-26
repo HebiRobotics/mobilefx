@@ -532,7 +532,7 @@ $icons: map.merge($icons, if($ios, (
     // Gboard's bubble casts no shadow in dark
     @if not $ios {
       > .callout {
-        -fx-effect: null;
+        -fx-effect: #{"null"};
       }
     }
   }

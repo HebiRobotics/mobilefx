@@ -1,0 +1,29 @@
+/* The Loading, Error & Offline States pattern (LoadingStatesPage): offline banner as a quiet card on the grouped
+   list's cell surface with a warning border and icon, muted cached list state, and the centered text of the bottom
+   hint card. */
+
+.states-offline-banner {
+  -fx-background-color: -color-list-cell;
+  -fx-border-color: -color-warning;
+  -fx-border-width: 1px;
+  -fx-background-radius: 14px;
+  -fx-border-radius: 14px;
+  -fx-padding: 8px 10px 8px 14px;
+}
+
+// the grouped rows' surface of each theme (ios.scss and android.scss, $group-row-bg)
+.root:android .states-offline-banner {
+  -fx-background-color: -color-surface-container;
+}
+
+.states-offline-icon {
+  -fx-border-color: -color-warning;
+}
+
+.list-group:cached {
+  -fx-opacity: 0.72;
+}
+
+.states-hint-text {
+  -fx-text-alignment: center;
+}

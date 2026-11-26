@@ -1313,7 +1313,14 @@ public final class DalvikWebView {
                     answerDialog(false, null);
                 }
             });
-            pageDialog = builder.show();
+            pageDialog = builder.create();
+            if (field != null) {
+                // Chrome opens a prompt with its text selected and the keyboard up
+                field.selectAll();
+                field.requestFocus();
+                pageDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            }
+            pageDialog.show();
             pageDialogResult = result;
             if (field != null) {
                 field.setOnEditorActionListener(new TextView.OnEditorActionListener() {

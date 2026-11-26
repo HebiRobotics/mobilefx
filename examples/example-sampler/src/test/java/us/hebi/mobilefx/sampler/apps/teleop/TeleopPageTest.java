@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler.apps.teleop;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.scene.Scene;
@@ -42,12 +41,7 @@ public class TeleopPageTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @Test
@@ -127,6 +121,7 @@ public class TeleopPageTest {
         assertTrue(page.getAngularVelocity() < 0, "a right turn is negative rad/s");
         assertTrue(page.getNorthMeters() > 0.5, "drives forward");
         assertTrue(page.getEastMeters() > 0.05, "to the right of its start heading");
+        assertTrue(page.getRoverRotation() > 10, "the rover turns clockwise on the north-up screen");
 
         var xs = new double[31];
         var ys = new double[31];

@@ -70,7 +70,7 @@ $color-border: -color-outline !default;
     &, &:focused, &:invalid {
       -fx-background-color: transparent;
       -fx-border-color: transparent;
-      -fx-effect: null;
+      -fx-effect: #{"null"};
       -fx-text-fill: transparent;
       -fx-prompt-text-fill: transparent;
       -fx-highlight-fill: transparent;

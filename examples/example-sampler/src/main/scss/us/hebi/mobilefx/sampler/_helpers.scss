@@ -1,0 +1,91 @@
+// What the sampler's sheets share, mixins and values only so that it emits nothing on @use
+
+@use "sass:math";
+@use "mobile/utils";
+
+// the translucent near black of the surfaces over a camera preview or a video
+$scrim: rgba(20, 18, 24, 0.72);
+
+// a box of a fixed size that neither grows nor shrinks, utils.icon-size also sets the pref sizes
+@mixin fixed-size($width, $height: $width) {
+  -fx-min-width: $width;
+  -fx-min-height: $height;
+  -fx-max-width: $width;
+  -fx-max-height: $height;
+}
+
+// a fixed box with round ends
+@mixin circle($size) {
+  @include fixed-size($size);
+  -fx-background-radius: math.div($size, 2);
+}
+
+// a row's leading tile, iOS Settings' white glyph on a square in the tint of its class (the prefix and the tint's
+// name) and Material's leading icon on secondaryContainer
+@mixin settings-tile($prefix, $tints...) {
+  .root:ios & {
+    @include fixed-size(29px);
+    -fx-background-radius: 7px;
+
+    > .icon {
+      @include utils.icon-size(20px);
+      -fx-border-color: white;
+    }
+
+    @each $tint in $tints {
+      &.#{$prefix}#{$tint} {
+        -fx-background-color: -color-tint-#{$tint};
+      }
+    }
+  }
+
+  .root:android & {
+    @include circle(40px);
+    -fx-background-color: -color-secondary-container;
+
+    > .icon {
+      -fx-border-color: -color-on-surface;
+    }
+  }
+}
+
+// no background, insets or padding of its own, e.g. a list or scroll pane over the page's surface
+@mixin reset-transparent {
+  -fx-background-color: transparent;
+  -fx-background-insets: 0;
+  -fx-padding: 0;
+}
+
+// a round button 40 px across on fills over a dark page, in the theme's touch target of 48 dp on Android and 44 pt
+// on iOS, with a white icon
+@mixin round-icon-button($fills...) {
+  -fx-background-color: $fills;
+  -fx-background-insets: 4px;
+  -fx-padding: 0;
+
+  .root:ios & {
+    -fx-background-insets: 2px;
+  }
+
+  .icon {
+    -fx-border-color: white;
+  }
+}
+
+// the illustrations' outlines in the accent
+@mixin accent-stroke($width) {
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: $width;
+}
+
+@mixin round-line {
+  -fx-stroke-line-cap: round;
+  -fx-stroke-line-join: round;
+}
+
+// the illustrations' subtle gridlines
+@mixin grid-line($opacity) {
+  -fx-stroke: -color-outline-variant;
+  -fx-stroke-width: 1px;
+  -fx-opacity: $opacity;
+}

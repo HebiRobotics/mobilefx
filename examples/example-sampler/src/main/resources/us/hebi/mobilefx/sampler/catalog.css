@@ -1,6 +1,5 @@
 /* The tiles of the catalog's rows (CatalogIcons): iOS Settings' white glyph on a system color, Material's leading
    icon on secondaryContainer */
-
 .root:ios .catalog-icon {
   -fx-min-width: 29px;
   -fx-min-height: 29px;
@@ -17,18 +16,36 @@
   -fx-max-height: 20px;
   -fx-border-color: white;
 }
-
-.root:ios .catalog-icon.blue { -fx-background-color: -color-tint-blue; }
-.root:ios .catalog-icon.green { -fx-background-color: -color-tint-green; }
-.root:ios .catalog-icon.orange { -fx-background-color: -color-tint-orange; }
-.root:ios .catalog-icon.red { -fx-background-color: -color-tint-red; }
-.root:ios .catalog-icon.purple { -fx-background-color: -color-tint-purple; }
-.root:ios .catalog-icon.pink { -fx-background-color: -color-tint-pink; }
-.root:ios .catalog-icon.teal { -fx-background-color: -color-tint-teal; }
-.root:ios .catalog-icon.indigo { -fx-background-color: -color-tint-indigo; }
-.root:ios .catalog-icon.cyan { -fx-background-color: -color-tint-cyan; }
-.root:ios .catalog-icon.gray { -fx-background-color: -color-tint-gray; }
-
+.root:ios .catalog-icon.blue {
+  -fx-background-color: -color-tint-blue;
+}
+.root:ios .catalog-icon.green {
+  -fx-background-color: -color-tint-green;
+}
+.root:ios .catalog-icon.orange {
+  -fx-background-color: -color-tint-orange;
+}
+.root:ios .catalog-icon.red {
+  -fx-background-color: -color-tint-red;
+}
+.root:ios .catalog-icon.purple {
+  -fx-background-color: -color-tint-purple;
+}
+.root:ios .catalog-icon.pink {
+  -fx-background-color: -color-tint-pink;
+}
+.root:ios .catalog-icon.teal {
+  -fx-background-color: -color-tint-teal;
+}
+.root:ios .catalog-icon.indigo {
+  -fx-background-color: -color-tint-indigo;
+}
+.root:ios .catalog-icon.cyan {
+  -fx-background-color: -color-tint-cyan;
+}
+.root:ios .catalog-icon.gray {
+  -fx-background-color: -color-tint-gray;
+}
 .root:android .catalog-icon {
   -fx-min-width: 40px;
   -fx-min-height: 40px;

@@ -126,9 +126,9 @@ public final class LookMenu {
             "M10 2.5h4a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1 -3.5 3.5h-4a3.5 3.5 0 0 1 -3.5 -3.5v-12a3.5 3.5 0 0 1 3.5 -3.5z"
                     + "M10.5 6.25h3a0.5 0.5 0 0 1 0 1h-3a0.5 0.5 0 0 1 0 -1z");
 
-    // Material Design's geometric mark: a square, an inscribed circle and an inverted triangle
+    // Material Design's geometric mark without its square, light enough for 18 px: a circle and an inverted triangle
     static final Icon MATERIAL = Icon.ofPath("material", "Material",
-            "M4.5 4.5h15v15h-15zM12 19.5a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM12 19.5L5.5 8.25h13z");
+            "M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17zM12 20.5L4.64 7.75h14.72z");
 
     private LookMenu() {
     }

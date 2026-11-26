@@ -1,0 +1,190 @@
+/* The catalog's platform segments and its apps (CatalogApps): the theme's cards, white with the App Store's 16 px
+   corners on the grouped background on iOS and Material's filled cards on Android, each over a preview on a tinted
+   surface. The previews draw in the stock accent the catalog has. */
+
+@use "helpers";
+
+.catalog-platforms {
+  -fx-spacing: 8px;
+  -fx-padding: 4px 16px 20px 16px;
+}
+
+.catalog-apps {
+  -fx-spacing: 12px;
+  -fx-padding: 0 16px 8px 16px;
+}
+
+/* in the list below the cards, at the cards' inset over its groups */
+.app-section-title {
+  -fx-padding: 0 20px 0 20px;
+}
+.catalog-apps > .app-section-title {
+  -fx-padding: 8px 4px 0 4px;
+}
+.root:ios .app-section-title {
+  -fx-font-weight: bold;
+}
+
+.app-grid {
+  -fx-hgap: 12px;
+  -fx-vgap: 12px;
+}
+
+.root:ios .catalog-apps .card {
+  -fx-background-radius: 16px;
+}
+
+.app-card {
+  -fx-padding: 8px 8px 12px 8px;
+  -fx-spacing: 2px;
+  -preview-bg: -color-surface-container;
+  -preview-fill: -color-list-cell;
+}
+.root:android .app-card {
+  -preview-bg: -color-surface;
+  -preview-fill: -color-surface-container-highest;
+}
+.app-card > .label {
+  -fx-padding: 0 4px;
+}
+.app-card > .app-preview {
+  -fx-min-height: 96px;
+  -fx-pref-height: 96px;
+  -fx-max-height: 96px;
+  -fx-background-color: -preview-bg;
+  -fx-background-radius: 10px;
+  -fx-padding: 8px;
+}
+.app-card > .app-preview.edge-to-edge {
+  -fx-padding: 0;
+}
+.root:android .app-card > .app-preview {
+  -fx-background-radius: 8px;
+}
+.app-card > .app-name {
+  -fx-padding: 8px 4px 0 4px;
+}
+
+/* Native Maps preview */
+.app-preview-map {
+  -fx-background-radius: 10px;
+  -color-image-region-bg: -preview-bg;
+}
+.root:android .app-preview-map {
+  -fx-background-radius: 8px;
+}
+.app-preview-pin-shadow {
+  -fx-fill: black;
+  -fx-opacity: 0.22;
+}
+.app-preview-pin {
+  -fx-fill: -color-primary;
+  -fx-stroke: white;
+  -fx-stroke-width: 1.5px;
+}
+.app-preview-pin-dot {
+  -fx-fill: white;
+}
+
+/* Shared subtle gridlines for Live Charts & 3D Viewer */
+.app-preview-grid {
+  @include helpers.grid-line(0.45);
+}
+
+/* Live Charts preview */
+.app-preview-setpoint {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 1.25px;
+  -fx-stroke-dash-array: 4 3;
+  -fx-opacity: 0.65;
+}
+.app-preview-response-fill {
+  -fx-fill: linear-gradient(to bottom, -color-primary 0%, transparent 100%);
+  -fx-opacity: 0.35;
+}
+.app-preview-response {
+  @include helpers.accent-stroke(2.5px);
+  @include helpers.round-line;
+}
+
+/* Native Camera preview */
+.app-preview-lens {
+  -fx-fill: -preview-fill;
+}
+.app-preview-blade-a {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.14;
+}
+.app-preview-blade-b {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.26;
+}
+.app-preview-blades {
+  -fx-stroke: -preview-bg;
+  -fx-stroke-width: 1.5px;
+  -fx-stroke-line-cap: round;
+}
+.app-preview-opening {
+  -fx-fill: radial-gradient(center 40% 35%, radius 65%, derive(-color-primary, 35%), -color-primary);
+}
+.app-preview-glint {
+  -fx-fill: white;
+  -fx-opacity: 0.5;
+}
+.app-preview-lens-ring {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 1.5px;
+}
+
+/* 3D Viewer preview */
+.app-preview-orbit-back {
+  @include helpers.accent-stroke(2px);
+  -fx-opacity: 0.4;
+  -fx-stroke-line-cap: round;
+}
+.app-preview-orbit {
+  @include helpers.accent-stroke(2.25px);
+  -fx-stroke-line-cap: round;
+}
+.app-preview-orbit-head {
+  -fx-fill: -color-primary;
+}
+.app-preview-cube-top {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.18;
+}
+.app-preview-cube-left {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.30;
+}
+.app-preview-cube-right {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.10;
+}
+.app-preview-cube-hidden {
+  @include helpers.accent-stroke(1px);
+  -fx-opacity: 0.35;
+  -fx-stroke-dash-array: 3 3;
+}
+.app-preview-cube-edges {
+  @include helpers.accent-stroke(1.75px);
+  @include helpers.round-line;
+}
+
+/* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a solid one around each JavaFX
+   surface over it, a tag on the first of each */
+.layers-native-view {
+  -fx-border-color: -color-primary;
+  -fx-border-width: 2px;
+  -fx-border-style: segments(6px, 4px);
+  -fx-padding: 6px;
+  -fx-alignment: top-left;
+}
+.layers-surface {
+  @include helpers.accent-stroke(2px);
+  -fx-fill: transparent;
+}
+.layers-tag {
+  -fx-text-fill: -color-on-primary;
+  -fx-background-color: -color-primary;
+}

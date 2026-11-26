@@ -1079,6 +1079,11 @@ Text {
   -fx-border-color: transparent;
 }
 
+.table-view .column-header .context-menu,
+.table-view > .column-header-background > .show-hide-columns-button .context-menu {
+  -fx-font-weight: null;
+}
+
 .table-view .table-row-cell > .table-cell.check-box-table-cell {
   -fx-alignment: BASELINE_LEFT;
 }
@@ -3766,6 +3771,7 @@ Text {
   -fx-padding: 0;
 }
 .sheet-scroll .scroll-bar:vertical .increment-arrow, .sheet-scroll .scroll-bar:vertical .decrement-arrow, .sheet-list .scroll-bar:vertical .increment-arrow, .sheet-list .scroll-bar:vertical .decrement-arrow, .popover-scroll .scroll-bar:vertical .increment-arrow, .popover-scroll .scroll-bar:vertical .decrement-arrow {
+  -fx-shape: null;
   -fx-padding: 0;
 }
 
@@ -3873,6 +3879,18 @@ Text {
 }
 .form-field .text-field:invalid {
   -fx-background-insets: 5px 0, 5.5px 0.5px;
+  -fx-background-radius: 5px, 4.5px;
+}
+.form-field .text-area {
+  -fx-background-insets: 0 0, 0.3333333333px 0.3333333333px;
+  -fx-background-radius: 5px, 4.6666666667px;
+  -fx-padding: 2px 0;
+}
+.form-field .text-area .content {
+  -fx-padding: 10px 7px;
+}
+.form-field .text-area:invalid {
+  -fx-background-insets: 0 0, 0.5px 0.5px;
   -fx-background-radius: 5px, 4.5px;
 }
 .form-field .problem {
@@ -7318,6 +7336,7 @@ Text {
 .one-time-code-field > .text-field, .one-time-code-field > .text-field:focused, .one-time-code-field > .text-field:invalid {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
+  -fx-effect: null;
   -fx-text-fill: transparent;
   -fx-prompt-text-fill: transparent;
   -fx-highlight-fill: transparent;

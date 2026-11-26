@@ -1,0 +1,161 @@
+/* The Native Camera demo (CameraPage): the preview is dark whatever the app's theme, so the surfaces over it have
+   fixed colors, a translucent near black with white text, and the page takes the dark scheme for everything else. */
+
+@use "helpers";
+
+// iOS's system colors, gray2 and gray6 in their dark variant, gray4 and red in their light one
+$system-gray2: #636366;
+$system-gray4: #d1d1d6;
+$system-red: #ff3b30;
+$system-gray6: #1c1c1e;
+
+// the dark edge that keeps the level's lines readable over a bright preview
+@mixin level-line($color) {
+  -fx-background-color: rgba(0, 0, 0, 0.35), $color;
+  -fx-background-insets: -0.5px, 0;
+}
+
+.camera {
+  -fx-background-color: black;
+}
+
+.camera-overlay {
+  -fx-padding: 8px 12px 24px 12px;
+}
+
+.camera-surface {
+  -fx-background-color: helpers.$scrim;
+  -fx-background-radius: 20px;
+  -fx-min-height: 40px;
+  -fx-padding: 0 12px;
+  -fx-alignment: center;
+}
+
+.camera .camera-surface.label {
+  -fx-text-fill: white;
+}
+
+/* round buttons 40 px across, in the platform's touch target: 48 dp on Android, 44 pt on iOS */
+.camera .icon-button.camera-surface {
+  @include helpers.round-icon-button(helpers.$scrim, -color-icon-button-pressed);
+}
+
+/* the toggles white while on, as the Camera app's */
+.camera .icon-button.camera-surface:toggle .icon {
+  -fx-border-color: rgba(255, 255, 255, 0.6);
+}
+
+.camera .icon-button.camera-surface:toggle:selected .icon {
+  -fx-border-color: white;
+}
+
+.camera .camera-elapsed {
+  -fx-text-fill: white;
+}
+
+/* Photo | Video on the surfaces' color */
+.camera .segmented-control {
+  -color-segment-bg: helpers.$scrim;
+}
+
+.root:ios .camera .segmented-control {
+  -fx-background-radius: 20px;
+}
+
+.root:ios .camera .segmented-control > .indicator {
+  -color-segment-bg-selected: $system-gray2;
+  -fx-background-radius: 18px;
+}
+
+.camera .camera-flash {
+  -fx-background-color: white;
+}
+
+.camera .camera-grid-line {
+  -fx-background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* the shutter: a white ring around a white disc for a photo, a red one for a video that turns a square while
+   recording */
+.camera .button.camera-shutter {
+  @include helpers.reset-transparent;
+  @include helpers.fixed-size(72px);
+  -fx-border-color: white;
+  -fx-border-width: 4px;
+  -fx-border-radius: 36px;
+  -fx-effect: #{"null"};
+}
+
+.camera .camera-shutter-disc {
+  @include helpers.circle(56px);
+  -fx-background-color: white;
+}
+
+.camera .button.camera-shutter:pressed .camera-shutter-disc {
+  -fx-background-color: $system-gray4;
+}
+
+.camera .button.camera-shutter:video .camera-shutter-disc {
+  -fx-background-color: $system-red;
+}
+
+.camera .button.camera-shutter:video:recording .camera-shutter-disc {
+  @include helpers.fixed-size(28px);
+  -fx-background-radius: 6px;
+}
+
+.camera .camera-slot {
+  @include helpers.fixed-size(48px);
+}
+
+.camera .camera-thumbnail {
+  @include helpers.fixed-size(44px);
+  -fx-background-color: $system-gray6;
+  -fx-background-radius: 8px;
+}
+
+.camera .camera-play-badge {
+  -fx-background-color: white;
+  -fx-border-color: white;
+}
+
+/* the level: fixed ticks, the horizon between them, white and yellow when level as the Camera app's */
+.camera .camera-level-tick {
+  @include level-line(rgba(255, 255, 255, 0.55));
+  @include helpers.fixed-size(16px, 1.5px);
+}
+
+.camera .camera-level-gap {
+  -fx-min-width: 130px;
+  -fx-max-width: 130px;
+}
+
+.camera .camera-horizon {
+  @include level-line(white);
+  @include helpers.fixed-size(110px, 2px);
+}
+
+.camera .camera-level-text {
+  -fx-text-fill: white;
+}
+
+.camera .camera-level:level {
+  .camera-horizon {
+    @include level-line(-color-tint-yellow);
+  }
+
+  .camera-level-text {
+    -fx-text-fill: -color-tint-yellow;
+  }
+}
+
+.camera .camera-level:flat {
+  .camera-horizon,
+  .camera-level-tick {
+    @include level-line(rgba(255, 255, 255, 0.3));
+  }
+
+  .camera-level-text {
+    -fx-text-fill: rgba(255, 255, 255, 0.3);
+  }
+}

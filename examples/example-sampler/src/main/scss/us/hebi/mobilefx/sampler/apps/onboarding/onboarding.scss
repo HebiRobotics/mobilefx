@@ -1,0 +1,94 @@
+/* The Onboarding / Welcome Flow pattern (OnboardingPage): theme-reactive vector hero illustrations
+   and balanced typography across Light/Dark and iOS/Material. */
+
+@use "helpers";
+
+.onboarding {
+  -fx-background-color: -color-surface;
+}
+
+.onboarding-top {
+  -fx-padding: 8px 16px 0 16px;
+}
+
+.onboarding-bottom {
+  -fx-padding: 8px 24px 24px 24px;
+}
+
+.onboarding-title {
+  -fx-font-weight: bold;
+  -fx-text-alignment: center;
+}
+
+.onboarding-body {
+  -fx-text-alignment: center;
+}
+
+.onboarding-cta {
+  -fx-min-height: 50px;
+}
+
+.onboarding-halo {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.10;
+}
+
+.hero-card-primary {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.92;
+}
+
+.hero-card-secondary {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.22;
+}
+
+.hero-card-surface {
+  -fx-fill: -color-surface;
+  -fx-stroke: -color-outline-variant;
+  -fx-stroke-width: 1.2px;
+}
+
+.hero-panel {
+  -fx-fill: -color-surface;
+}
+
+.hero-accent-fill {
+  -fx-fill: -color-primary;
+}
+
+.hero-accent-soft {
+  -fx-fill: -color-primary;
+  -fx-opacity: 0.24;
+}
+
+.hero-on-accent {
+  -fx-fill: -color-on-primary;
+}
+
+.hero-line-muted {
+  -fx-fill: -color-outline-variant;
+}
+
+.hero-grid-line {
+  @include helpers.grid-line(0.5);
+}
+
+.hero-accent-stroke {
+  @include helpers.accent-stroke(3px);
+  @include helpers.round-line;
+  -fx-fill: transparent;
+}
+
+.hero-accent-ring {
+  @include helpers.accent-stroke(2px);
+  -fx-opacity: 0.45;
+  -fx-fill: transparent;
+}
+
+.hero-check-stroke {
+  @include helpers.round-line;
+  -fx-stroke: -color-on-primary;
+  -fx-stroke-width: 4px;
+  -fx-fill: transparent;
+}
