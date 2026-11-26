@@ -2974,7 +2974,8 @@ Text {
 }
 
 .password-field {
-  -mobile-reveal-last-typed: false;
+  -mobile-reveal-last-typed: true;
+  -mobile-reveal-over-selection: false;
 }
 
 .text-area {

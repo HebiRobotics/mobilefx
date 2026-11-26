@@ -36,9 +36,8 @@ import us.hebi.mobilefx.sampler.SamplePhotos;
 import java.util.List;
 
 /**
- * The Loading, Error &amp; Offline States pattern: an interactive state switcher ({@link SegmentedControl}) over a
- * fleet status list demonstrating {@link PullToRefresh}, {@link Skeleton} shimmer placeholders, an offline
- * banner with cached rows, and {@link EmptyState} error recovery.
+ * The Loading, Error &amp; Offline States pattern: a fleet status list in each state, with {@link PullToRefresh},
+ * {@link Skeleton} rows and an {@link EmptyState} retry
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -60,7 +59,6 @@ public final class LoadingStatesPage extends Page {
         switcher.selectedIndexProperty().addListener((obs, old, idx) -> applyState(stateOf(idx.intValue())));
         VBox.setMargin(switcher, new Insets(8, 16, 8, 16));
 
-        // Offline status banner, a quiet card with a warning border and icon, with a flat Retry button
         var cloudOff = CLOUD_OFF.create();
         cloudOff.getStyleClass().add("states-offline-icon");
         var bannerText = TextRole.SUBHEADLINE.label("Offline · Waiting for network");
@@ -74,18 +72,15 @@ public final class LoadingStatesPage extends Page {
         offlineBanner.getStyleClass().add("states-offline-banner");
         VBox.setMargin(offlineBanner, new Insets(4, 16, 8, 16));
 
-        // Fleet status rows inside Skeleton
         populateFleetRows();
         fleetGroup.setFooter("Synced just now · Pull down to refresh");
 
-        // Error empty state with Retry recovery
         var errorRetry = new Button("Retry");
         errorRetry.getStyleClass().add(Styles.ACCENT);
         errorRetry.setOnAction(event -> retry());
         errorState.setAction(errorRetry);
         VBox.setMargin(errorState, new Insets(24, 16, 24, 16));
 
-        // Footnote hint card
         var hint = TextRole.FOOTNOTE.label("Toggle states above to inspect Skeleton, EmptyState, and offline recovery.");
         hint.getStyleClass().addAll(Styles.TEXT_MUTED, "states-hint-text");
         hint.setWrapText(true);
@@ -110,15 +105,12 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * Current displayed resilience state
+     * The state the switcher shows
      */
     public State getState() {
         return stateOf(switcher.getSelectedIndex());
     }
 
-    /**
-     * Switches the page to the given state
-     */
     public void setState(State state) {
         switcher.setSelectedIndex(state.ordinal());
     }
@@ -148,7 +140,7 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * Triggers retry recovery: transitions through Loading and back to Loaded
+     * Goes through Loading back to Loaded
      */
     void retry() {
         MobilePlatform.haptic(Haptic.TAP);

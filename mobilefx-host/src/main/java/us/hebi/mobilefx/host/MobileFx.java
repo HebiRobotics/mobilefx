@@ -136,11 +136,21 @@ public final class MobileFx {
     }
 
     /**
-     * Whether Android's Show passwords setting lets a password field show the last typed character for a
-     * moment. Always false on iOS and the desktop.
+     * Whether a password field shows the last typed character for a moment: Android's Show passwords setting,
+     * always true on iOS, and on the desktop off unless the app calls setShowPasswords.
      */
     public static ReadOnlyBooleanProperty showPasswordsProperty() {
         return showPasswords.getReadOnlyProperty();
+    }
+
+    /**
+     * Lets a password field show the last typed character on the desktop and in kiosk mode, a no-op on Android and
+     * iOS, where the system decides.
+     */
+    public static void setShowPasswords(boolean show) {
+        if (!isPhone()) {
+            showPasswords.set(show);
+        }
     }
 
     /**
@@ -259,11 +269,18 @@ public final class MobileFx {
         }
     }
 
-    private static void readDisplay() {
+    private static boolean isPhone() {
+        return MobilePlatform.isAndroid() || MobilePlatform.isIos();
+    }
+
+    // Also for a test, as the desktop gets no display reports
+    static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
         crossFade.set(MobilePlatform.isCrossFade());
-        showPasswords.set(MobilePlatform.isShowPasswords());
+        if (isPhone()) {
+            showPasswords.set(MobilePlatform.isShowPasswords());
+        }
         fontScale.set(MobilePlatform.getFontScale());
         landscape.set(MobilePlatform.isLandscape());
     }

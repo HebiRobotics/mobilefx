@@ -106,7 +106,6 @@ public final class TeleopPage extends Page {
         setExtendsUnderSystemBars(true);
         setSystemBarsAppearance(MobileTheme.Appearance.DARK);
 
-        // Top HUD row: close button, floating status/mode pill, look menu and info button
         close.getStyleClass().addAll(SURFACE, "close-button");
         look.getStyleClass().add(SURFACE);
         info.getStyleClass().addAll(SURFACE, "info-button");
@@ -150,7 +149,6 @@ public final class TeleopPage extends Page {
         topRow.heightProperty().addListener(belowTopRow);
         overlay.layoutYProperty().addListener(belowTopRow);
 
-        // Joysticks and live monospace readouts
         driveStick.setAxis(Joystick.Axis.VERTICAL);
         driveStick.getStyleClass().addAll(Styles.ON_MEDIA, "teleop-stick");
         steerStick.setAxis(Joystick.Axis.HORIZONTAL);
@@ -164,7 +162,6 @@ public final class TeleopPage extends Page {
         var driveColumn = stickColumn("DRIVE", driveStick, driveReadout);
         var steerColumn = stickColumn("STEER", steerStick, steerReadout);
 
-        // Center emergency STOP and deadman indicator
         stopButton.getStyleClass().addAll(Styles.DESTRUCTIVE, "teleop-stop");
         stopButton.setOnAction(event -> toggleEmergencyStop());
         deadmanLabel.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), "teleop-deadman");
@@ -516,7 +513,6 @@ public final class TeleopPage extends Page {
         return Math.max(min, Math.min(max, v));
     }
 
-    // the accent fading from the rover back to the end of the trail
     private static Color[] trailShades(int count) {
         var shades = new Color[count];
         for (int i = 0; i < count; i++) {
@@ -532,7 +528,6 @@ public final class TeleopPage extends Page {
 
         RoverViewport() {
             getChildren().add(canvas);
-            getStyleClass().add("teleop-viewport");
         }
 
         @Override
@@ -558,7 +553,6 @@ public final class TeleopPage extends Page {
             GraphicsContext g = canvas.getGraphicsContext2D();
             g.clearRect(0, 0, w, h);
 
-            // Subtle radial vignette background
             g.setFill(new RadialGradient(0, 0, w * 0.5, h * 0.48, Math.max(w, h) * 0.65, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#141923")),
                     new Stop(1, Color.web("#090C12"))));
@@ -592,7 +586,6 @@ public final class TeleopPage extends Page {
             strokeGridLines(g, reach, cell, ox, oy, true);
             g.restore();
 
-            // Soft outer fade vignette over grid edges
             g.setFill(new RadialGradient(0, 0, cx, cy, Math.max(w, h) * 0.52, false, CycleMethod.NO_CYCLE,
                     new Stop(0.45, Color.TRANSPARENT),
                     new Stop(1.0, Color.web("#090C12", 0.92))));
@@ -686,7 +679,6 @@ public final class TeleopPage extends Page {
                 }
             }
 
-            // Center cyan pointer triangle
             g.setFill(ACCENT_CYAN);
             g.fillPolygon(new double[]{cx - 4.5, cx + 4.5, cx}, new double[]{y - 17, y - 17, y - 11}, 3);
             g.restore();
@@ -701,7 +693,6 @@ public final class TeleopPage extends Page {
             double v = linearVelocity;
             double omega = angularVelocity;
             if (Math.abs(v) < 0.02 && Math.abs(omega) < 0.02) {
-                // Subtle idle ring around rover
                 g.setStroke(Color.rgb(64, 212, 255, 0.16));
                 g.setLineWidth(1.2);
                 g.setLineDashes(3, 6);
@@ -710,7 +701,6 @@ public final class TeleopPage extends Page {
                 return;
             }
 
-            // Curved dotted trajectory preview integrated forward 1.6 s
             g.setStroke(Color.rgb(64, 212, 255, 0.55));
             g.setLineWidth(1.6);
             g.setLineDashes(2, 6);
@@ -723,7 +713,6 @@ public final class TeleopPage extends Page {
             g.translate(-cx, -cy - startY);
             g.setLineDashes(null);
 
-            // Glowing velocity vector arrow
             double vecLen = clamp(v / getSpeedMode().maxLinear(), -1, 1) * 76;
             if (Math.abs(vecLen) > 4) {
                 double ex = cx;
@@ -751,15 +740,12 @@ public final class TeleopPage extends Page {
             g.translate(cx, cy);
             g.rotate(getRoverRotation());
 
-            // Ground shadow
             g.setFill(Color.rgb(0, 0, 0, 0.45));
             g.fillOval(-42, -26, 84, 56);
 
-            // Left & right tracks
             drawTrack(g, -34, -30, 14, 60);
             drawTrack(g, 20, -30, 14, 60);
 
-            // Main chassis body
             g.setFill(new LinearGradient(0, -28, 0, 28, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.web("#2B3342")),
                     new Stop(0.5, Color.web("#1C222D")),
@@ -771,11 +757,9 @@ public final class TeleopPage extends Page {
             g.setLineJoin(StrokeLineJoin.ROUND);
             g.strokeRoundRect(-22, -26, 44, 52, 10, 10);
 
-            // Top chamfer panel
             g.setFill(Color.web("#232A37"));
             g.fillRoundRect(-15, -16, 30, 34, 6, 6);
 
-            // Front LED light bar (cyan when active/ready, red when E-STOP)
             Color led = emergencyStopped ? Color.web("#FF453A") : ACCENT_CYAN;
             g.setFill(led.deriveColor(0, 1, 1, 0.35));
             g.fillRoundRect(-14, -25, 28, 6, 3, 3);
@@ -791,7 +775,6 @@ public final class TeleopPage extends Page {
             g.setStroke(Color.rgb(120, 140, 165, 0.35));
             g.setLineWidth(1.1);
             g.strokeRoundRect(x, y, w, h, 6, 6);
-            // Track treads
             g.setStroke(Color.rgb(90, 108, 130, 0.45));
             for (double ty = y + 6; ty < y + h - 4; ty += 7) {
                 g.strokeLine(x + 2, ty, x + w - 2, ty);

@@ -82,6 +82,20 @@ public class MobileFxTest {
         });
     }
 
+    @Test
+    public void appTurnsShowPasswordsOnOnTheDesktop() {
+        onFx(() -> {
+            assertFalse(MobileFx.showPasswordsProperty().get(), "off by default");
+            MobileFx.setShowPasswords(true);
+            assertTrue(MobileFx.showPasswordsProperty().get());
+            MobileFx.readDisplay();
+            assertTrue(MobileFx.showPasswordsProperty().get(), "kept over a display report");
+            MobileFx.setShowPasswords(false);
+            assertFalse(MobileFx.showPasswordsProperty().get());
+            return null;
+        });
+    }
+
     // the scene's size, as a Stage that has not shown yet has none
     @Test
     public void landscapeFollowsTheScene() {

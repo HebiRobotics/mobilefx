@@ -106,7 +106,7 @@ static void sendDisplay(void) {
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
             screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(windowScene.interfaceOrientation) : 0,
             traits.userInterfaceStyle == UIUserInterfaceStyleDark,
-            UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 0);
+            UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 1);
 }
 
 @interface MobilePlatformGeometryObserver : NSObject

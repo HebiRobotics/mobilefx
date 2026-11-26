@@ -22,11 +22,9 @@ import javafx.scene.shape.SVGPath;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
-import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PageIndicator;
 import us.hebi.mobilefx.controls.Pager;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -49,20 +47,11 @@ public final class OnboardingPage extends Page {
 
     enum HeroKind {NATIVE_UI, CHARTS_3D, SENSORS_MAPS, PRODUCTION}
 
-    /**
-     * Opens the onboarding flow in a full-screen shell of its own
-     */
-    public static Shell create() {
-        var shell = new Shell();
-        shell.addTab("Onboarding", Icons.HOME, new OnboardingPage());
-        return shell;
-    }
-
     public OnboardingPage() {
         super("Onboarding");
         setTabBarVisible(false);
 
-        skipButton.getStyleClass().addAll(Styles.FLAT, "onboarding-skip");
+        skipButton.getStyleClass().add(Styles.FLAT);
         skipButton.setOnAction(event -> finish(true));
         var topBar = new HBox(skipButton);
         topBar.setAlignment(Pos.CENTER_RIGHT);
@@ -176,20 +165,17 @@ public final class OnboardingPage extends Page {
             case PRODUCTION -> productionArt();
         };
         var container = new StackPane(halo, graphic);
-        container.getStyleClass().add("onboarding-hero");
         container.setMinSize(220, 210);
         container.setPrefSize(220, 210);
         container.setMaxSize(220, 210);
         return container;
     }
 
-    // Two overlapping stylized phone cards (UIKit & Material 3) reacting to theme tokens
     private static Node nativeUiArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
         canvas.setMaxSize(200, 190);
 
-        // Back card (Material 3)
         var backCard = new Rectangle(84, 18, 86, 134);
         backCard.setArcWidth(22);
         backCard.setArcHeight(22);
@@ -205,7 +191,6 @@ public final class OnboardingPage extends Page {
         var backFab = new Circle(142, 126, 12);
         backFab.getStyleClass().add("hero-accent-soft");
 
-        // Front card (iOS)
         var frontCard = new Rectangle(30, 32, 92, 140);
         frontCard.setArcWidth(24);
         frontCard.setArcHeight(24);
@@ -243,7 +228,6 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Live chart waveform + isometric wireframe cube
     private static Node charts3dArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
@@ -254,22 +238,18 @@ public final class OnboardingPage extends Page {
         card.setArcHeight(24);
         card.getStyleClass().add("hero-card-surface");
 
-        // Subtle grid lines
         for (int i = 1; i <= 3; i++) {
             var hLine = new Line(38, 34 + i * 30, 162, 34 + i * 30);
             hLine.getStyleClass().add("hero-grid-line");
             canvas.getChildren().add(hLine);
         }
 
-        // PID step-response curve
         var curve = new Polyline(38, 132, 56, 130, 72, 66, 90, 54, 108, 76, 126, 68, 146, 72, 162, 71);
         curve.getStyleClass().add("hero-accent-stroke");
 
-        // Floating accent dot on peak
         var peak = new Circle(90, 54, 5.5);
         peak.getStyleClass().add("hero-accent-fill");
 
-        // Small isometric diamond badge
         var diamond = new Polygon(146, 104, 164, 114, 146, 124, 128, 114);
         diamond.getStyleClass().add("hero-accent-soft");
 
@@ -278,7 +258,6 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Native map pin + radar/sensor arcs
     private static Node sensorsMapsArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);
@@ -308,7 +287,6 @@ public final class OnboardingPage extends Page {
         return canvas;
     }
 
-    // Production shield / check mark emblem
     private static Node productionArt() {
         var canvas = new Pane();
         canvas.setPrefSize(200, 190);

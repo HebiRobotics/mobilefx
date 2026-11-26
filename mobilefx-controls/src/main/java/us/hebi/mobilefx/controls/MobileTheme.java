@@ -739,10 +739,10 @@ public final class MobileTheme {
         }
 
         /**
-         * Android's Show passwords, which lets a password field show the last typed character for a moment
-         * (MobileFx.showPasswordsProperty() of mobilefx-host). JavaFX has no such preference.
+         * Whether a password field shows the last typed character for a moment: Android's Show passwords, always true
+         * on iOS (MobileFx.showPasswordsProperty() of mobilefx-host). JavaFX has no such preference.
          *
-         * @param showPasswords null for off, as on the desktop
+         * @param showPasswords null for off, as without mobilefx-host
          */
         public static void setSystemShowPasswords(ObservableBooleanValue showPasswords) {
             systemShowPasswords = showPasswords;

@@ -15,9 +15,12 @@ import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
+import javafx.event.EventHandler;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.TextFieldSkin;
+import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.KeyEvent;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -33,8 +36,9 @@ import java.util.Objects;
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
  * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
  * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
- * With -mobile-reveal-last-typed, which Android's theme sets, it shows the last typed character for 1.5 s while the
- * system's Show passwords is on, as Compose's TextObfuscationMode.System.
+ * With -mobile-reveal-last-typed, which both themes set, it shows the last typed character for 1.5 s while the
+ * system's Show passwords is on, as Compose's TextObfuscationMode.System and UIKit's secure entry. With
+ * -mobile-reveal-over-selection false, as in iOS's theme, a character typed over a selection is not shown.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -63,6 +67,19 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             registerChangeListener(revealed, obs -> control.requestLayout());
             registerChangeListener(lastTyped, obs -> control.requestLayout());
             registerChangeListener(control.focusedProperty(), obs -> hideLastTyped());
+            control.addEventFilter(KeyEvent.KEY_TYPED, startTyping);
+            control.addEventHandler(KeyEvent.KEY_TYPED, endTyping);
+        }
+    }
+
+    // TextInputControlSkin's input method handler, which runs after every added one
+    @Override
+    public void install() {
+        super.install();
+        var control = getSkinnable();
+        if (control instanceof PasswordField) {
+            wrappedInputMethod = control.getOnInputMethodTextChanged();
+            control.setOnInputMethodTextChanged(typedInputMethod);
         }
     }
 
@@ -106,19 +123,23 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         return DOT.repeat(start) + text.substring(start, end) + DOT.repeat(text.length() - end);
     }
 
-    // Compose's BasicSecureTextField: only one grapheme typed at the caret or over the selection, with the field
-    // focused. The selection is still the one before the change, TextInputControl selects after its content fires
+    // Compose's BasicSecureTextField: only one grapheme typed at the caret or over the selection (UIKit's not over a
+    // selection), with the field focused, and no setText or undo. Compose's paste reveals too, this one does not. The
+    // selection is still the one before the change, TextInputControl selects after its content fires
     private void onTextChanged(String before, String after) {
         var selection = getSkinnable().getSelection();
         int at = selection.getStart();
         int end = selection.getEnd();
         int added = after.length() - (before.length() - (end - at));
-        boolean typed = added > 0
+        boolean typed = typing && added > 0
                 && after.regionMatches(0, before, 0, at) && after.regionMatches(at + added, before, end, before.length() - end)
                 && isOneGrapheme(after.substring(at, at + added));
-        if (typed && revealLastTyped.get() && getSkinnable().isFocused() && MobileTheme.isSystemShowPasswords()) {
-            lastTyped.set(at);
-            hideTyped.start(REVEAL_DURATION);
+        if (typed && revealLastTyped.get() && (end == at || revealOverSelection.get())
+                && getSkinnable().isFocused() && MobileTheme.isSystemShowPasswords()) {
+            if (lastTyped.get() != at) {
+                lastTyped.set(at);
+                hideTyped.start(REVEAL_DURATION);
+            }
         } else {
             hideLastTyped();
         }
@@ -149,6 +170,11 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     public void dispose() {
         getSkinnable().getPseudoClassStates().removeListener(revealListener);
         getSkinnable().textProperty().removeListener(typedListener);
+        getSkinnable().removeEventFilter(KeyEvent.KEY_TYPED, startTyping);
+        getSkinnable().removeEventHandler(KeyEvent.KEY_TYPED, endTyping);
+        if (getSkinnable().getOnInputMethodTextChanged() == typedInputMethod) {
+            getSkinnable().setOnInputMethodTextChanged(wrappedInputMethod);
+        }
         hideTyped.stop();
         prediction.dispose();
         touch.dispose();
@@ -166,11 +192,25 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     private final BooleanProperty revealed = new SimpleBooleanProperty();
     private final SetChangeListener<PseudoClass> revealListener = change -> revealed.set(change.getSet().contains(REVEALED));
     private final StyleableBooleanProperty revealLastTyped = new SimpleStyleableBooleanProperty(REVEAL_LAST_TYPED, this, "revealLastTyped", false);
+    private final StyleableBooleanProperty revealOverSelection = new SimpleStyleableBooleanProperty(REVEAL_OVER_SELECTION, this, "revealOverSelection", true);
     // the first UTF-16 unit of the grapheme shown, -1 for none
     private final IntegerProperty lastTyped = new SimpleIntegerProperty(-1);
     private final Delay hideTyped = new Delay(() -> lastTyped.set(-1));
     private final ChangeListener<String> typedListener = (obs, before, after) -> onTextChanged(
             Objects.requireNonNullElse(before, ""), Objects.requireNonNullElse(after, ""));
+    // while a key or the keyboard's input method edits the text
+    private boolean typing;
+    private final EventHandler<KeyEvent> startTyping = event -> typing = true;
+    private final EventHandler<KeyEvent> endTyping = event -> typing = false;
+    private EventHandler<? super InputMethodEvent> wrappedInputMethod;
+    private final EventHandler<InputMethodEvent> typedInputMethod = event -> {
+        typing = true;
+        try {
+            wrappedInputMethod.handle(event);
+        } finally {
+            typing = false;
+        }
+    };
 
     private static final String DOT = "\u2022";
     // Compose's LAST_TYPED_CHARACTER_REVEAL_DURATION_MILLIS
@@ -192,6 +232,18 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             return control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealLastTyped : Skins.detached(this);
         }
     };
+    private static final CssMetaData<TextField, Boolean> REVEAL_OVER_SELECTION = new CssMetaData<>("-mobile-reveal-over-selection",
+            StyleConverter.getBooleanConverter(), true) {
+        @Override
+        public boolean isSettable(TextField control) {
+            return control.getSkin() instanceof CaretTextFieldSkin skin && !skin.revealOverSelection.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(TextField control) {
+            return control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealOverSelection : Skins.detached(this);
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
@@ -199,6 +251,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
         list.add(MOTION);
         list.add(HANDLES_CROSS);
         list.add(REVEAL_LAST_TYPED);
+        list.add(REVEAL_OVER_SELECTION);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

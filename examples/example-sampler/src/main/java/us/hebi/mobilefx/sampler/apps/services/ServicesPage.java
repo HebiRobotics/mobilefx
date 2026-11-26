@@ -33,9 +33,8 @@ import java.util.Enumeration;
 import java.util.List;
 
 /**
- * The Platform Services pattern: a grouped settings-style screen showcasing native file and photo picking
- * ({@link MobileFiles}), native share sheets, the in-app browser ({@link MobileBrowser}), live local network status,
- * and an interactive {@link MobilePlatform#haptic(Haptic)} pad with graceful fallbacks on desktop.
+ * The Platform Services pattern: grouped rows for {@link MobileFiles}, sharing, {@link MobileBrowser}, network status
+ * and a {@link MobilePlatform#haptic(Haptic)} pad
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -47,13 +46,11 @@ public final class ServicesPage extends Page {
         super("Platform Services");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
 
-        // Section 1: Files & Media
         pickPhotosRow = actionRow("Pick Photos", null, "None", tile(Icons.IMAGE, "pink"), this::pickPhotos);
         openDocumentRow = actionRow("Open Document", null, "None", tile(Icons.FOLDER, "blue"), this::openDocument);
         shareFileRow = actionRow("Share File", null, "Native sheet", tile(Icons.SHARE, "teal"), this::shareSampleFile);
         var filesGroup = new ListGroup("Files & Media", pickPhotosRow, openDocumentRow, shareFileRow);
 
-        // Section 2: Browser & Network
         browserRow = actionRow("In-App Browser", "Safari View Controller / Custom Tabs", null, tile(GLOBE, "indigo"),
                 this::openInAppBrowser);
         networkRow = new ListItem("Network");
@@ -62,14 +59,12 @@ public final class ServicesPage extends Page {
         networkRow.setOnAction(event -> refreshNetwork(true));
         var browserGroup = new ListGroup("Browser & Network", browserRow, networkRow);
 
-        // Section 3: Haptics 2x2 pad
         var pad = buildHapticPad();
         var hapticsGroup = new ListGroup("Haptics", pad);
         hapticsGroup.setFooter("Triggers native UIFeedbackGenerator on iOS and HapticFeedbackConstants on Android.");
 
         var content = new VBox(filesGroup, browserGroup, hapticsGroup);
         content.getStylesheets().add(STYLESHEET);
-        content.getStyleClass().add("services-page");
         setContent(Page.groupedScrollPane(content));
 
         refreshNetwork(false);
@@ -188,7 +183,6 @@ public final class ServicesPage extends Page {
 
     private GridPane buildHapticPad() {
         var grid = new GridPane();
-        grid.getStyleClass().add("services-haptic-grid");
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(12, 14, 12, 14));

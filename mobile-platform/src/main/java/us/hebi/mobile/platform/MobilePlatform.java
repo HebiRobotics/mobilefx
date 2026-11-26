@@ -367,8 +367,8 @@ public final class MobilePlatform {
     }
 
     /**
-     * Whether Android's Show passwords setting lets a password field show the last typed character for a
-     * moment. Always false on iOS and the desktop.
+     * Whether a password field shows the last typed character for a moment: Android's Show passwords setting,
+     * always true on iOS which has no such setting, false on the desktop.
      */
     public static boolean isShowPasswords() {
         return showPasswords;

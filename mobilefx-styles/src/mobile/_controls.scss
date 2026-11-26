@@ -1569,9 +1569,10 @@ $tab-badge-offset-y: null !default;
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
 }
 
-// Compose's TextObfuscationMode.System, UIKit's secure text entry not measured yet
+// Compose's TextObfuscationMode.System and UIKit's secure text entry, which reveals nothing typed over a selection
 .password-field {
-  -mobile-reveal-last-typed: if($ios, false, true);
+  -mobile-reveal-last-typed: true;
+  -mobile-reveal-over-selection: if($ios, false, true);
 }
 
 .text-area {

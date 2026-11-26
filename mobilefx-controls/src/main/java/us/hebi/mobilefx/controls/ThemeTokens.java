@@ -97,6 +97,7 @@ public final class ThemeTokens {
             "-mobile-tooltips",
             "-mobile-handles-cross",
             "-mobile-reveal-last-typed",
+            "-mobile-reveal-over-selection",
             "-mobile-group-titles",
             "-mobile-color-by-name");
 
@@ -120,7 +121,9 @@ public final class ThemeTokens {
             Map.entry("-mobile-handles-cross", "Whether a dragged selection handle goes past the other one, "
                     + "false stops it a character before as Android's EditText does"),
             Map.entry("-mobile-reveal-last-typed", "Whether a password field shows its last typed character for 1.5 s "
-                    + "while the system's Show passwords is on, as Android's fields do"),
+                    + "while the system's Show passwords is on, as Android's and iOS's fields do"),
+            Map.entry("-mobile-reveal-over-selection", "Whether a password field also shows a character typed over a selection, "
+                    + "false shows only dots as iOS's fields do"),
             Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles, "
                     + "false leaves them out and only the line parts the groups as Material's menu does"));
 
