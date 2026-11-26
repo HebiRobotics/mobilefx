@@ -904,7 +904,7 @@ public class MapView extends NativeView {
     void markerChanged(MapMarker marker, int property) {
         Icon old = marker.nativeIcon;
         if (property == MARKER_ICON) {
-            marker.nativeIcon = acquireIcon(marker.getIcon());
+            marker.nativeIcon = acquireIcon(marker);
         }
         if (getNativeId() != 0 && marker != dragged) {
             if (property == MARKER_ICON) {
@@ -922,7 +922,7 @@ public class MapView extends NativeView {
     private void addMarker(MapMarker marker) {
         marker.map = this;
         marker.id = ++lastMarkerId;
-        marker.nativeIcon = acquireIcon(marker.getIcon());
+        marker.nativeIcon = acquireIcon(marker);
         markersById.put(marker.id, marker);
         if (getNativeId() != 0) {
             LatLng coordinate = marker.getCoordinate();
@@ -1009,23 +1009,26 @@ public class MapView extends NativeView {
         }
     }
 
-    // The image's icon with one more marker on it, sent to the platform once. Null for none or one not loaded yet
-    private Icon acquireIcon(Image image) {
+    // The marker's image at its scale as an icon with one more marker on it, sent to the platform once. Null for none or
+    // one not loaded yet
+    private Icon acquireIcon(MapMarker marker) {
+        Image image = marker.getIcon();
         PixelReader reader = image == null ? null : image.getPixelReader();
         int width = image == null ? 0 : (int) image.getWidth();
         int height = image == null ? 0 : (int) image.getHeight();
         if (reader == null || width == 0 || height == 0) {
             return null;
         }
-        Icon icon = icons.get(image);
+        var key = new IconKey(image, marker.getIconScale() > 0 ? marker.getIconScale() : 1);
+        Icon icon = icons.get(key);
         if (icon == null) {
-            icon = new Icon(image, ++lastIconId);
-            icons.put(image, icon);
+            icon = new Icon(key, ++lastIconId);
+            icons.put(key, icon);
             if (getNativeId() != 0) {
                 int[] argb = new int[width * height];
                 reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), argb, 0, width);
                 try (PinnedObject pinned = PinnedObject.create(argb)) {
-                    addIcon0(getNativeId(), icon.id, pinned.addressOfArrayElement(0), width, height);
+                    addIcon0(getNativeId(), icon.id, pinned.addressOfArrayElement(0), width, height, key.scale());
                 }
             }
         }
@@ -1036,22 +1039,26 @@ public class MapView extends NativeView {
     // one marker less on the icon, which the platform drops after its last
     private void releaseIcon(Icon icon) {
         if (icon != null && --icon.users == 0) {
-            icons.remove(icon.image);
+            icons.remove(icon.key);
             if (getNativeId() != 0) {
                 removeIcon0(getNativeId(), icon.id);
             }
         }
     }
 
-    // An image as the platform's icon, by its id on this map, while markers are on it
+    // an image by instance, Image has no equals, and its pixels per scene px
+    record IconKey(Image image, double scale) {
+    }
+
+    // An image at a scale as the platform's icon, by its id on this map, while markers are on it
     static final class Icon {
 
-        Icon(Image image, int id) {
-            this.image = image;
+        Icon(IconKey key, int id) {
+            this.key = key;
             this.id = id;
         }
 
-        final Image image;
+        final IconKey key;
         final int id;
         int users;
 
@@ -1102,7 +1109,7 @@ public class MapView extends NativeView {
 
     private final Markers markers = new Markers();
     private final Map<Integer, MapMarker> markersById = new HashMap<>();
-    private final Map<Image, Icon> icons = new HashMap<>(); // by instance, Image has no equals
+    private final Map<IconKey, Icon> icons = new HashMap<>();
     private int lastMarkerId;
     private int lastIconId;
     private MapMarker dragged; // while it takes the drag's coordinate, which the platform's marker has already
@@ -1520,9 +1527,9 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // an icon of the id from the pixels [scene px] as ints of non-premultiplied ARGB, row by row, copied before it
-    // returns
-    private static void addIcon0(int id, int icon, CIntPointer argb, int width, int height) {
+    // an icon of the id from the pixels as ints of non-premultiplied ARGB, row by row, copied before it returns, at
+    // scale pixels per scene px
+    private static void addIcon0(int id, int icon, CIntPointer argb, int width, int height, double scale) {
         MobileNatives.missing();
     }
 
@@ -1646,7 +1653,7 @@ final class MapViewSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_maps_add_icon")
-    private static native void addIcon0(int id, int icon, CIntPointer argb, int width, int height);
+    private static native void addIcon0(int id, int icon, CIntPointer argb, int width, int height, double scale);
 
     @Substitute
     @CFunction("mobilefx_maps_remove_icon")

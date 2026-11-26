@@ -53,13 +53,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
- * style or a kind, a zip with the Settings and Showcase tabs, the catalog and its pages in each style picked and the test pages only when
- * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
- * status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under the bar of its
- * style, not the live one's, and the demos opened over the root, their whole pages without the bars the sampler shows
- * live on an iPhone under the Android theme and on the desktop, then the theme
- * as it was and no demo left showing, the look's settings in its info, the store build's without the demos' intros,
- * and the next sheet with the last export's picks.
+ * style or a kind, a zip with the Settings and Showcase tabs, the catalog and its pages in each style picked and the
+ * test pages only when checked, the full pages opaque, the screen at the window's size also once a demo turned the
+ * phone, with a drawn status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under
+ * the bar of its style, not the live one's, and the demos opened over the root, their whole pages without the bars the
+ * sampler shows live on an iPhone under the Android theme and on the desktop, then the theme as it was and no demo left
+ * showing, the look's settings in its info, the store build's without the demos' intros, not even opened, and the next
+ * sheet with the last export's picks.
  * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
  * nothing for a name with a path
  *
@@ -165,10 +165,10 @@ public class SamplerExportTest {
                 assertTrue(pages.contains(style + "/components.png"), style);
                 for (var page : SamplerPages.all()) {
                     String name = style + "/" + SamplerExport.fileName(page.getName()) + ".png";
-                    assertEquals(!page.getGroup().equals(SamplerPages.CHECKS), pages.contains(name), name);
+                    assertEquals(!page.getGroup().equals(SamplerPages.CHECKS) && !page.isDemo(), pages.contains(name), name);
                 }
             }
-            assertEquals(2 * (3 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+            assertEquals(2 * (3 + CATALOG.size()) + 1, names.size());
             // UTC wall time in the DOS field, in steps of 2 s
             var utcStart = LocalDateTime.ofInstant(start.minus(Duration.ofSeconds(2)), ZoneOffset.UTC);
             var utcEnd = LocalDateTime.ofInstant(end, ZoneOffset.UTC);
@@ -213,6 +213,7 @@ public class SamplerExportTest {
         try (var file = new ZipFile(zip.toFile())) {
             var names = file.stream().map(ZipEntry::getName).toList();
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            // the demos' intros with the test pages
             var all = new ArrayList<>(SamplerPages.all().stream().map(page -> SamplerExport.fileName(page.getName())).toList());
             all.add("settings");
             all.add("showcase");
@@ -311,22 +312,59 @@ public class SamplerExportTest {
         }
     }
 
-    // the store build's export only what looks good: a demo's whole page, not the intro that its info button shows
+    // the store build's export only what looks good: a demo's whole page, not the intro that its info button shows,
+    // which it does not open either
     @Test
     public void leavesTheDemosIntrosOutOfTheStoreBuild() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark(new Sampler(MobileOs.current(), false));
+        var opened = new ArrayList<String>();
+        FxTester.runAndWait(() -> ((Shell) root.getContent()).currentPageProperty().addListener((obs, old, page) -> {
+            if (page != null) {
+                opened.add(page.getTopAppBar().getTitle());
+            }
+        }));
         var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var pages = file.stream().map(ZipEntry::getName).map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (var page : CATALOG) {
+                if (!page.isPattern()) {
+                    assertEquals(!page.isDemo(), opened.contains(page.getName()), page.getName() + " opened");
+                }
                 String name = "android-dark/" + SamplerExport.fileName(page.getName()) + ".png";
                 assertEquals(!page.isDemo(), pages.contains(name), name);
                 String demo = "android-dark/" + SamplerExport.fileName(page.getName() + " - demo") + ".png";
                 assertEquals(page.isDemo(), pages.contains(demo), demo);
             }
             assertEquals(3 + CATALOG.size() + 1, pages.size());
+        }
+    }
+
+    // a tablet's pages pushed over the whole window, not into the pane of the component that shows beside the catalog
+    @Test
+    public void exportsTheWholePagesOverATabletsDetail() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark(new Sampler(MobileOs.current()), new Insets(26, 0, 0, 0), 1180, 820);
+        var split = CatalogTest.split(root);
+        CatalogTest.open(split, "Buttons");
+        FxTester.waitForEvents();
+        assertNotNull(FxTester.runAndWait(split::getDetail));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
+
+        double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
+        int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
+        try (var file = new ZipFile(zip.toFile())) {
+            var names = file.stream().map(ZipEntry::getName).toList();
+            var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : CATALOG) {
+                if (page.isPattern() || page.isDemo()) {
+                    continue;
+                }
+                String name = "android-dark/" + SamplerExport.fileName(page.getName()) + ".png";
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf(name)))));
+                assertEquals(width, (int) image.getWidth(), name);
+            }
         }
     }
 
@@ -550,11 +588,11 @@ public class SamplerExportTest {
                         assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
                         for (var page : CATALOG) {
                             String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
-                            assertTrue(pages.contains(name), name);
+                            assertEquals(!page.isDemo(), pages.contains(name), name);
                         }
                     }
                 }
-                assertEquals(20 * (3 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+                assertEquals(20 * (3 + CATALOG.size()) + 1, names.size());
             }
 
             // the next start finds it there
@@ -676,6 +714,10 @@ public class SamplerExportTest {
     }
 
     private static MobileRoot startAndroidDark(Sampler sampler, Insets safeArea) throws Exception {
+        return startAndroidDark(sampler, safeArea, SamplerPages.PHONE_WIDTH, 852);
+    }
+
+    private static MobileRoot startAndroidDark(Sampler sampler, Insets safeArea, double width, double height) throws Exception {
         FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             MobileTheme.setAppearance(Appearance.DARK);
@@ -685,7 +727,7 @@ public class SamplerExportTest {
             host = FakeHost.install();
             host.setSafeArea(safeArea);
         });
-        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852, sampler);
+        return CatalogTest.startSampler(width, height, sampler);
     }
 
     private static BottomSheet showSheet(MobileRoot root) throws Exception {

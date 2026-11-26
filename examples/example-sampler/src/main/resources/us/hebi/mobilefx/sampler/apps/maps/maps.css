@@ -10,15 +10,9 @@
     -fx-spacing: 12px;
 }
 
-/* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */
-.show-layers .maps .search-bar, .show-layers .maps .floating-toolbar {
-    -fx-border-color: -color-primary;
-    -fx-border-width: 2px;
-    -fx-border-insets: -2px;
-    -fx-border-radius: 99px;
-}
-
-/* The arrow from Point State Park to the office: the map's own stroke, its head filled in the same color */
-.maps-arrow-head {
-    -map-fill: -color-primary;
+/* The office's circle in Field Orange */
+.maps-office {
+    -map-stroke: #E96E38;
+    -map-stroke-width: 3px;
+    -map-fill: rgba(233, 110, 56, 0.15);
 }

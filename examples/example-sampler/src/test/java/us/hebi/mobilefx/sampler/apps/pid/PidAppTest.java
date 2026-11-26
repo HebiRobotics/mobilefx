@@ -103,6 +103,9 @@ public class PidAppTest {
         assertEquals("Run", page.getRun().getText());
         var series = page.getChart().getRenderers().get(0).getDatasets();
         assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "a 5 s run at 200 Hz");
+        var traces = List.of("setpoint", "state");
+        assertEquals(traces, page.getChart().getRenderers().get(0).getDatasetNodes().stream()
+                .flatMap(node -> node.getStyleClass().stream()).filter(traces::contains).toList(), "the traces' colors in pid.css");
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
         assertTrue(FxTester.isAtRest(scene), "nothing redraws before Run");
@@ -128,43 +131,72 @@ public class PidAppTest {
         assertTrue(FxTester.isAtRest(scene), "nothing redraws once drawn");
     }
 
-    // Phone IMU charts the accelerometer's x, y and z in place of the loop, its samples once per frame, until Stop
+    // Phone IMU charts the gyroscope's x, y and z in place of the loop, its samples once per frame, until Stop
     @FxTest
-    public void phoneImuChartsTheAccelerometer() throws Exception {
+    public void phoneImuChartsTheGyroscope() throws Exception {
         var page = (PidPage) show().getCurrentPage();
         var scene = page.getChart().getScene();
-        assertNull(page.getSource().getScene(), "no accelerometer on the desktop");
+        assertNull(page.getSource().getScene(), "no gyroscope on the desktop");
         page.showSource();
         assertSame(scene, page.getSource().getScene());
         page.getSource().setSelectedIndex(1);
         var series = page.getChart().getRenderers().get(0).getDatasets();
         assertEquals(List.of("X", "Y", "Z"), series.stream().map(DataSet::getName).toList());
-        assertEquals("Accelerometer x, y, z at 200 Hz (m/s²)", page.getHeader().getSubtitle());
+        var axes = List.of("x", "y", "z");
+        assertEquals(axes, page.getChart().getRenderers().get(0).getDatasetNodes().stream()
+                .flatMap(node -> node.getStyleClass().stream()).filter(axes::contains).toList(), "red, green and blue in pid.css");
+        assertEquals("Gyroscope x, y, z at 200 Hz (rad/s)", page.getHeader().getSubtitle());
         assertFalse(page.getSegments().isVisible(), "no groups");
         assertFalse(shown(slider(page.getContent(), "Kp")), "no gains");
 
         page.getRun().fire();
         assertTrue(page.isRunning());
         for (int i = 0; i < 3; i++) {
-            page.onImuSample(1_000_000_000L + i * 5_000_000L, 0.1 * i, 9.81, -0.2);
+            page.onImuSample(1_000_000_000L + i * 5_000_000L, 0.1 * i, 1.5, -0.2);
         }
         FxTester.advance(Duration.millis(50));
         assertEquals(List.of(3, 3, 3), series.stream().map(DataSet::getDataCount).toList());
         assertEquals(0.01, series.get(0).get(DataSet.DIM_X, 2), 1e-9, "[s] since the first sample");
-        assertEquals(9.81, series.get(1).get(DataSet.DIM_Y, 2));
+        assertEquals(1.5, series.get(1).get(DataSet.DIM_Y, 2));
         page.getRun().fire();
         assertFalse(page.isRunning());
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
         assertTrue(FxTester.isAtRest(scene), "nothing redraws after Stop");
 
-        page.getRun().fire();
         page.getSource().setSelectedIndex(0);
-        assertFalse(page.isRunning(), "stopped on PID");
+        assertFalse(page.isRunning(), "stopped on PID as on Phone IMU");
         assertEquals(List.of("Setpoint", "State"), series.stream().map(DataSet::getName).toList());
         assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "the loop's run again");
         assertTrue(page.getSegments().isVisible());
         assertTrue(shown(slider(page.getContent(), "Kp")));
+        page.getSource().setSelectedIndex(1);
+        assertFalse(page.isRunning(), "stopped on Phone IMU as on PID");
+        assertEquals("Run", page.getRun().getText());
+    }
+
+    // a running source hands Run to the other, PID to Phone IMU and back
+    @FxTest
+    public void theSourceSwitchKeepsRunning() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        page.showSource();
+        var series = page.getChart().getRenderers().get(0).getDatasets();
+        page.getRun().fire();
+        page.getSource().setSelectedIndex(1);
+        assertTrue(page.isRunning(), "running on Phone IMU as on PID");
+        assertEquals("Stop", page.getRun().getText());
+        page.onImuSample(1_000_000_000L, 0.1, 0.2, 0.3);
+        FxTester.advance(Duration.millis(50));
+        assertEquals(List.of(1, 1, 1), series.stream().map(DataSet::getDataCount).toList(), "the gyroscope's sample");
+
+        page.getSource().setSelectedIndex(0);
+        assertTrue(page.isRunning(), "running on PID as on Phone IMU");
+        assertEquals("Stop", page.getRun().getText());
+        FxTester.advance(Duration.seconds(1));
+        int steps = series.get(1).getDataCount();
+        assertTrue(steps > 0 && steps <= 200, steps + " steps, a fresh run of the loop");
+        page.getRun().fire();
+        assertFalse(page.isRunning());
     }
 
     private static boolean shown(Node node) {
@@ -295,6 +327,24 @@ public class PidAppTest {
         }
     }
 
+    // 3 s of a 1 Hz turn about each axis, a third of a period apart, 10 samples a frame
+    private static void snapshotImu(String name, SnapshotWriter snapshots) throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        page.showSource();
+        page.getSource().setSelectedIndex(1);
+        page.getRun().fire();
+        for (int i = 0; i < 600; i++) {
+            double t = i * 0.005;
+            page.onImuSample(i * 5_000_000L, Math.sin(2 * Math.PI * t), Math.sin(2 * Math.PI * (t - 1 / 3.0)),
+                    Math.sin(2 * Math.PI * (t - 2 / 3.0)));
+            if (i % 10 == 9) {
+                FxTester.advance(Duration.millis(50));
+            }
+        }
+        snapshots.write(name, page.getChart().getScene().getRoot());
+        page.getRun().fire();
+    }
+
     @FxTest
     public void snapshotsWhileRunning() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
@@ -311,6 +361,9 @@ public class PidAppTest {
                         String name = "pid-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
                         snapshots.write(name + ".png", page.getChart().getScene().getRoot());
                         page.getRun().fire();
+                        if (scale == 1) {
+                            snapshotImu("pid-imu-" + MobileTheme.getName() + ".png", snapshots);
+                        }
                     }
                 }
             }

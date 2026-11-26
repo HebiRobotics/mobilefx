@@ -3,6 +3,7 @@ package us.hebi.mobilefx.sampler;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -23,6 +24,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.TextRole;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,17 +74,17 @@ final class ButtonsPage {
         var page = new ArrayList<Node>(List.of(
                 section("Button styles", "Button"), flow(new Button("Standard"), defaultButton, accent, success, destructive,
                         flat, tonal, elevated, outlined),
-                ListItem.control("Busy", busy("Submit")),
                 section("Disabled", "Button"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
                         disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
                         disabled(Styles.FLAT, "Flat"), disabled(Styles.TONAL, "Tonal"),
                         disabled(Styles.ELEVATED, "Elevated"), disabled(Styles.OUTLINED, "Outlined")),
                 section("Toggles", "ToggleButton"), flow(toggle, new ToggleButton("Off")),
                 section("Menus", "MenuButton · SplitMenuButton"), flow(menu, split),
+                section("Busy", "Button"), flow(busy("Submit")),
                 section("Sizes", "Button"), flow(small, regular, large),
                 section("Links", "Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
-                section("Icon buttons", "IconButton"), flow(new IconButton(Icons.REFRESH, () -> {
-                })),
+                section("Icon buttons", "IconButton"), flow(action(Icons.REFRESH), action(Icons.SHARE), action(Icons.BOOKMARK),
+                        action(Icons.DELETE)),
                 section("Icon button toggles", "IconButton")));
         // off and on, in Compose's standard, filled, tonal and outlined looks
         for (String[] variant : new String[][]{{null, "Standard"}, {Styles.FILLED, "Filled"}, {Styles.TONAL, "Tonal"}, {Styles.OUTLINED, "Outlined"}}) {
@@ -100,8 +102,9 @@ final class ButtonsPage {
             page.add(ListItem.control(variant[1], pair));
         }
         page.addAll(List.of(section("Floating action buttons", "FloatingActionButton"),
-                flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
-                        fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
+                flow(fab(FloatingActionButton.Size.SMALL, "Small"), fab(FloatingActionButton.Size.REGULAR, "Regular"),
+                        fab(FloatingActionButton.Size.MEDIUM, "Medium"), fab(FloatingActionButton.Size.LARGE, "Large"),
+                        new FloatingActionButton(Icons.ADD, "Action", () -> {
                         }))));
         page.addAll(List.of(section("Floating toolbar", "FloatingToolbar"), floatingToolbars()));
         return column(page.toArray(Node[]::new));
@@ -121,7 +124,7 @@ final class ButtonsPage {
         expand.setOnAction(event -> row.setExpanded(!row.isExpanded()));
         var open = new Button("Open a page with a floating toolbar");
         open.setOnAction(event -> Shell.of(open).push(floatingToolbarPage()));
-        return flow(row, column, expand, open);
+        return new VBox(8, flow(row), flow(column), flow(expand, open));
     }
 
     // a long list under a toolbar that goes down off the screen as the list scrolls down and comes back on a scroll up
@@ -161,11 +164,16 @@ final class ButtonsPage {
         return button;
     }
 
-    private static FloatingActionButton fab(FloatingActionButton.Size size) {
+    // the size's name under it, as the Icons page's names, at the row's bottom so the names share a line
+    private static Node fab(FloatingActionButton.Size size, String name) {
         var fab = new FloatingActionButton(Icons.ADD, () -> {
         });
         fab.setSize(size);
-        return fab;
+        var label = TextRole.CAPTION_1.label(name);
+        label.getStyleClass().add(Styles.TEXT_MUTED);
+        var sized = new VBox(4, fab, label);
+        sized.setAlignment(Pos.BOTTOM_CENTER);
+        return sized;
     }
 
     private static Hyperlink visited(Hyperlink link) {

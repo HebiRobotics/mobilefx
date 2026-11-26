@@ -17,6 +17,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
@@ -52,7 +53,7 @@ public class VideoAppTest {
 
     @Test
     public void theGallerysVideoOpensThePage() throws Exception {
-        var shell = FxTester.runAndWait(GalleryPage::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new GalleryPage()));
         showScene(shell);
         FxTester.runAndWait(() -> tap(shell.lookup(".gallery-play").getParent()));
         FxTester.waitForEvents();
@@ -97,14 +98,32 @@ public class VideoAppTest {
         FxTester.runAndWait(() -> assertTrue(page.getFailed().isVisible(), "the new player halted as well"));
     }
 
+    // back closes them, as its shell leaving the scene does
     @Test
     public void leavingClosesThePlayerAndTheView() throws Exception {
-        var page = show();
+        var shell = FxTester.runAndWait(() -> new Shell(new Page("Gallery")));
+        showScene(shell);
+        var page = FxTester.runAndWait(() -> new VideoPage());
+        FxTester.runAndWait(() -> shell.push(page));
+        FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
+            assertSame(page, shell.getCurrentPage());
+            assertFalse(page.getPlayer().isClosed());
             assertFalse(page.getView().isClosed());
-            root.getScene().setRoot(new Region());
+            shell.back();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(page.getPlayer().isClosed());
             assertTrue(page.getView().isClosed(), "the view closed");
+        });
+
+        var shown = show();
+        FxTester.runAndWait(() -> {
+            assertFalse(shown.getView().isClosed());
+            root.getScene().setRoot(new Region());
+            assertTrue(shown.getPlayer().isClosed(), "the shell left the scene");
+            assertTrue(shown.getView().isClosed());
         });
     }
 

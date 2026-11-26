@@ -611,8 +611,8 @@ public class PhoneCheckPagesTest {
                 EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
                 FxTester.runAndWait(() -> {
                     control.requestFocus();
-                    // "Text", from the field's start, and "area"
-                    control.selectRange(control == field ? 0 : 5, control == field ? 4 : 9);
+                    // "Labeled", from the field's start, and "area"
+                    control.selectRange(control == field ? 0 : 5, control == field ? 7 : 9);
                     control.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
                 FxTester.waitForEvents();
@@ -662,10 +662,10 @@ public class PhoneCheckPagesTest {
         var phone = Phone.IPHONE_14_PRO;
         // the plain field and the one with a floating label
         for (String prompt : new String[]{"", "Label"}) {
-            String value = "Text";
+            String value = prompt.isEmpty() ? "Text" : "Labeled";
             var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxTester.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
-                    .filter(control -> "Text".equals(control.getText()) && prompt.equals(control.getPromptText()))
+                    .filter(control -> value.equals(control.getText()) && prompt.equals(control.getPromptText()))
                     .findFirst().orElseThrow());
             var scene = FxTester.runAndWait(field::getScene);
             var scroll = FxTester.runAndWait(() -> (ScrollPane) scene.lookup(".scroll-pane"));

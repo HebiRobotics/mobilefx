@@ -3,6 +3,7 @@ package us.hebi.mobilefx.sampler.apps.alerts;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icons;
@@ -22,13 +23,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The fleet's alerts under a large title with a search and the filters All, Unread and Faults. A pull brings in the
- * next of two new alerts, Done takes one away until Undo, and a tap opens it and marks it read.
+ * The Swipe Lists pattern, a robot fleet's alerts under a large title with a search and the filters All, Unread and
+ * Faults (alerts.css). A pull brings in the next of two new alerts, Done takes one away until Undo, the leading swipe
+ * marks one read or unread, and a tap opens it on a page of its own and marks it read.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
  */
-final class AlertsPage extends Page {
+@Reachable(resources = "alerts.css")
+public final class AlertsPage extends Page {
 
     enum Filter {ALL, UNREAD, FAULTS}
 
@@ -38,8 +41,9 @@ final class AlertsPage extends Page {
     record Alert(String robot, String time, String subject, String detail, String text, boolean fault, boolean unread) {
     }
 
-    AlertsPage() {
+    public AlertsPage() {
         super("Swipe Lists");
+        content.getStylesheets().add(STYLESHEET);
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
         search.setPromptText("Search alerts");
@@ -94,7 +98,9 @@ final class AlertsPage extends Page {
         text.setWrapText(true);
         var details = new VBox(8, subject, text);
         details.setPadding(new Insets(16));
-        getShell().push(new Page(alert.robot(), Page.groupedScrollPane(new VBox(new ListGroup(null, robot), details))));
+        var page = new Page(alert.robot(), Page.groupedScrollPane(new VBox(new ListGroup(null, robot), details)));
+        page.setTabBarVisible(false);
+        getShell().push(page);
     }
 
     private void done(AlertRow row) {
@@ -159,6 +165,8 @@ final class AlertsPage extends Page {
                             + "or move the target closer to the base.", true, true),
             new Alert("Daisy", "Now", "Leg 3 knee is back online", "All modules respond again.",
                     "The knee module of leg 3 answers again and the leg is ready to walk.", false, true));
+
+    private static final String STYLESHEET = AlertsPage.class.getResource("alerts.css").toExternalForm();
 
     private final SearchBar search = new SearchBar();
     private final SegmentedControl filters = new SegmentedControl("All", "Unread", "Faults");

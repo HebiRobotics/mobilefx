@@ -39,7 +39,7 @@ final class TextFieldsPage {
         var prompt = new TextField();
         prompt.setPromptText("Prompt text");
         // with text, so Android's floating label sits on the outline
-        var labeled = new TextField("Text");
+        var labeled = new TextField("Labeled");
         labeled.setPromptText("Label");
         var disabled = new TextField("Disabled");
         disabled.setDisable(true);

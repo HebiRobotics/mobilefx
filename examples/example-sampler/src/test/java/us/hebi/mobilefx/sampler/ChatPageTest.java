@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.ScrollingListViewSkin;
@@ -323,7 +324,7 @@ public class ChatPageTest {
     }
 
     private static ChatPage show() throws Exception {
-        var shell = FxTester.runAndWait(ChatPage::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new ChatPage()));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (ChatPage) shell.getCurrentPage());

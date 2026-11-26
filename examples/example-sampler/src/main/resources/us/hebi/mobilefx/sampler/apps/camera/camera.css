@@ -188,19 +188,3 @@
 .camera .camera-level:flat .camera-level-text {
     -fx-text-fill: rgba(255, 255, 255, 0.3);
 }
-
-/* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */
-.show-layers .camera .camera-surface {
-    -fx-border-color: -color-primary;
-    -fx-border-width: 2px;
-    -fx-border-insets: -2px;
-    -fx-border-radius: 22px;
-}
-
-.show-layers .camera .icon-button.camera-surface {
-    -fx-border-insets: 2px;
-}
-
-.root:ios .show-layers .camera .icon-button.camera-surface {
-    -fx-border-insets: 0;
-}

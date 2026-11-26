@@ -102,6 +102,19 @@ public class SignInAppTest {
         });
     }
 
+    // the used code is no step to go back to
+    @Test
+    public void backFromTheWelcomeIsTheFirstStep() throws Exception {
+        var shell = show();
+        var code = FxTester.runAndWait(() -> toCode(shell));
+        FxTester.runAndWait(() -> {
+            code.getCode().getField().setText("000000");
+            assertInstanceOf(DonePage.class, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertInstanceOf(EmailPage.class, shell.getCurrentPage());
+        });
+    }
+
     @Test
     public void aWrongCodeShowsTheErrorAndStays() throws Exception {
         var shell = show();
@@ -156,7 +169,7 @@ public class SignInAppTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(SignInApp::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new EmailPage()));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
         FxTester.waitForEvents();
         shown.add(shell);

@@ -40,7 +40,7 @@ import java.util.function.Consumer;
 
 /**
  * The catalog's highlight demos above its list, as the App Store's and Play Store's front pages: cards in two columns
- * over a still preview each, and a tap that opens the demo (catalog-apps.css)
+ * over a still preview each, and a tap that opens the demo or pattern (catalog-apps.css)
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -347,8 +347,7 @@ final class CatalogApps extends VBox {
     }
 
     static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
-    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat",
-            "Photos & Video");
+    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
             "h25", "hexapod-lily", "t5-t8-t25");
 

@@ -13,6 +13,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.AssistChip;
 import us.hebi.mobilefx.controls.ChipGroup;
 import us.hebi.mobilefx.controls.Icons;
@@ -22,6 +23,7 @@ import us.hebi.mobilefx.controls.MenuChip;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.controls.TextRole;
 
 import java.util.Arrays;
 import java.util.List;
@@ -102,14 +104,22 @@ final class SelectionPage {
                 section("Radio buttons", "RadioButton"), selected, unselected,
                 section("Toggle group", "ToggleButton"), flow(selectedToggle, unselectedToggle),
                 section("Switches", "Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
-                section("Segmented control", "SegmentedControl"), segments, ends, views,
+                section("Segmented control", "SegmentedControl"), captioned("Single select", segments), captioned("Two segments", ends),
+                captioned("Multi select, one disabled", views),
                 section("Segments with icons", "SegmentedControl"), modes, icons,
                 section("Tabs", "TabPane"), tabs,
-                section("Filter chips", "FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
+                section("Filter chips", "FilterChip"), flow(chip("Photos", true), chip("Videos", false), chip("Favorites", true)),
                 section("Chip group", "ChipGroup"), flow(group.getChips().toArray(Node[]::new)),
                 section("Input and assist chips", "InputChip · AssistChip"), tokens,
                 section("Elevated chips", "FilterChip · AssistChip"), elevated,
                 section("Menu chip", "MenuChip"), flow(size));
+    }
+
+    // a muted caption over the control, as the Icons page's names, together so the caption is no section
+    private static Node captioned(String caption, Node control) {
+        var label = TextRole.CAPTION_1.label(caption);
+        label.getStyleClass().add(Styles.TEXT_MUTED);
+        return new VBox(4, label, control);
     }
 
     // a tab's content, padded as a page's text

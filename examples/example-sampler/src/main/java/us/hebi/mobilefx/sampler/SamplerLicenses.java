@@ -27,15 +27,8 @@ final class SamplerLicenses {
                         read("licenses/lgpl-3.0-linking-exception.txt") + "\n\n" + read("licenses/lgpl-3.0.txt") + "\n\n" + read("licenses/gpl-3.0.txt")),
                 License.fromResource("Ikonli", "Apache License 2.0", "Copyright 2015-2022 Andres Almiray", LicensesPage.class, APACHE),
                 License.fromResource("Font Awesome", "SIL Open Font License 1.1, CC BY 4.0", FONT_AWESOME, SamplerLicenses.class, "licenses/ofl-1.1.txt"),
-                License.fromResource("JTransforms", "BSD 2-Clause License", "Copyright (c) 2007 onward, Piotr Wendykier\nAll rights reserved.", SamplerLicenses.class, "licenses/bsd-2-clause.txt"),
-                License.fromResource("JLargeArrays", "BSD 2-Clause License", "Copyright (C) 2013 onward University of Warsaw, ICM\nAll rights reserved.", SamplerLicenses.class, "licenses/bsd-2-clause.txt"),
-                License.fromResource("Apache Commons Math", "Apache License 2.0", COMMONS_MATH, SamplerLicenses.class, "licenses/commons-math3.txt"),
-                License.fromResource("Apache Commons Lang", "Apache License 2.0", COMMONS_LANG, LicensesPage.class, APACHE),
                 License.fromResource("ControlsFX", "BSD 3-Clause License", CONTROLS_FX, SamplerLicenses.class, "licenses/bsd-3-clause-controlsfx.txt"),
-                License.fromResource("PNGJ", "Apache License 2.0", PNGJ, LicensesPage.class, APACHE),
-                License.fromResource("HdrHistogram", "Public Domain, per Creative Commons CC0", null, SamplerLicenses.class, "licenses/hdrhistogram.txt"),
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
-                License.fromResource("JetBrains Annotations", "Apache License 2.0", "Copyright 2000-2021 JetBrains s.r.o.", LicensesPage.class, APACHE),
                 License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
                 License.fromResource("AndroidX Media3", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE));
     }
@@ -107,40 +100,8 @@ final class SamplerLicenses {
             The fonts are licensed under the SIL Open Font License 1.1, the icons under CC BY 4.0, \
             https://creativecommons.org/licenses/by/4.0/""";
 
-    private static final String COMMONS_MATH = """
-            Apache Commons Math
-            Copyright 2001-2016 The Apache Software Foundation
-
-            This product includes software developed at
-            The Apache Software Foundation (http://www.apache.org/).
-
-            This product includes software developed for Orekit by
-            CS Systèmes d'Information (http://www.c-s.fr/)
-            Copyright 2010-2012 CS Systèmes d'Information""";
-
-    private static final String COMMONS_LANG = """
-            Apache Commons Lang
-            Copyright 2001-2023 The Apache Software Foundation
-
-            This product includes software developed at
-            The Apache Software Foundation (https://www.apache.org/).""";
-
     private static final String CONTROLS_FX = """
-            Copyright (c) 2013, 2022, ControlsFX
-            All rights reserved.
-
-            Some of the dialog images are from the Oxygen icon set, licensed under the Creative Commons \
-            Attribution-ShareAlike 3.0 License, http://creativecommons.org/licenses/by-sa/3.0/""";
-
-    private static final String PNGJ = """
-            PNGJ : PNG image IO Java library
-            Copyright 2009-2012 Hernán J. González
-
-            This product includes software developed by:
-            Hernán J. González
-            (Buenos Aires, Argentina)
-            hgonzalez@gmail.com
-            http://hjg.com.ar/
-            http://stackexchange.com/users/103559/leonbloy""";
+            Copyright (c) 2013, 2014, 2015, ControlsFX
+            All rights reserved.""";
 
 }

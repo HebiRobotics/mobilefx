@@ -1190,8 +1190,8 @@ void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const c
 }
 
 // MapView.addIcon0 in the image calls this from any thread with non-premultiplied ARGB pixels, copied before it
-// returns into an image of one point per pixel, which are scene px
-void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height) {
+// returns into an image of scale pixels per point, which are scene px
+void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height, double scale) {
     if (argb == NULL || width <= 0 || height <= 0) {
         return;
     }
@@ -1205,7 +1205,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
     if (pixels == NULL) {
         return;
     }
-    UIImage *image = [UIImage imageWithCGImage:pixels scale:1 orientation:UIImageOrientationUp];
+    UIImage *image = [UIImage imageWithCGImage:pixels scale:scale orientation:UIImageOrientationUp];
     CGImageRelease(pixels);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);

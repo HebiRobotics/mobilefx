@@ -265,7 +265,9 @@ final class CameraPage extends Page {
         if (content.getWidth() > content.getHeight()) {
             degrees -= Math.copySign(90, degrees);
         }
-        roll = Double.isNaN(roll) ? degrees : Math.IEEEremainder(roll + SMOOTHING * Math.IEEEremainder(degrees - roll, 360), 360);
+        // two low passes in a row: less of the hand's jitter for about 0.1 s more lag
+        smoothed = smooth(smoothed, degrees);
+        roll = smooth(roll, smoothed);
         // shown in steps so that a phone at rest redraws nothing, a little past the rounding so that it rests on the step
         // nearest the angle without flicking between two
         double step = Math.round(roll / STEP) / (1 / STEP);
@@ -281,6 +283,10 @@ final class CameraPage extends Page {
             levelled = false;
         }
         level.pseudoClassStateChanged(LEVEL_STATE, levelled);
+    }
+
+    private static double smooth(double last, double degrees) {
+        return Double.isNaN(last) ? degrees : Math.IEEEremainder(last + SMOOTHING * Math.IEEEremainder(degrees - last, 360), 360);
     }
 
     // asks for the camera the first time, says how to allow it otherwise
@@ -594,6 +600,7 @@ final class CameraPage extends Page {
     private volatile double ax;
     private volatile double ay;
     private volatile double az;
+    private double smoothed = Double.NaN;
     private double roll = Double.NaN;
     private double shownRoll = Double.NaN;
     private boolean levelled;

@@ -157,6 +157,28 @@ public class ShellTopTabBarTest {
         });
     }
 
+    // a subtitled title and its graphic in a row as high as the subtitled bar's, clear of the tab bar (Pi 5 round, Chat)
+    @FxTest
+    public void subtitledTitleInARowBelowClearOfTheTabBar() {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, new Page("", new StackPane()));
+            shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
+            show(shell, MobileOs.IOS, 1210, 834);
+            var detail = new Page("Chat", new StackPane());
+            detail.getTopAppBar().setTitleGraphic(new Avatar("HEBI Support"));
+            detail.getTopAppBar().setSubtitle("Online");
+            shell.push(detail);
+            FxTester.finishTransitions();
+            layOut(shell, 1210, 834);
+            var bar = detail.getTopAppBar();
+            var capsule = inScene(shell.lookup(".tab-bar"));
+            var title = inScene(bar.lookup(".title"));
+            assertTrue(title.getMinY() >= capsule.getMaxY(), "title at " + title + " below the tab bar at " + capsule);
+            assertTrue(title.getMaxY() <= inScene(bar).getMaxY(), "within the bar");
+        });
+    }
+
     @FxTest
     public void keptOverAPageThatHidesTheTabBar() {
         FxTester.runAndWait(() -> {

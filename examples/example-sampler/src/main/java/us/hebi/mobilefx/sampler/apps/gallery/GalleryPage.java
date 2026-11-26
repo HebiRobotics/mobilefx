@@ -22,7 +22,6 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PhotoViewer;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -39,7 +38,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 /**
- * The Photos & Video demo: the pictures and videos as square thumbnails by album or all in one grid, three columns on
+ * The Photos & Video pattern: the pictures and videos as square thumbnails by album or all in one grid, three columns on
  * a phone and more on wider screens, a video marked with a play badge (gallery.css). A tapped one shows full screen in
  * the PhotoViewer among the others of its grid, a video as its poster with a play button that opens the VideoPage,
  * from which back returns to the poster. The grid runs under the status bar and the home indicator as the Photos
@@ -51,13 +50,7 @@ import java.util.List;
 @Reachable(resources = "gallery.css")
 public final class GalleryPage extends Page {
 
-    public static Shell create() {
-        var shell = new Shell();
-        shell.addTab("Photos & Video", Icons.IMAGE, new GalleryPage());
-        return shell;
-    }
-
-    GalleryPage() {
+    public GalleryPage() {
         super("Photos & Video");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var group = new ToggleGroup();

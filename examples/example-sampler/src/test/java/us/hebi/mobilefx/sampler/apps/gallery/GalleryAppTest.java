@@ -18,6 +18,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Album;
 import us.hebi.mobilefx.sampler.apps.video.VideoPage;
@@ -59,7 +60,7 @@ public class GalleryAppTest {
     @Test
     public void everyPictureAndThumbnailExists() throws Exception {
         FxTester.runAndWait(() -> {
-            assertEquals(16, Albums.photos().size());
+            assertEquals(15, Albums.photos().size());
             for (var photo : Albums.photos()) {
                 assertFalse(photo.thumbnail().isError(), photo.caption());
                 assertTrue(photo.thumbnail().getWidth() > 0, photo.caption());
@@ -74,11 +75,11 @@ public class GalleryAppTest {
             var children = page.getSections().getChildren();
             assertEquals(List.of("Robots", "Field", "Actuators", "Videos"), children.stream()
                     .filter(Label.class::isInstance).map(header -> ((Label) header).getText()).toList());
-            assertEquals(List.of(6, 5, 4, 1), children.stream()
+            assertEquals(List.of(6, 5, 3, 1), children.stream()
                     .filter(SquareGrid.class::isInstance).map(grid -> ((SquareGrid) grid).getChildren().size()).toList());
             page.getAll().setSelected(true);
             assertEquals(1, children.size(), "one flat grid");
-            assertEquals(16, ((SquareGrid) children.getFirst()).getChildren().size());
+            assertEquals(15, ((SquareGrid) children.getFirst()).getChildren().size());
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -86,7 +87,7 @@ public class GalleryAppTest {
             assertEquals(3, grid.getColumns(), "three columns on a phone");
             var tile = (Region) grid.getChildren().getFirst();
             assertEquals(tile.getWidth(), tile.getHeight(), "square");
-            assertEquals(6 * tile.getHeight() + 5 * 2, grid.getHeight(), "six rows");
+            assertEquals(5 * tile.getHeight() + 4 * 2, grid.getHeight(), "five rows");
         });
     }
 
@@ -113,14 +114,14 @@ public class GalleryAppTest {
         var page = show();
         FxTester.runAndWait(() -> page.getAll().setSelected(true));
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(15)));
+        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(14)));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var viewer = page.getViewer();
-            assertEquals(16, viewer.getImages().size(), "the pictures and the video");
-            assertEquals(15, viewer.getSelectedIndex());
+            assertEquals(15, viewer.getImages().size(), "the pictures and the video");
+            assertEquals(14, viewer.getSelectedIndex());
             assertEquals("Allegheny River field test", caption(viewer));
-            assertSame(Albums.photos().get(15).thumbnail(), viewer.getImages().get(15), "its poster");
+            assertSame(Albums.photos().get(14).thumbnail(), viewer.getImages().get(14), "its poster");
             assertTrue(viewer.lookup(".gallery-viewer-play").isVisible());
         });
     }
@@ -198,7 +199,7 @@ public class GalleryAppTest {
     }
 
     private static GalleryPage show() throws Exception {
-        var shell = FxTester.runAndWait(GalleryPage::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new GalleryPage()));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (GalleryPage) shell.getCurrentPage());

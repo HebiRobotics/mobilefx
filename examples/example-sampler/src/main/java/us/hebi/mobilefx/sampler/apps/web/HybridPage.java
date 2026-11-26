@@ -27,7 +27,7 @@ import java.util.Map;
 @Reachable(resources = "page.html")
 public final class HybridPage extends Page {
 
-    HybridPage() {
+    public HybridPage() {
         super("Hybrid Web View");
         if (webView == null) {
             setContent(new EmptyState(WebApp.GLOBE, "Runs on the phone",
@@ -42,9 +42,12 @@ public final class HybridPage extends Page {
         getTopAppBar().getActions().add(ask);
         webView.loadContent(read("page.html"));
 
-        // follows the app's light or dark while the page shows
+        // follows the app's light or dark while the page shows: beside a list the shell moves the panes into new views,
+        // e.g. on a tab switch
         webView.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene != null && old == null) {
+            if (scene == null) {
+                MobileTheme.darkProperty().removeListener(dark);
+            } else if (old == null) {
                 MobileTheme.darkProperty().addListener(dark);
                 dark.invalidated(null);
             }

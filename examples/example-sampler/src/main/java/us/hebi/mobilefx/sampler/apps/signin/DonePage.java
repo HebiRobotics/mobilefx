@@ -22,6 +22,7 @@ final class DonePage extends Page {
         VBox.setVgrow(welcome, Priority.ALWAYS);
         var content = new VBox(SignInApp.step(3), welcome);
         content.getStyleClass().add("sign-in");
+        content.getStylesheets().add(SignInApp.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
     }

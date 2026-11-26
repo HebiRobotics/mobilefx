@@ -36,14 +36,15 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
-import us.hebi.mobilefx.sampler.apps.alerts.AlertsApp;
+import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage;
 import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
 import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
-import us.hebi.mobilefx.sampler.apps.signin.SignInApp;
+import us.hebi.mobilefx.sampler.apps.signin.EmailPage;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
+import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.ArrayList;
@@ -52,8 +53,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * The pages of the sampler, each a column of controls at phone width, or the intro of a demo with a shell of its own,
- * which opens full screen. The snapshot test renders the same pages.
+ * The pages of the sampler, each a column of controls at phone width, a pattern's page with bars of its own, or the
+ * intro of a demo with a shell of its own, which opens full screen. The snapshot test renders the same pages.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -67,22 +68,19 @@ public class SamplerPages {
         }
 
         SamplerPage(String group, String name, String description, Supplier<Region> content, double width) {
-            this.group = group;
-            this.name = name;
-            this.description = description;
-            this.content = content;
-            this.width = width;
-            demo = null;
+            this(group, name, description, content, width, null, null);
         }
 
-        // see SamplerPages.demo
-        private SamplerPage(String group, String name, String description, double width, Supplier<Shell> demo) {
+        // see SamplerPages.demo and SamplerPages.pattern
+        private SamplerPage(String group, String name, String description, Supplier<Region> content, double width,
+                Supplier<Shell> demo, Supplier<Page> pattern) {
             this.group = group;
             this.name = name;
             this.description = description;
-            this.content = () -> intro(null);
+            this.content = demo != null ? () -> intro(null) : content;
             this.width = width;
             this.demo = demo;
+            this.pattern = pattern;
         }
 
         /**
@@ -112,7 +110,7 @@ public class SamplerPages {
 
         /**
          * A new node tree every time, so the sampler and the snapshots never share one. A demo's is its intro, which its
-         * info button shows in a sheet.
+         * info button shows in a sheet, a pattern's the content of a new page of it.
          */
         public Region create() {
             return content.get();
@@ -122,10 +120,28 @@ public class SamplerPages {
             return demo != null;
         }
 
-        // a demo of JavaFX surfaces, by style class, over native views, whose intro can show the two layers
+        public boolean isPattern() {
+            return pattern != null;
+        }
+
+        // a demo or pattern of JavaFX surfaces, by style class, over native views, whose intro can show the two layers
         SamplerPage layers(String... surfaces) {
             this.surfaces = List.of(surfaces);
             return this;
+        }
+
+        /**
+         * A new page of the pattern as the Showcase shows it, beside its list or pushed, with the look's menu and an
+         * info button for its intro after its actions
+         */
+        public Page createPattern() {
+            var page = pattern.get();
+            var layers = surfaces == null ? null : new ShowLayers(page, surfaces).showingProperty();
+            var about = new IconButton(Icons.INFO, button -> showIntro(button, layers));
+            about.getStyleClass().add(INFO);
+            page.getTopAppBar().getActions().addAll(LookMenu.create(), about);
+            page.setTabBarVisible(false);
+            return page;
         }
 
         /**
@@ -139,11 +155,7 @@ public class SamplerPages {
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
-                var sheet = new BottomSheet(name);
-                sheet.scrollArea(intro(layers));
-                // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
-                sheet.getStyleClass().add(Styles.GROUPED);
-                sheet.show(shell);
+                showIntro(shell, layers);
             };
             // for a demo whose bar is hidden, see showInfo
             shell.getProperties().put(SHOW_INFO, info);
@@ -157,7 +169,15 @@ public class SamplerPages {
             return shell;
         }
 
-        // what the demo shows, the open demo's layers where given and the frame counter
+        private void showIntro(Node from, BooleanProperty layers) {
+            var sheet = new BottomSheet(name);
+            sheet.scrollArea(intro(layers));
+            // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
+            sheet.getStyleClass().add(Styles.GROUPED);
+            sheet.show(from);
+        }
+
+        // what the demo or pattern shows, the open one's layers where given and the frame counter
         private Region intro(BooleanProperty layers) {
             var about = new Label(description);
             about.setWrapText(true);
@@ -182,10 +202,12 @@ public class SamplerPages {
         private final String description;
         private final Supplier<Region> content;
         private final double width;
-        // null for a demo without native views
+        // null for a demo or pattern without native views
         private List<String> surfaces;
         // null for a page that is no demo
         private final Supplier<Shell> demo;
+        // null for a page that is no pattern
+        private final Supplier<Page> pattern;
 
     }
 
@@ -246,7 +268,14 @@ public class SamplerPages {
     }
 
     static SamplerPage demo(String group, String name, String description, Supplier<Shell> demo, double width) {
-        return new SamplerPage(group, name, description, width, demo);
+        return new SamplerPage(group, name, description, null, width, demo, null);
+    }
+
+    // a pattern, a page of its own that the Showcase shows as the Components tab shows its pages; its create() is for
+    // the snapshots and tests
+    static SamplerPage pattern(String group, String name, String description, Supplier<Page> pattern) {
+        return new SamplerPage(group, name, description, () -> (Region) pattern.get().getContent(), PHONE_WIDTH, null,
+                pattern);
     }
 
     // what a demo opens over itself as it shows, e.g. its popover
@@ -280,18 +309,19 @@ public class SamplerPages {
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
-                demo(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create),
-                demo(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create),
-                demo(DEMOS, "Photos & Video", "Albums, the photo viewer, the platform's video player", GalleryPage::create)
+                pattern(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::new),
+                pattern(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsPage::new),
+                pattern(DEMOS, "Photos & Video", "Albums, photo viewer & native video", GalleryPage::new)
                         .layers("video-controls", "top-app-bar"),
-                demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
-                demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
-                demo(DEMOS, "Native Maps", "JavaFX search bar and toolbar over the platform's map", MapsApp::create)
+                pattern(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::new),
+                pattern(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", EmailPage::new),
+                demo(DEMOS, "Native Maps", "Search & toolbar over native maps", MapsApp::create)
                         .layers("search-bar", "floating-toolbar"),
-                demo(DEMOS, "Hybrid Web View", "A page and the app calling each other", WebApp::create)
+                pattern(DEMOS, "Hybrid Web View", "A page and the app calling each other", HybridPage::new)
                         .layers("top-app-bar"),
-                demo(DEMOS, "Native Camera", "Camera preview, photo and video, IMU horizon level", CameraApp::create)
-                        .layers("camera-surface"),
+                demo(DEMOS, "Native Camera", "Live preview, video & horizon level", CameraApp::create)
+                        .layers("camera-surface", "segmented-control", "camera-shutter", "camera-thumbnail", "camera-grid-line",
+                                "camera-level"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
                 demo(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),

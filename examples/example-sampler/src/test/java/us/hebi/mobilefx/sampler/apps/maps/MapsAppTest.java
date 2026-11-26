@@ -24,7 +24,9 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.maps.LatLng;
 import us.hebi.mobilefx.maps.MapCamera;
+import us.hebi.mobilefx.maps.MapCircle;
 import us.hebi.mobilefx.maps.MapMarker;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.sampler.SamplerFonts;
@@ -41,8 +43,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * and the gear, the map type menu and the my location button float over it out of them, a touch beside them goes to
  * the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and swap the
  * platform's compass for the page's own. The zoom buttons move the camera a level. Without a
- * location, as on the desktop, the my location button says so in a snackbar. Each place has a marker, and without a
- * map the menu's queries say so in a snackbar
+ * location, as on the desktop, the my location button says so in a snackbar. Each place has a marker, a circle goes
+ * around the office with HEBI's label below it, and without a map the menu's queries say so in a snackbar
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -168,21 +170,23 @@ public class MapsAppTest {
     }
 
     @Test
-    public void theSearchSuggestsThreePlacesAndPickingOneClosesIt() throws Exception {
+    public void theSearchSuggestsThePlacesAndPickingOneClosesIt() throws Exception {
         FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
         try {
             var page = show(SAFE_AREA);
             FxTester.runAndWait(() -> {
                 var search = page.getSearch();
                 var results = page.getSuggestions();
-                assertEquals(List.of("HEBI Robotics", "Point State Park", "Carnegie Science Center"), titles(results));
+                assertEquals(List.of("HEBI Robotics"), titles(results));
                 search.setExpanded(true);
                 search.setText("park");
-                assertEquals(List.of("Point State Park"), titles(results));
+                assertEquals(List.of(), titles(results));
+                search.setText("robo");
+                assertEquals(List.of("HEBI Robotics"), titles(results));
                 ((ListItem) results.getChildren().getFirst()).getOnAction().handle(new ActionEvent());
                 assertFalse(search.isExpanded(), "closed by the pick");
                 assertEquals("", search.getText());
-                assertEquals(3, titles(results).size(), "all places again");
+                assertEquals(1, titles(results).size(), "all places again");
             });
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
@@ -266,11 +270,54 @@ public class MapsAppTest {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             var markers = page.getMap().getMarkers();
-            assertEquals(List.of("HEBI Robotics", "Point State Park", "Carnegie Science Center"),
-                    markers.stream().map(MapMarker::getTitle).toList());
-            assertEquals("3577 Bigelow Blvd", markers.getFirst().getSnippet());
-            assertNull(markers.get(1).getIcon(), "the platform's pin");
-            assertEquals(24, markers.getLast().getIcon().getWidth(), "a dot of its own");
+            assertSame(page.getLabel(), markers.getFirst(), "the label under the pins");
+            var places = markers.subList(1, markers.size());
+            assertEquals(List.of("HEBI Robotics"), places.stream().map(MapMarker::getTitle).toList());
+            assertEquals("3577 Bigelow Blvd", places.getFirst().getSnippet());
+            assertNull(places.getFirst().getIcon(), "the platform's pin");
+        });
+    }
+
+    @Test
+    public void aCircleGoesAroundTheOfficeWithTheLabelBelowIt() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var shapes = page.getMap().getShapes();
+            assertEquals(List.of(MapCircle.class), shapes.stream().map(Object::getClass).toList(), "only the circle");
+            var circle = (MapCircle) shapes.getFirst();
+            assertTrue(circle.getStyleClass().contains("maps-office"));
+            var office = page.getMap().getMarkers().get(1).getCoordinate();
+            assertEquals(office, circle.getCenter());
+            assertEquals(150, circle.getRadius());
+
+            var label = page.getLabel();
+            assertEquals(office.getLongitude(), label.getCoordinate().getLongitude(), "below the office");
+            assertEquals(150, (office.getLatitude() - label.getCoordinate().getLatitude()) * 111_320, 1,
+                    "on the circle's south edge");
+            assertNull(label.getTitle(), "no callout");
+            assertNotNull(label.getIcon());
+            assertEquals(root.getScene().getWindow().getOutputScaleX(), label.getIconScale(), "the window's pixels");
+            var anchor = label.getAnchor();
+            assertEquals(0.5, anchor.getX(), "centered");
+            assertEquals(0, anchor.getY(), "at its top, on the circle's edge");
+        });
+    }
+
+    @Test
+    public void theLabelStaysBelowTheCircleOnATurnedMap() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var map = page.getMap();
+            var office = map.getMarkers().get(1).getCoordinate();
+            var camera = map.getCamera();
+            map.moveCamera(new MapCamera(camera.getTarget(), camera.getZoom(), 90, 0));
+            var label = page.getLabel().getCoordinate();
+            assertEquals(office.getLatitude(), label.getLatitude(), 1e-9, "beside the office");
+            double west = (office.getLongitude() - label.getLongitude()) * 111_320 * Math.cos(Math.toRadians(office.getLatitude()));
+            assertEquals(150, west, 1, "on the circle's west edge, the bottom with east up");
+
+            map.moveCamera(new MapCamera(camera.getTarget(), camera.getZoom(), 0, 0));
+            assertEquals(office.getLongitude(), page.getLabel().getCoordinate().getLongitude(), 1e-9, "south again");
         });
     }
 

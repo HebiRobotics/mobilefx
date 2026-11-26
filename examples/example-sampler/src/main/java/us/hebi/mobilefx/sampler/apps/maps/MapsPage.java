@@ -2,10 +2,15 @@ package us.hebi.mobilefx.sampler.apps.maps;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
+import javafx.scene.Group;
+import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -14,12 +19,19 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Polygon;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.StrokeLineJoin;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Transform;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.location.MobileLocation;
@@ -40,11 +52,9 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.maps.LatLng;
 import us.hebi.mobilefx.maps.MapCamera;
+import us.hebi.mobilefx.maps.MapCircle;
 import us.hebi.mobilefx.maps.MapMarker;
 import us.hebi.mobilefx.maps.MapMarkerEvent;
-import us.hebi.mobilefx.maps.MapPolygon;
-import us.hebi.mobilefx.maps.MapPolyline;
-import us.hebi.mobilefx.maps.MapShape;
 import us.hebi.mobilefx.maps.MapView;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.maps.VisibleRegion;
@@ -53,17 +63,20 @@ import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.DoubleStream;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
- * The platform's map around the arrow under the system bars with a JavaFX search bar and toolbar floating over it
+ * The platform's map around the office under the system bars with a JavaFX search bar and toolbar floating over it
  * (maps.css): at the top one floating search bar with the back button in front and the look's palette and the gear
- * inside its end, which suggests three places and moves the map to the one picked, and at the bottom end zoom in and
+ * inside its end, which suggests its places and moves the map to the one picked, and at the bottom end zoom in and
  * out buttons above a menu of the map's types and a my location button. The
  * platform's dot shows right away when the location is allowed, and the button asks for it the first time and moves
  * the map to the next fix. The menu's switches keep the map out of the system bars instead and swap the platform's
  * compass for a JavaFX one below the search bar, which shows while the map is turned and turns it back north. The
- * places carry markers, the science center a dot of its own, an arrow points from the park to the office, and a long
- * press drops a pin to drag. The menu's
+ * office carries a pin, a circle goes around it with HEBI's mark and name below it, and a long press drops a pin to
+ * drag. The menu's
  * queries show the visible region and a snapshot of the map, and the map's events go to the log
  */
 @Reachable(resources = "maps.css")
@@ -72,16 +85,22 @@ public final class MapsPage extends Page {
     MapsPage() {
         super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
-        map.moveCamera(around(PLACES.get(1), PLACES.getFirst()));
+        map.moveCamera(camera(LATITUDE, LONGITUDE));
         for (Place place : PLACES) {
             var marker = new MapMarker(new LatLng(place.latitude(), place.longitude()));
             marker.setTitle(place.name());
             map.getMarkers().add(marker);
         }
         map.getMarkers().getFirst().setSnippet("3577 Bigelow Blvd");
-        map.getMarkers().getLast().setIcon(DOT);
-        map.getMarkers().getLast().setAnchor(new Point2D(0.5, 0.5));
-        map.getShapes().addAll(arrow(PLACES.get(1), PLACES.getFirst()));
+        // first under the pins, where the platform draws later ones on top
+        label.setAnchor(new Point2D(0.5, 0));
+        showLabel();
+        outputScale.addListener((obs, old, scale) -> showLabel());
+        map.getMarkers().addFirst(label);
+        var office = new LatLng(LATITUDE, LONGITUDE);
+        var circle = new MapCircle(office, RADIUS);
+        circle.getStyleClass().add("maps-office");
+        map.getShapes().add(circle);
         map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getCoordinate())));
         map.setOnMapLongPressed(event -> {
             System.out.println("maps long pressed " + format(event.getCoordinate()));
@@ -149,7 +168,12 @@ public final class MapsPage extends Page {
         BorderPane.setAlignment(preview, Pos.BOTTOM_LEFT);
         var bottomRow = new BorderPane(null, null, bottom, null, preview);
         bottomRow.setPickOnBounds(false);
-        map.cameraProperty().addListener((obs, old, camera) -> compass.setRotate(Math.IEEEremainder(-camera.getBearing(), 360)));
+        map.cameraProperty().addListener((obs, old, camera) -> {
+            compass.setRotate(Math.IEEEremainder(-camera.getBearing(), 360));
+            if (old == null || old.getBearing() != camera.getBearing()) {
+                label.setCoordinate(belowCircle(camera.getBearing()));
+            }
+        });
         ownCompass.selectedProperty().addListener((obs, old, own) -> map.setShowsCompass(!own));
         var overlay = new BorderPane(null, search, compassBar, bottomRow, null);
         overlay.getStyleClass().add("maps-overlay");
@@ -203,6 +227,10 @@ public final class MapsPage extends Page {
 
     MapView getMap() {
         return map;
+    }
+
+    MapMarker getLabel() {
+        return label;
     }
 
     SearchBar getSearch() {
@@ -328,17 +356,6 @@ public final class MapsPage extends Page {
         return new MapCamera(new LatLng(latitudeDeg, longitudeDeg), ZOOM, 0, 0);
     }
 
-    // both places in the middle of a 393 pt wide phone with 15 % margins, in Web Mercator's 256 points per world at
-    // zoom 0
-    private static MapCamera around(Place one, Place other) {
-        double latitude = (one.latitude() + other.latitude()) / 2;
-        double longitude = (one.longitude() + other.longitude()) / 2;
-        double span = Math.max(Math.abs(one.longitude() - other.longitude()),
-                Math.abs(one.latitude() - other.latitude()) / Math.cos(Math.toRadians(latitude)));
-        double zoom = Math.log(0.7 * 393 * 360 / (256 * span)) / Math.log(2);
-        return new MapCamera(new LatLng(latitude, longitude), zoom, 0, 0);
-    }
-
     // the map's camera a zoom level closer or farther
     private void zoom(double levels) {
         var camera = map.getCamera();
@@ -408,39 +425,63 @@ public final class MapsPage extends Page {
         return point == null ? "none" : String.format(Locale.ROOT, "%.1f,%.1f", point.getX(), point.getY());
     }
 
-    // a line from one place to the other with a head of HEAD meters at its end, drawn by the map
-    private static List<MapShape> arrow(Place from, Place to) {
-        var line = new MapPolyline();
-        var end = new LatLng(to.latitude(), to.longitude());
-        line.getPoints().addAll(new LatLng(from.latitude(), from.longitude()), end);
-        // the end's meters east and north per degree, which a few kilometers keep flat
-        double north = 111_320;
-        double east = north * Math.cos(Math.toRadians(to.latitude()));
-        double angle = Math.atan2((to.latitude() - from.latitude()) * north,
-                (to.longitude() - from.longitude()) * east);
-        var head = new MapPolygon();
-        head.getStyleClass().add("maps-arrow-head");
-        head.getPoints().add(end);
-        for (double side : new double[]{-1, 1}) {
-            double back = angle + Math.PI + side * Math.PI / 7;
-            head.getPoints().add(new LatLng(to.latitude() + HEAD * Math.sin(back) / north,
-                    to.longitude() + HEAD * Math.cos(back) / east));
-        }
-        return List.of(line, head);
+    // the point of the office's circle at the bottom of a map turned to the bearing [deg], south when north is up
+    private static LatLng belowCircle(double bearing) {
+        double angle = Math.toRadians(bearing + 180);
+        return new LatLng(LATITUDE + RADIUS * Math.cos(angle) / METERS_PER_DEGREE,
+                LONGITUDE + RADIUS * Math.sin(angle) / (METERS_PER_DEGREE * Math.cos(Math.toRadians(LATITUDE))));
     }
 
-    // a round dot with a white rim [px]
-    private static Image dot(int size, Color color) {
-        var image = new WritableImage(size, size);
-        double radius = size / 2.0;
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                double distance = Math.hypot(x + 0.5 - radius, y + 0.5 - radius);
-                image.getPixelWriter().setColor(x, y, distance < radius - 3 ? color
-                        : distance < radius ? Color.WHITE : Color.TRANSPARENT);
+    // the label's image at the window's output scale
+    private void showLabel() {
+        double scale = outputScale.getValue().doubleValue();
+        if (label.getIcon() == null || scale != label.getIconScale()) {
+            // off the map while both change, which would send the old image at the new scale first
+            boolean shown = map.getMarkers().remove(label);
+            label.setIconScale(scale);
+            label.setIcon(labelImage(LABEL_GAP, scale));
+            if (shown) {
+                map.getMarkers().addFirst(label);
             }
         }
-        return image;
+    }
+
+    // HEBI's mark of the brand guide and the name beside it in white with a dark halo, as the map's place labels, top
+    // [pt] of empty space above them, at scale pixels per pt
+    private static Image labelImage(double top, double scale) {
+        var mark = new Group(new Rectangle(150, 150, FIELD_ORANGE));
+        for (double[] letter : LETTERS) {
+            var shape = new Polygon(letter);
+            shape.setFill(Color.WHITE);
+            mark.getChildren().add(shape);
+        }
+        mark.getTransforms().add(new Scale(LABEL_MARK / 150, LABEL_MARK / 150));
+        var halo = new Text(LABEL_MARK + 6, LABEL_MARK / 2, "HEBI Robotics");
+        var name = new Text(halo.getX(), halo.getY(), halo.getText());
+        for (Text text : new Text[]{halo, name}) {
+            text.setFont(Font.font(15));
+            text.setTextOrigin(VPos.CENTER);
+        }
+        // a copy stroked under the text, as an outside stroke leaves specks in the counters
+        halo.setFill(HALO);
+        halo.setStroke(HALO);
+        halo.setStrokeWidth(3);
+        halo.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        name.setFill(Color.WHITE);
+        var group = new Group(mark, halo, name);
+        var space = new Rectangle(0, -top, group.getLayoutBounds().getMaxX(), top);
+        space.setFill(Color.TRANSPARENT);
+        group.getChildren().add(space);
+        var parameters = new SnapshotParameters();
+        parameters.setFill(Color.TRANSPARENT);
+        parameters.setTransform(Transform.scale(scale, scale));
+        return group.snapshot(parameters, null);
+    }
+
+    // x and y on an arc in 12 steps from one angle to the other [deg], turning clockwise as the angle rises
+    private static DoubleStream arc(double x, double y, double radius, double from, double to) {
+        return IntStream.rangeClosed(0, 12).mapToDouble(i -> Math.toRadians(from + (to - from) * i / 12))
+                .flatMap(angle -> DoubleStream.of(x + radius * Math.cos(angle), y + radius * Math.sin(angle)));
     }
 
     private RadioMenuItem type(String name, MapType type) {
@@ -458,8 +499,27 @@ public final class MapsPage extends Page {
     // Google's zoom level of 600 m across a 393 pt wide phone at the office's latitude, as MapKit showed it before
     private static final double ZOOM = 16.25;
     private static final Duration MOVE = Duration.millis(500);
-    // the arrow head's sides [m]
-    private static final double HEAD = 120;
+    // the office's circle [m]
+    private static final double RADIUS = 150;
+    // the label's mark and its gap below the circle [pt]
+    private static final double LABEL_MARK = 22;
+    private static final double LABEL_GAP = 4;
+    // [m] per degree of latitude
+    private static final double METERS_PER_DEGREE = 111_320;
+    // the mark's letters in its units: H and E in the top row, B and I below, each of two pieces but the B, whose
+    // bowls and counters are half circles around two centers that meet at its waist
+    private static final double[] B = Stream.of(DoubleStream.of(27, 81), arc(55, 94.5, 13.5, -90, 41.8),
+            arc(55, 112.5, 13.5, -41.8, 90), DoubleStream.of(27, 126, 27, 117), arc(55, 112.5, 4.5, 90, -90),
+            DoubleStream.of(43, 108, 43, 99), arc(55, 94.5, 4.5, 90, -90), DoubleStream.of(37, 90, 37, 108, 27, 108))
+            .flatMapToDouble(points -> points).toArray();
+    private static final List<double[]> LETTERS = List.of(
+            new double[]{27, 24, 37, 24, 37, 69, 27, 69},
+            new double[]{42, 41, 57, 41, 57, 24, 67, 24, 67, 69, 57, 69, 57, 51, 42, 51},
+            new double[]{83, 24, 123, 24, 123, 34, 83, 34},
+            new double[]{83, 42, 123, 42, 123, 51, 93, 51, 93, 59, 123, 59, 123, 69, 83, 69},
+            B,
+            new double[]{83, 81, 123, 81, 123, 91, 83, 91},
+            new double[]{98, 97, 108, 97, 108, 116, 123, 116, 123, 126, 83, 126, 83, 116, 98, 116});
 
     // Material's location_on, SF Symbols' mappin
     public static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"
@@ -475,17 +535,22 @@ public final class MapsPage extends Page {
     // a compass needle, its north half closed
     private static final Icon COMPASS = Icon.ofPath("compass", "Compass", "M12 3l4 9H8zM9.5 12L12 20l2.5-8");
     // HEBI's Field Orange
-    private static final Image DOT = dot(24, Color.web("#E96E38"));
+    private static final Color FIELD_ORANGE = Color.web("#E96E38");
+    // the halo of the label's white text, for light and dark maps alike as MapView does not tell which it shows
+    private static final Color HALO = Color.rgb(0, 0, 0, 0.7);
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(
-            new Place("HEBI Robotics", LATITUDE, LONGITUDE),
-            new Place("Point State Park", 40.4415, -80.0086),
-            new Place("Carnegie Science Center", 40.4455, -80.0182));
+            new Place("HEBI Robotics", LATITUDE, LONGITUDE));
 
     private final VBox suggestions = new VBox();
 
     private final StackPane content = new StackPane();
+    // the window's, 3 before the page is in one
+    private final ObservableValue<Number> outputScale = content.sceneProperty().flatMap(Scene::windowProperty)
+            .flatMap(Window::outputScaleXProperty).orElse(3);
     private final MapView map = new MapView();
+    // on the circle's bottom edge, so it follows the circle at every zoom, and no title, so no callout
+    private final MapMarker label = new MapMarker(belowCircle(0));
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final IconButton look = LookMenu.create();

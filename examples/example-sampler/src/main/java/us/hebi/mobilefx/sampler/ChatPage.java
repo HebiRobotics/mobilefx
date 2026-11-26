@@ -9,12 +9,10 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
-import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.KeyboardDismissMode;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Scrolling;
-import us.hebi.mobilefx.controls.Shell;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
@@ -23,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Chat demo: a lab's questions to HEBI Support over three days (ChatScript), as bubbles in a list that stacks from the end
+ * The Chat pattern: a lab's questions to HEBI Support over three days (ChatScript), as bubbles in a list that stacks from the end
  * over a composer, in the look of iOS Messages on iOS and of Google Messages and Signal on Android (chat.css). A sent
  * message goes from pending to delivered to read, then Support types and answers. Older days load as the list nears its
  * top.
@@ -56,13 +54,6 @@ final class ChatPage extends Page {
     record Row(Kind kind, String text, String time, Message message, boolean first, boolean last, boolean receipt) {
     }
 
-    static Shell create() {
-        var shell = new Shell();
-        shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Chat", Icons.SEND, new ChatPage());
-        return shell;
-    }
-
     ChatPage() {
         super("Chat");
         var avatar = new Avatar("HEBI Support");
@@ -78,6 +69,7 @@ final class ChatPage extends Page {
         Scrolling.setOnStartReached(list, this::loadOlder);
         VBox.setVgrow(list, Priority.ALWAYS);
         content.getStyleClass().add("chat");
+        content.getStylesheets().add(STYLESHEET);
         composer.setOnSend(text -> send(new Message(0, true, NOW, text, null, Delivery.PENDING)));
         composer.setOnPhoto(() -> send(new Message(0, true, NOW, null, SamplePhotos.all().getFirst(), Delivery.PENDING)));
         messages.addAll(ChatScript.messages());

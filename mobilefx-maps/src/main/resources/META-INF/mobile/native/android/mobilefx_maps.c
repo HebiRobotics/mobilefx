@@ -314,11 +314,11 @@ void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double str
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns
-void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height) {
+// MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns, scale of them per scene px
+void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height, double scale) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("addIcon", "(II[III)V", &method, &attached);
+    JNIEnv *dalvikEnv = findDalvik("addIcon", "(II[IIID)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }
@@ -326,7 +326,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
     if (dalvikArgb != NULL) {
         (*dalvikEnv)->SetIntArrayRegion(dalvikEnv, dalvikArgb, 0, width * height, (const jint *) argb);
         (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) icon, dalvikArgb,
-                (jint) width, (jint) height);
+                (jint) width, (jint) height, (jdouble) scale);
         (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikArgb);
     }
     mobile_platform_detach_dalvik(dalvikEnv, attached);

@@ -46,6 +46,7 @@ final class CodePage extends Page {
         again.getStyleClass().add("sign-in-again");
         var content = new VBox(SignInApp.step(2), headline, text, hint, code, problem, again, verify);
         content.getStyleClass().add("sign-in");
+        content.getStylesheets().add(SignInApp.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
         ticks.setCycleCount(Animation.INDEFINITE);
@@ -85,13 +86,13 @@ final class CodePage extends Page {
         ticks.stop();
     }
 
-    // only 000000 signs in
+    // only 000000 signs in, and the welcome takes the code's place, as a used code is no step to go back to
     private void verify() {
         if (!code.getCode().equals("000000")) {
             code.setInvalid(true);
             return;
         }
-        getShell().push(new DonePage(email, onStartOver));
+        getShell().replace(new DonePage(email, onStartOver), true);
     }
 
     private void resend() {

@@ -16,6 +16,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
@@ -34,6 +35,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
@@ -292,7 +294,7 @@ public class SamplerPagesTest {
     }
 
     // a demo's info shows what it shows, without the preview the catalog just showed, then Show layers in a demo with
-    // native views and the frame counter
+    // native views and the frame counter, a pattern's from the info button in its bar
     @Test
     public void aDemosInfoShowsItsDescriptionAndToggles() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -300,9 +302,18 @@ public class SamplerPagesTest {
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
         for (String name : List.of("Photos & Video", "Chat", "Native Maps")) {
             var page = demo(name);
-            var shell = FxTester.runAndWait(() -> page.openDemo(root.getContent()));
+            var shell = FxTester.runAndWait(() -> page.isPattern() ? new Shell(page.createPattern()) : page.openDemo(root.getContent()));
+            if (page.isPattern()) {
+                FxTester.runAndWait(() -> root.setContent(shell));
+            }
             FxTester.waitForEvents();
-            FxTester.runAndWait(() -> SamplerPages.showInfo(shell));
+            FxTester.runAndWait(() -> {
+                if (page.isPattern()) {
+                    ((IconButton) shell.getCurrentPage().getTopAppBar().getActions().getLast()).fire();
+                } else {
+                    SamplerPages.showInfo(shell);
+                }
+            });
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var sheet = root.lookupAll(".bottom-sheet").stream().filter(node -> ((BottomSheet) node).isShowing())
@@ -315,7 +326,9 @@ public class SamplerPagesTest {
                 assertEquals(name.equals("Chat") ? List.of("Frame counter") : List.of("Show layers", "Frame counter"), rows, name);
                 ((BottomSheet) sheet).hide();
                 FxTester.finishTransitions();
-                root.hideFullScreen(shell);
+                if (page.isDemo()) {
+                    root.hideFullScreen(shell);
+                }
             });
             FxTester.waitForEvents();
         }
@@ -341,17 +354,77 @@ public class SamplerPagesTest {
         FxTester.runAndWait(toggle::fire);
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertTrue(shell.getStyleClass().contains("show-layers"), "the shell's class");
+            assertTrue(isShowingLayers(shell), "the overlay");
             var map = shell.lookup(".native-view");
             var outline = shell.lookup(".layers-native-view");
             assertNotNull(outline, "the map's outline");
             assertEquals(map.localToScene(map.getLayoutBounds()), outline.localToScene(outline.getLayoutBounds()), "around the map");
+            // the search bar and the toolbars each in an outline just outside them
+            var outlines = shell.lookupAll(".layers-surface").stream().filter(Node::isVisible).map(SamplerPagesTest::sceneBounds).toList();
+            var surfaces = new ArrayList<>(shell.lookupAll(".search-bar"));
+            surfaces.addAll(shell.lookupAll(".floating-toolbar"));
+            surfaces.removeIf(surface -> {
+                for (var at = surface; at != null; at = at.getParent()) {
+                    if (!at.isVisible()) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+            assertEquals(3, surfaces.size(), "the search bar, the zoom and the buttons below it");
+            assertEquals(surfaces.size(), outlines.size());
+            for (var surface : surfaces) {
+                var bounds = sceneBounds(surface);
+                // the stroke's 2 px and a skin part a fraction of a pixel past the control
+                assertTrue(outlines.stream().anyMatch(around -> around.contains(bounds.getCenterX(), bounds.getCenterY())
+                        && around.getMinX() >= bounds.getMinX() - 3 && around.getMaxX() <= bounds.getMaxX() + 3
+                        && around.getMinY() >= bounds.getMinY() - 3 && around.getMaxY() <= bounds.getMaxY() + 3), surface + " " + bounds + " in " + outlines);
+            }
             toggle.fire();
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertFalse(shell.getStyleClass().contains("show-layers"), "off");
+            assertFalse(isShowingLayers(shell), "off");
             assertNull(shell.lookup(".layers-native-view"), "no outline");
+            assertNull(shell.lookup(".layers-surface"), "nothing left of them");
+            scene.getWindow().hide();
+        });
+    }
+
+    // The camera's level outlined as a box over its tilted horizon (carbon15): a turned surface's outline turns with it,
+    // along the line
+    @Test
+    public void aTurnedSurfacesOutlineTurnsWithIt() throws Exception {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var line = FxTester.runAndWait(() -> {
+            var region = new Region();
+            region.setStyle("-fx-background-color: white; -fx-min-width: 110px; -fx-min-height: 2px;");
+            region.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            region.setRotate(30);
+            var level = new StackPane(region);
+            level.getStyleClass().add("level");
+            return region;
+        });
+        var shell = FxTester.runAndWait(() -> new Shell(new Page("Level", line.getParent())));
+        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        var layers = FxTester.runAndWait(() -> new ShowLayers(shell, List.of("level")).showingProperty());
+        FxTester.runAndWait(() -> layers.set(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var outline = (Rectangle) shell.lookup(".layers-surface");
+            assertTrue(outline.isVisible());
+            var transform = line.getLocalToSceneTransform();
+            var along = outline.getLocalToSceneTransform();
+            // the hairline's ends and middle, where the outline's middle runs
+            double middle = outline.getY() + outline.getHeight() / 2;
+            assertEquals(1, middle, 0.01, "along the line");
+            for (double x : new double[]{0, 55, 110}) {
+                var expected = transform.transform(x, 1);
+                var actual = along.transform(x, middle);
+                assertEquals(expected.getX(), actual.getX(), 0.01, "x at " + x);
+                assertEquals(expected.getY(), actual.getY(), 0.01, "y at " + x);
+            }
+            layers.set(false);
             scene.getWindow().hide();
         });
     }
@@ -423,6 +496,11 @@ public class SamplerPagesTest {
             assertTrue(shown.getMaxY() <= height - safeArea.getBottom(), what + " above the system's bar");
             scene.getWindow().hide();
         });
+    }
+
+    // the layers' overlay over the shell
+    private static boolean isShowingLayers(Shell shell) {
+        return shell.getChildren().stream().anyMatch(child -> child.getStyleClass().contains("layers"));
     }
 
     private static Bounds sceneBounds(Node node) {

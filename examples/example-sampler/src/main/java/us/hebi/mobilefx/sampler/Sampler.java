@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
@@ -13,6 +14,7 @@ import javafx.scene.layout.StackPane;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileFxml;
@@ -39,7 +41,8 @@ import java.util.Locale;
 
 /**
  * The sampler: a shell whose Showcase tab has the demos ({@link Showcase}), each with a shell of its own full screen
- * over it, whose Components tab lists the pages in the {@link Catalog} beside or above the page that shows, and whose
+ * over it, and the patterns beside or above the one that shows, whose Components tab lists the pages in the
+ * {@link Catalog} beside or above the page that shows, and whose
  * Settings tab is the {@link SettingsPage}, in a phone-sized window on the desktop. On a phone with the system's dark
  * mode, reduced motion and touches from the platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
  * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
@@ -103,9 +106,8 @@ public class Sampler implements MobileApplication {
         }
 
         var shell = new Shell();
-        var showcase = shell.addTab("Showcase", SHOWCASE, tab -> new Showcase(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList()));
-        var components = shell.addTab("Components", COMPONENTS, tab -> components());
+        var showcase = shell.addTab("Showcase", SHOWCASE, tab -> showcase(shell));
+        var components = shell.addTab("Components", COMPONENTS, tab -> components(shell));
         var slowPaths = new SlowPathsOverlay(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
@@ -127,7 +129,7 @@ public class Sampler implements MobileApplication {
         SamplerFonts.install(scene);
         boolean exporting = SamplerExport.autoExport(shell, showcase, components, settings, bars,
                 system != MobileOs.DESKTOP);
-        LaunchPage.open(shell, components, settings, exporting);
+        LaunchPage.open(shell, showcase, components, settings, exporting);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
@@ -135,20 +137,42 @@ public class Sampler implements MobileApplication {
         logLocale();
     }
 
+    // the demos' cards and the patterns beside a placeholder, or alone with the pattern pushed above them
+    private static Page showcase(Shell shell) {
+        var placeholder = new Page("", new EmptyState(SHOWCASE, "Pick a pattern", ""));
+        var showcase = new Showcase(SamplerPages.all().stream()
+                .filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList());
+        var split = new ListDetailPage(showcase, placeholder);
+        showcase.getTopAppBar().getActions().add(listLookMenu(shell, split));
+        showcase.setOnOpen(sample -> split.showDetail(detail(sample)));
+        return split;
+    }
+
     // the catalog of the pages that are neither demos nor checks beside a placeholder, or alone with the page pushed above it
-    private static Page components() {
+    private static Page components(Shell shell) {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
         var catalog = new Catalog("Components", SamplerPages.all().stream()
                 .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList());
-        catalog.getTopAppBar().getActions().add(LookMenu.create());
         var split = new ListDetailPage(catalog, placeholder);
+        catalog.getTopAppBar().getActions().add(listLookMenu(shell, split));
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
     }
 
-    // The page in a scroll, a demo's intro too, and the menu that shows it in the other platform's look and appearance
+    // the list's palette button, gone while a detail with its own shows beside it
+    private static IconButton listLookMenu(Shell shell, ListDetailPage split) {
+        var look = LookMenu.create();
+        look.visibleProperty().bind(Bindings.createBooleanBinding(() -> split.getDetail() == null || split.getTiledFrom() == null
+                        || shell.getWidthClass().compareTo(split.getTiledFrom()) < 0,
+                split.detailProperty(), split.tiledFromProperty(), shell.widthClassProperty()));
+        look.managedProperty().bind(look.visibleProperty());
+        return look;
+    }
+
+    // The page in a scroll, a demo's intro too, and the menu that shows it in the other platform's look and appearance,
+    // a pattern's own page with the menu
     static Page detail(SamplerPage sample) {
-        return detail(sample, sample.create());
+        return sample.isPattern() ? sample.createPattern() : detail(sample, sample.create());
     }
 
     static Page detail(SamplerPage sample, Region content) {

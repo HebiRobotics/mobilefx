@@ -422,13 +422,13 @@ public final class DalvikMapView {
         });
     }
 
-    // Keeps the pixels [px] as the icon of the id for the markers of the map of the id, on any thread, scaled by the
-    // screen's density. Nothing once closed
-    static void addIcon(final int id, final int icon, int[] argb, int width, int height) {
+    // Keeps the pixels as the icon of the id for the markers of the map of the id, on any thread, scaled from scale
+    // pixels per dp to the screen's density. Nothing once closed
+    static void addIcon(final int id, final int icon, int[] argb, int width, int height, double scale) {
         float density = Resources.getSystem().getDisplayMetrics().density;
         Bitmap pixels = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
-        final Bitmap bitmap = Bitmap.createScaledBitmap(pixels, Math.max(1, Math.round(width * density)),
-                Math.max(1, Math.round(height * density)), true);
+        final Bitmap bitmap = Bitmap.createScaledBitmap(pixels, Math.max(1, (int) Math.round(width * density / scale)),
+                Math.max(1, (int) Math.round(height * density / scale)), true);
         MAIN.post(new Runnable() {
             @Override
             public void run() {

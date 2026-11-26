@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The list beside its detail at the expanded width, each pane with its own bar, and the detail pushed onto the stack
  * narrower: the bars that stay in their panes, the moves of the detail across the width, the order of back, the
- * safe area and the drawer button of both bars, and the large title that collapses per pane
+ * detail's own stack in its pane, the safe area and the drawer button of both bars, and the large title that collapses per pane
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -430,6 +430,292 @@ public class ListDetailPageTest {
         });
     }
 
+    // a step of a flow in the detail's pane stays there, as in UISplitViewController's secondary navigation controller
+    @FxTest
+    public void tiledPushAndReplaceStayInThePane() {
+        FxTester.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            var detail = new CountingPage("Email");
+            split.showDetail(detail);
+
+            var code = new CountingPage("Code");
+            shell.push(code);
+            assertSame(split, shell.getCurrentPage(), "in the pane");
+            assertSame(detail, split.getDetail());
+            assertNotNull(code.getTopAppBar().getScene());
+            assertNull(detail.getTopAppBar().getScene());
+            assertNotNull(list.getTopAppBar().getScene(), "beside the list");
+            assertSame(shell, code.getShell());
+            assertTrue(code.getTopAppBar().getNavigation().getStyleClass().contains("back-button"), "the pane's back");
+            assertNull(detail.getTopAppBar().getNavigation());
+            assertEquals(1, code.shows);
+            assertEquals(1, detail.hides);
+
+            var done = new CountingPage("Done");
+            shell.replace(done, true);
+            assertSame(split, shell.getCurrentPage());
+            assertNotNull(done.getTopAppBar().getScene());
+            assertNull(code.getTopAppBar().getScene());
+            assertNull(code.getShell(), "swapped out");
+            assertEquals(1, code.hides);
+            assertTrue(done.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+
+            assertTrue(shell.back());
+            assertSame(split, shell.getCurrentPage());
+            assertSame(detail, split.getDetail());
+            assertNotNull(detail.getTopAppBar().getScene(), "popped off the pane");
+            assertNull(done.getShell());
+            assertEquals(2, detail.shows);
+            assertTrue(shell.back());
+            assertNull(split.getDetail(), "then cleared");
+
+            // with nothing pushed in the pane a replace swaps the detail itself
+            split.showDetail(detail);
+            var other = new CountingPage("Other");
+            shell.replace(other, true);
+            assertSame(other, split.getDetail());
+            assertNull(other.getTopAppBar().getNavigation());
+        });
+    }
+
+    // as on the stack, a page that comes into the detail's pane shows once its content is in the scene
+    @FxTest
+    public void paneShowsItsPageInTheScene() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertTrue(detail.inSceneOnShow, "showDetail");
+
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+            assertTrue(pushed.inSceneOnShow, "push");
+
+            detail.inSceneOnShow = false;
+            assertTrue(shell.back());
+            assertTrue(detail.inSceneOnShow, "pop");
+        });
+    }
+
+    @FxTest
+    public void showDetailAndPopToRootClearThePane() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+
+            var other = new CountingPage("Other");
+            split.showDetail(other);
+            assertNotNull(other.getTopAppBar().getScene());
+            assertNull(pushed.getTopAppBar().getScene());
+            assertNull(pushed.getShell());
+            assertTrue(shell.back());
+            assertNull(split.getDetail(), "nothing left above it");
+
+            split.showDetail(detail);
+            shell.push(pushed);
+            shell.popToRoot();
+            assertSame(split, shell.getCurrentPage());
+            assertSame(detail, split.getDetail());
+            assertNotNull(detail.getTopAppBar().getScene(), "back to the detail");
+            assertNull(pushed.getShell());
+        });
+    }
+
+    // a tap on the selected row again goes back to its detail
+    @FxTest
+    public void showDetailOfTheDetailPopsThePane() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+
+            split.showDetail(detail);
+            assertSame(detail, split.getDetail());
+            assertNotNull(detail.getTopAppBar().getScene());
+            assertNull(pushed.getTopAppBar().getScene());
+            assertNull(pushed.getShell());
+            assertTrue(shell.back());
+            assertNull(split.getDetail(), "nothing left above it");
+        });
+    }
+
+    @FxTest
+    public void replaceWithThePanesTopKeepsItsShell() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            split.showDetail(new CountingPage("Email"));
+            var code = new CountingPage("Code");
+            shell.push(code);
+
+            shell.replace(code, true);
+            assertSame(shell, code.getShell());
+            assertNotNull(code.getTopAppBar().getScene());
+        });
+    }
+
+    // a list-detail page that leaves the stack takes the pages pushed in its pane with it, its detail stays
+    @FxTest
+    public void poppedSplitLeavesItsPaneEmpty() {
+        FxTester.runAndWait(() -> {
+            var root = new CountingPage("Root");
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, root);
+            show(shell, MobileOs.ANDROID, 1000, null);
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            shell.push(split);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+
+            shell.popToRoot();
+            assertSame(root, shell.getCurrentPage());
+            assertNull(pushed.getShell());
+            shell.push(split);
+            assertSame(detail, split.getDetail());
+            assertNotNull(detail.getTopAppBar().getScene(), "the bare detail");
+            assertNull(pushed.getTopAppBar().getScene());
+        });
+    }
+
+    // the pages pushed in the pane are removed once, in the pane or from the tab's stack, never when a width change moves them
+    @FxTest
+    public void panePagesAreRemovedOnce() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var first = new CountingPage("First");
+            shell.push(first);
+            layOut(shell, 393);
+            layOut(shell, 1000);
+            assertEquals(0, first.removed, "moved");
+            assertTrue(shell.back());
+            assertEquals(1, first.removed);
+
+            var second = new CountingPage("Second");
+            shell.push(second);
+            layOut(shell, 393);
+            assertSame(second, shell.getCurrentPage());
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+            assertEquals(1, second.removed, "from the tab's stack");
+            assertEquals(0, detail.removed);
+
+            layOut(shell, 1000);
+            var third = new CountingPage("Third");
+            shell.push(third);
+            layOut(shell, 393);
+            shell.popToRoot();
+            FxTester.finishTransitions();
+            assertEquals(1, third.removed);
+            assertEquals(1, detail.removed, "moved under the page and popped without a view");
+        });
+    }
+
+    // a page that leaves the pane is removed once its view left the scene, as one that leaves the stack
+    @FxTest
+    public void panePagesAreRemovedOutOfTheScene() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+            assertNotNull(pushed.getContent().getScene());
+            assertTrue(shell.back());
+            assertEquals(1, pushed.removed);
+            assertFalse(pushed.inSceneOnRemoved, "popped in the pane");
+
+            split.showDetail(new CountingPage("Other"));
+            assertEquals(1, detail.removed);
+            assertFalse(detail.inSceneOnRemoved, "the swapped detail");
+        });
+    }
+
+    // a swap for the page the pane already shows keeps it, as a push of it does
+    @FxTest
+    public void replaceWithThePaneTopKeepsIt() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            split.showDetail(new CountingPage("Module"));
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+            shell.replace(pushed, true);
+            assertEquals(0, pushed.removed);
+            assertNotNull(pushed.getShell());
+            assertNotNull(pushed.getContent().getScene());
+        });
+    }
+
+    // a detail the width moved under a pushed page is removed with the shell, though it never got a view on the stack
+    @FxTest
+    public void movedDetailIsRemovedWithTheShell() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+            layOut(shell, 393);
+            shell.getScene().setRoot(new StackPane());
+            assertEquals(1, pushed.removed);
+            assertEquals(1, detail.removed);
+        });
+    }
+
+    @FxTest
+    public void widthMovesThePaneStack() {
+        FxTester.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            var pushed = new CountingPage("Pushed");
+            shell.push(pushed);
+
+            layOut(shell, 393);
+            assertSame(pushed, shell.getCurrentPage(), "onto the tab's stack");
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertNull(list.getTopAppBar().getScene());
+            assertEquals(2, pushed.shows);
+            assertTrue(shell.back());
+            assertSame(detail, shell.getCurrentPage(), "in order");
+
+            // a push above the detail goes onto the tab's stack as before, and into the pane once tiled
+            shell.push(pushed);
+            assertSame(pushed, shell.getCurrentPage());
+            layOut(shell, 1000);
+            assertSame(split, shell.getCurrentPage());
+            assertSame(detail, split.getDetail());
+            assertNotNull(pushed.getTopAppBar().getScene());
+            assertNull(detail.getTopAppBar().getScene());
+            assertNull(detail.getTopAppBar().getNavigation(), "the detail's pane has no back for it");
+            assertTrue(pushed.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(shell.back());
+            assertNotNull(detail.getTopAppBar().getScene());
+            assertTrue(shell.back());
+            assertNull(split.getDetail());
+            assertSame(split, shell.getCurrentPage());
+        });
+    }
+
     @FxTest
     public void bothBarsGetTheSafeArea() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -609,6 +895,7 @@ public class ListDetailPageTest {
         @Override
         public void onShow() {
             shows++;
+            inSceneOnShow = getContent().getScene() != null;
         }
 
         @Override
@@ -619,12 +906,15 @@ public class ListDetailPageTest {
         @Override
         public void onRemoved() {
             removed++;
+            inSceneOnRemoved = getContent().getScene() != null;
         }
 
         int shows;
         int removed;
+        boolean inSceneOnRemoved;
         int hides;
         int backs;
+        boolean inSceneOnShow;
         // once
         boolean consumeBack;
 

@@ -103,8 +103,7 @@ final class Albums {
             new Album("Actuators", List.of(
                     photo("h25", "H25 actuator"),
                     photo("r8-r25", "R8 and R25"),
-                    photo("t5-t8-t25", "T5, T8 and T25"),
-                    photo("h-inchworm", "H-Series inchworm"))),
+                    photo("t5-t8-t25", "T5, T8 and T25"))),
             new Album("Videos", List.of(
                     video("clip", "Allegheny River field test"))));
 

@@ -19,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.apps.shop.Products.Collection;
@@ -154,7 +155,7 @@ public class ShopAppTest {
     }
 
     private static ShopPage show() throws Exception {
-        var shell = FxTester.runAndWait(ShopPage::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new ShopPage()));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (ShopPage) shell.getCurrentPage());

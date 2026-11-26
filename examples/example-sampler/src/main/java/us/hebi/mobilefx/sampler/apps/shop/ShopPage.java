@@ -21,7 +21,6 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Scrolling;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -48,14 +47,7 @@ import java.util.stream.Stream;
 @Reachable(resources = "shop.css")
 public final class ShopPage extends Page {
 
-    public static Shell create() {
-        var shell = new Shell();
-        shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Cards & Sheets", BAG, new ShopPage());
-        return shell;
-    }
-
-    ShopPage() {
+    public ShopPage() {
         super("Cards & Sheets");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         for (int i = 0; i < 2; i++) {
@@ -80,6 +72,7 @@ public final class ShopPage extends Page {
         Scrolling.installHorizontal(strip);
         var content = new VBox(strip, grid);
         content.getStyleClass().add("shop-content");
+        content.getStylesheets().add(STYLESHEET);
         setContent(Page.scrollPane(content));
     }
 
@@ -162,7 +155,7 @@ public final class ShopPage extends Page {
                 .detents(BottomSheet.Detent.LARGE)
                 .content(details)
                 .buttons(request);
-        // over the shell on the root's layer, where the shell's stylesheet does not reach
+        // over the shell on the root's layer, where the page's stylesheet does not reach
         sheet.getStylesheets().add(STYLESHEET);
         request.setOnAction(event -> {
             String quote = quantity.getValue() + " x " + (variants.getValue() != null ? variants.getValue() : product.name());
@@ -182,7 +175,6 @@ public final class ShopPage extends Page {
     }
 
     private static final String STYLESHEET = ShopPage.class.getResource("shop.css").toExternalForm();
-    private static final Icon BAG = Icon.ofPath("bag", "Shop", "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2");
     private static final Icon BOOKMARK = Icon.ofPath("bookmark", "Save", "M6 4h12v16l-6-4-6 4z");
 
     // null for all, as the shop's own "All products"

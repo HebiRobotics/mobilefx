@@ -49,7 +49,7 @@ public class WebAppTest {
 
     @Test
     public void theDesktopSaysThePageRunsOnThePhone() throws Exception {
-        var page = (HybridPage) FxTester.runAndWait(show(WebApp::create)::getCurrentPage);
+        var page = (HybridPage) FxTester.runAndWait(show(() -> new Shell(new HybridPage()))::getCurrentPage);
         FxTester.runAndWait(() -> {
             var empty = assertInstanceOf(EmptyState.class, page.getContent());
             assertEquals("Runs on the phone", empty.getTitle());

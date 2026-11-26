@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -62,9 +63,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
  * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
  * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
- * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page. The app's
- * tabs go first, the Showcase as it starts (showcase.png), with its look sheet open and tall enough for all of its
- * rows (showcase-all.png), then the Components tab the same without the sheet. No pixel
+ * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page, a pattern
+ * as the Showcase pushes it on a phone. The app's tabs go first, the Showcase as it starts (showcase.png), with its look
+ * sheet open and tall enough for all of its rows (showcase-all.png), then the Components tab the same without the
+ * sheet, then the Showcase beside a pattern on a tablet (showcase-tablet.png). No pixel
  * asserts yet, only that the stylesheets parse and resolve and that every control got its skin.
  *
  * @author Florian Enner
@@ -121,6 +123,10 @@ public class SamplerSnapshotTest {
         var images = new LinkedHashMap<String, Image>();
         snapshotTabs(theme, images, problems);
         for (var page : SamplerPages.all()) {
+            if (page.isPattern()) {
+                snapshotPattern(theme, page, images, problems);
+                continue;
+            }
             var content = FxTester.runAndWait(page::create);
             // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
             FxTester.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
@@ -273,6 +279,19 @@ public class SamplerSnapshotTest {
         var all = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + below);
         CatalogTest.split(all);
         snapshotTab(theme, "Components - all", all, images, problems);
+
+        // the Showcase's cards in the list's column of a tablet in landscape, beside a pattern
+        var tablet = CatalogTest.startSampler(1180, 820);
+        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Cards & Sheets");
+        snapshotTab(theme, "Showcase - tablet", tablet, images, problems);
+    }
+
+    // a pattern as the Showcase pushes it on a phone, with its own bars
+    private static void snapshotPattern(String theme, SamplerPages.SamplerPage page, Map<String, Image> images,
+            List<String> problems) throws Exception {
+        var root = CatalogTest.startSampler(width(page), 852);
+        CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) root.getContent()).getCurrentPage()), page.getName());
+        snapshotTab(theme, page.getName(), root, images, problems);
     }
 
     // how far the scroll's content runs below its viewport

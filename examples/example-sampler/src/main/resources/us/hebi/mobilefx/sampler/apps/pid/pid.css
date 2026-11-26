@@ -25,15 +25,28 @@
 }
 
 /* the setpoint as a reference in the muted text color, the state in the accent, as one series in Swift Charts */
-.pid .chart .dataset.default-color0 {
+.pid .chart .dataset.setpoint {
     -color-dataset: -color-on-surface-variant;
 }
 
-.pid .chart .dataset.default-color1 {
+.pid .chart .dataset.state {
     -color-dataset: -color-primary;
 }
 
 /* M3's on-surface-variant is as dark as its primary in light and as pale in dark, its outline a gray between */
-.root:android .pid .chart .dataset.default-color0 {
+.root:android .pid .chart .dataset.setpoint {
     -color-dataset: -color-outline;
+}
+
+/* the gyroscope's x, y and z in the theme's red, green and blue, as the axes of a 3D view */
+.pid .chart .dataset.x {
+    -color-dataset: -color-tint-red;
+}
+
+.pid .chart .dataset.y {
+    -color-dataset: -color-tint-green;
+}
+
+.pid .chart .dataset.z {
+    -color-dataset: -color-tint-blue;
 }

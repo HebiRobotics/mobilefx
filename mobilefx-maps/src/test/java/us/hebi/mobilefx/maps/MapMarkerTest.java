@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image, are
+ * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image and scale, are
  * on one map at a time, and their taps and drags reach the handlers after the drag's coordinate until the close. The
  * selected marker is one on the map, which the platform's taps select and its deselections clear
  *
@@ -96,6 +96,31 @@ public class MapMarkerTest {
             markers.get(2).setIcon(pin);
             map.getMarkers().add(markers.get(2));
             assertNotSame(icon, markers.get(2).nativeIcon, "sent again");
+        });
+    }
+
+    @Test
+    public void anImageAtAnotherScaleIsAnotherIcon() {
+        FxTester.runAndWait(() -> {
+            var map = new MapView();
+            var label = new WritableImage(66, 96);
+            var sharp = new MapMarker(OFFICE);
+            sharp.setIcon(label);
+            sharp.setIconScale(3);
+            var plain = new MapMarker(OFFICE);
+            plain.setIcon(label);
+            map.getMarkers().addAll(sharp, plain);
+            assertEquals(3, sharp.nativeIcon.key.scale());
+            assertEquals(1, plain.nativeIcon.key.scale(), "1 by default");
+            assertNotSame(sharp.nativeIcon, plain.nativeIcon);
+
+            var icon = sharp.nativeIcon;
+            plain.setIconScale(3);
+            assertSame(icon, plain.nativeIcon, "one icon for the image at a scale");
+            assertEquals(2, icon.users);
+            sharp.setIconScale(0);
+            assertEquals(1, sharp.nativeIcon.key.scale(), "not above 0 as 1");
+            assertEquals(1, icon.users);
         });
     }
 

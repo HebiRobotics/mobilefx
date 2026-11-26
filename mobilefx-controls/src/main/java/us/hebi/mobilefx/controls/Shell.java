@@ -207,7 +207,7 @@ public class Shell extends StackPane {
                 followPage(getCurrentPage());
             } else {
                 // thrown away with its pages still on the stack, e.g. in a full screen cover
-                List.copyOf(views.keySet()).forEach(this::removed);
+                List.copyOf(arrived).forEach(this::removed);
             }
         });
     }
@@ -426,9 +426,20 @@ public class Shell extends StackPane {
         return tab;
     }
 
+    /**
+     * Pushes the page onto the tab's stack, or onto the detail's stack in its pane while a {@link ListDetailPage} with
+     * a detail tiles on top
+     */
     public void push(Page page) {
+        var tiled = tiledDetailOnTop();
         // on the stack once, e.g. a deep link to the page that shows
-        if (current.stack.peek() == page) {
+        if (current.stack.peek() == page || tiled != null && tiled.paneTop() == page) {
+            return;
+        }
+        if (tiled != null) {
+            setBackButton(page);
+            page.setShell(this);
+            changePane(tiled, () -> tiled.pushInPane(page));
             return;
         }
         closeOverlays();
@@ -440,11 +451,28 @@ public class Shell extends StackPane {
 
     /**
      * Swaps the top page for a sibling, e.g. the next entry of the list it came from, which slides in from the side it comes from. The
-     * pushed detail of a {@link ListDetailPage} swaps for its sibling as the page's detail.
+     * pushed detail of a {@link ListDetailPage} swaps for its sibling as the page's detail. While the page tiles on top,
+     * the top of its detail's stack swaps in its pane, without motion.
      *
      * @param next true when it comes from the right
      */
     public void replace(Page page, boolean next) {
+        var tiled = tiledDetailOnTop();
+        if (tiled != null && tiled.paneTop() == page) {
+            return;
+        }
+        if (tiled != null && tiled.paneStack().isEmpty()) {
+            showDetail(tiled, page, next);
+            return;
+        }
+        if (tiled != null) {
+            setBackButton(page);
+            changePane(tiled, () -> {
+                tiled.replaceInPane(page);
+                page.setShell(this);
+            });
+            return;
+        }
         closeOverlays();
         setBackButton(page);
         var replaced = current.stack.pop();
@@ -519,6 +547,9 @@ public class Shell extends StackPane {
         while (current.stack.size() > 1) {
             pop();
         }
+        if (current.stack.peek() instanceof ListDetailPage split && !split.paneStack().isEmpty()) {
+            changePane(split, split::popPaneToDetail);
+        }
         show(current.stack.peek(), move);
     }
 
@@ -544,6 +575,7 @@ public class Shell extends StackPane {
         page.setShell(null);
         if (page instanceof ListDetailPage split && split.getDetail() != null) {
             split.getDetail().setShell(null);
+            split.paneStack().forEach(pane -> pane.setShell(null));
         }
         if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == page) {
             split.setDetail(null);
@@ -1298,7 +1330,7 @@ public class Shell extends StackPane {
     }
 
     // the navigation goes on, a throw half way would leave the stack popped under the page that still shows
-    private static void logThrown(String callback, Page page, RuntimeException e) {
+    static void logThrown(String callback, Page page, RuntimeException e) {
         System.getLogger("mobilefx-controls").log(System.Logger.Level.ERROR,
                 "the " + callback + " of page \"" + page.getTopAppBar().titleProperty().get() + "\" threw", e);
     }
@@ -1383,25 +1415,10 @@ public class Shell extends StackPane {
             detail.setShell(this);
         }
         if (page.isTiled()) {
-            boolean shows = page == getCurrentPage();
-            if (shows) {
-                closeOverlays();
-                var focused = getScene() == null ? null : getScene().getFocusOwner();
-                if (isIn(focused, page.panes().getLast().getTopAppBar().getParent())) {
-                    requestFocus();
-                }
-                listen(page, false);
-            }
             if (detail != null) {
                 clearBackButton(detail);
             }
-            page.setDetail(detail);
-            if (shows) {
-                fill(shownView, page);
-                shownView.applyCss();
-                listen(page, true);
-                applyChrome();
-            }
+            changePane(page, () -> page.setDetail(detail));
             return;
         }
         var tab = tabs.stream().filter(candidate -> candidate.stack.contains(page)).findFirst().orElse(null);
@@ -1415,7 +1432,7 @@ public class Shell extends StackPane {
         }
         if (detail != null) {
             setBackButton(detail);
-            insertAbove(tab.stack, page, detail);
+            insertAbove(tab.stack, page, List.of(detail));
         }
         page.setDetail(detail);
         if (top == page || top != null && top == old) {
@@ -1424,13 +1441,50 @@ public class Shell extends StackPane {
         }
     }
 
-    // Across the width class a list-detail page tiles from, e.g. on a width change or a new tiledFrom, its detail moves
-    // between its pane and the stack, right above the page, and what shows is shown anew without motion
+    // From ListDetailPage.onBack: the page on top of the detail's stack in its pane goes
+    void popInPane(ListDetailPage page) {
+        changePane(page, page::popInPane);
+    }
+
+    // From ListDetailPage.showDetail of the detail under the pages pushed in its pane: they go
+    void popPaneToDetail(ListDetailPage page) {
+        changePane(page, page::popPaneToDetail);
+    }
+
+    // the list-detail page on top whose detail's pane takes pushes and swaps, as UISplitViewController's secondary
+    // navigation controller
+    private ListDetailPage tiledDetailOnTop() {
+        return current.stack.peek() instanceof ListDetailPage split && split.isTiled() && split.getDetail() != null ? split : null;
+    }
+
+    // a change of what the detail's pane shows, built anew in place without motion
+    private void changePane(ListDetailPage page, Runnable change) {
+        boolean shows = page == getCurrentPage();
+        if (shows) {
+            closeOverlays();
+            var focused = getScene() == null ? null : getScene().getFocusOwner();
+            if (isIn(focused, page.panes().getLast().getTopAppBar().getParent())) {
+                requestFocus();
+            }
+            listen(page, false);
+        }
+        page.swapPane(change, () -> {
+            if (shows) {
+                fill(shownView, page);
+                shownView.applyCss();
+                listen(page, true);
+                applyChrome();
+            }
+        });
+    }
+
+    // Across the width class a list-detail page tiles from, e.g. on a width change or a new tiledFrom, its detail and
+    // the pages pushed above it move between its pane and the stack, right above the page, and what shows is shown
+    // anew without motion
     void retile() {
         var shown = getCurrentPage();
-        boolean reshow = shown instanceof ListDetailPage page && tiles(page) != page.isTiled()
-                || shown != null && current.stack.size() > 1 && List.copyOf(current.stack).get(1) instanceof ListDetailPage split
-                && split.getDetail() == shown && tiles(split) != split.isTiled();
+        boolean reshow = shown != null && current.stack.stream().anyMatch(page -> page instanceof ListDetailPage split
+                && tiles(split) != split.isTiled() && (split == shown || !split.isTiled() && split.getDetail() != null));
         if (reshow) {
             cancelEdgeSwipe();
             finishPageMotion();
@@ -1442,12 +1496,21 @@ public class Shell extends StackPane {
                     boolean tiled = tiles(split);
                     var detail = split.getDetail();
                     if (detail != null && tiled) {
-                        tab.stack.remove(detail);
-                        arrived.remove(detail);
+                        var pages = new ArrayList<>(tab.stack);
+                        int at = pages.indexOf(detail);
+                        split.paneStack().addAll(pages.subList(0, at));
+                        pages.subList(0, at + 1).forEach(arrived::remove);
+                        pages.subList(0, at + 1).clear();
+                        tab.stack.clear();
+                        tab.stack.addAll(pages);
                         clearBackButton(detail);
                     } else if (detail != null) {
                         setBackButton(detail);
-                        insertAbove(tab.stack, split, detail);
+                        var moved = new ArrayList<>(split.paneStack());
+                        moved.add(detail);
+                        split.paneStack().clear();
+                        insertAbove(tab.stack, split, moved);
+                        arrived.addAll(moved);
                     }
                     split.setTiled(tiled);
                 }
@@ -1466,9 +1529,9 @@ public class Shell extends StackPane {
     }
 
     // the stack's top comes first
-    private static void insertAbove(Deque<Page> stack, Page below, Page page) {
+    private static void insertAbove(Deque<Page> stack, Page below, List<Page> above) {
         var pages = new ArrayList<>(stack);
-        pages.add(pages.indexOf(below), page);
+        pages.addAll(pages.indexOf(below), above);
         stack.clear();
         stack.addAll(pages);
     }
@@ -2212,10 +2275,11 @@ public class Shell extends StackPane {
 
     // the views of the pages under it hidden, without taking the view out, which would end a press on it
     private void keepOnly(Node view) {
-        var gone = new ArrayList<Page>();
-        views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)) && gone.add(page));
+        views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)));
         pages.getChildren().removeIf(child -> child != view && !views.containsValue(child));
-        gone.forEach(this::removed);
+        // also the pages a width change moved onto the stack, which never got a view there
+        List.copyOf(arrived).stream().filter(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)))
+                .forEach(this::removed);
         for (Node child : pages.getChildren()) {
             child.setVisible(child == view);
             child.setManaged(child == view);

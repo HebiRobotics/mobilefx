@@ -44,14 +44,14 @@ import us.hebi.mobilefx.controls.Styles;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The T8 actuator standing on a floor grid in a 3D view over the page's surface (viewer3d.css): one finger or the mouse
  * turns it, two fingers, the secondary button or shift move it, a pinch or the wheel zooms, and a double tap or the
  * home button goes back to the home view. A card at the bottom turns it to the Front, Top or Iso preset at its
  * distance, Iso being the home view, until a finger turns it, and spins it as a turntable until anything else moves
- * it or the page is left. On a phone with an orientation sensor, tilt keeps it in place as the phone moves around it,
+ * it or the page is left. On a phone with an orientation sensor, tilt makes the phone a window onto it,
  * until a finger, a preset, home, the turntable or leaving the page ends it. A chip at the top opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
  */
 @Reachable(resources = {"viewer3d.css", "t8-actuator.mesh"})
@@ -107,10 +107,11 @@ final class ViewerPage extends Page {
                 turntable.setSelected(false);
                 orbit.stop();
                 presets.setSelectedIndex(-1);
-                startW = Double.NaN;
+                tiltTurn = null;
                 MobileSensors.start(Sensor.ORIENTATION, TILT_HZ, this::onTilt);
             } else {
                 MobileSensors.stop(Sensor.ORIENTATION);
+                orbit.level();
             }
         });
         var spacer = new Region();
@@ -184,49 +185,39 @@ final class ViewerPage extends Page {
     }
 
     /**
-     * Keeps the model in place as the phone moves around it from where it was held when tilt went on, smoothed
+     * Turns the view with the phone as a window onto the model, smoothed: the camera takes the phone's whole
+     * orientation, so it looks where the screen's back points with the screen's top up, from the side while the phone
+     * is upright, from above while it lies flat and on over the top, and the model stays level as the phone rolls.
+     * Only the turn about the vertical is relative, circling the model from the azimuth tilt started at.
      *
-     * @param w [1] the orientation's quaternion of the phone, x to the right, y up the screen and z out of it
+     * @param w [1] the orientation's quaternion from the phone, x to the right, y up the screen and z out of it, to a
+     *          frame with z up
      */
     void applyTiltSample(double w, double x, double y, double z) {
-        if (Double.isNaN(startW)) {
-            startW = w;
-            startX = x;
-            startY = y;
-            startZ = z;
-            startAzimuth = tiltAzimuth = orbit.getAzimuth();
-            startElevation = tiltElevation = orbit.getElevation();
+        // no orientation in a zero or broken sample, and a NaN view would never move again
+        double norm = w * w + x * x + y * y + z * z;
+        if (!(norm > 0 && Double.isFinite(norm))) {
+            return;
         }
-        // the rotation since the start, conj(start) * now, turns the screen's normal into the start's frame
-        double rw = startW * w + startX * x + startY * y + startZ * z;
-        double rx = startW * x - startX * w - startY * z + startZ * y;
-        double ry = startW * y + startX * z - startY * w - startZ * x;
-        double rz = startW * z - startX * y + startY * x - startZ * w;
-        double vx = 2 * (rx * rz + rw * ry);
-        double vy = 2 * (ry * rz - rw * rx);
-        double vz = 1 - 2 * (rx * rx + ry * ry);
-        // the camera sits on the normal: to the right is a lower azimuth, flatter looks from higher up
-        double azimuth = startAzimuth - Math.toDegrees(Math.atan2(vx, vz));
-        double elevation = Math.max(OrbitCamera.MIN_ELEVATION, Math.min(OrbitCamera.MAX_ELEVATION,
-                startElevation + Math.toDegrees(Math.atan2(vy, Math.hypot(vx, vz)))));
-        tiltAzimuth += TILT_SMOOTHING * Math.IEEEremainder(azimuth - tiltAzimuth, 360);
-        tiltElevation += TILT_SMOOTHING * (elevation - tiltElevation);
-        if (Math.abs(tiltAzimuth - orbit.getAzimuth()) >= TILT_REST || Math.abs(tiltElevation - orbit.getElevation()) >= TILT_REST) {
-            orbit.lookFrom(tiltAzimuth, tiltElevation);
+        var camera = SENSORS_TO_SCENE.times(new Orientation(w, x, y, z)).times(CAMERA_TO_PHONE);
+        if (tiltTurn == null) {
+            tiltTurn = Orientation.about(orbit.getAzimuth() - OrbitCamera.headingOf(camera), 0, 1, 0);
+            tiltView = tiltShown = orbit.getOrientation();
+        }
+        tiltView = tiltView.toward(tiltTurn.times(camera), TILT_SMOOTHING);
+        if (tiltView.degreesTo(tiltShown) >= TILT_REST) {
+            tiltShown = tiltView;
+            orbit.lookAlong(tiltView);
         }
     }
 
     // on the sensors' thread: the latest sample, taken on the FX thread at most once per pulse
     private void onTilt(long nanos, double w, double x, double y, double z) {
-        qw = w;
-        qx = x;
-        qy = y;
-        qz = z;
-        if (pending.compareAndSet(false, true)) {
+        if (sample.getAndSet(new double[]{w, x, y, z}) == null) {
             Platform.runLater(() -> {
-                pending.set(false);
+                double[] q = sample.getAndSet(null);
                 if (tilt.isSelected()) {
-                    applyTiltSample(qw, qx, qy, qz);
+                    applyTiltSample(q[0], q[1], q[2], q[3]);
                 }
             });
         }
@@ -421,30 +412,27 @@ final class ViewerPage extends Page {
     // a phone between two arcs, rocking
     private static final Icon TILT = Icon.ofPath("tilt", "Tilt with phone", "M10 4h4a1.5 1.5 0 0 1 1.5 1.5v13"
             + "a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 10 4zM4.5 8.5a8 8 0 0 0 0 7M19.5 8.5a8 8 0 0 1 0 7");
-    // [Hz] of the orientation, [1] of a new angle per sample, [deg] of a change too small to show
+    // [Hz] of the orientation, [1] of the way to a new pose per sample, [deg] of a change too small to show
     private static final double TILT_HZ = 60;
     private static final double TILT_SMOOTHING = 0.25;
     private static final double TILT_REST = 0.05;
+    // the sensors' frame, z up, into the scene's, y down, and the phone's axes, x right, y up the screen and z out of
+    // it, into the camera's, x right, y down and z where it looks
+    private static final Orientation SENSORS_TO_SCENE = Orientation.about(90, 1, 0, 0);
+    private static final Orientation CAMERA_TO_PHONE = Orientation.about(180, 1, 0, 0);
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);
     private final SegmentedControl presets = new SegmentedControl();
     private final IconButton turntable = new IconButton(TURNTABLE, () -> {});
     private final IconButton tilt = new IconButton(TILT, () -> {});
-    private final AtomicBoolean pending = new AtomicBoolean();
-    private volatile double qw;
-    private volatile double qx;
-    private volatile double qy;
-    private volatile double qz;
-    // the phone's quaternion and the view's [deg] at tilt's start, NaN before its first sample, and the smoothed view's
-    private double startW = Double.NaN;
-    private double startX;
-    private double startY;
-    private double startZ;
-    private double startAzimuth;
-    private double startElevation;
-    private double tiltAzimuth;
-    private double tiltElevation;
+    // the sensors' latest quaternion as a whole, w first, null once taken
+    private final AtomicReference<double[]> sample = new AtomicReference<>();
+    // the turn about the vertical that keeps the azimuth tilt started at, null before its first sample, the smoothed
+    // view and the one last shown
+    private Orientation tiltTurn;
+    private Orientation tiltView;
+    private Orientation tiltShown;
     private final AssistChip summary = new AssistChip();
     private final BottomSheet specs;
     private final OrbitCamera orbit;

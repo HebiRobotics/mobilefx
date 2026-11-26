@@ -45,7 +45,8 @@ import java.util.function.DoubleConsumer;
  * to show below it, so that they tune in view of the chart, in landscape with the chart on the left and the controls scrolling on the right. The
  * chart opens on a finished run with the default gains, which a change of the settings while stopped redraws at once;
  * Run steps a fresh one at 200 Hz until Stop is tapped, pausing while the page is left; stopped, nothing redraws. Where
- * the phone has an accelerometer, PID | Phone IMU switches to its x, y and z at 200 Hz while running.
+ * the phone has a gyroscope, PID | Phone IMU switches to its x, y and z at 200 Hz while running, either source running
+ * or stopped as the other was.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -171,7 +172,7 @@ public final class PidPage extends Page {
         setContent(layout);
         setScroller(scroll);
         setFab(run);
-        if (MobileSensors.isAvailable(Sensor.ACCELEROMETER)) {
+        if (MobileSensors.isAvailable(Sensor.GYROSCOPE)) {
             showSource();
         }
         // a finished run in the chart from the start, which Run replaces
@@ -225,7 +226,7 @@ public final class PidPage extends Page {
         return header;
     }
 
-    // PID | Phone IMU above the controls, where the phone has an accelerometer
+    // PID | Phone IMU above the controls, where the phone has a gyroscope
     void showSource() {
         sourceShown = true;
         updateTabs();
@@ -234,7 +235,7 @@ public final class PidPage extends Page {
     /**
      * On the sensors' thread: a sample for the next frame, none while that frame's are full
      *
-     * @param nanos [ns] on MobilePlatform.clockNanos(), [m/s^2] x, y, z
+     * @param nanos [ns] on MobilePlatform.clockNanos(), [rad/s] x, y, z
      */
     void onImuSample(long nanos, double x, double y, double z) {
         synchronized (imu) {
@@ -260,20 +261,22 @@ public final class PidPage extends Page {
         tabs.getChildren().setAll(children);
     }
 
-    // the accelerometer's traces in place of the loop's, the loop's controls hidden, stopped either way
+    // the gyroscope's traces in place of the loop's, the loop's controls hidden, the new source running if the old one was
     private void setImu(boolean on) {
-        wanted = false;
-        update();
+        if (timer != null) {
+            stop();
+        }
         renderer.getDatasets().setAll(on ? List.of(imuX, imuY, imuZ) : List.of(target, state));
-        header.setSubtitle(on ? "Accelerometer x, y, z at 200 Hz (m/s²)" : SUBTITLE);
+        header.setSubtitle(on ? "Gyroscope x, y, z at 200 Hz (rad/s)" : SUBTITLE);
         segments.setVisible(!on);
         segments.setManaged(!on);
         var group = controls.getChildren().get(1);
         group.setVisible(!on);
         group.setManaged(!on);
-        if (!on) {
+        if (!on && !wanted) {
             recomputePreview();
         }
+        update();
     }
 
     private boolean isImu() {
@@ -359,7 +362,7 @@ public final class PidPage extends Page {
         timer.start();
     }
 
-    // the accelerometer's samples published once per frame
+    // the gyroscope's samples published once per frame
     private void startImu() {
         imuX.clear();
         imuY.clear();
@@ -377,11 +380,11 @@ public final class PidPage extends Page {
 
         };
         timer.start();
-        MobileSensors.start(Sensor.ACCELEROMETER, HZ, (nanos, x, y, z, unused) -> onImuSample(nanos, x, y, z));
+        MobileSensors.start(Sensor.GYROSCOPE, HZ, (nanos, x, y, z, unused) -> onImuSample(nanos, x, y, z));
     }
 
     private void stop() {
-        MobileSensors.stop(Sensor.ACCELEROMETER);
+        MobileSensors.stop(Sensor.GYROSCOPE);
         timer.stop();
         timer = null;
     }
@@ -443,18 +446,19 @@ public final class PidPage extends Page {
     private static final int HZ = 200;
     private static final double DT = 1.0 / HZ;
     private static final int WINDOW_SAMPLES = 5 * HZ;
-    private static final String SUBTITLE = "A simulated mass-spring-damper at 200 Hz";
+    private static final String SUBTITLE = "200 Hz mass-spring-damper";
     private static final int PID = 0;
     private static final int IMU = 1;
-    // the accelerometer's samples of a frame, well above 200 Hz at 30 frames a second
+    // the gyroscope's samples of a frame, well above 200 Hz at 30 frames a second
     private static final int IMU_BUFFER = 64;
 
     private final Simulation simulation = new Simulation();
-    private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES);
-    private final Trace state = new Trace("State", WINDOW_SAMPLES);
-    private final Trace imuX = new Trace("X", WINDOW_SAMPLES);
-    private final Trace imuY = new Trace("Y", WINDOW_SAMPLES);
-    private final Trace imuZ = new Trace("Z", WINDOW_SAMPLES);
+    // by style class, pid.css colors them
+    private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES).addStyleClasses("setpoint");
+    private final Trace state = new Trace("State", WINDOW_SAMPLES).addStyleClasses("state");
+    private final Trace imuX = new Trace("X", WINDOW_SAMPLES).addStyleClasses("x");
+    private final Trace imuY = new Trace("Y", WINDOW_SAMPLES).addStyleClasses("y");
+    private final Trace imuZ = new Trace("Z", WINDOW_SAMPLES).addStyleClasses("z");
     private final DotLegendRenderer renderer = new DotLegendRenderer(target, state);
     private final ListItem header = new ListItem("Position loop", SUBTITLE);
     private final XYChart chart;

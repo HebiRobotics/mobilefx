@@ -19,6 +19,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.IconButton;
@@ -28,11 +29,14 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
+import us.hebi.mobilefx.media.MediaView;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -40,15 +44,16 @@ import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's catalog: the demos on the Showcase, a section per group over a row per page on Components, a search
- * that keeps the matching rows under their sections, a tap that shows the page, a demo that opens full screen from its
- * page, and the checks in a catalog of their own under Settings
+ * The sampler's catalog: the demos and patterns on the Showcase, a section per group over a row per page on Components,
+ * a search that keeps the matching rows under their sections, a tap that shows the page or pattern, a demo that opens
+ * full screen from its page or card, and the checks in a catalog of their own under Settings
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -248,7 +253,7 @@ public class CatalogTest {
         }
     }
 
-    // the first tab: a large title without a search, the highlight demos as cards two by three, the other demos as rows
+    // the first tab: a large title without a search, the highlight demos as cards two by two, the patterns as rows
     // under Patterns and what the app is below them, on both platforms
     @Test
     public void theShowcaseHasTheCardsAndThePatterns() throws Exception {
@@ -261,12 +266,13 @@ public class CatalogTest {
                     assertEquals("MobileFX", bar.getTitle(), platform.toString());
                     assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize(), platform.toString());
                     assertNull(bar.getSearch(), platform.toString());
-                    assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer", "Chat", "Photos & Video"),
+                    assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer"),
                             showcase.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
                     assertEquals(List.of("Demos", "Patterns"), showcase.getContent().lookupAll(".app-section-title")
                             .stream().map(title -> ((Label) title).getText()).toList());
                     var patterns = (ListGroup) showcase.getTop().getChildren().getLast();
-                    assertEquals(List.of("Swipe Lists", "Cards & Sheets", "Sign-in Flow", "Hybrid Web View"), titles(patterns));
+                    assertEquals(List.of("Chat", "Swipe Lists", "Photos & Video", "Cards & Sheets", "Sign-in Flow",
+                            "Hybrid Web View"), titles(patterns));
                     assertEquals(Sampler.ABOUT, patterns.getFooter());
                 });
             }
@@ -414,6 +420,251 @@ public class CatalogTest {
         FxTester.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
     }
 
+    // a pattern beside the Showcase on a tablet, in place of the placeholder, with the look and its intro in its bar
+    @Test
+    public void aTabletShowsAPatternBesideTheShowcase() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        FxTester.runAndWait(() -> {
+            assertNull(split.getDetail());
+            assertTrue(root.lookupAll(".empty-state").stream().anyMatch(empty -> empty.isVisible()
+                    && "Pick a pattern".equals(((EmptyState) empty).getTitle())), "the placeholder");
+        });
+        open(split, "Cards & Sheets");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(split, shell.getCurrentPage(), "not pushed");
+            assertFalse(root.isFullScreenShowing(), "no demo");
+            var bar = split.getDetail().getTopAppBar();
+            assertEquals("Cards & Sheets", bar.getTitle());
+            assertNull(bar.getNavigation(), "no back beside the list");
+            assertTrue(bar.getActions().getFirst().getStyleClass().contains(LookMenu.STYLE_CLASS), "the look");
+            bar.getActions().getLast().executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(texts(root.lookupAll(".bottom-sheet")).contains("Frame counter"), "the intro");
+        });
+    }
+
+    // the list's palette button showed beside the detail's on a tablet
+    @FxTest
+    public void onePaletteButtonShowsTiledAndCollapsed() throws Exception {
+        for (double[] size : new double[][]{{1180, 820}, {393, 852}}) {
+            var root = startSampler(size[0], size[1]);
+            String what = size[0] + " x " + size[1];
+            var showcase = FxTester.runAndWait(() -> (ListDetailPage) ((Shell) root.getContent()).getCurrentPage());
+            assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " beside the placeholder");
+            open(showcase, "Cards & Sheets");
+            FxTester.finishTransitions();
+            assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " with a pattern");
+            var components = split(root);
+            assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " beside the components' placeholder");
+            open(components, "Buttons");
+            FxTester.finishTransitions();
+            assertEquals(1, FxTester.runAndWait(() -> paletteButtons(root)), what + " with a component");
+        }
+    }
+
+    // what a pattern beside the list pushes stays in its pane, and back or the flow's end is the pattern beside the list
+    // again: Sign-in's code and welcome, an alert
+    @Test
+    public void aPatternsPushFromThePaneComesBackToIt() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Sign-in Flow");
+        FxTester.waitForEvents();
+        var email = FxTester.runAndWait(split::getDetail);
+        FxTester.runAndWait(() -> {
+            email.getContent().lookup(".accent").executeAccessibleAction(AccessibleAction.FIRE);
+            assertSame(split, shell.getCurrentPage(), "pushed in the pane");
+            assertNull(email.getContent().getScene(), "the code in the email's place");
+            ((OneTimeCodeField) shell.lookup(".one-time-code-field")).getField().setText("000000");
+            assertNull(shell.lookup(".one-time-code-field"), "the welcome in the code's place");
+            assertSame(split, shell.getCurrentPage());
+            shell.lookup(".empty-state .button").executeAccessibleAction(AccessibleAction.FIRE);
+            assertSame(split, shell.getCurrentPage(), "Start over");
+            assertSame(email, split.getDetail(), "the first step beside the list");
+            assertNotNull(email.getContent().getScene());
+        });
+        open(split, "Swipe Lists");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var alerts = split.getDetail();
+            alerts.getContent().lookup(".list-item").fireEvent(new ActionEvent());
+            assertSame(split, shell.getCurrentPage(), "the alert in the pane");
+            assertNull(alerts.getContent().getScene());
+            assertTrue(new Sampler().back(root));
+            assertSame(split, shell.getCurrentPage());
+            assertSame(alerts, split.getDetail(), "the list of alerts beside the Showcase");
+            assertNotNull(alerts.getContent().getScene());
+        });
+    }
+
+    // on a phone a pattern is pushed on the Showcase as a component's page is on Components, and what it pushes above it
+    @Test
+    public void aPhonePushesAPatternOnTheShowcase() throws Exception {
+        var root = startSampler(393, 852);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Swipe Lists");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var alerts = shell.getCurrentPage();
+            assertSame(split.getDetail(), alerts, "pushed");
+            assertEquals("Swipe Lists", alerts.getTopAppBar().getTitle());
+            assertNotNull(alerts.getTopAppBar().getNavigation(), "with a back");
+            assertFalse(alerts.isTabBarVisible());
+            assertFalse(root.isFullScreenShowing(), "no demo");
+            alerts.getContent().lookup(".list-item").fireEvent(new ActionEvent());
+            assertEquals("Tready", shell.getCurrentPage().getTopAppBar().getTitle(), "the alert above it");
+            assertFalse(shell.getCurrentPage().isTabBarVisible());
+            assertTrue(new Sampler().back(root));
+            assertSame(alerts, shell.getCurrentPage());
+            assertTrue(new Sampler().back(root));
+            assertSame(split, shell.getCurrentPage(), "back at the Showcase");
+        });
+    }
+
+    // a pattern beside the Showcase on a tablet: Chat, then Photos & Video, whose video is pushed in its pane, keeps
+    // its player over a tab switch and closes it on back to the poster over the gallery beside the list
+    @Test
+    public void aTabletShowsChatAndPhotosBesideTheShowcase() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Chat");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(split, shell.getCurrentPage(), "not pushed");
+            assertFalse(root.isFullScreenShowing(), "no demo");
+            assertEquals("Chat", split.getDetail().getTopAppBar().getTitle());
+            assertNull(split.getDetail().getTopAppBar().getNavigation(), "no back beside the list");
+            assertNotNull(split.getList().getContent().getScene(), "beside the list");
+        });
+        open(split, "Photos & Video");
+        FxTester.waitForEvents();
+        var gallery = FxTester.runAndWait(split::getDetail);
+        FxTester.runAndWait(() -> {
+            assertEquals("Photos & Video", gallery.getTopAppBar().getTitle());
+            Touch.revealAndTap(gallery.getContent().lookup(".gallery-play").getParent());
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> ((IconButton) root.lookup(".gallery-viewer-play")).fire());
+        FxTester.waitForEvents();
+        var view = FxTester.runAndWait(() -> {
+            assertSame(split, shell.getCurrentPage(), "the video in the pane");
+            assertNull(gallery.getContent().getScene());
+            assertNotNull(split.getList().getContent().getScene(), "still beside the list");
+            return (MediaView) shell.lookup(".media-view");
+        });
+        select(root, "Components");
+        select(root, "Showcase");
+        FxTester.runAndWait(() -> {
+            assertSame(view, shell.lookup(".media-view"), "the same video in the pane");
+            assertFalse(view.isClosed(), "kept over the tab switch");
+            assertTrue(new Sampler().back(root));
+            assertSame(split, shell.getCurrentPage());
+            assertSame(gallery, split.getDetail(), "the gallery beside the Showcase");
+            assertNotNull(gallery.getContent().getScene());
+            assertTrue(view.isClosed(), "closed with its page");
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertNotNull(root.lookup(".gallery-viewer-play"), "back on the video's poster"));
+    }
+
+    // Show layers in a pattern's intro stays on for the video it pushes in its pane, whose player and controls it outlines,
+    // and goes off once the pattern leaves for another
+    @Test
+    public void aPatternsLayersShowWhatItPushed() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Photos & Video");
+        FxTester.waitForEvents();
+        var gallery = FxTester.runAndWait(split::getDetail);
+        FxTester.runAndWait(() -> ((IconButton) gallery.getTopAppBar().getActions().getLast()).fire());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            ((Switch) root.lookup(".bottom-sheet .switch")).fire();
+            ((BottomSheet) root.lookup(".bottom-sheet")).hide();
+            FxTester.finishTransitions();
+            Touch.revealAndTap(gallery.getContent().lookup(".gallery-play").getParent());
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> ((IconButton) root.lookup(".gallery-viewer-play")).fire());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertNull(gallery.getContent().getScene(), "the video in the pane");
+            assertTrue(isShowingLayers(shell), "still on");
+            var view = shell.lookup(".media-view");
+            var outline = shell.lookup(".layers-native-view");
+            assertNotNull(outline, "the player's outline");
+            assertEquals(view.localToScene(view.getLayoutBounds()), outline.localToScene(outline.getLayoutBounds()), "around the player");
+            var controls = shell.lookup(".video-controls");
+            var tag = ((Region) shell.lookup(".layers")).getChildrenUnmodifiable().stream()
+                    .filter(child -> child.getStyleClass().contains("layers-tag")).findFirst().orElseThrow();
+            assertTrue(tag.isVisible(), "the JavaFX tag");
+            assertTrue(controls.localToScene(controls.getLayoutBounds()).contains(tag.localToScene(tag.getLayoutBounds())), "on the controls");
+            assertTrue(new Sampler().back(root));
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertTrue(isShowingLayers(shell), "on over the gallery again"));
+        open(split, "Chat");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(isShowingLayers(shell), "off with the gallery");
+            assertNull(shell.lookup(".layers-native-view"), "no outline");
+        });
+    }
+
+    // the shell's other tabs never get a pattern's layers, which go off with its tab
+    @Test
+    public void aPatternsLayersStayOnItsTab() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Photos & Video");
+        FxTester.waitForEvents();
+        var gallery = FxTester.runAndWait(split::getDetail);
+        FxTester.runAndWait(() -> ((IconButton) gallery.getTopAppBar().getActions().getLast()).fire());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            ((Switch) root.lookup(".bottom-sheet .switch")).fire();
+            ((BottomSheet) root.lookup(".bottom-sheet")).hide();
+            FxTester.finishTransitions();
+            assertTrue(isShowingLayers(shell));
+        });
+        select(root, "Components");
+        FxTester.runAndWait(() -> {
+            assertFalse(isShowingLayers(shell), "off on another tab");
+            assertNull(shell.lookup(".layers"), "no tag or outline");
+        });
+        select(root, "Showcase");
+        FxTester.runAndWait(() -> assertFalse(isShowingLayers(shell), "still off"));
+    }
+
+    // a card's demo is an app of its own over the Showcase, also on a tablet
+    @Test
+    public void aCardStillOpensFullScreen() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Native Maps");
+        var demo = openDemo(root);
+        FxTester.runAndWait(() -> {
+            assertNotNull(demo);
+            assertTrue(root.isFullScreenShowing());
+            assertNull(split.getDetail(), "not beside the Showcase");
+            assertSame(split, shell.getCurrentPage());
+            root.hideFullScreen(demo);
+        });
+    }
+
+    private static List<String> texts(Collection<Node> nodes) {
+        return nodes.stream().flatMap(node -> node.lookupAll(".label").stream())
+                .map(label -> ((Label) label).getText()).toList();
+    }
+
     @Test
     public void theChecksAreUnderSettings() throws Exception {
         var root = startSampler(393, 852);
@@ -490,11 +741,15 @@ public class CatalogTest {
     }
 
     /**
-     * The Showcase tab's root
+     * The Showcase tab's list, with a pattern pushed on it popped
      */
     static Showcase showcase(MobileRoot sampler) {
         select(sampler, "Showcase");
-        return FxTester.runAndWait(() -> (Showcase) ((Shell) sampler.getContent()).getCurrentPage());
+        return FxTester.runAndWait(() -> {
+            var shell = (Shell) sampler.getContent();
+            shell.popToRoot();
+            return (Showcase) ((ListDetailPage) shell.getCurrentPage()).getList();
+        });
     }
 
     private static void select(MobileRoot sampler, String tab) {
@@ -507,8 +762,8 @@ public class CatalogTest {
     }
 
     /**
-     * A tap on the page's row, which pushes the page or takes the place of the one that shows, a demo's row or card on
-     * the Showcase
+     * A tap on the page's row, which pushes the page or takes the place of the one that shows, a pattern's row or a
+     * demo's card on the Showcase
      */
     static void open(ListDetailPage split, String name) {
         if (SamplerPages.all().stream().noneMatch(page -> page.getName().equals(name) && page.getGroup().equals(SamplerPages.DEMOS))) {
@@ -562,6 +817,25 @@ public class CatalogTest {
 
     private static final List<SamplerPage> COMPONENTS = SamplerPages.all().stream()
             .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList();
+
+    // the look menus in the scene that show, also their bars and pages
+    private static long paletteButtons(MobileRoot root) {
+        return root.lookupAll("." + LookMenu.STYLE_CLASS).stream().filter(CatalogTest::shows).count();
+    }
+
+    // the layers' overlay over the shell
+    private static boolean isShowingLayers(Shell shell) {
+        return shell.getChildren().stream().anyMatch(child -> child.getStyleClass().contains("layers"));
+    }
+
+    private static boolean shows(Node node) {
+        for (var at = node; at != null; at = at.getParent()) {
+            if (!at.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     private static long visibleHandles(MobileRoot root) {
         return root.lookupAll(".text-handle").stream().filter(Node::isVisible).count();

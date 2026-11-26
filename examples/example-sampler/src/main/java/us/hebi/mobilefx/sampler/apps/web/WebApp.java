@@ -1,22 +1,15 @@
 package us.hebi.mobilefx.sampler.apps.web;
 
 import us.hebi.mobilefx.controls.Icon;
-import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * The Hybrid Web View demo, a page of the app's own that talks to it, and the Web browse check, a site to browse
+ * The Web browse check, a site to browse, and the globe of the web pages and the Hybrid Web View pattern's row
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public final class WebApp {
-
-    public static Shell create() {
-        var shell = new Shell();
-        shell.addTab("Page", Icons.FILE, new HybridPage());
-        return shell;
-    }
 
     public static Shell browse() {
         var shell = new Shell();

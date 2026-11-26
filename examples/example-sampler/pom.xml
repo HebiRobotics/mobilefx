@@ -115,6 +115,38 @@
             <groupId>${chartfx.groupId}</groupId>
             <artifactId>chartfx</artifactId>
             <version>${chartfx.version}</version>
+            <!-- the Live Charts chart reaches none of these, only chartfx's plugins, measurements, bench and math's
+                 transforms do; SamplerLicenses lists what stays -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.github.wendykierp</groupId>
+                    <artifactId>JTransforms</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.commons</groupId>
+                    <artifactId>commons-math3</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.controlsfx</groupId>
+                    <artifactId>controlsfx</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>ar.com.hjg</groupId>
+                    <artifactId>pngj</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.hdrhistogram</groupId>
+                    <artifactId>HdrHistogram</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.commons</groupId>
+                    <artifactId>commons-lang3</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jetbrains</groupId>
+                    <artifactId>annotations</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- the Maps app's natives -->
         <dependency>

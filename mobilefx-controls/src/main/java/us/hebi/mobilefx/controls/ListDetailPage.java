@@ -5,6 +5,9 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 
@@ -12,7 +15,8 @@ import java.util.Objects;
  * A list beside the detail of its selection, as Compose's ListDetailPaneScaffold and UISplitViewController. From the
  * tiledFrom width class, the expanded one by default, each pane shows with its own bars, the placeholder in the
  * detail's pane while there is no detail. Narrower, the list shows alone and a detail is pushed onto the tab's stack
- * above it.
+ * above it. While tiled, the shell's push and replace go onto the detail's own stack in its pane, as
+ * UISplitViewController's secondary navigation controller.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -46,12 +50,16 @@ public class ListDetailPage extends Page {
     // without motion for a null next
     private void show(Page detail, Boolean next) {
         if (detail == getDetail()) {
+            // back to the detail under the pages pushed in its pane
+            if (detail != null && !paneStack.isEmpty() && getShell() != null) {
+                getShell().popPaneToDetail(this);
+            }
             return;
         }
         if (getShell() != null) {
             getShell().showDetail(this, detail, next);
         } else {
-            setDetail(detail);
+            swapPane(() -> setDetail(detail), () -> {});
         }
     }
 
@@ -63,8 +71,8 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * The detail that shows, null for none. A back or another navigation of the shell that takes a pushed detail off
-     * the stack clears it.
+     * The detail that shows, null for none, also under the pages pushed above it in its pane. A back or another
+     * navigation of the shell that takes a pushed detail off the stack clears it.
      */
     public final ReadOnlyObjectProperty<Page> detailProperty() {
         return detail.getReadOnlyProperty();
@@ -103,12 +111,17 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * The detail's, then the list's, then a detail beside the list goes and the placeholder shows
+     * The detail's, then the list's, then a page pushed in the detail's pane goes, then a detail beside the list goes
+     * and the placeholder shows
      */
     @Override
     public boolean onBack() {
-        var shown = tiled ? getDetail() : null;
+        var shown = tiled ? paneTop() : null;
         if (shown != null && shown.onBack() || list.onBack()) {
+            return true;
+        }
+        if (shown != null && !paneStack.isEmpty()) {
+            getShell().popInPane(this);
             return true;
         }
         if (shown != null) {
@@ -136,9 +149,9 @@ public class ListDetailPage extends Page {
 
     @Override
     public void onRemoved() {
-        for (Page pane : panes()) {
-            pane.onRemoved();
-        }
+        clearPane();
+        gone.addAll(panes());
+        removeGone();
     }
 
     // the pages that show, the list beside the detail or the placeholder while tiled
@@ -146,12 +159,22 @@ public class ListDetailPage extends Page {
         if (!tiled) {
             return List.of(list);
         }
-        return List.of(list, getDetail() != null ? getDetail() : placeholder);
+        return List.of(list, getDetail() != null ? paneTop() : placeholder);
     }
 
     // whose bottom bar takes the shell's slot
     Page bottomPane() {
-        return tiled && getDetail() != null ? getDetail() : list;
+        return tiled && getDetail() != null ? paneTop() : list;
+    }
+
+    // the page on top of the detail's stack in its pane
+    Page paneTop() {
+        return paneStack.isEmpty() ? getDetail() : paneStack.peek();
+    }
+
+    // the pages pushed above the detail in its pane, the top first
+    Deque<Page> paneStack() {
+        return paneStack;
     }
 
     boolean isTiled() {
@@ -163,19 +186,71 @@ public class ListDetailPage extends Page {
         this.tiled = tiled;
     }
 
-    // the pane's page goes and comes while the panes show
+    // a new detail takes the pages pushed above the old one with it
     void setDetail(Page detail) {
-        boolean swap = tiled && showing;
         Page old = getDetail();
+        clearPane();
+        this.detail.set(detail);
+        if (tiled && old != null && old != detail) {
+            gone.add(old);
+        }
+    }
+
+    void pushInPane(Page page) {
+        paneStack.push(page);
+    }
+
+    void popInPane() {
+        popPane();
+    }
+
+    void replaceInPane(Page page) {
+        popPane();
+        paneStack.push(page);
+    }
+
+    void popPaneToDetail() {
+        clearPane();
+    }
+
+    // the pages pushed above the detail leave its pane and the shell
+    void clearPane() {
+        while (!paneStack.isEmpty()) {
+            popPane();
+        }
+    }
+
+    private void popPane() {
+        var page = paneStack.pop();
+        page.setShell(null);
+        gone.add(page);
+    }
+
+    // the pane's page goes and comes while the panes show, the new one once the rebuild put it in the scene and the old
+    // one once it took it out
+    void swapPane(Runnable change, Runnable rebuild) {
+        boolean swap = tiled && showing;
         if (swap) {
             panes().getLast().onHide();
         }
-        this.detail.set(detail);
-        if (tiled && old != null && old != detail) {
-            old.onRemoved();
-        }
+        change.run();
+        rebuild.run();
+        removeGone();
         if (swap) {
             panes().getLast().onShow();
+        }
+    }
+
+    // each removed on its own, a throw from one leaves the others their call
+    private void removeGone() {
+        var pages = List.copyOf(gone);
+        gone.clear();
+        for (Page page : pages) {
+            try {
+                page.onRemoved();
+            } catch (RuntimeException e) {
+                Shell.logThrown("onRemoved", page, e);
+            }
         }
     }
 
@@ -189,6 +264,9 @@ public class ListDetailPage extends Page {
     private final Page list;
     private final Page placeholder;
     private final ReadOnlyObjectWrapper<Page> detail = new ReadOnlyObjectWrapper<>(this, "detail");
+    private final Deque<Page> paneStack = new ArrayDeque<>();
+    // left the pane, removed once out of the scene
+    private final List<Page> gone = new ArrayList<>();
     private final ObjectProperty<Shell.WidthClass> tiledFrom = new SimpleObjectProperty<>(this, "tiledFrom",
             Shell.WidthClass.EXPANDED) {
         @Override

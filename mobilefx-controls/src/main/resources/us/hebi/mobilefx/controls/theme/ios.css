@@ -3336,6 +3336,18 @@ Text {
   -fx-padding: 0 4px 44px 4px;
 }
 
+.top-app-bar:title-below:subtitled {
+  -fx-padding: 0 4px 54px 4px;
+}
+
+.mobile-root:ios .shell .top-app-bar:title-below:subtitled, .shell:ios .top-app-bar:title-below:subtitled {
+  -fx-padding: 59px 4px 54px 4px;
+}
+
+.mobile-root:ios .shell .top-app-bar:title-below:subtitled:safe-area, .shell:ios .top-app-bar:title-below:subtitled:safe-area {
+  -fx-padding: 0 4px 54px 4px;
+}
+
 .large-content-viewer .card {
   -fx-alignment: center;
   -fx-min-width: 220px;

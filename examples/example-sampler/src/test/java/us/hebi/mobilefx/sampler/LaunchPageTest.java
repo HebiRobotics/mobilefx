@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Shell;
@@ -56,9 +57,20 @@ public class LaunchPageTest {
 
     @Test
     public void opensTheDemoByItsFileName() throws Exception {
+        var root = start("page=native-maps\n");
+        waitForLog("sampler: launch page Native Maps");
+        assertNotNull(CatalogTest.openDemo(root));
+    }
+
+    @Test
+    public void opensAPatternOnTheShowcase() throws Exception {
         var root = start("page=cards-and-sheets\n");
         waitForLog("sampler: launch page Cards & Sheets");
-        assertNotNull(CatalogTest.openDemo(root));
+        FxTester.runAndWait(() -> {
+            assertEquals("Showcase", shell(root).getSelectedTab().getName());
+            assertEquals("Cards & Sheets", title(root));
+        });
+        assertNull(FxTester.runAndWait(() -> root.lookup(".full-screen-cover .shell")), "no demo");
     }
 
     @Test
@@ -76,7 +88,7 @@ public class LaunchPageTest {
         var root = start("page=Teapot\n");
         assertTrue(printed().contains("sampler: launch page Teapot not found\n"), printed());
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, shell(root).getCurrentPage()));
+        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, ((ListDetailPage) shell(root).getCurrentPage()).getList()));
     }
 
     @Test
@@ -84,7 +96,7 @@ public class LaunchPageTest {
         var root = start("");
         FxTester.waitForEvents();
         assertFalse(printed().contains("launch page"), printed());
-        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, shell(root).getCurrentPage()));
+        FxTester.runAndWait(() -> assertInstanceOf(Showcase.class, ((ListDetailPage) shell(root).getCurrentPage()).getList()));
     }
 
     // the sampler on a phone started with the file in its support directory, its log kept until the test ends

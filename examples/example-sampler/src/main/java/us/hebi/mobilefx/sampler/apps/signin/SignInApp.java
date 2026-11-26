@@ -3,27 +3,18 @@ package us.hebi.mobilefx.sampler.apps.signin;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-import us.hebi.mobilefx.controls.Icons;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 /**
- * The Sign in demo: a work email, a one-time code sent to it, then a welcome, each step a page pushed onto the one
- * before (signin.css). Only 000000 signs in, nothing is sent anywhere.
+ * The Sign in demo from its {@link EmailPage}: a work email, a one-time code sent to it on a page pushed onto it, then
+ * a welcome in the code's place (signin.css). Only 000000 signs in, nothing is sent anywhere.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
  */
 @Reachable(resources = "signin.css")
-public final class SignInApp {
-
-    public static Shell create() {
-        var shell = new Shell();
-        shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Sign-in Flow", Icons.PERSON, new EmailPage());
-        return shell;
-    }
+final class SignInApp {
 
     // a thin bar and "Step 2 of 3" over each page
     static VBox step(int step) {
@@ -39,7 +30,8 @@ public final class SignInApp {
     private SignInApp() {
     }
 
-    private static final String STYLESHEET = SignInApp.class.getResource("signin.css").toExternalForm();
+    // on each step's content, as the steps show in the sampler's own shell
+    static final String STYLESHEET = SignInApp.class.getResource("signin.css").toExternalForm();
     private static final int STEPS = 3;
 
 }

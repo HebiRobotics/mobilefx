@@ -8,9 +8,11 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * The sampler's first tab: the platform's segments, the highlight demos as cards and the other demos as patterns below
+ * The sampler's first tab: the platform's segments, the highlight demos as cards and the patterns below, a demo full
+ * screen, a pattern beside the list or pushed above it
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -20,12 +22,11 @@ final class Showcase extends Page {
     Showcase(List<SamplerPage> demos) {
         super("MobileFX");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        getTopAppBar().getActions().add(LookMenu.create());
-        var apps = new CatalogApps(demos, page -> page.openDemo(getContent()));
+        var apps = new CatalogApps(demos, this::open);
         var patterns = new ListGroup();
         for (SamplerPage page : demos) {
             if (!apps.getPages().contains(page)) {
-                var row = ListItem.disclosure(page.getName(), page.getDescription(), () -> page.openDemo(getContent()));
+                var row = ListItem.disclosure(page.getName(), page.getDescription(), () -> open(page));
                 row.setLeading(CatalogIcons.tile(page));
                 patterns.getRows().add(row);
             }
@@ -35,11 +36,29 @@ final class Showcase extends Page {
         setContent(Page.groupedScrollPane(top));
     }
 
+    // a card's or a row's demo full screen, its pattern beside the list or pushed
+    private void open(SamplerPage page) {
+        if (page.isDemo()) {
+            page.openDemo(getContent());
+        } else {
+            onOpen.accept(page);
+        }
+    }
+
     // the whole page for the export, which the scroll would cut to what shows
     VBox getTop() {
         return top;
     }
 
+    /**
+     * What a tap on a pattern's row does, set after the list-detail page that takes the Showcase
+     */
+    void setOnOpen(Consumer<SamplerPage> onOpen) {
+        this.onOpen = onOpen;
+    }
+
     private final VBox top = new VBox();
+    private Consumer<SamplerPage> onOpen = page -> {
+    };
 
 }

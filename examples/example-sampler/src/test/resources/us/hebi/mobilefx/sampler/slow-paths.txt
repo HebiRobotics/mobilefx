@@ -24,7 +24,6 @@ android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-
 android | [pressed] | fill-radii | .trailing .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Adaptive navigation - Large title | opacity | .shell .frame Region.edge-fade
-ios | Cards & Sheets - demo | opacity | .shell .frame Region.edge-fade
 ios | Components | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
 ios | Dialogs and snackbars + alert | opened
@@ -46,7 +45,6 @@ ios | Open combo box + popup | opened
 ios | Open menu button + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
-ios | Photos & Video - demo | opacity | .shell .frame Region.edge-fade
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
@@ -57,7 +55,6 @@ ios | Showcase | opacity | .shell .frame Region.edge-fade
 ios | Stacked overlays - demo + dialog with field | opened
 ios | Stacked overlays - demo + popover | opened
 ios | Stacked overlays - demo + side sheet | opened
-ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
 ios | Web checks - demo | opacity | .shell .frame Region.edge-fade
 ios | [disabled] | opacity | .list-item .text RangeSlider.range-slider

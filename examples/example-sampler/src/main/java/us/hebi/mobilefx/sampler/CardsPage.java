@@ -47,9 +47,11 @@ final class CardsPage {
     private static Region cardGrid() {
         var second = new Label("Columns share the row's width above the minimum column width.");
         second.setWrapText(true);
+        var third = new Label("Next row on a phone");
+        third.setWrapText(true);
         return new CardGrid(new Card(TextRole.TITLE_3.label("Card 1"), new Label("Short content")),
                 new Card(TextRole.TITLE_3.label("Card 2"), second),
-                new Card(TextRole.TITLE_3.label("Card 3"), new Label("Next row on a phone")));
+                new Card(TextRole.TITLE_3.label("Card 3"), third));
     }
 
     private static Region photoGrid() {

@@ -178,7 +178,7 @@ public class CameraAppTest {
         assertEquals(1, haptics.get(), "one tick on getting level");
 
         // tilted by 30 degrees, the horizon turned back the other way to stay with the real one
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 90; i++) {
             page.updateHorizon(4.9, 8.5, 0);
         }
         assertEquals(30, page.getHorizon().getRotate(), 0.2);

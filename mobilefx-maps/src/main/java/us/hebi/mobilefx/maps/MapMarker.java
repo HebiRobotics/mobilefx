@@ -1,8 +1,10 @@
 package us.hebi.mobilefx.maps;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -73,11 +75,27 @@ public class MapMarker {
     }
 
     /**
-     * The image drawn instead of the platform's pin, one image pixel per scene px, null by default for the pin. An
-     * image that is not loaded yet shows the pin and keeps it: set the icon again once it has loaded
+     * The image drawn instead of the platform's pin, iconScale image pixels per scene px, null by default for the pin.
+     * An image that is not loaded yet shows the pin and keeps it: set the icon again once it has loaded
      */
     public final ObjectProperty<Image> iconProperty() {
         return icon;
+    }
+
+    public final double getIconScale() {
+        return iconScale.get();
+    }
+
+    public final void setIconScale(double value) {
+        iconScale.set(value);
+    }
+
+    /**
+     * The icon's image pixels per scene px, 1 by default, a value not above 0 as 1: an image snapshotted at the
+     * window's output scale shows at its size in scene px with every pixel
+     */
+    public final DoubleProperty iconScaleProperty() {
+        return iconScale;
     }
 
     public final Point2D getAnchor() {
@@ -150,6 +168,12 @@ public class MapMarker {
         }
     };
     private final ObjectProperty<Image> icon = new SimpleObjectProperty<>(this, "icon") {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_ICON);
+        }
+    };
+    private final DoubleProperty iconScale = new SimpleDoubleProperty(this, "iconScale", 1) {
         @Override
         protected void invalidated() {
             changed(MapView.MARKER_ICON);

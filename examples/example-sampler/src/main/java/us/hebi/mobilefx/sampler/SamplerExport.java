@@ -55,8 +55,8 @@ import java.util.function.Supplier;
  * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
  * the screen with the system's bars drawn ({@link SystemBarsPreview}, iOS's without the home indicator as in its own
  * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings, the
- * Showcase tab as showcase and the Components tab's catalog as components. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
- * without the bars, once the screen keeps to its lock, its intro only in dev mode, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
+ * Showcase tab as showcase and the Components tab's catalog as components. A pattern's page is the screen it shows on. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
+ * without the bars, once the screen keeps to its lock, its intro only with the test pages, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
  * in the documents directory yet, the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
@@ -107,12 +107,13 @@ final class SamplerExport {
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
             savePicks(styles, full.isSelected(), screen.isSelected(), statusBar.isSelected(), tests.isSelected());
+            boolean withTests = dev && tests.isSelected();
             var pages = SamplerPages.all().stream()
-                    .filter(page -> dev && tests.isSelected() || !page.getGroup().equals(SamplerPages.CHECKS))
+                    .filter(page -> withTests || !page.getGroup().equals(SamplerPages.CHECKS))
                     .toList();
             sheet.hide(() -> new Run(shell, showcase, components, shell.getSelectedTab(), bars, styles, pages,
                     List.of(TextSize.selectedProperty().get()), full.isSelected(), screen.isSelected(),
-                    statusBar.isSelected(), slowPaths.get(), dev, file(), null).start());
+                    statusBar.isSelected(), slowPaths.get(), dev, withTests, file(), null).start());
         });
         sheet.show(from);
     }
@@ -156,7 +157,7 @@ final class SamplerExport {
                 scene.removePostLayoutPulseListener(this);
                 // under the name only once it is whole, so an export cut short runs again at the next start
                 Platform.runLater(() -> new Run(shell, showcase, components, settings, bars, STYLES, pages, sizes, true,
-                        false, false, false, true, file.resolveSibling(name + ".part"), name).start());
+                        false, false, false, true, false, file.resolveSibling(name + ".part"), name).start());
             }
 
             private boolean waiting;
@@ -221,13 +222,13 @@ final class SamplerExport {
         bars.setNavigationBarVisible(visible);
     }
 
-    // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
-    // page replaces it
+    // Each page shown, laid out in the next pulse and written after it, then the next page replaces it. A demo opens the
+    // same way, after its intro page only with the test pages
     private static final class Run {
 
         Run(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settingsTab, SystemBarsPreview bars,
                 List<String> styles, List<SamplerPage> pages, List<TextSize> sizes, boolean full, boolean screen, boolean statusBar,
-                boolean slowPaths, boolean dev, Path file, String auto) {
+                boolean slowPaths, boolean dev, boolean tests, Path file, String auto) {
             this.shell = shell;
             this.showcase = showcase;
             this.components = components;
@@ -244,6 +245,7 @@ final class SamplerExport {
             this.statusBar = statusBar;
             this.slowPaths = slowPaths;
             this.dev = dev;
+            this.tests = tests;
             this.file = file;
             this.auto = auto;
         }
@@ -360,9 +362,14 @@ final class SamplerExport {
                     return;
                 }
                 SamplerPage page = pages.get(index % pages.size());
+                // a demo's page is the intro that its info button shows, opened and written with the test pages only
+                if (page.isDemo() && !tests) {
+                    writeDemo(style, page, shell);
+                    return;
+                }
                 long pageNanos = System.nanoTime();
-                Region content = page.create();
-                var detail = Sampler.detail(page, content);
+                Region content = page.isPattern() ? null : page.create();
+                var detail = page.isPattern() ? page.createPattern() : Sampler.detail(page, content);
                 detail.setOrientationLock(width > height ? ScreenOrientation.LANDSCAPE : ScreenOrientation.PORTRAIT);
                 if (!pushed) {
                     shell.push(detail);
@@ -376,44 +383,47 @@ final class SamplerExport {
                         atRunSize(this::next);
                         return;
                     }
-                    // a demo's page is the intro that its info button shows, a store build's export has its whole page alone
-                    if (!page.isDemo() || dev) {
-                        write(style, fileName(page.getName()), content);
-                        log(directory(style), fileName(page.getName()), pageNanos);
-                        written++;
-                    }
+                    // a pattern's page is the screen, as a demo's is, with its own bars over its scroll
+                    write(style, fileName(page.getName()), page.isPattern() ? shell.getScene().getRoot() : content);
+                    log(directory(style), fileName(page.getName()), pageNanos);
+                    written++;
                     if (!page.isDemo()) {
                         index++;
                         atRunSize(this::next);
                         return;
                     }
-                    long demoNanos = System.nanoTime();
-                    var demo = page.openDemo(content);
-                    afterPulse(() -> atLock(fileName(page.getName() + " - demo"), 0, turned -> {
-                        try {
-                            if (turned) {
-                                // a demo's whole page is the screen
-                                write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
-                            }
-                        } finally {
-                            MobileRoot.of(content).hideFullScreen(demo);
-                            if (swapped) {
-                                shell.getScene().getWindow().setWidth(width);
-                                shell.getScene().getWindow().setHeight(height);
-                                swapped = false;
-                            }
-                        }
-                        if (turned) {
-                            log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
-                            written++;
-                        }
-                        index++;
-                        atRunSize(this::next);
-                    }));
+                    writeDemo(style, page, content);
                 });
             } catch (RuntimeException e) {
                 finish(e);
             }
+        }
+
+        // the demo opened over the root of the node, written once the screen keeps to its lock, then the next page
+        private void writeDemo(String style, SamplerPage page, Node from) {
+            long demoNanos = System.nanoTime();
+            var demo = page.openDemo(from);
+            afterPulse(() -> atLock(fileName(page.getName() + " - demo"), 0, turned -> {
+                try {
+                    if (turned) {
+                        // a demo's whole page is the screen
+                        write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
+                    }
+                } finally {
+                    MobileRoot.of(from).hideFullScreen(demo);
+                    if (swapped) {
+                        shell.getScene().getWindow().setWidth(width);
+                        shell.getScene().getWindow().setHeight(height);
+                        swapped = false;
+                    }
+                }
+                if (turned) {
+                    log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
+                    written++;
+                }
+                index++;
+                atRunSize(this::next);
+            }));
         }
 
         // the style's Settings tab, before its pages on the Components tab
@@ -441,16 +451,19 @@ final class SamplerExport {
             });
         }
 
-        // the style's Showcase tab, after its Settings tab
+        // the style's Showcase tab, after its Settings tab, with a pattern pushed on it popped
         private void writeShowcase(String style) {
             shell.select(showcase);
+            shell.popToRoot();
+            ((ListDetailPage) shell.getCurrentPage()).clearDetail();
             long showcaseNanos = System.nanoTime();
             afterPulse(() -> {
                 if (!isAtRunSize()) {
                     atRunSize(() -> writeShowcase(style));
                     return;
                 }
-                write(style, "showcase", ((Showcase) shell.getCurrentPage()).getTop());
+                var split = (ListDetailPage) shell.getCurrentPage();
+                write(style, "showcase", ((Showcase) split.getList()).getTop());
                 log(directory(style), "showcase", showcaseNanos);
                 written++;
                 writeCatalog(style);
@@ -460,7 +473,9 @@ final class SamplerExport {
         // the style's catalog, the Components tab's root, with the last style's page popped and the next one pushed
         private void writeCatalog(String style) {
             shell.select(components);
+            // a detail beside the catalog would take the pages' pushes into its pane
             shell.popToRoot();
+            ((ListDetailPage) shell.getCurrentPage()).clearDetail();
             pushed = false;
             long catalogNanos = System.nanoTime();
             afterPulse(() -> {
@@ -688,6 +703,7 @@ final class SamplerExport {
         private final boolean statusBar;
         private final boolean slowPaths;
         private final boolean dev;
+        private final boolean tests;
         private final Path file;
         private final String auto;
         private final MobileOs platform = MobileTheme.getPlatform();

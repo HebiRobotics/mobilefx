@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 17 Nov 2026
  */
-public class AlertsAppTest {
+public class AlertsPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
@@ -224,7 +224,7 @@ public class AlertsAppTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(AlertsApp::create);
+        var shell = FxTester.runAndWait(() -> new Shell(new AlertsPage()));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
         FxTester.waitForEvents();
         return shell;

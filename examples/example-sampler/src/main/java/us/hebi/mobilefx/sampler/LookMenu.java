@@ -86,11 +86,11 @@ public final class LookMenu {
         row.setAlignment(Pos.CENTER_LEFT);
 
         var textSize = new VBox(row, slider);
-        textSize.setPadding(new Insets(8, 16, 16, 16));
+        textSize.setPadding(new Insets(8, 16, 28, 16));
 
         var sheet = new BottomSheet("Appearance")
                 .section("Platform").content(inset(platform))
-                .section("Appearance").content(inset(appearance))
+                .section("Style").content(inset(appearance))
                 .section("Accent").content(inset(accent))
                 .content(textSize);
         sheet.setOnHidden(() -> removals.forEach(Runnable::run));

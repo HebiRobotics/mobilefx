@@ -2203,6 +2203,19 @@ $ios-safe-area-bottom: 34px !default;
   .mobile-root:ios .shell .top-app-bar:title-below:safe-area, .shell:ios .top-app-bar:title-below:safe-area {
     -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
   }
+
+  // a subtitled title's row as high as its title, which would otherwise reach up to the tab bar
+  .top-app-bar:title-below:subtitled {
+    -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-subtitled-height list.nth($top-app-bar-padding, 2);
+  }
+
+  .mobile-root:ios .shell .top-app-bar:title-below:subtitled, .shell:ios .top-app-bar:title-below:subtitled {
+    -fx-padding: $ios-safe-area-top list.nth($top-app-bar-padding, 2) $bar-subtitled-height list.nth($top-app-bar-padding, 2);
+  }
+
+  .mobile-root:ios .shell .top-app-bar:title-below:subtitled:safe-area, .shell:ios .top-app-bar:title-below:subtitled:safe-area {
+    -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-subtitled-height list.nth($top-app-bar-padding, 2);
+  }
 }
 
 @if $ios {

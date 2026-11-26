@@ -15,9 +15,9 @@ import java.util.regex.Pattern;
  * The first step: a work email prefilled with the demo's, Continue once there is text and a problem under the field
  * for one that does not look like an address
  */
-final class EmailPage extends Page {
+public final class EmailPage extends Page {
 
-    EmailPage() {
+    public EmailPage() {
         super("Sign in");
         email.setPromptText("name@company.com");
         var field = email.getField();
@@ -37,6 +37,7 @@ final class EmailPage extends Page {
         headline.setWrapText(true);
         var content = new VBox(SignInApp.step(1), headline, email, proceed, password);
         content.getStyleClass().add("sign-in");
+        content.getStylesheets().add(SignInApp.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
     }
@@ -61,10 +62,10 @@ final class EmailPage extends Page {
         getShell().push(new CodePage(email.getText().strip(), this::startOver));
     }
 
-    // back from the welcome with the demo's email
+    // back from the welcome, which is right above this page, with the demo's email
     private void startOver() {
         email.setText(DEMO_EMAIL);
-        getShell().popToRoot();
+        getShell().back();
     }
 
     static final String DEMO_EMAIL = "info@hebirobotics.com";

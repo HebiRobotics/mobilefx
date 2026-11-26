@@ -227,14 +227,19 @@
   -fx-fill: -color-primary;
 }
 
-/* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a tag on it and on the
-   first JavaFX surface over it */
+/* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a solid one around each JavaFX
+   surface over it, a tag on the first of each */
 .layers-native-view {
   -fx-border-color: -color-primary;
   -fx-border-width: 2px;
   -fx-border-style: segments(6px, 4px);
   -fx-padding: 6px;
   -fx-alignment: top-left;
+}
+.layers-surface {
+  -fx-fill: transparent;
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 2px;
 }
 .layers-tag {
   -fx-text-fill: -color-on-primary;
