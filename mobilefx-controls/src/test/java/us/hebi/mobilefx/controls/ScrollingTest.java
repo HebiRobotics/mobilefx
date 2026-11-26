@@ -981,6 +981,89 @@ public class ScrollingTest {
         });
     }
 
+    // a step up past the emptied pull scrolls the rest (PullToRefresh.kt:377-380, androidx 0fdef378)
+    @FxTest
+    public void stepUpPastTheEmptiedPullScrollsTheRest() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                double[] pulled = {0};
+                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                    @Override
+                    public void pulled(double pixels) {
+                        pulled[0] = pixels;
+                    }
+
+                    @Override
+                    public void released(double pixels, double pixelsPerSecond) {
+                    }
+                });
+                long[] nanos = {1_000_000_000L};
+                dragWithoutRelease(content, nanos, 40);
+                double held = pulled[0];
+                assertTrue(held > 0, platform + " pulled");
+                nanos[0] += TOUCH_NANOS;
+                fire(content, MouseEvent.MOUSE_DRAGGED, FINGER + 40 - 140);
+                assertEquals(140 - held, Scrolling.getOffset(scroll), 1, platform + " the rest of the step after the pull is empty");
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 40 - 140);
+            }
+        });
+    }
+
+    // a finger that catches the content past a pulled top and drags on down pulls, as Compose's pull takes what a
+    // drag leaves at the top (PullToRefresh.kt:335-353, androidx 0fdef378) while its stretch recedes
+    // (AndroidOverscroll.android.kt:626-646), and UIRefreshControl the offset of a caught bounce
+    @FxTest
+    public void dragDuringTheStretchAtAPulledTopPulls() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var scroll = page(platform);
+                var content = scroll.getContent();
+                var released = new ArrayList<Double>();
+                Scrolling.install(scroll).onPullDown(new Scrolling.Pull() {
+                    @Override
+                    public void pulled(double pixels) {
+                    }
+
+                    @Override
+                    public void released(double pixels, double pixelsPerSecond) {
+                        released.add(pixels);
+                    }
+                });
+                scrollTo(scroll, 400);
+                var scrolling = flick(scroll, -2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                }
+                var bounce = scrolling.bounce;
+                SpringTransitions.interpolate(bounce, 0.03 / bounce.getCycleDuration().toSeconds());
+                assertTrue(pastTheEdge(content) > 0, platform + " past the top");
+
+                long[] nanos = {1_000_000_000L};
+                scrolling.nanoTime = () -> nanos[0];
+                dragWithoutRelease(content, nanos, 150);
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "the stretch recedes under the pull");
+                } else {
+                    assertTrue(pastTheEdge(content) > 0, "the rubber band stays under the finger");
+                }
+                nanos[0] += 1_000_000_000L;
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 150);
+                assertEquals(1, released.size(), platform + " pulled");
+                assertEquals(150, released.get(0), 20, platform + " by the drag");
+                SpringTransitions.interpolate(bounce, 1);
+                bounce.stop();
+                assertEquals(0, pastTheEdge(content), 0, platform + " back at the top");
+                assertEquals(0, Scrolling.getOffset(scroll), 0, platform.name());
+            }
+        });
+    }
+
     // UIScrollView of iOS 27 after a fling into the edge goes past it by 0.033 s times the speed it had there, at about
     // 90 ms, within 3 %. A release past the edge from rest still springs back with BOUNCE.
     @FxTest
@@ -2069,6 +2152,39 @@ public class ScrollingTest {
                     }
                 }
             }
+        });
+    }
+
+    // a step up past the emptied pull of the page goes on in the list, as Compose hands what the parent's onPreScroll did
+    // not consume to the child (PullToRefresh.kt:377-380, androidx 0fdef378)
+    @FxTest
+    public void stepUpPastThePagesEmptiedPullScrollsTheList() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            var inner = lines();
+            var page = page(MobileOs.ANDROID, inner);
+            double[] pulled = {0};
+            Scrolling.install(page).onPullDown(new Scrolling.Pull() {
+                @Override
+                public void pulled(double pixels) {
+                    pulled[0] = pixels;
+                }
+
+                @Override
+                public void released(double pixels, double pixelsPerSecond) {
+                }
+            });
+            long[] nanos = clock(page);
+            Scrolling.install(inner).nanoTime = () -> nanos[0];
+            var line = ((VBox) inner.getContent()).getChildren().get(3);
+            dragWithoutRelease(line, nanos, 40);
+            double held = pulled[0];
+            assertTrue(held > 0, "the page pulled");
+            nanos[0] += TOUCH_NANOS;
+            fire(line, MouseEvent.MOUSE_DRAGGED, FINGER + 40 - 140);
+            assertEquals(0, Scrolling.getOffset(page), 0, "the page stays at its top");
+            assertEquals(140 - held, Scrolling.getOffset(inner), 1, "the list scrolls the rest of the step");
+            fire(line, MouseEvent.MOUSE_RELEASED, FINGER + 40 - 140);
         });
     }
 

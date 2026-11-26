@@ -468,8 +468,27 @@ public class FormFieldTest {
                 var sources = new ArrayList<Object>();
                 form.setOnAction(event -> sources.add(event.getSource()));
                 press(form, false);
-                assertEquals(List.of(form.getField()), sources, form.getField().getClass().getSimpleName());
+                assertEquals(List.of(form), sources, form.getField().getClass().getSimpleName());
             }
+        });
+    }
+
+    // ComboBox fires its own ActionEvent for its editor's Enter
+    @FxTest
+    public void actionComesFromTheForm() {
+        FxTester.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            layOut(MobileOs.IOS, form);
+            var events = new ArrayList<ActionEvent>();
+            form.setOnAction(events::add);
+            var bubbled = new ArrayList<ActionEvent>();
+            form.getParent().addEventHandler(ActionEvent.ACTION, bubbled::add);
+            press(form, false);
+            assertEquals(1, events.size());
+            assertSame(form, events.get(0).getSource());
+            assertSame(form, events.get(0).getTarget());
+            assertEquals(1, bubbled.size(), "once to the parent");
+            assertSame(form, bubbled.get(0).getTarget());
         });
     }
 
@@ -523,7 +542,7 @@ public class FormFieldTest {
             InputTraits.setReturnKey(form.getField(), InputTraits.ReturnKey.SEND);
             form.getField().end();
             press(form, false);
-            assertEquals(List.of(form.getField()), sources, "once, from the field as a TextField's");
+            assertEquals(List.of(form), sources, "once, from the form");
             assertEquals("Ada", form.getText(), "no new line");
             press(form, true);
             assertEquals("Ada\n", form.getText(), "Shift+Return a new line");

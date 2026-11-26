@@ -13,6 +13,7 @@ import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 24 Oct 2026
  */
+@Tag("theme-install")
 public class ListReorderTest {
 
     @BeforeAll

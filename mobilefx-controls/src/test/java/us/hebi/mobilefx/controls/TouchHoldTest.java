@@ -40,6 +40,7 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -61,6 +62,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
+@Tag("theme-install")
 public class TouchHoldTest {
 
     @BeforeAll

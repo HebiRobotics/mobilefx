@@ -30,6 +30,7 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -73,22 +74,20 @@ public class ChatPageTest {
         var page = show();
         var top = FxTester.runAndWait(() -> page.getList().getItems().getFirst());
         FxTester.runAndWait(() -> page.getList().scrollTo(0));
-        // a day each pass while the start shows
-        for (int i = 0; i < 4; i++) {
-            FxTester.waitForEvents();
-        }
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> page.getList().getItems().getFirst() != top));
+        FxTester.settle(page.getList().getScene());
         FxTester.runAndWait(() -> {
             assertNotEquals(top, page.getList().getItems().getFirst(), "an older day above");
             double flowY = page.getList().lookup(".virtual-flow").localToScene(0, 0).getY();
             assertEquals(flowY, cell(page, top).localToScene(0, 0).getY(), 0.5, "the first row where the jump put it");
         });
-        for (int i = 0; i < 4; i++) {
-            FxTester.runAndWait(() -> page.getList().scrollTo(0));
-            FxTester.waitForEvents();
-        }
+        // a day each time the start shows
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+            page.getList().scrollTo(0);
+            return page.getList().getItems().stream().filter(row -> row.kind() == Kind.DAY).count() == 6;
+        }));
         FxTester.runAndWait(() -> {
             var items = page.getList().getItems();
-            assertEquals(6, items.stream().filter(row -> row.kind() == Kind.DAY).count(), "three days and three before");
             assertEquals("hello! we're a university lab looking at the Rosie for a mobile manipulation course", items.get(1).message().text());
             assertEquals(1, items.stream().filter(Row::receipt).count(), "the receipt under the last own message only");
         });

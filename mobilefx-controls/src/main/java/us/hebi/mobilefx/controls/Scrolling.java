@@ -877,7 +877,7 @@ public class Scrolling {
         // [px/s] of the content, positive when scrolling down
         double velocity = releaseKeyboard(-finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS));
         // the bars settle after a stretch too, Compose's applyToFling flings on into the edge, whose speed they get
-        double intoEdge = velocity * overscroll > 0 ? velocity : 0;
+        double intoEdge = pulled == 0 && velocity * overscroll > 0 ? velocity : 0;
         if (letGo(velocity)) {
             for (DoubleConsumer barSettle : barSettles.values()) {
                 barSettle.accept(intoEdge);
@@ -905,16 +905,18 @@ public class Scrolling {
      * @param velocity [px/s] of the content, positive toward the end
      */
     private boolean letGo(double velocity) {
-        if (pulled != 0) {
+        boolean pulling = pulled != 0;
+        // a stretch that the pull released recedes already
+        boolean stretched = pulling ? past != 0 : overscroll != 0;
+        if (pulling) {
             double pixels = pulled;
             pulled = 0;
             pull.released(pixels, -velocity);
-        } else if (overscroll != 0) {
-            settleOverscroll(velocity);
-        } else {
-            return false;
         }
-        return true;
+        if (stretched) {
+            settleOverscroll(pulling ? 0 : velocity);
+        }
+        return pulling || stretched;
     }
 
     // the nearest scroller around this one that scrolls the same way and takes what it leaves at an edge on Android,
@@ -934,6 +936,27 @@ public class Scrolling {
     // Compose's onPreScroll, a pull around this one goes back or a sheet below its largest detent goes up first
     private boolean takesFirst(double pixels) {
         return pull != null && (pulled != 0 || pixels > 0 && pull.roomUp() > 0);
+    }
+
+    /**
+     * Moves the pull by a finger's step
+     *
+     * @return [px] of a step up that went past its top, which it did not consume
+     */
+    private double pullBy(double pixels) {
+        if (android && past < 0) {
+            settleOverscroll(0);
+        }
+        double top = -pull.roomUp();
+        double next = pulled - pixels;
+        pulled = Math.max(top, next);
+        pull.pulled(pulled);
+        // let go of at its top, the content takes the finger from here
+        if (pulled == top) {
+            pulled = 0;
+            return Math.max(0, top - next);
+        }
+        return 0;
     }
 
     /**
@@ -1106,20 +1129,22 @@ public class Scrolling {
         // and the one around for what this one leaves, and the rest past this one's edge
         var outer = finger ? outer() : null;
         if (outer != null && past == 0 && outer.pull != pull && outer.takesFirst(pixels)) {
-            return outer.scrollBy(pixels, true);
+            // and this one goes on with what it did not consume (PullToRefresh.kt:377-380, androidx 0fdef378)
+            pixels = outer.pullBy(pixels);
+            if (pixels == 0) {
+                return true;
+            }
         }
-        if (finger && pull != null && past == 0 && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
-            double top = -pull.roomUp();
-            double next = pulled - pixels;
-            pulled = Math.max(top, next);
-            pull.pulled(pulled);
-            // let go of at its top, the content takes the finger from here
-            if (pulled == top) {
-                pulled = 0;
-                // with the rest of a step up, as Compose's nested scrolling hands on what the sheet did not consume
-                if (top < 0 && next < top) {
-                    scrollBy(top - next, true);
-                }
+        // also down from a caught overscroll at the top, as Compose's pull takes what a drag leaves there
+        // (PullToRefresh.kt:335-353) and its stretch then recedes (AndroidOverscroll.android.kt:626-646, androidx
+        // 0fdef378); UIScrollView keeps the rubber band under the finger
+        boolean pulls = past == 0 || pulled != 0 || (past < 0 && pixels < 0);
+        if (finger && pull != null && pulls && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
+            // with the rest of a step up, past the sheet or an empty pull, as Compose's nested scrolling hands on what
+            // the pull did not consume (PullToRefresh.kt:372-383, androidx 0fdef378)
+            double rest = pullBy(pixels);
+            if (rest != 0) {
+                scrollBy(rest, true);
             }
             return true;
         }

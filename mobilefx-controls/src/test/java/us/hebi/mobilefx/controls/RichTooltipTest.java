@@ -22,6 +22,7 @@ import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
@@ -44,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 18 Nov 2026
  */
+@Tag("theme-install")
 public class RichTooltipTest {
 
     @BeforeAll

@@ -12,6 +12,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 12 Nov 2026
  */
+@Tag("theme-install")
 public class ScopedSchemeTest {
 
     @BeforeAll

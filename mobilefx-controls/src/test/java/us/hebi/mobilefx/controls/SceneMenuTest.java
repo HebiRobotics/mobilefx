@@ -63,6 +63,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
@@ -91,6 +92,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
+@Tag("theme-install")
 public class SceneMenuTest {
 
     @BeforeAll

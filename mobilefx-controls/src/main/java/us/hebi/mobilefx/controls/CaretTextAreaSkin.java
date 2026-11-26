@@ -49,8 +49,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return CSS_META_DATA;
     }
 
-    // Caret blinks instead. TextInputControlSkin's own Timeline started with every move of the caret, also without the
-    // focus, and pulsed in every frame for a caret that Caret draws
+    // Caret blinks instead, the stock Timeline ran on caret moves, unfocused too (jfx27u TextInputControlSkin.java:812)
     @Override
     public void setCaretAnimating(boolean value) {
         super.setCaretAnimating(false);
@@ -74,10 +73,8 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
     }
 
-    // the height of the text itself, the content's pref height holds the viewport's and would never shrink. Rows are
-    // empty lines in the text's bounds type: TextAreaSkin's row height is from before the CSS and varies with earlier
-    // measures (PrismTextLayout keeps a stale cacheKey for "", not filed). A font's line gap goes between the lines
-    // only, so n rows are measured as n lines rather than n times one
+    // the text's own height, the content's pref holds the viewport's and never shrinks
+    // rows as empty lines in the text's bounds type, TextAreaSkin's predate the CSS (jfx27u TextAreaSkin.java:1044)
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -95,8 +92,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         lines.setBoundsType(text.getBoundsType());
         int prefRows = area.getPrefRowCount();
         double textHeight = text.getLayoutBounds().getHeight();
-        // the text has no more lines than its height holds rows, so a larger max, such as FormField's Integer.MAX_VALUE
-        // for no limit, is measured one row above that instead of as that many empty lines
+        // a max above the text's lines, such as FormField's Integer.MAX_VALUE, counts one row past them
         int held = (int) Math.min(Math.ceil(textHeight / rowsHeight(1)) + 1, Integer.MAX_VALUE);
         int cap = Math.max(Math.min(maxRows, held), prefRows);
         double rows = Math.min(Math.max(textHeight, rowsHeight(prefRows)), rowsHeight(cap));
@@ -160,9 +156,8 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return touch;
     }
 
-    // Compose's rule for a field without singleLine: with an action as its return key Return is that action, which a
-    // multiline FormField runs its onAction for. Shift+Return from a hardware keyboard is a new line with any return
-    // key, as JavaFX binds only an unshifted Enter
+    // Compose's rule without singleLine: an action return key makes Return its action
+    // Shift+Return stays a new line, JavaFX binds only an unshifted Enter (jfx27u TextAreaBehavior.java:99)
     private void returnPressed(KeyEvent event) {
         TextArea area = getSkinnable();
         InputTraits.ReturnKey returnKey = InputTraits.getReturnKey(area);

@@ -74,11 +74,11 @@ public class FormField extends VBox {
         counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
-        // consumed as TextField consumes Enter for its own onAction
+        // consumed as TextField consumes Enter for its own onAction, the form fires its own as ComboBox does for its editor
         field.addEventHandler(ActionEvent.ACTION, event -> {
             if (getOnAction() != null) {
-                getOnAction().handle(event);
                 event.consume();
+                fireEvent(new ActionEvent(this, this));
             }
         });
         field.accessibleHelpProperty().addListener((obs, old, value) -> {
@@ -467,7 +467,12 @@ public class FormField extends VBox {
             updateRows();
         }
     };
-    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction") {
+        @Override
+        protected void invalidated() {
+            setEventHandler(ActionEvent.ACTION, get());
+        }
+    };
     private final StringProperty promptText = new SimpleStringProperty(this, "promptText") {
         @Override
         protected void invalidated() {

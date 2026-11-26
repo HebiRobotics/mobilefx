@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 14 Nov 2026
  */
+@Tag("theme-install")
 public class FxTesterUseThemeTest {
 
     @AfterAll

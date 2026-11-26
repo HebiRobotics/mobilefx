@@ -107,6 +107,22 @@
                     </systemPropertyVariables>
                 </configuration>
                 <executions>
+                    <!-- MobileTheme.install cannot be undone in a JVM, the classes that install it run in a JVM of their own -->
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>theme-install</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>theme-install</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>theme-install</groups>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>android-phone</id>
                         <goals>
@@ -126,6 +142,19 @@
                             <goal>test</goal>
                         </goals>
                         <configuration>
+                            <excludedGroups>theme-install</excludedGroups>
+                            <skipTests>${touch.skip}</skipTests>
+                            <reportNameSuffix>touch</reportNameSuffix>
+                            <argLine>${touch.argLine}</argLine>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>touch-theme-install</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>theme-install</groups>
                             <skipTests>${touch.skip}</skipTests>
                             <reportNameSuffix>touch</reportNameSuffix>
                             <argLine>${touch.argLine}</argLine>

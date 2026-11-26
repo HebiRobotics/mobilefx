@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -46,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 14 Nov 2026
  */
+@Tag("theme-install")
 public class SnapshotWriterTest {
 
     private static final Path ROOT = Path.of("target", "snapshot-writer");

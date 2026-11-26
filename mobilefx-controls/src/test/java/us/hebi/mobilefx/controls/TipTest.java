@@ -10,6 +10,7 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 18 Nov 2026
  */
+@Tag("theme-install")
 public class TipTest {
 
     @BeforeAll
