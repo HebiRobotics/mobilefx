@@ -29,6 +29,7 @@ final class SamplerLicenses {
                 License.fromResource("Font Awesome", "SIL Open Font License 1.1, CC BY 4.0", FONT_AWESOME, SamplerLicenses.class, "licenses/ofl-1.1.txt"),
                 License.fromResource("ControlsFX", "BSD 3-Clause License", CONTROLS_FX, SamplerLicenses.class, "licenses/bsd-3-clause-controlsfx.txt"),
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
+                new License("HdrHistogram", "Public Domain (CC0 1.0) / BSD 2-Clause", "Written by Gil Tene of Azul Systems, and released to the public domain.", HDR_HISTOGRAM),
                 License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
                 License.fromResource("AndroidX Media3", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE));
     }
@@ -103,5 +104,11 @@ final class SamplerLicenses {
     private static final String CONTROLS_FX = """
             Copyright (c) 2013, 2014, 2015, ControlsFX
             All rights reserved.""";
+
+    private static final String HDR_HISTOGRAM = """
+            The code in HdrHistogram was written by Gil Tene of Azul Systems, and released to the public domain, as \
+            explained at http://creativecommons.org/publicdomain/zero/1.0/
+
+            Alternatively, HdrHistogram is also available under the BSD 2-Clause License.""";
 
 }

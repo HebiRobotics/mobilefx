@@ -50,6 +50,7 @@ import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
+import us.hebi.mobilefx.sampler.demos.charts.ChartsPage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -330,7 +331,7 @@ public class SamplerPages {
                 demo(DEMOS, "Native Camera", "Live preview, video & horizon level", CameraApp::create)
                         .layers("camera-surface", "segmented-control", "camera-shutter", "camera-thumbnail", "camera-grid-line",
                                 "camera-level"),
-                demo(DEMOS, "Live Charts", "Real-time PID tuning & phone IMU", PidPage::create),
+                demo(DEMOS, "Live Charts", "1 kHz latency profiler & 1M-point walk", ChartsPage::create),
                 demo(DEMOS, "3D Viewer", "Orbit, pan & tilt a T8 actuator", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),

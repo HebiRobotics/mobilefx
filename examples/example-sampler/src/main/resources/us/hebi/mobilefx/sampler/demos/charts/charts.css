@@ -1,0 +1,63 @@
+/* High-rate charts showcase (ChartsPage): Latency profiler (scope + HdrHistogram) and 1M-point random walk.
+   All styling sticks to Prism fast paths (no dashed CSS borders, no opacity < 1, uniform radii). */
+.charts-demo .chart {
+  -fx-pref-width: 0;
+  -fx-pref-height: 200px;
+  -fx-min-height: 11em;
+}
+
+.charts-demo .chart.walk-chart {
+  -fx-pref-height: 300px;
+  -fx-min-height: 15em;
+}
+
+.charts-demo:landscape .chart,
+.charts-demo:landscape .chart.walk-chart {
+  -fx-min-height: 0;
+}
+
+.charts-demo:landscape .charts-stack {
+  -fx-spacing: 0;
+}
+
+.charts-demo .tabs {
+  -fx-spacing: 8px;
+  -fx-padding: 8px 16px;
+}
+
+/* Latency series colors: Thread.sleep in primary accent, Spin in warm orange, Target in muted outline */
+.charts-demo .chart .dataset.sleep {
+  -color-dataset: -color-primary;
+}
+
+.charts-demo .chart .dataset.spin {
+  -color-dataset: -color-tint-orange;
+}
+
+.charts-demo .chart .dataset.target {
+  -color-dataset: -color-on-surface-variant;
+  -fx-line-width: 1px;
+}
+
+.root:android .charts-demo .chart .dataset.target {
+  -color-dataset: -color-outline;
+}
+
+/* 1M random walk series */
+.charts-demo .chart .dataset.walk {
+  -color-dataset: -color-primary;
+  -fx-line-width: 1.5px;
+}
+
+/* TouchChartPlugin crosshair & readout pill (Prism fast path: plain Region + uniform-radius Label) */
+.touch-chart-crosshair {
+  -fx-background-color: -color-on-surface-variant;
+}
+
+.touch-chart-readout {
+  -fx-background-color: -color-surface-container-high;
+  -fx-background-radius: 6px;
+  -fx-text-fill: -color-on-surface;
+  -fx-padding: 3px 8px;
+  -fx-font-size: 0.92em;
+}
