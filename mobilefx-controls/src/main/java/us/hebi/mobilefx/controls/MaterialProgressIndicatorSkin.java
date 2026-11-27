@@ -1,19 +1,11 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.css.CssMetaData;
-import javafx.css.Styleable;
-import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.SkinBase;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * ProgressIndicator as Material 3's circular progress indicator: a known progress as an arc
@@ -26,10 +18,10 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = ProgressIndicator.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
+public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicator> {
 
     public MaterialProgressIndicatorSkin(ProgressIndicator control) {
-        super(control);
+        super(control, Motion.CIRCULAR_INDETERMINATE);
         track.getStyleClass().add("track");
         indicator.getStyleClass().add("indicator");
         for (Arc arc : new Arc[]{track, indicator}) {
@@ -38,24 +30,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
         }
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().setAll(track, indicator);
-        registerChangeListener(control.progressProperty(), obs -> place());
-        loop = new ProgressLoop(control, Motion.CIRCULAR_INDETERMINATE, this::place);
-        registerChangeListener(scheme, obs -> loop.setCycle(cycle()));
-    }
-
-    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public void dispose() {
-        loop.dispose();
-        super.dispose();
+        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
     }
 
     @Override
@@ -80,25 +55,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     }
 
     @Override
-    protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefWidth(height);
-    }
-
-    @Override
-    protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefHeight(width);
-    }
-
-    @Override
-    protected void layoutChildren(double x, double y, double width, double height) {
-        place();
-    }
-
-    boolean isAnimating() {
-        return loop.isRunning();
-    }
-
-    private void place() {
+    void place() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double y = control.snappedTopInset();
@@ -163,7 +120,7 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     }
 
     private boolean isCompose() {
-        return scheme.get() != MobileTheme.AndroidMotion.VIEWS;
+        return getMotionScheme() != MobileTheme.AndroidMotion.VIEWS;
     }
 
     Duration cycle() {
@@ -184,8 +141,6 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
 
     private final Arc track = new Arc();
     private final Arc indicator = new Arc();
-    private final ProgressLoop loop;
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // 4 dp between the indicator and the track, Compose's CircularProgressIndicatorTokens.TrackActiveSpace
     private static final double GAP = 4;
@@ -206,14 +161,5 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
     // three quarters open at the bottom, not starting at the top like a progress
     private static final double STILL_TAIL = 225;
     private static final double STILL_HEAD = 495;
-    private static final CssMetaData<ProgressIndicator, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
-            control -> control.getSkin() instanceof MaterialProgressIndicatorSkin skin ? skin.scheme : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
 
 }

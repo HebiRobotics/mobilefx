@@ -105,20 +105,12 @@ final class ContextMenuPress {
     }
 
     private final MobileRoot root;
-    private final Transition longPress = new Transition() {
-        {
-            setCycleDuration(Gestures.LONG_PRESS);
-            setInterpolator(Interpolator.EASE_IN);
+    private final Transition longPress = Motion.transition(Gestures.LONG_PRESS, Interpolator.EASE_IN, fraction -> {
+        if (this.shrink != null) {
+            this.shrink.setX(1 - (1 - PRESS_SCALE) * fraction);
+            this.shrink.setY(1 - (1 - PRESS_SCALE) * fraction);
         }
-
-        @Override
-        protected void interpolate(double fraction) {
-            if (shrink != null) {
-                shrink.setX(1 - (1 - PRESS_SCALE) * fraction);
-                shrink.setY(1 - (1 - PRESS_SCALE) * fraction);
-            }
-        }
-    };
+    });
     // the control whose menu the finger asks for while it rests, and the node it went down on
     private Control owner;
     private Node target;

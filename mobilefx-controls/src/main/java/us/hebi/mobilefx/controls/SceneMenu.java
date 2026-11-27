@@ -285,18 +285,10 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         double from = frame.getOpacity();
         Spring effects = android ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
-        var fade = new Transition() {
-            {
-                setCycleDuration(Motion.duration(effects,
-                        android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE));
-                setInterpolator(Motion.curve(effects, android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING));
-            }
-
-            @Override
-            protected void interpolate(double fraction) {
-                apply(shrinks ? 1 - fraction : 1, from * (1 - fraction));
-            }
-        };
+        var fade = Motion.transition(
+                Motion.duration(effects, android ? dropDown ? Motion.DROPDOWN_CLOSE : Motion.MENU_CLOSE : Motion.IOS_MENU_CLOSE),
+                Motion.curve(effects, android ? Interpolator.LINEAR : Motion.IOS_MENU_CLOSING),
+                fraction -> apply(shrinks ? 1 - fraction : 1, from * (1 - fraction)));
         play(fade, this::closed);
     }
 
@@ -368,17 +360,7 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         if (Motion.isCrossFade(this)) {
             // a fade in place of the growth with cross-fade, UIMenu was measured under neither setting
-            var fade = new Transition() {
-                {
-                    setCycleDuration(Motion.CROSS_FADE);
-                    setInterpolator(Interpolator.LINEAR);
-                }
-
-                @Override
-                protected void interpolate(double fraction) {
-                    apply(1, fraction);
-                }
-            };
+            var fade = Motion.transition(Motion.CROSS_FADE, Interpolator.LINEAR, fraction -> apply(1, fraction));
             apply(1, 0);
             play(fade, this::stopMotion);
         } else if (android && Motion.Token.FAST_SPATIAL.spring(scheme.get(), this) != null) {
@@ -405,17 +387,7 @@ final class SceneMenu extends Region implements LayerEntry {
             apply(0, 0);
             play(expand, this::stopMotion);
         } else if (android) {
-            var expand = new Transition() {
-                {
-                    setCycleDuration(Motion.MENU_EXPAND);
-                    setInterpolator(Motion.ENTER);
-                }
-
-                @Override
-                protected void interpolate(double fraction) {
-                    apply(fraction, fraction);
-                }
-            };
+            var expand = Motion.transition(Motion.MENU_EXPAND, Motion.ENTER, fraction -> apply(fraction, fraction));
             apply(0, 0);
             play(expand, this::stopMotion);
         } else {
@@ -439,17 +411,7 @@ final class SceneMenu extends Region implements LayerEntry {
             var size = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
             var curve = size == null ? Motion.ENTER : Motion.curve(size);
             var duration = size == null ? Motion.MENU_EXPAND : Motion.duration(size);
-            resize = new Transition() {
-                {
-                    setCycleDuration(duration);
-                    setInterpolator(Interpolator.LINEAR);
-                }
-
-                @Override
-                protected void interpolate(double fraction) {
-                    resizing(curve.interpolate(0.0, 1.0, fraction));
-                }
-            };
+            resize = Motion.transition(duration, Interpolator.LINEAR, fraction -> resizing(curve.interpolate(0.0, 1.0, fraction)));
         } else {
             var spring = new SpringTransition(PRECISION, this::resizing);
             spring.set(0);

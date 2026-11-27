@@ -5,7 +5,6 @@ import javafx.beans.Observable;
 import javafx.css.CssMetaData;
 import javafx.css.StyleOrigin;
 import javafx.css.Styleable;
-import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
@@ -15,7 +14,6 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
-import javafx.scene.control.SkinBase;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -44,7 +42,7 @@ import java.util.List;
  * @since 13 Oct 2026
  */
 @Reachable(condition = MenuButton.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
+public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
 
     public TouchMenuButtonSkin(MenuButton control) {
         super(control);
@@ -74,7 +72,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
         });
         popup.addEventHandler(WindowEvent.WINDOW_SHOWN, onPopupShown);
 
-        touch = new MenuTouch(control, split ? arrowButton : control, motion);
+        touch = new MenuTouch(control, split ? arrowButton : control, motionProperty());
         control.addEventHandler(KeyEvent.KEY_PRESSED, onKeyed);
         control.addEventHandler(KeyEvent.KEY_RELEASED, onKeyed);
         if (split) {
@@ -87,15 +85,6 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
         } else {
             control.addEventHandler(ActionEvent.ACTION, onAction);
         }
-    }
-
-    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
-        return CSS_META_DATA;
     }
 
     @Override
@@ -132,7 +121,7 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
                 sceneMenu = new SceneMenu(button, false, button::hide);
             }
             // UIMenu lies over its button, a SplitMenuButton's label is a button beside the arrow
-            sceneMenu.show(root, button.getItems(), -1, !split && motion.get() == Motion.Scheme.IOS);
+            sceneMenu.show(root, button.getItems(), -1, !split && getMotion() == Motion.Scheme.IOS);
         } else if (sceneMenu != null) {
             sceneMenu.dismiss();
         }
@@ -332,7 +321,6 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
     // the stock menu's window, which shows without a root above the button
     private final ContextMenu popup = new ContextMenu();
     private final MenuTouch touch;
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final EventHandler<WindowEvent> onPopupShown = event -> popupShown();
     private final EventHandler<KeyEvent> onKeyed = this::keyed;
     private final EventHandler<MouseEvent> onLabelPressed = this::labelPressed;
@@ -342,16 +330,5 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
     private final EventHandler<ActionEvent> onAction = event -> getSkinnable().show();
     // the menu in the scene, once it showed there
     private SceneMenu sceneMenu;
-
-    // the property is the skin's, which only the current skin of a control has
-    private static final CssMetaData<MenuButton, Motion.Scheme> MOTION = Motion.styleMetaData(
-            control -> control.getSkin() instanceof TouchMenuButtonSkin skin ? skin.motion : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
 
 }

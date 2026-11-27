@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -15,24 +14,16 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 12 Oct 2026
  */
 @Reachable(condition = ProgressBar.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class CupertinoProgressBarSkin extends SkinBase<ProgressBar> {
+public class CupertinoProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     public CupertinoProgressBarSkin(ProgressBar control) {
-        super(control);
+        super(control, Motion.PROGRESS_SLIDE);
         track.getStyleClass().add("track");
         bar.getStyleClass().add("bar");
         track.setManaged(false);
         bar.setManaged(false);
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().setAll(track, bar);
-        registerChangeListener(control.progressProperty(), obs -> place());
-        loop = new ProgressLoop(control, Motion.PROGRESS_SLIDE, this::place);
-    }
-
-    @Override
-    public void dispose() {
-        loop.dispose();
-        super.dispose();
     }
 
     @Override
@@ -46,25 +37,7 @@ public class CupertinoProgressBarSkin extends SkinBase<ProgressBar> {
     }
 
     @Override
-    protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefWidth(height);
-    }
-
-    @Override
-    protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefHeight(width);
-    }
-
-    @Override
-    protected void layoutChildren(double x, double y, double width, double height) {
-        place();
-    }
-
-    boolean isAnimating() {
-        return loop.isRunning();
-    }
-
-    private void place() {
+    void place() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
@@ -88,7 +61,6 @@ public class CupertinoProgressBarSkin extends SkinBase<ProgressBar> {
 
     private final Region track = new Region();
     private final Region bar = new Region();
-    private final ProgressLoop loop;
 
     // ProgressBarSkin's, the bar usually fills its row
     private static final double PREF_WIDTH = 100;

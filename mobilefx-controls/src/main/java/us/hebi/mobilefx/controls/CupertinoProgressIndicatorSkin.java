@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
@@ -18,10 +17,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 12 Oct 2026
  */
 @Reachable(condition = ProgressIndicator.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
+public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicator> {
 
     public CupertinoProgressIndicatorSkin(ProgressIndicator control) {
-        super(control);
+        super(control, Motion.ACTIVITY_TURN);
         track.getStyleClass().add("track");
         indicator.getStyleClass().add("indicator");
         for (Arc arc : new Arc[]{track, indicator}) {
@@ -36,14 +35,6 @@ public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> 
             spokes[i].setManaged(false);
             getChildren().add(spokes[i]);
         }
-        registerChangeListener(control.progressProperty(), obs -> place());
-        loop = new ProgressLoop(control, Motion.ACTIVITY_TURN, this::place);
-    }
-
-    @Override
-    public void dispose() {
-        loop.dispose();
-        super.dispose();
     }
 
     @Override
@@ -67,21 +58,6 @@ public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> 
         return topInset + bottomInset;
     }
 
-    @Override
-    protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefWidth(height);
-    }
-
-    @Override
-    protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefHeight(width);
-    }
-
-    @Override
-    protected void layoutChildren(double x, double y, double width, double height) {
-        place();
-    }
-
     /**
      * The spoke that is brightest, 0 at the top, clockwise
      */
@@ -103,11 +79,8 @@ public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> 
         }
     }
 
-    boolean isAnimating() {
-        return loop.isRunning();
-    }
-
-    private void place() {
+    @Override
+    void place() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double y = control.snappedTopInset();
@@ -164,7 +137,6 @@ public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> 
     private final Arc indicator = new Arc();
     private final Region[] spokes = new Region[8];
     private int shown = spokes.length;
-    private final ProgressLoop loop;
 
     // of the spoke that the head reaches next, the ones behind the head in between, not measured
     private static final double MIN_OPACITY = 0.3;

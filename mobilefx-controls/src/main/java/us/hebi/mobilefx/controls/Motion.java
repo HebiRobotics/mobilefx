@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
+import javafx.animation.Transition;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.StyleConverter;
@@ -13,6 +14,7 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.Fling;
 import us.hebi.mobilefx.controls.motion.Spring;
 
+import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
 /**
@@ -488,6 +490,21 @@ public class Motion {
         fade.setToValue(to);
         fade.setInterpolator(Interpolator.LINEAR);
         return fade;
+    }
+
+    /** A transition that hands each interpolated fraction to the frame */
+    static Transition transition(Duration duration, Interpolator interpolator, DoubleConsumer frame) {
+        return new Transition() {
+            {
+                setCycleDuration(duration);
+                setInterpolator(interpolator);
+            }
+
+            @Override
+            protected void interpolate(double fraction) {
+                frame.accept(fraction);
+            }
+        };
     }
 
     /**

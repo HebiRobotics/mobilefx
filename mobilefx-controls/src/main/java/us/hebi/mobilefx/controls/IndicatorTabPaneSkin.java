@@ -624,17 +624,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     final SpringTransition scroll = new SpringTransition(SCROLL_PRECISION, this::scrollRowTo);
     private final EventHandler<ScrollEvent> onScroll = this::scrolled;
 
-    private final Transition easing = new Transition() {
-        {
-            setCycleDuration(Motion.TAB_INDICATOR);
-            setInterpolator(Motion.EMPHASIZED);
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            moveTo(from + (to - from) * fraction);
-        }
-    };
+    private final Transition easing = Motion.transition(Motion.TAB_INDICATOR, Motion.EMPHASIZED,
+            fraction -> moveTo(this.from + (this.to - this.from) * fraction));
 
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);

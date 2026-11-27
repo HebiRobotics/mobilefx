@@ -3,13 +3,9 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
-import javafx.css.CssMetaData;
-import javafx.css.Styleable;
-import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.control.SkinBase;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -17,10 +13,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * The row ("search-row") holds the field ("field") and beside it UISearchBar's cancel button of iOS 27
@@ -37,7 +29,7 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = SearchBar.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-class SearchBarSkin extends SkinBase<SearchBar> {
+class SearchBarSkin extends MotionSkin<SearchBar> {
 
     public SearchBarSkin(SearchBar control) {
         super(control);
@@ -69,20 +61,11 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         control.leadingProperty().addListener(swapped);
         control.expandedProperty().addListener(expanded);
         control.sceneProperty().addListener(attached);
-        motion.addListener(attached);
+        motionProperty().addListener(attached);
         field.addEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         editor.textProperty().addListener(typed);
         swapLeading();
         apply();
-    }
-
-    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
-        return CSS_META_DATA;
     }
 
     @Override
@@ -91,7 +74,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         control.leadingProperty().removeListener(swapped);
         control.expandedProperty().removeListener(expanded);
         control.sceneProperty().removeListener(attached);
-        motion.removeListener(attached);
+        motionProperty().removeListener(attached);
         field.removeEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         control.getEditor().textProperty().removeListener(typed);
         if (view != null) {
@@ -112,7 +95,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         var control = getSkinnable();
         row.pseudoClassStateChanged(SearchBar.EXPANDED, control.isExpanded());
         boolean shows = control.isExpanded() && control.getScene() != null && MobileRoot.of(control) != null
-                && (motion.get() != Motion.Scheme.IOS || isAppBarSearch(control));
+                && (getMotion() != Motion.Scheme.IOS || isAppBarSearch(control));
         if (shows && view == null) {
             view = SearchView.show(this);
         } else if (!shows && view != null) {
@@ -318,16 +301,5 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     private final EventHandler<MouseEvent> tapped = this::onTapped;
     private final ChangeListener<String> typed = (obs, old, now) -> onTyped(old, now);
     private SearchView view;
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-
-    private static final CssMetaData<SearchBar, Motion.Scheme> MOTION = Motion.styleMetaData(
-            control -> control.getSkin() instanceof SearchBarSkin skin ? skin.motion : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
 
 }

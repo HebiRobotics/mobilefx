@@ -1,20 +1,13 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Interpolator;
-import javafx.css.CssMetaData;
-import javafx.css.Styleable;
-import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the
@@ -27,10 +20,10 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = ProgressBar.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
+public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     public MaterialProgressBarSkin(ProgressBar control) {
-        super(control);
+        super(control, Motion.LINEAR_INDETERMINATE);
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().clear();
         for (int i = 0; i < tracks.length; i++) {
@@ -40,24 +33,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
             bars[i] = part("bar");
         }
         stop = part("stop");
-        registerChangeListener(control.progressProperty(), obs -> place());
-        loop = new ProgressLoop(control, Motion.LINEAR_INDETERMINATE, this::place);
-        registerChangeListener(scheme, obs -> loop.setCycle(cycle()));
-    }
-
-    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
-        return CSS_META_DATA;
-    }
-
-    @Override
-    public void dispose() {
-        loop.dispose();
-        super.dispose();
+        registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
     }
 
     @Override
@@ -71,25 +47,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     }
 
     @Override
-    protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefWidth(height);
-    }
-
-    @Override
-    protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return getSkinnable().prefHeight(width);
-    }
-
-    @Override
-    protected void layoutChildren(double x, double y, double width, double height) {
-        place();
-    }
-
-    boolean isAnimating() {
-        return loop.isRunning();
-    }
-
-    private void place() {
+    void place() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double width = control.getWidth() - x - control.snappedRightInset();
@@ -152,7 +110,7 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     }
 
     boolean isCompose() {
-        return scheme.get() != MobileTheme.AndroidMotion.VIEWS;
+        return getMotionScheme() != MobileTheme.AndroidMotion.VIEWS;
     }
 
     Duration cycle() {
@@ -170,8 +128,6 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     private final Region stop;
     // from and to of each bar along the track, from its left end
     final double[] ends = new double[4];
-    private final ProgressLoop loop;
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
 
     // ProgressBarSkin's, the bar usually fills its row
     private static final double PREF_WIDTH = 100;
@@ -186,14 +142,5 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
     private static final Duration COMPOSE_CYCLE = Duration.millis(1750);
     private static final double[] COMPOSE_DELAYS_MILLIS = {900, 650, 250, 0};
     private static final double[] COMPOSE_DURATIONS_MILLIS = {850, 850, 1000, 1000};
-    private static final CssMetaData<ProgressBar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
-            control -> control.getSkin() instanceof MaterialProgressBarSkin skin ? skin.scheme : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
 
 }

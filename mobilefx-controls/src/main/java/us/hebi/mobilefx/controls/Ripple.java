@@ -193,31 +193,14 @@ final class Ripple extends Region {
     private final InvalidationListener onArmed = obs -> armedChanged();
     private final EventHandler<Event> onCanceled = event -> cancel();
 
-    private final Transition enter = new Transition() {
-        {
-            setCycleDuration(ENTER);
-            setInterpolator(Interpolator.LINEAR);
-        }
+    private final Transition enter = Motion.transition(ENTER, Interpolator.LINEAR, fraction -> {
+        double millis = fraction * ENTER.toMillis();
+        wave.setRadius(radius * SPREADING.interpolate(0.0, 1.0, Math.min(1, millis / SPREAD.toMillis())));
+        wave.setOpacity(Math.min(1, millis / FADE_IN.toMillis()));
+    });
 
-        @Override
-        protected void interpolate(double fraction) {
-            double millis = fraction * ENTER.toMillis();
-            wave.setRadius(radius * SPREADING.interpolate(0.0, 1.0, Math.min(1, millis / SPREAD.toMillis())));
-            wave.setOpacity(Math.min(1, millis / FADE_IN.toMillis()));
-        }
-    };
-
-    private final Transition exit = new Transition() {
-        {
-            setCycleDuration(FADE_OUT);
-            setInterpolator(Interpolator.LINEAR);
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            wave.setOpacity(fadeFrom * (1 - fraction));
-        }
-    };
+    private final Transition exit = Motion.transition(FADE_OUT, Interpolator.LINEAR,
+            fraction -> wave.setOpacity(fadeFrom * (1 - fraction)));
 
     // fitted to the Android 16 phone's frames, max deviation 0.03
     private static final Interpolator SPREADING = Interpolator.SPLINE(0.3, 0, 0.4, 0.8);

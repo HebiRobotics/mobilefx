@@ -327,18 +327,10 @@ final class MenuRows extends Region {
         }
         getChildren().add(last);
         box.setOpacity(0);
-        fade = new Transition() {
-            {
-                setCycleDuration(Motion.SHORT);
-                setInterpolator(Interpolator.LINEAR);
-            }
-
-            @Override
-            protected void interpolate(double fraction) {
-                last.setOpacity(1 - fraction);
-                box.setOpacity(fraction);
-            }
-        };
+        fade = Motion.transition(Motion.SHORT, Interpolator.LINEAR, fraction -> {
+            last.setOpacity(1 - fraction);
+            box.setOpacity(fraction);
+        });
         fade.setOnFinished(event -> stopFade());
         fade.play();
     }

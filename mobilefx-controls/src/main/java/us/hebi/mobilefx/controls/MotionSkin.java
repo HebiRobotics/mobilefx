@@ -51,6 +51,13 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
+     * -mobile-motion as a property, e.g. for a part that follows the platform's
+     */
+    protected ObservableValue<Motion.Scheme> motionProperty() {
+        return motion;
+    }
+
+    /**
      * -mobile-motion-scheme, from the theme, for android's motion
      */
     protected MobileTheme.AndroidMotion getMotionScheme() {
@@ -113,17 +120,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
             this.token = token;
             this.onValue = onValue;
             springing = new SpringTransition(precision, this::show);
-            easing = new Transition() {
-                {
-                    setCycleDuration(duration);
-                    setInterpolator(curve);
-                }
-
-                @Override
-                protected void interpolate(double fraction) {
-                    show(from + (to - from) * fraction);
-                }
-            };
+            easing = Motion.transition(duration, curve, fraction -> show(from + (to - from) * fraction));
         }
 
         public void animateTo(double target) {
