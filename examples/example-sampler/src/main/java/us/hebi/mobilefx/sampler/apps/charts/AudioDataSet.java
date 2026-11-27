@@ -1,12 +1,11 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
-import io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer;
 import io.fair_acc.chartfx.ui.css.DataSetNode;
 import io.fair_acc.dataset.DataSet;
 import io.fair_acc.dataset.events.ChartBits;
 import io.fair_acc.dataset.spi.AbstractDataSet;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import us.hebi.mobilefx.sampler.Sampler;
 
 /**
  * Two and a half seconds of 48 kHz mono audio with a 64-sample min/max mipmap, so {@link AudioWaveRenderer} draws it
@@ -140,7 +139,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         boolean steady = lastNanos != 0 && nanos - lastNanos < STALL_NANOS;
         if (steady && batch > chunk) {
             chunk = Math.min(batch, NativeAudioInput.MAX_DRAIN);
-            System.out.println("charts: waveform chunk " + chunk + " samples, "
+            Sampler.log("charts: waveform chunk " + chunk + " samples, "
                     + Math.round(1000.0 * chunk / sampleRate) + " ms");
         }
         double step = lastNanos == 0 ? 0 : (nanos - lastNanos) * (sampleRate / 1e9);
@@ -298,7 +297,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     }
 
     /** Waveform renderer that uses the min/max mipmap when zoomed out and the raw samples when zoomed in. */
-    static final class AudioWaveRenderer extends BasicDataSetRenderer {
+    static final class AudioWaveRenderer extends DotLegendRenderer {
 
         AudioWaveRenderer(DataSet... dataSets) {
             super(dataSets);
@@ -371,14 +370,6 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
                 prevMidY = midY;
             }
             gc.restore();
-        }
-
-        @Override
-        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
-            var gc = canvas.getGraphicsContext2D();
-            gc.setFill(style.getLineColor());
-            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
-            return true;
         }
 
         private double[] centers = new double[0];

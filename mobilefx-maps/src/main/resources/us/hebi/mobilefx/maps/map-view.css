@@ -2,11 +2,11 @@
 .map-polyline,
 .map-polygon,
 .map-circle {
-    -map-stroke: -color-primary;
-    -map-stroke-width: 4;
+  -map-stroke: -color-primary;
+  -map-stroke-width: 4;
 }
 
 .map-polygon,
 .map-circle {
-    -map-fill: -color-map-fill;
+  -map-fill: -color-map-fill;
 }

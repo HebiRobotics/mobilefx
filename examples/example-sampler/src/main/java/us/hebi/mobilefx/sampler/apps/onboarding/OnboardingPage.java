@@ -22,6 +22,7 @@ import javafx.scene.shape.SVGPath;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PageIndicator;
 import us.hebi.mobilefx.controls.Pager;
@@ -128,8 +129,7 @@ public final class OnboardingPage extends Page {
     private void updateControls(int index) {
         boolean last = index >= SLIDES.size() - 1;
         ctaButton.setText(last ? "Get Started" : "Continue");
-        skipButton.setVisible(!last);
-        skipButton.setManaged(!last);
+        Nodes.setShown(skipButton, !last);
     }
 
     private Node slideView(Slide slide) {
@@ -173,59 +173,25 @@ public final class OnboardingPage extends Page {
 
     // two phone cards, the Material one behind the iOS one
     private static Node nativeUiArt() {
-        var canvas = new Pane();
-        canvas.setPrefSize(200, 190);
-        canvas.setMaxSize(200, 190);
+        var canvas = canvas();
 
         // back card, Material
-        var backCard = new Rectangle(84, 18, 86, 134);
-        backCard.setArcWidth(22);
-        backCard.setArcHeight(22);
-        backCard.setRotate(9);
-        backCard.getStyleClass().add("hero-card-secondary");
-
-        var backBar = new Rectangle(98, 42, 54, 8);
-        backBar.setArcWidth(8);
-        backBar.setArcHeight(8);
-        backBar.setRotate(9);
-        backBar.getStyleClass().add("hero-line-muted");
+        var backCard = rounded(84, 18, 86, 134, 22, 9, "hero-card-secondary");
+        var backBar = rounded(98, 42, 54, 8, 8, 9, "hero-line-muted");
 
         var backFab = new Circle(142, 126, 12);
         backFab.getStyleClass().add("hero-accent-soft");
 
         // front card, iOS
-        var frontCard = new Rectangle(30, 32, 92, 140);
-        frontCard.setArcWidth(24);
-        frontCard.setArcHeight(24);
-        frontCard.setRotate(-7);
-        frontCard.getStyleClass().add("hero-card-primary");
-
-        var innerPanel = new Rectangle(40, 62, 72, 42);
-        innerPanel.setArcWidth(12);
-        innerPanel.setArcHeight(12);
-        innerPanel.setRotate(-7);
-        innerPanel.getStyleClass().add("hero-panel");
-
-        var toggleTrack = new Rectangle(80, 69, 24, 12);
-        toggleTrack.setArcWidth(12);
-        toggleTrack.setArcHeight(12);
-        toggleTrack.setRotate(-7);
-        toggleTrack.getStyleClass().add("hero-accent-fill");
+        var frontCard = rounded(30, 32, 92, 140, 24, -7, "hero-card-primary");
+        var innerPanel = rounded(40, 62, 72, 42, 12, -7, "hero-panel");
+        var toggleTrack = rounded(80, 69, 24, 12, 12, -7, "hero-accent-fill");
 
         var toggleThumb = new Circle(97, 74, 4.5);
         toggleThumb.getStyleClass().add("hero-on-accent");
 
-        var row1 = new Rectangle(48, 120, 56, 6);
-        row1.setArcWidth(6);
-        row1.setArcHeight(6);
-        row1.setRotate(-7);
-        row1.getStyleClass().add("hero-accent-fill");
-
-        var row2 = new Rectangle(50, 134, 42, 6);
-        row2.setArcWidth(6);
-        row2.setArcHeight(6);
-        row2.setRotate(-7);
-        row2.getStyleClass().add("hero-line-muted");
+        var row1 = rounded(48, 120, 56, 6, 6, -7, "hero-accent-fill");
+        var row2 = rounded(50, 134, 42, 6, 6, -7, "hero-line-muted");
 
         canvas.getChildren().addAll(backCard, backBar, backFab, frontCard, innerPanel, toggleTrack, toggleThumb, row1, row2);
         return canvas;
@@ -233,14 +199,9 @@ public final class OnboardingPage extends Page {
 
     // chart waveform and a diamond badge
     private static Node charts3dArt() {
-        var canvas = new Pane();
-        canvas.setPrefSize(200, 190);
-        canvas.setMaxSize(200, 190);
+        var canvas = canvas();
 
-        var card = new Rectangle(24, 34, 152, 122);
-        card.setArcWidth(24);
-        card.setArcHeight(24);
-        card.getStyleClass().add("hero-card-surface");
+        var card = rounded(24, 34, 152, 122, 24, 0, "hero-card-surface");
 
         // grid lines
         for (int i = 1; i <= 3; i++) {
@@ -268,14 +229,9 @@ public final class OnboardingPage extends Page {
 
     // map pin and sensor arcs
     private static Node sensorsMapsArt() {
-        var canvas = new Pane();
-        canvas.setPrefSize(200, 190);
-        canvas.setMaxSize(200, 190);
+        var canvas = canvas();
 
-        var card = new Rectangle(28, 34, 144, 122);
-        card.setArcWidth(24);
-        card.setArcHeight(24);
-        card.getStyleClass().add("hero-card-surface");
+        var card = rounded(28, 34, 144, 122, 24, 0, "hero-card-surface");
 
         var ringOuter = new Arc(100, 98, 46, 46, 20, 140);
         ringOuter.setType(ArcType.OPEN);
@@ -298,9 +254,7 @@ public final class OnboardingPage extends Page {
 
     // round badge with a check mark
     private static Node productionArt() {
-        var canvas = new Pane();
-        canvas.setPrefSize(200, 190);
-        canvas.setMaxSize(200, 190);
+        var canvas = canvas();
 
         var badge = new Circle(100, 95, 54);
         badge.getStyleClass().add("hero-accent-soft");
@@ -313,6 +267,22 @@ public final class OnboardingPage extends Page {
 
         canvas.getChildren().addAll(badge, inner, check);
         return canvas;
+    }
+
+    private static Pane canvas() {
+        var canvas = new Pane();
+        canvas.setPrefSize(200, 190);
+        canvas.setMaxSize(200, 190);
+        return canvas;
+    }
+
+    private static Rectangle rounded(double x, double y, double width, double height, double arc, double rotate, String style) {
+        var rectangle = new Rectangle(x, y, width, height);
+        rectangle.setArcWidth(arc);
+        rectangle.setArcHeight(arc);
+        rectangle.setRotate(rotate);
+        rectangle.getStyleClass().add(style);
+        return rectangle;
     }
 
     private static final List<Slide> SLIDES = List.of(

@@ -59,6 +59,7 @@ import us.hebi.mobilefx.maps.MapView;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.maps.VisibleRegion;
 import us.hebi.mobilefx.sampler.LookMenu;
+import us.hebi.mobilefx.sampler.Sampler;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.util.List;
@@ -101,9 +102,9 @@ public final class MapsPage extends Page {
         var circle = new MapCircle(office, RADIUS);
         circle.getStyleClass().add("maps-office");
         map.getShapes().add(circle);
-        map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getCoordinate())));
+        map.setOnMapClicked(event -> Sampler.log("maps clicked " + format(event.getCoordinate())));
         map.setOnMapLongPressed(event -> {
-            System.out.println("maps long pressed " + format(event.getCoordinate()));
+            Sampler.log("maps long pressed " + format(event.getCoordinate()));
             var pin = new MapMarker(event.getCoordinate());
             pin.setTitle("Dropped pin");
             pin.setDraggable(true);
@@ -377,16 +378,16 @@ public final class MapsPage extends Page {
                 return;
             }
             String corners = format(region);
-            System.out.println("maps visible region " + format(synced) + " queried " + corners);
+            Sampler.log("maps visible region " + format(synced) + " queried " + corners);
             Snackbar.show(map, corners);
         });
         var office = new LatLng(LATITUDE, LONGITUDE);
         Point2D point = map.toLocal(office);
         map.queryLocal(office).thenAccept(queried ->
-                System.out.println("maps office at " + format(point) + " queried " + format(queried)));
+                Sampler.log("maps office at " + format(point) + " queried " + format(queried)));
         var center = new Point2D(map.getWidth() / 2, map.getHeight() / 2);
         LatLng coordinate = map.fromLocal(center);
-        map.queryCoordinate(center).thenAccept(queried -> System.out.println("maps center " + format(center) + " at "
+        map.queryCoordinate(center).thenAccept(queried -> Sampler.log("maps center " + format(center) + " at "
                 + format(coordinate) + " queried " + format(queried)));
     }
 
@@ -397,7 +398,7 @@ public final class MapsPage extends Page {
                 Snackbar.show(map, error.getMessage());
                 return;
             }
-            System.out.println("maps snapshot " + (int) image.getWidth() + "x" + (int) image.getHeight());
+            Sampler.log("maps snapshot " + (int) image.getWidth() + "x" + (int) image.getHeight());
             preview.setImage(image);
             preview.setVisible(true);
             var hide = new PauseTransition(Duration.seconds(3));
@@ -407,7 +408,7 @@ public final class MapsPage extends Page {
     }
 
     private static void log(String what, MapMarkerEvent event) {
-        System.out.println("maps marker " + what + " " + event.getMarker().getTitle() + " "
+        Sampler.log("maps marker " + what + " " + event.getMarker().getTitle() + " "
                 + format(event.getMarker().getCoordinate()));
     }
 

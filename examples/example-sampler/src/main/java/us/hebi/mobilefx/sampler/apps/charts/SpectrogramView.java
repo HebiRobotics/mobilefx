@@ -17,14 +17,14 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Text;
 import javafx.util.Callback;
-import javafx.util.StringConverter;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.text.NumberFormat;
 import java.util.Locale;
-import java.util.function.DoubleFunction;
+
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.labels;
 
 /**
  * Scrolling spectrogram image in a chart's plot, as spectrogram apps draw it: a fixed image of {@link #ROWS} log
@@ -78,20 +78,6 @@ final class SpectrogramView {
         var format = NumberFormat.getNumberInstance(Locale.ROOT);
         format.setMaximumFractionDigits(2);
         return format.format(seconds + 0.0);
-    }
-
-    private static StringConverter<Number> labels(DoubleFunction<String> format) {
-        return new StringConverter<>() {
-            @Override
-            public String toString(Number value) {
-                return format.apply(value.doubleValue());
-            }
-
-            @Override
-            public Number fromString(String string) {
-                throw new UnsupportedOperationException();
-            }
-        };
     }
 
     /** Starts a new analysis thread for samples at this rate. */

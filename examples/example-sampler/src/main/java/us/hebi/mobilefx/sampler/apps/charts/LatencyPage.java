@@ -63,7 +63,6 @@ public final class LatencyPage extends Page {
         scopeY.setAutoRangePadding(0.1);
         scopeChart = new XYChart(scopeX, scopeY);
         scopeChart.getRenderers().setAll(new FastPointsRenderer(latencyData.getSleepScope(), latencyData.getSpinScope()));
-        scopeChart.getPlotArea().setTriggerDistance(0);
         scopeZoomer = ChartsPage.addZoomer(scopeChart, AxisMode.XY);
 
         var pctX = new PercentileAxis();
@@ -73,7 +72,6 @@ public final class LatencyPage extends Page {
         percentileChart = new XYChart(pctX, pctY);
         percentileChart.getRenderers().setAll(new FastLineRenderer(
                 latencyData.getTargetLine(), latencyData.getSleepPercentile(), latencyData.getSpinPercentile()));
-        percentileChart.getPlotArea().setTriggerDistance(0);
         percentileZoomer = ChartsPage.addZoomer(percentileChart, AxisMode.X);
 
         charts.getChildren().setAll(ChartsPage.card(scopeChart), ChartsPage.card(percentileChart));

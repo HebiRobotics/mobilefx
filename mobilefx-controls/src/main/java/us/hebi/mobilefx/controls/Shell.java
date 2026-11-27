@@ -1321,11 +1321,15 @@ public class Shell extends StackPane {
 
     private void removed(Page page) {
         if (arrived.remove(page)) {
-            try {
-                page.onRemoved();
-            } catch (RuntimeException e) {
-                logThrown("onRemoved", page, e);
-            }
+            callRemoved(page);
+        }
+    }
+
+    static void callRemoved(Page page) {
+        try {
+            page.onRemoved();
+        } catch (RuntimeException e) {
+            logThrown("onRemoved", page, e);
         }
     }
 

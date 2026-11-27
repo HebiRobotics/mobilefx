@@ -1,11 +1,9 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
-import io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer;
 import io.fair_acc.chartfx.ui.css.DataSetNode;
 import io.fair_acc.dataset.DataSet;
 import io.fair_acc.dataset.events.ChartBits;
 import io.fair_acc.dataset.spi.AbstractDataSet;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 
 import java.util.concurrent.locks.LockSupport;
@@ -37,10 +35,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
     void setRateHz(int rateHz) {
         this.rateHz = Math.max(1_000, rateHz);
-    }
-
-    int getRateHz() {
-        return rateHz;
     }
 
     boolean isWorkerRunning() {
@@ -336,7 +330,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
      * Draws a {@link RandomWalkDataSet} with O(plot width) {@code gc.strokeLine} calls, from the min/max mipmap when
      * zoomed out and from the raw samples when zoomed in.
      */
-    static final class MinMaxLineRenderer extends BasicDataSetRenderer {
+    static final class MinMaxLineRenderer extends DotLegendRenderer {
 
         MinMaxLineRenderer(DataSet... dataSets) {
             super(dataSets);
@@ -400,14 +394,6 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
                 prevMidY = midY;
             }
             gc.restore();
-        }
-
-        @Override
-        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
-            var gc = canvas.getGraphicsContext2D();
-            gc.setFill(style.getLineColor());
-            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
-            return true;
         }
 
         private final double[] minMaxScratch = new double[2];

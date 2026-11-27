@@ -5,12 +5,8 @@ import io.fair_acc.chartfx.axes.AxisMode;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.chartfx.plugins.Zoomer;
 import javafx.animation.AnimationTimer;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
-import javafx.util.StringConverter;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -21,6 +17,7 @@ import java.util.Locale;
 
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.addZoomer;
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.card;
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.labels;
 
 /**
  * The Live Charts' walk mode: a random walk of 1M points streaming at up to 500 kHz, zoomable down to single samples
@@ -32,23 +29,12 @@ final class WalkMode extends ChartMode {
 
     WalkMode() {
         var x = new DefaultNumericAxis("Sample", null);
-        x.setTickLabelFormatter(new StringConverter<>() {
-            @Override
-            public String toString(Number value) {
-                return formatSampleIndex(value.doubleValue());
-            }
-
-            @Override
-            public Number fromString(String string) {
-                throw new UnsupportedOperationException();
-            }
-        });
+        x.setTickLabelFormatter(labels(WalkMode::formatSampleIndex));
         var y = new DefaultNumericAxis("Value", null);
         y.setAutoRangePadding(0.08);
         chart = new XYChart(x, y);
         chart.setTitle("1M-point random walk");
         chart.getRenderers().setAll(new MinMaxLineRenderer(data));
-        chart.getPlotArea().setTriggerDistance(0);
         zoomer = addZoomer(chart, AxisMode.XY);
 
         card = card(chart);
@@ -66,17 +52,12 @@ final class WalkMode extends ChartMode {
         var rateRow = new ListItem("Stream rate (kHz)");
         rateRow.setContent(ratePicker);
         var resetRow = ListItem.disclosure("Reset view & walk", "Restore zoom and 1M points", this::reset);
-        controls.set(new ListGroup("1M Points", rateRow, resetRow));
+        setControls(new ListGroup("1M Points", rateRow, resetRow));
     }
 
     @Override
     Node getChart() {
         return card;
-    }
-
-    @Override
-    ObservableValue<Node> controlsProperty() {
-        return controls;
     }
 
     @Override
@@ -142,7 +123,6 @@ final class WalkMode extends ChartMode {
     private final Zoomer zoomer;
     private final StackPane card;
     private final SegmentedControl ratePicker = new SegmentedControl("10", "100", "500");
-    private final ObjectProperty<Node> controls = new SimpleObjectProperty<>();
 
     private int rateHz = RATES_HZ[1];
     private AnimationTimer timer;

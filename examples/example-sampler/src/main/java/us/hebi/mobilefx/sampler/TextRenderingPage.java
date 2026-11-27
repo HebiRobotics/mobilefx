@@ -9,6 +9,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
@@ -17,8 +18,6 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TextRole;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.List;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
@@ -29,6 +28,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
  * @author Florian Enner
  * @since 19 Nov 2026
  */
+@Reachable(resources = "text-rendering.css")
 final class TextRenderingPage {
 
     // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
@@ -68,7 +68,7 @@ final class TextRenderingPage {
     private static Region scripts() {
         var label = new Label(SCRIPTS);
         var bold = new Label(SCRIPTS);
-        bold.setStyle("-fx-font-weight: bold;");
+        bold.getStyleClass().add("scripts-bold");
         var mixed = new Label("abc العربية def");
         for (var line : new Label[]{label, bold, mixed}) {
             line.setWrapText(true);
@@ -160,15 +160,7 @@ final class TextRenderingPage {
             ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
             "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",
             ".AppleSystemUIFontMedium", ".AppleSystemUIFontDemi", "-apple-system", "-apple-system-headline");
-    // iOS's SF Semibold is 600 (and bold), its SF Bold 800; Android's Medium is a family
-    private static final String TEXT_WEIGHTS = "data:text/css;base64," + Base64.getEncoder().encodeToString((
-            ".root:ios .text-page .medium { -fx-font-weight: 600; } .text-page .bold { -fx-font-weight: bold; }"
-                    + " .root:ios .text-page .bold { -fx-font-weight: 800; }"
-                    + " .root:android .text-page .medium { -fx-font-family: \"Roboto Medium\"; }"
-                    + " .text-page { -fx-background-color: white; } .text-page > Text { -fx-fill: black; }"
-                    + " .text-page .label { -fx-text-fill: black; }"
-                    + " .root:dark .text-page { -fx-background-color: black; } .root:dark .text-page > Text { -fx-fill: white; }"
-                    + " .root:dark .text-page .label { -fx-text-fill: white; }").getBytes(StandardCharsets.UTF_8));
+    private static final String TEXT_WEIGHTS = TextRenderingPage.class.getResource("text-rendering.css").toExternalForm();
 
     private TextRenderingPage() {
     }

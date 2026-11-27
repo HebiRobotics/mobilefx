@@ -7,7 +7,6 @@ import io.fair_acc.chartfx.plugins.Zoomer;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
@@ -20,6 +19,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.Gestures;
@@ -27,6 +27,7 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -37,6 +38,7 @@ import us.hebi.mobilefx.sampler.apps.charts.RandomWalkDataSet.MinMaxLineRenderer
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleFunction;
 
 /**
  * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points and live PID tuning.
@@ -69,7 +71,7 @@ import java.util.function.BooleanSupplier;
         io.fair_acc.chartfx.ui.css.TextStyle.class,
         MinMaxLineRenderer.class,
         AudioWaveRenderer.class,
-        PidData.DotLegendRenderer.class,
+        DotLegendRenderer.class,
         SpectrogramView.ImageRenderer.class,
 }, resources = {
         "/io/fair_acc/chartfx/chart.css",
@@ -311,7 +313,7 @@ public final class ChartsPage extends Page {
 
     // Start in landscape
     private void updateColumnRun() {
-        setShown(columnRun, landscape);
+        Nodes.setShown(columnRun, landscape);
     }
 
     // Start disabled where the mode cannot run, as Audio without the microphone
@@ -345,16 +347,25 @@ public final class ChartsPage extends Page {
         run.setText(wanted ? "Stop" : "Start");
     }
 
-    static void setShown(Node node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
-    }
-
     static StackPane card(XYChart chart) {
         var card = new StackPane(chart);
         card.getStyleClass().add("chart-card");
         VBox.setVgrow(card, Priority.ALWAYS);
         return card;
+    }
+
+    static StringConverter<Number> labels(DoubleFunction<String> format) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Number value) {
+                return format.apply(value.doubleValue());
+            }
+
+            @Override
+            public Number fromString(String string) {
+                throw new UnsupportedOperationException();
+            }
+        };
     }
 
     // as Scope's ChartFxUtil.newZoomer, a mostly horizontal drag zooms into an X band and a mostly vertical one into a
@@ -387,6 +398,7 @@ public final class ChartsPage extends Page {
         zoomer.setZoomOriginMouseFilter(event -> false);
         chart.getPlugins().add(zoomer);
         var plot = chart.getPlotArea();
+        plot.setTriggerDistance(0);
         // the canvas' pane, as the plot area picks only on its children
         Gestures.area(chart.getCanvas().getParent()).onDoubleTap(at -> zoomer.zoomOrigin()).onLongPress(() -> {
             // ends the band the press started, which would otherwise follow the finger

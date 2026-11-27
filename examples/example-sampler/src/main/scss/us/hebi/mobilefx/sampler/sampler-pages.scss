@@ -1,0 +1,18 @@
+/* The sampler's parts without a sheet of their own (SamplerPages): a section's classes in a monospace tag, the Sliders
+   page's joystick area and the slow paths overlay's rule over each outline */
+
+.api-tag {
+  -fx-font-family: monospace;
+}
+
+.joystick-area {
+  -fx-background-color: -color-surface-container-highest;
+  -fx-background-radius: 12px;
+}
+
+.slow-paths-overlay > .label {
+  -fx-font-size: 10px;
+  -fx-text-fill: white;
+  -fx-background-color: #D32F2F;
+  -fx-padding: 0 3 0 3;
+}

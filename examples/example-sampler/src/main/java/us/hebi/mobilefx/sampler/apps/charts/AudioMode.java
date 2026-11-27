@@ -8,9 +8,6 @@ import io.fair_acc.chartfx.ui.geometry.Side;
 import io.fair_acc.chartfx.ui.layout.ChartPane;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.layout.Priority;
@@ -85,11 +82,9 @@ final class AudioMode extends ChartMode {
         // its one series, which the title names
         audioChart.setLegendVisible(false);
         audioChart.getRenderers().setAll(new AudioWaveRenderer(audioData));
-        audioChart.getPlotArea().setTriggerDistance(0);
         audioZoomer = addZoomer(audioChart, AxisMode.XY);
         spectrogramChart = spectrogram.createChart();
         spectrogramChart.setTitle("Spectrogram");
-        spectrogramChart.getPlotArea().setTriggerDistance(0);
         spectrogramZoomer = addZoomer(spectrogramChart, AxisMode.XY, spectrogram::zoomOut);
         // beside each chart's plot what the other one has more there, see alignPlots
         addLeftInset(audioChart, audioLeftInset);
@@ -102,17 +97,12 @@ final class AudioMode extends ChartMode {
         column = column();
 
         resetRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::reset);
-        controls.set(new ListGroup("48 kHz Audio", sourceRow, resetRow));
+        setControls(new ListGroup("48 kHz Audio", sourceRow, resetRow));
     }
 
     @Override
     Node getChart() {
         return column;
-    }
-
-    @Override
-    ObservableValue<Node> controlsProperty() {
-        return controls;
     }
 
     @Override
@@ -378,7 +368,6 @@ final class AudioMode extends ChartMode {
     private final EmptyState missing;
     private final Button allow = new Button("Allow");
     private final Button settings = new Button("Open Settings");
-    private final ObjectProperty<Node> controls = new SimpleObjectProperty<>();
 
     private boolean selected;
     private boolean permissionPending;

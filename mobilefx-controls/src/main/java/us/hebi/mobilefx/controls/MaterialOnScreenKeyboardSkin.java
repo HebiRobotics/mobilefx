@@ -234,7 +234,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         List.of(gap(gap), delete().wide(side))), bottom);
         return keys == Keys.PASSWORD
                 ? join(List.of(texts("1234567890"), first), middle)
-                : join(List.of(digitHints(first)), middle);
+                : join(List.of(hints(first, "1234567890")), middle);
     }
 
     // unmeasured: the Tab S8's docked keyboard on 9to5Google (Gboard 12.9, May 2023), a password's number row not shown
@@ -250,7 +250,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             default -> text(",");
         };
         return List.of(
-                join(List.of(inert("tab").wide(1.2)), digitHints(share(letters.get(0), 10)),
+                join(List.of(inert("tab").wide(1.2)), hints(share(letters.get(0), 10), "1234567890"),
                         List.of(delete().wide(1.2))),
                 join(List.of(shift().wide(1.4)), share(letters.get(1), 9),
                         List.of(enter().wide(2).look("special pill"))),
@@ -350,15 +350,6 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 List.of(digit(",", "pause"), digit(";", "wait"), digit("N", null), delete().look("special pad")),
                 List.of(page(Page.LETTERS, "123").look("letter pad"), digit("0", null), digit(".", null),
                         enter().look("special pad")));
-    }
-
-    // the digits 1 to 9 and 0 as hints on the keys, none on an eleventh
-    private static List<Key> digitHints(List<Key> keys) {
-        var hinted = new ArrayList<Key>();
-        for (int i = 0; i < keys.size(); i++) {
-            hinted.add(i < 10 ? keys.get(i).sub(Integer.toString((i + 1) % 10)) : keys.get(i));
-        }
-        return hinted;
     }
 
 }

@@ -1,7 +1,9 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 
@@ -19,7 +21,13 @@ abstract class ChartMode {
     abstract Node getChart();
 
     /** The group below the tabs */
-    abstract ObservableValue<Node> controlsProperty();
+    ObservableValue<Node> controlsProperty() {
+        return controls;
+    }
+
+    void setControls(Node value) {
+        controls.set(value);
+    }
 
     /** False where the mode cannot be started */
     ObservableValue<Boolean> canRunProperty() {
@@ -54,6 +62,7 @@ abstract class ChartMode {
 
     abstract void stop();
 
+    private final ObjectProperty<Node> controls = new SimpleObjectProperty<>();
     private final BooleanProperty canRun = new SimpleBooleanProperty(true);
 
 }

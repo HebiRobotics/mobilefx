@@ -28,13 +28,12 @@ jobs:
           version: '25.5' # graalvm.version of the root pom
           cache: maven
 
-      # A commit that changes the scss commits the ios.css and android.css that mobilefx-styles writes into mobilefx-controls
+      # A commit that changes the scss commits the css that mobilefx-styles and the sampler compile from it, new sheets too
       - name: CSS
         run: |
-          mvn -B -q -pl mobilefx-styles -am generate-resources
-          git diff --exit-code -- \
-            mobilefx-controls/src/main/resources/us/hebi/mobilefx/controls/theme/ios.css \
-            mobilefx-controls/src/main/resources/us/hebi/mobilefx/controls/theme/android.css
+          mvn -B -q -pl mobilefx-styles,examples/example-sampler -am generate-resources
+          git add -N -- '*.css'
+          git diff --exit-code -- '*.css'
 
       - name: Substituted JavaFX code
         if: ${{ !cancelled() }}

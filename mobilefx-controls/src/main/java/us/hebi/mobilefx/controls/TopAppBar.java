@@ -1,7 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.animation.Interpolator;
-import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -31,7 +29,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
-import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -975,43 +972,6 @@ public class TopAppBar extends HBox {
         onContextualClose.set(handler);
     }
 
-    // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
-    // snaps
-    final class BarFling extends Transition {
-
-        BarFling() {
-            setInterpolator(Interpolator.LINEAR);
-        }
-
-        /**
-         * @param way [px] for the bar's offset, negative hides
-         */
-        void start(double way) {
-            this.way = way;
-            done = 0;
-            setCycleDuration(Duration.seconds(Motion.SCROLL_SPLINE.seconds(way)));
-            playFromStart();
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            double at = Motion.SCROLL_SPLINE.position(way, fraction * getCycleDuration().toSeconds());
-            double before = heightOffset;
-            setHeightOffset(heightOffset + at - done);
-            // as Compose's, which cancels once the bar takes half a pixel less than the step
-            boolean stopped = Math.abs(at - done - (heightOffset - before)) > 0.5;
-            done = at;
-            if (stopped || fraction >= 1) {
-                stop();
-                snapBar();
-            }
-        }
-
-        private double way;
-        private double done;
-
-    }
-
     // under the bar's children, see blend
     private final Region scrolledContainer = new Region();
     // not a child, the shell's page view holds it below the bar
@@ -1129,7 +1089,7 @@ public class TopAppBar extends HBox {
     private final ObjectProperty<EventHandler<ActionEvent>> onContextualClose = new SimpleObjectProperty<>(this, "onContextualClose");
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
-    final BarFling barFling = new BarFling();
+    final BarFling barFling = new BarFling(this::getHeightOffset, this::setHeightOffset, this::snapBar);
     final SpringTransition barSnap = new SpringTransition(SNAP_PRECISION, this::setHeightOffset);
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");

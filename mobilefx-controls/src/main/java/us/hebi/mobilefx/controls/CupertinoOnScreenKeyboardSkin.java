@@ -7,7 +7,6 @@ import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -345,15 +344,6 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 List.of(digit("(", ""), digit(")", ""), digit("/", "")),
                 List.of(digit(",", "pause"), digit(";", "wait"), digit(".", "")),
                 List.of(page(Page.LETTERS, "123").look("special pad bare"), digit("0", ""), delete().look("special pad bare")));
-    }
-
-    // the hints' characters on the keys in turn, none on the keys after them
-    private static List<Key> hints(List<Key> keys, String hints) {
-        var hinted = new ArrayList<Key>();
-        for (int i = 0; i < keys.size(); i++) {
-            hinted.add(i < hints.length() ? keys.get(i).sub(hints.substring(i, i + 1)) : keys.get(i));
-        }
-        return hinted;
     }
 
 }

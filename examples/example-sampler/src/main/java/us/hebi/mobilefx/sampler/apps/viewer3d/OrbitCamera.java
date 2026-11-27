@@ -95,12 +95,12 @@ final class OrbitCamera {
     void orbit(double dx, double dy) {
         if (levelling != null) {
             levelAzimuth += DEGREES_PER_PIXEL * dx;
-            levelElevation = clamp(levelElevation + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION);
+            levelElevation = Math.clamp(levelElevation + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION);
             return;
         }
         stop();
         azimuth.set(azimuth.get() + DEGREES_PER_PIXEL * dx);
-        elevation.set(clamp(elevation.get() + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION));
+        elevation.set(Math.clamp(elevation.get() + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION));
     }
 
     /** Moves the pivot in the view's plane by a drag of the pixels across a view of the width */
@@ -120,7 +120,7 @@ final class OrbitCamera {
     /** Moves closer for a factor above 1, further away below it */
     void zoom(double factor) {
         stop();
-        distance.set(clamp(distance.get() / factor, MIN_DISTANCE, MAX_DISTANCE));
+        distance.set(Math.clamp(distance.get() / factor, MIN_DISTANCE, MAX_DISTANCE));
     }
 
     /**
@@ -140,7 +140,7 @@ final class OrbitCamera {
     void level() {
         var from = getOrientation();
         levelAzimuth = azimuth.get() + Math.IEEEremainder(headingOf(from) - azimuth.get(), 360);
-        levelElevation = clamp(elevation.get(), MIN_ELEVATION, MAX_ELEVATION);
+        levelElevation = Math.clamp(elevation.get(), MIN_ELEVATION, MAX_ELEVATION);
         if (roll.get() == 0 && levelElevation == elevation.get()) {
             return;
         }
@@ -165,7 +165,7 @@ final class OrbitCamera {
     static double headingOf(Orientation view) {
         var ahead = view.apply(0, 0, 1);
         var up = view.apply(0, -1, 0);
-        double steep = clamp((Math.abs(ahead.getY()) - STEEP) / (1 - STEEP), 0, 1);
+        double steep = Math.clamp((Math.abs(ahead.getY()) - STEEP) / (1 - STEEP), 0, 1);
         double look = Math.hypot(ahead.getX(), ahead.getZ());
         double top = Math.signum(ahead.getY()) * Math.hypot(up.getX(), up.getZ());
         double x = (look == 0 ? 0 : (1 - steep) * ahead.getX() / look) + (top == 0 ? 0 : steep * up.getX() / top);
@@ -272,10 +272,6 @@ final class OrbitCamera {
         elevation.set(toElevation);
         roll.set(0);
         distance.set(toDistance);
-    }
-
-    private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
     }
 
     // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range, a turn

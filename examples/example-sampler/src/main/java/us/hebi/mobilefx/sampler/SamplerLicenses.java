@@ -4,10 +4,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.LicensesPage;
 import us.hebi.mobilefx.controls.LicensesPage.License;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -35,14 +31,7 @@ final class SamplerLicenses {
     }
 
     private static String read(String resource) {
-        try (InputStream in = SamplerLicenses.class.getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IOException("Missing resource " + resource + " of " + SamplerLicenses.class.getName());
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return SamplerPages.readText(SamplerLicenses.class, resource).replace("\r\n", "\n");
     }
 
     private SamplerLicenses() {

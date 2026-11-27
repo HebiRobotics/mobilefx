@@ -1,0 +1,5 @@
+/* The Cards page (CardsPage): a titled pane over list rows, which bring the content's side inset themselves */
+
+.titled-pane > .content {
+  -fx-padding: 0 0 8px 0;
+}

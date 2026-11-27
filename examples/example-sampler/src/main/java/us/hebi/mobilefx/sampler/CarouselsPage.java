@@ -5,15 +5,14 @@ import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Carousel;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.PageIndicator;
 import us.hebi.mobilefx.controls.Pager;
 import us.hebi.mobilefx.controls.TextRole;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
@@ -25,6 +24,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
  * @author Florian Enner
  * @since 19 Nov 2026
  */
+@Reachable(resources = "carousels.css")
 final class CarouselsPage {
 
     static Region create() {
@@ -83,9 +83,7 @@ final class CarouselsPage {
     // of a picture's height around a CAD render that fits inside it
     private static final double RENDER_MARGIN = 0.08;
     // the pager's pictures rounded as the carousel's items, shape's radius-large of each platform
-    private static final String PAGER_PICTURES = "data:text/css;base64," + Base64.getEncoder().encodeToString((
-            ".root:ios .robot-picture { -fx-background-radius: 18px; }"
-                    + " .root:android .robot-picture { -fx-background-radius: 28px; }").getBytes(StandardCharsets.UTF_8));
+    private static final String PAGER_PICTURES = CarouselsPage.class.getResource("carousels.css").toExternalForm();
 
     private CarouselsPage() {
     }

@@ -1,10 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
-import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.Styleable;
-import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.Region;
@@ -68,31 +65,10 @@ public class MaterialTextAreaSkin extends CaretTextAreaSkin {
         floating.setLabelText(text);
     }
 
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
-    // from the area's top to its outline, where the floated label's middle sits
-    private final StyleableDoubleProperty overhang = new SimpleStyleableDoubleProperty(OVERHANG, this, "labelOverhang", 0.0) {
-        @Override
-        protected void invalidated() {
-            floating.showLabel();
-        }
-    };
-    // where the floated label's text starts in the area's parent, NaN at the area's text
-    private final StyleableDoubleProperty floatX = new SimpleStyleableDoubleProperty(FLOAT_X, this, "labelFloatX", Double.NaN) {
-        @Override
-        protected void invalidated() {
-            floating.showLabel();
-        }
-    };
-    private final FloatingLabel floating = new FloatingLabel(getSkinnable(), getChildren(), scheme, overhang, floatX);
+    final FloatingLabel floating = new FloatingLabel(this);
     final SpringTransition move = floating.move;
 
-    private static final CssMetaData<TextArea, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
-            control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.scheme : null);
-    private static final CssMetaData<TextArea, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
-            control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.overhang : null);
-    private static final CssMetaData<TextArea, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
-            control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.floatX : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(CaretTextAreaSkin.getClassCssMetaData(),
-            SCHEME, OVERHANG, FLOAT_X);
+            FloatingLabel.SCHEME, FloatingLabel.OVERHANG, FloatingLabel.FLOAT_X);
 
 }

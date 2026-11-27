@@ -246,11 +246,7 @@ public class ListDetailPage extends Page {
         var pages = List.copyOf(gone);
         gone.clear();
         for (Page page : pages) {
-            try {
-                page.onRemoved();
-            } catch (RuntimeException e) {
-                Shell.logThrown("onRemoved", page, e);
-            }
+            Shell.callRemoved(page);
         }
     }
 

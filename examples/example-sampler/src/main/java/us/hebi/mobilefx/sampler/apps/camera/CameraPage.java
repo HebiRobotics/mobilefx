@@ -34,6 +34,7 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -86,7 +87,7 @@ final class CameraPage extends Page {
         elapsed.getStyleClass().addAll(SURFACE, "camera-elapsed");
         clock.setCycleCount(Timeline.INDEFINITE);
         elapsed.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
-        setShown(elapsed, false);
+        Nodes.setShown(elapsed, false);
         var start = new HBox(4, close, elapsed);
         start.setAlignment(Pos.CENTER_LEFT);
         var end = new HBox(4, gridButton, fill, look, info);
@@ -147,12 +148,6 @@ final class CameraPage extends Page {
         content.getStyleClass().addAll("camera", Styles.DARK_SCHEME);
         content.getStylesheets().add(STYLESHEET);
         content.getChildren().setAll(grid, level, flash, overlay);
-
-        content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                pause();
-            }
-        });
     }
 
     @Override
@@ -166,6 +161,11 @@ final class CameraPage extends Page {
     @Override
     public void onHide() {
         shown = false;
+        pause();
+    }
+
+    @Override
+    public void onRemoved() {
         pause();
     }
 
@@ -410,7 +410,7 @@ final class CameraPage extends Page {
                 recordingFile = file;
                 seconds = 0;
                 elapsed.setText(time(0));
-                setShown(elapsed, true);
+                Nodes.setShown(elapsed, true);
                 clock.playFromStart();
                 MobileCamera.startRecording(file, VIDEO_FPS, status == PermissionStatus.GRANTED, RECORDING_LISTENER);
             }
@@ -421,7 +421,7 @@ final class CameraPage extends Page {
     private void stopRecording() {
         recording = false;
         clock.stop();
-        setShown(elapsed, false);
+        Nodes.setShown(elapsed, false);
         shutter.pseudoClassStateChanged(RECORDING, false);
         shutter.setAccessibleText("Record video");
         mode.setDisable(false);
@@ -484,11 +484,6 @@ final class CameraPage extends Page {
 
     private static String time(int seconds) {
         return String.format(Locale.ROOT, "● %02d:%02d", seconds / 60, seconds % 60);
-    }
-
-    private static void setShown(Region node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
     }
 
     // two lines across and two down at the thirds

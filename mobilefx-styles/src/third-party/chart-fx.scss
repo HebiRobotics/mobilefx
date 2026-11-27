@@ -84,7 +84,7 @@
 .chart .grid-renderer .chart-major-grid-lines {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 1px;
-  -fx-stroke-dash-array: null;
+  -fx-stroke-dash-array: #{"null"};
 }
 
 .chart .grid-renderer .chart-major-vertical-lines,
@@ -101,7 +101,7 @@
    pass, on a fill-only one it is free */
 .chart .chart-zoom-rect {
   -fx-fill: -color-primary;
-  -fx-stroke: null;
+  -fx-stroke: #{"null"};
 }
 
 /* in front of the plot, which chart-fx lays out over the legend's lower edge by the axis padding, so that a tap on an

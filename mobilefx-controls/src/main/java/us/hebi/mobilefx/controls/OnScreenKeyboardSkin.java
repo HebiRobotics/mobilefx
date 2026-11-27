@@ -309,6 +309,15 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         return joined;
     }
 
+    // the hints' characters on the keys in turn, none on the keys after them
+    static List<Key> hints(List<Key> keys, String hints) {
+        var hinted = new ArrayList<Key>();
+        for (int i = 0; i < keys.size(); i++) {
+            hinted.add(i < hints.length() ? keys.get(i).sub(hints.substring(i, i + 1)) : keys.get(i));
+        }
+        return hinted;
+    }
+
     OnScreenKeyboardSkin(OnScreenKeyboard control) {
         super(control);
         panel.getStyleClass().add("panel");

@@ -1,0 +1,4 @@
+/* SF Pro Text in the iOS theme on a desktop that has loaded it (SamplerFonts) */
+.root:ios {
+  -fx-font-family: "SF Pro Text";
+}

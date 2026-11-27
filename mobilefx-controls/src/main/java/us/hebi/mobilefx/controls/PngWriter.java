@@ -14,7 +14,7 @@ import java.io.UncheckedIOException;
  * @author Florian Enner
  * @since 14 Nov 2026
  */
-public final class PngWriter {
+final class PngWriter {
 
     /** The image as the bytes of a PNG file, RGB when the image is opaque, as the app stores want */
     public static byte[] encode(Image image) {

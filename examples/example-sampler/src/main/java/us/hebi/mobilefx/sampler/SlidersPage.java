@@ -112,7 +112,8 @@ final class SlidersPage {
         view.setPadding(new Insets(16));
         view.setPrefHeight(220);
         view.setMinHeight(220);
-        view.setStyle("-fx-background-color: -color-surface-container-highest; -fx-background-radius: 12px;");
+        view.getStyleClass().add("joystick-area");
+        view.getStylesheets().add(SamplerPages.STYLESHEET);
         var speed = new Label();
         speed.textProperty().bind(Bindings.format("Throttle %.2f", throttle.yProperty()));
         var turn = new Label();

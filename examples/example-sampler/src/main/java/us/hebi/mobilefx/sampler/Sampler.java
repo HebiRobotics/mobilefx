@@ -79,7 +79,7 @@ public class Sampler implements MobileApplication {
     /**
      * A line for the device scripts and the tests, in dev mode only
      */
-    static void log(String line) {
+    public static void log(String line) {
         if (DevMode.ON) {
             System.out.println(line);
         }

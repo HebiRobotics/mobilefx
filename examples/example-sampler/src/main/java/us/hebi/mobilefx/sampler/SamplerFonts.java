@@ -2,11 +2,10 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.scene.Scene;
 import javafx.scene.text.Font;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
 
 /**
  * SF Pro for the iOS look on a desktop that does not have it, from a local copy of Apple's fonts
@@ -17,6 +16,7 @@ import java.util.Base64;
  * @author Florian Enner
  * @since 11 Oct 2026
  */
+@Reachable(resources = "sampler-fonts.css")
 public class SamplerFonts {
 
     /**
@@ -49,7 +49,6 @@ public class SamplerFonts {
     }
 
     private static boolean loaded;
-    private static final String IOS_FONT = "data:text/css;base64," + Base64.getEncoder().encodeToString(
-            ".root:ios { -fx-font-family: \"SF Pro Text\"; }".getBytes(StandardCharsets.UTF_8));
+    private static final String IOS_FONT = SamplerFonts.class.getResource("sampler-fonts.css").toExternalForm();
 
 }

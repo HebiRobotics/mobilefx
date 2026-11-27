@@ -1,10 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
-import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.Styleable;
-import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableObjectProperty;
 import javafx.scene.control.TextField;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -65,31 +62,10 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         floating.setLabelText(text);
     }
 
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
-    // from the field's top to its outline, where the floated label's middle sits
-    private final StyleableDoubleProperty overhang = new SimpleStyleableDoubleProperty(OVERHANG, this, "labelOverhang", 0.0) {
-        @Override
-        protected void invalidated() {
-            floating.showLabel();
-        }
-    };
-    // where the floated label's text starts in the field's parent, NaN at the field's text
-    private final StyleableDoubleProperty floatX = new SimpleStyleableDoubleProperty(FLOAT_X, this, "labelFloatX", Double.NaN) {
-        @Override
-        protected void invalidated() {
-            floating.showLabel();
-        }
-    };
-    private final FloatingLabel floating = new FloatingLabel(getSkinnable(), getChildren(), scheme, overhang, floatX);
+    final FloatingLabel floating = new FloatingLabel(this);
     final SpringTransition move = floating.move;
 
-    private static final CssMetaData<TextField, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
-            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.scheme : null);
-    private static final CssMetaData<TextField, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
-            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.overhang : null);
-    private static final CssMetaData<TextField, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
-            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.floatX : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(CaretTextFieldSkin.getClassCssMetaData(),
-            SCHEME, OVERHANG, FLOAT_X);
+            FloatingLabel.SCHEME, FloatingLabel.OVERHANG, FloatingLabel.FLOAT_X);
 
 }

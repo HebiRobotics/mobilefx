@@ -4,7 +4,6 @@ import io.fair_acc.chartfx.axes.AxisLabelOverlapPolicy;
 import io.fair_acc.chartfx.axes.spi.AxisRange;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.dataset.spi.fastutil.DoubleArrayList;
-import javafx.util.StringConverter;
 
 /**
  * Log-percentile X-axis mapping percentile {@code p} in {@code [0, 100)} to {@code x = 1 / (1 - p / 100)}, so each
@@ -20,17 +19,7 @@ final class PercentileAxis extends DefaultNumericAxis {
         setForceZeroInRange(false);
         setAutoUnitScaling(false);
         setOverlapPolicy(AxisLabelOverlapPolicy.SKIP_ALT);
-        setTickLabelFormatter(new StringConverter<>() {
-            @Override
-            public String toString(Number value) {
-                return formatPercentile(fromAxisX(value.doubleValue()));
-            }
-
-            @Override
-            public Number fromString(String string) {
-                throw new UnsupportedOperationException();
-            }
-        });
+        setTickLabelFormatter(ChartsPage.labels(x -> formatPercentile(fromAxisX(x))));
     }
 
     static double toAxisX(double percentile) {

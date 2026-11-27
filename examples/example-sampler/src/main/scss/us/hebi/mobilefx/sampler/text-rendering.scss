@@ -1,0 +1,46 @@
+/* The Text rendering page (TextRenderingPage): MotionRef's weights, iOS's SF Semibold as 600 and its SF Bold as 800,
+   Android's Medium as a family, black on white in light and white on black in dark */
+
+.root:ios .text-page .medium {
+  -fx-font-weight: 600;
+}
+
+.text-page .bold {
+  -fx-font-weight: bold;
+}
+
+.root:ios .text-page .bold {
+  -fx-font-weight: 800;
+}
+
+.text-page .scripts-bold {
+  -fx-font-weight: bold;
+}
+
+.root:android .text-page .medium {
+  -fx-font-family: "Roboto Medium";
+}
+
+.text-page {
+  -fx-background-color: white;
+}
+
+.text-page > Text {
+  -fx-fill: black;
+}
+
+.text-page .label {
+  -fx-text-fill: black;
+}
+
+.root:dark .text-page {
+  -fx-background-color: black;
+}
+
+.root:dark .text-page > Text {
+  -fx-fill: white;
+}
+
+.root:dark .text-page .label {
+  -fx-text-fill: white;
+}

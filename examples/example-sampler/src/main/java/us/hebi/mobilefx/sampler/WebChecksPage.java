@@ -25,9 +25,6 @@ import us.hebi.mobilefx.web.WebErrorEvent;
 import us.hebi.mobilefx.web.WebPermissionEvent;
 import us.hebi.mobilefx.web.WebView;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.net.HttpCookie;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -359,17 +356,6 @@ final class WebChecksPage {
         pause.play();
     }
 
-    private static String read(String resource) {
-        try (InputStream in = WebChecksPage.class.getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IOException("Missing resource " + resource + " of " + WebChecksPage.class.getName());
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     // a pushed check: its buttons over the web view and the last result below, closed on leaving
     static final class Check extends Page {
 
@@ -438,8 +424,8 @@ final class WebChecksPage {
         }
 
         void load(String fixture, String baseUrl) {
-            webView.loadContent(read("checks/web/head.html") + read("checks/web/" + fixture), "text/html",
-                    baseUrl);
+            webView.loadContent(SamplerPages.readText(WebChecksPage.class, "checks/web/head.html")
+                    + SamplerPages.readText(WebChecksPage.class, "checks/web/" + fixture), "text/html", baseUrl);
         }
 
         private final String name;

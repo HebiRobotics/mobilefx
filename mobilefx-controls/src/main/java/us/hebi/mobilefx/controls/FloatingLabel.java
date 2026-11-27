@@ -4,11 +4,14 @@ import javafx.animation.Animation;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.beans.value.ObservableDoubleValue;
-import javafx.beans.value.ObservableObjectValue;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableObjectProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.SkinBase;
 import javafx.scene.control.TextInputControl;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
@@ -23,13 +26,12 @@ import java.util.List;
  */
 class FloatingLabel {
 
-    FloatingLabel(TextInputControl control, List<Node> children, ObservableObjectValue<MobileTheme.AndroidMotion> scheme,
-                  ObservableDoubleValue overhang, ObservableDoubleValue floatX) {
-        this.control = control;
-        this.children = children;
-        this.scheme = scheme;
-        this.overhang = overhang;
-        this.floatX = floatX;
+    FloatingLabel(SkinBase<? extends TextInputControl> skin) {
+        control = skin.getSkinnable();
+        children = skin.getChildren();
+        scheme = Motion.schemeProperty(skin, SCHEME);
+        overhang = labelProperty(OVERHANG, skin, "labelOverhang", 0.0);
+        floatX = labelProperty(FLOAT_X, skin, "labelFloatX", Double.NaN);
         label.getStyleClass().add("floating-label");
         label.textProperty().bind(Bindings.when(labelText.isNull()).then(control.promptTextProperty()).otherwise(labelText));
         label.visibleProperty().bind(label.textProperty().isNotEmpty());
@@ -73,6 +75,15 @@ class FloatingLabel {
         control.pseudoClassStateChanged(PLACEHOLDER, text != null);
     }
 
+    private StyleableDoubleProperty labelProperty(CssMetaData<TextInputControl, Number> metaData, Object bean, String name, double initial) {
+        return new SimpleStyleableDoubleProperty(metaData, bean, name, initial) {
+            @Override
+            protected void invalidated() {
+                showLabel();
+            }
+        };
+    }
+
     private boolean isFloating() {
         return control.isFocused() || (control.getText() != null && !control.getText().isEmpty());
     }
@@ -109,9 +120,11 @@ class FloatingLabel {
 
     private final TextInputControl control;
     private final List<Node> children;
-    private final ObservableObjectValue<MobileTheme.AndroidMotion> scheme;
-    private final ObservableDoubleValue overhang;
-    private final ObservableDoubleValue floatX;
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme;
+    // from the field's top to its outline, where the floated label's middle sits
+    private final StyleableDoubleProperty overhang;
+    // where the floated label's text starts in the field's parent, NaN at the field's text
+    private final StyleableDoubleProperty floatX;
     final Label label = new Label();
     private final StringProperty labelText = new SimpleStringProperty();
     // 0 in the field, 1 on the outline
@@ -124,5 +137,19 @@ class FloatingLabel {
     private static final double PRECISION = 0.001;
     private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labeled");
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
+
+    private static FloatingLabel of(TextInputControl control) {
+        if (control.getSkin() instanceof MaterialTextFieldSkin skin) {
+            return skin.floating;
+        }
+        return control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.floating : null;
+    }
+
+    static final CssMetaData<TextInputControl, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+            control -> of(control) instanceof FloatingLabel label ? label.scheme : null);
+    static final CssMetaData<TextInputControl, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
+            control -> of(control) instanceof FloatingLabel label ? label.overhang : null);
+    static final CssMetaData<TextInputControl, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
+            control -> of(control) instanceof FloatingLabel label ? label.floatX : null);
 
 }

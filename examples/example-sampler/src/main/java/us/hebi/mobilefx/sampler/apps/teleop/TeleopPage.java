@@ -191,13 +191,6 @@ public final class TeleopPage extends Page {
         setContent(content);
 
         updateTelemetry();
-
-        content.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                stopLoop();
-                stopCamera();
-            }
-        });
     }
 
     @Override
@@ -211,6 +204,12 @@ public final class TeleopPage extends Page {
     @Override
     public void onHide() {
         shown = false;
+        stopLoop();
+        stopCamera();
+    }
+
+    @Override
+    public void onRemoved() {
         stopLoop();
         stopCamera();
     }
@@ -253,13 +252,6 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Current simulated rover heading in radians
-     */
-    double getHeading() {
-        return heading;
-    }
-
-    /**
      * The rover's turn on the north-up screen in degrees, clockwise like the canvas
      */
     double getRoverRotation() {
@@ -278,14 +270,6 @@ public final class TeleopPage extends Page {
      */
     double getNorthMeters() {
         return positionY;
-    }
-
-    Joystick getDriveStick() {
-        return driveStick;
-    }
-
-    Joystick getSteerStick() {
-        return steerStick;
     }
 
     SegmentedControl getViewModeControl() {
@@ -316,8 +300,8 @@ public final class TeleopPage extends Page {
      * Applies synthetic joystick inputs for testing or scripted demos
      */
     void setCommand(double drive, double steer) {
-        syntheticDrive = clamp(drive, -1, 1);
-        syntheticSteer = clamp(steer, -1, 1);
+        syntheticDrive = Math.clamp(drive, -1, 1);
+        syntheticSteer = Math.clamp(steer, -1, 1);
         useSynthetic = Math.abs(syntheticDrive) > 1e-4 || Math.abs(syntheticSteer) > 1e-4;
         onStickChanged();
     }
@@ -507,10 +491,6 @@ public final class TeleopPage extends Page {
             xs[i] = xs[i - 1] - Math.sin(theta) * linearVelocity * dt * PIXELS_PER_METER;
             ys[i] = ys[i - 1] - Math.cos(theta) * linearVelocity * dt * PIXELS_PER_METER;
         }
-    }
-
-    private static double clamp(double v, double min, double max) {
-        return Math.max(min, Math.min(max, v));
     }
 
     // the accent fading from the rover back to the end of the trail
@@ -720,7 +700,7 @@ public final class TeleopPage extends Page {
             g.setLineDashes(null);
 
             // velocity arrow
-            double vecLen = clamp(v / getSpeedMode().maxLinear(), -1, 1) * 76;
+            double vecLen = Math.clamp(v / getSpeedMode().maxLinear(), -1, 1) * 76;
             if (Math.abs(vecLen) > 4) {
                 double ex = cx;
                 double ey = cy - vecLen;

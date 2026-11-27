@@ -1,10 +1,5 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
-import io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer;
-import io.fair_acc.chartfx.ui.css.DataSetNode;
-import io.fair_acc.dataset.DataSet;
-import javafx.scene.canvas.Canvas;
-
 /**
  * The traces of the Live Charts' PID mode: the setpoint and state of the simulated position loop over the last 5 s at
  * 200 Hz, or the gyroscope's x, y and z, which the sensors' thread hands to the next frame
@@ -113,23 +108,6 @@ final class PidData {
         imuX.publish();
         imuY.publish();
         imuZ.publish();
-    }
-
-    // a dot in the series' color in the legend, which chart-fx.css sizes, where chart-fx draws a line
-    static final class DotLegendRenderer extends BasicDataSetRenderer {
-
-        DotLegendRenderer(DataSet... dataSets) {
-            super(dataSets);
-        }
-
-        @Override
-        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
-            var gc = canvas.getGraphicsContext2D();
-            gc.setFill(style.getLineColor());
-            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
-            return true;
-        }
-
     }
 
     static final int HZ = 200;

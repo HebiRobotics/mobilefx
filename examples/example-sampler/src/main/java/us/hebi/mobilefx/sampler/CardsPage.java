@@ -7,15 +7,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TitledPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.CardGrid;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
@@ -29,6 +27,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
  * @author Florian Enner
  * @since 19 Nov 2026
  */
+@Reachable(resources = "cards.css")
 final class CardsPage {
 
     static Region create() {
@@ -86,8 +85,7 @@ final class CardsPage {
     }
 
     // a titled pane over list rows, which bring the content's side inset themselves
-    private static final String ROWS_CONTENT = "data:text/css;base64," + Base64.getEncoder().encodeToString(
-            ".titled-pane > .content { -fx-padding: 0 0 8px 0; }".getBytes(StandardCharsets.UTF_8));
+    private static final String ROWS_CONTENT = CardsPage.class.getResource("cards.css").toExternalForm();
 
     private CardsPage() {
     }

@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.FilterChip;
@@ -52,6 +53,10 @@ import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -64,6 +69,7 @@ import java.util.function.Supplier;
  * @author Florian Enner
  * @since 11 Oct 2026
  */
+@Reachable(resources = "sampler-pages.css")
 public class SamplerPages {
 
     public static final class SamplerPage {
@@ -264,6 +270,20 @@ public class SamplerPages {
                 info.run();
                 return;
             }
+        }
+    }
+
+    /**
+     * Reads a UTF-8 text resource next to the owner class
+     */
+    public static String readText(Class<?> owner, String resource) {
+        try (InputStream in = owner.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IOException("Missing resource " + resource + " of " + owner.getName());
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -525,7 +545,7 @@ public class SamplerPages {
         label.setMaxWidth(Double.MAX_VALUE);
         var tag = TextRole.FOOTNOTE.label(api);
         tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
-        tag.setStyle("-fx-font-family: monospace;");
+        tag.getStylesheets().add(STYLESHEET);
         tag.setMinWidth(Region.USE_PREF_SIZE);
         var header = new HBox(8, label, tag);
         header.setAlignment(Pos.BASELINE_LEFT);
@@ -539,6 +559,7 @@ public class SamplerPages {
         return chip;
     }
 
+    static final String STYLESHEET = SamplerPages.class.getResource("sampler-pages.css").toExternalForm();
     static final String CONTROLS = "Controls";
     static final String CONTENT = "Lists and content";
     static final String NAVIGATION = "Navigation and overlays";

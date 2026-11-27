@@ -4,10 +4,7 @@ import io.fair_acc.chartfx.XYChart;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Priority;
@@ -23,7 +20,7 @@ import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 
-import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.setShown;
+import static us.hebi.mobilefx.controls.Nodes.setShown;
 
 /**
  * The Live Charts' PID mode: the position loop's response with its gains, target and plant, or the phone's gyroscope
@@ -86,10 +83,10 @@ final class PidMode extends ChartMode {
         source.selectedIndexProperty().addListener((obs, old, index) -> setImu(index.intValue() == SOURCE_IMU));
         segments.setMaxWidth(Double.MAX_VALUE);
         segments.setSelectedIndex(0);
-        controls.set(groups[0]);
+        setControls(groups[0]);
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
             if (index.intValue() >= 0) {
-                controls.set(groups[index.intValue()]);
+                setControls(groups[index.intValue()]);
             }
         });
         if (MobileSensors.isAvailable(Sensor.GYROSCOPE)) {
@@ -103,11 +100,6 @@ final class PidMode extends ChartMode {
     @Override
     Node getChart() {
         return card;
-    }
-
-    @Override
-    ObservableValue<Node> controlsProperty() {
-        return controls;
     }
 
     @Override
@@ -278,7 +270,7 @@ final class PidMode extends ChartMode {
     private final BooleanSupplier wanted;
     private final Runnable update;
     private final PidData data = new PidData();
-    private final PidData.DotLegendRenderer renderer = new PidData.DotLegendRenderer(data.getTarget(), data.getState());
+    private final DotLegendRenderer renderer = new DotLegendRenderer(data.getTarget(), data.getState());
     private final XYChart chart;
     private final ListItem header = new ListItem("Position loop", PID_SUBTITLE);
     private final ListItem response = new ListItem();
@@ -289,7 +281,6 @@ final class PidMode extends ChartMode {
     private final Slider setpoint = new Slider(-5, 5, 1);
     private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
     private final BooleanProperty iClamp = new SimpleBooleanProperty(true);
-    private final ObjectProperty<Node> controls = new SimpleObjectProperty<>();
 
     private boolean sourceShown;
     private boolean selected;

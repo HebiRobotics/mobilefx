@@ -4,7 +4,6 @@ import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -21,6 +20,7 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -86,8 +86,7 @@ public final class LoadingStatesPage extends Page {
 
         applyState(State.LOADED);
 
-        pullToRefresh = new PullToRefresh(Page.groupedScrollPane(content), this::refresh);
-        setContent(pullToRefresh);
+        setContent(new PullToRefresh(Page.groupedScrollPane(content), this::refresh));
 
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
@@ -105,10 +104,6 @@ public final class LoadingStatesPage extends Page {
 
     public void setState(State state) {
         switcher.setSelectedIndex(state.ordinal());
-    }
-
-    SegmentedControl getSwitcher() {
-        return switcher;
     }
 
     Skeleton getSkeleton() {
@@ -173,9 +168,9 @@ public final class LoadingStatesPage extends Page {
         boolean showError = state == State.ERROR;
         boolean showList = !showError;
 
-        setShown(offlineBanner, showOffline);
-        setShown(skeleton, showList);
-        setShown(errorState, showError);
+        Nodes.setShown(offlineBanner, showOffline);
+        Nodes.setShown(skeleton, showList);
+        Nodes.setShown(errorState, showError);
 
         skeleton.setLoading(state == State.LOADING);
         fleetGroup.pseudoClassStateChanged(CACHED_STATE, showOffline);
@@ -201,11 +196,6 @@ public final class LoadingStatesPage extends Page {
         return State.values()[clamped];
     }
 
-    private static void setShown(Node node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
-    }
-
     private static final List<RobotStatus> FLEET = List.of(
             new RobotStatus("Tready", "Bay 2 · 84 % battery · 24.1 V", "Online", Tag.Kind.OK),
             new RobotStatus("Rosie", "Lab A · 6-DoF arm idle", "Idle", Tag.Kind.MUTED),
@@ -225,7 +215,6 @@ public final class LoadingStatesPage extends Page {
     private final EmptyState errorState = new EmptyState(Icons.ERROR, "Couldn't load fleet status",
             "The server didn't respond. Check your connection and try again.");
     private final VBox content = new VBox();
-    private final PullToRefresh pullToRefresh;
     private final PauseTransition retryTimer = new PauseTransition(Duration.millis(750));
     private int refreshCount;
 

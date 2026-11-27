@@ -31,8 +31,9 @@
                     <args>
                         <arg>${scss.inputDir}/ios.scss:${css.outputDir}/ios.css</arg>
                         <arg>${scss.inputDir}/android.scss:${css.outputDir}/android.css</arg>
-                        <arg>${scss.inputDir}/third-party/modena-compat.css:${css.outputDir}/third-party/modena-compat.css</arg>
-                        <arg>${scss.inputDir}/third-party/chart-fx.css:${css.outputDir}/third-party/chart-fx.css</arg>
+                        <arg>${scss.inputDir}/third-party/modena-compat.scss:${css.outputDir}/third-party/modena-compat.css</arg>
+                        <arg>${scss.inputDir}/third-party/chart-fx.scss:${css.outputDir}/third-party/chart-fx.css</arg>
+                        <arg>${scss.inputDir}/maps/map-view.scss:${project.basedir}/../mobilefx-maps/src/main/resources/us/hebi/mobilefx/maps/map-view.css</arg>
                         <arg>--no-source-map</arg>
                     </args>
                 </configuration>

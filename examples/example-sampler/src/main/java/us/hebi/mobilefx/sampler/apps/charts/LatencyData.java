@@ -7,7 +7,6 @@ import io.fair_acc.dataset.DataSet;
 import io.fair_acc.dataset.events.ChartBits;
 import io.fair_acc.dataset.spi.AbstractDataSet;
 import io.fair_acc.dataset.utils.DoubleCircularBuffer;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import org.HdrHistogram.Histogram;
 import org.HdrHistogram.PercentileIterator;
@@ -57,17 +56,9 @@ final class LatencyData {
         return sleepHistory.getTotalCount();
     }
 
-    long getTargetNanos() {
-        return targetNanos;
-    }
-
     void setTargetNanos(long nanos) {
         this.targetNanos = Math.max(100_000L, nanos);
         updateTargetLine();
-    }
-
-    boolean isSpinEnabled() {
-        return spinEnabled;
     }
 
     void setSpinEnabled(boolean enabled) {
@@ -490,7 +481,7 @@ final class LatencyData {
      * Scatter renderer that fills each sample with {@code fillRect}, which avoids Marlin, and draws a dot in the
      * legend.
      */
-    static final class FastPointsRenderer extends BasicDataSetRenderer {
+    static final class FastPointsRenderer extends DotLegendRenderer {
 
         FastPointsRenderer(DataSet... dataSets) {
             super(dataSets);
@@ -508,14 +499,6 @@ final class LatencyData {
             }
         }
 
-        @Override
-        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
-            var gc = canvas.getGraphicsContext2D();
-            gc.setFill(style.getLineColor());
-            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
-            return true;
-        }
-
         private static final double POINT_SIZE = 2.5;
 
     }
@@ -524,19 +507,11 @@ final class LatencyData {
      * Line renderer that draws with {@link BasicDataSetRenderer}'s individual {@code gc.strokeLine} calls and a dot in
      * the legend.
      */
-    static final class FastLineRenderer extends BasicDataSetRenderer {
+    static final class FastLineRenderer extends DotLegendRenderer {
 
         FastLineRenderer(DataSet... dataSets) {
             super(dataSets);
             setDrawMarker(false);
-        }
-
-        @Override
-        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
-            var gc = canvas.getGraphicsContext2D();
-            gc.setFill(style.getLineColor());
-            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
-            return true;
         }
 
     }

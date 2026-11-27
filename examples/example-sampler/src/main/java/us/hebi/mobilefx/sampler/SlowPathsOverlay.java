@@ -44,6 +44,7 @@ final class SlowPathsOverlay extends Region {
     SlowPathsOverlay(MobileRoot root) {
         this.root = root;
         getStyleClass().add("slow-paths-overlay");
+        getStylesheets().add(SamplerPages.STYLESHEET);
         setMouseTransparent(true);
         setManaged(false);
         showing.addListener((obs, old, on) -> show(on));
@@ -153,7 +154,6 @@ final class SlowPathsOverlay extends Region {
             box.setStrokeWidth(1);
             box.setManaged(false);
             var label = new Label(hit.rule());
-            label.setStyle("-fx-font-size: 10px; -fx-text-fill: white; -fx-background-color: #D32F2F; -fx-padding: 0 3 0 3;");
             label.setManaged(false);
             label.relocate(local.getMinX(), local.getMinY());
             getChildren().addAll(box, label);

@@ -1,11 +1,8 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.animation.Interpolator;
-import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
-import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.function.BooleanSupplier;
@@ -128,43 +125,6 @@ final class ExitAlways {
         return heightOffset;
     }
 
-    // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
-    // snaps, as TopAppBar's
-    final class Fling extends Transition {
-
-        Fling() {
-            setInterpolator(Interpolator.LINEAR);
-        }
-
-        /**
-         * @param way [px] for the bar's offset, negative hides
-         */
-        void start(double way) {
-            this.way = way;
-            done = 0;
-            setCycleDuration(Duration.seconds(Motion.SCROLL_SPLINE.seconds(way)));
-            playFromStart();
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            double at = Motion.SCROLL_SPLINE.position(way, fraction * getCycleDuration().toSeconds());
-            double before = heightOffset;
-            setHeightOffset(heightOffset + at - done);
-            // as Compose's, which cancels once the bar takes half a pixel less than the step
-            boolean stopped = Math.abs(at - done - (heightOffset - before)) > 0.5;
-            done = at;
-            if (stopped || fraction >= 1) {
-                stop();
-                snapBar();
-            }
-        }
-
-        private double way;
-        private double done;
-
-    }
-
     private final Region bar;
     private final DoubleSupplier distance;
     private final Motion.Token snapping;
@@ -174,7 +134,7 @@ final class ExitAlways {
     // [px] of the scroll, as of the last change
     private double scrollOffset;
     private double heightOffset;
-    final Fling fling = new Fling();
+    final BarFling fling = new BarFling(this::getHeightOffset, this::setHeightOffset, this::snapBar);
     final SpringTransition snap = new SpringTransition(SNAP_PRECISION, this::setHeightOffset);
     private final InvalidationListener scrolled = obs -> {
         // the content takes the bar along again
