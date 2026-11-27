@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
  * A PID position loop on a mass-spring-damper, the loop of hebi-charts' example 05, with the target flipping its sign

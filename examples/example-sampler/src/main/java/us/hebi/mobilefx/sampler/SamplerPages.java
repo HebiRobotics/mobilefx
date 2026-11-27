@@ -38,6 +38,8 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage;
 import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
+import us.hebi.mobilefx.sampler.apps.charts.ChartsPage;
+import us.hebi.mobilefx.sampler.apps.charts.LatencyPage;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.onboarding.OnboardingPage;
@@ -49,8 +51,6 @@ import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
-import us.hebi.mobilefx.sampler.demos.charts.ChartsPage;
-import us.hebi.mobilefx.sampler.demos.charts.LatencyPage;
 
 import java.util.ArrayList;
 import java.util.List;

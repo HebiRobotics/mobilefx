@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
  * Power spectrum of a real signal: an in-place iterative radix-2 FFT of half the length on the even and odd samples,

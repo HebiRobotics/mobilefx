@@ -1,10 +1,7 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
-import io.fair_acc.chartfx.XYChart;
 import javafx.application.ColorScheme;
-import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.image.ImageView;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
@@ -24,7 +21,6 @@ import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
@@ -266,13 +262,10 @@ public class SpectrogramTest {
         var page = show();
         var spectrogram = page.getSpectrogram();
         FxTester.settle(page.getContent().getScene());
-        Node chart = spectrogram;
-        while (!(chart instanceof XYChart)) {
-            chart = chart.getParent();
-        }
+        var chart = page.getSpectrogramChart();
         var bar = chart.lookup(".color-bar");
         assertNotNull(bar, "a color bar");
-        assertEquals(spectrogram.getHeight(), bar.getLayoutBounds().getHeight(), 1, "as tall as the plot");
+        assertEquals(chart.getPlotArea().getHeight(), bar.getLayoutBounds().getHeight(), 1, "as tall as the plot");
         var texts = bar.lookupAll("Text").stream().map(node -> ((Text) node).getText()).toList();
         assertEquals(List.of("-20", "-60", "-100", "dBFS"), texts);
     }
@@ -295,6 +288,7 @@ public class SpectrogramTest {
         var page = show();
         var scene = page.getContent().getScene();
         var spectrogram = page.getSpectrogram();
+        var plot = page.getSpectrogramChart().getPlotArea();
         FxTester.settle(scene);
         var image = spectrogram.getImage();
         assertEquals(COLUMNS, (int) image.getWidth());
@@ -309,38 +303,17 @@ public class SpectrogramTest {
             // a second frame for the columns past the image's right edge
             spectrogram.update();
             spectrogram.update();
-            double width = spectrogram.getWidth();
+            double width = plot.getWidth();
             // a rotation's new width
             FxTester.runAndWait(() -> scene.getWindow().setWidth(scene.getWindow().getWidth() + 200));
             FxTester.settle(scene);
-            assertNotEquals(width, spectrogram.getWidth(), "resized");
+            assertNotEquals(width, plot.getWidth(), "resized");
             assertSame(image, spectrogram.getImage(), "the same image");
             assertEquals((before + 3) % COLUMNS, spectrogram.getHead(), "its columns kept");
             assertNotEquals(SpectrogramView.COLORS[0], image.getPixelReader().getArgb((before + 2) % COLUMNS, ROWS / 2));
         } finally {
             spectrogram.stop();
         }
-    }
-
-    // the two copies' offsets were rounded apart, a device pixel between them where the width was not whole pixels
-    @FxTest
-    public void theTwoCopiesMeetWithoutASeam() throws Exception {
-        List<String> seams = FxTester.runAndWait(() -> {
-            var view = new SpectrogramView();
-            view.resize(300.4, 120);
-            view.layout();
-            var first = (ImageView) view.getChildrenUnmodifiable().get(0);
-            var second = (ImageView) view.getChildrenUnmodifiable().get(1);
-            var found = new ArrayList<String>();
-            for (int hops = 1; hops < COLUMNS; hops += 7) {
-                view.showPreview(new float[hops * HOP], RATE);
-                if (first.getTranslateX() + first.getFitWidth() != second.getTranslateX()) {
-                    found.add("head " + view.getHead() + ": " + first.getTranslateX() + " + " + first.getFitWidth() + " != " + second.getTranslateX());
-                }
-            }
-            return found;
-        });
-        assertEquals(List.of(), seams);
     }
 
     @FxTest
@@ -350,7 +323,7 @@ public class SpectrogramTest {
         var spectrogram = page.getSpectrogram();
         FxTester.settle(scene);
         assertTrue(FxTester.isAtRest(scene), "at rest before a run");
-        assertSame(scene, spectrogram.getScene(), "shown under the waveform");
+        assertSame(scene, page.getSpectrogramChart().getScene(), "shown under the waveform");
 
         spectrogram.start(RATE);
         var worker = spectrogram.getAnalysis().getWorker();

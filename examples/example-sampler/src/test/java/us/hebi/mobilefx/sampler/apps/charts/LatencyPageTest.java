@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;

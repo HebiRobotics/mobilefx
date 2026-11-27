@@ -1,11 +1,13 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import us.hebi.mobilefx.controls.MobileTheme;
 
 import java.lang.management.ManagementFactory;
 import java.util.concurrent.CompletableFuture;
@@ -23,12 +25,19 @@ public class SpectrogramUploadTest {
     public void logsUploadCostPerFrame() throws Exception {
         var result = new CompletableFuture<String>();
         Platform.startup(() -> {
+            // the app's theme and stylesheets, which set the grid and the axes' ticks
+            MobileTheme.install();
             var view = new SpectrogramView();
+            var chart = view.createChart();
+            chart.getStyleClass().add("spectrogram-chart");
+            var page = new StackPane(chart);
+            page.getStyleClass().add("charts-demo");
+            page.getStylesheets().addAll(ChartsPage.CHART_STYLESHEET, ChartsPage.STYLESHEET);
             var stage = new Stage();
-            stage.setScene(new Scene(view.createChart(), 400, 300));
+            stage.setScene(new Scene(page, 400, 300));
             stage.show();
             view.start(RATE);
-            new Meter(view, result).start();
+            new Meter(view, stage, result).start();
         });
         String line = result.get(60, TimeUnit.SECONDS);
         System.out.println("spectrogram upload: " + line);
@@ -37,8 +46,9 @@ public class SpectrogramUploadTest {
 
     private static class Meter extends AnimationTimer {
 
-        Meter(SpectrogramView view, CompletableFuture<String> result) {
+        Meter(SpectrogramView view, Stage stage, CompletableFuture<String> result) {
             this.view = view;
+            this.stage = stage;
             this.result = result;
         }
 
@@ -72,7 +82,7 @@ public class SpectrogramUploadTest {
                 double n = frames;
                 double seconds = (System.nanoTime() - measureStart) / 1e9;
                 result.complete(String.format("%.0fx%.0f px at scale %.2f, hop %d, %.1f fps over %.1f s, render %.1f us %.0f B, fx %.1f us %.0f B per frame, %d columns dropped",
-                        view.getImage().getWidth(), view.getImage().getHeight(), view.getScene().getWindow().getRenderScaleX(),
+                        view.getImage().getWidth(), view.getImage().getHeight(), stage.getRenderScaleX(),
                         view.getAnalysis().getHop(), n / seconds, seconds,
                         (threads.getThreadCpuTime(renderer) - renderCpu) / n / 1000,
                         (threads.getThreadAllocatedBytes(renderer) - renderBytes) / n,
@@ -91,6 +101,7 @@ public class SpectrogramUploadTest {
         }
 
         private final SpectrogramView view;
+        private final Stage stage;
         private final CompletableFuture<String> result;
         private final com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         private final float[] samples = new float[RATE / 10];

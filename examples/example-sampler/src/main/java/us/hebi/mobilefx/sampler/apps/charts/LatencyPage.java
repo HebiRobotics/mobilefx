@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 import io.fair_acc.chartfx.XYChart;
 import io.fair_acc.chartfx.axes.AxisMode;
@@ -28,8 +28,8 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastLineRenderer;
-import us.hebi.mobilefx.sampler.demos.charts.LatencyData.FastPointsRenderer;
+import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastLineRenderer;
+import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastPointsRenderer;
 
 /**
  * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1

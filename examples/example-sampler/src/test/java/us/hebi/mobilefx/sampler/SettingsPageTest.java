@@ -136,6 +136,11 @@ public class SettingsPageTest {
         FxTester.runAndWait(() -> {
             var sheet = root.lookup(".bottom-sheet");
             assertTrue(sheet.lookupAll(".label").stream().anyMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
+            // the versions the test runs on, as numbers without their builds
+            var versions = sheet.lookupAll(".label").stream().map(label -> ((Label) label).getText())
+                    .filter(text -> text != null && text.startsWith("JavaFX ")).toList();
+            assertEquals(1, versions.size(), versions.toString());
+            assertTrue(versions.getFirst().matches("JavaFX \\d[^+\\s]*\nJava " + Runtime.version().feature() + "\\.\\d+\\.\\d+"), versions.getFirst());
             row(rows, "Open source licenses").fireEvent(new ActionEvent());
         });
         FxTester.waitForEvents();

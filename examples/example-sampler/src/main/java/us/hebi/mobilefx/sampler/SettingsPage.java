@@ -23,6 +23,7 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -113,7 +114,24 @@ final class SettingsPage extends Page {
     }
 
     private ListItem about() {
-        return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).show(getContent()));
+        return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).message(runtimeVersions()).show(getContent()));
+    }
+
+    // the JavaFX and Java versions the app runs on, Java as feature.interim.update
+    static String runtimeVersions() {
+        var lines = new ArrayList<String>();
+        String javaFx = System.getProperty("javafx.runtime.version");
+        if (javaFx != null) {
+            lines.add("JavaFX " + withoutBuild(javaFx));
+        }
+        var java = Runtime.version();
+        lines.add("Java " + java.feature() + "." + java.interim() + "." + java.update());
+        return String.join("\n", lines);
+    }
+
+    private static String withoutBuild(String version) {
+        int build = version.indexOf('+');
+        return build < 0 ? version : version.substring(0, build);
     }
 
     // the library's licenses, then the sampler's

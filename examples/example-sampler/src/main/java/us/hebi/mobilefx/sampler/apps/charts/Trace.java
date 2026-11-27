@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
 import io.fair_acc.dataset.DataSet;
 import io.fair_acc.dataset.events.ChartBits;

@@ -54,6 +54,12 @@
   -fx-min-height: 15em;
 }
 
+/* no grid over the spectrogram's image */
+.charts-demo .chart.spectrogram-chart .grid-renderer .chart-major-grid-lines,
+.charts-demo .chart.spectrogram-chart .grid-renderer .chart-minor-grid-lines {
+  visibility: hidden;
+}
+
 /* taller with larger text, in em of the chart's Caption 1, so the y axis keeps its ticks (chart-fx fits a label per
    twice its font size) */
 .charts-demo .chart.pid-chart {

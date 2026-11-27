@@ -1,6 +1,5 @@
-package us.hebi.mobilefx.sampler.demos.charts;
+package us.hebi.mobilefx.sampler.apps.charts;
 
-import io.fair_acc.chartfx.XYChart;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.chartfx.axes.spi.TickMark;
 import io.fair_acc.dataset.DataSet;
@@ -8,7 +7,6 @@ import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
@@ -614,6 +612,40 @@ public class ChartsDemoTest {
         assertEquals(List.of(), failures, "drags not zoomed out by a double tap");
     }
 
+    // both spectrogram axes are fixed, so restoring the auto-ranging ones left the second drag's axis zoomed
+    @FxTest
+    public void aDoubleTapZoomsTheSpectrogramAllTheWayOutAfterMixedDrags() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), 393, 852).getCurrentPage();
+        var scene = page.getContent().getScene();
+        FxTester.settle(scene);
+        var chart = page.getSpectrogramChart();
+        var plot = chart.getPlotArea();
+        var x = chart.getXAxis();
+        var y = chart.getYAxis();
+        double[] full = {x.getMin(), x.getMax(), y.getMin(), y.getMax()};
+        Touch.swipe(plot, 120, 0, Duration.seconds(0.4));
+        FxTester.settle(scene);
+        Touch.swipe(plot, 0, -60, Duration.seconds(0.4));
+        FxTester.settle(scene);
+        assertTrue(x.getMax() - x.getMin() < 0.8 * (full[1] - full[0]), "X zoomed");
+        assertTrue(y.getMax() / y.getMin() < 0.8 * (full[3] / full[2]), "Y zoomed");
+
+        Touch.doubleTap(plot);
+        FxTester.settle(scene);
+        assertArrayEquals(full, new double[]{x.getMin(), x.getMax(), y.getMin(), y.getMax()}, 1e-9, "both axes' full ranges");
+        assertFalse(x.isAutoRanging() || y.isAutoRanging(), "still fixed");
+
+        // Reset waveform restores the spectrogram's preview and so its zoom too
+        Touch.swipe(plot, 0, -60, Duration.seconds(0.4));
+        FxTester.settle(scene);
+        assertTrue(y.getMax() / y.getMin() < 0.8 * (full[3] / full[2]), "Y zoomed again");
+        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+                .getOnAction().handle(new ActionEvent());
+        FxTester.settle(scene);
+        assertArrayEquals(full, new double[]{x.getMin(), x.getMax(), y.getMin(), y.getMax()}, 1e-9, "the full ranges after a reset");
+    }
+
     @FxTest
     public void aLongPressZoomsTheWaveformAllTheWayOutWithoutABand() throws Exception {
         var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
@@ -660,10 +692,10 @@ public class ChartsDemoTest {
 
     @Test
     public void walkSampleIndexReadsInThousands() {
-        assertEquals("-800k", ChartsPage.formatSampleIndex(-800_000));
-        assertEquals("-250k", ChartsPage.formatSampleIndex(-250_000));
-        assertEquals("-1M", ChartsPage.formatSampleIndex(-1_000_000));
-        assertEquals("0", ChartsPage.formatSampleIndex(-1e-10));
+        assertEquals("-800k", WalkMode.formatSampleIndex(-800_000));
+        assertEquals("-250k", WalkMode.formatSampleIndex(-250_000));
+        assertEquals("-1M", WalkMode.formatSampleIndex(-1_000_000));
+        assertEquals("0", WalkMode.formatSampleIndex(-1e-10));
     }
 
     @FxTest
@@ -701,13 +733,10 @@ public class ChartsDemoTest {
         for (int[] screen : new int[][]{{393, 852}, {852, 393}}) {
             var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
             FxTester.settle(page.getContent().getScene());
-            Node spectrogramChart = page.getSpectrogram();
-            while (!(spectrogramChart instanceof XYChart)) {
-                spectrogramChart = spectrogramChart.getParent();
-            }
-            assertEquals(page.getAudioChart().getHeight(), ((XYChart) spectrogramChart).getHeight(), 1, "the same chart heights at " + screen[1] + " tall");
+            var spectrogramChart = page.getSpectrogramChart();
+            assertEquals(page.getAudioChart().getHeight(), spectrogramChart.getHeight(), 1, "the same chart heights at " + screen[1] + " tall");
             double waveform = page.getAudioChart().getPlotArea().getHeight();
-            double spectrogram = page.getSpectrogram().getHeight();
+            double spectrogram = spectrogramChart.getPlotArea().getHeight();
             assertTrue(waveform > 60 && spectrogram > 60, "usable plots at " + screen[1] + " tall: " + waveform + ", " + spectrogram);
         }
     }
@@ -718,12 +747,9 @@ public class ChartsDemoTest {
     public void theAudioPlotsTakeMostOfTheirCardsInPortrait() throws Exception {
         var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), 393, 852).getCurrentPage();
         FxTester.settle(page.getContent().getScene());
-        Node spectrogramChart = page.getSpectrogram();
-        while (!(spectrogramChart instanceof XYChart)) {
-            spectrogramChart = spectrogramChart.getParent();
-        }
+        var spectrogramChart = page.getSpectrogramChart();
         double waveform = page.getAudioChart().getPlotArea().getHeight();
-        double spectrogram = ((XYChart) spectrogramChart).getPlotArea().getHeight();
+        double spectrogram = spectrogramChart.getPlotArea().getHeight();
         assertEquals(waveform, spectrogram, 1, "the same plot heights");
         assertTrue(waveform > 120, "the plots taller: " + waveform);
     }
@@ -736,12 +762,9 @@ public class ChartsDemoTest {
             var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
             var scene = page.getContent().getScene();
             FxTester.settle(scene);
-            Node spectrogramChart = page.getSpectrogram();
-            while (!(spectrogramChart instanceof XYChart)) {
-                spectrogramChart = spectrogramChart.getParent();
-            }
+            var spectrogramChart = page.getSpectrogramChart();
             var waveform = page.getAudioChart().getPlotArea();
-            var spectrogram = ((XYChart) spectrogramChart).getPlotArea();
+            var spectrogram = spectrogramChart.getPlotArea();
             String size = screen[0] + "x" + screen[1];
             assertSameEdges(waveform, spectrogram, size + " with the preview");
 
@@ -775,11 +798,8 @@ public class ChartsDemoTest {
         for (int[] screen : new int[][]{{393, 852}, {852, 393}}) {
             for (String font : new String[]{"", "-fx-font-size: 26px;"}) {
                 var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
-                Node spectrogramChart = page.getSpectrogram();
-                while (!(spectrogramChart instanceof XYChart)) {
-                    spectrogramChart = spectrogramChart.getParent();
-                }
-                var charts = List.of(page.getAudioChart(), (XYChart) spectrogramChart);
+                var spectrogramChart = page.getSpectrogramChart();
+                var charts = List.of(page.getAudioChart(), spectrogramChart);
                 charts.forEach(chart -> chart.setStyle(font));
                 FxTester.settle(page.getContent().getScene());
                 double[] offsets = charts.stream().mapToDouble(chart -> {
@@ -796,11 +816,8 @@ public class ChartsDemoTest {
     public void bothAudioTitlesKeepAGapAboveTheirPlots() throws Exception {
         var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
         FxTester.settle(page.getContent().getScene());
-        Node spectrogramChart = page.getSpectrogram();
-        while (!(spectrogramChart instanceof XYChart)) {
-            spectrogramChart = spectrogramChart.getParent();
-        }
-        double[] gaps = List.of(page.getAudioChart(), (XYChart) spectrogramChart).stream().mapToDouble(chart -> {
+        var spectrogramChart = page.getSpectrogramChart();
+        double[] gaps = List.of(page.getAudioChart(), spectrogramChart).stream().mapToDouble(chart -> {
             var title = (Region) chart.getTitleLegendPane().lookup(".chart-title");
             var plot = chart.getPlotArea();
             return plot.localToScene(0, 0).getY() - title.localToScene(0, title.getHeight() - title.snappedBottomInset()).getY();
@@ -952,17 +969,14 @@ public class ChartsDemoTest {
         var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
         var scene = page.getContent().getScene();
         FxTester.settle(scene);
-        Node spectrogramChart = page.getSpectrogram();
-        while (!(spectrogramChart instanceof XYChart)) {
-            spectrogramChart = spectrogramChart.getParent();
-        }
+        var spectrogramChart = page.getSpectrogramChart();
         var reset = page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
                 .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow();
         for (String when : new String[]{"on open", "after a reset"}) {
             var waveform = page.getAudioChart().getXAxis();
             assertEquals(-2.5, waveform.getMin(), 0.01, "the waveform " + when);
             assertEquals(0, waveform.getMax(), 0.01, "the waveform " + when);
-            var spectrogram = ((XYChart) spectrogramChart).getXAxis();
+            var spectrogram = spectrogramChart.getXAxis();
             assertEquals(-5, spectrogram.getMin(), 0.01, "the spectrogram " + when);
             assertEquals(0, spectrogram.getMax(), 0.01, "the spectrogram " + when);
             assertLabelShows((DefaultNumericAxis) waveform, -2.5, "the waveform " + when);
@@ -1116,7 +1130,7 @@ public class ChartsDemoTest {
     }
 
     // a phone's microphone whose permission the test sets, a request answering with the next status
-    static final class FakeMicrophone implements ChartsPage.Microphone {
+    static final class FakeMicrophone implements AudioMode.Microphone {
 
         FakeMicrophone(PermissionStatus status) {
             this.status = status;
@@ -1156,11 +1170,11 @@ public class ChartsDemoTest {
         return show(393, 852, null);
     }
 
-    private static Shell show(ChartsPage.Microphone microphone) throws Exception {
+    private static Shell show(AudioMode.Microphone microphone) throws Exception {
         return show(microphone, 393, 852);
     }
 
-    private static Shell show(ChartsPage.Microphone microphone, double width, double height) throws Exception {
+    private static Shell show(AudioMode.Microphone microphone, double width, double height) throws Exception {
         var shell = FxTester.runAndWait(() -> ChartsPage.create(microphone));
         FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
         FxTester.waitForEvents();
