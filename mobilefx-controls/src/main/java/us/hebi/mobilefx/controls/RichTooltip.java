@@ -38,9 +38,10 @@ public class RichTooltip extends Tooltip {
 
     /**
      * Above the node on the root's tooltip layer, in place of a tooltip that shows. Tooltip's show methods open
-     * its window, which a root does not use.
+     * its window, which a root does not use. A node in no scene, e.g. of a page that has left its shell, shows
+     * nothing.
      *
-     * @throws IllegalStateException without a {@link MobileRoot} above the node, or in a scene that
+     * @throws IllegalStateException in a scene without a {@link MobileRoot} above the node, or in a scene that
      *                               {@link MobileTheme#install} does not follow yet
      */
     public void showInScene(Node owner) {

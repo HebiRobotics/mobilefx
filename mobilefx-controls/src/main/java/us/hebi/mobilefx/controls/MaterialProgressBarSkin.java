@@ -33,6 +33,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
             bars[i] = part("bar");
         }
         stop = part("stop");
+        loop.setCycle(cycle());
         registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
     }
 

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -739,8 +738,7 @@ public class SamplerExportTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var page = (SettingsPage) ((Shell) root.getContent()).getCurrentPage();
-            page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                    .filter(row -> "Export pages...".equals(row.getTitle())).findFirst().orElseThrow()
+            SamplerTests.row(page.getContent(), "Export pages...")
                     .fireEvent(new ActionEvent());
             FxTester.finishTransitions();
         });
@@ -750,8 +748,7 @@ public class SamplerExportTest {
     }
 
     private static CheckBox check(BottomSheet sheet, String title) {
-        return (CheckBox) sheet.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow().getTrailing();
+        return (CheckBox) SamplerTests.row(sheet, title).getTrailing();
     }
 
     // the phone turns to a lock a few pulses after it, as an S20 turned back from a demo's landscape. It stays where it

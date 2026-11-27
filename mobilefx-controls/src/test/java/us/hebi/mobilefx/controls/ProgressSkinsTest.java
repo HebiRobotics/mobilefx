@@ -174,6 +174,8 @@ public class ProgressSkinsTest {
                 busy.setGraphic(indicator);
                 for (var button : List.of(idle, busy)) {
                     button.getStyleClass().add(Styles.ACCENT);
+                    // 20.33 is on the phones' 3x grid, not on the whole pixels of a scene without a window
+                    button.setSnapToPixel(false);
                 }
                 layOut(platform, idle, busy);
                 String name = platform.name();
@@ -183,7 +185,7 @@ public class ProgressSkinsTest {
                 assertEquals(size, indicator.getHeight(), 1, name);
                 double gap = busy.lookup(".text").getBoundsInParent().getMinX() - indicator.getBoundsInParent().getMinX() - spinner;
                 assertEquals(ios ? 0 : busy.getGraphicTextGap(), gap, 0.5, name);
-                assertEquals(spinner + gap, busy.getWidth() - idle.getWidth(), 0.5, name);
+                assertEquals(spinner + gap, busy.prefWidth(-1) - idle.prefWidth(-1), 0.5, name);
                 if (ios) {
                     var spoke = (Region) indicator.lookup(".spoke");
                     assertEquals(busy.getTextFill(), spoke.getBackground().getFills().getFirst().getFill(), name);
@@ -212,6 +214,8 @@ public class ProgressSkinsTest {
                 boolean compose = scheme != MobileTheme.AndroidMotion.VIEWS;
                 assertEquals(compose ? 1750 : 1800, barSkin.cycle().toMillis(), scheme.name());
                 assertEquals(compose ? 6000 : 5400, arcSkin.cycle().toMillis(), scheme.name());
+                assertEquals(compose ? 1750 : 1800, barSkin.loop.cycle().toMillis(), scheme.name() + " loop");
+                assertEquals(compose ? 6000 : 5400, arcSkin.loop.cycle().toMillis(), scheme.name() + " loop");
                 if (!compose) {
                     return;
                 }
@@ -238,6 +242,18 @@ public class ProgressSkinsTest {
                 assertEquals(90 - (1080 * 1650 / 6000.0 + 90 + 45), arc.getStartAngle(), 1e-9);
             });
         }
+    }
+
+    // the default scheme never changes, the loops start on its cycle
+    @FxTest
+    public void defaultSchemeLoopsOnComposeCycles() throws Exception {
+        FxTester.runAndWait(() -> {
+            var bar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+            var indicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
+            layOut(MobileOs.ANDROID, bar, indicator);
+            assertEquals(1750, ((MaterialProgressBarSkin) bar.getSkin()).loop.cycle().toMillis());
+            assertEquals(6000, ((MaterialProgressIndicatorSkin) indicator.getSkin()).loop.cycle().toMillis());
+        });
     }
 
     @FxTest

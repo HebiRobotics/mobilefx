@@ -11,17 +11,14 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Nodes;
@@ -29,6 +26,7 @@ import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -49,18 +47,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 25 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class CameraAppTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @FxTest
     public void theDesktopSaysItRunsOnThePhone() throws Exception {

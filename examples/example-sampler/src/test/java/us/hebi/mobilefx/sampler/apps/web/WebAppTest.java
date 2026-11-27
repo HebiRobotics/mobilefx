@@ -1,18 +1,14 @@
 package us.hebi.mobilefx.sampler.apps.web;
 
-import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.EmptyState;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerFonts;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.function.Supplier;
@@ -27,18 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 20 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class WebAppTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void theDesktopSaysThePageRunsOnThePhone() throws Exception {

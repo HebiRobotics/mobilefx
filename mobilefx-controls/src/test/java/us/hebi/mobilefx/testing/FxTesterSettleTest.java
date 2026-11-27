@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Settles past a transition, is not at rest while an animation runs, gives up on an endless one naming it and its
- * node, and leaves a timer that is not due pending
+ * node, stops what a test class left running, and leaves a timer that is not due pending
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -86,6 +86,26 @@ public class FxTesterSettleTest {
             box.getChildren().clear();
         }
         FxTester.settle(scene);
+    }
+
+    // what a test class leaves running, an endless Timeline on the stage and the caret of a field without a window
+    @FxTest
+    public void comesToRest() throws Exception {
+        var box = new Region();
+        var scene = FxTester.showScene(() -> new Scene(new StackPane(box)), 300, 300);
+        var spin = new Timeline(new KeyFrame(Duration.seconds(1), new KeyValue(box.rotateProperty(), 360)));
+        spin.setCycleCount(Animation.INDEFINITE);
+        spin.play();
+        var field = new TextField("x");
+        var windowless = new StackPane(field);
+        new Scene(windowless, 300, 300);
+        windowless.applyCss();
+        windowless.layout();
+        field.positionCaret(1);
+        assertFalse(FxTester.isAtRest(scene));
+        FxTester.comeToRest();
+        FxTester.finishTransitions();
+        assertEquals(Animation.Status.STOPPED, spin.getStatus());
     }
 
     @FxTest

@@ -1,21 +1,18 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
@@ -35,18 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 12 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class TopAppBarsPageTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     // the bars' buttons did nothing
     @Test
@@ -73,8 +60,7 @@ public class TopAppBarsPageTest {
 
             var selection = bars.get(2);
             assertEquals("2 selected", selection.getTitle());
-            var third = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                    .filter(row -> "Item 3".equals(row.getTitle())).findFirst().orElseThrow();
+            var third = SamplerTests.row(content, "Item 3");
             third.fireEvent(new ActionEvent());
             assertEquals("3 selected", selection.getTitle());
             ((Button) selection.getActions().getFirst()).fire();

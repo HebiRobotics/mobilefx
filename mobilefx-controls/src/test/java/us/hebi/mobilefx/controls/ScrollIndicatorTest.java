@@ -13,7 +13,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
@@ -37,12 +36,6 @@ public class ScrollIndicatorTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxTester.startOrAttach();
-    }
-
-    // the bar's hide after the last taps and the stock skins' 1 s timelines, which pulse until they end
-    @AfterAll
-    public static void comeToRest() {
-        FxTester.waitOut(Duration.seconds(1));
     }
 
     @FxTest
@@ -129,7 +122,7 @@ public class ScrollIndicatorTest {
     }
 
     // The 600 ms before the bar fades were a PauseTransition, which pulsed in every frame after each scroll. A wheel
-    // scrolls here, a finger's drag also starts the stock skin's 1 s timeline (see comeToRest).
+    // scrolls here, a finger's drag also starts the stock skin's 1 s timeline.
     @Test
     public void barRestsUntilItFades() throws Exception {
         for (MobileOs platform : PLATFORMS) {

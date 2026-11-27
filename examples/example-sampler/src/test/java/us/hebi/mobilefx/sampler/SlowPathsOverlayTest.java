@@ -22,7 +22,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -126,8 +125,7 @@ public class SlowPathsOverlayTest {
     private static void toggle(MobileRoot root) {
         root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE);
         FxTester.settle(root.getScene());
-        var row = root.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Outline slow paths".equals(item.getTitle())).findFirst().orElseThrow();
+        var row = SamplerTests.row(root, "Outline slow paths");
         ((Switch) row.getTrailing()).fire();
         root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
         FxTester.settle(root.getScene());

@@ -45,10 +45,13 @@ final class TooltipPress {
         longPress.setOnFinished(event -> show());
     }
 
-    // RichTooltip.showInScene, in place of the one that shows
-    static void show(RichTooltip tooltip, Node owner) {
+    // RichTooltip.showInScene, in place of the one that shows, false for a node in no scene
+    static boolean show(RichTooltip tooltip, Node owner) {
+        if (owner.getScene() == null) {
+            return false;
+        }
         var root = MobileRoot.of(owner);
-        if (root == null || owner.getScene() == null) {
+        if (root == null) {
             throw new IllegalStateException("No MobileRoot above " + owner + " to show the rich tooltip on");
         }
         if (!(owner.getScene().getProperties().get(TooltipPress.class) instanceof TooltipPress press)) {
@@ -56,6 +59,7 @@ final class TooltipPress {
         }
         press.hide();
         press.showRich(tooltip, owner, root);
+        return true;
     }
 
     private void pressed(MouseEvent event) {

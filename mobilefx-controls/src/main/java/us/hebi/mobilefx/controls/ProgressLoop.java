@@ -75,6 +75,13 @@ final class ProgressLoop {
     }
 
     /**
+     * The duration of one cycle
+     */
+    Duration cycle() {
+        return transition.getCycleDuration();
+    }
+
+    /**
      * Another cycle from its start, e.g. for another motion scheme
      */
     void setCycle(Duration cycle) {

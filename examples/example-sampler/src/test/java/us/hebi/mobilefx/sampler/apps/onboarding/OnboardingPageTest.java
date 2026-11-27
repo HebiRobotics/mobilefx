@@ -1,12 +1,7 @@
 package us.hebi.mobilefx.sampler.apps.onboarding;
 
-import javafx.application.ColorScheme;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
@@ -20,18 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 26 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class OnboardingPageTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void continueAdvancesThroughAllSlidesToGetStarted() throws Exception {

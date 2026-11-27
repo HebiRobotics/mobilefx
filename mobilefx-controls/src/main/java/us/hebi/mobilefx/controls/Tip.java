@@ -71,13 +71,16 @@ public class Tip {
     }
 
     /**
-     * Shows the card at the node and counts a display, if it is eligible and not showing yet
+     * Shows the card at the node and counts a display, if it is eligible and not showing yet. A node in no scene
+     * shows and counts nothing.
      */
     public void show(Node owner) {
         if (isShowing() || !isEligible()) {
             return;
         }
-        tooltip.showInScene(owner);
+        if (!TooltipPress.show(tooltip, owner)) {
+            return;
+        }
         displayCount.set(getDisplayCount() + 1);
         store();
     }

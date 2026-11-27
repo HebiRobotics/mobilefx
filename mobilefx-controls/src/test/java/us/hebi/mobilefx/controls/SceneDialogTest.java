@@ -787,12 +787,12 @@ public class SceneDialogTest {
             assertTrue(confirm.prefWidth(-1) > (288 - 8) / 2.0, "wider than its half: " + confirm.prefWidth(-1));
             assertEquals(288, confirm.getWidth(), "over the bar's width");
             assertEquals(288, dismiss.getWidth());
-            assertEquals(sceneY(confirm) + 48 + 8, sceneY(dismiss), 1, "Cancel last");
+            assertEquals(sceneY(confirm) + confirm.getHeight() + 8, sceneY(dismiss), 1, "Cancel last");
             assertEquals(sceneY(wide) + wide.getHeight() - 16, sceneY(dismiss) + dismiss.getHeight(), 1, "inside the card");
 
             ok.setText("Delete all downloaded files");
             root.layout();
-            assertEquals(sceneY(ok) + 48 + 8, sceneY(cancel), 1, "stacked once it does not fit");
+            assertEquals(sceneY(ok) + ok.getHeight() + 8, sceneY(cancel), 1, "stacked once it does not fit");
             assertEquals(288, ok.getWidth());
             assertEquals(sceneY(pane) + pane.getHeight() - 16, sceneY(cancel) + cancel.getHeight(), 1, "inside the card");
 

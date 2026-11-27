@@ -4,9 +4,8 @@ import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
@@ -29,18 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 17 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class AlertsPageTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void unreadFiltersTheList() throws Exception {

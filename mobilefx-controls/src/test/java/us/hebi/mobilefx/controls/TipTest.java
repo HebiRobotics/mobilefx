@@ -54,8 +54,9 @@ public class TipTest {
         var root = page(button);
         var tip = tip();
         tip.setMaxDisplayCount(3);
-        assertThrows(IllegalStateException.class, () -> tip.show(new Button("Not in a scene")));
-        assertEquals(0, tip.getDisplayCount(), "a show that fails counts nothing");
+        tip.show(new Button("Not in a scene"));
+        assertFalse(tip.isShowing());
+        assertEquals(0, tip.getDisplayCount(), "a node in no scene shows nothing and counts nothing");
         for (int i = 1; i <= 3; i++) {
             tip.show(button);
             FxTester.waitForEvents();
@@ -111,6 +112,17 @@ public class TipTest {
         FxTester.waitForEvents();
         assertNotNull(inScene(root));
         tip.hide();
+    }
+
+    @FxTest
+    public void rootInNoSceneShowsNothing() {
+        var button = new Button("Left its shell");
+        var root = new MobileRoot(new VBox(button));
+        var tip = tip();
+        tip.show(button);
+        assertNull(inScene(root));
+        assertFalse(tip.isShowing());
+        assertEquals(0, tip.getDisplayCount());
     }
 
     @FxTest

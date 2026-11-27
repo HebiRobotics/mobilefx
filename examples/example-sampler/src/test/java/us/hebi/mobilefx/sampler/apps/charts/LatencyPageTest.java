@@ -212,8 +212,7 @@ public class LatencyPageTest {
     }
 
     private static ListItem reset(Page page) {
-        return page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset history".equals(item.getTitle())).findFirst().orElseThrow();
+        return SamplerTests.row(page.getContent(), "Reset history");
     }
 
     private static Shell show() throws Exception {

@@ -735,11 +735,14 @@ public class ShellKeyboardTest {
 
     // a focused field that the keyboard covers, on a page of each kind
     private static Region pulsePage(String page, TextField field) {
+        field.setPrefHeight(PULSE_FIELD);
         return switch (page) {
             case "scroll", "below" -> {
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
-                    fields.getChildren().add(i == 9 ? field : new TextField("Field " + i));
+                    var other = new TextField("Field " + i);
+                    other.setPrefHeight(PULSE_FIELD);
+                    fields.getChildren().add(i == 9 ? field : other);
                 }
                 var scroll = new ScrollPane(fields);
                 scroll.setFitToWidth(true);
@@ -811,4 +814,7 @@ public class ShellKeyboardTest {
     private static final double IPAD_HEIGHT = 834;
     private static final double KEYBOARD = 300;
     private static final double[] PULSES = keyboardPulses();
+    // [px] a field of the pulse pages, as tall as the iOS theme's System font makes it on Windows, where
+    // keyboard-pulses.txt was recorded, and not 2 px shorter as Linux's font does
+    private static final double PULSE_FIELD = 46;
 }

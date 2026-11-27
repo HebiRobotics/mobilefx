@@ -11,15 +11,12 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
@@ -29,6 +26,7 @@ import us.hebi.mobilefx.maps.MapCircle;
 import us.hebi.mobilefx.maps.MapMarker;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.sampler.SamplerFonts;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
@@ -48,18 +46,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 18 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class MapsAppTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void mapUnderTheSystemBarsAndTheToolbarsOverItOutOfThem() throws Exception {

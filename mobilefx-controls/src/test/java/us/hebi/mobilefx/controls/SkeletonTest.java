@@ -50,14 +50,17 @@ public class SkeletonTest {
         FxTester.runAndWait(() -> {
             var lines = placeholders(skeleton, "line");
             var images = placeholders(skeleton, "image");
-            assertEquals(1 + 2, lines.size(), "the title's line and the two of the wrapped text");
-            assertEquals(2, images.size(), "the image and the icon");
             var title = bounds(skeleton, text(content.title));
+            long wrapped = Math.round(text(content.body).getLayoutBounds().getHeight() / title.getHeight());
+            assertTrue(wrapped >= 2, "the text wraps with the platform's font");
+            assertEquals(1 + wrapped, lines.size(), "the title's line and each of the wrapped text");
+            assertEquals(2, images.size(), "the image and the icon");
             assertEquals(title.getMinX(), lines.get(0).getMinX(), 0.5);
             assertEquals(title.getMinY() + 3, lines.get(0).getMinY(), 0.5, "the theme's inset above");
             assertEquals(title.getWidth(), lines.get(0).getWidth(), 0.5, "as wide as the text");
-            assertTrue(lines.get(2).getWidth() < lines.get(1).getWidth(), "the last line of a paragraph is shorter");
-            assertTrue(lines.get(2).getMinY() > lines.get(1).getMaxY() - 0.5, "below it");
+            var last = lines.getLast();
+            assertTrue(last.getWidth() < lines.get(1).getWidth(), "the last line of a paragraph is shorter");
+            assertTrue(last.getMinY() > lines.get(lines.size() - 2).getMaxY() - 0.5, "below it");
             var image = bounds(skeleton, content.image);
             assertEquals(image.getMinX(), images.get(0).getMinX(), 0.5);
             assertEquals(image.getMinY(), images.get(0).getMinY(), 0.5);

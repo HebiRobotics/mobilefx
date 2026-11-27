@@ -2,13 +2,10 @@ package us.hebi.mobilefx.sampler.apps.signin;
 
 import javafx.application.ColorScheme;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerTests;
@@ -28,18 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Florian Enner
  * @since 17 Nov 2026
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class SignInAppTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     // back to the first page, so that no code page's countdown runs on into the next test class
     @AfterEach

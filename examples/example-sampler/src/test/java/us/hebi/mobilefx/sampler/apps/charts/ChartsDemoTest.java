@@ -21,7 +21,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Gestures;
-import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Nodes;
@@ -343,8 +342,7 @@ public class ChartsDemoTest {
         assertEquals("Audio capture needs a phone.", missing.getText());
         assertNull(page.getAudioChart().getScene(), "no waveform");
         assertTrue(page.getRun().isDisable(), "no Start in Audio");
-        assertTrue(page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow().isDisable(), "no reset");
+        assertTrue(SamplerTests.row(page.getContent(), "Reset waveform").isDisable(), "no reset");
         page.getMode().setSelectedIndex(1);
         assertFalse(page.getRun().isDisable(), "Start in 1M Walk");
         page.getMode().setSelectedIndex(0);
@@ -627,8 +625,7 @@ public class ChartsDemoTest {
         Touch.swipe(plot, 0, -60, Duration.seconds(0.4));
         FxTester.settle(scene);
         assertTrue(y.getMax() / y.getMin() < 0.8 * (full[3] / full[2]), "Y zoomed again");
-        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+        SamplerTests.row(page.getContent(), "Reset waveform")
                 .getOnAction().handle(new ActionEvent());
         FxTester.settle(scene);
         assertArrayEquals(full, new double[]{x.getMin(), x.getMax(), y.getMin(), y.getMax()}, 1e-9, "the full ranges after a reset");
@@ -943,8 +940,7 @@ public class ChartsDemoTest {
         audio.append(frame, frame.length);
         FxTester.advance(Duration.millis(1000.0 / 60));
         assertEquals(0.1, yAxis.getMax(), 1e-9, "zoomed");
-        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+        SamplerTests.row(page.getContent(), "Reset waveform")
                 .getOnAction().handle(new ActionEvent());
         FxTester.settle(scene);
         assertTrue(yAxis.isAutoRanging(), "auto again after Reset");
@@ -958,8 +954,7 @@ public class ChartsDemoTest {
         var scene = page.getContent().getScene();
         FxTester.settle(scene);
         var spectrogramChart = page.getSpectrogramChart();
-        var reset = page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow();
+        var reset = SamplerTests.row(page.getContent(), "Reset waveform");
         for (String when : new String[]{"on open", "after a reset"}) {
             var waveform = page.getAudioChart().getXAxis();
             assertEquals(-2.5, waveform.getMin(), 0.01, "the waveform " + when);
@@ -991,8 +986,7 @@ public class ChartsDemoTest {
         assertTrue(page.isRunning(), "running");
         assertTrue(page.getSpectrogram().isRunning(), "the spectrogram running");
 
-        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+        SamplerTests.row(page.getContent(), "Reset waveform")
                 .getOnAction().handle(new ActionEvent());
         FxTester.waitForEvents();
         assertFalse(page.isRunning(), "paused");

@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.testing;
 
 import com.sun.javafx.tk.Toolkit;
+import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -147,10 +148,7 @@ public class FxTester {
      */
     public static void resetTheme() {
         runAndWait(() -> {
-            if (stage != null) {
-                stage.hide();
-                stage.setScene(null);
-            }
+            emptyStage();
             MobileTheme.setPlatform(MobileOs.family());
             MobileTheme.setAppearance(Appearance.SYSTEM);
             MobileTheme.setAnimations(Animations.SYSTEM);
@@ -158,6 +156,34 @@ public class FxTester {
             MobileTheme.setAccent(null, null);
             Application.setUserAgentStylesheet(null);
         });
+    }
+
+    /**
+     * Takes the scene off the shared stage and stops every animation and animation timer still running, as a
+     * {@link FxTest} class does after its last test. From any thread.
+     */
+    static void comeToRest() {
+        runAndWait(() -> {
+            emptyStage();
+            try {
+                for (Object running : running()) {
+                    if (running instanceof Animation animation) {
+                        animation.stop();
+                    } else if (running instanceof AnimationTimer timer) {
+                        timer.stop();
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private static void emptyStage() {
+        if (stage != null) {
+            stage.hide();
+            stage.setScene(null);
+        }
     }
 
     /**
@@ -406,28 +432,36 @@ public class FxTester {
     // nothing where this JavaFX keeps the primary timer's receivers elsewhere
     private static String runningAnimations() {
         try {
-            var primaryTimer = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer");
-            var receiver = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer$ReceiverRecord").getDeclaredMethod("receiver");
-            receiver.setAccessible(true);
-            var timer = Toolkit.getToolkit().getPrimaryTimer();
             var running = new ArrayList<String>();
-            for (var receivers : List.of("receivers", "animationTimers")) {
-                var records = primaryTimer.getDeclaredField(receivers);
-                records.setAccessible(true);
-                for (Object record : (Object[]) records.get(timer)) {
-                    if (record != null) {
-                        var animation = enclosing(receiver.invoke(record));
-                        var type = animation.getClass();
-                        var name = type.isAnonymousClass() || type.isHidden() ? type.getName() : type.getSimpleName();
-                        var owner = owner(animation);
-                        running.add(owner == null ? name : name + " of " + owner);
-                    }
-                }
+            for (Object animation : running()) {
+                var type = animation.getClass();
+                var name = type.isAnonymousClass() || type.isHidden() ? type.getName() : type.getSimpleName();
+                var owner = owner(animation);
+                running.add(owner == null ? name : name + " of " + owner);
             }
             return ": " + String.join(", ", running);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return "";
         }
+    }
+
+    // each running Animation and AnimationTimer, from the primary timer's receivers
+    private static List<Object> running() throws ReflectiveOperationException {
+        var primaryTimer = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer");
+        var receiver = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer$ReceiverRecord").getDeclaredMethod("receiver");
+        receiver.setAccessible(true);
+        var timer = Toolkit.getToolkit().getPrimaryTimer();
+        var running = new ArrayList<>();
+        for (var receivers : List.of("receivers", "animationTimers")) {
+            var records = primaryTimer.getDeclaredField(receivers);
+            records.setAccessible(true);
+            for (Object record : ((Object[]) records.get(timer)).clone()) {
+                if (record != null) {
+                    running.add(enclosing(receiver.invoke(record)));
+                }
+            }
+        }
+        return running;
     }
 
     // the Animation or AnimationTimer whose inner class the receiver is

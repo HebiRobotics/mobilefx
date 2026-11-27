@@ -193,6 +193,14 @@ public class RichTooltipTest {
     }
 
     @FxTest
+    public void needsARootInTheScene() {
+        var button = button();
+        new Scene(new VBox(button));
+        var thrown = assertThrows(IllegalStateException.class, () -> ((RichTooltip) button.getTooltip()).showInScene(button));
+        assertTrue(thrown.getMessage().contains("No MobileRoot"), thrown.getMessage());
+    }
+
+    @FxTest
     public void plainTooltipTakesNoTap() throws Exception {
         var presses = new AtomicInteger();
         var button = button();

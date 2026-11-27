@@ -30,6 +30,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         }
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().setAll(track, indicator);
+        loop.setCycle(cycle());
         registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
     }
 
