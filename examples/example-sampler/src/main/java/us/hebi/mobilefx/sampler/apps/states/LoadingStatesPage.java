@@ -155,9 +155,7 @@ public final class LoadingStatesPage extends Page {
         fleetGroup.setFooter("Reconnected · Synced just now");
         setState(State.LOADED);
         MobilePlatform.haptic(Haptic.SUCCESS);
-        if (getShell() != null) {
-            new Snackbar("Fleet status refreshed").show(getShell());
-        }
+        Snackbar.show(getContent(), "Fleet status refreshed");
     }
 
     private void applyState(State state) {

@@ -3,31 +3,24 @@ package us.hebi.mobilefx.sampler.apps.charts;
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
-import javafx.scene.Scene;
-import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.SlowPaths;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,18 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * worker and timer on stop/hide/close, zooms on touch without hijacking page scroll, and passes
  * {@link SlowPaths#assertNone}.
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class LatencyPageTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void percentileAxisMapsAndInvertsCleanly() {
@@ -163,13 +146,13 @@ public class LatencyPageTest {
         var latency = page.getLatencyData();
         page.getRun().fire();
         FxTester.advance(Duration.millis(100));
-        var before = texts(page);
+        var before = SamplerTests.texts(page);
         long samples = latency.getTotalSamples();
         // the profiler samples in real time
         Thread.sleep(100);
         FxTester.advance(Duration.millis(100));
         assertTrue(latency.getTotalSamples() > samples, "sampled");
-        assertEquals(before, texts(page));
+        assertEquals(before, SamplerTests.texts(page));
         page.getRun().fire();
     }
 
@@ -232,28 +215,12 @@ public class LatencyPageTest {
                 .filter(item -> "Reset history".equals(item.getTitle())).findFirst().orElseThrow();
     }
 
-    private static List<String> texts(Page page) {
-        var texts = new ArrayList<String>();
-        for (var node : page.getContent().lookupAll("*")) {
-            if (node instanceof Labeled labeled) {
-                texts.add(labeled.getText());
-            } else if (node instanceof Text text) {
-                texts.add(text.getText());
-            }
-        }
-        return texts;
-    }
-
     private static Shell show() throws Exception {
         return show(393, 852, null);
     }
 
     private static Shell show(double width, double height, Insets safeArea) throws Exception {
-        var shell = FxTester.runAndWait(LatencyPage::create);
-        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(LatencyPage::create, width, height, safeArea);
     }
 
 }

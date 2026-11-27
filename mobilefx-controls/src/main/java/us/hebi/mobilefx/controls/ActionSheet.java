@@ -198,7 +198,10 @@ public class ActionSheet extends VBox implements Overlay {
     public void show(Node from) {
         var root = MobileRoot.of(from);
         if (isCentered() || root == null || root.getMotion() == Motion.Scheme.ANDROID) {
-            shownIn = Shell.showSheet(from, this, null);
+            var sheet = Shell.showSheet(from, this, null);
+            if (sheet != null) {
+                shownIn = sheet;
+            }
             overlayState.update();
             return;
         }

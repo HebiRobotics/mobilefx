@@ -218,6 +218,25 @@ public class ActionSheetTest {
         });
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNothing() throws Exception {
+        FxTester.runAndWait(() -> {
+            var page = new StackPane();
+            var sheet = new ActionSheet("Delete?", null).action("Delete", () -> {
+            });
+            sheet.show(page);
+            assertFalse(sheet.isShowing());
+            assertFalse(sheet.showingProperty().get());
+            assertNull(sheet.getParent());
+
+            var confirmed = (ActionSheet) ActionSheet.confirm(page, "Delete?", null, "Delete", () -> {
+            });
+            assertFalse(confirmed.isShowing());
+            assertNull(confirmed.getParent());
+        });
+    }
+
     // an action sheet on iOS: the action runs, a hide does not
     @FxTest
     public void confirmShowsASheetOnIos() throws Exception {

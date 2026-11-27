@@ -1,19 +1,15 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
-import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobile.platform.PermissionStatus;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -32,18 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * and ends on stop, the FX thread only copies columns. With {@code -Dmobilefx.benchmarks=true} it logs the cost per
  * column and per frame.
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class SpectrogramTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void aSineLandsInItsRow() {

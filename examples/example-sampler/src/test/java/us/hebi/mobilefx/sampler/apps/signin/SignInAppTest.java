@@ -1,18 +1,17 @@
 package us.hebi.mobilefx.sampler.apps.signin;
 
 import javafx.application.ColorScheme;
-import javafx.scene.Scene;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -162,9 +161,7 @@ public class SignInAppTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new EmailPage()));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxTester.waitForEvents();
+        var shell = SamplerTests.show(() -> new Shell(new EmailPage()), 393, 852);
         shown.add(shell);
         return shell;
     }

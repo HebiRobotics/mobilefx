@@ -1,15 +1,14 @@
 package us.hebi.mobilefx.sampler.apps.onboarding;
 
 import javafx.application.ColorScheme;
-import javafx.scene.Scene;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,10 +72,7 @@ public class OnboardingPageTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new OnboardingPage()));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(() -> new Shell(new OnboardingPage()), 393, 852);
     }
 
     private static OnboardingPage page(Shell shell) {

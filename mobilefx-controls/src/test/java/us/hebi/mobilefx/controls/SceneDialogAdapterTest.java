@@ -284,6 +284,19 @@ public class SceneDialogAdapterTest {
     }
 
     @FxTest
+    public void nodeInNoSceneGivesThePaneBack() throws Exception {
+        FxTester.runAndWait(() -> {
+            var results = new ArrayList<ButtonType>();
+            var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
+            var pane = dialog.getDialogPane();
+            var shown = SceneDialog.show(dialog, new Shell(), results::add);
+            assertNull(shown.getParent());
+            assertNull(pane.getParent());
+            assertEquals(Arrays.asList((ButtonType) null), results);
+        });
+    }
+
+    @FxTest
     public void anotherDialogReplacesIt() throws Exception {
         FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID);

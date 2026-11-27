@@ -118,12 +118,10 @@ public final class OnboardingPage extends Page {
         completed = true;
         MobilePlatform.haptic(skipped ? Haptic.TAP : Haptic.SUCCESS);
         String message = skipped ? "Onboarding skipped" : "Welcome to MobileFX";
-        if (getShell() != null) {
-            new Snackbar(message).action("Replay", () -> {
-                completed = false;
-                pager.setSelectedIndex(0);
-            }).show(getShell());
-        }
+        new Snackbar(message).action("Replay", () -> {
+            completed = false;
+            pager.setSelectedIndex(0);
+        }).show(getContent());
     }
 
     private void updateControls(int index) {

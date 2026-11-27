@@ -42,7 +42,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.IconButton;
-import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -114,7 +113,7 @@ public class PhoneCheckPagesTest {
                     assertTrue(tab.localToScene(tab.getLayoutBounds()).getMaxY() <= phone.height - phone.safeArea.getBottom(),
                             phone + " its tabs above the system's bar");
                 }
-                tap(row(content, "Push a page"));
+                tap(SamplerTests.row(content, "Push a page"));
                 FxTester.finishTransitions();
                 var pushed = shell.getCurrentPage();
                 assertNotSame(first, pushed, phone.name());
@@ -168,7 +167,7 @@ public class PhoneCheckPagesTest {
             } else {
                 assertSheetOverThePage(phone, content);
             }
-            FxTester.runAndWait(() -> tap(row(content, "Action sheet without a source")));
+            FxTester.runAndWait(() -> tap(SamplerTests.row(content, "Action sheet without a source")));
             FxTester.waitForEvents();
             assertSheetOverThePage(phone, content);
         }
@@ -186,7 +185,7 @@ public class PhoneCheckPagesTest {
             var shown = body.localToScene(body.getLayoutBounds());
             assertTrue(shown.getMinY() >= phone.safeArea.getTop() && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
                     phone + " whole below the status bar " + shown);
-            assertNotNull(row(content, "Push a page").getScene(), phone + " the page stays under it");
+            assertNotNull(SamplerTests.row(content, "Push a page").getScene(), phone + " the page stays under it");
             assertTrue(shell.back(), phone.name());
             assertFalse(shell.isSheetShowing(), phone.name());
         });
@@ -360,7 +359,7 @@ public class PhoneCheckPagesTest {
                 double from = top.localToScene(top.getLayoutBounds()).getMaxY();
                 double to = sceneBounds(shell.lookup(".tab-bar")).getMinY();
                 for (String title : STACKED_ROWS) {
-                    var row = sceneBounds(row(content, title));
+                    var row = sceneBounds(SamplerTests.row(content, title));
                     assertTrue(row.getMinY() >= from && row.getMaxY() <= to,
                             phone + " " + title + " whole between the bars " + row + " in " + from + " to " + to);
                     from = row.getMaxY();
@@ -376,7 +375,7 @@ public class PhoneCheckPagesTest {
             // within one runnable, the snackbar leaves by itself after its time
             FxTester.runAndWait(() -> {
                 var root = MobileRoot.of(closed);
-                tap(row(closed, "Snackbar"));
+                tap(SamplerTests.row(closed, "Snackbar"));
                 var snackbar = root.lookup(".snackbar");
                 assertEquals(SNACKBARS, layer(root, snackbar), phone.name());
                 assertTrue(back(closed), phone.name());
@@ -392,7 +391,7 @@ public class PhoneCheckPagesTest {
                     {"Popover", ".overlay .popover-sheet"}, {"Side sheet", ".side-sheet"}};
             for (String[] row : rows) {
                 String at = phone + " " + row[0];
-                FxTester.runAndWait(() -> tap(row(content, row[0])));
+                FxTester.runAndWait(() -> tap(SamplerTests.row(content, row[0])));
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     var shell = (Shell) content.lookup(".shell");
@@ -422,7 +421,7 @@ public class PhoneCheckPagesTest {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
             var root = MobileRoot.of(content);
-            FxTester.runAndWait(() -> tap(row(content, "Sheet with field")));
+            FxTester.runAndWait(() -> tap(SamplerTests.row(content, "Sheet with field")));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
@@ -456,7 +455,7 @@ public class PhoneCheckPagesTest {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Stacked overlays");
             var root = MobileRoot.of(content);
-            FxTester.runAndWait(() -> tap(row(content, "Popover")));
+            FxTester.runAndWait(() -> tap(SamplerTests.row(content, "Popover")));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
@@ -509,7 +508,7 @@ public class PhoneCheckPagesTest {
         FxTester.runAndWait(() -> {
             var shell = (Shell) content.lookup(".shell");
             assertTrue(shell.lookup(".tab-bar").isVisible() && !shell.lookup(".rail").isVisible(), "the bar at a compact height");
-            tap(row(content, "Snackbar"));
+            tap(SamplerTests.row(content, "Snackbar"));
             content.getScene().getRoot().applyCss();
             content.getScene().getRoot().layout();
             var bar = sceneBounds(content.getScene().getRoot().lookup(".snackbar .bar"));
@@ -791,11 +790,6 @@ public class PhoneCheckPagesTest {
     private static ScrollPane strip(Node content) {
         return content.lookupAll(".scroll-pane").stream().map(ScrollPane.class::cast)
                 .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
-    }
-
-    private static ListItem row(Node content, String title) {
-        return content.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 
     // the button in the first page's bar that opens the action sheet

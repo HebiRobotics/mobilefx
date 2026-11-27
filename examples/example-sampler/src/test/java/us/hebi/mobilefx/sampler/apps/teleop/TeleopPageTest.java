@@ -2,18 +2,17 @@ package us.hebi.mobilefx.sampler.apps.teleop;
 
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleDoubleProperty;
-import javafx.scene.Scene;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.SpeedMode;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopPage.ViewMode;
 import us.hebi.mobilefx.controls.SnapshotWriter;
@@ -180,10 +179,7 @@ public class TeleopPageTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(TeleopPage::create);
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 852, 393);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(TeleopPage::create, 852, 393);
     }
 
     private static TeleopPage page(Shell shell) {

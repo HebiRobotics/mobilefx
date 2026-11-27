@@ -2,17 +2,16 @@ package us.hebi.mobilefx.sampler.apps.services;
 
 import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
-import javafx.scene.Scene;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,10 +74,7 @@ public class ServicesPageTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new ServicesPage()));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(() -> new Shell(new ServicesPage()), 393, 852);
     }
 
     private static ServicesPage page(Shell shell) {

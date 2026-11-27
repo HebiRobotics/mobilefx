@@ -533,6 +533,42 @@ public class SnackbarTest {
         }
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNothing() throws Exception {
+        FxTester.runAndWait(() -> {
+            var page = new StackPane();
+            var results = new ArrayList<Snackbar.Result>();
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(page, results::add);
+            assertNull(snackbar.getParent());
+            assertEquals(List.of(Snackbar.Result.DISMISSED), results);
+        });
+    }
+
+    // one waiting on a page that has left meanwhile goes without its turn, and the next one shows
+    @FxTest
+    public void waitingFromANodeThatLeftIsDismissed() throws Exception {
+        var host = host(MobileTheme.Animations.OFF, MobileTheme.AndroidMotion.STANDARD);
+        FxTester.runAndWait(() -> {
+            var page = new StackPane();
+            host.setContent(page);
+            var events = new ArrayList<String>();
+            var first = snackbar("First", Duration.minutes(1));
+            var second = snackbar("Second", Duration.minutes(1));
+            var third = snackbar("Third", Duration.minutes(1));
+            first.show(host, result -> events.add("first " + result));
+            second.show(page, result -> events.add("second " + result));
+            third.show(host, result -> events.add("third " + result));
+            host.setContent(null);
+            first.hide();
+            assertEquals(List.of(third), shown(host));
+            second.hide();
+            assertEquals(List.of("second DISMISSED", "first DISMISSED"), events);
+            third.hide();
+        });
+    }
+
     private static MobileRoot host(MobileTheme.Animations level, MobileTheme.AndroidMotion scheme) throws Exception {
         var host = new MobileRoot();
         var scene = FxTester.showScene(() -> {

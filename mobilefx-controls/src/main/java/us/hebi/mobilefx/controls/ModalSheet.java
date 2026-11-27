@@ -47,12 +47,19 @@ class ModalSheet extends StackPane implements LayerEntry {
 
     /**
      * Shows the content over the root above the node, on top of a sheet that shows there, which stays as it is under
-     * the new one's scrim, as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets
+     * the new one's scrim, as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets. A detached
+     * node shows nothing, runs onClose at once and returns null.
      *
      * @param onClose runs when the sheet goes away, null for none
      */
     static ModalSheet show(Node from, Region content, Runnable onClose) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        if (host == null) {
+            if (onClose != null) {
+                onClose.run();
+            }
+            return null;
+        }
         var overlays = host.children();
         Node focusBefore = null;
         boolean handedOver = false;

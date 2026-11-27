@@ -69,6 +69,25 @@ public class PageBottomSheetTest {
         }
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNoSheet() {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            var closed = new ArrayList<String>();
+            var content = new StackPane();
+            shell.showSheet(content, () -> closed.add("closed"));
+            assertEquals(List.of("closed"), closed, "at once");
+            assertFalse(shell.isSheetShowing());
+            assertNull(content.getParent());
+
+            var sheet = tallSheet();
+            sheet.show(new StackPane());
+            assertFalse(sheet.isShowing());
+            assertNull(sheet.getParent());
+        });
+    }
+
     @FxTest
     public void dragsBetweenItsDetentsButNotAway() {
         for (var platform : PLATFORMS) {

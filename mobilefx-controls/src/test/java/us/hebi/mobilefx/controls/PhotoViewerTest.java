@@ -380,6 +380,18 @@ public class PhotoViewerTest {
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getParent() == null));
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNothing() {
+        FxTester.runAndWait(() -> {
+            var viewer = new PhotoViewer(photos());
+            viewer.show(new StackPane());
+            assertFalse(viewer.isShowing());
+            assertFalse(viewer.showingProperty().get());
+            assertNull(viewer.getParent());
+        });
+    }
+
     @FxTest
     public void nullTopBarLeavesNone() {
         var viewer = new PhotoViewer(photos());

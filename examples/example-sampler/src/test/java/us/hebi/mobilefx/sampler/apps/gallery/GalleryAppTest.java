@@ -1,13 +1,9 @@
 package us.hebi.mobilefx.sampler.apps.gallery;
 
 import javafx.application.ColorScheme;
-import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,6 +14,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Album;
 import us.hebi.mobilefx.sampler.apps.video.VideoPage;
 import us.hebi.mobilefx.testing.FxTester;
@@ -87,7 +84,7 @@ public class GalleryAppTest {
     @Test
     public void aThumbnailOpensTheViewerAtItsPicture() throws Exception {
         var page = show();
-        FxTester.runAndWait(() -> tap(thumbnail(page, 1, 2)));
+        FxTester.runAndWait(() -> SamplerTests.tap(thumbnail(page, 1, 2)));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var viewer = page.getViewer();
@@ -107,7 +104,7 @@ public class GalleryAppTest {
         var page = show();
         FxTester.runAndWait(() -> page.getAll().setSelected(true));
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(14)));
+        FxTester.runAndWait(() -> SamplerTests.tap(((SquareGrid) page.getSections().getChildren().getFirst()).getChildren().get(14)));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var viewer = page.getViewer();
@@ -122,7 +119,7 @@ public class GalleryAppTest {
     @Test
     public void theVideoPlaysFromItsPosterAndBackReturnsToIt() throws Exception {
         var page = show();
-        FxTester.runAndWait(() -> tap(thumbnail(page, 3, 0)));
+        FxTester.runAndWait(() -> SamplerTests.tap(thumbnail(page, 3, 0)));
         FxTester.waitForEvents();
         var shell = FxTester.runAndWait(page::getShell);
         FxTester.runAndWait(() -> {
@@ -131,7 +128,7 @@ public class GalleryAppTest {
             var bounds = play.getBoundsInParent();
             assertEquals(viewer.getCenterX(), bounds.getCenterX(), 0.51, "over the poster's middle");
             assertEquals(viewer.getCenterY(), bounds.getCenterY(), 0.51);
-            tap(play);
+            SamplerTests.tap(play);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -153,7 +150,7 @@ public class GalleryAppTest {
     @Test
     public void pagingChangesThePictureAndItsCaption() throws Exception {
         var page = show();
-        FxTester.runAndWait(() -> tap(thumbnail(page, 0, 0)));
+        FxTester.runAndWait(() -> SamplerTests.tap(thumbnail(page, 0, 0)));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> page.getViewer().setSelectedIndex(1));
         FxTester.waitForEvents();
@@ -179,7 +176,7 @@ public class GalleryAppTest {
                     var page = show();
                     var root = FxTester.runAndWait(() -> page.getSections().getScene().getRoot());
                     FxTester.runAndWait(() -> snapshots.write("gallery-" + name, root));
-                    FxTester.runAndWait(() -> tap(thumbnail(page, 1, 0)));
+                    FxTester.runAndWait(() -> SamplerTests.tap(thumbnail(page, 1, 0)));
                     var image = FxTester.runAndWait(() -> page.getViewer().getImages().get(0));
                     FxTester.waitFor(5, TimeUnit.SECONDS, () -> image.getProgress() >= 1);
                     FxTester.waitForEvents();
@@ -206,20 +203,6 @@ public class GalleryAppTest {
 
     private static String caption(Node viewer) {
         return ((Label) viewer.lookup(".caption")).getText();
-    }
-
-    private static void tap(Node node) {
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
-    }
-
-    // synthesized, as JavaFX makes them from touch
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
-                new PickResult(node, scene.getX(), scene.getY()));
     }
 
 }

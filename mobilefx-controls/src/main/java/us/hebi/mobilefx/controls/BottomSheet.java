@@ -458,7 +458,8 @@ public class BottomSheet extends VBox implements Overlay {
 
     /**
      * Shows it over the {@link MobileRoot} above the node, through the shell above it where there is one, on top of
-     * a sheet that shows there. Without a root above the node it throws.
+     * a sheet that shows there. A node in no scene and under no root, e.g. of a page that has left its shell, shows
+     * nothing. One in a scene without a root above it throws.
      */
     public void show(Node from) {
         Shell.showSheet(from, this, null);

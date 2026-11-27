@@ -119,6 +119,19 @@ public class SceneDialogTest {
         });
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNothing() throws Exception {
+        FxTester.runAndWait(() -> {
+            var results = new ArrayList<ButtonType>();
+            var dialog = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(new Shell(), results::add);
+            assertFalse(dialog.isShowing());
+            assertNull(dialog.getParent());
+            assertEquals(Arrays.asList((ButtonType) null), results);
+        });
+    }
+
     @FxTest
     public void promptConfirmAndChoiceCallBackOnlyWithAResult() throws Exception {
         FxTester.runAndWait(() -> {

@@ -262,12 +262,16 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     /**
      * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node, at the photo of the selected index
      * at its fit and with the top bar, grown out of its thumbnail where {@link #thumbnailLookupProperty()} has one.
-     * Without a root above the node it throws.
+     * A node in no scene and under no root, e.g. of a page that has left its shell, shows nothing. One in a scene
+     * without a root above it throws.
      *
      * @param from a node below the root, e.g. the thumbnail that was tapped
      */
     public void show(Node from) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        if (host == null) {
+            return;
+        }
         stopMotion();
         closing = false;
         updateShowing();

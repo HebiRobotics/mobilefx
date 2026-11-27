@@ -655,6 +655,18 @@ public class RootOverlaysTest {
         });
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void sideSheetFromANodeInNoSceneShowsNothing() {
+        FxTester.runAndWait(() -> {
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(new StackPane());
+            assertFalse(side.isShowing());
+            assertFalse(side.showingProperty().get());
+            assertNull(side.getParent());
+        });
+    }
+
     // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
     // with the Views scheme
     @FxTest

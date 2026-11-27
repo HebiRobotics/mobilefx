@@ -3,17 +3,16 @@ package us.hebi.mobilefx.sampler.apps.alerts;
 import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
-import javafx.scene.Scene;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage.Filter;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -215,10 +214,7 @@ public class AlertsPageTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new AlertsPage()));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(() -> new Shell(new AlertsPage()), 393, 852);
     }
 
     private static AlertsPage page(Shell shell) {

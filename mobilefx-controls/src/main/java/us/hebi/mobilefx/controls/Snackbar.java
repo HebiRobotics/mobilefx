@@ -232,7 +232,8 @@ public class Snackbar extends StackPane implements Overlay {
     /**
      * Shows it on the snackbar layer of the {@link MobileRoot} above the node, at the bottom on Android and
      * the top on iOS, once the one showing there has gone. A shell above the node keeps it clear of its safe
-     * area and tab bar. Without a root above the node it throws.
+     * area and tab bar. A node in no scene and under no root, e.g. of a page that has left its shell,
+     * shows nothing and reports {@link Result#DISMISSED}. One in a scene without a root above it throws.
      *
      * @param from a node below the root, e.g. the shell
      */
@@ -248,9 +249,15 @@ public class Snackbar extends StackPane implements Overlay {
      * @param onResult receives the result once, null for none
      */
     public void show(Node from, Consumer<Result> onResult) {
+        var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
+        if (host == null) {
+            if (onResult != null) {
+                onResult.accept(Result.DISMISSED);
+            }
+            return;
+        }
         this.from = from;
         this.onResult = onResult;
-        var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
         var overlays = host.children();
         var shown = overlays.stream()
                 .filter(node -> node instanceof Snackbar && node != this)
@@ -433,6 +440,11 @@ public class Snackbar extends StackPane implements Overlay {
     private void leave(MobileRoot.LayerRegion host) {
         host.children().remove(this);
         var next = waiting(host).poll();
+        // one whose node has left meanwhile goes without its turn
+        while (next != null && MobileRoot.detached(next.from)) {
+            next.close(Result.DISMISSED);
+            next = waiting(host).poll();
+        }
         if (next != null) {
             next.waitingOn = null;
             next.show(next.from, next.onResult);

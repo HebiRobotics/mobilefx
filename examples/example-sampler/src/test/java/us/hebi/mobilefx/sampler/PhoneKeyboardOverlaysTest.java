@@ -18,7 +18,6 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -239,7 +238,7 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
 
-            FxTester.runAndWait(() -> Touch.tap(row(sampler.root, "Dialog")));
+            FxTester.runAndWait(() -> Touch.tap(SamplerTests.row(sampler.root, "Dialog")));
             FxTester.waitForEvents();
             // it scales and fades in by itself
             FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
@@ -287,7 +286,7 @@ public class PhoneKeyboardOverlaysTest {
                 try {
                     var note = sampler.focus("Note");
                     sampler.showKeyboard();
-                    FxTester.runAndWait(() -> Touch.tap(row(sampler.root, overlay)));
+                    FxTester.runAndWait(() -> Touch.tap(SamplerTests.row(sampler.root, overlay)));
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
                     // the keyboard goes with the field's focus
@@ -319,7 +318,7 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> {
                 var scene = note.getScene();
-                double x = phone.width / 2, y = bounds(row(sampler.root, "Dialog")).getMaxY() + 60;
+                double x = phone.width / 2, y = bounds(SamplerTests.row(sampler.root, "Dialog")).getMaxY() + 60;
                 assertTrue(y < bounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
                 Touch.press(scene, x, y);
                 for (int dy = 10; dy <= 40; dy += 10) {
@@ -330,7 +329,7 @@ public class PhoneKeyboardOverlaysTest {
                 Touch.tap(scene, x, y);
                 assertSame(sampler.shell, scene.getFocusOwner(), phone + " a tap takes it");
                 note.requestFocus();
-                var row = bounds(row(sampler.root, "Sheet"));
+                var row = bounds(SamplerTests.row(sampler.root, "Sheet"));
                 Touch.tap(scene, row.getCenterX(), row.getCenterY());
                 assertNotNull(sampler.root.lookup(".overlay .sheet-scroll"), phone + " a tap on a row is the row's");
             });
@@ -398,7 +397,7 @@ public class PhoneKeyboardOverlaysTest {
 
         // taps the row, lets the overlay come in and focuses its field as a tap on it does
         Bounds openAndFocus(String row, String selector) throws Exception {
-            FxTester.runAndWait(() -> Touch.tap(row(root, row)));
+            FxTester.runAndWait(() -> Touch.tap(SamplerTests.row(root, row)));
             FxTester.waitForEvents();
             FxTester.finishTransitions();
             // a dialog scales and fades in by itself
@@ -469,11 +468,6 @@ public class PhoneKeyboardOverlaysTest {
         // the demo's, open over the page
         final Shell shell;
 
-    }
-
-    private static ListItem row(Node content, String title) {
-        return content.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
     }
 
     private static Bounds bounds(Node node) {

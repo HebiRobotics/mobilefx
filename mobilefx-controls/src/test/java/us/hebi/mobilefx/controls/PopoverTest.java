@@ -39,6 +39,18 @@ public class PopoverTest {
         FxTester.startOrAttach();
     }
 
+    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    @FxTest
+    public void nodeInNoSceneShowsNothing() {
+        FxTester.runAndWait(() -> {
+            var popover = new Popover(new StackPane());
+            popover.show(new StackPane());
+            assertFalse(popover.isShowing());
+            assertFalse(popover.showingProperty().get());
+            assertNull(popover.getParent());
+        });
+    }
+
     @FxTest
     public void placementAndArrow() {
         FxTester.runAndWait(() -> {

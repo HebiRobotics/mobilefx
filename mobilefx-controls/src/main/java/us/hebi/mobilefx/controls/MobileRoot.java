@@ -530,14 +530,23 @@ public class MobileRoot extends Region {
     }
 
     // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
-    // app's mistake.
+    // app's mistake. A detached node gets null, the overlay then shows nothing.
     static LayerRegion host(Layer layer, Node from) {
+        if (detached(from)) {
+            return null;
+        }
         var root = of(from);
         if (root == null) {
             throw new IllegalStateException("No MobileRoot above " + from + " to show the overlay on."
                     + " Make one the root of the scene, e.g. new Scene(new MobileRoot(shell))");
         }
         return root.layers.get(layer);
+    }
+
+    // In no scene and under no root, e.g. a page that has left its shell, as Compose's gone scope and UIKit's view
+    // out of the window show nothing
+    static boolean detached(Node node) {
+        return node.getScene() == null && of(node) == null;
     }
 
     // The overlay in the scheme of the anchor's nearest dark-scheme or light-scheme container, as UIKit's presented

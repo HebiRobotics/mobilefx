@@ -7,7 +7,6 @@ import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
@@ -16,21 +15,19 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -51,18 +48,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * stop/switch/hide/close, handles 1,000,000-point random walk streaming & mipmap queries, supports mobile touch zoom/
  * reset without hijacking page scroll, and passes {@link SlowPaths#assertNone}.
  */
+@ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class ChartsDemoTest {
-
-    @BeforeAll
-    public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
-    }
-
-    @AfterAll
-    public static void reset() {
-        FxTester.resetTheme();
-    }
 
     @Test
     public void randomWalkHoldsOneMillionPointsAndMipmapMatchesExactMinMax() {
@@ -684,9 +671,9 @@ public class ChartsDemoTest {
         var page = walk(show());
         page.getRun().fire();
         FxTester.advance(Duration.millis(100));
-        var before = texts(page);
+        var before = SamplerTests.texts(page);
         FxTester.advance(Duration.millis(500));
-        assertEquals(before, texts(page), "walk");
+        assertEquals(before, SamplerTests.texts(page), "walk");
         page.getRun().fire();
     }
 
@@ -1103,18 +1090,6 @@ public class ChartsDemoTest {
         assertTrue(values.stream().anyMatch(value -> value < 0), "a negative label at " + when + ": " + values);
     }
 
-    private static List<String> texts(Page page) {
-        var texts = new ArrayList<String>();
-        for (var node : page.getContent().lookupAll("*")) {
-            if (node instanceof Labeled labeled) {
-                texts.add(labeled.getText());
-            } else if (node instanceof Text text) {
-                texts.add(text.getText());
-            }
-        }
-        return texts;
-    }
-
     // the Live Charts on their 1M Walk mode
     private static ChartsPage walk(Shell shell) {
         var page = (ChartsPage) shell.getCurrentPage();
@@ -1175,18 +1150,11 @@ public class ChartsDemoTest {
     }
 
     private static Shell show(AudioMode.Microphone microphone, double width, double height) throws Exception {
-        var shell = FxTester.runAndWait(() -> ChartsPage.create(microphone));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(() -> ChartsPage.create(microphone), width, height);
     }
 
     private static Shell show(double width, double height, Insets safeArea) throws Exception {
-        var shell = FxTester.runAndWait(() -> ChartsPage.create());
-        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
-        return shell;
+        return SamplerTests.show(() -> ChartsPage.create(), width, height, safeArea);
     }
 
 }

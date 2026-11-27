@@ -132,16 +132,16 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
 
     /**
      * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
-     * drawer there. A shell above the node keeps its body out of the safe area. Without a root above the node
-     * it throws. Nothing for a drawer that its shell tiles.
+     * drawer there. A shell above the node keeps its body out of the safe area. A node in no scene and under no
+     * root, e.g. of a page that has left its shell, shows nothing. One in a scene without a root above it
+     * throws. Nothing for a drawer that its shell tiles.
      *
      * @param from a node below the root, e.g. the shell
      */
     public void show(Node from) {
-        if (tiled) {
+        if (tiled || !attach(from)) {
             return;
         }
-        attach(from);
         settle(1, Double.NaN);
     }
 
@@ -303,8 +303,12 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         settle(open ? 1 : 0, velocity);
     }
 
-    private void attach(Node from) {
+    // false for a detached node
+    private boolean attach(Node from) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        if (host == null) {
+            return false;
+        }
         if (getParent() != host) {
             var overlays = host.children();
             focusReturn.capture(host, null);
@@ -336,6 +340,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion and how the focus
         // goes back, also for a sheet that closes before the next pulse
         applyCss();
+        return true;
     }
 
     // [px] towards the side that opens it

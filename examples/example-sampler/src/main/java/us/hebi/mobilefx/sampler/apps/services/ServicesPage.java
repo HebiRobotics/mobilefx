@@ -164,11 +164,9 @@ public final class ServicesPage extends Page {
             MobileBrowser.open(HEBI_URI);
             return;
         }
-        if (getShell() != null) {
-            new Snackbar("No in-app browser on the desktop")
-                    .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URI.toString()))
-                    .show(getShell());
-        }
+        new Snackbar("No in-app browser on the desktop")
+                .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URI.toString()))
+                .show(getContent());
     }
 
     void refreshNetwork(boolean announce) {
@@ -245,9 +243,7 @@ public final class ServicesPage extends Page {
     }
 
     private void notifyUser(String message) {
-        if (getShell() != null) {
-            new Snackbar(message).show(getShell());
-        }
+        Snackbar.show(getContent(), message);
     }
 
     private static boolean probeNetworkOnline() {

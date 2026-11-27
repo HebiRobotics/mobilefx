@@ -68,6 +68,7 @@ ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
 ios | [disabled] | opacity | .teleop-overlay .teleop-bottom Joystick.joystick.on-media.teleop-stick
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
+ios | [disabled] | opacity | .viewport .joystick-area Joystick.joystick
 ios | [pressed] | fill-radii | .trailing .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .trailing .spinner .increment-arrow-button
 ios | [pressed] | fill-radii | .viewport .spinner .decrement-arrow-button

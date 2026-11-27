@@ -329,7 +329,8 @@ public class SceneDialog extends StackPane implements Overlay {
      * window is the app's, and there is no showAndWait().
      *
      * @param from     a node below the {@link MobileRoot} that shows it, e.g. the shell
-     * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it
+     * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it or it was
+     *                 shown from a page that has left
      */
     public static <R> SceneDialog show(Dialog<R> dialog, Node from, Consumer<R> onResult) {
         var pane = dialog.getDialogPane();
@@ -386,7 +387,8 @@ public class SceneDialog extends StackPane implements Overlay {
 
     /**
      * Shows it on the dialog layer of the {@link MobileRoot} above the node, replacing a dialog that shows
-     * there already. Without a root above the node it throws.
+     * there already. A node in no scene and under no root, e.g. of a page that has left its shell, shows
+     * nothing and reports null. One in a scene without a root above it throws.
      *
      * @param from     a node below the root, e.g. the shell
      * @param onResult receives the ButtonType that closed it, null when it was canceled without a
@@ -394,6 +396,12 @@ public class SceneDialog extends StackPane implements Overlay {
      */
     public void show(Node from, Consumer<ButtonType> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.DIALOG, from);
+        if (host == null) {
+            if (onResult != null) {
+                onResult.accept(null);
+            }
+            return;
+        }
         var overlays = host.children();
         // a dialog shown again leaves its layer here and is back at once
         replacing = true;

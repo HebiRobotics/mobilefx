@@ -319,9 +319,7 @@ public final class TeleopPage extends Page {
         if (index == ViewMode.CAMERA.ordinal()) {
             if (!MobileCamera.isAvailable()) {
                 MobilePlatform.haptic(Haptic.ERROR);
-                if (getShell() != null) {
-                    new Snackbar("No live camera underlay on the desktop").show(getShell());
-                }
+                Snackbar.show(viewMode, "No live camera underlay on the desktop");
                 viewMode.setSelectedIndex(ViewMode.SIM.ordinal());
                 return;
             }
@@ -351,9 +349,7 @@ public final class TeleopPage extends Page {
                 }
             } else {
                 viewMode.setSelectedIndex(ViewMode.SIM.ordinal());
-                if (getShell() != null) {
-                    new Snackbar("Camera permission is required for live underlay").show(getShell());
-                }
+                Snackbar.show(viewMode, "Camera permission is required for live underlay");
             }
         }, Platform::runLater);
     }

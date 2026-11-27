@@ -75,7 +75,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
      * Points it at the node it shows from on the popover layer of the {@link MobileRoot} above it, replacing
      * another popover there. At the compact width of that node's shell, or of the root without one, it shows the
      * content in a bottom sheet, and moves it between the two when the shell's width class changes while it
-     * shows. Without a root above the node it points at it throws.
+     * shows. A node in no scene and under no root, e.g. of a page that has left its shell, shows nothing. One in
+     * a scene without a root above it throws.
      */
     public void show(Node from) {
         moving = true;
@@ -90,6 +91,9 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     private void showAt(Node anchor) {
         var shell = Shell.of(anchor);
         var host = MobileRoot.host(MobileRoot.Layer.POPOVER, anchor);
+        if (host == null) {
+            return;
+        }
         for (var node : host.snapshot()) {
             if (node instanceof Popover previous && previous != this) {
                 previous.remove();

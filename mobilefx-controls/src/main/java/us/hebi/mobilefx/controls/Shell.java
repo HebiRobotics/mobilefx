@@ -587,11 +587,17 @@ public class Shell extends StackPane {
     }
 
     /**
-     * On top of a sheet that shows, which stays as it is until this one closes
+     * On top of a sheet that shows, which stays as it is until this one closes. A shell in no scene and under no
+     * root shows nothing and runs onClose at once.
      *
      * @param onClose runs when the sheet goes away
      */
     public void showSheet(Region content, Runnable onClose) {
+        addSheet(content, onClose);
+    }
+
+    // the sheet it shows, null for none
+    private ModalSheet addSheet(Region content, Runnable onClose) {
         var sheet = ModalSheet.show(this, content, () -> {
             sheets.removeIf(shown -> !shown.isShowing());
             sheetShowing.set(!sheets.isEmpty());
@@ -599,8 +605,11 @@ public class Shell extends StackPane {
                 onClose.run();
             }
         });
-        sheets.add(sheet);
-        sheetShowing.set(true);
+        if (sheet != null) {
+            sheets.add(sheet);
+            sheetShowing.set(true);
+        }
+        return sheet;
     }
 
     /**
@@ -1044,10 +1053,11 @@ public class Shell extends StackPane {
         if (shell == null) {
             return ModalSheet.show(from, content, onClose);
         }
-        shell.showSheet(content, onClose);
-        var sheet = shell.sheets.getLast();
-        // the shell shows it, the node it comes from gives its scheme
-        MobileRoot.inheritStyle(sheet, from);
+        var sheet = shell.addSheet(content, onClose);
+        if (sheet != null) {
+            // the shell shows it, the node it comes from gives its scheme
+            MobileRoot.inheritStyle(sheet, from);
+        }
         return sheet;
     }
 

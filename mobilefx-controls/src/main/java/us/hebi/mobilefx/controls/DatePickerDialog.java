@@ -181,6 +181,7 @@ public class DatePickerDialog extends SceneDialog {
      * On the month of the date, today's without one, the text field with the keyboard in input mode
      *
      * @param onResult receives OK or the cancel button's type, null when another dialog replaced it
+     *                 or it was shown from a page that has left
      */
     @Override
     public void show(Node from, Consumer<ButtonType> onResult) {
