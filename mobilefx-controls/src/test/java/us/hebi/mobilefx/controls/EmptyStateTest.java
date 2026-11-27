@@ -4,6 +4,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,6 +56,23 @@ public class EmptyStateTest {
             for (String none : new String[]{null, ""}) {
                 assertEquals(Strings.get("empty-state.search.title"), EmptyState.search(none).getTitle());
             }
+        });
+    }
+
+    // in a short column the title and the text were cut to a line each with an ellipsis
+    @FxTest
+    public void aShortParentKeepsTheWrappedText() throws Exception {
+        FxTester.runAndWait(() -> {
+            var state = new EmptyState(Icons.REFRESH, "No connection to the robot on the network",
+                    "The robot did not answer, check that it is on and in the same network as the phone.");
+            var filler = new Region();
+            filler.setPrefHeight(1000);
+            var column = new VBox(state, filler);
+            var scene = new Scene(column, 240, 300);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            column.applyCss();
+            column.layout();
+            assertEquals(state.prefHeight(240), state.getHeight(), 0.5, "its wrapped lines");
         });
     }
 

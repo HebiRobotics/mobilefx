@@ -27,6 +27,9 @@ public class EmptyState extends VBox {
         titleLabel.setWrapText(true);
         textLabel.getStyleClass().add("text");
         textLabel.setWrapText(true);
+        // the wrapped lines in full where a parent squeezes it, e.g. a card in a fit-to-height scroll pane, a scroll
+        // in place of an ellipsis
+        setMinHeight(USE_PREF_SIZE);
         getChildren().addAll(titleLabel, textLabel);
         icon.addListener((obs, old, value) -> {
             // the old icon or loading()'s spinner

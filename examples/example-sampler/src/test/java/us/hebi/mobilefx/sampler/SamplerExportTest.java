@@ -60,8 +60,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * sampler shows live on an iPhone under the Android theme and on the desktop, then the theme as it was and no demo left
  * showing, the look's settings in its info, the store build's without the demos' intros, not even opened, and the next
  * sheet with the last export's picks.
- * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
- * nothing for a name with a path
+ * At the start the catalog's and the test pages in every style at every text size into the zip the property names, once,
+ * and nothing for a name with a path
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -586,13 +586,14 @@ public class SamplerExportTest {
                         assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
                         assertTrue(pages.contains(size + "/" + style + "/showcase.png"), size + "/" + style);
                         assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
-                        for (var page : CATALOG) {
+                        // the test pages and the demos' intros too, as only dev mode runs it
+                        for (var page : SamplerPages.all()) {
                             String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
-                            assertEquals(!page.isDemo(), pages.contains(name), name);
+                            assertTrue(pages.contains(name), name);
                         }
                     }
                 }
-                assertEquals(20 * (3 + CATALOG.size()) + 1, names.size());
+                assertEquals(20 * (3 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
             }
 
             // the next start finds it there

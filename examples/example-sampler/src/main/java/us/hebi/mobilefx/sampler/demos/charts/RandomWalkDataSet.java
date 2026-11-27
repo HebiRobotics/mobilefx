@@ -241,6 +241,13 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         fireInvalidated(ChartBits.DataSetData);
     }
 
+    // publishRanges sets both ranges from the mipmap, where chart-fx would scan all 1,000,000 points per axis each
+    // frame
+    @Override
+    public DataSet recomputeLimits(int dimIndex) {
+        return this;
+    }
+
     private double nextStep(boolean fxThread) {
         long x = fxThread ? rng : workerRng;
         x ^= x >>> 12;

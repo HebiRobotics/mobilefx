@@ -80,6 +80,55 @@ public class FloatingActionButtonTest {
         });
     }
 
+    // a disabled FAB kept the enabled fill on Android, the fab's colors beat .button:disabled's
+    @FxTest
+    public void aDisabledFabLooksDisabled() {
+        FxTester.runAndWait(() -> {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var enabled = new FloatingActionButton(Icons.ADD, () -> {
+                });
+                var disabled = new FloatingActionButton(Icons.ADD, () -> {
+                });
+                disabled.setDisable(true);
+                var root = new VBox(enabled, disabled);
+                var scene = new Scene(root, 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                assertNotEquals(enabled.getBackground(), disabled.getBackground(), platform + " fill");
+                assertNull(disabled.getEffect(), platform + " shadow");
+            }
+        });
+    }
+
+    @FxTest
+    public void aDisabledFabLooksDisabledInAVibrantToolbar() {
+        FxTester.runAndWait(() -> {
+            var enabled = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            var disabled = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            disabled.setDisable(true);
+            var standalone = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            standalone.setDisable(true);
+            var enabledBar = new FloatingToolbar();
+            enabledBar.setFab(enabled);
+            var disabledBar = new FloatingToolbar();
+            disabledBar.setFab(disabled);
+            for (var bar : List.of(enabledBar, disabledBar)) {
+                bar.getStyleClass().add(Styles.VIBRANT);
+            }
+            var root = new VBox(enabledBar, disabledBar, standalone);
+            var scene = new Scene(root, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            assertNotEquals(enabled.getBackground(), disabled.getBackground());
+            assertEquals(standalone.getBackground(), disabled.getBackground());
+            assertNotNull(enabled.getEffect());
+            assertNull(disabled.getEffect());
+        });
+    }
+
     // Compose's ExtendedFloatingActionButton with expanded false, the icon alone at the regular size, the width moving
     // between them
     @FxTest

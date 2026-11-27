@@ -1,5 +1,6 @@
 // iOS 48 kHz mono float microphone capture via AVAudioEngine.
-// The tap callback writes wait-free into the C front/back buffer with zero GraalVM isolate contact.
+// A sink node gets each IO buffer (10 ms asked), where a tap got 4800 frames whatever its bufferSize; its block writes
+// wait-free into the C front/back buffer with zero GraalVM isolate contact.
 @import AVFoundation;
 #include "mobile_platform.h"
 #include "sampler_audio_buffer.h"
@@ -10,7 +11,6 @@ static AVAudioEngine *audioEngine = nil;
 
 void sampler_audio_stop(void) {
     if (audioEngine != nil) {
-        [audioEngine.inputNode removeTapOnBus:0];
         [audioEngine stop];
         audioEngine = nil;
     }
@@ -36,20 +36,29 @@ int sampler_audio_start(int sample_rate) {
     AVAudioEngine *engine = [[AVAudioEngine alloc] init];
     AVAudioInputNode *input = engine.inputNode;
     AVAudioFormat *hwFormat = [input outputFormatForBus:0];
-    if (hwFormat == nil || hwFormat.sampleRate <= 0 || hwFormat.channelCount == 0) {
+    if (hwFormat == nil || hwFormat.sampleRate <= 0 || hwFormat.channelCount == 0
+            || hwFormat.commonFormat != AVAudioPCMFormatFloat32 || hwFormat.isInterleaved) {
         return 0;
     }
 
-    [input installTapOnBus:0 bufferSize:512 format:hwFormat block:^(AVAudioPCMBuffer *buffer, AVAudioTime *when) {
-        (void) when;
-        if (buffer.floatChannelData != NULL && buffer.frameLength > 0) {
-            sampler_audio_buffer_write(buffer.floatChannelData[0], (size_t) buffer.frameLength);
+    // deinterleaved floats, so the first buffer is the first channel
+    AVAudioSinkNode *sink = [[AVAudioSinkNode alloc] initWithReceiverBlock:^OSStatus(const AudioTimeStamp *timestamp,
+            AVAudioFrameCount frameCount, const AudioBufferList *inputData) {
+        (void) timestamp;
+        if (inputData == NULL || inputData->mNumberBuffers == 0 || inputData->mBuffers[0].mData == NULL) {
+            return noErr;
         }
+        size_t count = MIN((size_t) frameCount, inputData->mBuffers[0].mDataByteSize / sizeof(float));
+        if (count > 0) {
+            sampler_audio_buffer_write((const float *) inputData->mBuffers[0].mData, count);
+        }
+        return noErr;
     }];
+    [engine attachNode:sink];
+    [engine connect:input to:sink format:hwFormat];
 
     [engine prepare];
     if (![engine startAndReturnError:&error] || error != nil) {
-        [input removeTapOnBus:0];
         return 0;
     }
     audioEngine = engine;

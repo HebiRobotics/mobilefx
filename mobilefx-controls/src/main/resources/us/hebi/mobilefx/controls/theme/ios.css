@@ -6363,6 +6363,7 @@ Text {
 .button.fab:disabled {
   -color-fab-bg: -color-button-disabled;
   -color-fab-fg: -color-button-fg-disabled;
+  -fx-effect: none;
 }
 .button.fab.small {
   -fx-min-width: 44px;

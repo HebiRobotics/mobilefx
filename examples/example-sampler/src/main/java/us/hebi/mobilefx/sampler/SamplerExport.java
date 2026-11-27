@@ -57,7 +57,7 @@ import java.util.function.Supplier;
  * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings, the
  * Showcase tab as showcase and the Components tab's catalog as components. A pattern's page is the screen it shows on. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
  * without the bars, once the screen keeps to its lock, its intro only with the test pages, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
- * in the documents directory yet, the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
+ * in the documents directory yet, the same with the test pages and without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -119,9 +119,10 @@ final class SamplerExport {
     }
 
     /**
-     * Exports the catalog's pages in every style at every text size into the zip that mobilefx.sampler.autoExport
-     * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already, and
-     * on a phone once the window fills the screen, and returns whether it runs
+     * Exports the catalog's pages and, as it runs in dev mode only, the test pages in every style at every text size into
+     * the zip that mobilefx.sampler.autoExport names, the app's or a desktop's -D over the image's, after the first
+     * layout, unless the zip is there already, and on a phone once the window fills the screen, and returns whether it
+     * runs
      */
     static boolean autoExport(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settings,
             SystemBarsPreview bars, boolean phone) {
@@ -139,7 +140,7 @@ final class SamplerExport {
             Sampler.log("sampler: auto export " + name + " is there already");
             return false;
         }
-        var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
+        var pages = SamplerPages.all();
         var sizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
         var scene = shell.getScene();
         scene.addPostLayoutPulseListener(new Runnable() {
@@ -157,7 +158,7 @@ final class SamplerExport {
                 scene.removePostLayoutPulseListener(this);
                 // under the name only once it is whole, so an export cut short runs again at the next start
                 Platform.runLater(() -> new Run(shell, showcase, components, settings, bars, STYLES, pages, sizes, true,
-                        false, false, false, true, false, file.resolveSibling(name + ".part"), name).start());
+                        false, false, false, true, true, file.resolveSibling(name + ".part"), name).start());
             }
 
             private boolean waiting;

@@ -1,15 +1,19 @@
 package us.hebi.mobilefx.sampler.demos.charts;
 
 import io.fair_acc.chartfx.XYChart;
+import io.fair_acc.chartfx.axes.Axis;
 import io.fair_acc.chartfx.axes.AxisMode;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.chartfx.plugins.Zoomer;
+import io.fair_acc.chartfx.ui.geometry.Side;
+import io.fair_acc.chartfx.ui.layout.ChartPane;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -32,6 +36,7 @@ import us.hebi.mobile.sensors.MobileSensors;
 import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListGroup;
@@ -107,7 +112,7 @@ public final class ChartsPage extends Page {
         return shell;
     }
 
-    /** The microphone's platform support and permission, which the tests replace */
+    /** The microphone's platform support, permission and capture start, which the tests replace */
     interface Microphone {
 
         boolean isSupported();
@@ -115,6 +120,9 @@ public final class ChartsPage extends Page {
         PermissionStatus checkPermission();
 
         CompletableFuture<PermissionStatus> requestPermission();
+
+        /** Starts capture and returns the actual sample rate, 0 if unavailable */
+        int start(int sampleRate);
 
     }
 
@@ -150,13 +158,30 @@ public final class ChartsPage extends Page {
         walkZoomer = addZoomer(walkChart, AxisMode.XY);
 
         var audioX = new DefaultNumericAxis("Time", "s");
-        var audioY = new DefaultNumericAxis("Amplitude", null);
+        // relative to full scale, without SI prefixes on its small values, and with a label on either side of 0 where
+        // chart-fx rounds the unit past the range's end, as with three labels at a phone's larger text
+        var audioY = new DefaultNumericAxis("Amplitude", "FS") {
+            @Override
+            public double computePreferredTickUnit(double axisLength) {
+                double unit = super.computePreferredTickUnit(axisLength);
+                return unit <= getMax() ? unit : computeTickUnit(getMax() / 2.5);
+            }
+        };
         audioY.setAutoRangePadding(0.05);
         audioChart = new XYChart(audioX, audioY);
         audioChart.setTitle("Microphone");
+        // its one series, which the title names
+        audioChart.setLegendVisible(false);
         audioChart.getRenderers().setAll(new AudioWaveRenderer(audioData));
         audioChart.getPlotArea().setTriggerDistance(0);
         audioZoomer = addZoomer(audioChart, AxisMode.XY);
+        spectrogramChart = spectrogram.createChart();
+        spectrogramChart.setTitle("Spectrogram");
+        // beside each chart's plot what the other one has more there, see alignPlots
+        addLeftInset(audioChart, audioLeftInset);
+        addLeftInset(spectrogramChart, spectrogramLeftInset);
+        audioChart.getAxesAndCanvasPane().addSide(Side.RIGHT, audioRightInset);
+        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
 
         var pidY = new DefaultNumericAxis();
         pidY.setAutoRangePadding(0.1);
@@ -173,6 +198,7 @@ public final class ChartsPage extends Page {
         walkCard = card(walkChart);
         walkChart.getStyleClass().add("walk-chart");
         audioCard = card(audioChart);
+        spectrogramCard = card(spectrogramChart);
         audioColumn = audioColumn();
         pidChart.getStyleClass().add("pid-chart");
         // in landscape the chart takes the height beside the controls, which scroll on their own
@@ -198,7 +224,7 @@ public final class ChartsPage extends Page {
             }
         });
 
-        var rateRow = new ListItem("Stream rate");
+        var rateRow = new ListItem("Stream rate (kHz)");
         rateRow.setContent(ratePicker);
         var resetWalkRow = ListItem.disclosure("Reset view & walk", "Restore zoom and 1M points", this::resetWalk);
         walkControls = new ListGroup("1M Points", rateRow, resetWalkRow);
@@ -258,6 +284,8 @@ public final class ChartsPage extends Page {
         tabs.getStyleClass().add("tabs");
         tabs.getChildren().setAll(columnRun, mode, pidSource, pidSegments);
         controls.getChildren().setAll(tabs, audioControls);
+        // the charts alone give height where the page fits the screen, the controls keep theirs
+        controls.setMinHeight(Region.USE_PREF_SIZE);
 
         scroll = Page.groupedScrollPane(column);
         var layout = new HBox(scroll);
@@ -278,6 +306,8 @@ public final class ChartsPage extends Page {
                 landscape = nowLandscape;
                 applyOrientation(layout);
             }
+            // a phone in landscape, where the two audio cards need every pixel of height for their plots
+            layout.pseudoClassStateChanged(SHORT, bounds.getHeight() < SHORT_HEIGHT);
         });
         HBox.setHgrow(scroll, Priority.ALWAYS);
         setContent(layout);
@@ -320,6 +350,10 @@ public final class ChartsPage extends Page {
         return walkZoomer;
     }
 
+    Zoomer getAudioZoomer() {
+        return audioZoomer;
+    }
+
     SegmentedControl getMode() {
         return mode;
     }
@@ -337,7 +371,11 @@ public final class ChartsPage extends Page {
     }
 
     boolean isWorkerRunning() {
-        return walkData.isWorkerRunning() || NativeAudioInput.isRunning();
+        return walkData.isWorkerRunning() || NativeAudioInput.isRunning() || spectrogram.isRunning();
+    }
+
+    SpectrogramView getSpectrogram() {
+        return spectrogram;
     }
 
     RandomWalkDataSet getWalkData() {
@@ -461,8 +499,12 @@ public final class ChartsPage extends Page {
     }
 
     private void resetAudio() {
+        // a reset pauses, the preview in place of the running capture
+        wanted = false;
+        update();
         audioZoomer.zoomOrigin();
         audioData.loadPreview();
+        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
     }
 
     private void toggle() {
@@ -562,14 +604,15 @@ public final class ChartsPage extends Page {
     }
 
     private void startAudioCapture() {
-        int rate = NativeAudioInput.start(NativeAudioInput.TARGET_SAMPLE_RATE);
+        int rate = microphone.start(NativeAudioInput.TARGET_SAMPLE_RATE);
         if (rate <= 0) {
             wanted = false;
             update();
             Snackbar.show(audioChart, "Audio input is not available");
             return;
         }
-        audioData.setSampleRate(rate);
+        audioData.start(rate);
+        spectrogram.start(rate);
         updateAudioSource();
         timer = new AnimationTimer() {
             @Override
@@ -577,7 +620,10 @@ public final class ChartsPage extends Page {
                 int n = NativeAudioInput.drain(audioDrainScratch);
                 if (n > 0) {
                     audioData.append(audioDrainScratch, n);
+                    spectrogram.append(audioDrainScratch, n);
                 }
+                audioData.advance(now);
+                spectrogram.update();
             }
         };
         timer.start();
@@ -586,6 +632,8 @@ public final class ChartsPage extends Page {
     private void stop() {
         walkData.stopWorker();
         NativeAudioInput.stop();
+        audioData.stop();
+        spectrogram.stop();
         MobileSensors.stop(Sensor.GYROSCOPE);
         if (timer != null) {
             timer.stop();
@@ -635,6 +683,8 @@ public final class ChartsPage extends Page {
         Node child = available ? audioChart : audioMissing;
         if (audioCard.getChildren().getFirst() != child) {
             audioCard.getChildren().setAll(child);
+            // the reason on one card in place of both
+            audioColumn.getChildren().setAll(available ? List.of(audioCard, spectrogramCard) : List.of(audioCard));
         }
         run.setDisable(currentMode == MODE_AUDIO && !available);
         columnRun.setDisable(run.isDisable());
@@ -642,13 +692,53 @@ public final class ChartsPage extends Page {
         updateAudioSource();
     }
 
-    // the waveform's card, the column the audio mode shows
+    // the waveform's card above the spectrogram's, the column the audio mode shows
     private VBox audioColumn() {
         audioChart.getStyleClass().add("audio-chart");
-        var column = new VBox(audioCard);
+        spectrogramChart.getStyleClass().add("spectrogram-chart");
+        var column = new VBox(audioCard, spectrogramCard) {
+            // the cards laid out here, as a request from the spectrogram's layout to the waveform's, laid out before
+            // it, would get lost in this pass
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                audioCard.layout();
+                spectrogramCard.layout();
+                if (alignPlots()) {
+                    audioCard.layout();
+                    spectrogramCard.layout();
+                }
+            }
+        };
+        // the same share of the height for both
+        VBox.setVgrow(audioCard, Priority.ALWAYS);
+        VBox.setVgrow(spectrogramCard, Priority.ALWAYS);
         column.getStyleClass().add("charts-stack");
         VBox.setVgrow(column, Priority.ALWAYS);
         return column;
+    }
+
+    // the wider y axis' extra width left of the other chart's y axis and the color bar's right of the waveform's plot,
+    // so both plots' edges line up, true if an inset changed
+    private boolean alignPlots() {
+        double wider = ((Region) spectrogramChart.getYAxis()).getWidth() - ((Region) audioChart.getYAxis()).getWidth();
+        double audioLeft = Math.max(0, wider);
+        double spectrogramLeft = Math.max(0, -wider);
+        double audioRight = spectrogram.getColorBar().getWidth();
+        if (audioLeft == audioLeftInset.getPrefWidth() && spectrogramLeft == spectrogramLeftInset.getPrefWidth()
+                && audioRight == audioRightInset.getPrefWidth()) {
+            return false;
+        }
+        audioLeftInset.setPrefWidth(audioLeft);
+        spectrogramLeftInset.setPrefWidth(spectrogramLeft);
+        audioRightInset.setPrefWidth(audioRight);
+        return true;
+    }
+
+    // at the chart's left edge, before the y axis that chart-fx added first, so the axis' labels stay beside the plot
+    private static void addLeftInset(XYChart chart, Region inset) {
+        chart.getAxesAndCanvasPane().getChildren().addFirst(inset);
+        ChartPane.setSide(inset, Side.LEFT);
     }
 
     // grouped thousands or millions without an exponent, e.g. -800k
@@ -695,24 +785,38 @@ public final class ChartsPage extends Page {
     }
 
     // as Scope's ChartFxUtil.newZoomer, a mostly horizontal drag zooms into an X band and a mostly vertical one into a
-    // Y band, and as touch has no secondary click a double tap zooms all the way out
+    // Y band, and as touch has no secondary click a double tap or a long press zooms all the way out
     static Zoomer addZoomer(XYChart chart, AxisMode mode) {
-        var zoomer = new Zoomer(mode);
+        var autoRanging = chart.getAxes().stream().filter(Axis::isAutoRanging).toList();
+        var zoomer = new Zoomer(mode) {
+            // the oldest zoom only has the axes of the first drag's mode
+            @Override
+            public boolean zoomOrigin() {
+                boolean zoomed = super.zoomOrigin();
+                for (Axis axis : autoRanging) {
+                    zoomed |= !axis.isAutoRanging();
+                    axis.setAutoRanging(true);
+                }
+                clear();
+                return zoomed;
+            }
+        };
         zoomer.setZoomScrollFilter(event -> false);
         zoomer.setAutoZoomEnabled(mode == AxisMode.XY);
         zoomer.setAddButtonsToToolBar(false);
         zoomer.setSliderVisible(false);
-        zoomer.setZoomOriginMouseFilter(event -> event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
-                && isOnCanvas(chart, event));
+        zoomer.setZoomOriginMouseFilter(event -> false);
         chart.getPlugins().add(zoomer);
-        Scrolling.ownsDrags(chart.getPlotArea());
+        var plot = chart.getPlotArea();
+        // the canvas' pane, as the plot area picks only on its children
+        Gestures.area(chart.getCanvas().getParent()).onDoubleTap(at -> zoomer.zoomOrigin()).onLongPress(() -> {
+            // ends the band the press started, which would otherwise follow the finger
+            Event.fireEvent(plot, new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                    false, false, false, false, false, false, false, false, false, true, null));
+            zoomer.zoomOrigin();
+        });
+        Scrolling.ownsDrags(plot);
         return zoomer;
-    }
-
-    // Zoomer also listens on the scene
-    private static boolean isOnCanvas(XYChart chart, MouseEvent event) {
-        var canvas = chart.getCanvas();
-        return canvas.getBoundsInLocal().contains(canvas.sceneToLocal(event.getSceneX(), event.getSceneY()));
     }
 
     static final String STYLESHEET = ChartsPage.class.getResource("charts.css").toExternalForm();
@@ -734,9 +838,16 @@ public final class ChartsPage extends Page {
             return NativeAudioInput.requestPermission();
         }
 
+        @Override
+        public int start(int sampleRate) {
+            return NativeAudioInput.start(sampleRate);
+        }
+
     };
     private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
     private static final PseudoClass PID = PseudoClass.getPseudoClass("pid");
+    private static final PseudoClass SHORT = PseudoClass.getPseudoClass("short");
+    private static final double SHORT_HEIGHT = 480;
     static final double CONTROLS_WIDTH = 300;
 
     private static final int MODE_AUDIO = 0;
@@ -758,12 +869,14 @@ public final class ChartsPage extends Page {
         }
     };
     private final float[] audioDrainScratch = new float[NativeAudioInput.MAX_DRAIN];
+    private final SpectrogramView spectrogram = new SpectrogramView();
     private final PidData pidData = new PidData();
     private final PidData.DotLegendRenderer pidRenderer = new PidData.DotLegendRenderer(pidData.getTarget(), pidData.getState());
 
     private final XYChart walkChart;
     private final XYChart audioChart;
     private final XYChart pidChart;
+    private final XYChart spectrogramChart;
     private final Zoomer walkZoomer;
     private final Zoomer audioZoomer;
 
@@ -772,7 +885,11 @@ public final class ChartsPage extends Page {
 
     private final StackPane walkCard;
     private final StackPane audioCard;
+    private final StackPane spectrogramCard;
     private final VBox audioColumn;
+    private final Region audioLeftInset = new Region();
+    private final Region audioRightInset = new Region();
+    private final Region spectrogramLeftInset = new Region();
     private final EmptyState audioMissing;
     private final Button audioAllow = new Button("Allow");
     private final Button audioSettings = new Button("Open Settings");
@@ -782,7 +899,7 @@ public final class ChartsPage extends Page {
     private final VBox chartsPane = new VBox();
 
     private final SegmentedControl mode = new SegmentedControl("Audio", "1M Walk", "PID");
-    private final SegmentedControl ratePicker = new SegmentedControl("10 kHz", "100 kHz", "500 kHz");
+    private final SegmentedControl ratePicker = new SegmentedControl("10", "100", "500");
     private final ListGroup walkControls;
     private final ListGroup audioControls;
     private final SegmentedControl pidSource = new SegmentedControl("PID", "Phone IMU");

@@ -6236,6 +6236,11 @@ Text {
 .button.fab .icon {
   -fx-border-color: -color-fab-fg;
 }
+.button.fab:disabled {
+  -color-fab-bg: -color-button-disabled;
+  -color-fab-fg: -color-button-fg-disabled;
+  -fx-effect: none;
+}
 .button.fab.small {
   -fx-min-width: 48px;
   -fx-min-height: 48px;
@@ -6333,6 +6338,9 @@ Text {
 .floating-toolbar > .button.fab {
   -fx-effect: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
 }
+.floating-toolbar > .button.fab:disabled {
+  -fx-effect: none;
+}
 .floating-toolbar.vibrant {
   -color-floating-toolbar-bg: -color-primary-container;
   -color-floating-toolbar-fg: -color-on-primary-container;
@@ -6340,6 +6348,10 @@ Text {
 .floating-toolbar.vibrant > .button.fab {
   -color-fab-bg: -color-tertiary-container;
   -color-fab-fg: -color-on-tertiary-container;
+}
+.floating-toolbar.vibrant > .button.fab:disabled {
+  -color-fab-bg: -color-button-disabled;
+  -color-fab-fg: -color-button-fg-disabled;
 }
 
 .floating-toolbar IconButton .icon, .floating-toolbar .menu-button.button-icon .icon {

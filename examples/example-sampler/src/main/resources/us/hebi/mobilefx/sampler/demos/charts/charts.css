@@ -20,6 +20,11 @@
   -fx-background-radius: 16px;
 }
 
+/* the card's padding below the time axis, without chart-fx.css's 8 px on top of it */
+.charts-demo .chart-card > .chart {
+  -fx-padding: 2px 0 0 0;
+}
+
 /* the reason there is no waveform on the card in the chart's place */
 .charts-demo .chart-card > .empty-state {
   -fx-background-color: transparent;
@@ -41,8 +46,10 @@
   -fx-spacing: 16px;
 }
 
+/* the waveform and the spectrogram split the audio column evenly */
 .charts-demo .chart.walk-chart,
-.charts-demo .chart.audio-chart {
+.charts-demo .chart.audio-chart,
+.charts-demo .chart.spectrogram-chart {
   -fx-pref-height: 300px;
   -fx-min-height: 15em;
 }
@@ -62,8 +69,25 @@
 .charts-demo:landscape .chart,
 .charts-demo:landscape .chart.walk-chart,
 .charts-demo:landscape .chart.audio-chart,
+.charts-demo:landscape .chart.spectrogram-chart,
 .charts-demo:landscape .chart.pid-chart {
   -fx-min-height: 0;
+}
+
+/* a phone in landscape (ChartsPage.SHORT_HEIGHT): tighter around the cards so both audio plots keep a usable height */
+.charts-demo:short .charts-pane,
+.root:android .charts-demo:short .charts-pane {
+  -fx-padding: 8px 16px;
+}
+
+.charts-demo:short .charts-stack,
+.root:android .charts-demo:short .charts-stack {
+  -fx-spacing: 8px;
+}
+
+/* the time axes keep their tick labels without their name */
+.charts-demo:short .chart .axis:horizontal .axis-label {
+  visibility: hidden;
 }
 
 /* the PID card is a grouped list's own, inset as one */
@@ -77,10 +101,51 @@
   -fx-padding: 8px 16px;
 }
 
+/* the Live Charts' y axes left of the plot rather than chart-fx.css's right, where chart-fx hid the first x label as it
+   overhung the chart's left edge */
+.charts-demo .chart.walk-chart .axis:vertical,
+.charts-demo .chart.audio-chart .axis:vertical,
+.charts-demo .chart.spectrogram-chart .axis:vertical,
+.charts-demo .chart.pid-chart .axis:vertical {
+  -fx-side: left;
+}
+
+/* room for the walk's last sample label, 0, which chart-fx hides where it overhangs the chart's right edge (the audio
+   plots have their color bar and its inset there) */
+.charts-demo .chart.walk-chart .chart-content {
+  -fx-padding: 0 0.5em 0 0;
+}
+
 /* chart-fx.css hides the chart and axis titles, these cards name their chart and its axes with units */
 .charts-demo .chart .chart-title,
 .charts-demo .chart .axis .axis-label {
   visibility: visible;
+}
+
+/* the titles at the card's leading edge, as a card's title */
+.charts-demo .chart.walk-chart .chart-title,
+.charts-demo .chart.audio-chart .chart-title,
+.charts-demo .chart.spectrogram-chart .chart-title {
+  -fx-alignment: center-left;
+  -fx-padding: 0 0 8px 0;
+}
+
+/* a little more room above both audio plots, the same on both so their plots keep equal heights */
+.charts-demo .chart.audio-chart .chart-title,
+.charts-demo .chart.spectrogram-chart .chart-title {
+  -fx-padding: 0 0 12px 0;
+}
+
+/* the spectrogram's dBFS scale (SpectrogramView.ColorBar) in the axes' tick font and color, chart-fx.css's .axis rules */
+.charts-demo .chart .color-bar .axis-tick-label,
+.charts-demo .chart .color-bar .axis-label {
+  -fx-fill: -color-on-surface-variant;
+  -fx-font-size: 1em;
+}
+
+.root:android .charts-demo .chart .color-bar .axis-tick-label,
+.root:android .charts-demo .chart .color-bar .axis-label {
+  -fx-font-family: "Roboto";
 }
 
 .charts-demo .tabs {

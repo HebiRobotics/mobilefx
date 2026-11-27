@@ -1,21 +1,30 @@
 package us.hebi.mobilefx.sampler.demos.charts;
 
+import io.fair_acc.chartfx.XYChart;
+import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
+import io.fair_acc.chartfx.axes.spi.TickMark;
 import io.fair_acc.dataset.DataSet;
 import javafx.application.ColorScheme;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -24,14 +33,17 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.SlowPaths;
 import us.hebi.mobilefx.testing.Touch;
 
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -145,6 +157,182 @@ public class ChartsDemoTest {
         assertEquals(exactMax, mipMinMax[1], 1e-6, "audio mipmap max");
     }
 
+    // the waveform moved once per 100 ms chunk, so 11 of 12 frames at 120 Hz stood still
+    @Test
+    public void theDrawnNowAdvancesEveryFrameOfARunWithChunkedSamples() {
+        // an iPad's 100 ms tap buffers with a few ms of jitter, 10 ms buffers, an Android low latency stream's 4 ms
+        // bursts
+        for (int[] input : new int[][]{{4_800, 100}, {480, 10}, {192, 4}}) {
+            var audio = new AudioDataSet("audio");
+            audio.start(48_000);
+            float[] chunk = new float[input[0]];
+            long period = input[1] * 1_000_000L;
+            long nextChunk = 0;
+            int chunks = 0;
+            double previous = Double.NaN;
+            for (int frame = 0; frame < 1_200; frame++) {
+                long nanos = frame * 1_000_000_000L / 120;
+                while (nextChunk <= nanos) {
+                    audio.append(chunk, chunk.length);
+                    chunks++;
+                    nextChunk = chunks * period + (chunks % 3 - 1) * period / 30;
+                }
+                audio.advance(1_000_000_000L + nanos);
+                double now = audio.getNow();
+                String when = input[0] + " sample chunks, frame " + frame;
+                assertTrue(now <= audio.getWritten() - 1 + 1.25 * input[0], "not far past the newest sample at " + when);
+                if (frame >= 120) {
+                    assertEquals(48_000 / 120.0, now - previous, 1, "one frame of samples at " + when);
+                }
+                assertEquals(-2.5, audio.getAxisDescription(DataSet.DIM_X).getMin(), 1e-9, "the window at " + when);
+                assertEquals(0, audio.getAxisDescription(DataSet.DIM_X).getMax(), "now at " + when);
+                previous = now;
+            }
+        }
+    }
+
+    // the drawn now ran a chunk and a half behind the newest sample, 150 ms with an iPhone's 100 ms chunks
+    @Test
+    public void theDrawnNowRunsAtTheNewestChunkWithABlankEdge() {
+        var audio = new AudioDataSet("audio");
+        audio.start(48_000);
+        int width = 700;
+        double samplesPerColumn = (double) AudioDataSet.CAPACITY / width;
+        double[] centers = new double[width + 2];
+        float[] mins = new float[width + 2];
+        float[] maxs = new float[width + 2];
+        float[] chunk = new float[4_800];
+        long nextChunk = 0;
+        double previous = Double.NaN;
+        int blankColumns = 0;
+        for (int frame = 0; frame < 600; frame++) {
+            long nanos = frame * 1_000_000_000L / 120;
+            while (nextChunk <= nanos) {
+                audio.append(chunk, chunk.length);
+                nextChunk += 100_000_000L;
+            }
+            audio.advance(1_000_000_000L + nanos);
+            double now = audio.getNow();
+            double newest = audio.getWritten() - 1;
+            String when = "frame " + frame;
+            if (!Double.isNaN(previous)) {
+                assertEquals(48_000 / 120.0, now - previous, 1, "one frame of samples at " + when);
+            }
+            if (now >= 0) {
+                assertEquals(newest, now, chunk.length, "within a chunk of the newest sample at " + when);
+                previous = now;
+            }
+            long rawEnd = (long) Math.floor(now) - (AudioDataSet.CAPACITY - 1) + audio.writtenCount();
+            assertTrue(rawEnd <= audio.getWritten(), "raw samples up to the newest at " + when);
+            if (Math.floor(now) > newest) {
+                assertTrue(audio.writtenCount() < AudioDataSet.CAPACITY, "fewer raw samples past the newest at " + when);
+            }
+            int count = audio.columns(-2.5, 0, samplesPerColumn, centers, mins, maxs);
+            for (int c = 0; c < count; c++) {
+                long column = Math.round((centers[c] * 48_000 + now) / samplesPerColumn - 0.5);
+                if (Math.floor(column * samplesPerColumn) > newest) {
+                    assertTrue(mins[c] > maxs[c], "column " + c + " past the newest sample empty at " + when);
+                    blankColumns++;
+                } else if (Math.floor((column + 1) * samplesPerColumn) <= newest + 1) {
+                    assertTrue(mins[c] <= maxs[c], "column " + c + " before the newest sample filled at " + when);
+                }
+            }
+        }
+        assertTrue(blankColumns > 0, "a blank edge");
+    }
+
+    // a late chunk holds the drawn now a chunk and a quarter past the newest sample, a stall's backlog resyncs it on the
+    // newest
+    @Test
+    public void theDrawnNowHoldsForALateChunkAndResyncsOnTheNewestAfterAStall() {
+        var audio = new AudioDataSet("audio");
+        audio.start(48_000);
+        float[] chunk = new float[4_800];
+        long nextChunk = 0;
+        double previous = Double.NaN;
+        boolean held = false;
+        for (int frame = 0; frame < 240; frame++) {
+            long nanos = frame * 1_000_000_000L / 120;
+            while (nextChunk <= nanos) {
+                audio.append(chunk, chunk.length);
+                // the chunk due at 1 s lands 50 ms late
+                nextChunk += nextChunk == 900_000_000L ? 150_000_000L : 100_000_000L;
+            }
+            audio.advance(1_000_000_000L + nanos);
+            double now = audio.getNow();
+            double cap = audio.getWritten() - 1 + 1.25 * chunk.length;
+            assertTrue(now <= cap, "not past a chunk and a quarter at frame " + frame);
+            assertFalse(now < previous, "no step back at frame " + frame);
+            held |= now == cap;
+            previous = now;
+        }
+        assertTrue(held, "held for the late chunk");
+
+        // no samples for 300 ms, then no frames for 100 ms, and the four chunks land at once
+        for (int frame = 240; frame < 276; frame++) {
+            audio.advance(1_000_000_000L + frame * 1_000_000_000L / 120);
+        }
+        assertEquals(audio.getWritten() - 1 + 1.25 * chunk.length, audio.getNow(), "held while the microphone stalls");
+        for (int i = 0; i < 4; i++) {
+            audio.append(chunk, chunk.length);
+        }
+        audio.advance(1_000_000_000L + 287 * 1_000_000_000L / 120);
+        assertEquals(audio.getWritten() - 1, audio.getNow(), "resynced on the newest sample");
+    }
+
+    // the columns were regrouped from the window's start, which moves by a fraction of a column every frame
+    @Test
+    public void aSteadySineKeepsItsColumnsBetweenFrames() {
+        var audio = new AudioDataSet("audio");
+        audio.start(48_000);
+        int width = 700;
+        double pixelsPerUnit = 100;
+        double samplesPerColumn = (double) AudioDataSet.CAPACITY / width;
+        double[] centers = new double[width + 2];
+        float[] mins = new float[width + 2];
+        float[] maxs = new float[width + 2];
+        float[] previousMins = new float[width + 2];
+        float[] previousMaxs = new float[width + 2];
+        long previousFirst = 0;
+        int previousCount = 0;
+        long previousWritten = 0;
+        float[] chunk = new float[4_800];
+        long written = 0;
+        long nextChunk = 0;
+        for (int frame = 0; frame < 600; frame++) {
+            long nanos = frame * 1_000_000_000L / 120;
+            while (nextChunk <= nanos) {
+                for (int j = 0; j < chunk.length; j++) {
+                    chunk[j] = (float) (0.5 * Math.sin(2 * Math.PI * 50 * (written + j) / 48_000));
+                }
+                audio.append(chunk, chunk.length);
+                written += chunk.length;
+                nextChunk += 100_000_000L;
+            }
+            audio.advance(1_000_000_000L + nanos);
+            int count = audio.columns(-2.5, 0, samplesPerColumn, centers, mins, maxs);
+            long first = Math.round((centers[0] * 48_000 + audio.getNow()) / samplesPerColumn - 0.5);
+            if (frame >= 120) {
+                for (int c = 0; c < count; c++) {
+                    // the same column a frame ago, where it had all of its samples
+                    int previous = (int) (first + c - previousFirst);
+                    boolean filled = Math.floor((first + c + 1) * samplesPerColumn) <= previousWritten;
+                    if (previous < 0 || previous >= previousCount || !filled) {
+                        continue;
+                    }
+                    String when = "column " + (first + c) + " at frame " + frame;
+                    assertEquals(previousMins[previous] * pixelsPerUnit, mins[c] * pixelsPerUnit, 1, "min of " + when);
+                    assertEquals(previousMaxs[previous] * pixelsPerUnit, maxs[c] * pixelsPerUnit, 1, "max of " + when);
+                }
+            }
+            System.arraycopy(mins, 0, previousMins, 0, count);
+            System.arraycopy(maxs, 0, previousMaxs, 0, count);
+            previousFirst = first;
+            previousCount = count;
+            previousWritten = written;
+        }
+    }
+
     @FxTest
     public void opensAtRestOnAudio() throws Exception {
         var page = (ChartsPage) show().getCurrentPage();
@@ -187,6 +375,54 @@ public class ChartsDemoTest {
         assertEquals("Open Settings", ((Button) missing.getAction()).getText());
         assertNull(page.getAudioChart().getScene(), "no waveform");
         assertTrue(page.getRun().isDisable(), "no Run");
+    }
+
+    // on the S20 the squeezed page cut the reason's title and text to a line each with an ellipsis
+    @FxTest
+    public void theReasonWrapsOnAShortScreen() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var microphone = new FakeMicrophone(PermissionStatus.BLOCKED);
+                var page = (ChartsPage) show(microphone, 393, 640).getCurrentPage();
+                FxTester.settle(page.getContent().getScene());
+                var missing = emptyState(page);
+                for (var label : missing.lookupAll(".label")) {
+                    var labeled = (Labeled) label;
+                    assertEquals(labeled.getText(), shownText(labeled), platform + " not cut");
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    // on the S20 the squeezed page cut the group's header under the mode picker to a sliver
+    @FxTest
+    public void theControlsKeepTheirHeightOnAShortScreen() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.BLOCKED), 393, 640).getCurrentPage();
+                FxTester.settle(page.getContent().getScene());
+                var header = page.getContent().lookupAll(".label").stream().map(Labeled.class::cast)
+                        .filter(label -> "48 kHz Audio".equals(label.getText())).findFirst().orElseThrow();
+                assertEquals(header.prefHeight(header.getWidth()), header.getHeight(), 0.5, platform + " the header's line");
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    // the text a label shows, its own or the ellipsized one
+    private static String shownText(Labeled labeled) {
+        var texts = new ArrayList<String>();
+        for (var node : labeled.lookupAll(".text")) {
+            if (node instanceof Text text && text.getParent() == labeled) {
+                texts.add(text.getText());
+            }
+        }
+        return String.join("", texts).replace("\n", " ");
     }
 
     // a denial kept the waveform and Run, which asked again with no word of why nothing ran
@@ -342,6 +578,75 @@ public class ChartsDemoTest {
         assertTrue(xAxis.isAutoRanging(), "reset restores auto-ranging");
     }
 
+    // the Zoomer's autoZoom switches its axis mode per drag, and zoomOrigin() only restores the oldest drag's axes
+    @FxTest
+    public void aDoubleTapZoomsTheWaveformAllTheWayOutAfterAnyDrags() throws Exception {
+        var failures = new ArrayList<String>();
+        for (String drags : new String[]{"Y", "Y Y", "X Y", "Y X", "XY", "X XY", "X Y XY", "Y X XY", "XY X Y", "X XY Y"}) {
+            var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+            var scene = page.getContent().getScene();
+            FxTester.settle(scene);
+            var chart = page.getAudioChart();
+            var audio = (AudioDataSet) chart.getRenderers().getFirst().getDatasets().getFirst();
+            var plot = chart.getPlotArea();
+            for (String drag : drags.split(" ")) {
+                switch (drag) {
+                    case "X" -> Touch.swipe(plot, 120, 0, Duration.seconds(0.4));
+                    case "Y" -> Touch.swipe(plot, 0, -60, Duration.seconds(0.4));
+                    default -> {
+                        var bounds = plot.localToScene(plot.getBoundsInLocal());
+                        Touch.swipe(scene, new Point2D(bounds.getMinX() + 2, bounds.getMinY() + 2),
+                                new Point2D(bounds.getMaxX() - 2, bounds.getMaxY() - 2), Duration.seconds(0.4));
+                    }
+                }
+                FxTester.settle(scene);
+            }
+            Touch.doubleTap(plot);
+            FxTester.settle(scene);
+            var x = chart.getXAxis();
+            var y = chart.getYAxis();
+            if (!x.isAutoRanging() || !y.isAutoRanging() || Math.abs(x.getMin() + 2.5) > 0.01 || Math.abs(x.getMax()) > 0.01
+                    || Math.abs(y.getMax() - 1.1 * audio.getAxisDescription(DataSet.DIM_Y).getMax()) > 1e-6) {
+                failures.add(drags + ": X " + (x.isAutoRanging() ? "auto " : "fixed ") + x.getMin() + ".." + x.getMax()
+                        + ", Y " + (y.isAutoRanging() ? "auto " : "fixed ") + y.getMin() + ".." + y.getMax());
+            }
+        }
+        assertEquals(List.of(), failures, "drags not zoomed out by a double tap");
+    }
+
+    @FxTest
+    public void aLongPressZoomsTheWaveformAllTheWayOutWithoutABand() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        var scene = page.getContent().getScene();
+        FxTester.settle(scene);
+        var chart = page.getAudioChart();
+        var plot = chart.getPlotArea();
+        var band = chart.lookup(".chart-zoom-rect");
+        var center = plot.localToScene(plot.getWidth() / 2, plot.getHeight() / 2);
+        for (boolean moves : new boolean[]{false, true}) {
+            String when = moves ? "moved after the long press" : "held still";
+            Touch.swipe(plot, 0, -60, Duration.seconds(0.4));
+            Touch.swipe(plot, 120, 0, Duration.seconds(0.4));
+            FxTester.settle(scene);
+            assertFalse(chart.getYAxis().isAutoRanging(), "Y zoomed");
+
+            Touch.press(scene, center.getX(), center.getY());
+            FxTester.advance(Gestures.LONG_PRESS.add(Duration.millis(50)));
+            if (moves) {
+                for (int i = 1; i <= 10; i++) {
+                    Touch.drag(scene, center.getX() + 10 * i, center.getY() + 6 * i);
+                    FxTester.advance(Duration.millis(1000.0 / 60));
+                }
+            }
+            Touch.release(scene, center.getX() + (moves ? 100 : 0), center.getY() + (moves ? 60 : 0));
+            FxTester.settle(scene);
+            assertTrue(chart.getXAxis().isAutoRanging(), "X auto again, " + when);
+            assertTrue(chart.getYAxis().isAutoRanging(), "Y auto again, " + when);
+            assertTrue(page.getAudioZoomer().zoomStackDeque().isEmpty(), "zoom history cleared, " + when);
+            assertFalse(band.isVisible(), "no band left, " + when);
+        }
+    }
+
     @FxTest
     public void noTextChangesWhileRunning() throws Exception {
         var page = walk(show());
@@ -392,6 +697,308 @@ public class ChartsDemoTest {
     }
 
     @FxTest
+    public void theWaveformAndSpectrogramShareAPhonesLandscapeHeight() throws Exception {
+        for (int[] screen : new int[][]{{393, 852}, {852, 393}}) {
+            var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
+            FxTester.settle(page.getContent().getScene());
+            Node spectrogramChart = page.getSpectrogram();
+            while (!(spectrogramChart instanceof XYChart)) {
+                spectrogramChart = spectrogramChart.getParent();
+            }
+            assertEquals(page.getAudioChart().getHeight(), ((XYChart) spectrogramChart).getHeight(), 1, "the same chart heights at " + screen[1] + " tall");
+            double waveform = page.getAudioChart().getPlotArea().getHeight();
+            double spectrogram = page.getSpectrogram().getHeight();
+            assertTrue(waveform > 60 && spectrogram > 60, "usable plots at " + screen[1] + " tall: " + waveform + ", " + spectrogram);
+        }
+    }
+
+    // both plots had 94 px of a 211 px card in portrait, under a legend naming the waveform's one series and a row as
+    // tall above the spectrogram
+    @FxTest
+    public void theAudioPlotsTakeMostOfTheirCardsInPortrait() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), 393, 852).getCurrentPage();
+        FxTester.settle(page.getContent().getScene());
+        Node spectrogramChart = page.getSpectrogram();
+        while (!(spectrogramChart instanceof XYChart)) {
+            spectrogramChart = spectrogramChart.getParent();
+        }
+        double waveform = page.getAudioChart().getPlotArea().getHeight();
+        double spectrogram = ((XYChart) spectrogramChart).getPlotArea().getHeight();
+        assertEquals(waveform, spectrogram, 1, "the same plot heights");
+        assertTrue(waveform > 120, "the plots taller: " + waveform);
+    }
+
+    // the spectrogram's color bar narrowed its plot, so its time axis ended left of the waveform's, and the inset that
+    // made up for it lagged the frequency axis' last width
+    @FxTest
+    public void theWaveformAndSpectrogramPlotsSpanTheSameWidth() throws Exception {
+        for (int[] screen : new int[][]{{393, 852}, {1536, 864}, {852, 393}}) {
+            var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
+            var scene = page.getContent().getScene();
+            FxTester.settle(scene);
+            Node spectrogramChart = page.getSpectrogram();
+            while (!(spectrogramChart instanceof XYChart)) {
+                spectrogramChart = spectrogramChart.getParent();
+            }
+            var waveform = page.getAudioChart().getPlotArea();
+            var spectrogram = ((XYChart) spectrogramChart).getPlotArea();
+            String size = screen[0] + "x" + screen[1];
+            assertSameEdges(waveform, spectrogram, size + " with the preview");
+
+            // five seconds of a quiet room, the amplitude axis at its narrowest range
+            var audio = (AudioDataSet) page.getAudioChart().getRenderers().getFirst().getDatasets().getFirst();
+            var random = new Random(1);
+            float[] frame = new float[800];
+            for (int i = 0; i < 300; i++) {
+                for (int j = 0; j < frame.length; j++) {
+                    frame[j] = (float) (0.0025 * random.nextGaussian());
+                }
+                audio.append(frame, frame.length);
+                FxTester.advance(Duration.millis(1000.0 / 60));
+            }
+            FxTester.settle(scene);
+            assertEquals(AudioDataSet.MIN_HALF_RANGE, audio.getAxisDescription(DataSet.DIM_Y).getMax(), "quiet");
+            assertSameEdges(waveform, spectrogram, size + " with room noise");
+        }
+    }
+
+    private static void assertSameEdges(Region waveform, Region spectrogram, String when) {
+        var waveformBounds = waveform.localToScene(waveform.getLayoutBounds());
+        var spectrogramBounds = spectrogram.localToScene(spectrogram.getLayoutBounds());
+        assertEquals(waveformBounds.getMinX(), spectrogramBounds.getMinX(), 1, "left edges at " + when);
+        assertEquals(waveformBounds.getMaxX(), spectrogramBounds.getMaxX(), 1, "right edges at " + when);
+    }
+
+    // both titles the same distance from their chart's top
+    @FxTest
+    public void bothChartTitlesLineUpAtALargerFont() throws Exception {
+        for (int[] screen : new int[][]{{393, 852}, {852, 393}}) {
+            for (String font : new String[]{"", "-fx-font-size: 26px;"}) {
+                var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), screen[0], screen[1]).getCurrentPage();
+                Node spectrogramChart = page.getSpectrogram();
+                while (!(spectrogramChart instanceof XYChart)) {
+                    spectrogramChart = spectrogramChart.getParent();
+                }
+                var charts = List.of(page.getAudioChart(), (XYChart) spectrogramChart);
+                charts.forEach(chart -> chart.setStyle(font));
+                FxTester.settle(page.getContent().getScene());
+                double[] offsets = charts.stream().mapToDouble(chart -> {
+                    var title = (Region) chart.getTitleLegendPane().lookup(".chart-title");
+                    return title.localToScene(0, title.snappedTopInset()).getY() - chart.localToScene(0, 0).getY();
+                }).toArray();
+                assertEquals(offsets[0], offsets[1], 1, "the titles' distance from their chart's top at " + screen[1] + " tall with '" + font + "'");
+            }
+        }
+    }
+
+    // the spectrogram's title sat right on its image, the waveform's had the empty top of its range below it
+    @FxTest
+    public void bothAudioTitlesKeepAGapAboveTheirPlots() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        FxTester.settle(page.getContent().getScene());
+        Node spectrogramChart = page.getSpectrogram();
+        while (!(spectrogramChart instanceof XYChart)) {
+            spectrogramChart = spectrogramChart.getParent();
+        }
+        double[] gaps = List.of(page.getAudioChart(), (XYChart) spectrogramChart).stream().mapToDouble(chart -> {
+            var title = (Region) chart.getTitleLegendPane().lookup(".chart-title");
+            var plot = chart.getPlotArea();
+            return plot.localToScene(0, 0).getY() - title.localToScene(0, title.getHeight() - title.snappedBottomInset()).getY();
+        }).toArray();
+        assertEquals(gaps[0], gaps[1], 1, "the same gaps");
+        assertTrue(gaps[1] >= 12, "a 12px gap above the spectrogram: " + gaps[1]);
+    }
+
+    @FxTest
+    public void aWaveformFrameKeepsThePublishedRangesWithoutAScan() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        FxTester.settle(page.getContent().getScene());
+        var audio = (AudioDataSet) page.getAudioChart().getRenderers().getFirst().getDatasets().getFirst();
+        float[] frame = new float[800];
+        for (int i = 0; i < 120; i++) {
+            for (int j = 0; j < frame.length; j++) {
+                frame[j] = (float) (0.1 * Math.sin(2 * Math.PI * 440 * (i * frame.length + j) / 48_000));
+            }
+            audio.append(frame, frame.length);
+            FxTester.advance(Duration.millis(1000.0 / 60));
+        }
+        // a scan of the samples would have set the signal's own minimum and maximum
+        var y = audio.getAxisDescription(DataSet.DIM_Y);
+        assertEquals(-y.getMax(), y.getMin(), "published symmetric, not scanned");
+    }
+
+    // 120 Hz frames with an iPad's 100 ms chunks, the FX side as the page's timer runs it
+    @FxTest
+    @EnabledIfSystemProperty(named = "mobilefx.benchmarks", matches = "true")
+    public void logsWaveformCostPerFrame() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        FxTester.settle(page.getContent().getScene());
+        var audio = (AudioDataSet) page.getAudioChart().getRenderers().getFirst().getDatasets().getFirst();
+        float[] chunk = new float[4_800];
+        for (int j = 0; j < chunk.length; j++) {
+            chunk[j] = (float) (0.3 * Math.sin(2 * Math.PI * 50 * j / 48_000.0));
+        }
+        int frames = 1_200;
+        long updateNanos = 0;
+        long updateBytes = 0;
+        long pulseNanos = 0;
+        var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        audio.start(48_000);
+        for (int i = 0; i < frames; i++) {
+            long bytes = threads.getCurrentThreadAllocatedBytes();
+            long start = System.nanoTime();
+            if (i % 12 == 0) {
+                audio.append(chunk, chunk.length);
+            }
+            audio.advance(1_000_000_000L + i * 1_000_000_000L / 120);
+            long mid = System.nanoTime();
+            bytes = threads.getCurrentThreadAllocatedBytes() - bytes;
+            FxTester.advance(Duration.millis(1000.0 / 120));
+            long end = System.nanoTime();
+            if (i >= frames / 2) {
+                updateNanos += mid - start;
+                updateBytes += bytes;
+                pulseNanos += end - mid;
+            }
+        }
+        System.out.printf("waveform: FX update %d ns and %d B per frame, pulse %d us per frame (JVM, headless)%n",
+                updateNanos / (frames / 2), updateBytes / (frames / 2), pulseNanos / (frames / 2) / 1000);
+    }
+
+    @FxTest
+    public void aWalkFrameKeepsThePublishedRangesWithoutAScan() throws Exception {
+        var page = walk(show());
+        var scene = page.getWalkChart().getScene();
+        FxTester.settle(scene);
+        var walk = page.getWalkData();
+        var x = walk.getAxisDescription(DataSet.DIM_X);
+        var y = walk.getAxisDescription(DataSet.DIM_Y);
+        int[] scans = {0};
+        walk.setRecorder((tag, level) -> (unit, time) -> scans[0]++);
+        // chart-fx scans in the frames where a range changed, a frame with the same range keeps it
+        int changes = 0;
+        for (int i = 0; i < 30; i++) {
+            double before = y.getLength();
+            walk.stepBatch(50_000);
+            FxTester.advance(Duration.millis(1000.0 / 60));
+            changes += y.getLength() != before ? 1 : 0;
+        }
+        assertTrue(changes > 0, "the walk's range changed");
+        assertEquals(0, scans[0], "no scan of the 1,000,000 points");
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < RandomWalkDataSet.CAPACITY; i++) {
+            min = Math.min(min, walk.valueAtLogical(i));
+            max = Math.max(max, walk.valueAtLogical(i));
+        }
+        assertEquals(RandomWalkDataSet.xAtLogical(0), x.getMin(), "the oldest sample");
+        assertEquals(0, x.getMax(), "the newest sample");
+        assertEquals(min, y.getMin(), "the walk's minimum");
+        assertEquals(max, y.getMax(), "the walk's maximum");
+    }
+
+    @FxTest
+    public void theWaveformRangeIsSymmetricAndNoNarrowerThanRoomNoise() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        var scene = page.getContent().getScene();
+        FxTester.settle(scene);
+        var audio = (AudioDataSet) page.getAudioChart().getRenderers().getFirst().getDatasets().getFirst();
+        var yAxis = page.getAudioChart().getYAxis();
+        var y = audio.getAxisDescription(DataSet.DIM_Y);
+        assertEquals(0.69, y.getMax(), 0.01, "the preview's peak");
+
+        // five seconds of a phone's room noise
+        var random = new Random(1);
+        float[] frame = new float[800];
+        for (int i = 0; i < 300; i++) {
+            for (int j = 0; j < frame.length; j++) {
+                frame[j] = (float) (0.0025 * random.nextGaussian());
+            }
+            audio.append(frame, frame.length);
+            FxTester.advance(Duration.millis(1000.0 / 60));
+        }
+        assertEquals(-AudioDataSet.MIN_HALF_RANGE, y.getMin(), "quiet");
+        assertEquals(AudioDataSet.MIN_HALF_RANGE, y.getMax(), "quiet");
+        assertEquals("FS", yAxis.getUnit(), "relative to full scale");
+        assertFalse(((DefaultNumericAxis) yAxis).isAutoUnitScaling(), "no SI prefixes");
+        assertEquals(-yAxis.getMax(), yAxis.getMin(), 1e-9, "the axis around 0");
+        // the axis' own 5 % padding on either side
+        assertEquals(1.1 * AudioDataSet.MIN_HALF_RANGE, yAxis.getMax(), 1e-6, "the axis at the minimum");
+
+        frame[400] = 0.5f;
+        audio.append(frame, frame.length);
+        FxTester.advance(Duration.millis(1000.0 / 60));
+        assertEquals(0.5, y.getMax(), 1e-6, "loud");
+        assertEquals(1.1 * 0.5, yAxis.getMax(), 1e-6, "the axis grown");
+
+        // a zoom in, as the Zoomer's, wins over the signal until Reset waveform
+        yAxis.setAutoRanging(false);
+        yAxis.set(-0.1, 0.1);
+        frame[400] = 0.9f;
+        audio.append(frame, frame.length);
+        FxTester.advance(Duration.millis(1000.0 / 60));
+        assertEquals(0.1, yAxis.getMax(), 1e-9, "zoomed");
+        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+                .getOnAction().handle(new ActionEvent());
+        FxTester.settle(scene);
+        assertTrue(yAxis.isAutoRanging(), "auto again after Reset");
+        assertEquals(1.1 * y.getMax(), yAxis.getMax(), 1e-6, "the preview's range");
+    }
+
+    // chart-fx hid the first time label, which overhangs the chart's left edge where the plot starts
+    @FxTest
+    public void theTimeAxesShowTheirWindowsOnOpenAndAfterAReset() throws Exception {
+        var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED)).getCurrentPage();
+        var scene = page.getContent().getScene();
+        FxTester.settle(scene);
+        Node spectrogramChart = page.getSpectrogram();
+        while (!(spectrogramChart instanceof XYChart)) {
+            spectrogramChart = spectrogramChart.getParent();
+        }
+        var reset = page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow();
+        for (String when : new String[]{"on open", "after a reset"}) {
+            var waveform = page.getAudioChart().getXAxis();
+            assertEquals(-2.5, waveform.getMin(), 0.01, "the waveform " + when);
+            assertEquals(0, waveform.getMax(), 0.01, "the waveform " + when);
+            var spectrogram = ((XYChart) spectrogramChart).getXAxis();
+            assertEquals(-5, spectrogram.getMin(), 0.01, "the spectrogram " + when);
+            assertEquals(0, spectrogram.getMax(), 0.01, "the spectrogram " + when);
+            assertLabelShows((DefaultNumericAxis) waveform, -2.5, "the waveform " + when);
+            assertLabelShows((DefaultNumericAxis) spectrogram, -5, "the spectrogram " + when);
+            reset.getOnAction().handle(new ActionEvent());
+            FxTester.settle(scene);
+        }
+    }
+
+    private static void assertLabelShows(DefaultNumericAxis axis, double value, String when) {
+        var values = FxTester.runAndWait(() -> axis.getTickMarks().stream().filter(TickMark::isVisible).map(TickMark::getValue).toList());
+        assertTrue(values.contains(value), value + " at " + when + ": " + values);
+    }
+
+    // the preview stopped the spectrogram's analysis while the microphone and the waveform kept running
+    @FxTest
+    public void resetWaveformDuringARunPausesItAndShowsThePreview() throws Exception {
+        var microphone = new FakeMicrophone(PermissionStatus.GRANTED);
+        microphone.rate = 48_000;
+        var page = (ChartsPage) show(microphone).getCurrentPage();
+        var scene = page.getContent().getScene();
+        FxTester.settle(scene);
+        page.getRun().fire();
+        assertTrue(page.isRunning(), "running");
+        assertTrue(page.getSpectrogram().isRunning(), "the spectrogram running");
+
+        page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow()
+                .getOnAction().handle(new ActionEvent());
+        FxTester.waitForEvents();
+        assertFalse(page.isRunning(), "paused");
+        assertFalse(page.getSpectrogram().isRunning(), "the spectrogram paused with it");
+        assertEquals("Run", page.getRun().getText());
+    }
+
+    @FxTest
     public void writesSnapshots() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
             snapshots.setScale(1);
@@ -408,6 +1015,18 @@ public class ChartsDemoTest {
                     FxTester.settle(audioPage.getContent().getScene());
                     snapshots.write("charts-audio-" + MobileTheme.getName() + ".png", audioPage.getContent().getScene().getRoot());
 
+                    // a phone's granted microphone, the waveform above the spectrogram, in portrait, on a phone in
+                    // landscape and on the kiosk's screen
+                    var granted = new FakeMicrophone(PermissionStatus.GRANTED);
+                    String[] sizes = {"", "landscape-phone-", "landscape-"};
+                    int[][] screens = {{393, 852}, {852, 393}, {1536, 864}};
+                    for (int size = 0; size < sizes.length; size++) {
+                        var micPage = (ChartsPage) show(granted, screens[size][0], screens[size][1]).getCurrentPage();
+                        var micScene = micPage.getContent().getScene();
+                        FxTester.settle(micScene);
+                        snapshots.write("charts-audio-microphone-" + sizes[size] + MobileTheme.getName() + ".png", micScene.getRoot());
+                    }
+
                     // the Pi 5 kiosk's landscape screen, a page per mode as above
                     String[] modes = {"audio", "walk", "pid"};
                     for (int mode = 0; mode < modes.length; mode++) {
@@ -423,6 +1042,51 @@ public class ChartsDemoTest {
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
+    }
+
+    // at font scale 1.15, about the S20's text in its shots, chart-fx fit three labels into the plot, so the padded range over three
+    // rounded the tick unit up past the axis' end and only 0 was left
+    @FxTest
+    public void theAmplitudeAxisShowsAPositiveANegativeAndZeroAtAPhonesTextSize() throws Exception {
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double scale : new double[]{1, 1.15}) {
+                    FxTester.useTheme(platform, ColorScheme.DARK);
+                    FxTester.runAndWait(() -> host.setFontScale(scale));
+                    var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), 411, 914).getCurrentPage();
+                    var scene = page.getContent().getScene();
+                    FxTester.settle(scene);
+                    var axis = (DefaultNumericAxis) page.getAudioChart().getYAxis();
+                    String when = platform + " at " + scale;
+                    assertLabelsAroundZero(axis, when + " with the preview");
+
+                    // five seconds of a quiet room
+                    var audio = (AudioDataSet) page.getAudioChart().getRenderers().getFirst().getDatasets().getFirst();
+                    var random = new Random(1);
+                    float[] frame = new float[800];
+                    for (int i = 0; i < 300; i++) {
+                        for (int j = 0; j < frame.length; j++) {
+                            frame[j] = (float) (0.0025 * random.nextGaussian());
+                        }
+                        audio.append(frame, frame.length);
+                        FxTester.advance(Duration.millis(1000.0 / 60));
+                    }
+                    FxTester.settle(scene);
+                    assertLabelsAroundZero(axis, when + " with room noise");
+                }
+            }
+        } finally {
+            FxTester.runAndWait(host::close);
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    private static void assertLabelsAroundZero(DefaultNumericAxis axis, String when) {
+        var values = FxTester.runAndWait(() -> axis.getTickMarks().stream().filter(TickMark::isVisible).map(TickMark::getValue).toList());
+        assertTrue(values.stream().anyMatch(value -> value == 0), "0 at " + when + ": " + values);
+        assertTrue(values.stream().anyMatch(value -> value > 0), "a positive label at " + when + ": " + values);
+        assertTrue(values.stream().anyMatch(value -> value < 0), "a negative label at " + when + ": " + values);
     }
 
     private static List<String> texts(Page page) {
@@ -475,9 +1139,16 @@ public class ChartsDemoTest {
             return CompletableFuture.completedFuture(answer);
         }
 
+        @Override
+        public int start(int sampleRate) {
+            return rate;
+        }
+
         PermissionStatus status;
         PermissionStatus answer = PermissionStatus.DENIED;
         int requests;
+        // no capture on the desktop
+        int rate;
 
     }
 
@@ -486,8 +1157,12 @@ public class ChartsDemoTest {
     }
 
     private static Shell show(ChartsPage.Microphone microphone) throws Exception {
+        return show(microphone, 393, 852);
+    }
+
+    private static Shell show(ChartsPage.Microphone microphone, double width, double height) throws Exception {
         var shell = FxTester.runAndWait(() -> ChartsPage.create(microphone));
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
         FxTester.waitForEvents();
         return shell;
     }

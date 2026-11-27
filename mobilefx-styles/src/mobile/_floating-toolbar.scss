@@ -138,6 +138,10 @@ $vibrant: true !default;
     > .button.fab {
       -fx-effect: $fab-elevation;
     }
+
+    > .button.fab:disabled {
+      -fx-effect: none;
+    }
   }
 
   @if $fab-on-container {
@@ -171,6 +175,11 @@ $vibrant: true !default;
         > .button.fab {
           -color-fab-bg: -color-tertiary-container;
           -color-fab-fg: -color-on-tertiary-container;
+        }
+
+        > .button.fab:disabled {
+          -color-fab-bg: -color-button-disabled;
+          -color-fab-fg: -color-button-fg-disabled;
         }
       }
     }
