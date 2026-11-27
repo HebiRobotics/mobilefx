@@ -162,7 +162,8 @@ public final class MobileCamera {
 
     /**
      * Runs the back camera and its preview until stopPreview(). The preview shows where its handle
-     * from getPreview() puts it. A start that fails later tells the failure listener.
+     * from getPreview() puts it. A start that fails later tells the failure listener. Called on the
+     * FX thread, as stopPreview().
      *
      * @return false without a back camera or the permission, and on Android without an activity
      * in front, and nothing starts
@@ -172,7 +173,7 @@ public final class MobileCamera {
     }
 
     /**
-     * Does nothing while not running. A recording has to be stopped first
+     * Does nothing while not running. A recording has to be stopped first. Called on the FX thread
      */
     public static void stopPreview() {
         stop0();

@@ -27,6 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.zip.CRC32;
 import java.util.zip.CheckedOutputStream;
 import java.util.zip.ZipEntry;
@@ -135,7 +140,8 @@ public final class SnapshotWriter implements AutoCloseable {
     /**
      * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, cut to
      * the scene, a scroll pane's content the whole page, cut to the scene's width. Right after a change, call it from
-     * an async snapshot's callback. FX thread only.
+     * an async snapshot's callback. FX thread only. Returns before the PNG is stored, a failure shows on the next write
+     * or close and ends the writer.
      */
     public void write(String name, Node node) {
         checkFxThread();
@@ -176,51 +182,112 @@ public final class SnapshotWriter implements AutoCloseable {
         int y = (int) Math.floor(bounds.getMinY());
         int width = Math.max((int) Math.ceil(bounds.getMaxX()) - x, 1);
         int height = Math.max((int) Math.ceil(bounds.getMaxY()) - y, 1);
-        // one buffer of the scene's size for every write, as nothing outside the screen shows: wider nodes are cut to
+        // two buffers of the scene's size for every write, as nothing outside the screen shows: wider nodes are cut to
         // it, taller ones written in bands of its height (the iPhone 14 Pro drew a 1179 x 12878 px page blank, whole and
-        // in bands of 4096 px, a screen of 2556 px renders). The bands are encoded as they come and a snapshot into an
-        // image renders the image's size, so a short node or the last band uses part of it. A render that does not
-        // happen leaves the transparent mark, which the RGB encoder rejects, instead of the band before.
-        var band = buffer(scene, scale, width, height);
-        width = Math.min(width, (int) band.getWidth());
-        int bandRows = (int) band.getHeight();
-        var png = new PngEncoder(width, false, pngBuffers);
+        // in bands of 4096 px, a screen of 2556 px renders). The worker encodes a band while the next one renders into
+        // the other buffer, and a snapshot into an image renders the image's size, so a short node or the last band
+        // uses part of it. A render that does not happen leaves the transparent mark, which the RGB encoder rejects,
+        // instead of the band before.
+        long waiting = System.nanoTime();
+        resizeBuffers(scene, scale, width, height);
+        long waited = System.nanoTime() - waiting;
+        var page = new Page(path, Math.min(width, bufferWidth));
+        int bandRows = bufferHeight;
         long rendering = 0;
-        long encoding = 0;
         int bands = 0;
         for (int bandY = 0; bandY < height; bandY += bandRows) {
+            checkFailure();
             int bandHeight = Math.min(bandRows, height - bandY);
-            params.setViewport(new Rectangle2D(x, y + bandY, width, bandHeight));
-            band.getPixelWriter().setArgb(0, 0, 0);
+            params.setViewport(new Rectangle2D(x, y + bandY, page.width, bandHeight));
+            waiting = System.nanoTime();
+            var band = takeBuffer();
             long rendered = System.nanoTime();
-            node.snapshot(params, band);
-            long encoded = System.nanoTime();
-            png.write(band, 0, bandHeight);
-            rendering += encoded - rendered;
-            encoding += System.nanoTime() - encoded;
-            bands++;
-        }
-        long stored = System.nanoTime();
-        write(path, png, scale);
-        if (Boolean.getBoolean(TIMING)) {
-            long end = System.nanoTime();
-            System.out.println("snapshot " + path + ", setup " + (end - start - rendering - encoding - (end - stored)) / 1_000_000
-                    + " ms, render " + rendering / 1_000_000 + " ms in " + bands
-                    + " bands, encode " + encoding / 1_000_000 + " ms, store " + (end - stored) / 1_000_000 + " ms");
+            waited += rendered - waiting;
+            boolean last = bandY + bandRows >= height;
+            try {
+                band.getPixelWriter().setArgb(0, 0, 0);
+                node.snapshot(params, band);
+                rendering += System.nanoTime() - rendered;
+                bands++;
+                if (last) {
+                    page.setup = System.nanoTime() - start - rendering - waited;
+                    page.rendering = rendering;
+                    page.waited = waited;
+                    page.bands = bands;
+                }
+                worker.execute(() -> encode(page, band, bandHeight, last));
+            } catch (RuntimeException | Error e) {
+                giveBack(band);
+                throw e;
+            }
+            if (last && zip != null) {
+                entries.put(path, scale);
+            }
         }
     }
 
-    // the scene's size in physical px, kept while it stays, the node's own for a node without a scene
-    private WritableImage buffer(Scene scene, double scale, int width, int height) {
-        if (scene == null) {
-            return new WritableImage(width, Math.min(bandLimit, height));
+    // on the worker, which alone owns pngBuffers and the stores, so pages are encoded and stored in write order
+    private void encode(Page page, WritableImage band, int rows, boolean last) {
+        try {
+            if (failure != null) {
+                return;
+            }
+            long encoding = System.nanoTime();
+            if (page.png == null) {
+                page.png = new PngEncoder(page.width, false, pngBuffers);
+            }
+            page.png.write(band, 0, rows);
+            page.encoding += System.nanoTime() - encoding;
+            if (!last) {
+                return;
+            }
+            long stored = System.nanoTime();
+            store(page.path, page.png);
+            if (Boolean.getBoolean(TIMING)) {
+                System.out.println("snapshot " + page.path + ", setup " + page.setup / 1_000_000
+                        + " ms, render " + page.rendering / 1_000_000 + " ms in " + page.bands
+                        + " bands, waited " + page.waited / 1_000_000 + " ms, encode " + page.encoding / 1_000_000
+                        + " ms, store " + (System.nanoTime() - stored) / 1_000_000 + " ms");
+            }
+        } catch (RuntimeException | Error e) {
+            failure = new IllegalStateException("snapshot " + page.path + " not written", e);
+        } finally {
+            giveBack(band);
         }
-        int bufferWidth = Math.max((int) Math.ceil(scene.getWidth() * scale), 1);
-        int bufferHeight = Math.min(bandLimit, Math.max((int) Math.ceil(scene.getHeight() * scale), 1));
-        if (buffer == null || buffer.getWidth() != bufferWidth || buffer.getHeight() != bufferHeight) {
-            buffer = new WritableImage(bufferWidth, bufferHeight);
+    }
+
+    // the scene's size in physical px, kept while it stays, the node's own for a node without a scene, changed once
+    // the worker has given back both buffers
+    private void resizeBuffers(Scene scene, double scale, int width, int height) {
+        int newWidth = scene == null ? width : Math.max((int) Math.ceil(scene.getWidth() * scale), 1);
+        int newHeight = Math.min(bandLimit, scene == null ? height : Math.max((int) Math.ceil(scene.getHeight() * scale), 1));
+        if (newWidth != bufferWidth || newHeight != bufferHeight) {
+            freeBuffers.acquireUninterruptibly(BUFFERS);
+            buffers.clear();
+            bufferWidth = newWidth;
+            bufferHeight = newHeight;
+            freeBuffers.release(BUFFERS);
         }
-        return buffer;
+    }
+
+    // blocks while the worker holds both
+    private WritableImage takeBuffer() {
+        freeBuffers.acquireUninterruptibly();
+        var buffer = buffers.poll();
+        if (buffer != null) {
+            return buffer;
+        }
+        try {
+            return new WritableImage(bufferWidth, bufferHeight);
+        } catch (RuntimeException | Error e) {
+            freeBuffers.release();
+            throw e;
+        }
+    }
+
+    private void giveBack(WritableImage buffer) {
+        buffers.add(buffer);
+        freeBuffers.release();
     }
 
     // as Node.doSnapshot sizes its image: in floats after the CSS and layout pass, which a 1 px snapshot runs
@@ -234,13 +301,23 @@ public final class SnapshotWriter implements AutoCloseable {
         return new Rectangle2D(minX, minY, (float) bounds.getMaxX() - minX, (float) bounds.getMaxY() - minY);
     }
 
-    /** Writes the image as it is, e.g. a snapshot with its own parameters, named with the scale set here. Any thread. */
+    /** Writes the image as it is, e.g. a snapshot with its own parameters, named with the scale set here, after the node snapshots before it. Any thread. */
     public void write(String name, Image image) {
         if (Double.isNaN(scale)) {
             throw new IllegalStateException("an image needs the scale it was taken at");
         }
         var path = path(name, scale);
-        write(path, PngWriter.encoder(image), scale);
+        freeBuffers.acquireUninterruptibly(BUFFERS);
+        try {
+            checkFailure();
+            var png = PngWriter.encoder(image);
+            if (zip != null) {
+                entries.put(path, scale);
+            }
+            store(path, png);
+        } finally {
+            freeBuffers.release(BUFFERS);
+        }
     }
 
     // relative to the root, checked before the snapshot and the encode
@@ -248,6 +325,7 @@ public final class SnapshotWriter implements AutoCloseable {
         if (closed) {
             throw new IllegalStateException("closed");
         }
+        checkFailure();
         var path = (directory.isEmpty() || directory.endsWith("/") ? directory : directory + "/") + fileName(name, scale);
         if (zip != null && entries.containsKey(path)) {
             throw new IllegalArgumentException("duplicate entry " + path);
@@ -255,9 +333,14 @@ public final class SnapshotWriter implements AutoCloseable {
         return path;
     }
 
-    private void write(String path, PngEncoder png, double scale) {
+    private void checkFailure() {
+        if (failure != null) {
+            throw failure;
+        }
+    }
+
+    private void store(String path, PngEncoder png) {
         if (zip != null) {
-            entries.put(path, scale);
             try {
                 var crc = new CheckedOutputStream(OutputStream.nullOutputStream(), new CRC32());
                 png.writeTo(crc);
@@ -329,17 +412,29 @@ public final class SnapshotWriter implements AutoCloseable {
         zip.closeEntry();
     }
 
-    /** Writes the snapshots.json manifest and closes the zip, nothing to flush for a directory */
+    /** Waits for the snapshots not yet stored, then writes the snapshots.json manifest and closes the zip */
     @Override
     public void close() {
         if (closed) {
             return;
         }
         closed = true;
+        freeBuffers.acquireUninterruptibly(BUFFERS);
+        worker.shutdown();
         pngBuffers.end();
         if (zip == null) {
+            checkFailure();
             return;
         }
+        try (zip) {
+            checkFailure();
+            writeManifest();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void writeManifest() {
         var json = new StringBuilder("{\n");
         json.append("  \"timestamp\": ").append(quote(LocalDateTime.ofInstant(timestamp, ZoneOffset.UTC).toString())).append(",\n");
         json.append("  \"platform\": ").append(quote(MobileOs.current().name().toLowerCase(Locale.ROOT))).append(",\n");
@@ -360,11 +455,7 @@ public final class SnapshotWriter implements AutoCloseable {
             separator = ",\n";
         }
         json.append(entries.isEmpty() ? "]\n}\n" : "\n  ]\n}\n");
-        try (zip) {
-            writeEntry("snapshots.json", json.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        writeEntry("snapshots.json", json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static String quote(String value) {
@@ -394,9 +485,40 @@ public final class SnapshotWriter implements AutoCloseable {
     private double scale = DEVICE_SCALE;
     private Paint fill = Color.WHITE;
     private String directory = "";
-    private WritableImage buffer;
-    private final PngEncoder.Buffers pngBuffers = new PngEncoder.Buffers();
     private final SnapshotParameters params = new SnapshotParameters();
     private final Scale transform = new Scale();
+
+    // the FX thread snapshots into a free buffer, the worker encodes and stores it and gives it back
+    private static final int BUFFERS = 2;
+    private final Semaphore freeBuffers = new Semaphore(BUFFERS);
+    private final Queue<WritableImage> buffers = new ConcurrentLinkedQueue<>();
+    private int bufferWidth;
+    private int bufferHeight;
+    private final PngEncoder.Buffers pngBuffers = new PngEncoder.Buffers();
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
+        var thread = new Thread(task, "snapshot-png");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private volatile RuntimeException failure;
+
+    // one write's encoder and times, the FX thread's set before it hands over the last band
+    private static final class Page {
+
+        Page(String path, int width) {
+            this.path = path;
+            this.width = width;
+        }
+
+        final String path;
+        final int width;
+        PngEncoder png;
+        long setup;
+        long rendering;
+        long waited;
+        long encoding;
+        int bands;
+
+    }
 
 }

@@ -7,6 +7,7 @@
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include "mobile_platform.h"
 
@@ -45,6 +46,8 @@ static AVCaptureVideoPreviewLayer *previewLayer;
 static AVCaptureSession *previewSession; // main thread, the running session for a preview made later
 static BOOL previewFill; // main thread, setPreviewFill
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
+// one more per start and stop asked, so a start that a stop followed neither runs nor attaches its session
+static atomic_int requests;
 
 // capture queue only
 static VideoState videoState;
@@ -366,7 +369,11 @@ int mobile_camera_start(void) {
         sessionQueue = dispatch_queue_create("mobile-camera-session", DISPATCH_QUEUE_SERIAL);
         stillDelegates = [NSMutableSet set];
     }
+    int request = atomic_fetch_add(&requests, 1) + 1;
     dispatch_async(sessionQueue, ^{
+        if (atomic_load(&requests) != request) {
+            return;
+        }
         if (session == nil && !createSession()) {
             return;
         }
@@ -375,6 +382,10 @@ int mobile_camera_start(void) {
         }
         AVCaptureSession *running = session;
         dispatch_async(dispatch_get_main_queue(), ^{
+            // a layer that takes a session the queue is stopping waits for its graph on the main thread for seconds
+            if (atomic_load(&requests) != request) {
+                return;
+            }
             previewSession = running;
             previewLayer.session = running;
             updateInterfaceOrientation();
@@ -388,6 +399,7 @@ void mobile_camera_stop(void) {
     if (captureQueue == nil) {
         return;
     }
+    atomic_fetch_add(&requests, 1);
     dispatch_async(sessionQueue, ^{
         // From the session queue after stopRunning (detaching the layer while the session stops likely hung the main
         // thread), so it reaches the main thread after the preview of a start that ran before

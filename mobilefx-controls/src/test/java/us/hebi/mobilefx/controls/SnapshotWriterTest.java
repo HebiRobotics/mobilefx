@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Background;
@@ -19,6 +20,9 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -522,6 +526,140 @@ public class SnapshotWriterTest {
         snapshots.close();
     }
 
+    @FxTest
+    public void zipKeepsWriteOrder() throws Exception {
+        var colors = List.of(Color.RED, Color.LIME, Color.BLUE, Color.YELLOW, Color.MAGENTA, Color.CYAN);
+        var out = new ByteArrayOutputStream();
+        int bandLimit = SnapshotWriter.bandLimit;
+        SnapshotWriter.bandLimit = 8;
+        try (var snapshots = SnapshotWriter.toZip(out)) {
+            FxTester.runAndWait(() -> {
+                snapshots.setScale(1);
+                for (int i = 0; i < colors.size(); i++) {
+                    snapshots.write("page" + i, page(colors.get(i), 20 + i % 2 * 10, 30));
+                }
+            });
+        } finally {
+            SnapshotWriter.bandLimit = bandLimit;
+        }
+        var names = new ArrayList<String>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                names.add(entry.getName());
+                if (entry.getName().endsWith(".png")) {
+                    int i = names.size() - 1;
+                    var decoded = new Image(new ByteArrayInputStream(zip.readAllBytes()));
+                    int width = 20 + i % 2 * 10;
+                    assertEquals(width, decoded.getWidth(), entry.getName());
+                    assertEquals(30, decoded.getHeight(), entry.getName());
+                    for (int y : new int[]{0, 7, 8, 29}) {
+                        for (int x : new int[]{0, width - 1}) {
+                            assertEquals(colors.get(i), decoded.getPixelReader().getColor(x, y), entry.getName() + " " + x + ", " + y);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of("page0.png", "page1.png", "page2.png", "page3.png", "page4.png", "page5.png", "snapshots.json"), names);
+    }
+
+    // a lost buffer would block the next write or close for good
+    @FxTest
+    public void aSnapshotThatThrowsGivesItsBufferBack() throws Exception {
+        var out = new ByteArrayOutputStream();
+        int bandLimit = SnapshotWriter.bandLimit;
+        SnapshotWriter.bandLimit = 8;
+        try (var snapshots = SnapshotWriter.toZip(out)) {
+            FxTester.runAndWait(() -> {
+                snapshots.setScale(1);
+                var broken = new Region() {
+                    @Override
+                    public WritableImage snapshot(SnapshotParameters params, WritableImage image) {
+                        throw new IllegalStateException("broken snapshot");
+                    }
+                };
+                broken.setPrefSize(20, 30);
+                new Scene(broken);
+                for (int i = 0; i < 3; i++) {
+                    var e = assertThrows(IllegalStateException.class, () -> snapshots.write("broken", broken));
+                    assertEquals("broken snapshot", e.getMessage());
+                }
+                snapshots.write("page", page(Color.RED, 20, 30));
+            });
+        } finally {
+            SnapshotWriter.bandLimit = bandLimit;
+        }
+        var names = new ArrayList<String>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                names.add(entry.getName());
+                if (entry.getName().endsWith(".png")) {
+                    var decoded = new Image(new ByteArrayInputStream(zip.readAllBytes()));
+                    assertEquals(Color.RED, decoded.getPixelReader().getColor(19, 29), "the page after the failures");
+                }
+            }
+        }
+        assertEquals(List.of("page.png", "snapshots.json"), names);
+    }
+
+    @FxTest
+    public void zipFailureShowsOnNextWriteAndClose() {
+        var closed = new boolean[1];
+        var out = new OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                throw new IOException("disk full");
+            }
+
+            @Override
+            public void close() {
+                closed[0] = true;
+            }
+        };
+        var snapshots = SnapshotWriter.toZip(out);
+        snapshots.setScale(1);
+        snapshots.setDirectory("ios-light");
+        FxTester.runAndWait(() -> snapshots.write("home", region()));
+        var failure = assertThrows(IllegalStateException.class, () -> snapshots.write("image", new WritableImage(6, 4)));
+        assertTrue(failure.getMessage().contains("ios-light/home.png"), failure.getMessage());
+        assertInstanceOf(UncheckedIOException.class, failure.getCause());
+        assertSame(failure, assertThrows(IllegalStateException.class, snapshots::close));
+        assertTrue(closed[0], "stream closed");
+    }
+
+    @FxTest
+    public void closeStoresEveryPage() throws Exception {
+        var out = new ByteArrayOutputStream();
+        var snapshots = SnapshotWriter.toZip(out);
+        FxTester.runAndWait(() -> {
+            snapshots.setScale(2);
+            for (int i = 0; i < 5; i++) {
+                snapshots.write("page" + i, region());
+            }
+            snapshots.close();
+        });
+        var names = new ArrayList<String>();
+        String manifest = null;
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                names.add(entry.getName());
+                var bytes = zip.readAllBytes();
+                if (entry.getName().equals("snapshots.json")) {
+                    manifest = new String(bytes, StandardCharsets.UTF_8);
+                } else {
+                    var decoded = new Image(new ByteArrayInputStream(bytes));
+                    assertEquals(60, decoded.getWidth(), entry.getName());
+                    assertEquals(0xFFFFFFFF, decoded.getPixelReader().getArgb(59, 39), entry.getName());
+                }
+            }
+        }
+        assertEquals(List.of("page0@2x.png", "page1@2x.png", "page2@2x.png", "page3@2x.png", "page4@2x.png", "snapshots.json"), names);
+        assertNotNull(manifest);
+        for (int i = 0; i < 5; i++) {
+            assertTrue(manifest.contains("{\"path\": \"page" + i + "@2x.png\", \"scale\": 2}"), manifest);
+        }
+    }
+
     private static byte[] zip(Instant timestamp) {
         var out = new ByteArrayOutputStream();
         try (var snapshots = SnapshotWriter.toZip(out)) {
@@ -577,6 +715,14 @@ public class SnapshotWriterTest {
         region.setPrefSize(30, 20);
         new Scene(new Group(region));
         return region;
+    }
+
+    private static Region page(Color color, double width, double height) {
+        var page = new Region();
+        page.setBackground(Background.fill(color));
+        page.setPrefSize(width, height);
+        new Scene(new Group(page));
+        return page;
     }
 
     private static Region box(double x, double width, Color color) {

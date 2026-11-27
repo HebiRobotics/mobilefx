@@ -475,9 +475,8 @@ public class Viewer3dAppTest {
 
     @Test
     public void snapshotInEveryTheme() throws Exception {
-        var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"));
-        snapshots.setScale(1);
-        try {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"))) {
+            snapshots.setScale(1);
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (ColorScheme scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
                     FxTester.useTheme(platform, scheme);

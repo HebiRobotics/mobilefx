@@ -36,7 +36,7 @@ public final class AlertsPage extends Page {
     enum Filter {ALL, UNREAD}
 
     /**
-     * An alert of a robot at a time of the last week, a short and a full text, and whether it is still unread
+     * An alert of a robot at a time of the last week, a short and a full text, and whether it starts unread
      */
     record Alert(String robot, String time, String subject, String detail, String text, boolean unread) {
     }
@@ -128,8 +128,9 @@ public final class AlertsPage extends Page {
         group.getRows().setAll(rows.stream().filter(row -> row.matches(filter, query)).toList());
         Node list = group;
         if (group.getRows().isEmpty()) {
+            String none = filter == Filter.UNREAD ? "No unread alerts." : "No alerts.";
             list = !query.isEmpty() ? EmptyState.search(search.getText().strip())
-                    : new EmptyState(Icons.CHECK_CIRCLE, "All clear", "No unread alerts.");
+                    : new EmptyState(Icons.CHECK_CIRCLE, "All clear", none);
         }
         content.getChildren().set(1, list);
     }
