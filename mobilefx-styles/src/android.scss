@@ -185,7 +185,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $height-one: 56px,
   $height-two: 72px,
   $height-three: 88px,
-  $padding-x: 16px,
   $padding-y: 10px,
   $spacing: 16px,
   $title-font-weight: normal,
@@ -225,7 +224,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $max-width: 280px,
   $padding-y: 8px,
   $row-height: 48px,
-  $row-padding-x: 16px,
   $row-separator: 0,
   $group-padding: 4px,
   $group-separator: 1px,
@@ -280,8 +278,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $border-width: 1px,
   $radius: shape.$radius-full,
   $separator-height: 40px,
-  $separator-width: 1px,
-  $padding-x: 12px,
   // Compose's SegmentedButtonDefaults.IconSize (OutlinedSegmentedButtonTokens) and IconSpacing
   $check-size: 18px,
   $check-gap: 8px,
@@ -355,9 +351,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $padding: 0 16px 16px 16px,
   $height: 48px,
   $bar-padding: 6px 8px 6px 16px,
-  $spacing: 8px,
   $radius: 4px,
-  $action-padding: 10px 8px,
   $action-radius: shape.$radius-full,
   // a dark bar of inverse colors, flat
   $color-bg: -color-inverse-surface,
@@ -375,10 +369,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/chip" with (
   $height: 32px,
   $radius: shape.$radius-small,
-  $padding-x: 16px,
-  $graphic-gap: 8px,
-  $icon-padding: 8px,
-  $close-width: 34px,
   $check-padding: 8px,
   // outlined, tonal while selected
   $color-bg: transparent,
@@ -423,7 +413,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $min-width: 280px,
   $pref-width: 312px,
   $max-width: 560px,
-  $padding: 8px,
   $header-padding: 16px 24px 0 24px,
   $content-padding-top: 16px,
   // DialogTokens.kt ContainerColor and DatePickerModalTokens: SurfaceContainerHigh, also a DialogPane outside a SceneDialog
@@ -431,12 +420,9 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 );
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
-  $band-height: 34px,
-  $padding-x: 16px
+  $band-height: 34px
 );
 @use "mobile/color-grid" with (
-  $swatch-size: 28px,
-  $ring-width: 2px,
   $outline-width: 1px
 );
 @use "mobile/date-time-picker";
@@ -454,7 +440,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $selected-font-weight: normal,
   $today-border-width: 1px,
   $padding: 0 12px,
-  $popup-padding: 8px,
   $nav-color: -color-on-surface-variant,
   $chevron-rotate: 90,
   $chevron-rotate-expanded: 270,
@@ -475,8 +460,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // turns to expand_less, from memory, not measured
 @use "mobile/titled-pane" with (
   $title-height: 56px,
-  $padding-x: 16px,
-  $title-role: body,
   $chevron-color: -color-on-surface-variant,
   $chevron-rotate: 90,
   $chevron-rotate-expanded: 270,
@@ -485,7 +468,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // Material 3's FAB, the regular one's 16 dp between the shape scale's medium and large, elevation level 3
 @use "mobile/fab" with (
   $radius-small: shape.$radius-medium,
-  $radius: 16px,
   $radius-medium: shape.$radius-medium-increased,
   $radius-large: shape.$radius-large,
   $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
@@ -497,7 +479,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/bottom-app-bar" with (
   $height: 64px,
   $padding: 0 16px,
-  $border-width: 0,
   $item-color: -color-on-surface
 );
 // Compose's floating toolbars (FloatingToolbar.kt, androidx-main 0fdef378): 64 dp thick (ContainerSize, :635) as 48 dp
@@ -506,8 +487,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // 80 collapsed (FabSizeRange, :1153) in its own colors and at level 2, the FAB's own is level 3 (:887-907)
 @use "mobile/floating-toolbar" with (
   $padding: 8px,
-  $item-size: 48px,
-  $fg: -color-on-surface,
   $elevation: $elevation-level1,
   $fab-size: 56px,
   $fab-size-collapsed: 80px,
@@ -523,7 +502,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
-  $medium-role: large-title,
   $medium-padding: 0 16px 12px 16px,
   $medium-line-height: 36px,
   $medium-subtitled-height: 72px,
@@ -542,9 +520,6 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // Material 3 has no popover, a menu's surface without the arrow
 @use "mobile/popover" with (
   $radius: 4px,
-  $margin: 8px,
-  $min-width: 200px,
-  $max-width: 320px,
   $padding: 8px 0,
   $arrow-width: 0,
   $arrow-height: 0,
@@ -554,10 +529,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // Material 3's modal side sheet and navigation drawer, with the large corners of 16 dp as the FAB
 @use "mobile/side-sheet" with (
   $radius: 16px,
-  $scrim-width: 56px,
-  $min-width: 256px,
   $pref-width: 360px,
-  $max-width: 400px,
   $drawer-width: 360px,
   $drawer-padding: 12px,
   $item-height: 56px,
@@ -568,24 +540,12 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $color-item-fg-selected: -color-on-secondary-container
 );
 @use "mobile/card" with (
-  $radius: shape.$radius-medium,
-  $padding: 16px,
-  $spacing: 8px,
-  $border-width: 1px,
   $elevation: $elevation-card
 );
 // not measured: the cards as far apart as a card's spacing, photos 2 dp as in Google Photos
-@use "mobile/card-grid" with (
-  $gap: 8px,
-  $photo-gap: 2px
-);
+@use "mobile/card-grid";
 // Material 3's carousel, items of the extra-large shape (28 dp)
-@use "mobile/carousel" with (
-  $item-width: 186px,
-  $small-item-width: 56px,
-  $spacing: 8px,
-  $radius: shape.$radius-large
-);
+@use "mobile/carousel";
 // Compose's Image with ContentScale.Crop
 @use "mobile/image-region";
 // a platform view in the scene
@@ -603,10 +563,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/photo-viewer" with (
   $page-spacing: 16px,
   $bg: #000000,
-  $immersive-bg: #000000,
   $bar-fg: #ffffff,
   $bar-height: 64px,
-  $bar-padding-x: 4px,
   // Google Photos' description over a scrim, from memory, not measured
   $caption-bg: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6))
 );
@@ -624,42 +582,27 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 // Material 3 has no joystick: iOS's anatomy, the base onSurface at a state layer's alpha in an outline ring and the
 // thumb in the primary, not measured
 @use "mobile/joystick" with (
-  $base-size: 120px,
-  $thumb-size: 60px,
   $color-base: -color-joystick-fill,
-  $color-base-active: -color-joystick-fill-active,
-  $color-ring: -color-outline,
   $color-thumb: -color-primary
 );
 // Compose has no placeholder, accompanist's with its shimmer on the switch's off track (surfaceContainerHighest), not
 // measured
 @use "mobile/skeleton" with (
   $shimmer: true,
-  $line-inset: 3px,
-  $line-radius: 4px,
-  $image-radius: shape.$radius-small,
   $shimmer-width: 160px,
   $color-bg: -color-switch-track
 );
 // Material 3's avatar of its list items, 40 dp in primaryContainer with onPrimaryContainer, the other sizes not measured
 @use "mobile/avatar" with (
-  $small-size: 24px,
-  $medium-size: 40px,
   $large-size: 56px,
-  $small-role: caption-1,
-  $medium-role: body,
-  $large-role: title-2,
   $color-bg: -color-primary-container,
   $color-fg: -color-on-primary-container
 );
 // Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, 44 dp wide so six fit a 360 dp
 // phone (S20 round 93edc7a08), not measured
 @use "mobile/one-time-code-field" with (
-  $box-width: 44px,
   $box-height: 56px,
-  $gap: 8px,
   $radius: 4px,
-  $caret-height: 28px,
   $color-bg: -color-surface,
   $color-border: -color-outline
 );

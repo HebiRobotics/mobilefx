@@ -2,7 +2,6 @@
 
 @use "config" as cfg;
 @use "icons";
-@use "utils";
 
 // UIButton's gray style with the tint as text on iOS, Material's filled tonal button on Android, filled
 // for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves

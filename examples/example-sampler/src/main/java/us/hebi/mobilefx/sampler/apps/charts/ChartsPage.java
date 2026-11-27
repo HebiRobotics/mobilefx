@@ -119,7 +119,7 @@ public final class ChartsPage extends Page {
             each.canRunProperty().addListener((obs, old, value) -> updateRun());
         }
 
-        // in landscape Run sits at the top of the controls, where the floating one would cover a slider
+        // in landscape Start sits at the top of the controls, where the floating one would cover a slider
         columnRun.getStyleClass().add(Styles.FILLED);
         columnRun.setMaxWidth(Double.MAX_VALUE);
         columnRun.textProperty().bind(run.textProperty());
@@ -309,12 +309,12 @@ public final class ChartsPage extends Page {
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
-    // Run in landscape
+    // Start in landscape
     private void updateColumnRun() {
         setShown(columnRun, landscape);
     }
 
-    // Run disabled where the mode cannot run, as Audio without the microphone
+    // Start disabled where the mode cannot run, as Audio without the microphone
     private void updateRun() {
         run.setDisable(!current().canRunProperty().getValue());
         columnRun.setDisable(run.isDisable());
@@ -342,7 +342,7 @@ public final class ChartsPage extends Page {
             current().stop();
         }
         run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
-        run.setText(wanted ? "Stop" : "Run");
+        run.setText(wanted ? "Stop" : "Start");
     }
 
     static void setShown(Node node, boolean shown) {
@@ -419,7 +419,7 @@ public final class ChartsPage extends Page {
     private final VBox controls = new VBox();
     private final VBox column = new VBox();
     private final ScrollPane scroll;
-    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
+    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Start", this::toggle);
     private final Button columnRun = new Button();
     private final ObservableValue<Boolean> showing;
 

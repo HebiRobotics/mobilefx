@@ -66,7 +66,7 @@ public class LatencyPageTest {
         var scene = page.getScopeChart().getScene();
         assertFalse(page.isRunning(), "stopped on open");
         assertFalse(page.isWorkerRunning(), "no worker thread on open");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
         assertTrue(page.getLatencyData().getTotalSamples() >= 1000, "preview populated");
         assertTrue(page.getLatencyData().getSleepPercentile().getDataCount() > 10, "percentile curve populated");
 
@@ -100,14 +100,14 @@ public class LatencyPageTest {
         var page = (LatencyPage) shell.getCurrentPage();
 
         page.getRun().fire();
-        assertTrue(page.isRunning(), "running after Run");
+        assertTrue(page.isRunning(), "running after Start");
         assertTrue(page.isWorkerRunning(), "worker started");
         assertEquals("Stop", page.getRun().getText());
 
         page.getRun().fire();
         assertFalse(page.isRunning(), "stopped by Stop");
         assertFalse(page.isWorkerRunning(), "worker stopped by Stop");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
 
         // Push another page -> onHide stops timer and worker
         page.getRun().fire();
@@ -183,7 +183,7 @@ public class LatencyPageTest {
         assertTrue(percentile.getMaxY() > 864 - 48, "percentile chart reaches the bottom: " + percentile);
         assertEquals(scope.getHeight(), percentile.getHeight(), 1, "the latency charts share the height");
         assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);
-        assertNull(page.getFab(), "Run at the top of the controls");
+        assertNull(page.getFab(), "Start at the top of the controls");
         assertSame(scene, page.getColumnRun().getScene());
     }
 

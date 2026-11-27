@@ -339,7 +339,7 @@ public class ChartsDemoTest {
         assertFalse(page.isWorkerRunning(), "no worker thread on open");
         assertEquals(List.of("Audio", "1M Walk", "PID"), page.getMode().getSegments().stream().map(ToggleButton::getText).toList(), "the modes");
         assertEquals(0, page.getMode().getSelectedIndex(), "Audio mode default");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
 
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
@@ -354,13 +354,13 @@ public class ChartsDemoTest {
         assertEquals("No microphone on the desktop", missing.getTitle());
         assertEquals("Audio capture needs a phone.", missing.getText());
         assertNull(page.getAudioChart().getScene(), "no waveform");
-        assertTrue(page.getRun().isDisable(), "no Run in Audio");
+        assertTrue(page.getRun().isDisable(), "no Start in Audio");
         assertTrue(page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
                 .filter(item -> "Reset waveform".equals(item.getTitle())).findFirst().orElseThrow().isDisable(), "no reset");
         page.getMode().setSelectedIndex(1);
-        assertFalse(page.getRun().isDisable(), "Run in 1M Walk");
+        assertFalse(page.getRun().isDisable(), "Start in 1M Walk");
         page.getMode().setSelectedIndex(0);
-        assertTrue(page.getRun().isDisable(), "no Run back in Audio");
+        assertTrue(page.getRun().isDisable(), "no Start back in Audio");
         assertFalse(page.isWorkerRunning(), "no capture");
     }
 
@@ -372,7 +372,7 @@ public class ChartsDemoTest {
         assertEquals("Allow the microphone in the app's settings to see its waveform.", missing.getText());
         assertEquals("Open Settings", ((Button) missing.getAction()).getText());
         assertNull(page.getAudioChart().getScene(), "no waveform");
-        assertTrue(page.getRun().isDisable(), "no Run");
+        assertTrue(page.getRun().isDisable(), "no Start");
     }
 
     // on the S20 the squeezed page cut the reason's title and text to a line each with an ellipsis
@@ -423,13 +423,13 @@ public class ChartsDemoTest {
         return String.join("", texts).replace("\n", " ");
     }
 
-    // a denial kept the waveform and Run, which asked again with no word of why nothing ran
+    // a denial kept the waveform and Start, which asked again with no word of why nothing ran
     @FxTest
     public void aDenialShowsAllowWhichAsksAgain() throws Exception {
         var microphone = new FakeMicrophone(PermissionStatus.DENIED);
         var page = (ChartsPage) show(microphone).getCurrentPage();
         assertNotNull(page.getAudioChart().getScene(), "the waveform before the first question");
-        assertFalse(page.getRun().isDisable(), "Run asks");
+        assertFalse(page.getRun().isDisable(), "Start asks");
         page.getRun().fire();
         FxTester.waitForEvents();
         assertEquals(1, microphone.requests);
@@ -438,8 +438,8 @@ public class ChartsDemoTest {
         assertEquals("No access to the microphone", missing.getTitle());
         assertEquals("Allow the microphone to see its waveform.", missing.getText());
         assertNull(page.getAudioChart().getScene(), "no waveform after a denial");
-        assertTrue(page.getRun().isDisable(), "no Run after a denial");
-        assertTrue(page.getColumnRun().isDisable(), "no column Run after a denial");
+        assertTrue(page.getRun().isDisable(), "no Start after a denial");
+        assertTrue(page.getColumnRun().isDisable(), "no column Start after a denial");
         var allow = (Button) missing.getAction();
         assertEquals("Allow", allow.getText());
 
@@ -453,7 +453,7 @@ public class ChartsDemoTest {
         FxTester.waitForEvents();
         assertEquals(3, microphone.requests);
         assertNotNull(page.getAudioChart().getScene(), "the waveform after the grant");
-        assertFalse(page.getRun().isDisable(), "Run after the grant");
+        assertFalse(page.getRun().isDisable(), "Start after the grant");
     }
 
     // the empty state stayed after a grant in the settings
@@ -475,7 +475,7 @@ public class ChartsDemoTest {
         shell.push(new Page("Settings"));
         shell.back();
         assertNotNull(page.getAudioChart().getScene(), "the waveform after the grant");
-        assertFalse(page.getRun().isDisable(), "Run after the grant");
+        assertFalse(page.getRun().isDisable(), "Start after the grant");
     }
 
     @FxTest
@@ -506,7 +506,7 @@ public class ChartsDemoTest {
 
         // Start 1M Walk and verify its background worker starts
         page.getRun().fire();
-        assertTrue(page.isRunning(), "running after Run");
+        assertTrue(page.isRunning(), "running after Start");
         assertTrue(page.getWalkData().isWorkerRunning(), "1M Walk starts its own background producer");
         assertEquals("Stop", page.getRun().getText());
 
@@ -514,7 +514,7 @@ public class ChartsDemoTest {
         page.getMode().setSelectedIndex(2);
         assertFalse(page.isRunning(), "paused on mode switch");
         assertFalse(page.isWorkerRunning(), "worker stopped on mode switch");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
 
         page.getMode().setSelectedIndex(1);
         page.getRun().fire();
@@ -1009,7 +1009,7 @@ public class ChartsDemoTest {
         FxTester.waitForEvents();
         assertFalse(page.isRunning(), "paused");
         assertFalse(page.getSpectrogram().isRunning(), "the spectrogram paused with it");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
     }
 
     @FxTest

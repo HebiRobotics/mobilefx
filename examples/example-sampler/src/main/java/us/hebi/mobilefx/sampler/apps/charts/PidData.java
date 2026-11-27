@@ -96,7 +96,7 @@ final class PidData {
         }
     }
 
-    // the frame's samples into the traces, their time from the first since Run
+    // the frame's samples into the traces, their time from the first since Start
     void drainImu() {
         synchronized (imu) {
             for (int i = 0; i < imuCount; i++) {

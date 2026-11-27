@@ -1280,22 +1280,6 @@ Text {
   -fx-background-color: -color-on-surface;
 }
 
-.caption-menu-item {
-  -fx-padding: 6px 14px 6px 14px;
-}
-.caption-menu-item:hover, .caption-menu-item:focused, .caption-menu-item:pressed {
-  -fx-background-color: transparent;
-}
-.caption-menu-item:hover > .label, .caption-menu-item:focused > .label, .caption-menu-item:pressed > .label {
-  -fx-text-fill: -color-on-surface-variant;
-}
-.caption-menu-item > .label {
-  -fx-text-fill: -color-on-surface-variant;
-}
-.caption-menu-item > .label > .text {
-  -fx-font-weight: bold;
-}
-
 .context-menu > .scroll-arrow {
   -fx-padding: 0.5em;
   -fx-background-color: transparent;
@@ -1319,35 +1303,6 @@ Text {
   -color-segment-bg-selected: -color-surface-container;
   -color-segment-fg-selected: -color-on-surface;
   -color-segment-border-selected: transparent;
-}
-.segmented-control > .root-container > .background {
-  -fx-background-color: -color-segment-border, -color-segment-bg;
-  -fx-background-insets: 0, 1px;
-  -fx-background-radius: 10px;
-}
-.segmented-control > .root-container > .background > .indicator {
-  -fx-background-color: -color-segment-bg-selected;
-  -fx-background-radius: 10px;
-  -fx-border-width: 1px;
-  -fx-border-color: -color-segment-border-selected;
-  -fx-border-radius: 10px;
-}
-.segmented-control > .root-container > .labels {
-  -fx-background-color: transparent;
-  -fx-padding: 5px 5px 5px 5px;
-  -fx-spacing: 5px;
-  -fx-alignment: CENTER-LEFT;
-}
-.segmented-control > .root-container > .labels > .toggle-label {
-  -fx-font-size: 1em;
-  -fx-text-fill: -color-segment-fg;
-  -fx-padding: 10px 14px 10px 14px;
-}
-.segmented-control > .root-container > .labels > .toggle-label:hover {
-  -fx-text-fill: -color-segment-fg-hover;
-}
-.segmented-control > .root-container > .labels > .toggle-label:selected {
-  -fx-text-fill: -color-segment-fg-selected;
 }
 .segmented-control:disabled {
   -fx-opacity: 0.5;
@@ -1393,17 +1348,6 @@ Text {
 }
 .slider:vertical > .track {
   -fx-padding: 0 13px 0 13px;
-  -fx-background-insets: 0, 0 9px 0 9px;
-}
-.slider.progress-slider > .progress {
-  -fx-background-color: transparent, -color-slider-track-progress;
-}
-.slider.progress-slider:horizontal > .progress {
-  -fx-background-insets: 0, 9px 0 9px 0;
-  -fx-background-radius: 10px 0 0 10px;
-}
-.slider.progress-slider:vertical > .progress {
-  -fx-background-radius: 0 0 10px 10px;
   -fx-background-insets: 0, 0 9px 0 9px;
 }
 
@@ -1783,10 +1727,6 @@ Text {
 
 .calendar {
   -fx-effect: none;
-}
-.calendar > .top-node,
-.calendar > .bottom-node {
-  -fx-padding: 8px 16px 8px 16px;
 }
 .calendar > .month-year-pane {
   -fx-padding: 8px 16px 8px 16px;
@@ -2198,33 +2138,6 @@ Text {
 }
 .progress-indicator:indeterminate .segment11 {
   -fx-shape: "M45.0 26.0 a3.5,3.5 0 1,1 0,1 Z";
-}
-
-.ring-progress-indicator {
-  -fx-indeterminate-animation-time: 3;
-  -color-progress-indicator-track: -color-surface-container-low;
-  -color-progress-indicator-fill: -color-primary;
-}
-.ring-progress-indicator > .container {
-  -fx-min-width: 4em;
-}
-.ring-progress-indicator > .container > .track {
-  -fx-stroke: -color-progress-indicator-track;
-  -fx-stroke-width: 5px;
-}
-.ring-progress-indicator > .container > .ring {
-  -fx-stroke: -color-progress-indicator-fill;
-  -fx-stroke-width: 5px;
-}
-.ring-progress-indicator:indeterminate > .container {
-  -fx-min-width: 1.5em;
-}
-.ring-progress-indicator:indeterminate > .container > .track {
-  visibility: hidden;
-}
-.ring-progress-indicator:indeterminate > .container > .ring {
-  -fx-stroke: linear-gradient(-color-list-cell, -color-progress-indicator-fill);
-  -fx-stroke-width: 2px;
 }
 
 .radio-button {

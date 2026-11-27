@@ -197,11 +197,6 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em;
 .calendar {
   -fx-effect: none;
 
-  >.top-node,
-  >.bottom-node {
-    -fx-padding: $content-padding-y calc($content-padding-x * 2) $content-padding-y calc($content-padding-x * 2);
-  }
-
   >.month-year-pane {
     -fx-padding: $content-padding-y calc($content-padding-x * 2) $content-padding-y calc($content-padding-x * 2);
     -fx-alignment: CENTER_LEFT;

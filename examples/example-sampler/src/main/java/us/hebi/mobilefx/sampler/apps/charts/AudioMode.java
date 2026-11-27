@@ -237,7 +237,7 @@ final class AudioMode extends ChartMode {
     }
 
     // a request's DENIED or BLOCKED answer or a check's BLOCKED counts until a grant; a check's DENIED is also the
-    // status before the first question, which leaves Run to ask
+    // status before the first question, which leaves Start to ask
     private void notePermission(PermissionStatus status, boolean answer) {
         if (status == PermissionStatus.GRANTED) {
             refusal = null;
@@ -254,8 +254,8 @@ final class AudioMode extends ChartMode {
         }));
     }
 
-    // the waveform where the microphone may capture or Run may ask for it, else the reason and its way out in the chart's
-    // place and Run disabled in Audio
+    // the waveform where the microphone may capture or Start may ask for it, else the reason and its way out in the chart's
+    // place and Start disabled in Audio
     private void updateAvailable() {
         if (microphone.isSupported()) {
             notePermission(microphone.checkPermission(), false);

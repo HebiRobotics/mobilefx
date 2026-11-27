@@ -38,9 +38,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Live Charts' PID mode: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
- * it opens on a finished run at rest, runs from Run until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
+ * it opens on a finished run at rest, runs from Start until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
  * a short chart gets fewer ticks than a large one, up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
- * controls with Run at their top the right of the safe area
+ * controls with Start at their top the right of the safe area
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -94,7 +94,7 @@ public class PidModeTest {
         var page = pid(show());
         var scene = page.getPidChart().getScene();
         assertFalse(page.isRunning(), "stopped at the show");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
         var series = page.getPidChart().getRenderers().get(0).getDatasets();
         assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "a 5 s run at 200 Hz");
         var traces = List.of("setpoint", "state");
@@ -102,10 +102,10 @@ public class PidModeTest {
                 .flatMap(node -> node.getStyleClass().stream()).filter(traces::contains).toList(), "the traces' colors in charts.css");
         FxTester.settle(scene);
         FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(scene), "nothing redraws before Run");
+        assertTrue(FxTester.isAtRest(scene), "nothing redraws before Start");
     }
 
-    // a slider moved while stopped redrew nothing until Run
+    // a slider moved while stopped redrew nothing until Start
     @FxTest
     public void aSliderWhileStoppedRedrawsTheRunAtOnce() throws Exception {
         var page = pid(show());
@@ -113,7 +113,7 @@ public class PidModeTest {
         var series = page.getPidChart().getRenderers().get(0).getDatasets();
         double before = series.get(1).get(DataSet.DIM_Y, 100);
         slider(page.getContent(), "Kp").setValue(40);
-        assertNotEquals(before, series.get(1).get(DataSet.DIM_Y, 100), "the state redrawn without Run");
+        assertNotEquals(before, series.get(1).get(DataSet.DIM_Y, 100), "the state redrawn without Start");
         assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "a 5 s run at 200 Hz");
         page.getPidSegments().setSelectedIndex(1);
         page.getSetpoint().setValue(2.5);
@@ -166,10 +166,10 @@ public class PidModeTest {
         assertTrue(shown(slider(page.getContent(), "Kp")));
         page.getPidSource().setSelectedIndex(1);
         assertFalse(page.isRunning(), "stopped on Phone IMU as on PID");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
     }
 
-    // a running source hands Run to the other, PID to Phone IMU and back
+    // a running source hands Start to the other, PID to Phone IMU and back
     @FxTest
     public void theSourceSwitchKeepsRunning() throws Exception {
         var page = pid(show());
@@ -214,7 +214,7 @@ public class PidModeTest {
         assertEquals(-1, page.getSetpoint().getValue(), "the setpoint follows the flip");
         page.getRun().fire();
         assertFalse(page.isRunning(), "stopped by a tap");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
         FxTester.settle(page.getPidChart().getScene());
         FxTester.advance(Duration.seconds(1));
         assertTrue(FxTester.isAtRest(page.getPidChart().getScene()), "nothing redraws after Stop");
@@ -243,7 +243,7 @@ public class PidModeTest {
         assertTrue(page.isRunning());
         page.getMode().setSelectedIndex(1);
         assertFalse(page.isRunning(), "stopped on 1M Walk");
-        assertEquals("Run", page.getRun().getText());
+        assertEquals("Start", page.getRun().getText());
         page.getMode().setSelectedIndex(2);
         assertFalse(page.isRunning(), "still stopped back on PID");
         page.getMode().setSelectedIndex(1);
@@ -481,12 +481,12 @@ public class PidModeTest {
                     for (var control : controls.subList(0, 2)) {
                         assertTrue(inScene(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
                     }
-                    // Run at the top of the controls, not floating over a slider (ruling P16)
-                    assertNull(page.getFab(), platform + " floating Run");
+                    // Start at the top of the controls, not floating over a slider (ruling P16)
+                    assertNull(page.getFab(), platform + " floating Start");
                     var at = inScene(page.getColumnRun());
                     assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop()
-                                    && at.getMaxY() <= inScene(controls.get(0)).getMinY(), platform + " Run at " + at);
-                    assertFalse(at.intersects(chart), platform + " Run over the chart at " + at);
+                                    && at.getMaxY() <= inScene(controls.get(0)).getMinY(), platform + " Start at " + at);
+                    assertFalse(at.intersects(chart), platform + " Start over the chart at " + at);
                 });
             }
         } finally {

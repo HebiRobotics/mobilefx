@@ -21,7 +21,7 @@ abstract class ChartMode {
     /** The group below the tabs */
     abstract ObservableValue<Node> controlsProperty();
 
-    /** False where Run cannot start the mode */
+    /** False where the mode cannot be started */
     ObservableValue<Boolean> canRunProperty() {
         return canRun;
     }

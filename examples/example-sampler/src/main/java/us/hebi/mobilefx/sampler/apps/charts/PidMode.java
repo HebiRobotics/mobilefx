@@ -96,7 +96,7 @@ final class PidMode extends ChartMode {
             showPidSource();
         }
         updateTabs();
-        // a finished run in the chart from the start, which Run replaces
+        // a finished run in the chart from the start, which Start replaces
         loadPreview();
     }
 

@@ -155,7 +155,6 @@
   $height-one: 53px,
   $height-two: 69.33px,
   $height-three: 85.67px,
-  $padding-x: 16px,
   $padding-y: 6px,
   $spacing: 12px,
   $title-font-weight: normal,
@@ -194,7 +193,6 @@
   $max-width: 250px,
   $padding-y: 10px,
   $row-height: 42px,
-  $row-padding-x: 16px,
   $row-separator: 0,
   $group-padding: 10px,
   $group-separator: 1px,
@@ -250,8 +248,6 @@
   $border-width: 0,
   $radius: shape.$radius-medium,
   $separator-height: 16px,
-  $separator-width: 1px,
-  $padding-x: 12px,
   // SF Medium, as UISegmentedControl's selected segment
   $selected-font-weight: 500
 );
@@ -295,7 +291,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $results-bg: -color-surface,
   // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
   $slot-padding: 10px 16px 10px 16px,
-  // the floating toolbar's fill and rim
+  // the floating search bar's fill, rim and shadow
   $floating-bg: -color-surface-container,
   $floating-outline-width: math.div(2px, 3),
   $floating-elevation: $elevation-card
@@ -323,9 +319,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $padding: 8px,
   $height: 56px,
   $bar-padding: 12px 16px,
-  $spacing: 8px,
   $radius: shape.$radius-large,
-  $action-padding: 10px 8px,
   $action-radius: 8px
 );
 // TipKit's popover tip, measured on the iOS 27 simulator, the action its full-width 350 x 50.3 pt capsule filled with
@@ -362,11 +356,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 );
 @use "mobile/chip" with (
   $height: 32px,
-  $radius: shape.$radius-full,
-  $padding-x: 16px,
-  $graphic-gap: 8px,
-  $icon-padding: 8px,
-  $close-width: 34px
+  $radius: shape.$radius-full
 );
 // two UISlider thumbs on the stock slider's track, the tracks meet under the thumbs
 @use "mobile/range-slider" with (
@@ -389,7 +379,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $min-width: 270px,
   $pref-width: 320px,
   $max-width: 320px,
-  $padding: 8px,
   $pane-padding: 22px 0 0 0,
   $header-padding: 0 30px,
   $bar-padding: 0,
@@ -414,14 +403,11 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
   $band-height: 34px,
-  $padding-x: 16px,
   $selected-font-size: 23.5px,
   $item-opacity: 0.35,
   $selection-radius: shape.$radius-full
 );
 @use "mobile/color-grid" with (
-  $swatch-size: 28px,
-  $ring-width: 2px,
   $outline-width: 0.5px
 );
 // UIDatePicker's band ends 9 pt inside the picker's sides, measured on iOS 27
@@ -441,7 +427,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $selected-font-weight: bold,
   $today-border-width: 0,
   $padding: 0 8px,
-  $popup-padding: 8px,
   $nav-color: -color-primary,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
@@ -461,8 +446,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/titled-pane" with (
   $title-height: 52px,
   $padding-y: 13px,
-  $padding-x: 16px,
-  $title-role: body,
   $chevron-color: -color-primary,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90,
@@ -471,7 +454,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 // Material 3's FAB, iOS has none and Shell shows its action in a bar instead
 @use "mobile/fab" with (
   $radius-small: 12px,
-  $radius: 16px,
   $radius-large: 28px,
   $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
@@ -481,7 +463,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/bottom-app-bar" with (
   $height: 83px,
   $padding: 7px 28px 28px 28px,
-  $border-width: 0,
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
@@ -495,14 +476,12 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 // iPhone 14 Pro, iOS 27).
 @use "mobile/floating-toolbar" with (
   $padding: 0,
-  $item-size: 48px,
   $control-inset: 5px,
   $segmented-height: 48px,
   $segmented-font-weight: normal,
   $segmented-padding-x: 9px,
   $segmented-indicator-inset: 4px,
   $group-margin: 28px,
-  $fg: -color-on-surface,
   $outline-width: math.div(2px, 3),
   $fab-size: 48px,
   $fab-on-container: true,
@@ -515,7 +494,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $font-weight: 800,
   $subtitled-grows: true,
   $medium-height: 52px,
-  $medium-role: large-title,
   $medium-padding: 0 16px 8px 16px,
   $medium-subtitled-height: 71.33px,
   $medium-subtitled-title-padding: 0,
@@ -531,9 +509,6 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 );
 @use "mobile/popover" with (
   $radius: 13px,
-  $margin: 8px,
-  $min-width: 200px,
-  $max-width: 320px,
   $padding: 0,
   $arrow-width: 26px,
   $arrow-height: 13px,
@@ -543,10 +518,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 // iOS has neither: the side sheet as the same panel, the drawer as the iPad's tab sidebar
 @use "mobile/side-sheet" with (
   $radius: shape.$radius-large,
-  $scrim-width: 56px,
-  $min-width: 256px,
   $pref-width: 320px,
-  $max-width: 400px,
   $item-height: 44px,
   // the iPad's tab sidebar, tiled or over the scrim in portrait, measured: 280 pt with rows of 248 x 44 on a capsule,
   // the icon 16 pt into the row
@@ -566,26 +538,14 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $sidebar-toggle-icon-size: 31.5px
 );
 @use "mobile/card" with (
-  $radius: shape.$radius-medium,
-  $padding: 16px,
-  $spacing: 8px,
-  $border-width: 1px,
   $elevation: $elevation-card,
   // a grouped cell's white on the gray page, where the card's own gray would vanish
   $grouped-bg: -color-list-cell
 );
 // not measured: the cards as far apart as a card's spacing, photos 2 pt as in Photos
-@use "mobile/card-grid" with (
-  $gap: 8px,
-  $photo-gap: 2px
-);
+@use "mobile/card-grid";
 // iOS has no carousel, Material 3's with the radius of the shape scale
-@use "mobile/carousel" with (
-  $item-width: 186px,
-  $small-item-width: 56px,
-  $spacing: 8px,
-  $radius: shape.$radius-large
-);
+@use "mobile/carousel";
 // UIImageView with scaleAspectFill
 @use "mobile/image-region";
 // a platform view in the scene
@@ -604,11 +564,9 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/photo-viewer" with (
   $page-spacing: 20px,
   $bg: -color-surface,
-  $immersive-bg: #000000,
   $bar-fg: -color-on-surface,
   $bar-bg: -color-photo-bar-bg,
   $bar-height: 44px,
-  $bar-padding-x: 4px,
   // Photos has no caption on the photo, Google Photos' band on the bars' background
   $caption-bg: -color-surface
 );
@@ -625,39 +583,24 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 );
 // GCVirtualController's thumbstick with a separator ring, its size and colors not measured
 @use "mobile/joystick" with (
-  $base-size: 120px,
-  $thumb-size: 60px,
   $color-base: -color-joystick-fill,
-  $color-base-active: -color-joystick-fill-active,
-  $color-ring: -color-outline,
   $color-thumb: -color-on-surface-variant
 );
 // SwiftUI's redacted(reason: .placeholder): still fills, not measured
 @use "mobile/skeleton" with (
   $shimmer: false,
-  $line-inset: 3px,
-  $line-radius: 4px,
-  $image-radius: shape.$radius-small,
   $color-bg: -color-secondary-container
 );
 // the iOS Contacts monogram: a gray disc with white initials (Contacts draws a gray gradient), sizes not measured
 @use "mobile/avatar" with (
-  $small-size: 24px,
-  $medium-size: 40px,
   $large-size: 64px,
-  $small-role: caption-1,
-  $medium-role: body,
-  $large-role: title-2,
   $color-bg: -color-on-surface-variant,
   $color-fg: #ffffff
 );
 // UIKit has no code field, the boxes of Apple's two-factor sign-in: gray fills without an outline, not measured
 @use "mobile/one-time-code-field" with (
-  $box-width: 44px,
   $box-height: 52px,
-  $gap: 8px,
   $radius: shape.$radius-medium,
-  $caret-height: 28px,
   $color-bg: -color-secondary-container,
   $color-border: -color-secondary-container
 );

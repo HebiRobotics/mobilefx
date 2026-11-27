@@ -110,28 +110,6 @@ $separator-padding:       map.get(cfg.$separators, "small");
   -fx-background-color: $color-menuitem-fg-hover;
 }
 
-.caption-menu-item {
-  -fx-padding: cfg.$menu-padding-y cfg.$menu-padding-x cfg.$menu-padding-y cfg.$menu-padding-x;
-
-  &:hover,
-  &:focused,
-  &:pressed {
-    -fx-background-color: transparent;
-
-    >.label {
-      -fx-text-fill: -color-on-surface-variant;
-    }
-  }
-
-  >.label {
-    -fx-text-fill: -color-on-surface-variant;
-
-    >.text {
-      -fx-font-weight: bold;
-    }
-  }
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 //  PopupMenu                                                                //
 ///////////////////////////////////////////////////////////////////////////////

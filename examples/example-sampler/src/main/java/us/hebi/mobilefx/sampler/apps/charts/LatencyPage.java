@@ -241,7 +241,7 @@ public final class LatencyPage extends Page {
             stop();
         }
         run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
-        run.setText(wanted ? "Stop" : "Run");
+        run.setText(wanted ? "Stop" : "Start");
     }
 
     private void start() {
@@ -292,7 +292,7 @@ public final class LatencyPage extends Page {
     private final VBox tabs = new VBox();
     private final VBox controls = new VBox();
     private final VBox column = new VBox();
-    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
+    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Start", this::toggle);
     private final Button columnRun = new Button();
     private final ObservableValue<Boolean> showing;
 
