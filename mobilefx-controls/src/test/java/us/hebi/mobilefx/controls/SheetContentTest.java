@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.css.PseudoClass;
@@ -49,8 +48,8 @@ public class SheetContentTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var message = bottomSheet.lookup(".message");
-                assertTrue(bounds(cells).getMinY() >= bounds(message).getMaxY() - 0.5, platform + " below the message");
-                assertEquals(bounds(bottomSheet).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
+                assertTrue(Nodes.sceneBounds(cells).getMinY() >= Nodes.sceneBounds(message).getMaxY() - 0.5, platform + " below the message");
+                assertEquals(Nodes.sceneBounds(bottomSheet).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
                 assertEquals(112, cells.getHeight(), 0.5, platform + " wraps to a second row");
             });
         }
@@ -86,17 +85,17 @@ public class SheetContentTest {
                 var scroll = scroll(sheet);
                 var footer = (Region) add.getParent();
                 double bottom = viewportBottom(scroll) - bottomSheet.snappedBottomInset() - footer.snappedBottomInset();
-                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " at the bottom of the viewport");
+                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " at the bottom of the viewport");
                 assertTrue(contentUnder(footer), platform + " over the content");
 
                 scroll.setVvalue(0.5);
                 layOut(root);
-                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " stays while the content scrolls");
+                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " stays while the content scrolls");
                 assertTrue(contentUnder(footer), platform.name());
 
                 scroll.setVvalue(scroll.getVmax());
                 layOut(root);
-                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " at the end of the content");
+                assertEquals(bottom, Nodes.sceneBounds(add).getMaxY(), 0.5, platform + " at the end of the content");
                 assertFalse(contentUnder(footer), platform + " with nothing under it");
             });
         }
@@ -115,9 +114,9 @@ public class SheetContentTest {
                 root.applyKeyboard(300, Duration.ZERO, null);
                 FxTester.layoutPulse(root.getScene());
                 var footer = (Region) add.getParent();
-                double above = HEIGHT - 300 - bounds(add).getMaxY() - footer.snappedBottomInset();
+                double above = HEIGHT - 300 - Nodes.sceneBounds(add).getMaxY() - footer.snappedBottomInset();
                 assertEquals(Shell.KEYBOARD_GAP, above, 0.5, platform + " a gap above the keyboard");
-                assertTrue(bounds(footer).getMinY() >= bounds(scroll(sheet)).getMinY(), platform + " in the sheet");
+                assertTrue(Nodes.sceneBounds(footer).getMinY() >= Nodes.sceneBounds(scroll(sheet)).getMinY(), platform + " in the sheet");
                 root.applyKeyboard(0, Duration.ZERO, null);
                 FxTester.layoutPulse(root.getScene());
             });
@@ -138,8 +137,8 @@ public class SheetContentTest {
                 layOut(root);
                 var footer = add.getParent();
                 double bottom = viewportBottom(scroll(ModalSheet.of(bottomSheet)));
-                assertTrue(bounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
-                assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
+                assertTrue(Nodes.sceneBounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
+                assertEquals(bottom, Nodes.sceneBounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
                 // an iPhone card's rounded surface reaches above it
                 assertEquals(footer.getLayoutBounds(), footer.getClip().getBoundsInLocal(), platform + " clipped to itself");
             });
@@ -171,9 +170,9 @@ public class SheetContentTest {
                 var close = bottomSheet.lookup(".header > .icon-button");
                 var header = title.getParent();
                 assertEquals(List.of(close, title, done), header.getChildrenUnmodifiable(), platform + " read in that order");
-                assertTrue(bounds(close).getMaxX() <= bounds(title).getMinX() + 0.5, platform + " close leading");
-                assertTrue(bounds(done).getMinX() >= bounds(title).getMaxX() - 0.5, platform + " action trailing");
-                assertEquals(bounds(title).getCenterY(), bounds(done).getCenterY(), 1, platform + " in the title's row");
+                assertTrue(Nodes.sceneBounds(close).getMaxX() <= Nodes.sceneBounds(title).getMinX() + 0.5, platform + " close leading");
+                assertTrue(Nodes.sceneBounds(done).getMinX() >= Nodes.sceneBounds(title).getMaxX() - 0.5, platform + " action trailing");
+                assertEquals(Nodes.sceneBounds(title).getCenterY(), Nodes.sceneBounds(done).getCenterY(), 1, platform + " in the title's row");
                 assertSame(header, bottomSheet.getChildren().get(1), platform + " below the handle");
             });
         }
@@ -227,10 +226,6 @@ public class SheetContentTest {
 
     private static ScrollPane scroll(ModalSheet sheet) {
         return (ScrollPane) sheet.lookup(".sheet-scroll");
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static final double WIDTH = 400;

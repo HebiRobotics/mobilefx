@@ -3,7 +3,6 @@ package us.hebi.mobilefx.sampler.apps.charts;
 import io.fair_acc.dataset.DataSet;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleDoubleProperty;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -19,6 +18,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
@@ -274,7 +274,7 @@ public class PidModeTest {
         var item = chart.lookupAll(".chart-legend-item").stream().skip(1).findFirst().orElseThrow();
         var label = ((Parent) item).lookup(".text");
         FxTester.runAndWait(() -> {
-            var at = inScene(label);
+            var at = Nodes.sceneBounds(label);
             Touch.tap(chart.getScene(), at.getCenterX(), at.getCenterY());
             assertFalse(series.isVisible(), "hidden by a tap on " + series.getName() + "'s label");
             Touch.tap(chart.getScene(), at.getCenterX(), at.getMaxY() + 4);
@@ -451,30 +451,30 @@ public class PidModeTest {
                     double left = safeArea.getLeft();
                     double right = width - safeArea.getRight();
                     double bottom = height - safeArea.getBottom();
-                    var chart = inScene(page.getPidChart());
-                    double below = bottom - inScene(page.getContent()).getMinY();
+                    var chart = Nodes.sceneBounds(page.getPidChart());
+                    double below = bottom - Nodes.sceneBounds(page.getContent()).getMinY();
                     assertTrue(chart.getWidth() >= 0.5 * (right - left) && chart.getHeight() >= 0.7 * below, platform + " chart at " + chart);
                     var controls = new ArrayList<Node>();
                     collectControls(page.getContent(), controls);
                     assertTrue(controls.size() >= 5, platform + " controls " + controls);
                     for (int i = 0; i < controls.size(); i++) {
-                        var at = inScene(controls.get(i));
+                        var at = Nodes.sceneBounds(controls.get(i));
                         assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop(),
                                 platform + " " + controls.get(i) + " at " + at);
                         assertFalse(at.intersects(chart), platform + " " + controls.get(i) + " over the chart at " + at);
                         for (int j = 0; j < i; j++) {
-                            assertFalse(at.intersects(inScene(controls.get(j))), platform + " " + controls.get(i) + " over " + controls.get(j));
+                            assertFalse(at.intersects(Nodes.sceneBounds(controls.get(j))), platform + " " + controls.get(i) + " over " + controls.get(j));
                         }
                     }
                     // the segments and the first slider in view beside the chart, the rest scroll
                     for (var control : controls.subList(0, 2)) {
-                        assertTrue(inScene(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
+                        assertTrue(Nodes.sceneBounds(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
                     }
                     // Start at the top of the controls, not floating over a slider (ruling P16)
                     assertNull(page.getFab(), platform + " floating Start");
-                    var at = inScene(page.getColumnRun());
+                    var at = Nodes.sceneBounds(page.getColumnRun());
                     assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop()
-                                    && at.getMaxY() <= inScene(controls.get(0)).getMinY(), platform + " Start at " + at);
+                                    && at.getMaxY() <= Nodes.sceneBounds(controls.get(0)).getMinY(), platform + " Start at " + at);
                     assertFalse(at.intersects(chart), platform + " Start over the chart at " + at);
                 });
             }
@@ -490,8 +490,8 @@ public class PidModeTest {
         var page = pid(show(1210, 834, safeArea));
         FxTester.settle(page.getPidChart().getScene());
         FxTester.runAndWait(() -> {
-            var chart = inScene(page.getPidChart());
-            double below = 834 - safeArea.getBottom() - inScene(page.getContent()).getMinY();
+            var chart = Nodes.sceneBounds(page.getPidChart());
+            double below = 834 - safeArea.getBottom() - Nodes.sceneBounds(page.getContent()).getMinY();
             assertTrue(chart.getHeight() >= 0.7 * below, "chart at " + chart + " of " + below);
         });
     }
@@ -506,10 +506,6 @@ public class PidModeTest {
         } else if (node instanceof Parent parent) {
             parent.getChildrenUnmodifiable().forEach(child -> collectControls(child, controls));
         }
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // the y axis's ticks of a chart run for 3 s at the height in a window of the size

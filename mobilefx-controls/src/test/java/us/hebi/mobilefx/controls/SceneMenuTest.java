@@ -197,16 +197,16 @@ public class SceneMenuTest {
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     var card = menu(page.root).getCard();
-                    var box = card.localToScene(card.getLayoutBounds());
+                    var box = Nodes.sceneBounds(card);
                     var shape = new ArrayList<String>();
                     shape.add(describe(box, box));
                     shape.add("padding " + card.getPadding());
                     for (Node row : card.lookupAll(".menu-item")) {
-                        shape.add(row.getStyleClass() + " " + describe(row.localToScene(row.getLayoutBounds()), box) + " " + text(row)
+                        shape.add(row.getStyleClass() + " " + describe(Nodes.sceneBounds(row), box) + " " + text(row)
                                 + " " + row.getPseudoClassStates().stream().map(Object::toString).filter(STATES::contains).sorted().toList());
                     }
                     for (Node line : card.lookupAll(".separator")) {
-                        shape.add("separator " + describe(line.localToScene(line.getLayoutBounds()), box));
+                        shape.add("separator " + describe(Nodes.sceneBounds(line), box));
                     }
                     assertEquals(stock, shape, what);
                     hide(control);
@@ -249,7 +249,7 @@ public class SceneMenuTest {
                 var menu = menu(page.root);
                 assertSame(menu.getCard(), list.getParent(), what + ": the box's own list in the menu");
                 assertEquals(stock, listShape(combo, false), what);
-                assertEquals(list.localToScene(list.getLayoutBounds()), menu.getCard().localToScene(menu.getCard().getLayoutBounds()), what + ": the container is the list's");
+                assertEquals(Nodes.sceneBounds(list), Nodes.sceneBounds(menu.getCard()), what + ": the container is the list's");
                 var surface = (Region) menu.lookup(".menu-surface");
                 assertNotNull(surface.getEffect(), what + ": the shadow");
                 assertFalse(surface.getBackground().getFills().isEmpty(), what + ": the fill");
@@ -543,7 +543,7 @@ public class SceneMenuTest {
                 var shown = (CalendarView) menu.getCard().lookup(".calendar-view");
                 assertSame(menu.getCard(), shown.getParent(), what + ": the picker's calendar in the menu");
                 assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
-                assertEquals(stock, describe(shown.localToScene(shown.getLayoutBounds()), date.localToScene(date.getLayoutBounds())), what);
+                assertEquals(stock, describe(Nodes.sceneBounds(shown), Nodes.sceneBounds(date)), what);
                 assertEquals(LocalDate.of(2026, 10, 12), shown.getValue(), what);
                 var surface = (Region) menu.lookup(".menu-surface");
                 assertNotNull(surface.getEffect(), what + ": the shadow");
@@ -590,7 +590,7 @@ public class SceneMenuTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
-                var box = date.localToScene(date.getLayoutBounds());
+                var box = Nodes.sceneBounds(date);
                 var calendar = (CalendarView) menu(page.root).getCard().lookup(".calendar-view");
                 assertTrue(calendar.prefHeight(-1) > 250 && calendar.prefHeight(-1) <= 400, what + ": no room above or below, but in the area " + calendar.prefHeight(-1));
                 assertEquals(calendar.prefHeight(-1), card.getHeight(), 1, what + ": keeps its height");
@@ -655,7 +655,7 @@ public class SceneMenuTest {
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
-                    var box = date.localToScene(date.getLayoutBounds());
+                    var box = Nodes.sceneBounds(date);
                     assertTrue(date.isShowing(), what + ": open");
                     assertSame(date, page.scene.getFocusOwner(), what + ": the field keeps the focus");
                     if (platform == MobileOs.ANDROID) {
@@ -711,7 +711,7 @@ public class SceneMenuTest {
                 assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what + ": no window");
                 var card = cardBounds(page.root);
                 if (platform == MobileOs.IOS) {
-                    var preview = page.root.sceneToLocal(bounds(preview(page.root)));
+                    var preview = page.root.sceneToLocal(Nodes.sceneBounds(preview(page.root)));
                     assertEquals(preview.getMaxY() + 8, card.getMinY(), 1, what + ": below the lifted preview");
                 } else {
                     assertEquals(at.getX(), card.getMinX(), 1, what + ": from the finger");
@@ -787,8 +787,8 @@ public class SceneMenuTest {
                             assertTrue(custom ? shown == own : shown instanceof ImageView, how);
                             assertTrue(preview.isCache(), how + ": with its shadow cached");
                             assertEquals(custom ? 1 : ContextMenuLift.LIFT_SCALE, preview.getScaleX(), 1e-9, how + ": lifted");
-                            var lifted = bounds(preview);
-                            var control = bounds(button);
+                            var lifted = Nodes.sceneBounds(preview);
+                            var control = Nodes.sceneBounds(button);
                             assertEquals(control.getCenterX(), lifted.getCenterX(), 1, how + ": over the control");
                             assertEquals(control.getCenterY(), lifted.getCenterY(), 1, how);
                             assertTrue(cardBounds(page.root).getMinY() > lifted.getMaxY(), how + ": the menu below it");
@@ -843,7 +843,7 @@ public class SceneMenuTest {
         FxTester.runAndWait(() -> Touch.release(page.scene, at.getX(), at.getY()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            var lifted = page.root.sceneToLocal(bounds(preview(page.root)));
+            var lifted = page.root.sceneToLocal(Nodes.sceneBounds(preview(page.root)));
             assertEquals(0, lifted.getMinX(), 1, "at the root's leading edge");
             assertEquals(page.root.getWidth(), lifted.getWidth(), 1, "as wide as the root");
             var card = cardBounds(page.root);
@@ -1195,7 +1195,7 @@ public class SceneMenuTest {
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> {
                         var where = what + " at " + at;
-                        var box = control.localToScene(control.getLayoutBounds());
+                        var box = Nodes.sceneBounds(control);
                         var card = cardBounds(page.root);
                         boolean lower = at.getY() > 300;
                         if (ios) {
@@ -1229,7 +1229,7 @@ public class SceneMenuTest {
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     var after = cardBounds(page.root);
-                    assertEquals(left(control.localToScene(control.getLayoutBounds()), after, page.root), after.getMinX(), 0.5, what + ": follows its control");
+                    assertEquals(left(Nodes.sceneBounds(control), after, page.root), after.getMinX(), 0.5, what + ": follows its control");
                     assertTrue(kind.equals("DatePicker") || after.getMinX() == before.getMinX() + 30, what);
                     assertEquals(before.getMinY() + 40, after.getMinY(), 0.5, what);
                     hide(control);
@@ -1285,7 +1285,7 @@ public class SceneMenuTest {
                 FxTester.runAndWait(() -> show(control));
                 FxTester.waitForEvents();
                 var row = FxTester.runAndWait(() -> {
-                    var box = control.localToScene(control.getLayoutBounds());
+                    var box = Nodes.sceneBounds(control);
                     var card = cardBounds(page.root);
                     if (ios) {
                         assertEquals(0, card.getMinY(), 0.5, what + ": the root's height");
@@ -1827,13 +1827,13 @@ public class SceneMenuTest {
             FxTester.runAndWait(button::show);
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
-                var title = bounds(rows(page.root).get(0).lookup(".label"));
+                var title = Nodes.sceneBounds(rows(page.root).get(0).lookup(".label"));
                 for (int i = 1; i <= 2; i++) {
                     var row = rows(page.root).get(i);
                     var what = platform + " " + text(row);
-                    var mark = bounds(row.lookup(i == 1 ? ".radio" : ".check"));
-                    var label = bounds(row.lookup(".label"));
-                    var box = bounds(row);
+                    var mark = Nodes.sceneBounds(row.lookup(i == 1 ? ".radio" : ".check"));
+                    var label = Nodes.sceneBounds(row.lookup(".label"));
+                    var box = Nodes.sceneBounds(row);
                     assertEquals(title.getMinX(), label.getMinX(), 0.5, what + " under the title");
                     if (platform == MobileOs.IOS) {
                         assertEquals(23, mark.getMinX() - box.getMinX(), 0.5, what);
@@ -1933,7 +1933,7 @@ public class SceneMenuTest {
                 FxTester.runAndWait(() -> {
                     var one = rows(page.root).stream().filter(row -> "One".equals(text(row))).findFirst().orElseThrow();
                     var titles = List.copyOf(page.root.lookupAll(".scene-menu .menu-item.title > .label"));
-                    gaps.add(bounds(titles.get(1).lookup(".text")).getMinY() - bounds(one).getMaxY());
+                    gaps.add(Nodes.sceneBounds(titles.get(1).lookup(".text")).getMinY() - Nodes.sceneBounds(one).getMaxY());
                     button.hide();
                 });
             }
@@ -1949,10 +1949,10 @@ public class SceneMenuTest {
     // to the second group's row
     private static List<Double> groupBreak(MobileRoot root, Set<Node> titles) {
         var rows = rows(root).stream().filter(row -> !row.getStyleClass().contains(SceneMenu.TITLE)).toList();
-        var line = bounds(root.lookup(".scene-menu .separator .line"));
-        var title = titles.size() < 2 ? null : bounds(List.copyOf(titles).get(1).lookup(".text"));
-        return List.of(line.getMinY() - bounds(rows.get(0)).getMaxY(), line.getHeight(),
-                title == null ? Double.NaN : title.getMinY() - line.getMaxY(), bounds(rows.get(1)).getMinY() - line.getMaxY());
+        var line = Nodes.sceneBounds(root.lookup(".scene-menu .separator .line"));
+        var title = titles.size() < 2 ? null : Nodes.sceneBounds(List.copyOf(titles).get(1).lookup(".text"));
+        return List.of(line.getMinY() - Nodes.sceneBounds(rows.get(0)).getMaxY(), line.getHeight(),
+                title == null ? Double.NaN : title.getMinY() - line.getMaxY(), Nodes.sceneBounds(rows.get(1)).getMinY() - line.getMaxY());
     }
 
     // a ChoiceBox's item cannot be a MenuItem, a group's title is a label in a separator
@@ -2185,12 +2185,12 @@ public class SceneMenuTest {
                 assertTrue(glyph.isVisible(), platform.name());
                 assertFalse(header.lookup(ios ? ".icon-arrow_back" : ".icon-back").isVisible(), platform + ": the other platform's");
                 var label = header.lookup(".label");
-                assertTrue(bounds(glyph).getMaxX() <= bounds(label).getMinX(), platform + ": the glyph leads");
+                assertTrue(Nodes.sceneBounds(glyph).getMaxX() <= Nodes.sceneBounds(label).getMinX(), platform + ": the glyph leads");
                 // UIMenu's line and 20 pt under the header's row before the first item
                 assertEquals(ios ? 42 + 20 : 48, header.getHeight(), platform.name());
-                assertEquals(bounds(header).getMinY() + (ios ? 42 + 20 : 48), bounds(rows.get(1)).getMinY(), 0.5, platform.name());
-                assertEquals(bounds(header).getMinY() + (ios ? 21 : 24), bounds(glyph).getCenterY(), 0.5, platform + ": the glyph in the row");
-                assertEquals(bounds(header).getMinY() + (ios ? 21 : 24), bounds(label.lookup(".text")).getCenterY(), 1, platform + ": the title in the row");
+                assertEquals(Nodes.sceneBounds(header).getMinY() + (ios ? 42 + 20 : 48), Nodes.sceneBounds(rows.get(1)).getMinY(), 0.5, platform.name());
+                assertEquals(Nodes.sceneBounds(header).getMinY() + (ios ? 21 : 24), Nodes.sceneBounds(glyph).getCenterY(), 0.5, platform + ": the glyph in the row");
+                assertEquals(Nodes.sceneBounds(header).getMinY() + (ios ? 21 : 24), Nodes.sceneBounds(label.lookup(".text")).getCenterY(), 1, platform + ": the title in the row");
                 // at once without motion, the card as tall as the submenu's rows
                 var card = menu(page.root).getCard();
                 double rowsHeight = rows.stream().mapToDouble(node -> ((Region) node).getHeight()).sum();
@@ -2572,7 +2572,7 @@ public class SceneMenuTest {
 
     private static Bounds cardBounds(MobileRoot root) {
         var card = menu(root).getCard();
-        return root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
+        return root.sceneToLocal(Nodes.sceneBounds(card));
     }
 
     // [px] of the lift's blur on a node under the menus
@@ -2580,10 +2580,6 @@ public class SceneMenuTest {
         return ((GaussianBlur) node.getEffect()).getRadius();
     }
 
-    // in the scene
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
 
     // a list's are its cells with an item, a calendar's the days of its month
     private static List<Node> rows(MobileRoot root) {
@@ -2633,13 +2629,13 @@ public class SceneMenuTest {
     // the list and its rows relative to the box, on the screen for a window
     private static List<String> listShape(ComboBox<?> combo, boolean onScreen) {
         var list = list(combo);
-        var box = onScreen ? list.localToScreen(list.getLayoutBounds()) : list.localToScene(list.getLayoutBounds());
+        var box = onScreen ? list.localToScreen(list.getLayoutBounds()) : Nodes.sceneBounds(list);
         var shape = new ArrayList<String>();
         shape.add(describe(box, box));
         shape.add("padding " + list.getPadding());
         for (int i = 0; i < combo.getItems().size(); i++) {
             var cell = cell(list, i);
-            shape.add(cell.getStyleClass() + " " + describe(onScreen ? cell.localToScreen(cell.getLayoutBounds()) : cell.localToScene(cell.getLayoutBounds()), box)
+            shape.add(cell.getStyleClass() + " " + describe(onScreen ? cell.localToScreen(cell.getLayoutBounds()) : Nodes.sceneBounds(cell), box)
                     + " " + cell.getText() + " " + cell.getFont().getSize() + (cell.isSelected() ? " selected" : ""));
         }
         return shape;

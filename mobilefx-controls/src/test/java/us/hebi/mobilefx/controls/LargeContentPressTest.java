@@ -82,7 +82,7 @@ public class LargeContentPressTest {
             var viewer = viewer(shell);
             assertNotNull(viewer, scale + ": after the delay");
             var card = viewer.getCard();
-            var bounds = card.localToScene(card.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(card);
             assertEquals(220, bounds.getWidth(), 0.01, scale + "");
             assertEquals(220, bounds.getHeight(), 0.01, scale + "");
             var root = MobileRoot.of(shell);

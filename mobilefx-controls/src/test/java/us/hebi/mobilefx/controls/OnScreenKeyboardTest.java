@@ -716,7 +716,7 @@ public class OnScreenKeyboardTest {
         Touch.press(scene, five.getCenterX(), five.getCenterY());
         FxTester.layoutPulse(scene);
         assertTrue(press.isVisible());
-        var pressed = press.localToScene(press.getLayoutBounds());
+        var pressed = Nodes.sceneBounds(press);
         assertEquals(five.getMinX(), pressed.getMinX(), 0.5, "scaled with the card");
         assertEquals(five.getMinY(), pressed.getMinY(), 0.5);
         assertEquals(five.getWidth(), pressed.getWidth(), 0.5);
@@ -763,14 +763,14 @@ public class OnScreenKeyboardTest {
         FxTester.layoutPulse(keyboard.getScene());
         assertEquals(180, keyboard.lookup(".arrow").getRotate(), "above");
         var panel = (Region) keyboard.lookup(".panel");
-        assertEquals(834 - 60 + 6.5 - 13.5, panel.localToScene(panel.getLayoutBounds()).getMaxY(), 1);
+        assertEquals(834 - 60 + 6.5 - 13.5, Nodes.sceneBounds(panel).getMaxY(), 1);
         assertEquals(0, panel.getBackground().getFills().get(0).getRadii().getBottomLeftHorizontalRadius(),
                 "square under the arrow");
     }
 
     private static Bounds bounds(Node node) {
         FxTester.layoutPulse(node.getScene());
-        return node.localToScene(node.getLayoutBounds());
+        return Nodes.sceneBounds(node);
     }
 
     // the survey's Tab S8: tab, caps lock and enter beside the letters, a shift each side, 39% of the screen; unmeasured:
@@ -823,7 +823,7 @@ public class OnScreenKeyboardTest {
         android.setKeys(Keys.TEXT);
         var letters = edges(android).get(0);
         var tapped = keys(android).stream().filter(node -> node.label().equals("?123"))
-                .map(node -> node.localToScene(node.getLayoutBounds())).toList();
+                .map(node -> Nodes.sceneBounds(node)).toList();
         Touch.tap(key(android, "?123"));
         assertEquals("1", rows(android).get(0).get(0));
         assertSpansTheRows(android, letters);
@@ -839,7 +839,7 @@ public class OnScreenKeyboardTest {
         FxTester.layoutPulse(keyboard.getScene());
         var rows = new TreeMap<Double, List<Bounds>>();
         for (var node : keys(keyboard)) {
-            rows.computeIfAbsent(node.getLayoutY(), y -> new ArrayList<>()).add(node.localToScene(node.getLayoutBounds()));
+            rows.computeIfAbsent(node.getLayoutY(), y -> new ArrayList<>()).add(Nodes.sceneBounds(node));
         }
         return rows.values().stream().map(row -> {
             var sorted = row.stream().sorted((a, b) -> Double.compare(a.getMinX(), b.getMinX())).toList();
@@ -863,7 +863,7 @@ public class OnScreenKeyboardTest {
     private static KeyNode keyAt(OnScreenKeyboard keyboard, Bounds at) {
         FxTester.layoutPulse(keyboard.getScene());
         return keys(keyboard).stream()
-                .filter(node -> node.localToScene(node.getLayoutBounds()).contains(at.getCenterX(), at.getCenterY()))
+                .filter(node -> Nodes.sceneBounds(node).contains(at.getCenterX(), at.getCenterY()))
                 .findFirst().orElseThrow(() -> new AssertionError("no key at " + at));
     }
 
@@ -1019,12 +1019,12 @@ public class OnScreenKeyboardTest {
             var scene = keyboard.getScene();
             var press = keyboard.lookup(".press");
             var numbers = key(keyboard, platform == MobileOs.IOS ? "123" : "?123");
-            var bounds = numbers.localToScene(numbers.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(numbers);
             Touch.press(scene, bounds.getCenterX(), bounds.getCenterY());
             assertEquals("1", rows(keyboard).get(0).get(0), platform.name());
             var letters = key(keyboard, "ABC");
             assertTrue(press.isVisible(), platform.name());
-            assertEquals(letters.localToScene(letters.getLayoutBounds()), press.localToScene(press.getLayoutBounds()));
+            assertEquals(Nodes.sceneBounds(letters), Nodes.sceneBounds(press));
             assertEquals("ABC", shown((Parent) press), platform.name());
             Touch.release(scene, bounds.getCenterX(), bounds.getCenterY());
             FxTester.layoutPulse(scene);
@@ -1043,7 +1043,7 @@ public class OnScreenKeyboardTest {
             keyboard.setOwnerNode(new Region());
             for (var next : new Region[]{new Region(), null}) {
                 var numbers = key(keyboard, platform == MobileOs.IOS ? "123" : "?123");
-                var bounds = numbers.localToScene(numbers.getLayoutBounds());
+                var bounds = Nodes.sceneBounds(numbers);
                 Touch.press(keyboard.getScene(), bounds.getCenterX(), bounds.getCenterY());
                 Touch.release(keyboard.getScene(), bounds.getCenterX(), bounds.getCenterY());
                 assertEquals("1", rows(keyboard).get(0).get(0), platform.name());
@@ -1076,8 +1076,8 @@ public class OnScreenKeyboardTest {
                         ? List.of("ë", "é", "e", "è", "ê", "ě", "ẽ", "ē", "ė", "ę")
                         : List.of("3", "é", "è", "ê", "ë", "ē", "ė"), accents(keyboard), platform.name());
                 assertEquals(platform == MobileOs.IOS ? "e" : "3", highlighted(keyboard), platform.name());
-                var bounds = list.localToScene(list.getLayoutBounds());
-                var keyBounds = e.localToScene(e.getLayoutBounds());
+                var bounds = Nodes.sceneBounds(list);
+                var keyBounds = Nodes.sceneBounds(e);
                 assertTrue(bounds.getMaxY() < keyBounds.getMinY(), bounds + " over " + keyBounds);
                 assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= scene.getWidth(), bounds.toString());
 
@@ -1098,7 +1098,7 @@ public class OnScreenKeyboardTest {
                 assertEquals(List.of("é"), typed, "nothing off the list " + platform.name());
 
                 var k = key(keyboard, "k");
-                var kBounds = k.localToScene(k.getLayoutBounds());
+                var kBounds = Nodes.sceneBounds(k);
                 hold(keyboard, k);
                 assertFalse(list.isVisible(), platform.name());
                 Touch.release(scene, kBounds.getCenterX(), kBounds.getCenterY());
@@ -1119,7 +1119,7 @@ public class OnScreenKeyboardTest {
             var scene = keyboard.getScene();
             var e = key(keyboard, "e");
             var list = keyboard.lookup(".accents");
-            var bounds = e.localToScene(e.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(e);
             Touch.press(scene, bounds.getCenterX(), bounds.getCenterY());
             ControlClock.advance(360_000_000L);
             FxTester.layoutPulse(scene);
@@ -1182,7 +1182,7 @@ public class OnScreenKeyboardTest {
             hold(ios, o);
             assertEquals(List.of("ő ō õ ø œ ǒ ö ó ò o ô"), cardRows(ios));
             var list = ios.lookup(".accents");
-            var bounds = list.localToScene(list.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(list);
             assertEquals(0, bounds.getMinX(), 0.5);
             assertEquals(393, bounds.getMaxX(), 0.5);
             release(ios, o);
@@ -1200,7 +1200,7 @@ public class OnScreenKeyboardTest {
             android.setKeys(Keys.TEXT);
             var scene = android.getScene();
             var e = key(android, "e");
-            var bounds = e.localToScene(e.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(e);
             var list = android.lookup(".accents");
             Touch.press(scene, bounds.getCenterX(), bounds.getCenterY());
             ControlClock.advance(310_000_000L);
@@ -1209,10 +1209,10 @@ public class OnScreenKeyboardTest {
             ControlClock.advance(20_000_000L);
             FxTester.layoutPulse(scene);
             assertTrue(list.isVisible(), "at 0.33 s");
-            var growing = list.localToScene(list.getLayoutBounds());
+            var growing = Nodes.sceneBounds(list);
             assertTrue(growing.getWidth() < 100, "small at first: " + growing);
             FxTester.advance(Duration.millis(50));
-            var grown = list.localToScene(list.getLayoutBounds());
+            var grown = Nodes.sceneBounds(list);
             assertEquals(180, grown.getWidth(), 0.5);
             assertEquals(grown.getMaxY(), growing.getMaxY(), 0.5);
             Touch.release(scene, bounds.getCenterX(), bounds.getCenterY());
@@ -1394,7 +1394,7 @@ public class OnScreenKeyboardTest {
             var ios = keyboard(MobileOs.IOS, 393, 852);
             ios.setKeys(Keys.TEXT);
             var e = key(ios, "e");
-            var bounds = e.localToScene(e.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(e);
             Touch.press(ios.getScene(), bounds.getCenterX(), bounds.getCenterY());
             ios.setSkin(new MaterialOnScreenKeyboardSkin(ios));
             ControlClock.advance(400_000_000L);
@@ -1440,7 +1440,7 @@ public class OnScreenKeyboardTest {
             var ios = keyboard(MobileOs.IOS, 393, 852);
             ios.setKeys(Keys.TEXT);
             var e = key(ios, "e");
-            var bounds = e.localToScene(e.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(e);
             Touch.press(ios.getScene(), bounds.getCenterX(), bounds.getCenterY());
             FxTester.layoutPulse(ios.getScene());
             assertTrue(ios.lookup(".callout").isVisible());
@@ -1637,7 +1637,7 @@ public class OnScreenKeyboardTest {
     // pressed on its center and held past the list's delay
     private static void hold(OnScreenKeyboard keyboard, KeyNode key) {
         var scene = keyboard.getScene();
-        var bounds = key.localToScene(key.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(key);
         Touch.press(scene, bounds.getCenterX(), bounds.getCenterY());
         ControlClock.advance(400_000_000L);
         FxTester.layoutPulse(scene);
@@ -1668,7 +1668,7 @@ public class OnScreenKeyboardTest {
     private static List<String> cardRows(OnScreenKeyboard keyboard) {
         var rows = new TreeMap<Long, TreeMap<Double, String>>();
         for (var cell : keyboard.lookup(".accents").lookupAll(".accent")) {
-            var bounds = cell.localToScene(cell.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(cell);
             rows.computeIfAbsent(Math.round(bounds.getMinY()), y -> new TreeMap<>())
                     .put(bounds.getMinX(), ((Text) cell.lookup(".glyph")).getText());
         }
@@ -1680,7 +1680,7 @@ public class OnScreenKeyboardTest {
         var cell = keyboard.lookup(".accents").lookupAll(".accent").stream()
                 .filter(node -> ((Text) node.lookup(".glyph")).getText().equals(entry))
                 .findFirst().orElseThrow();
-        return cell.localToScene(cell.getLayoutBounds());
+        return Nodes.sceneBounds(cell);
     }
 
     // the layer over the held key showing its glyph or icon and the callout with the glyph above it, null for none,
@@ -1692,15 +1692,15 @@ public class OnScreenKeyboardTest {
         assertFalse(press.isVisible());
         assertFalse(bubble.isVisible());
 
-        var bounds = key.localToScene(key.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(key);
         Touch.press(scene, bounds.getCenterX(), bounds.getCenterY());
         FxTester.layoutPulse(scene);
         assertTrue(press.isVisible());
-        assertEquals(bounds, press.localToScene(press.getLayoutBounds()));
+        assertEquals(bounds, Nodes.sceneBounds(press));
         assertEquals(key.label(), shown((Parent) press));
         assertEquals(callout != null, bubble.isVisible());
         if (callout != null) {
-            var above = bubble.localToScene(bubble.getLayoutBounds());
+            var above = Nodes.sceneBounds(bubble);
             assertEquals(callout, ((Text) bubble.lookup(".glyph")).getText());
             assertEquals(bounds.getCenterX(), above.getCenterX(), 1);
             assertTrue(above.getMaxY() < bounds.getMinY(), above + " over " + bounds);
@@ -1747,7 +1747,7 @@ public class OnScreenKeyboardTest {
         var scene = ios.getScene();
         FxTester.layoutPulse(scene);
         var done = ios.lookup(".accessory-done");
-        var circle = done.localToScene(done.getLayoutBounds());
+        var circle = Nodes.sceneBounds(done);
         Touch.tap(scene, circle.getMinX() + 1, circle.getMinY() + 1);
         assertEquals(List.of("app"), fired, "the strip beside the circle");
         Touch.tap(scene, circle.getCenterX(), circle.getCenterY());

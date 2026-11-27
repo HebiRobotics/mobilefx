@@ -108,7 +108,7 @@ public class ButtonSizesTest {
                     for (Button button : new Button[]{cancel, delete}) {
                         String name = platform + " " + scale + " " + button.getText();
                         var text = (Text) button.lookup(".text");
-                        var bounds = bar.sceneToLocal(button.localToScene(button.getLayoutBounds()));
+                        var bounds = bar.sceneToLocal(Nodes.sceneBounds(button));
                         assertTrue(button.isVisible(), name);
                         assertTrue(text.getLayoutBounds().getHeight() < 2 * button.getFont().getSize(), name + " height " + text.getLayoutBounds().getHeight());
                         assertEquals(button.prefHeight(-1), button.prefHeight(button.getWidth()), 0.5, name);

@@ -271,7 +271,7 @@ public class RippleButtonSkinTest {
 
     // the control's fill 10 px into its shape, as the root renders it
     private static Color fill(StackPane root, ButtonBase control) {
-        var bounds = root.sceneToLocal(control.localToScene(control.getLayoutBounds()));
+        var bounds = root.sceneToLocal(Nodes.sceneBounds(control));
         var parameters = new SnapshotParameters();
         parameters.setViewport(new Rectangle2D(0, 0, root.getWidth(), root.getHeight()));
         return root.snapshot(parameters, null).getPixelReader().getColor((int) bounds.getMinX() + 10, (int) bounds.getCenterY());

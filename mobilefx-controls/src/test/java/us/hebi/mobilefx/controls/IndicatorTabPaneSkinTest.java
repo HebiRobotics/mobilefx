@@ -397,7 +397,7 @@ public class IndicatorTabPaneSkinTest {
                 Touch.tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
                 assertSame(field, scene.getFocusOwner(), platform + " after a tap on blank content");
 
-                var at = inner.localToScene(inner.getLayoutBounds());
+                var at = Nodes.sceneBounds(inner);
                 Touch.tap(scene, at.getCenterX(), at.getCenterY());
                 assertSame(inner, scene.getFocusOwner(), platform + " after a tap on the field in it");
             });
@@ -727,7 +727,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static Bounds inHeaderArea(TabPane tabs, Node node) {
-        return tabs.lookup(".tab-header-area").sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        return tabs.lookup(".tab-header-area").sceneToLocal(Nodes.sceneBounds(node));
     }
 
     // every tab that wide from the header's start to its end, without the header's menu of tabs

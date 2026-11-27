@@ -138,7 +138,7 @@ public class TextTouchTest {
             assertSame(text.getParent(), highlight.getParent());
             var knob = shownHandle(scene, "end").lookup(".knob");
             var last = (Bounds[]) field.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, 11, 11);
-            assertEquals(field.screenToLocal(last[0]).getMaxX(), field.sceneToLocal(sceneBounds(knob)).getCenterX(), 1, "the end's knob on the end of the word");
+            assertEquals(field.screenToLocal(last[0]).getMaxX(), field.sceneToLocal(Nodes.sceneBounds(knob)).getCenterX(), 1, "the end's knob on the end of the word");
         });
     }
 
@@ -456,7 +456,7 @@ public class TextTouchTest {
                 assertEquals(List.of("Cut", "Copy", "Paste", "Writing Tools"), menuItems());
                 FxTester.runAndWait(() -> {
                     var bar = textMenu();
-                    var bounds = bar.localToScene(bar.getLayoutBounds());
+                    var bounds = Nodes.sceneBounds(bar);
                     assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= scene.getWidth(), "inside the scene: " + bounds);
                 });
                 tapItem("Writing Tools");
@@ -559,7 +559,7 @@ public class TextTouchTest {
             Point2D finger = at(field, 15).add(1, 3);
             tap(field, down);
             FxTester.runAndWait(() -> {
-                var line = sceneBounds(field.lookup(".text"));
+                var line = Nodes.sceneBounds(field.lookup(".text"));
                 fire(field, MouseEvent.MOUSE_PRESSED, down);
                 assertNull(lens(scene), platform + " none at the press");
                 fire(field, MouseEvent.MOUSE_DRAGGED, finger);
@@ -1949,12 +1949,12 @@ public class TextTouchTest {
             var scene = showInRoot(platform, FxTester.runAndWait(() -> new VBox(field, neighbor)));
             select(field, 4, 8);
             FxTester.runAndWait(() -> {
-                var knob = sceneBounds(shownHandle(scene, "end").lookup(".knob"));
-                var box = sceneBounds(field);
+                var knob = Nodes.sceneBounds(shownHandle(scene, "end").lookup(".knob"));
+                var box = Nodes.sceneBounds(field);
                 // on the knob or its target, below the field
                 Point2D grab = new Point2D(knob.getCenterX(), Math.max(knob.getCenterY(), box.getMaxY() + 2));
-                assertTrue(sceneBounds(shownHandle(scene, "end").lookup(".target")).contains(grab), platform + " target below the field at " + grab);
-                assertTrue(sceneBounds(neighbor).contains(grab), platform + " over the neighbor at " + grab);
+                assertTrue(Nodes.sceneBounds(shownHandle(scene, "end").lookup(".target")).contains(grab), platform + " target below the field at " + grab);
+                assertTrue(Nodes.sceneBounds(neighbor).contains(grab), platform + " over the neighbor at " + grab);
                 touch(scene, MouseEvent.MOUSE_PRESSED, grab);
                 touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(30, 0));
                 touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
@@ -1976,9 +1976,9 @@ public class TextTouchTest {
             var scene = showInRoot(platform, FxTester.runAndWait(() -> new VBox(field)));
             select(field, 4, 12);
             FxTester.runAndWait(() -> {
-                var start = sceneBounds(shownHandle(scene, "start").lookup(".target"));
-                var end = sceneBounds(shownHandle(scene, "end").lookup(".target"));
-                double y = sceneBounds(field).getMaxY() + 2;
+                var start = Nodes.sceneBounds(shownHandle(scene, "start").lookup(".target"));
+                var end = Nodes.sceneBounds(shownHandle(scene, "end").lookup(".target"));
+                double y = Nodes.sceneBounds(field).getMaxY() + 2;
                 assertTrue(y < Math.max(start.getMaxY(), end.getMaxY()), platform + " a target reaches below the field");
                 // below the field, between the sides of the two targets and on neither
                 Point2D beside = null;
@@ -2127,7 +2127,7 @@ public class TextTouchTest {
                     assertTrue(handle.getBoundsInParent().getWidth() < 100, platform + " not stretched over the layer");
                 }
                 // the root's bounds, and so the field's, are not the handles'
-                assertTrue(sceneBounds(field).getHeight() <= field.getHeight() + 0.5, platform + " " + sceneBounds(field));
+                assertTrue(Nodes.sceneBounds(field).getHeight() <= field.getHeight() + 0.5, platform + " " + Nodes.sceneBounds(field));
                 var knob = layer.lookup(".text-handle.start > .knob");
                 assertEquals(Math.rint(knob.getParent().getLayoutX()), knob.getParent().getLayoutX(), 1e-9, platform + " on a pixel");
             });
@@ -2163,14 +2163,14 @@ public class TextTouchTest {
             });
             var scene = showInRoot(platform, scroll);
             select(field, 4, 12);
-            var before = FxTester.runAndWait(() -> sceneBounds(shownHandle(scene, "end").lookup(".knob")));
-            double fieldBefore = FxTester.runAndWait(() -> sceneBounds(field).getMinY());
+            var before = FxTester.runAndWait(() -> Nodes.sceneBounds(shownHandle(scene, "end").lookup(".knob")));
+            double fieldBefore = FxTester.runAndWait(() -> Nodes.sceneBounds(field).getMinY());
             FxTester.runAndWait(() -> scroll.setVvalue(60 / (1200 - scroll.getViewportBounds().getHeight())));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
-                double moved = sceneBounds(field).getMinY() - fieldBefore;
+                double moved = Nodes.sceneBounds(field).getMinY() - fieldBefore;
                 assertEquals(-60, moved, 1, platform + " the page scrolled");
-                var knob = sceneBounds(shownHandle(scene, "end").lookup(".knob"));
+                var knob = Nodes.sceneBounds(shownHandle(scene, "end").lookup(".knob"));
                 assertEquals(before.getMinY() + moved, knob.getMinY(), 1, platform + " the knob went with its line");
                 assertEquals(before.getMinX(), knob.getMinX(), 1e-9, platform.name());
             });
@@ -2205,14 +2205,14 @@ public class TextTouchTest {
             var end = FxTester.runAndWait(() -> layer.lookup(".text-handle.end"));
             assertTrue(FxTester.runAndWait(end::isVisible), platform + " shown in view");
             double range = FxTester.runAndWait(() -> 1200 - scroll.getViewportBounds().getHeight());
-            double top = FxTester.runAndWait(() -> scroll.localToScene(scroll.getLayoutBounds()).getMinY());
+            double top = FxTester.runAndWait(() -> Nodes.sceneBounds(scroll).getMinY());
 
             // the end's knob hangs below its line on both platforms: 6 px of it left under the viewport's top
-            double knobBottom = FxTester.runAndWait(() -> sceneBounds(end.lookup(".knob")).getMaxY());
+            double knobBottom = FxTester.runAndWait(() -> Nodes.sceneBounds(end.lookup(".knob")).getMaxY());
             FxTester.runAndWait(() -> scroll.setVvalue((knobBottom - top - 6) / range));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
-                var knob = sceneBounds(end.lookup(".knob"));
+                var knob = Nodes.sceneBounds(end.lookup(".knob"));
                 assertEquals(top + 6, knob.getMaxY(), 1.5, platform + " the knob's last pixels in view");
                 assertTrue(knob.getMinY() < top, platform + " and the rest over the bar");
                 assertTrue(end.isVisible(), platform + " shown with its line above the viewport");
@@ -2289,11 +2289,11 @@ public class TextTouchTest {
             FxTester.runAndWait(() -> {
                 assertEquals(3, layer.children().size(), platform + " a sheet's field on the root's layer");
                 var knob = layer.lookup(".text-handle.end > .knob");
-                var before = sceneBounds(knob);
+                var before = Nodes.sceneBounds(knob);
                 // a frame of its slide
                 sheet.setTranslateY(sheet.getTranslateY() + 37);
                 FxTester.layoutPulse(sheet.getScene());
-                var moved = sceneBounds(knob);
+                var moved = Nodes.sceneBounds(knob);
                 assertEquals(before.getMinY() + 37, moved.getMinY(), 1, platform + " the knob slides with the sheet");
                 assertEquals(before.getMinX(), moved.getMinX(), 1e-9, platform.name());
                 sheet.setTranslateY(sheet.getTranslateY() - 37);
@@ -2342,7 +2342,7 @@ public class TextTouchTest {
                 var targets = new ArrayList<Object>();
                 EventHandler<MouseEvent> onPressed = event -> targets.add(event.getTarget());
                 scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-                Point2D shadow = new Point2D(sceneBounds(bar).getCenterX(), sceneBounds(bar).getMaxY() + 2);
+                Point2D shadow = new Point2D(Nodes.sceneBounds(bar).getCenterX(), Nodes.sceneBounds(bar).getMaxY() + 2);
                 touch(scene, MouseEvent.MOUSE_PRESSED, shadow);
                 touch(scene, MouseEvent.MOUSE_RELEASED, shadow);
                 scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
@@ -2402,8 +2402,8 @@ public class TextTouchTest {
                     awaitMenu();
                     FxTester.runAndWait(() -> {
                         FxTester.finishTransitions();
-                        var bar = sceneBounds(textMenu());
-                        var line = sceneBounds(field.lookup(".text"));
+                        var bar = Nodes.sceneBounds(textMenu());
+                        var line = Nodes.sceneBounds(field.lookup(".text"));
                         double top = line.getMinY();
                         double bottom = line.getMaxY();
                         for (Node handle : scene.getRoot().lookupAll(".text-handle")) {
@@ -2457,10 +2457,10 @@ public class TextTouchTest {
                 awaitMenu();
                 FxTester.runAndWait(() -> {
                     FxTester.finishTransitions();
-                    var bar = sceneBounds(textMenu());
+                    var bar = Nodes.sceneBounds(textMenu());
                     double keyboardTop = scene.getHeight() - KEYBOARD;
                     if (area && ios) {
-                        double shown = Math.max(0, sceneBounds(text.lookup(".text")).getMinY());
+                        double shown = Math.max(0, Nodes.sceneBounds(text.lookup(".text")).getMinY());
                         assertEquals((shown + keyboardTop) / 2, bar.getCenterY(), 0.51, name + " in the shown selection's middle");
                     } else if (area) {
                         assertEquals(16, bar.getMinY(), 0.51, name + " pinned under the top");
@@ -2500,10 +2500,10 @@ public class TextTouchTest {
             awaitMenu();
             FxTester.runAndWait(() -> {
                 FxTester.finishTransitions();
-                var bar = sceneBounds(textMenu());
-                var viewport = sceneBounds(area.lookup(".viewport"));
-                double top = Math.max(viewport.getMinY(), sceneBounds(area.lookup(".text")).getMinY());
-                assertEquals(scrolled, sceneBounds(area.lookup(".text")).getMinY() < viewport.getMinY(), name);
+                var bar = Nodes.sceneBounds(textMenu());
+                var viewport = Nodes.sceneBounds(area.lookup(".viewport"));
+                double top = Math.max(viewport.getMinY(), Nodes.sceneBounds(area.lookup(".text")).getMinY());
+                assertEquals(scrolled, Nodes.sceneBounds(area.lookup(".text")).getMinY() < viewport.getMinY(), name);
                 assertEquals(top - 26, bar.getMaxY(), 0.51, name + " above the selection in view");
             });
             hidePopups();
@@ -2540,7 +2540,7 @@ public class TextTouchTest {
                 });
                 awaitMenu();
                 FxTester.runAndWait(() -> {
-                    var bar = sceneBounds(textMenu());
+                    var bar = Nodes.sceneBounds(textMenu());
                     if (left) {
                         assertEquals(side, bar.getMinX(), 0.51, name);
                     } else {
@@ -2652,7 +2652,7 @@ public class TextTouchTest {
             assertFalse(menuItems().isEmpty(), platform + " menu shown");
             double above = FxTester.runAndWait(() -> {
                 FxTester.finishTransitions();
-                return sceneBounds(field.lookup(".text")).getMinY() - sceneBounds(textMenu()).getMaxY();
+                return Nodes.sceneBounds(field.lookup(".text")).getMinY() - Nodes.sceneBounds(textMenu()).getMaxY();
             });
 
             assertNull(FxTester.runAndWait(() -> {
@@ -2663,8 +2663,8 @@ public class TextTouchTest {
             awaitMenu();
             FxTester.runAndWait(() -> {
                 FxTester.finishTransitions();
-                var line = sceneBounds(field.lookup(".text"));
-                assertEquals(line.getMinY() - above, sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
+                var line = Nodes.sceneBounds(field.lookup(".text"));
+                assertEquals(line.getMinY() - above, Nodes.sceneBounds(textMenu()).getMaxY(), 0.51, platform + " back above the selection where it rests");
             });
 
             FxTester.runAndWait(() -> {
@@ -2917,7 +2917,7 @@ public class TextTouchTest {
             assertTrue(lens.getScaleX() < 0.5 && lens.getOpacity() < 0.5, "small and faint at first: " + lens.getScaleX());
             var first = drawn(lens);
             assertEquals(at(field, 8).getX(), first.getCenterX(), 1, "first on the dragged end");
-            assertEquals(sceneBounds(text).getCenterY(), first.getCenterY(), 1, "on its line");
+            assertEquals(Nodes.sceneBounds(text).getCenterY(), first.getCenterY(), 1, "on its line");
             FxTester.finishTransitions();
             assertEquals(1, lens.getScaleX());
             assertEquals(1, lens.getOpacity());
@@ -2925,7 +2925,7 @@ public class TextTouchTest {
             assertEquals(117, bounds.getWidth(), 0.01);
             assertEquals(86, bounds.getHeight(), 0.01);
             assertEquals(at(field, 8).getX(), bounds.getCenterX(), 1, "over the dragged end");
-            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
+            assertEquals(Nodes.sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertEquals(86, ((Rectangle) lens.getChildrenUnmodifiable().get(0).getClip()).getArcWidth(), 0.01, "a capsule");
 
             // the text again, larger, with the selection and the end's line in the lens's middle
@@ -2936,12 +2936,12 @@ public class TextTouchTest {
             assertEquals(8, copy.getSelectionEnd());
             assertFalse(((Path) lens.lookup(".highlight")).getElements().isEmpty(), "the highlight");
             assertTrue(((Path) lens.lookup(".caret")).getElements().isEmpty(), "no caret in a selection");
-            assertEquals(1.25 * sceneBounds(text).getHeight(), sceneBounds(copy).getHeight(), 0.01, "magnified");
-            Point2D end = new Point2D(at(field, 8).getX(), sceneBounds(text).getCenterY());
+            assertEquals(1.25 * Nodes.sceneBounds(text).getHeight(), Nodes.sceneBounds(copy).getHeight(), 0.01, "magnified");
+            Point2D end = new Point2D(at(field, 8).getX(), Nodes.sceneBounds(text).getCenterY());
             Point2D drawn = copy.localToScene(text.sceneToLocal(end));
             assertEquals(bounds.getCenterX(), drawn.getX(), 1, "the end in the middle");
             assertEquals(bounds.getCenterY(), drawn.getY(), 1, "its line in the middle");
-            assertEquals(bounds.getCenterY(), sceneBounds(copy).getCenterY(), 1, "where the copy draws it");
+            assertEquals(bounds.getCenterY(), Nodes.sceneBounds(copy).getCenterY(), 1, "where the copy draws it");
         });
         FxTester.waitForEvents();
         assertEquals(layouts, page.layouts, "the lens laid out nothing of the app");
@@ -2955,11 +2955,11 @@ public class TextTouchTest {
             assertEquals(new IndexRange(4, 11), field.getSelection());
             var bounds = drawn(lens);
             assertEquals(at(field, 11).getX(), bounds.getCenterX(), 1, "follows the end");
-            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "not the finger's height");
+            assertEquals(Nodes.sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "not the finger's height");
             assertEquals(11, copy.getSelectionEnd());
 
             // more than a line below the text it goes, and comes back with the finger
-            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(0, 2 * sceneBounds(text).getHeight() + 10));
+            touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(0, 2 * Nodes.sceneBounds(text).getHeight() + 10));
             assertNull(lens(scene), "gone below the text");
             touch(scene, MouseEvent.MOUSE_DRAGGED, grab);
             assertSame(lens, lens(scene), "back on the text");
@@ -2985,7 +2985,7 @@ public class TextTouchTest {
             FxTester.runAndWait(() -> {
                 scene.getPreferences().setReducedMotion(false);
                 var text = (Text) field.lookup(".text");
-                var line = sceneBounds(text);
+                var line = Nodes.sceneBounds(text);
                 var magnifier = new Magnifier(field, text);
                 boolean ios = platform == MobileOs.IOS;
                 Point2D point = field.sceneToLocal(end.getX(), line.getCenterY());
@@ -3066,19 +3066,19 @@ public class TextTouchTest {
             var bounds = drawn(lens);
             assertEquals(117, bounds.getWidth(), 0.01);
             assertEquals(finger.getX(), bounds.getCenterX(), 1, "over the finger");
-            assertEquals(sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
+            assertEquals(Nodes.sceneBounds(text).getMinY() - 20.8, bounds.getMaxY(), 0.51, "above the line");
             assertTrue(((Path) lens.lookup(".highlight")).getElements().isEmpty());
             assertFalse(((Path) lens.lookup(".caret")).getElements().isEmpty(), "the caret");
-            Point2D drawn = lens.lookup("Text").localToScene(text.sceneToLocal(new Point2D(finger.getX(), sceneBounds(text).getCenterY())));
+            Point2D drawn = lens.lookup("Text").localToScene(text.sceneToLocal(new Point2D(finger.getX(), Nodes.sceneBounds(text).getCenterY())));
             assertEquals(bounds.getCenterY(), drawn.getY(), 1, "the caret's line in the middle");
-            assertEquals(bounds.getCenterY(), sceneBounds(lens.lookup("Text")).getCenterY(), 1, "where the copy draws it");
+            assertEquals(bounds.getCenterY(), Nodes.sceneBounds(lens.lookup("Text")).getCenterY(), 1, "where the copy draws it");
             // the caret follows the finger under it
             Point2D moved = at(field, 11).add(0, 9);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
             FxTester.layoutPulse(scene);
             assertEquals(11, field.getCaretPosition());
             assertEquals(moved.getX(), drawn(lens).getCenterX(), 1);
-            assertEquals(sceneBounds(text).getMinY() - 20.8, drawn(lens).getMaxY(), 0.51);
+            assertEquals(Nodes.sceneBounds(text).getMinY() - 20.8, drawn(lens).getMaxY(), 0.51);
             // at the root's side
             touch(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(scene.getWidth() - 4, moved.getY()));
             FxTester.layoutPulse(scene);
@@ -3117,7 +3117,7 @@ public class TextTouchTest {
         }));
         double[] offsets = {0, -10, 17, 2, -5};
         select(field, 4, 8);
-        var line = FxTester.runAndWait(() -> sceneBounds(field.lookup(".text")));
+        var line = FxTester.runAndWait(() -> Nodes.sceneBounds(field.lookup(".text")));
         FxTester.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
@@ -3161,7 +3161,7 @@ public class TextTouchTest {
         }));
         double[] above = {40, 120, 200};
         select(field, 4, 8);
-        var line = FxTester.runAndWait(() -> sceneBounds(field.lookup(".text")));
+        var line = FxTester.runAndWait(() -> Nodes.sceneBounds(field.lookup(".text")));
         FxTester.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
             touch(scene, MouseEvent.MOUSE_PRESSED, grab);
@@ -3212,7 +3212,7 @@ public class TextTouchTest {
         }));
         FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
         select(field, 4, 8);
-        double line = FxTester.runAndWait(() -> sceneBounds(field.lookup(".text")).getCenterY());
+        double line = FxTester.runAndWait(() -> Nodes.sceneBounds(field.lookup(".text")).getCenterY());
         assertNull(FxTester.runAndWait(() -> lens(scene)), "none before a press");
         FxTester.runAndWait(() -> {
             Point2D grab = center(shownHandle(scene, "end").lookup(".knob"));
@@ -3305,18 +3305,18 @@ public class TextTouchTest {
             assertEquals(100, bounds.getWidth(), 0.01);
             assertEquals(48, bounds.getHeight(), 0.01);
             assertEquals(16, ((Rectangle) lens.getChildrenUnmodifiable().get(0).getClip()).getArcWidth(), 0.01, "corners of 8 dp");
-            double line = sceneBounds(text).getCenterY();
+            double line = Nodes.sceneBounds(text).getCenterY();
             assertEquals(finger.getX(), bounds.getCenterX(), 1, "over the finger");
             assertEquals(line - 19, bounds.getMaxY(), 1, "above the line");
             var copy = (Text) lens.lookup("Text");
             assertEquals(4, copy.getSelectionStart());
             assertEquals(12, copy.getSelectionEnd());
             assertFalse(((Path) lens.lookup(".highlight")).getElements().isEmpty(), "the highlight");
-            assertEquals(1.25 * sceneBounds(text).getHeight(), sceneBounds(copy).getHeight(), 0.01, "magnified");
+            assertEquals(1.25 * Nodes.sceneBounds(text).getHeight(), Nodes.sceneBounds(copy).getHeight(), 0.01, "magnified");
             Point2D drawn = copy.localToScene(text.sceneToLocal(new Point2D(finger.getX(), line)));
             assertEquals(bounds.getCenterX(), drawn.getX(), 1, "the text under the finger in the middle");
             assertEquals(bounds.getCenterY(), drawn.getY(), 1, "its line in the middle");
-            assertEquals(bounds.getCenterY(), sceneBounds(copy).getCenterY(), 1, "where the copy draws it");
+            assertEquals(bounds.getCenterY(), Nodes.sceneBounds(copy).getCenterY(), 1, "where the copy draws it");
             // the finger leaves the line, the lens stays above it
             Point2D moved = at(field, 2).add(0, 40);
             touch(scene, MouseEvent.MOUSE_DRAGGED, moved);
@@ -3522,10 +3522,6 @@ public class TextTouchTest {
 
         volatile int layouts;
 
-    }
-
-    private static Bounds sceneBounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // a finger down on the control under a root until the long press took it, which shows the lens on iOS and

@@ -55,9 +55,9 @@ public class SheetCardsDumpTest {
                 var plain = listSheet(false).detents(Detent.MEDIUM, Detent.LARGE);
                 plain.show(shell);
                 settle(shell);
-                var card = bounds(shell.getScene().getRoot().lookup(".sheet-scroll").lookup(".viewport"));
+                var card = Nodes.sceneBounds(shell.getScene().getRoot().lookup(".sheet-scroll").lookup(".viewport"));
                 for (Node row : plain.lookupAll(".action")) {
-                    var rowBounds = bounds(row);
+                    var rowBounds = Nodes.sceneBounds(row);
                     if (rowBounds.getMinY() < card.getMaxY() && rowBounds.getMaxY() > card.getMaxY()) {
                         row.pseudoClassStateChanged(Gestures.ACTIVE, true);
                     }
@@ -144,10 +144,6 @@ public class SheetCardsDumpTest {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    private static javafx.geometry.Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {

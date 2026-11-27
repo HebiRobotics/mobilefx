@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.event.Event;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -379,12 +378,12 @@ public class FullScreenTest {
                 root.showFullScreen(app);
                 layOut(root);
                 var field = fields.getChildren().stream()
-                        .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < HEIGHT)
+                        .filter(node -> Nodes.sceneBounds(node).getMaxY() > HEIGHT - KEYBOARD && Nodes.sceneBounds(node).getMaxY() < HEIGHT)
                         .findFirst().orElseThrow();
                 field.requestFocus();
                 root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 FxTester.layoutPulse(root.getScene());
-                assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(field));
+                assertTrue(Nodes.sceneBounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + Nodes.sceneBounds(field));
                 assertTrue(app.lookup(".pages") instanceof Region pages && pages.getPadding().getBottom() > 0, platform + " the pages end above it");
 
                 root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
@@ -473,10 +472,6 @@ public class FullScreenTest {
         root.layout();
         root.applyCss();
         root.layout();
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static final double WIDTH = 393;

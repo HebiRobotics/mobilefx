@@ -17,6 +17,7 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.testing.FakeHost;
@@ -142,8 +143,8 @@ public class SamplerControlPicturesTest {
     private static Image crop(Region root, Node caption) {
         var column = (Parent) caption.getParent();
         var children = column.getChildrenUnmodifiable();
-        Bounds columnBounds = root.sceneToLocal(column.localToScene(column.getLayoutBounds()));
-        double top = root.sceneToLocal(caption.localToScene(caption.getLayoutBounds())).getMinY();
+        Bounds columnBounds = root.sceneToLocal(Nodes.sceneBounds(column));
+        double top = root.sceneToLocal(Nodes.sceneBounds(caption)).getMinY();
         double bottom = columnBounds.getMaxY();
         for (int i = children.indexOf(caption) + 1; i < children.size(); i++) {
             if (isSection(children.get(i))) {

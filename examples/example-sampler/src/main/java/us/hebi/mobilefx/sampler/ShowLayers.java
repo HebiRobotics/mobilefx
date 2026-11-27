@@ -19,6 +19,7 @@ import javafx.scene.transform.Affine;
 import javafx.scene.transform.NonInvertibleTransformException;
 import javafx.scene.transform.Transform;
 import us.hebi.mobilefx.controls.ListDetailPage;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Tag;
@@ -248,7 +249,7 @@ final class ShowLayers {
     }
 
     private Bounds bounds(Node node) {
-        return overlay.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        return overlay.sceneToLocal(Nodes.sceneBounds(node));
     }
 
     // visible up to the shell, not on a page behind the current one nor in the list beside a pattern

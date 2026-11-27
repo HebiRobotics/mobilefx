@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -70,10 +69,10 @@ public class PopoverTest {
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(26, arrow.getWidth());
             assertEquals(13, arrow.getHeight());
-            assertEquals(bounds(top).getMaxY() + 13, bounds(bubble).getMinY(), 0.5, "the arrow's height under the anchor");
-            assertEquals(bounds(top).getCenterX(), bounds(arrow).getCenterX(), 0.5, "points at the middle");
-            assertEquals(bounds(top).getMaxY(), bounds(arrow).getMinY(), 1.5, "the tip at the anchor");
-            assertTrue(bounds(bubble).getMaxX() <= TABLET_WIDTH - 8, "inside the margin");
+            assertEquals(Nodes.sceneBounds(top).getMaxY() + 13, Nodes.sceneBounds(bubble).getMinY(), 0.5, "the arrow's height under the anchor");
+            assertEquals(Nodes.sceneBounds(top).getCenterX(), Nodes.sceneBounds(arrow).getCenterX(), 0.5, "points at the middle");
+            assertEquals(Nodes.sceneBounds(top).getMaxY(), Nodes.sceneBounds(arrow).getMinY(), 1.5, "the tip at the anchor");
+            assertTrue(Nodes.sceneBounds(bubble).getMaxX() <= TABLET_WIDTH - 8, "inside the margin");
             assertEquals(240, bubble.getWidth());
 
             // near the bottom, above it with the arrow down
@@ -81,9 +80,9 @@ public class PopoverTest {
             popover.show(bottom);
             layOut(shell);
             assertEquals(Side.BOTTOM, popover.getArrowSide());
-            assertEquals(bounds(bottom).getMinY() - 13, bounds(bubble).getMaxY(), 0.5);
+            assertEquals(Nodes.sceneBounds(bottom).getMinY() - 13, Nodes.sceneBounds(bubble).getMaxY(), 0.5);
             assertEquals(180, arrow.getRotate());
-            assertEquals(bounds(bottom).getCenterX(), bounds(arrow).getCenterX(), 0.5);
+            assertEquals(Nodes.sceneBounds(bottom).getCenterX(), Nodes.sceneBounds(arrow).getCenterX(), 0.5);
 
             // no room above or below, beside it with the arrow on the left
             var tall = new Popover(content(240, 400));
@@ -92,8 +91,8 @@ public class PopoverTest {
             layOut(shell);
             assertNull(popover.getParent(), "replaced");
             assertEquals(Side.LEFT, tall.getArrowSide());
-            assertEquals(bounds(middle).getMaxX() + 13, bounds(tall.getBubble()).getMinX(), 0.5);
-            assertEquals(bounds(middle).getCenterY(), bounds(tall.getArrow()).getCenterY(), 0.5);
+            assertEquals(Nodes.sceneBounds(middle).getMaxX() + 13, Nodes.sceneBounds(tall.getBubble()).getMinX(), 0.5);
+            assertEquals(Nodes.sceneBounds(middle).getCenterY(), Nodes.sceneBounds(tall.getArrow()).getCenterY(), 0.5);
             assertEquals(-90, tall.getArrow().getRotate());
 
             // at the right edge, beside it on the left with the arrow on its right
@@ -101,14 +100,14 @@ public class PopoverTest {
             tall.show(right);
             layOut(shell);
             assertEquals(Side.RIGHT, tall.getArrowSide());
-            assertEquals(bounds(right).getMinX() - 13, bounds(tall.getBubble()).getMaxX(), 0.5);
+            assertEquals(Nodes.sceneBounds(right).getMinX() - 13, Nodes.sceneBounds(tall.getBubble()).getMaxX(), 0.5);
 
             // an anchor at the corner, the arrow stays off the rounded corner
             var corner = anchor(anchors, 820, 40);
             popover.show(corner);
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
-            assertTrue(bounds(arrow).getMaxX() <= bounds(bubble).getMaxX() - 13, "beside the corner");
+            assertTrue(Nodes.sceneBounds(arrow).getMaxX() <= Nodes.sceneBounds(bubble).getMaxX() - 13, "beside the corner");
         });
     }
 
@@ -126,19 +125,19 @@ public class PopoverTest {
             layOut(shell);
             var bubble = popover.getBubble();
             var scroll = (ScrollPane) bubble.lookup(".popover-scroll");
-            assertEquals(700 - 8 - bounds(anchor).getMaxY() - 13, bubble.getHeight(), 0.5, "down to the margin");
+            assertEquals(700 - 8 - Nodes.sceneBounds(anchor).getMaxY() - 13, bubble.getHeight(), 0.5, "down to the margin");
             assertEquals(bubble.getHeight(), scroll.getHeight(), 0.5);
             assertEquals(1200, content.getHeight(), "its own height");
-            assertEquals(bounds(bubble).getMinY(), bounds(content).getMinY(), 0.5, "from the top");
+            assertEquals(Nodes.sceneBounds(bubble).getMinY(), Nodes.sceneBounds(content).getMinY(), 0.5, "from the top");
 
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(bounds(bubble).getMaxY(), bounds(content).getMaxY(), 0.5, "scrolled to its end");
+            assertEquals(Nodes.sceneBounds(bubble).getMaxY(), Nodes.sceneBounds(content).getMaxY(), 0.5, "scrolled to its end");
 
             // again from the top, and a short one as tall as its content
             popover.show(anchor);
             layOut(shell);
-            assertEquals(bounds(bubble).getMinY(), bounds(content).getMinY(), 0.5);
+            assertEquals(Nodes.sceneBounds(bubble).getMinY(), Nodes.sceneBounds(content).getMinY(), 0.5);
             var small = new Popover(content(240, 20));
             small.show(anchor);
             layOut(shell);
@@ -159,7 +158,7 @@ public class PopoverTest {
             layOut(shell);
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(0, popover.getArrow().getHeight());
-            assertEquals(bounds(top).getMaxY(), bounds(popover.getBubble()).getMinY(), 0.5, "right under the anchor");
+            assertEquals(Nodes.sceneBounds(top).getMaxY(), Nodes.sceneBounds(popover.getBubble()).getMinY(), 0.5, "right under the anchor");
         });
     }
 
@@ -388,10 +387,6 @@ public class PopoverTest {
         anchor.resizeRelocate(x - 20, y - 20, 40, 40);
         layer.getChildren().add(anchor);
         return anchor;
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void tap(Node node, double x, double y) {

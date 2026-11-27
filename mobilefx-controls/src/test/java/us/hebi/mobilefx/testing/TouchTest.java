@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Scrolling;
 
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ public class TouchTest {
             assertThrows(IllegalStateException.class, () -> Touch.press(button));
             assertEquals(0, fired.get(), "nothing sent");
 
-            var center = button.localToScene(button.getLayoutBounds()).getCenterX();
+            var center = Nodes.sceneBounds(button).getCenterX();
             assertSame(cover, Touch.tap(scene, center, 200), "unchecked at a point");
             assertNull(Touch.tap(scene, -10, -10), "outside the scene");
         });

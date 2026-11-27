@@ -394,7 +394,7 @@ public class ActionSheetTest {
             assertSame(sheet, popover.getContent());
             assertEquals(Side.TOP, popover.getArrowSide());
             assertEquals(240, popover.getBubble().getWidth());
-            assertEquals(bounds(source).getMaxY() + 13, bounds(popover.getBubble()).getMinY(), 0.5, "below the source");
+            assertEquals(Nodes.sceneBounds(source).getMaxY() + 13, Nodes.sceneBounds(popover.getBubble()).getMinY(), 0.5, "below the source");
             var cancel = sheet.lookup(".cancel");
             assertFalse(cancel.isVisible(), "no Cancel");
             assertFalse(cancel.isManaged(), "no Cancel");
@@ -425,18 +425,18 @@ public class ActionSheetTest {
             FxTester.layoutPulse(shell.getScene());
             var popover = popover(shell);
             var bubble = popover.getBubble();
-            double tipX = bounds(source).getCenterX();
-            double tipY = bounds(source).getMaxY();
+            double tipX = Nodes.sceneBounds(source).getCenterX();
+            double tipY = Nodes.sceneBounds(source).getMaxY();
             var in = (SpringTransition) popover.current;
             assertEquals(0, popover.getOpacity());
             SpringTransitions.interpolate(in, 1);
-            var shownAt = bounds(bubble);
+            var shownAt = Nodes.sceneBounds(bubble);
             assertEquals(240, shownAt.getWidth());
 
             double shown = 1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1);
             SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
             assertEquals(shown, popover.getOpacity(), 1E-9, "the alpha");
-            assertGrown(shownAt, tipX, tipY, shown, bounds(bubble));
+            assertGrown(shownAt, tipX, tipY, shown, Nodes.sceneBounds(bubble));
             SpringTransitions.interpolate(in, 1);
 
             popover.hide();
@@ -444,7 +444,7 @@ public class ActionSheetTest {
             double left = new Spring(0.373, 0.85).displacement(1, 0, 0.1);
             SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
             assertEquals(left, popover.getOpacity(), 1E-9, "the alpha leaves");
-            assertGrown(shownAt, tipX, tipY, left, bounds(bubble));
+            assertGrown(shownAt, tipX, tipY, left, Nodes.sceneBounds(bubble));
             assertNotNull(popover.getParent(), "until it has shrunk");
         });
     }
@@ -501,11 +501,11 @@ public class ActionSheetTest {
                 var in = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
                 assertEquals(1 + new Spring(0.345, 0.80).displacement(-1, 0, 0.1), popover.getOpacity(), 1E-9, level + " the alpha");
-                assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size");
+                assertEquals(240, Nodes.sceneBounds(popover.getBubble()).getWidth(), level + " at its size");
                 popover.hide();
                 var out = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(out, 0.1 / out.getCycleDuration().toSeconds());
-                assertEquals(240, bounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
+                assertEquals(240, Nodes.sceneBounds(popover.getBubble()).getWidth(), level + " at its size on the way out");
 
                 var sheet = new ActionSheet("Title", null).action("Share", () -> {
                 });
@@ -594,16 +594,13 @@ public class ActionSheetTest {
         return sheet.lookupAll(".action").stream().map(node -> ((Label) node).getText()).toList();
     }
 
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
 
     private static double sceneX(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinX();
+        return Nodes.sceneBounds(node).getMinX();
     }
 
     private static double sceneY(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinY();
+        return Nodes.sceneBounds(node).getMinY();
     }
 
     private static void layOut(MobileOs platform, Node node) {

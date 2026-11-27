@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -53,22 +52,22 @@ public class ListDetailPageTest {
             split.showDetail(detail);
             layOut(shell, 1000);
 
-            var pane = inScene(paneOf(list));
+            var pane = Nodes.sceneBounds(paneOf(list));
             assertEquals(ListDetailPage.LIST_WIDTH, pane.getWidth());
-            assertEquals(inScene(shell.lookup(".rail")).getMaxX(), pane.getMinX(), "beside the rail");
-            assertTrue(inScene(bar.getSearch()).getMaxX() <= pane.getMaxX(), "search field " + inScene(bar.getSearch()));
-            assertTrue(inScene(bar.lookup(".actions")).getMaxX() <= pane.getMaxX(), "actions");
-            assertEquals(pane.getMaxX(), inScene(bar).getMaxX());
+            assertEquals(Nodes.sceneBounds(shell.lookup(".rail")).getMaxX(), pane.getMinX(), "beside the rail");
+            assertTrue(Nodes.sceneBounds(bar.getSearch()).getMaxX() <= pane.getMaxX(), "search field " + Nodes.sceneBounds(bar.getSearch()));
+            assertTrue(Nodes.sceneBounds(bar.lookup(".actions")).getMaxX() <= pane.getMaxX(), "actions");
+            assertEquals(pane.getMaxX(), Nodes.sceneBounds(bar).getMaxX());
             assertNotNull(shell.lookup(".rail").lookup(".fab"), "the list's FAB on the rail");
-            var divider = inScene(shell.lookup(".list-detail-divider"));
+            var divider = Nodes.sceneBounds(shell.lookup(".list-detail-divider"));
             assertEquals(1, divider.getWidth());
-            assertEquals(divider.getMaxX(), inScene(paneOf(detail)).getMinX());
+            assertEquals(divider.getMaxX(), Nodes.sceneBounds(paneOf(detail)).getMinX());
 
             bar.setContextual(true);
             layOut(shell, 1000);
-            assertTrue(inScene(bar).getMaxX() <= pane.getMaxX(), "contextual color");
+            assertTrue(Nodes.sceneBounds(bar).getMaxX() <= pane.getMaxX(), "contextual color");
             assertFalse(detail.getTopAppBar().getPseudoClassStates().contains(PseudoClass.getPseudoClass("contextual")));
-            assertTrue(inScene(detail.getTopAppBar()).getMinX() > pane.getMaxX());
+            assertTrue(Nodes.sceneBounds(detail.getTopAppBar()).getMinX() > pane.getMaxX());
         });
     }
 
@@ -83,18 +82,18 @@ public class ListDetailPageTest {
             split.showDetail(detail);
             layOut(shell, 1000);
 
-            var listPane = inScene(paneOf(list));
-            var detailPane = inScene(paneOf(detail));
-            var large = inScene(list.getTopAppBar().getLargeTitle());
+            var listPane = Nodes.sceneBounds(paneOf(list));
+            var detailPane = Nodes.sceneBounds(paneOf(detail));
+            var large = Nodes.sceneBounds(list.getTopAppBar().getLargeTitle());
             assertTrue(large.getMinX() >= listPane.getMinX() && large.getMaxX() <= listPane.getMaxX(), "large title " + large);
-            var title = inScene(detail.getTopAppBar().lookup(".title"));
+            var title = Nodes.sceneBounds(detail.getTopAppBar().lookup(".title"));
             assertTrue(title.getMinX() >= detailPane.getMinX(), "detail title " + title);
             assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centered in its pane");
             // the detail's small title in a row below the iPad's tab bar at the top, the list's large one below its bar
-            var row = inScene(list.getTopAppBar()).getHeight();
-            assertEquals(2 * row, inScene(detail.getTopAppBar()).getHeight(), "the title's row");
-            assertEquals(inScene(detail.getTopAppBar()).getMinY() + row, title.getMinY(), "the title in it");
-            assertTrue(large.getMinY() >= inScene(list.getTopAppBar()).getMaxY(), "below the list's bar");
+            var row = Nodes.sceneBounds(list.getTopAppBar()).getHeight();
+            assertEquals(2 * row, Nodes.sceneBounds(detail.getTopAppBar()).getHeight(), "the title's row");
+            assertEquals(Nodes.sceneBounds(detail.getTopAppBar()).getMinY() + row, title.getMinY(), "the title in it");
+            assertTrue(large.getMinY() >= Nodes.sceneBounds(list.getTopAppBar()).getMaxY(), "below the list's bar");
 
             // no tab bar at the bottom for the scrollers to run on under
             assertEquals(0, split.getContentInset());
@@ -795,10 +794,10 @@ public class ListDetailPageTest {
             layOut(shell, 1000);
             layOut(shell, 1000);
 
-            var fade = fadeOver(shell, inScene(paneOf(list)).getCenterX());
+            var fade = fadeOver(shell, Nodes.sceneBounds(paneOf(list)).getCenterX());
             assertTrue(fade.getPseudoClassStates().contains(CONTENT_UNDER), "the list's rows under the bar");
             assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED), "the list's background");
-            var detailFade = fadeOver(shell, inScene(paneOf(detail)).getCenterX());
+            var detailFade = fadeOver(shell, Nodes.sceneBounds(paneOf(detail)).getCenterX());
             assertFalse(detailFade.getPseudoClassStates().contains(CONTENT_UNDER), "the detail ends above it");
             assertFalse(detailFade.getPseudoClassStates().contains(Shell.GROUPED));
         });
@@ -812,7 +811,7 @@ public class ListDetailPageTest {
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 1000);
             layOut(shell, 1000);
-            double x = inScene(paneOf(list)).getCenterX();
+            double x = Nodes.sceneBounds(paneOf(list)).getCenterX();
             assertTrue(fadeOver(shell, x).getOpacity() > 0, "the list's rows under the bar");
 
             split.showDetail(new ScrollPage("Module", TopAppBar.TitleSize.SMALL));
@@ -859,12 +858,8 @@ public class ListDetailPageTest {
     // the shell's fade under the tab bar over x
     private static Region fadeOver(Shell shell, double x) {
         return (Region) shell.lookupAll(".edge-fade").stream()
-                .filter(fade -> fade.isVisible() && inScene(fade).getMinX() <= x && x < inScene(fade).getMaxX())
+                .filter(fade -> fade.isVisible() && Nodes.sceneBounds(fade).getMinX() <= x && x < Nodes.sceneBounds(fade).getMaxX())
                 .findFirst().orElseThrow();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static boolean isIn(Node node, Node parent) {

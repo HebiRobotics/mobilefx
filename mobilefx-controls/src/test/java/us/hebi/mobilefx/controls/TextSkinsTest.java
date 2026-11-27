@@ -284,7 +284,7 @@ public class TextSkinsTest {
                 var end = handle(field, "end");
                 assertTrue(start.isVisible() && end.isVisible(), name);
                 Node highlight = field.lookup(".selection-highlight");
-                Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+                Bounds selection = field.sceneToLocal(Nodes.sceneBounds(highlight));
                 assertEquals(selection.getMinX(), start.getLayoutX(), 1, name + " start");
                 assertEquals(selection.getMaxX(), end.getLayoutX(), 1, name + " end");
                 assertEquals(start.getLayoutY(), end.getLayoutY(), 0.5, name + " on one line");
@@ -372,7 +372,7 @@ public class TextSkinsTest {
             var end = handle(field, "end");
             assertTrue(start.isVisible() && end.isVisible());
             Node highlight = field.lookup(".selection-highlight");
-            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            Bounds selection = field.sceneToLocal(Nodes.sceneBounds(highlight));
             assertEquals(selection.getMinX(), field.sceneToLocal(start.localToScene(0, 0)).getX(), 1, "start");
             assertEquals(selection.getMaxX(), field.sceneToLocal(end.localToScene(0, 0)).getX(), 1, "end");
             assertEquals(selection.getMinY(), field.sceneToLocal(start.localToScene(0, 0)).getY(), 1, "on the line");
@@ -427,7 +427,7 @@ public class TextSkinsTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 // the root's one set of handles, which the focused other shows on its own text
-                var onOther = other.localToScene(other.getLayoutBounds());
+                var onOther = Nodes.sceneBounds(other);
                 for (TextInputControl control : new TextInputControl[]{field, area}) {
                     String name = platform + " " + control.getClass().getSimpleName();
                     for (String end : new String[]{"start", "end"}) {
@@ -690,14 +690,14 @@ public class TextSkinsTest {
                 assertEquals(width, fill.getInsets().getTop() - outline.getInsets().getTop(), 1e-6, name + " outline");
                 assertEquals(width, fill.getInsets().getLeft() - outline.getInsets().getLeft(), 1e-6, name + " outline");
                 var text = texts[i].lookup(".text");
-                Bounds line = text.localToScene(text.getLayoutBounds());
+                Bounds line = Nodes.sceneBounds(text);
                 assertEquals(22, targets[i].sceneToLocal(line).getCenterY(), 0.5, name + " text in the middle");
                 assertEquals(7, rects[i].sceneToLocal(line).getMinX() - outline.getInsets().getLeft(), 0.5, name + " text inset");
             }
             assertEquals(0, area.getBackground().getFills().get(0).getInsets().getTop(), "a TextArea is its own box");
             // the selection and its handles are on the text
             Node highlight = field.lookup(".selection-highlight");
-            Bounds selection = field.sceneToLocal(highlight.localToScene(highlight.getLayoutBounds()));
+            Bounds selection = field.sceneToLocal(Nodes.sceneBounds(highlight));
             assertTrue(selection.getMinY() >= 5 && selection.getMaxY() <= 39, "the selection inside the rect at " + selection);
             assertEquals(22, selection.getCenterY(), 0.5, "the selection in the middle");
             assertEquals(selection.getMinY(), handle(field, "start").getLayoutY(), 1, "the handles on the line");
@@ -723,7 +723,7 @@ public class TextSkinsTest {
                 assertTrue(editor == null || editor.getFills().stream().allMatch(f -> Color.TRANSPARENT.equals(f.getFill())),
                         "without a second field around its text");
                 var text = picker.getEditor().lookup(".text");
-                Bounds line = picker.sceneToLocal(text.localToScene(text.getLayoutBounds()));
+                Bounds line = picker.sceneToLocal(Nodes.sceneBounds(text));
                 assertEquals(12, line.getMinX(), 0.5, "text inset");
                 assertEquals(12, picker.getWidth() - line.getMaxX(), 1, "as wide as its text");
                 assertEquals(picker.getHeight() / 2, line.getCenterY(), 0.5, "text in the middle");

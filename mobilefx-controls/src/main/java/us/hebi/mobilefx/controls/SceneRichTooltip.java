@@ -197,7 +197,7 @@ final class SceneRichTooltip extends Region {
                 : Math.min(Math.min(card.prefWidth(-1), card.maxWidth(-1)), getWidth());
         width = snapSizeX(width);
         double height = Math.min(snapSizeY(card.prefHeight(width)), getHeight());
-        Bounds bounds = sceneToLocal(owner.localToScene(owner.getLayoutBounds()));
+        Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
         double gap = ios ? IOS_EDGE : GAP;
         // above only where it stays out of the status bar, else below (sampler Tips, S20 polish8)
         var safe = Shell.safeArea(owner);

@@ -55,7 +55,7 @@ final class KeyboardLift {
         if (lift == 0 && (height <= 0 || scene == null)) {
             return false;
         }
-        double below = scene == null ? 0 : scene.getHeight() - scroll.localToScene(scroll.getLayoutBounds()).getMaxY();
+        double below = scene == null ? 0 : scene.getHeight() - Nodes.sceneBounds(scroll).getMaxY();
         var padding = scroll.getPadding();
         double bottom = padding.getBottom() - lift;
         lift = height <= 0 || scene == null ? 0 : Math.max(0, height - below);
@@ -112,16 +112,16 @@ final class KeyboardLift {
         if (range <= 0) {
             return shown;
         }
-        var field = content.sceneToLocal(shown.localToScene(shown.getLayoutBounds()));
+        var field = content.sceneToLocal(Nodes.sceneBounds(shown));
         double room = viewport - Shell.KEYBOARD_GAP;
         if (field.getHeight() > room && shown != focused) {
-            field = content.sceneToLocal(focused.localToScene(focused.getLayoutBounds()));
+            field = content.sceneToLocal(Nodes.sceneBounds(focused));
         }
         if (field.getHeight() > room) {
             // the caret of the mobile skins, see Caret
             var caret = Caret.pathOf(focused);
             field = caret != null && caret.isVisible() && !caret.getLayoutBounds().isEmpty()
-                    ? content.sceneToLocal(caret.localToScene(caret.getLayoutBounds()))
+                    ? content.sceneToLocal(Nodes.sceneBounds(caret))
                     : new BoundingBox(field.getMinX(), field.getMinY(), field.getWidth(), Math.max(0, room));
         }
         double top = scroll.getVvalue() * range;

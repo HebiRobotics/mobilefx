@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.animation.Animation;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -47,10 +46,10 @@ public class FloatingToolbarScrollTest {
                 var toolbar = page.toolbar;
                 var area = (Region) toolbar.getParent();
                 assertSame(area, page.scroll.getParent(), platform + " over the content");
-                assertEquals(WIDTH / 2, inScene(toolbar).getCenterX(), 0.5, platform + " centered");
+                assertEquals(WIDTH / 2, Nodes.sceneBounds(toolbar).getCenterX(), 0.5, platform + " centered");
                 // UIKit's into the home indicator, under which the content scrolls on
                 double above = platform == MobileOs.IOS ? SAFE_BOTTOM - Chrome.IOS_TOOLBAR_INTO_SAFE_AREA : 16;
-                assertEquals(inScene(area).getMaxY() - above, inScene(toolbar).getMaxY(), 0.5, platform + " above the end");
+                assertEquals(Nodes.sceneBounds(area).getMaxY() - above, Nodes.sceneBounds(toolbar).getMaxY(), 0.5, platform + " above the end");
                 assertTrue(area.getChildrenUnmodifiable().indexOf(toolbar) > area.getChildrenUnmodifiable().indexOf(page.scroll), platform + " over it");
             }
 
@@ -59,7 +58,7 @@ public class FloatingToolbarScrollTest {
             page.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             })));
             phone(MobileOs.ANDROID, page);
-            assertEquals(inScene(page.getBottomBar()).getMinY() - 16, inScene(page.toolbar).getMaxY(), 0.5);
+            assertEquals(Nodes.sceneBounds(page.getBottomBar()).getMinY() - 16, Nodes.sceneBounds(page.toolbar).getMaxY(), 0.5);
         });
     }
 
@@ -76,7 +75,7 @@ public class FloatingToolbarScrollTest {
                 show(platform, shell);
                 var tabBar = (Region) shell.lookup(".tab-bar");
                 assertTrue(tabBar.isVisible(), platform + " shows the tab bar");
-                assertEquals(inScene(tabBar).getMinY() - 16, inScene(page.toolbar).getMaxY(), 0.5, platform + " 16 above the tab bar");
+                assertEquals(Nodes.sceneBounds(tabBar).getMinY() - 16, Nodes.sceneBounds(page.toolbar).getMaxY(), 0.5, platform + " 16 above the tab bar");
             }
         });
     }
@@ -94,7 +93,7 @@ public class FloatingToolbarScrollTest {
                 shell.addTab("Two", Icons.REFRESH, new Page("Two", new VBox()));
                 show(platform, shell);
                 var tabBar = (Region) shell.lookup(".tab-bar");
-                double atRest = inScene(tabBar).getMinY() - 16;
+                double atRest = Nodes.sceneBounds(tabBar).getMinY() - 16;
                 double height = platform == MobileOs.ANDROID ? tabBar.getHeight() : 0;
                 var snackbar = new Snackbar("Saved");
                 snackbar.show(shell);
@@ -106,9 +105,9 @@ public class FloatingToolbarScrollTest {
                     scrollTo(shell, page.scroll, step[0]);
                     String at = platform + " at " + step[0];
                     double toolbar = atRest + step[1];
-                    assertEquals(toolbar, inScene(page.toolbar).getMaxY(), 0.5, at);
+                    assertEquals(toolbar, Nodes.sceneBounds(page.toolbar).getMaxY(), 0.5, at);
                     if (platform == MobileOs.ANDROID) {
-                        assertEquals(toolbar - toolbarHeight - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar " + at);
+                        assertEquals(toolbar - toolbarHeight - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar " + at);
                     }
                 }
             }
@@ -125,13 +124,13 @@ public class FloatingToolbarScrollTest {
             bar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             page.setBottomBar(bar);
             var shell = phone(MobileOs.ANDROID, page);
-            double atRest = inScene(bar).getMinY() - 16;
+            double atRest = Nodes.sceneBounds(bar).getMinY() - 16;
             double height = bar.getHeight();
             // [px] scrolled to, how far the toolbar went down with the bar
             double[][] steps = {{0, 0}, {30, Math.min(30, height)}, {400, height}};
             for (double[] step : steps) {
                 scrollTo(shell, page.scroll, step[0]);
-                assertEquals(atRest + step[1], inScene(page.toolbar).getMaxY(), 0.5, "at " + step[0]);
+                assertEquals(atRest + step[1], Nodes.sceneBounds(page.toolbar).getMaxY(), 0.5, "at " + step[0]);
             }
         });
     }
@@ -142,8 +141,8 @@ public class FloatingToolbarScrollTest {
             var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var toolbar = page.toolbar;
-            double top = inScene(toolbar).getMinY();
-            double end = inScene((Region) toolbar.getParent()).getMaxY();
+            double top = Nodes.sceneBounds(toolbar).getMinY();
+            double end = Nodes.sceneBounds((Region) toolbar.getParent()).getMaxY();
             double d = end - top;
             assertEquals(toolbar.getHeight() + 16, d, 0.5, "its height and the screen offset");
 
@@ -153,9 +152,9 @@ public class FloatingToolbarScrollTest {
                 scrollTo(shell, page.scroll, step[0]);
                 String at = "at " + step[0];
                 assertEquals(step[1], toolbar.getHeightOffset(), 0.5, at);
-                assertEquals(top - step[1], inScene(toolbar).getMinY(), 0.5, "the toolbar's top " + at);
-                assertEquals(inScene(toolbar).getMaxX(), inScene(page.fab).getMaxX(), 0.5, "its FAB along " + at);
-                assertEquals(inScene(toolbar).getCenterY(), inScene(page.fab).getCenterY(), 0.5, "its FAB along " + at);
+                assertEquals(top - step[1], Nodes.sceneBounds(toolbar).getMinY(), 0.5, "the toolbar's top " + at);
+                assertEquals(Nodes.sceneBounds(toolbar).getMaxX(), Nodes.sceneBounds(page.fab).getMaxX(), 0.5, "its FAB along " + at);
+                assertEquals(Nodes.sceneBounds(toolbar).getCenterY(), Nodes.sceneBounds(page.fab).getCenterY(), 0.5, "its FAB along " + at);
             }
         });
     }
@@ -202,12 +201,12 @@ public class FloatingToolbarScrollTest {
                 var behavior = platform == MobileOs.ANDROID ? FloatingToolbar.ScrollBehavior.PINNED : FloatingToolbar.ScrollBehavior.EXIT_ALWAYS;
                 var page = new ScrollPage(behavior);
                 var shell = phone(platform, page);
-                double top = inScene(page.toolbar).getMinY();
+                double top = Nodes.sceneBounds(page.toolbar).getMinY();
                 for (double pixels : new double[]{30, 400, 380}) {
                     scrollTo(shell, page.scroll, pixels);
                     String at = platform + " " + behavior + " at " + pixels;
                     assertEquals(0, page.toolbar.getHeightOffset(), at);
-                    assertEquals(top, inScene(page.toolbar).getMinY(), at);
+                    assertEquals(top, Nodes.sceneBounds(page.toolbar).getMinY(), at);
                 }
             }
         });
@@ -223,7 +222,7 @@ public class FloatingToolbarScrollTest {
             snackbar.show(shell);
             for (double pixels : new double[]{0, 30}) {
                 scrollTo(shell, page.scroll, pixels);
-                assertEquals(inScene(page.toolbar).getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "at " + pixels);
+                assertEquals(Nodes.sceneBounds(page.toolbar).getMinY() - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "at " + pixels);
             }
         });
     }
@@ -243,7 +242,7 @@ public class FloatingToolbarScrollTest {
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
             layOut(shell);
-            assertEquals(inScene(page.toolbar).getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5);
+            assertEquals(Nodes.sceneBounds(page.toolbar).getMinY() - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5);
         });
     }
 
@@ -257,7 +256,7 @@ public class FloatingToolbarScrollTest {
             var toolbar = page.toolbar;
             var settles = ((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles;
             assertEquals(Set.of(toolbar), settles.keySet());
-            double top = inScene(toolbar).getMinY();
+            double top = Nodes.sceneBounds(toolbar).getMinY();
             scrollTo(shell, page.scroll, 400);
             assertTrue(toolbar.getHeightOffset() < 0);
             page.setFloatingToolbar(null);
@@ -278,7 +277,7 @@ public class FloatingToolbarScrollTest {
             assertSame(page.scroll.getParent(), other.getParent());
             scrollTo(shell, page.scroll, 330);
             assertEquals(-30, other.getHeightOffset(), 0.5, "the new one follows");
-            assertTrue(top < inScene(other).getMinY());
+            assertTrue(top < Nodes.sceneBounds(other).getMinY());
             assertEquals(Set.of(other), settles.keySet());
             other.setScrollBehavior(FloatingToolbar.ScrollBehavior.PINNED);
             assertTrue(settles.isEmpty(), "a pinned one is not settled");
@@ -305,8 +304,8 @@ public class FloatingToolbarScrollTest {
             assertSame(dock, ModalSheet.of(sheet), "the sheet stays docked");
             assertNull(other.getSkin(), "styled in the pulse");
             layOut(shell);
-            assertEquals(WIDTH / 2, inScene(other).getCenterX(), 0.5, "centered");
-            assertEquals(inScene(area).getMaxY() - 16, inScene(other).getMaxY(), 0.5, "16 above the end");
+            assertEquals(WIDTH / 2, Nodes.sceneBounds(other).getCenterX(), 0.5, "centered");
+            assertEquals(Nodes.sceneBounds(area).getMaxY() - 16, Nodes.sceneBounds(other).getMaxY(), 0.5, "16 above the end");
         });
     }
 
@@ -318,7 +317,7 @@ public class FloatingToolbarScrollTest {
         scrolling.nanoTime = () -> nanos[0];
         scrollTo(shell, page.scroll, 400);
         var row = page.rows.getChildren().get(8);
-        double y = inScene(row).getMinY() + 10;
+        double y = Nodes.sceneBounds(row).getMinY() + 10;
         fire(row, MouseEvent.MOUSE_PRESSED, y);
         // past the slop first
         fire(row, MouseEvent.MOUSE_DRAGGED, y + 20);
@@ -369,10 +368,6 @@ public class FloatingToolbarScrollTest {
 
     private static double range(ScrollPane scroll) {
         return scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {

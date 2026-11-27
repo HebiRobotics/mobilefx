@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
@@ -63,11 +62,11 @@ public class ShellDrawerTiledTest {
                     if (tiled && android) {
                         assertNotNull(rail.lookup("#drawer-first"), what + " the drawer's items on the rail");
                         assertNull(rail.lookup("#tab-first"), what + " in place of the tabs");
-                        assertEquals(inScene(rail).getMaxX(), inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                        assertEquals(Nodes.sceneBounds(rail).getMaxX(), Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     } else if (tiled) {
                         assertEquals(280, drawer.getPanel().getWidth(), what);
                         assertEquals(0, drawer.getPanel().getTranslateX(), what);
-                        assertEquals(280, inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                        assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     }
                 });
             }
@@ -220,22 +219,22 @@ public class ShellDrawerTiledTest {
             assertEquals(Chrome.MENU_OPEN, menu.getIcon());
             assertNull(rail.lookup(".headline"), "no title");
             var first = (Region) rail.lookup("#drawer-first");
-            var pill = inScene(first.lookup(".pill"));
+            var pill = Nodes.sceneBounds(first.lookup(".pill"));
             assertEquals(56, pill.getHeight(), "a row");
-            assertEquals(20, pill.getMinX() - inScene(rail).getMinX());
+            assertEquals(20, pill.getMinX() - Nodes.sceneBounds(rail).getMinX());
             assertTrue(first.getPseudoClassStates().contains(SELECTED), "the drawer's selected item");
             var second = rail.lookup("#drawer-second");
-            var count = inScene(second.lookup(".badge-count"));
-            var icon = inScene(second.lookup(".icon"));
+            var count = Nodes.sceneBounds(second.lookup(".badge-count"));
+            var icon = Nodes.sceneBounds(second.lookup(".icon"));
             assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
-            assertEquals(inScene(rail).getMaxX(), inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
+            assertEquals(Nodes.sceneBounds(rail).getMaxX(), Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
 
             fire(menu);
             layOut(shell, 1000);
             assertFalse(shell.isSidebarExpanded());
             assertEquals(96, rail.getWidth(), "collapsed");
             assertEquals(64, first.getHeight(), "the icon over the label");
-            assertEquals(96, inScene(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(96, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
 
             fire(menu);
             layOut(shell, 1000);
@@ -264,8 +263,8 @@ public class ShellDrawerTiledTest {
                 fire(rail.lookup(".header > .icon-button"));
                 layOut(shell, width);
                 assertTrue(isShownIn(content, rail), width + " expanded");
-                var first = inScene(rail.lookup("#drawer-first"));
-                assertEquals(40, first.getMinY() - inScene(content).getMaxY(), 0.01, width + " above the items");
+                var first = Nodes.sceneBounds(rail.lookup("#drawer-first"));
+                assertEquals(40, first.getMinY() - Nodes.sceneBounds(content).getMaxY(), 0.01, width + " above the items");
 
                 fire(rail.lookup(".header > .icon-button"));
                 layOut(shell, width);
@@ -293,7 +292,7 @@ public class ShellDrawerTiledTest {
             layOut(shell, 700);
             assertTrue(rail.getWidth() >= 220, "expanded at " + rail.getWidth());
             assertTrue(rail.getPseudoClassStates().contains(MODAL));
-            assertEquals(96, inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages keep their place");
+            assertEquals(96, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages keep their place");
             var scrim = rail.getParent().lookup(".scrim");
             assertTrue(scrim.isVisible());
 
@@ -332,11 +331,11 @@ public class ShellDrawerTiledTest {
             assertTrue(drawer.lookup(".scrim").isVisible());
             var first = (Region) drawer.lookup("#drawer-first");
             assertEquals(56, first.getHeight());
-            assertEquals(20, inScene(first).getMinX() - inScene(panel).getMinX());
+            assertEquals(20, Nodes.sceneBounds(first).getMinX() - Nodes.sceneBounds(panel).getMinX());
             assertEquals(first.prefWidth(-1), first.getWidth(), "hugs its icon and label");
             var second = drawer.lookup("#drawer-second");
-            var count = inScene(second.lookup(".badge-count"));
-            assertEquals(inScene(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
+            var count = Nodes.sceneBounds(second.lookup(".badge-count"));
+            assertEquals(Nodes.sceneBounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
 
             fire(second);
             assertEquals("Second", shell.getSelectedTab().getName());
@@ -355,7 +354,7 @@ public class ShellDrawerTiledTest {
                 shell.showDrawer();
                 FxTester.layoutPulse(shell.getScene());
                 FxTester.finishTransitions();
-                var at = inScene(drawer.lookup("#drawer-first"));
+                var at = Nodes.sceneBounds(drawer.lookup("#drawer-first"));
                 double x = at.getMinX() + 50;
                 double y = at.getCenterY();
                 var node = drawer.lookup("#drawer-first");
@@ -419,10 +418,6 @@ public class ShellDrawerTiledTest {
         // the chrome that changed with the width
         MobileRoot.of(shell).applyCss();
         MobileRoot.of(shell).layout();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // as a tap on the tab

@@ -35,6 +35,7 @@ import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OnScreenKeyboard;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
 import us.hebi.mobilefx.host.internal.HostApplication;
@@ -456,7 +457,7 @@ public class DesktopKeyboardTest {
             tap(field);
             FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
-            var keys = ControlTextTest.fx(() -> keyboard.localToScene(keyboard.getLayoutBounds()));
+            var keys = ControlTextTest.fx(() -> Nodes.sceneBounds(keyboard));
             assertEquals(26, keys.getMinX());
             assertEquals(726, keys.getWidth());
             assertEquals(68, ControlTextTest.fx(() -> key(keyboard, "g").getLayoutBounds().getWidth()), 0.5);
@@ -610,7 +611,7 @@ public class DesktopKeyboardTest {
                 assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
                 assertEquals(0, ControlTextTest.fx(root::getKeyboardOverlap));
                 FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::getHeight) == 834);
-                var field = ControlTextTest.fx(() -> number.localToScene(number.getLayoutBounds()));
+                var field = ControlTextTest.fx(() -> Nodes.sceneBounds(number));
                 var card = ControlTextTest.fx(() -> keyboard.lookup(".panel").localToScene(keyboard.lookup(".panel").getLayoutBounds()));
                 double arrow = ControlTextTest.fx(() -> keyboard.lookup(".arrow").getLayoutBounds().getHeight());
                 assertEquals(field.getMaxY() - 6.5 + arrow, card.getMinY(), 1, "below the field, the arrow at its caret");

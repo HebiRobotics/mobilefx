@@ -442,7 +442,7 @@ public class PressStatesTest {
                 assertEquals(button.getWidth(), menu.getWidth(), platform.name());
                 assertEquals(button.getHeight(), menu.getHeight(), platform.name());
                 assertFalse(hasArrow(menu), platform.name());
-                var glyph = menu.sceneToLocal(icon.localToScene(icon.getLayoutBounds()));
+                var glyph = menu.sceneToLocal(Nodes.sceneBounds(icon));
                 assertEquals(target / 2, glyph.getCenterX(), 0.5, platform.name() + " the icon in the middle");
                 assertEquals(target / 2, glyph.getCenterY(), 0.5, platform.name() + " the icon in the middle");
             });

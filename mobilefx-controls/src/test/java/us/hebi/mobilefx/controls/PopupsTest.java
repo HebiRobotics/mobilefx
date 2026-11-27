@@ -398,7 +398,7 @@ public class PopupsTest {
                         var textEnd = choice.sceneToLocal(text.localToScene(text.getBoundsInLocal())).getMaxX();
                         // the arrow's shape is not scaled to its region, it is drawn at its own size around the middle
                         var arrow = (Region) choice.lookup(".open-button > .arrow");
-                        double arrowStart = choice.sceneToLocal(arrow.localToScene(arrow.getLayoutBounds())).getCenterX()
+                        double arrowStart = choice.sceneToLocal(Nodes.sceneBounds(arrow)).getCenterX()
                                 - arrow.getShape().getLayoutBounds().getWidth() / 2;
                         assertTrue(arrowStart > textEnd, what + ": the arrow from " + arrowStart + ", the text to " + textEnd);
                         assertTrue(arrowStart < choice.getWidth(), what + " inside the box");

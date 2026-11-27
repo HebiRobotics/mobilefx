@@ -8,7 +8,6 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -246,7 +245,7 @@ public class ListItemTest {
                 for (var row : List.of(plain, valued)) {
                     var content = row.getContent();
                     var title = row.getTitleLabel();
-                    assertTrue(scene(content).getMinY() >= scene(title).getMaxY(), platform + " " + row.getTitle() + " under the title");
+                    assertTrue(Nodes.sceneBounds(content).getMinY() >= Nodes.sceneBounds(title).getMaxY(), platform + " " + row.getTitle() + " under the title");
                     assertEquals(text(row).getLayoutBounds().getWidth(), content.getLayoutBounds().getWidth(), 0.5,
                             platform + " " + row.getTitle() + " as wide as the text");
                     assertNotEquals(AccessibleRole.BUTTON, row.getAccessibleRole(), platform + " " + row.getTitle());
@@ -254,8 +253,8 @@ public class ListItemTest {
                 assertNull(plain.lookup(".title-line"), platform + " no value");
                 var value = (Label) valued.lookup(".title-line > .value");
                 assertEquals("40 %", value.getText());
-                assertEquals(scene(text(valued)).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
-                assertTrue(scene(value).getMaxY() <= scene(slider).getMinY(), platform + " above the slider");
+                assertEquals(Nodes.sceneBounds(text(valued)).getMaxX(), Nodes.sceneBounds(value).getMaxX(), 0.5, platform + " at the end of the title line");
+                assertTrue(Nodes.sceneBounds(value).getMaxY() <= Nodes.sceneBounds(slider).getMinY(), platform + " above the slider");
                 slider.setValue(75);
                 assertEquals("75 %", value.getText(), platform.name());
             });
@@ -277,7 +276,7 @@ public class ListItemTest {
                 var value = (Label) limits.lookup(".title-line > .value");
                 assertEquals("-90 to 120", value.getText(), platform.name());
                 assertEquals(((Label) single.lookup(".title-line > .value")).getFont(), value.getFont(), platform.name());
-                assertTrue(scene(value).getMaxY() <= scene(range).getMinY(), platform + " above the slider");
+                assertTrue(Nodes.sceneBounds(value).getMaxY() <= Nodes.sceneBounds(range).getMinY(), platform + " above the slider");
                 range.setHigh(150);
                 assertEquals("-90 to 150", value.getText(), platform.name());
             });
@@ -300,7 +299,7 @@ public class ListItemTest {
                 assertEquals("50 %", value.getText(), platform.name());
                 assertTrue(value.getStyleClass().contains(TextRole.BODY.getStyleClass()), platform + " in the title's text");
                 assertEquals(row.getTitleLabel().getFont(), value.getFont(), platform.name());
-                assertEquals(scene(text(row)).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
+                assertEquals(Nodes.sceneBounds(text(row)).getMaxX(), Nodes.sceneBounds(value).getMaxX(), 0.5, platform + " at the end of the title line");
 
                 row.setContent(null);
                 assertNull(row.lookup(".title-line"), platform + " title back in the text");
@@ -336,15 +335,15 @@ public class ListItemTest {
                 var value = (Label) row.lookup(".title-line > .value");
                 assertNotNull(value, platform + " in the title line");
                 assertTrue(value.getStyleClass().contains(TextRole.SUBHEADLINE.getStyleClass()), platform + " in the subtitle's text");
-                var title = scene(row.getTitleLabel());
-                assertEquals(scene(row.lookup(".title-line")).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
-                assertTrue(scene(value).getMinX() >= title.getMaxX(), platform + " after the sender");
-                assertTrue(scene(value).getMinY() >= title.getMinY() && scene(value).getMaxY() <= title.getMaxY(),
+                var title = Nodes.sceneBounds(row.getTitleLabel());
+                assertEquals(Nodes.sceneBounds(row.lookup(".title-line")).getMaxX(), Nodes.sceneBounds(value).getMaxX(), 0.5, platform + " at the end of the title line");
+                assertTrue(Nodes.sceneBounds(value).getMinX() >= title.getMaxX(), platform + " after the sender");
+                assertTrue(Nodes.sceneBounds(value).getMinY() >= title.getMinY() && Nodes.sceneBounds(value).getMaxY() <= title.getMaxY(),
                         platform + " within the sender's line");
-                assertTrue(scene(value).getMaxY() <= scene(row.getSubtitleLabel()).getMinY(), platform + " above the subject");
+                assertTrue(Nodes.sceneBounds(value).getMaxY() <= Nodes.sceneBounds(row.getSubtitleLabel()).getMinY(), platform + " above the subject");
                 assertTrue(shown(row.getTitleLabel()).endsWith("..."), platform + " the sender on one line");
                 assertTrue(shown(row.getSubtitleLabel()).endsWith("..."), platform + " the subject on one line");
-                assertEquals(scene(row.getTitleLabel()).getMinY(), scene(avatar).getMinY(), 1, platform + " the avatar at the top");
+                assertEquals(Nodes.sceneBounds(row.getTitleLabel()).getMinY(), Nodes.sceneBounds(avatar).getMinY(), 1, platform + " the avatar at the top");
                 assertEquals(Set.of(PseudoClass.getPseudoClass("three-line")), lines(row), platform.name());
 
                 row.setPreview("");
@@ -385,12 +384,12 @@ public class ListItemTest {
                 layOut(platform, read, unread);
                 assertNull(read.lookup(".unread-dot"), platform + " none until unread");
                 var dot = unread.lookup(".unread-dot");
-                var title = scene(unread.getTitleLabel());
+                var title = Nodes.sceneBounds(unread.getTitleLabel());
                 if (platform == MobileOs.IOS) {
                     assertTrue(dot.isVisible(), platform.name());
-                    var bounds = scene(dot);
+                    var bounds = Nodes.sceneBounds(dot);
                     assertTrue(bounds.getWidth() > 0, platform.name());
-                    assertTrue(bounds.getMinX() >= scene(unread).getMinX() && bounds.getMaxX() <= scene(text(unread)).getMinX(),
+                    assertTrue(bounds.getMinX() >= Nodes.sceneBounds(unread).getMinX() && bounds.getMaxX() <= Nodes.sceneBounds(text(unread)).getMinX(),
                             platform + " in the start padding");
                     assertEquals(title.getCenterY(), bounds.getCenterY(), 1, platform + " on the sender's line");
                 } else {
@@ -602,8 +601,8 @@ public class ListItemTest {
                     var segments = (SegmentedControl) row.getTrailing();
                     // Android's segments leave no room for "Theme" beside them
                     if (row != theme || platform == MobileOs.ANDROID) {
-                        var titleBounds = row.sceneToLocal(scene(row.getTitleLabel()));
-                        var segmentsBounds = row.sceneToLocal(scene(segments));
+                        var titleBounds = row.sceneToLocal(Nodes.sceneBounds(row.getTitleLabel()));
+                        var segmentsBounds = row.sceneToLocal(Nodes.sceneBounds(segments));
                         String name = platform + " " + row.getTitle();
                         assertEquals(titleBounds.getMinX(), segmentsBounds.getMinX(), 0.5, name + " under a title a word of which does not fit beside");
                         assertTrue(segmentsBounds.getMinY() >= titleBounds.getMaxY() - 0.5, name + " under the title");
@@ -613,9 +612,9 @@ public class ListItemTest {
                     }
                     assertEquals(393, row.getWidth(), 0.5, platform + " " + row.getTitle() + " within the screen");
                     assertEquals(row.getWidth() - row.getPadding().getRight(),
-                            row.sceneToLocal(segments.localToScene(segments.getLayoutBounds())).getMaxX(), 0.5, platform.name());
+                            row.sceneToLocal(Nodes.sceneBounds(segments)).getMaxX(), 0.5, platform.name());
                     var title = row.getTitleLabel();
-                    var titleBounds = row.sceneToLocal(title.localToScene(title.getLayoutBounds()));
+                    var titleBounds = row.sceneToLocal(Nodes.sceneBounds(title));
                     double room = segments.getParent().getBoundsInParent().getMaxX() - titleBounds.getMinX() - row.getSpacing();
                     boolean fits = segments.prefWidth(-1) <= room;
                     String name = platform + " " + row.getTitle();
@@ -666,7 +665,7 @@ public class ListItemTest {
                 layOut(MobileOs.ANDROID, scale, 360, row);
                 var title = row.getTitleLabel();
                 var textBounds = text(row).getBoundsInParent();
-                var buttonBounds = row.sceneToLocal(scene(button));
+                var buttonBounds = row.sceneToLocal(Nodes.sceneBounds(button));
                 String name = "at " + scale;
                 assertEquals(title.getText(), shown(title), name);
                 assertEquals(title.prefHeight(-1), title.getHeight(), 0.5, name + " one line");
@@ -689,8 +688,8 @@ public class ListItemTest {
             var row = ListItem.control("Keep the screen on while the phone is charging", on);
             layOut(MobileOs.ANDROID, 2.0, 393, row);
             var title = row.getTitleLabel();
-            var titleBounds = row.sceneToLocal(scene(title));
-            assertTrue(row.sceneToLocal(scene(on)).getMinX() >= titleBounds.getMaxX(), "beside");
+            var titleBounds = row.sceneToLocal(Nodes.sceneBounds(title));
+            assertTrue(row.sceneToLocal(Nodes.sceneBounds(on)).getMinX() >= titleBounds.getMaxX(), "beside");
             assertTrue(title.getHeight() >= 3 * title.prefHeight(-1) - 0.5, "three lines " + title.getHeight());
             var word = new Text();
             word.setFont(title.getFont());
@@ -709,8 +708,8 @@ public class ListItemTest {
                 var segments = new SegmentedControl("Day", "Week", "Month");
                 var row = ListItem.control("Range", segments);
                 layOut(platform, 1.0, 393, row);
-                var titleBounds = row.sceneToLocal(scene(row.getTitleLabel()));
-                var segmentsBounds = row.sceneToLocal(scene(segments));
+                var titleBounds = row.sceneToLocal(Nodes.sceneBounds(row.getTitleLabel()));
+                var segmentsBounds = row.sceneToLocal(Nodes.sceneBounds(segments));
                 assertTrue(segmentsBounds.getMinX() >= titleBounds.getMaxX(), platform + " beside");
                 assertEquals(titleBounds.getCenterY(), segmentsBounds.getCenterY(), 1, platform + " on the title's line");
             });
@@ -731,7 +730,7 @@ public class ListItemTest {
                 layOut(platform, time, wider, stacked);
                 // past the first pass, which moves every node from where it was created
                 time.getParent().layout();
-                assertTrue(stacked.getTrailing().getLocalToSceneTransform().getTy() >= scene(text(stacked)).getMaxY() - 0.5,
+                assertTrue(stacked.getTrailing().getLocalToSceneTransform().getTy() >= Nodes.sceneBounds(text(stacked)).getMaxY() - 0.5,
                         platform + " stacked");
                 for (var row : List.of(time, wider, stacked)) {
                     assertFalse(row.isNeedsLayout(), platform + " " + row.getTitle());
@@ -949,8 +948,8 @@ public class ListItemTest {
                     String name = platform + " " + chars[i][0] + "/" + chars[i][1];
                     var title = row.getTitleLabel();
                     var value = (Label) row.getTrailing();
-                    var titleBounds = row.sceneToLocal(title.localToScene(title.getLayoutBounds()));
-                    var valueBounds = row.sceneToLocal(value.localToScene(value.getLayoutBounds()));
+                    var titleBounds = row.sceneToLocal(Nodes.sceneBounds(title));
+                    var valueBounds = row.sceneToLocal(Nodes.sceneBounds(value));
                     assertFalse(row.isNeedsLayout(), name + " at rest");
                     if (platform == MobileOs.ANDROID) {
                         assertTrue(row.getHeight() >= 56 - 0.5, name);
@@ -986,13 +985,13 @@ public class ListItemTest {
             layOut(MobileOs.IOS, 1, 1200, row);
             var title = row.getTitleLabel();
             var value = row.lookup(".value");
-            assertEquals(scene(title).getMinY(), scene(value).getMinY(), 0.5, "side by side at Large");
+            assertEquals(Nodes.sceneBounds(title).getMinY(), Nodes.sceneBounds(value).getMinY(), 0.5, "side by side at Large");
             double large = row.getHeight();
 
             title.setStyle("-fx-font-size: 44px");
             row.getParent().applyCss();
             row.getParent().layout();
-            assertTrue(scene(value).getMinX() > scene(title).getMaxX(), "side by side at Large with a 44 px title");
+            assertTrue(Nodes.sceneBounds(value).getMinX() > Nodes.sceneBounds(title).getMaxX(), "side by side at Large with a 44 px title");
             title.setStyle(null);
 
             var host = FakeHost.install();
@@ -1002,8 +1001,8 @@ public class ListItemTest {
                 row.getParent().applyCss();
                 row.getParent().layout();
                 assertEquals(40, title.getFont().getSize(), 0.01);
-                assertTrue(scene(value).getMinY() >= scene(title).getMaxY() - 0.5, "under the title at AX3");
-                assertEquals(scene(title).getMinX(), scene(value).getMinX(), 0.5, "under the title at AX3");
+                assertTrue(Nodes.sceneBounds(value).getMinY() >= Nodes.sceneBounds(title).getMaxY() - 0.5, "under the title at AX3");
+                assertEquals(Nodes.sceneBounds(title).getMinX(), Nodes.sceneBounds(value).getMinX(), 0.5, "under the title at AX3");
                 assertTrue(row.getHeight() > large, row.getHeight() + " " + large);
             } finally {
                 host.close();
@@ -1310,8 +1309,8 @@ public class ListItemTest {
             var items = List.copyOf(menu.getCard().lookupAll(".menu-item"));
             assertEquals(List.of(false, true, false), items.stream().map(item -> item.queryAccessibleAttribute(AccessibleAttribute.SELECTED)).toList());
             var value = row.lookup(".value");
-            var at = value.localToScene(value.getLayoutBounds());
-            var card = menu.getCard().localToScene(menu.getCard().getLayoutBounds());
+            var at = Nodes.sceneBounds(value);
+            var card = Nodes.sceneBounds(menu.getCard());
             assertEquals(at.getMaxX(), card.getMaxX(), 0.5, "trailing edges aligned");
             assertEquals(at.getMinY(), card.getMinY(), 0.5, "from the value's top");
 
@@ -1448,9 +1447,6 @@ public class ListItemTest {
         return row.lookup(".text");
     }
 
-    private static Bounds scene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
 
     // the label's text as it shows, with its ellipsis
     private static String shown(Label label) {

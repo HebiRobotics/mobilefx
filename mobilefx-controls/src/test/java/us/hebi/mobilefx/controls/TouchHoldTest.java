@@ -532,7 +532,7 @@ public class TouchHoldTest {
 
                 // the band goes around the bounds
                 var button = controls.get(0);
-                var bounds = button.localToScene(button.getLayoutBounds());
+                var bounds = Nodes.sceneBounds(button);
                 String what = held ? "held" : "at once";
                 press(finger, button, held);
                 finger.move(new Point2D(bounds.getMaxX() + 40, bounds.getMinY() - 40));
@@ -1127,7 +1127,7 @@ public class TouchHoldTest {
 
     // [scene px] under the middle of the node's bottom edge
     private static Point2D below(Node node, double distance) {
-        var bounds = node.localToScene(node.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(node);
         return new Point2D(bounds.getCenterX(), bounds.getMaxY() + distance);
     }
 

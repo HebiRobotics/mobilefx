@@ -20,6 +20,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.maps.LatLng;
@@ -65,29 +66,29 @@ public class MapsAppTest {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             Region content = page.getContent();
-            assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(content));
+            assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), Nodes.sceneBounds(content));
             assertSame(page.getMap(), content.getChildrenUnmodifiable().getFirst(), "the map below the toolbars");
-            assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(page.getMap()));
+            assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), Nodes.sceneBounds(page.getMap()));
             assertTrue(page.getMap().getStyleClass().contains("native-view"));
 
             var overlay = content.lookup(".maps-overlay");
-            assertEquals(new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34), inScene(overlay));
-            var search = inScene(page.getSearch());
-            var myLocation = inScene(page.getMyLocation().getParent());
+            assertEquals(new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34), Nodes.sceneBounds(overlay));
+            var search = Nodes.sceneBounds(page.getSearch());
+            var myLocation = Nodes.sceneBounds(page.getMyLocation().getParent());
             assertEquals(59 + 16, search.getMinY(), 1e-9, "the search below the status bar");
             assertEquals(HEIGHT - 34 - 16, myLocation.getMaxY(), 1e-9, "the my location button above the home indicator");
             assertEquals(WIDTH - 16, myLocation.getMaxX(), 1e-9, "at the end");
             // both in one floating toolbar, the map types above the my location button
             assertSame(page.getMyLocation().getParent(), page.getTypes().getParent(), "in one toolbar");
-            var types = inScene(page.getTypes());
-            assertTrue(types.getMaxY() <= inScene(page.getMyLocation()).getMinY(), "the map types above the my location button: " + types);
-            assertEquals(inScene(page.getMyLocation()).getCenterX(), types.getCenterX(), 1e-9, "in one column");
+            var types = Nodes.sceneBounds(page.getTypes());
+            assertTrue(types.getMaxY() <= Nodes.sceneBounds(page.getMyLocation()).getMinY(), "the map types above the my location button: " + types);
+            assertEquals(Nodes.sceneBounds(page.getMyLocation()).getCenterX(), types.getCenterX(), 1e-9, "in one column");
             for (Bounds bar : new Bounds[]{search, types, myLocation}) {
-                assertTrue(inScene(page.getMap()).contains(bar), "over the map: " + bar);
+                assertTrue(Nodes.sceneBounds(page.getMap()).contains(bar), "over the map: " + bar);
             }
             // the platform's compass and camera below the search bar, its logo above the home indicator
             assertEquals(new Insets(search.getMaxY(), 0, 34, 0), page.getMap().getMapPadding());
-            var preview = inScene(page.getPreview());
+            var preview = Nodes.sceneBounds(page.getPreview());
             assertEquals(16, preview.getMinX(), 1e-9, "the snapshot at the start");
             assertEquals(myLocation.getMaxY(), preview.getMaxY(), 1e-9, "at the bottom with the controls");
         });
@@ -108,13 +109,13 @@ public class MapsAppTest {
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     var inside = new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34);
-                    assertEquals(inside, inScene(page.getMap()), platform + " inside the safe area");
-                    assertEquals(inside, inScene(page.getContent().lookup(".maps-overlay")), platform + " the toolbars with it");
+                    assertEquals(inside, Nodes.sceneBounds(page.getMap()), platform + " inside the safe area");
+                    assertEquals(inside, Nodes.sceneBounds(page.getContent().lookup(".maps-overlay")), platform + " the toolbars with it");
                 });
 
                 FxTester.runAndWait(() -> underBars.setSelected(true));
                 FxTester.waitForEvents();
-                FxTester.runAndWait(() -> assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(page.getMap()),
+                FxTester.runAndWait(() -> assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), Nodes.sceneBounds(page.getMap()),
                         platform + " under the system bars again"));
             }
         } finally {
@@ -128,7 +129,7 @@ public class MapsAppTest {
         FxTester.runAndWait(() -> {
             var picked = Touch.tap(page.getMap().getScene(), WIDTH / 2, HEIGHT / 2);
             assertTrue(isIn(picked, page.getMap()), "the map, not " + picked);
-            var search = inScene(page.getSearch());
+            var search = Nodes.sceneBounds(page.getSearch());
             assertTrue(isIn(Touch.tap(page.getMap().getScene(), search.getCenterX(), search.getCenterY()), page.getSearch()));
             page.getSearch().setExpanded(false);
         });
@@ -141,8 +142,8 @@ public class MapsAppTest {
             var look = page.getLook();
             assertTrue(look.getStyleClass().contains("look-menu"), "the sampler's look menu");
             assertTrue(isIn(look, page.getSearch()), "in the search bar");
-            var editor = inScene(page.getSearch().getEditor());
-            assertTrue(inScene(look).getMinX() >= editor.getMaxX(), "after the field: " + inScene(look));
+            var editor = Nodes.sceneBounds(page.getSearch().getEditor());
+            assertTrue(Nodes.sceneBounds(look).getMinX() >= editor.getMaxX(), "after the field: " + Nodes.sceneBounds(look));
         });
     }
 
@@ -155,10 +156,10 @@ public class MapsAppTest {
             assertEquals(Icons.SETTINGS, gear.getIcon());
             var bar = page.getSearch();
             assertTrue(isIn(gear, bar), "in the search bar");
-            var at = inScene(gear);
-            assertTrue(at.getMinX() >= inScene(page.getLook()).getMaxX(), "after the palette: " + at);
-            assertTrue(at.getMaxX() <= WIDTH - 16 && at.getMaxX() >= inScene(bar).getMaxX() - 16, "at the bar's end: " + at);
-            assertTrue(at.getMinY() >= 59 && at.getMaxY() <= inScene(bar).getMaxY(), "at the top: " + at);
+            var at = Nodes.sceneBounds(gear);
+            assertTrue(at.getMinX() >= Nodes.sceneBounds(page.getLook()).getMaxX(), "after the palette: " + at);
+            assertTrue(at.getMaxX() <= WIDTH - 16 && at.getMaxX() >= Nodes.sceneBounds(bar).getMaxX() - 16, "at the bar's end: " + at);
+            assertTrue(at.getMinY() >= 59 && at.getMaxY() <= Nodes.sceneBounds(bar).getMaxY(), "at the top: " + at);
         });
     }
 
@@ -382,10 +383,6 @@ public class MapsAppTest {
 
     private static List<String> checked(List<MenuItem> items) {
         return items.stream().filter(item -> ((RadioMenuItem) item).isSelected()).map(MenuItem::getText).toList();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static boolean isShown(Node node) {

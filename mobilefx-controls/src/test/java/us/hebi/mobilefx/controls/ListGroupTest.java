@@ -286,11 +286,11 @@ public class ListGroupTest {
     }
 
     private static double top(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinY();
+        return Nodes.sceneBounds(node).getMinY();
     }
 
     private static double bottom(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMaxY();
+        return Nodes.sceneBounds(node).getMaxY();
     }
 
     private static ListItem row(String title) {

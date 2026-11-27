@@ -244,8 +244,8 @@ public class TimePickerDialogTest {
         FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            var half = bounds(dialog.am);
-            var label = bounds(dialog.am.getGraphic());
+            var half = Nodes.sceneBounds(dialog.am);
+            var label = Nodes.sceneBounds(dialog.am.getGraphic());
             assertTrue(label.getMinX() >= half.getMinX() + 4 - 0.5 && label.getMaxX() <= half.getMaxX() - 4 + 0.5,
                     label + " in " + half);
             assertTrue(dialog.am.getGraphic().getScaleX() < 1, "shrunk");
@@ -267,7 +267,7 @@ public class TimePickerDialogTest {
             FxTester.runAndWait(() -> dialog.am.setText("Nachmittags"));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
-                var half = bounds(dialog.am);
+                var half = Nodes.sceneBounds(dialog.am);
                 var label = shown(dialog.am);
                 double size = dialog.am.getFont().getSize();
                 assertTrue(size > 20, "the role at twice the text size, " + size);
@@ -410,16 +410,16 @@ public class TimePickerDialogTest {
         var dialog = open(page);
         FxTester.runAndWait(() -> {
             var pane = dialog.getDialogPane();
-            var card = pane.localToScene(pane.getLayoutBounds());
+            var card = Nodes.sceneBounds(pane);
             assertTrue(card.getMinY() >= 0 && card.getMaxY() <= 360, "on a screen 360 dp high: " + card);
             assertEquals(200, dialog.dial.getWidth(), 0.5, "ClockDialMinContainerSize below 330 dp");
             assertEquals(24 + 216 + 36 + 200 + 24, pane.getWidth(), 1, "the column, 36 dp, the dial and 24 dp on either side");
-            var hour = bounds(dialog.hour);
-            var minute = bounds(dialog.minute);
-            var am = bounds(dialog.am);
-            var pm = bounds(dialog.pm);
-            var dial = bounds(dialog.dial);
-            var title = bounds(dialog.lookup(".title"));
+            var hour = Nodes.sceneBounds(dialog.hour);
+            var minute = Nodes.sceneBounds(dialog.minute);
+            var am = Nodes.sceneBounds(dialog.am);
+            var pm = Nodes.sceneBounds(dialog.pm);
+            var dial = Nodes.sceneBounds(dialog.dial);
+            var title = Nodes.sceneBounds(dialog.lookup(".title"));
             assertEquals(hour.getMinY(), minute.getMinY(), 0.5, "the selectors in a row");
             assertEquals(minute.getMaxX() + 36, dial.getMinX(), 0.5, "the dial beside them");
             assertEquals(hour.getMaxY() + 16, am.getMinY(), 0.5, "the toggle under them");
@@ -430,15 +430,15 @@ public class TimePickerDialogTest {
             assertEquals(dial.getCenterY(), (hour.getMinY() + am.getMaxY()) / 2, 0.5, "the column centered on the dial");
             assertEquals(hour.getMinX(), title.getMinX(), 0.5, "the title over the column");
             assertTrue(title.getMaxY() <= hour.getMinY(), "above the selectors");
-            assertTrue(bounds(dialog.mode).getMinY() >= dial.getMaxY(), "the buttons under the dial");
+            assertTrue(Nodes.sceneBounds(dialog.mode).getMinY() >= dial.getMaxY(), "the buttons under the dial");
         });
         tap(page.scene, FxTester.runAndWait(() -> center(dialog.mode)));
         FxTester.runAndWait(() -> {
             assertNull(dialog.lookup(".side"), "input mode keeps its layout");
-            var title = bounds(dialog.lookup(".title"));
-            var field = bounds(dialog.hourField);
+            var title = Nodes.sceneBounds(dialog.lookup(".title"));
+            var field = Nodes.sceneBounds(dialog.hourField);
             assertTrue(title.getMaxY() <= field.getMinY(), "the title over the fields");
-            assertTrue(bounds(dialog.am).getMaxY() <= bounds(dialog.pm).getMinY(), "AM over PM beside the fields");
+            assertTrue(Nodes.sceneBounds(dialog.am).getMaxY() <= Nodes.sceneBounds(dialog.pm).getMinY(), "AM over PM beside the fields");
             page.root.back();
         });
     }
@@ -558,14 +558,11 @@ public class TimePickerDialogTest {
                 .orElseThrow();
     }
 
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
 
     // the dial beside the selectors or under them and its size, as laid out
     private static String arrangement(TimePickerDialog dialog) {
-        var minute = bounds(dialog.minute);
-        var dial = bounds(dialog.dial);
+        var minute = Nodes.sceneBounds(dialog.minute);
+        var dial = Nodes.sceneBounds(dialog.dial);
         String place = Math.abs(minute.getMaxX() + 36 - dial.getMinX()) < 0.5 ? "beside"
                 : dial.getMinY() >= minute.getMaxY() ? "under" : "neither " + minute + " " + dial;
         return place + " " + Math.round(dial.getWidth());
@@ -599,7 +596,7 @@ public class TimePickerDialogTest {
     }
 
     private static double sceneX(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinX();
+        return Nodes.sceneBounds(node).getMinX();
     }
 
     private static Point2D center(Node node) {

@@ -1,7 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -37,8 +35,8 @@ public class TopAppBarTitleWrapTest {
             var title = (Label) bar.lookup(".title");
             assertEquals("Module settings", shown(title), "whole");
             assertTrue(title.getHeight() > 64, "on two lines: " + title.getHeight());
-            assertTrue(bounds(bar).getMaxY() >= bounds(title).getMaxY() - 0.5, "the bar grew for it");
-            assertTrue(bounds(content).getMinY() >= bounds(bar).getMaxY() - 0.5, "the content below the bar");
+            assertTrue(Nodes.sceneBounds(bar).getMaxY() >= Nodes.sceneBounds(title).getMaxY() - 0.5, "the bar grew for it");
+            assertTrue(Nodes.sceneBounds(content).getMinY() >= Nodes.sceneBounds(bar).getMaxY() - 0.5, "the content below the bar");
         });
     }
 
@@ -87,10 +85,6 @@ public class TopAppBarTitleWrapTest {
 
     private static String shown(Label label) {
         return ((Text) label.lookup(".text")).getText();
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
 }

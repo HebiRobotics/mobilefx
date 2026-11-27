@@ -146,7 +146,7 @@ public class LargeTitleTest {
                 // the title's line of 36 and 44 dp at the band's top, where Compose clamps the padding below its baseline
                 var text = label.lookup(".text");
                 double top = large.localToScene(0, 0).getY();
-                assertEquals(top + (medium ? 36 : 44) / 2.0, text.localToScene(text.getLayoutBounds()).getCenterY(), 0.5, size + " title's line");
+                assertEquals(top + (medium ? 36 : 44) / 2.0, Nodes.sceneBounds(text).getCenterY(), 0.5, size + " title's line");
 
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");

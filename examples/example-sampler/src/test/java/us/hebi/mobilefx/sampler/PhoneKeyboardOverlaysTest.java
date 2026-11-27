@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -67,17 +68,17 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
-                var sheet = bounds(sampler.root.lookup(".overlay .sheet-scroll"));
+                var sheet = Nodes.sceneBounds(sampler.root.lookup(".overlay .sheet-scroll"));
                 // its padding for the home indicator goes under the keyboard
                 double homeIndicator = ((Region) sampler.root.lookup(".overlay .bottom-sheet")).snappedBottomInset();
                 assertTrue(sheet.getMinY() >= phone.safeArea.getTop() && sheet.getMaxY() - homeIndicator <= phone.keyboardTop(),
                         phone + " sheet between the status bar and the keyboard " + sheet);
-                var field = bounds(sampler.field(".overlay"));
+                var field = Nodes.sceneBounds(sampler.field(".overlay"));
                 assertTrue(field.getMinY() >= sheet.getMinY() && field.getMaxY() <= phone.keyboardTop(),
                         phone + " field in the sheet above the keyboard " + field);
             });
             sampler.hideKeyboard();
-            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".overlay .sheet-scroll")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, Nodes.sceneBounds(sampler.root.lookup(".overlay .sheet-scroll")), phone + " back down"));
         }
     }
 
@@ -87,28 +88,28 @@ public class PhoneKeyboardOverlaysTest {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Dialog with field", ".scene-dialog .dialog-pane");
             FxTester.runAndWait(() -> {
-                var title = bounds(sampler.root.lookup(".scene-dialog .header-panel .label"));
-                var field = bounds(sampler.field(".scene-dialog"));
+                var title = Nodes.sceneBounds(sampler.root.lookup(".scene-dialog .header-panel .label"));
+                var field = Nodes.sceneBounds(sampler.field(".scene-dialog"));
                 assertTrue(field.getMinY() >= title.getMaxY(), phone + " field below the title " + field + " under " + title);
                 assertTrue(field.getMinX() > open.getMinX() && field.getMaxX() < open.getMaxX(), phone + " inside the card's sides " + field);
             });
             sampler.showKeyboard();
             FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
-                var card = bounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
+                var card = Nodes.sceneBounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
                 assertEquals(open.getHeight(), card.getHeight(), phone + " card keeps its height");
                 assertTrue(card.getMinY() < open.getMinY() && card.getMaxY() <= phone.keyboardTop(), phone + " whole card up, above the keyboard " + card);
                 assertTrue(card.getMinY() >= phone.safeArea.getTop(), phone + " card below the status bar " + card);
-                var field = bounds(sampler.field(".scene-dialog"));
+                var field = Nodes.sceneBounds(sampler.field(".scene-dialog"));
                 assertTrue(field.getMinY() >= card.getMinY() && field.getMaxY() <= phone.keyboardTop(),
                         phone + " field in the card above the keyboard " + field);
                 for (Node button : sampler.root.lookupAll(".scene-dialog .button-bar .button")) {
-                    assertTrue(bounds(button).getMinY() >= field.getMaxY() && bounds(button).getMaxY() <= card.getMaxY(),
-                            phone + " button below the field, in the card " + bounds(button));
+                    assertTrue(Nodes.sceneBounds(button).getMinY() >= field.getMaxY() && Nodes.sceneBounds(button).getMaxY() <= card.getMaxY(),
+                            phone + " button below the field, in the card " + Nodes.sceneBounds(button));
                 }
             });
             sampler.hideKeyboard();
-            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".scene-dialog .dialog-pane")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, Nodes.sceneBounds(sampler.root.lookup(".scene-dialog .dialog-pane")), phone + " back down"));
         }
     }
 
@@ -120,15 +121,15 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
-                var body = bounds(sampler.root.lookup(".side-sheet .body"));
+                var body = Nodes.sceneBounds(sampler.root.lookup(".side-sheet .body"));
                 assertEquals(phone.safeArea.getTop(), body.getMinY(), phone + " body from the status bar");
                 assertEquals(phone.keyboardTop(), body.getMaxY(), 0.5, phone + " to the keyboard");
-                var field = bounds(sampler.field(".side-sheet"));
+                var field = Nodes.sceneBounds(sampler.field(".side-sheet"));
                 assertTrue(field.getMinY() >= body.getMinY() && field.getMaxY() <= phone.keyboardTop(),
                         phone + " field in the body above the keyboard " + field);
             });
             sampler.hideKeyboard();
-            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".side-sheet .body")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, Nodes.sceneBounds(sampler.root.lookup(".side-sheet .body")), phone + " back down"));
         }
     }
 
@@ -142,9 +143,9 @@ public class PhoneKeyboardOverlaysTest {
         var bar = FxTester.runAndWait(() -> sampler.shell.getCurrentPage().getTopAppBar());
         var tabs = FxTester.runAndWait(() -> sampler.shell.lookup(".tab-bar"));
         var note = sampler.focus("Note");
-        var rest = FxTester.runAndWait(() -> bounds(note));
-        var barRest = FxTester.runAndWait(() -> bounds(bar));
-        var tabsRest = FxTester.runAndWait(() -> bounds(tabs));
+        var rest = FxTester.runAndWait(() -> Nodes.sceneBounds(note));
+        var barRest = FxTester.runAndWait(() -> Nodes.sceneBounds(bar));
+        var tabsRest = FxTester.runAndWait(() -> Nodes.sceneBounds(tabs));
         double overlap = rest.getMaxY() - phone.keyboardTop();
         assertTrue(overlap > 0 && rest.getMaxY() <= tabsRest.getMinY(), phone + " field on the page, where the keyboard will be " + rest);
 
@@ -152,11 +153,11 @@ public class PhoneKeyboardOverlaysTest {
         FxTester.runAndWait(() -> {
             sampler.assertRootsInPlace();
             assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " up by what the keyboard covered of the field");
-            assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
-            assertEquals(barRest.getMinY() - overlap, bounds(bar).getMinY(), 0.01, phone + " top bar along");
+            assertEquals(phone.keyboardTop(), Nodes.sceneBounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
+            assertEquals(barRest.getMinY() - overlap, Nodes.sceneBounds(bar).getMinY(), 0.01, phone + " top bar along");
             // the page keeps its height and nothing pads it, so the tab bar comes along as the window's own would
-            assertEquals(tabsRest.getMinY() - overlap, bounds(tabs).getMinY(), 0.01, phone + " tab bar along");
-            assertTrue(bounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + bounds(tabs));
+            assertEquals(tabsRest.getMinY() - overlap, Nodes.sceneBounds(tabs).getMinY(), 0.01, phone + " tab bar along");
+            assertTrue(Nodes.sceneBounds(tabs).getMinY() >= phone.keyboardTop(), phone + " tab bar under the keyboard " + Nodes.sceneBounds(tabs));
         });
 
         // The keyboard stays up for the next field, which is above it, and a touch on the panned field is the field's
@@ -164,7 +165,7 @@ public class PhoneKeyboardOverlaysTest {
         var name = FxTester.runAndWait(() -> {
             var field = sampler.root.lookupAll(".text-field").stream().map(TextField.class::cast)
                     .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
-            var shown = bounds(field);
+            var shown = Nodes.sceneBounds(field);
             assertTrue(shown.getMinY() > phone.safeArea.getTop() && shown.getMinY() < barRest.getMaxY(), phone + " Name panned over the top bar's place " + shown);
             Touch.tap(field.getScene(), shown.getCenterX(), shown.getCenterY());
             assertSame(field, field.getScene().getFocusOwner(), phone + " a touch on Name focuses it");
@@ -172,8 +173,8 @@ public class PhoneKeyboardOverlaysTest {
         });
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> frame.getTranslateY() == 0));
         FxTester.runAndWait(() -> {
-            assertEquals(barRest.getMinY(), bounds(bar).getMinY(), phone + " top bar back");
-            assertTrue(bounds(name).getMaxY() <= phone.keyboardTop(), phone + " needs no pan " + bounds(name));
+            assertEquals(barRest.getMinY(), Nodes.sceneBounds(bar).getMinY(), phone + " top bar back");
+            assertTrue(Nodes.sceneBounds(name).getMaxY() <= phone.keyboardTop(), phone + " needs no pan " + Nodes.sceneBounds(name));
         });
         sampler.focus("Note");
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
@@ -181,8 +182,8 @@ public class PhoneKeyboardOverlaysTest {
         sampler.hideKeyboard();
         FxTester.runAndWait(() -> {
             assertEquals(0, frame.getTranslateY(), phone + " back down");
-            assertEquals(rest, bounds(note), phone + " back down");
-            assertEquals(tabsRest, bounds(tabs), phone + " back down");
+            assertEquals(rest, Nodes.sceneBounds(note), phone + " back down");
+            assertEquals(tabsRest, Nodes.sceneBounds(tabs), phone + " back down");
         });
 
         sampler.focus("Name");
@@ -207,7 +208,7 @@ public class PhoneKeyboardOverlaysTest {
         FxTester.runAndWait(() -> {
             scrolling.assertRootsAndPageInPlace();
             assertEquals(0, scrolling.shell.lookup(".frame").getTranslateY(), scrolling.phone + " a page that scrolls");
-            assertTrue(bounds(scrolled).getMaxY() <= scrolling.phone.keyboardTop(), scrolling.phone + " scrolled above the keyboard " + bounds(scrolled));
+            assertTrue(Nodes.sceneBounds(scrolled).getMaxY() <= scrolling.phone.keyboardTop(), scrolling.phone + " scrolled above the keyboard " + Nodes.sceneBounds(scrolled));
         });
 
         var ios = new PhoneSampler(Phone.IPHONE_14_PRO, "Keyboard pan");
@@ -216,7 +217,7 @@ public class PhoneKeyboardOverlaysTest {
         FxTester.runAndWait(() -> {
             ios.assertRootsAndPageInPlace();
             assertEquals(0, ios.shell.lookup(".frame").getTranslateY(), ios.phone.name());
-            assertTrue(bounds(covered).getMaxY() > ios.phone.keyboardTop(), ios.phone + " field stays under the keyboard " + bounds(covered));
+            assertTrue(Nodes.sceneBounds(covered).getMaxY() > ios.phone.keyboardTop(), ios.phone + " field stays under the keyboard " + Nodes.sceneBounds(covered));
         });
     }
 
@@ -234,7 +235,7 @@ public class PhoneKeyboardOverlaysTest {
         }));
         try {
             var note = sampler.focus("Note");
-            double overlap = FxTester.runAndWait(() -> bounds(note).getMaxY()) - phone.keyboardTop();
+            double overlap = FxTester.runAndWait(() -> Nodes.sceneBounds(note).getMaxY()) - phone.keyboardTop();
             sampler.showKeyboard();
             FxTester.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
 
@@ -249,8 +250,8 @@ public class PhoneKeyboardOverlaysTest {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " field keeps the focus under the alert");
                 sampler.assertRootsInPlace();
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " page stays panned");
-                var card = bounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
-                var ok = bounds(sampler.root.lookup(".scene-dialog .button-bar .button"));
+                var card = Nodes.sceneBounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
+                var ok = Nodes.sceneBounds(sampler.root.lookup(".scene-dialog .button-bar .button"));
                 assertTrue(card.getMinY() >= phone.safeArea.getTop() && card.getMaxY() <= phone.keyboardTop(), phone + " card between the status bar and the keyboard " + card);
                 assertTrue(ok.getMaxY() <= card.getMaxY(), phone + " OK in the card " + ok + " in " + card);
                 Touch.tap(note.getScene(), ok.getCenterX(), ok.getCenterY());
@@ -263,7 +264,7 @@ public class PhoneKeyboardOverlaysTest {
                 assertEquals(List.of(), withKeyboard, phone + " no focus change for the platform library");
                 sampler.assertRootsInPlace();
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " still panned");
-                assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
+                assertEquals(phone.keyboardTop(), Nodes.sceneBounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
             });
         } finally {
             FxTester.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
@@ -318,8 +319,8 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> {
                 var scene = note.getScene();
-                double x = phone.width / 2, y = bounds(SamplerTests.row(sampler.root, "Dialog")).getMaxY() + 60;
-                assertTrue(y < bounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
+                double x = phone.width / 2, y = Nodes.sceneBounds(SamplerTests.row(sampler.root, "Dialog")).getMaxY() + 60;
+                assertTrue(y < Nodes.sceneBounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
                 Touch.press(scene, x, y);
                 for (int dy = 10; dy <= 40; dy += 10) {
                     Touch.drag(scene, x, y - dy);
@@ -329,7 +330,7 @@ public class PhoneKeyboardOverlaysTest {
                 Touch.tap(scene, x, y);
                 assertSame(sampler.shell, scene.getFocusOwner(), phone + " a tap takes it");
                 note.requestFocus();
-                var row = bounds(SamplerTests.row(sampler.root, "Sheet"));
+                var row = Nodes.sceneBounds(SamplerTests.row(sampler.root, "Sheet"));
                 Touch.tap(scene, row.getCenterX(), row.getCenterY());
                 assertNotNull(sampler.root.lookup(".overlay .sheet-scroll"), phone + " a tap on a row is the row's");
             });
@@ -354,11 +355,11 @@ public class PhoneKeyboardOverlaysTest {
                 var field = (TextField) scroll.lookup(".text-field");
                 var area = (TextArea) scroll.lookup(".text-area");
                 field.requestFocus();
-                var at = bounds(field);
+                var at = Nodes.sceneBounds(field);
                 Touch.tap(scene, at.getMaxX() + 8, at.getCenterY());
                 assertSame(scroll, scene.getFocusOwner(), phone + " a tap beside the field takes the focus");
                 field.requestFocus();
-                var text = bounds(area);
+                var text = Nodes.sceneBounds(area);
                 Touch.tap(scene, text.getCenterX(), text.getMinY() + 40);
                 assertSame(area, scene.getFocusOwner(), phone + " a tap on the text area focuses it");
             });
@@ -407,10 +408,10 @@ public class PhoneKeyboardOverlaysTest {
             }));
             FxTester.waitForEvents();
             return FxTester.runAndWait(() -> {
-                assertEquals(0, bounds(shell).getMinY(), phone + " demo from the screen's top");
-                assertEquals(phone.height, bounds(shell).getMaxY(), phone + " to the screen's bottom");
+                assertEquals(0, Nodes.sceneBounds(shell).getMinY(), phone + " demo from the screen's top");
+                assertEquals(phone.height, Nodes.sceneBounds(shell).getMaxY(), phone + " to the screen's bottom");
                 root.lookup(selector).getParent().lookup(".text-field").requestFocus();
-                return bounds(root.lookup(selector));
+                return Nodes.sceneBounds(root.lookup(selector));
             });
         }
 
@@ -450,16 +451,16 @@ public class PhoneKeyboardOverlaysTest {
 
         void assertRootsAndPageInPlace() {
             assertRootsInPlace();
-            assertEquals(0, bounds(shell.getCurrentPage().getTopAppBar()).getMinY(), phone + " top bar stays at the screen's top");
+            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinY(), phone + " top bar stays at the screen's top");
         }
 
         // neither the root nor the demo grows below the scene for the page, which cannot shrink above the keyboard
         void assertRootsInPlace() {
-            assertEquals(0, bounds(root).getMinY(), phone + " sampler's root from the screen's top");
-            assertEquals(phone.height, bounds(root).getMaxY(), phone + " to its end");
+            assertEquals(0, Nodes.sceneBounds(root).getMinY(), phone + " sampler's root from the screen's top");
+            assertEquals(phone.height, Nodes.sceneBounds(root).getMaxY(), phone + " to its end");
             assertEquals(phone.keyboard, root.getKeyboardOverlap(), phone + " keyboard over the sampler's root");
-            assertEquals(0, bounds(shell).getMinY(), phone + " demo from the screen's top");
-            assertEquals(phone.height, bounds(shell).getMaxY(), phone + " demo to the screen's bottom");
+            assertEquals(0, Nodes.sceneBounds(shell).getMinY(), phone + " demo from the screen's top");
+            assertEquals(phone.height, Nodes.sceneBounds(shell).getMaxY(), phone + " demo to the screen's bottom");
         }
 
         final Phone phone;
@@ -468,10 +469,6 @@ public class PhoneKeyboardOverlaysTest {
         // the demo's, open over the page
         final Shell shell;
 
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static final Duration KEYBOARD_DURATION = Duration.millis(250);

@@ -514,8 +514,8 @@ public class SceneDialogTest {
                 assertEquals(MaterialButtonBarSkin.BUTTON_MIN_WIDTH, ok.getWidth(), "Material's least width");
                 assertEquals(cancel.prefWidth(-1), cancel.getWidth(), 1, "its label and padding");
                 assertTrue(cancel.getWidth() > ok.getWidth(), cancel.getWidth() + " > " + ok.getWidth());
-                double paneEnd = pane.localToScene(pane.getLayoutBounds()).getMaxX();
-                assertEquals(24, paneEnd - ok.localToScene(ok.getLayoutBounds()).getMaxX(), "from the card's edge");
+                double paneEnd = Nodes.sceneBounds(pane).getMaxX();
+                assertEquals(24, paneEnd - Nodes.sceneBounds(ok).getMaxX(), "from the card's edge");
                 assertEquals(MaterialButtonBarSkin.BUTTON_SPACING, sceneX(ok) - sceneX(cancel) - cancel.getWidth(), "between them");
 
                 // another skin gets the bar as ButtonBar had it
@@ -595,8 +595,8 @@ public class SceneDialogTest {
             assertTrue(confirm.prefWidth(-1) + dismiss.prefWidth(-1) + MaterialButtonBarSkin.BUTTON_SPACING > bar.getWidth(),
                     "too wide for one row: " + confirm.prefWidth(-1) + " " + dismiss.prefWidth(-1) + " " + bar.getWidth());
             assertEquals(confirm.prefWidth(-1), confirm.getWidth(), 1, "its whole label");
-            double end = confirm.localToScene(confirm.getLayoutBounds()).getMaxX();
-            assertEquals(end, dismiss.localToScene(dismiss.getLayoutBounds()).getMaxX(), 0.5, "both at the trailing edge");
+            double end = Nodes.sceneBounds(confirm).getMaxX();
+            assertEquals(end, Nodes.sceneBounds(dismiss).getMaxX(), 0.5, "both at the trailing edge");
             assertTrue(sceneY(confirm) < sceneY(dismiss), "the confirming one on top");
             assertEquals(48, dismiss.getHeight(), "its whole target");
             // Compose's 8 dp between the buttons' shapes, the rest of the 48 dp target their own
@@ -604,10 +604,10 @@ public class SceneDialogTest {
             var bottom = dismiss.getBackground().getFills().getLast().getInsets();
             assertEquals(8, sceneY(dismiss) + bottom.getTop() - (sceneY(confirm) + confirm.getHeight() - top.getBottom()), 0.5,
                     "between the shapes");
-            var barBounds = bar.localToScene(bar.getLayoutBounds());
-            assertTrue(barBounds.getMaxY() >= dismiss.localToScene(dismiss.getLayoutBounds()).getMaxY() - 0.5,
+            var barBounds = Nodes.sceneBounds(bar);
+            assertTrue(barBounds.getMaxY() >= Nodes.sceneBounds(dismiss).getMaxY() - 0.5,
                     "the bar grew for both");
-            assertTrue(pane.localToScene(pane.getLayoutBounds()).getMaxY() >= barBounds.getMaxY() - 0.5, "inside the card");
+            assertTrue(Nodes.sceneBounds(pane).getMaxY() >= barBounds.getMaxY() - 0.5, "inside the card");
         });
     }
 
@@ -625,8 +625,8 @@ public class SceneDialogTest {
                 assertEquals(button.prefWidth(-1), button.getWidth(), 1, hostWidth + ": " + button.getText());
             }
             var confirm = pane.lookupButton(delete);
-            assertEquals(pane.localToScene(pane.getLayoutBounds()).getMaxX() - 24,
-                    confirm.localToScene(confirm.getLayoutBounds()).getMaxX(), 1, hostWidth + ": at the trailing edge");
+            assertEquals(Nodes.sceneBounds(pane).getMaxX() - 24,
+                    Nodes.sceneBounds(confirm).getMaxX(), 1, hostWidth + ": at the trailing edge");
         }
         var pane = showAndroid(() -> new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL), 320);
         assertEquals(sceneY(pane.lookupButton(ButtonType.OK)), sceneY(pane.lookupButton(ButtonType.CANCEL)), "side by side");
@@ -829,8 +829,8 @@ public class SceneDialogTest {
                 assertTrue(delete.getHeight() > cancel.getHeight(), platform + " on more lines: " + delete.getHeight());
                 var bar = pane.lookup(".button-bar");
                 for (var button : List.of(delete, cancel)) {
-                    var bounds = button.localToScene(button.getLayoutBounds());
-                    assertTrue(bar.localToScene(bar.getLayoutBounds()).contains(bounds), platform + " in the bar: " + button.getText());
+                    var bounds = Nodes.sceneBounds(button);
+                    assertTrue(Nodes.sceneBounds(bar).contains(bounds), platform + " in the bar: " + button.getText());
                 }
             });
         }
@@ -1468,11 +1468,11 @@ public class SceneDialogTest {
     }
 
     private static double sceneX(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinX();
+        return Nodes.sceneBounds(node).getMinX();
     }
 
     private static double sceneY(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinY();
+        return Nodes.sceneBounds(node).getMinY();
     }
 
     private static Object fill(Node button) {

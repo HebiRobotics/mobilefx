@@ -96,7 +96,7 @@ public class TopAppBarActionsTest {
     }
 
     private static double centerInBar(TopAppBar bar, Node node) {
-        return bar.sceneToLocal(node.localToScene(node.getLayoutBounds())).getCenterY();
+        return bar.sceneToLocal(Nodes.sceneBounds(node)).getCenterY();
     }
 
 }

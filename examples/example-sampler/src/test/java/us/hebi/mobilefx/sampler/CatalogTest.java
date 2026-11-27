@@ -29,6 +29,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -153,7 +154,7 @@ public class CatalogTest {
                 FxTester.waitForEvents();
                 assertEquals(2, visibleHandles(root), platform + " the selection's handles");
                 var row = items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).getFirst();
-                var at = row.localToScene(row.getLayoutBounds());
+                var at = Nodes.sceneBounds(row);
                 Touch.tap(root.getScene(), at.getCenterX(), at.getCenterY());
                 assertFalse(catalog.search.isExpanded(), platform.toString());
                 var shell = (Shell) root.getContent();
@@ -200,7 +201,7 @@ public class CatalogTest {
     }
 
     private static double bottom(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMaxY();
+        return Nodes.sceneBounds(node).getMaxY();
     }
 
     // iOS Settings' rounded square, Material's circle, switched with the platform, and the same in the search results
@@ -309,7 +310,7 @@ public class CatalogTest {
                     double viewport = scroll.getViewportBounds().getWidth();
                     assertTrue(((Region) scroll.getContent()).getWidth() <= viewport, platform + " " + viewport);
                     for (var card : showcase.getContent().lookupAll(".card")) {
-                        var at = card.localToScene(card.getLayoutBounds());
+                        var at = Nodes.sceneBounds(card);
                         assertTrue(at.getMinX() >= 0 && at.getMaxX() <= 360, platform + " " + cardName(card) + " at " + at);
                     }
                 });
@@ -600,12 +601,12 @@ public class CatalogTest {
             var view = shell.lookup(".media-view");
             var outline = shell.lookup(".layers-native-view");
             assertNotNull(outline, "the player's outline");
-            assertEquals(view.localToScene(view.getLayoutBounds()), outline.localToScene(outline.getLayoutBounds()), "around the player");
+            assertEquals(Nodes.sceneBounds(view), Nodes.sceneBounds(outline), "around the player");
             var controls = shell.lookup(".video-controls");
             var tag = ((Region) shell.lookup(".layers")).getChildrenUnmodifiable().stream()
                     .filter(child -> child.getStyleClass().contains("layers-tag")).findFirst().orElseThrow();
             assertTrue(tag.isVisible(), "the JavaFX tag");
-            assertTrue(controls.localToScene(controls.getLayoutBounds()).contains(tag.localToScene(tag.getLayoutBounds())), "on the controls");
+            assertTrue(Nodes.sceneBounds(controls).contains(Nodes.sceneBounds(tag)), "on the controls");
             assertTrue(new Sampler().back(root));
         });
         FxTester.waitForEvents();

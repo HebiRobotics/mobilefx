@@ -5,7 +5,6 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -221,10 +220,10 @@ public class RootOverlaysTest {
             layOut(root);
             var first = (Region) drawer.lookup("#drawer-first");
             assertEquals(first.prefWidth(-1), first.getWidth(), "hugs its icon and label");
-            assertTrue(bounds(first).getMaxX() < bounds(drawer.getPanel()).getMaxX(), "short of the panel's edge");
+            assertTrue(Nodes.sceneBounds(first).getMaxX() < Nodes.sceneBounds(drawer.getPanel()).getMaxX(), "short of the panel's edge");
             var second = drawer.lookup("#drawer-second");
-            var count = bounds(second.lookup(".badge-count"));
-            assertEquals(bounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
+            var count = Nodes.sceneBounds(second.lookup(".badge-count"));
+            assertEquals(Nodes.sceneBounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
         });
     }
 
@@ -403,7 +402,7 @@ public class RootOverlaysTest {
                     layOut(root);
                     var ok = alert.getDialogPane().lookupButton(ButtonType.OK);
                     assertSame(android ? field : ok, scene.getFocusOwner(), platform + " while the alert shows");
-                    assertTrue(bounds(alert.getDialogPane()).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
+                    assertTrue(Nodes.sceneBounds(alert.getDialogPane()).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
                     press(scene, ok);
                     assertEquals(List.of(ButtonType.OK), results, platform.name());
                     assertNull(alert.getParent(), platform.name());
@@ -497,12 +496,12 @@ public class RootOverlaysTest {
             var scroll = (ScrollPane) root.lookup(".sheet-scroll");
             scroll.setVvalue(1);
             layOut(root);
-            var rest = bounds(rows);
+            var rest = Nodes.sceneBounds(rows);
             assertTrue(rest.getHeight() > scroll.getHeight(), "the sheet scrolls");
 
             root.getScene().getPreferences().setReducedMotion(false);
             var row = rows.getChildren().get(35);
-            double y = bounds(row).getCenterY();
+            double y = Nodes.sceneBounds(row).getCenterY();
             fire(row, MouseEvent.MOUSE_PRESSED, y);
             for (int i = 1; i <= 10; i++) {
                 fire(row, MouseEvent.MOUSE_DRAGGED, y - 10 * i);
@@ -510,11 +509,11 @@ public class RootOverlaysTest {
             fire(row, MouseEvent.MOUSE_RELEASED, y - 100);
             var bounce = ((Scrolling) scroll.getProperties().get(Scrolling.class)).bounce;
             assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "past its end");
-            assertTrue(bounds(rows).getMinY() < rest.getMinY(), "past its end at " + bounds(rows));
+            assertTrue(Nodes.sceneBounds(rows).getMinY() < rest.getMinY(), "past its end at " + Nodes.sceneBounds(rows));
 
             FxTester.finishTransitions();
             assertEquals(Animation.Status.STOPPED, bounce.getStatus());
-            assertEquals(rest, bounds(rows), "back at its end");
+            assertEquals(rest, Nodes.sceneBounds(rows), "back at its end");
         });
     }
 
@@ -535,16 +534,16 @@ public class RootOverlaysTest {
             ModalSheet.show(content, bottomSheet, null).hide();
             content.getChildren().add(bottomSheet);
             layOut(root);
-            var rest = bounds(rows);
+            var rest = Nodes.sceneBounds(rows);
 
             root.getScene().getPreferences().setReducedMotion(false);
             var row = rows.getChildren().get(2);
-            double y = bounds(row).getCenterY();
+            double y = Nodes.sceneBounds(row).getCenterY();
             fire(row, MouseEvent.MOUSE_PRESSED, y);
             for (int i = 1; i <= 10; i++) {
                 fire(row, MouseEvent.MOUSE_DRAGGED, y + 10 * i);
             }
-            assertTrue(bounds(rows).getMinY() > rest.getMinY(), "past its top at " + bounds(rows));
+            assertTrue(Nodes.sceneBounds(rows).getMinY() > rest.getMinY(), "past its top at " + Nodes.sceneBounds(rows));
             fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
             ((Scrolling) list.getProperties().get(Scrolling.class)).bounce.stop();
         });
@@ -578,18 +577,18 @@ public class RootOverlaysTest {
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
                 layOut(root);
                 var scroll = sheet.lookup(".sheet-scroll");
-                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
+                assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
 
                 root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 FxTester.layoutPulse(root.getScene());
                 layOut(root);
-                assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
+                assertTrue(Nodes.sceneBounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + Nodes.sceneBounds(scroll));
                 assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
 
                 root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 FxTester.layoutPulse(root.getScene());
                 layOut(root);
-                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
+                assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " back down");
             });
         }
     }
@@ -607,9 +606,9 @@ public class RootOverlaysTest {
                 assertEquals(HEIGHT, snackbar.getHeight(), platform.name());
                 assertTrue(bar.getHeight() > 0 && bar.getHeight() < 100, platform + " the bar at its own height: " + bar.getHeight());
                 if (platform == MobileOs.ANDROID) {
-                    assertTrue(bounds(bar).getMinY() > HEIGHT / 2, platform + " at the bottom");
+                    assertTrue(Nodes.sceneBounds(bar).getMinY() > HEIGHT / 2, platform + " at the bottom");
                 } else {
-                    assertTrue(bounds(bar).getMaxY() < HEIGHT / 2, platform + " at the top");
+                    assertTrue(Nodes.sceneBounds(bar).getMaxY() < HEIGHT / 2, platform + " at the top");
                 }
                 assertFalse(snackbar.contains(WIDTH / 2, HEIGHT / 2), platform + " a press beside the bar goes through");
                 assertTrue(bar.contains(bar.getWidth() / 2, bar.getHeight() / 2), platform.name());
@@ -723,7 +722,7 @@ public class RootOverlaysTest {
                 var pane = (ScrollPane) dragged.lookup(".sheet-scroll");
                 var nanos = new long[]{1};
                 ((Scrolling) pane.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
-                double y = bounds(pane).getMinY() + 20;
+                double y = Nodes.sceneBounds(pane).getMinY() + 20;
                 fire(pane, MouseEvent.MOUSE_PRESSED, y);
                 for (int i = 1; i <= 6; i++) {
                     nanos[0] += 16_000_000;
@@ -776,8 +775,8 @@ public class RootOverlaysTest {
                 assertEquals(height, lowerScroll.getHeight(), platform.name());
                 assertEquals(1, upper.lookup(".scrim").getOpacity(), platform + " dims the lower one");
                 assertSame(upper, scene.getFocusOwner(), platform.name());
-                double lowerTop = bounds(lowerScroll).getMinY();
-                assertTrue(bounds(upper.lookup(".sheet-scroll")).getMinY() > lowerTop + 20, platform + " shorter than the lower one");
+                double lowerTop = Nodes.sceneBounds(lowerScroll).getMinY();
+                assertTrue(Nodes.sceneBounds(upper.lookup(".sheet-scroll")).getMinY() > lowerTop + 20, platform + " shorter than the lower one");
 
                 // the top scrim takes the press on the lower sheet
                 press(scene, lowerScroll, lowerTop + 10);
@@ -886,10 +885,6 @@ public class RootOverlaysTest {
         root.layout();
     }
 
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     // synthesized, as JavaFX makes them from touch
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
@@ -897,12 +892,12 @@ public class RootOverlaysTest {
     }
 
     private static void press(Scene scene, Node node) {
-        press(scene, node, bounds(node).getCenterY());
+        press(scene, node, Nodes.sceneBounds(node).getCenterY());
     }
 
     // a tap on the node at the scene's height, picked by the scene as from a touch
     private static void press(Scene scene, Node node, double y) {
-        Touch.tap(scene, bounds(node).getCenterX(), y);
+        Touch.tap(scene, Nodes.sceneBounds(node).getCenterX(), y);
     }
 
     // as the keyboard sends it, to the focus owner or the scene

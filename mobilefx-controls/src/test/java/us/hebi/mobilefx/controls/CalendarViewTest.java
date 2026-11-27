@@ -334,9 +334,9 @@ public class CalendarViewTest {
             var years = years(calendar);
             assertEquals("1900", years.get(0).getText(), "Material's range without min and max");
             assertEquals("2100", years.get(years.size() - 1).getText());
-            var view = grid.localToScene(grid.getLayoutBounds());
+            var view = Nodes.sceneBounds(grid);
             var shown = year(calendar, 2026);
-            var bounds = shown.localToScene(shown.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(shown);
             assertTrue(view.contains(bounds), "2026 in view");
             assertEquals(view.getMinY(), bounds.getMinY(), 1, "in the top row");
 
@@ -346,7 +346,7 @@ public class CalendarViewTest {
             tap(title(calendar));
             pulse(calendar);
             var later = year(calendar, 2071);
-            assertTrue(view.contains(later.localToScene(later.getLayoutBounds())), "2071 in view");
+            assertTrue(view.contains(Nodes.sceneBounds(later)), "2071 in view");
             assertTrue(selected(year(calendar, 2026)), "the value's year stays filled");
             assertFalse(selected(later));
         });

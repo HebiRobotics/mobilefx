@@ -16,6 +16,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
@@ -143,7 +144,7 @@ public class TopAppBarsPageTest {
                     assertTrue(page.getTopContentInset() > 0, platform + " inset " + page.getTopContentInset());
                     var first = page.getContent().lookup(".label");
                     var bar = page.getTopAppBar();
-                    assertTrue(sceneMinY(first) >= bar.localToScene(bar.getLayoutBounds()).getMaxY() - 0.5,
+                    assertTrue(sceneMinY(first) >= Nodes.sceneBounds(bar).getMaxY() - 0.5,
                             platform + " the first row below the bar");
                     assertTrue(bars.back(), platform + " back to the bars");
                 });
@@ -205,7 +206,7 @@ public class TopAppBarsPageTest {
     }
 
     private static double sceneMinY(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinY();
+        return Nodes.sceneBounds(node).getMinY();
     }
 
 }

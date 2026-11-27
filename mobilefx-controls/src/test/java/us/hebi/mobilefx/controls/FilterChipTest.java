@@ -219,7 +219,7 @@ public class FilterChipTest {
     }
 
     private static Bounds inChip(Node close, Node chip) {
-        return chip.sceneToLocal(close.localToScene(close.getLayoutBounds()));
+        return chip.sceneToLocal(Nodes.sceneBounds(close));
     }
 
     private static void tap(Node node, double x) {

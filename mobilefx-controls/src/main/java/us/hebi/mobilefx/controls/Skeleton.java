@@ -198,7 +198,7 @@ public class Skeleton extends Region {
     // the size it can grow to there. Whether the part changed.
     private boolean measureVisible() {
         var scene = getScene();
-        var bounds = localToScene(getLayoutBounds());
+        var bounds = Nodes.sceneBounds(this);
         double minX = 0, minY = 0, maxX = scene.getWidth(), maxY = scene.getHeight();
         for (Node node = this; node != null; node = node.getParent()) {
             if (node.getClip() != null) {
@@ -340,7 +340,7 @@ public class Skeleton extends Region {
             }
         } else if (node instanceof ImageView || node.getStyleClass().contains("icon")) {
             if (images != null) {
-                images.add(sceneToLocal(node.localToScene(node.getLayoutBounds())));
+                images.add(sceneToLocal(Nodes.sceneBounds(node)));
             }
             redacting.put(node, Boolean.TRUE);
         } else if (node instanceof Parent parent) {

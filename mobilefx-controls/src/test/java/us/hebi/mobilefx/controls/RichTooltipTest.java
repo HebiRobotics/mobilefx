@@ -239,8 +239,8 @@ public class RichTooltipTest {
         ((RichTooltip) button.getTooltip()).showInScene(button);
         FxTester.waitForEvents();
         var shown = inScene(root).getCard();
-        var bounds = shown.localToScene(shown.getLayoutBounds());
-        var rootBounds = root.localToScene(root.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(shown);
+        var rootBounds = Nodes.sceneBounds(root);
         assertEquals(rootBounds.getMinX() + 10, bounds.getMinX(), 0.1);
         assertEquals(rootBounds.getWidth() - 20, bounds.getWidth(), 0.1);
         assertEquals(-14, fromButton(button, shown).getMaxY(), 1, "above");
@@ -413,7 +413,7 @@ public class RichTooltipTest {
     // the node's bounds from the button's top left corner
     private static Bounds fromButton(Button button, Region node) {
         var corner = button.localToScene(0, 0);
-        var bounds = node.localToScene(node.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(node);
         return new BoundingBox(bounds.getMinX() - corner.getX(), bounds.getMinY() - corner.getY(),
                 bounds.getWidth(), bounds.getHeight());
     }

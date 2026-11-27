@@ -354,7 +354,7 @@ public class DatePickerDialogTest {
     }
 
     private static double sceneX(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinX();
+        return Nodes.sceneBounds(node).getMinX();
     }
 
     private static Point2D center(Node node) {

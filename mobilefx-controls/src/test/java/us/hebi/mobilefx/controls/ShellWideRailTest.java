@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -45,15 +44,15 @@ public class ShellWideRailTest {
                 assertEquals(96, rail.getWidth(), "at " + width);
                 var menu = menu(shell);
                 assertTrue(menu.isVisible());
-                assertEquals(24, inScene(menu).getMinX() - inScene(rail).getMinX(), "as NavigationRailSamples.kt's");
-                assertEquals(44, inScene(menu).getMinY() - inScene(rail).getMinY());
-                var first = inScene(tab(shell, "First"));
-                var second = inScene(tab(shell, "Second"));
+                assertEquals(24, Nodes.sceneBounds(menu).getMinX() - Nodes.sceneBounds(rail).getMinX(), "as NavigationRailSamples.kt's");
+                assertEquals(44, Nodes.sceneBounds(menu).getMinY() - Nodes.sceneBounds(rail).getMinY());
+                var first = Nodes.sceneBounds(tab(shell, "First"));
+                var second = Nodes.sceneBounds(tab(shell, "Second"));
                 assertEquals(64, first.getHeight());
                 assertEquals(4, second.getMinY() - first.getMaxY());
-                var fab = inScene(rail.lookup(".fab"));
+                var fab = Nodes.sceneBounds(rail.lookup(".fab"));
                 assertEquals(40, first.getMinY() - fab.getMaxY(), "below the header");
-                assertEquals(inScene(rail.lookup("#tab-first .pill")).getMinY(), first.getMinY(), "the indicator at the item's top");
+                assertEquals(Nodes.sceneBounds(rail.lookup("#tab-first .pill")).getMinY(), first.getMinY(), "the indicator at the item's top");
             });
         }
     }
@@ -69,19 +68,19 @@ public class ShellWideRailTest {
             layOut(shell, 1000);
             assertEquals(Chrome.MENU_OPEN, menu.getIcon());
             assertEquals(220, rail.getWidth(), "the least width for short labels");
-            assertEquals(inScene(rail).getMaxX(), inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
+            assertEquals(Nodes.sceneBounds(rail).getMaxX(), Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
             var tab = tab(shell, "First");
-            var pill = inScene(tab.lookup(".pill"));
-            var icon = inScene(tab.lookup(".icon"));
-            var label = inScene(tab.lookup(".label"));
+            var pill = Nodes.sceneBounds(tab.lookup(".pill"));
+            var icon = Nodes.sceneBounds(tab.lookup(".icon"));
+            var label = Nodes.sceneBounds(tab.lookup(".label"));
             assertEquals(56, tab.getHeight());
             assertEquals(56, pill.getHeight());
-            assertEquals(20, pill.getMinX() - inScene(rail).getMinX());
+            assertEquals(20, pill.getMinX() - Nodes.sceneBounds(rail).getMinX());
             assertEquals(16, icon.getMinX() - pill.getMinX());
             assertEquals(8, label.getMinX() - icon.getMaxX(), 0.5, "the label beside the icon");
             assertEquals(16, pill.getMaxX() - label.getMaxX(), 1, "the indicator around both, its width snapped");
             assertEquals(1, tab.lookup(".label").getOpacity());
-            assertEquals(0, inScene(tab(shell, "Second")).getMinY() - inScene(tab).getMaxY(), "no gap between the rows");
+            assertEquals(0, Nodes.sceneBounds(tab(shell, "Second")).getMinY() - Nodes.sceneBounds(tab).getMaxY(), "no gap between the rows");
             assertTrue(tab.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("icon-start")));
 
             fire(menu);
@@ -118,11 +117,11 @@ public class ShellWideRailTest {
             fire(menu(shell));
             layOut(shell, 700);
             assertTrue(rail.getWidth() >= 220, "expanded at " + rail.getWidth());
-            assertEquals(96, inScene(bar).getMinX(), "the pages keep their place");
+            assertEquals(96, Nodes.sceneBounds(bar).getMinX(), "the pages keep their place");
             assertTrue(rail.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("modal")));
             var scrim = rail.getParent().lookup(".scrim");
             assertTrue(scrim.isVisible());
-            assertTrue(inScene(scrim).contains(inScene(bar)), "the scrim over the pages");
+            assertTrue(Nodes.sceneBounds(scrim).contains(Nodes.sceneBounds(bar)), "the scrim over the pages");
             assertEquals(-1, rail.getParent().getViewOrder(), "in front of the pages and the bars in the frame");
 
             // a tab keeps it open as ModalWideNavigationRailSample
@@ -176,8 +175,8 @@ public class ShellWideRailTest {
             shell.setSidebarExpandable(false);
             layOut(shell, 1000);
             assertFalse(menu(shell).isVisible());
-            var fab = inScene(rail(shell).lookup(".fab"));
-            assertEquals(44, fab.getMinY() - inScene(rail(shell)).getMinY(), "the FAB at the header's top");
+            var fab = Nodes.sceneBounds(rail(shell).lookup(".fab"));
+            assertEquals(44, fab.getMinY() - Nodes.sceneBounds(rail(shell)).getMinY(), "the FAB at the header's top");
         });
     }
 
@@ -250,8 +249,8 @@ public class ShellWideRailTest {
             layOut(shell, 700);
             var scrim = rail(shell).getParent().lookup(".scrim");
             layOut(shell, 800);
-            assertEquals(800, inScene(scrim).getWidth());
-            assertTrue(inScene(scrim).contains(inScene(shell.getCurrentPage().getTopAppBar())));
+            assertEquals(800, Nodes.sceneBounds(scrim).getWidth());
+            assertTrue(Nodes.sceneBounds(scrim).contains(Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar())));
         });
     }
 
@@ -293,8 +292,8 @@ public class ShellWideRailTest {
                 shell.setSidebarExpanded(expanded);
                 layOut(shell, 1000);
                 var second = tab(shell, "Second");
-                var count = inScene(second.lookup(".badge-count"));
-                var icon = inScene(second.lookup(".icon"));
+                var count = Nodes.sceneBounds(second.lookup(".badge-count"));
+                var icon = Nodes.sceneBounds(second.lookup(".icon"));
                 assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, "expanded " + expanded);
                 assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01, "expanded " + expanded);
             }
@@ -328,11 +327,11 @@ public class ShellWideRailTest {
         FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 862);
             layOut(shell, 862, 388);
-            var bar = inScene(shell.lookup(".tab-bar"));
-            var item = inScene(tab(shell, "First"));
-            var pill = inScene(tab(shell, "First").lookup(".pill"));
-            var icon = inScene(tab(shell, "First").lookup(".icon"));
-            var label = inScene(tab(shell, "First").lookup(".label"));
+            var bar = Nodes.sceneBounds(shell.lookup(".tab-bar"));
+            var item = Nodes.sceneBounds(tab(shell, "First"));
+            var pill = Nodes.sceneBounds(tab(shell, "First").lookup(".pill"));
+            var icon = Nodes.sceneBounds(tab(shell, "First").lookup(".icon"));
+            var label = Nodes.sceneBounds(tab(shell, "First").lookup(".label"));
             assertEquals(64, bar.getHeight());
             assertEquals(862 / 2.0, item.getWidth(), 0.5, "of equal weight");
             assertEquals(40, pill.getHeight());
@@ -344,7 +343,7 @@ public class ShellWideRailTest {
             assertEquals(1, tab(shell, "Second").lookup(".label").getOpacity(), "every label shows");
 
             layOut(shell, 393, 852);
-            assertEquals(32, inScene(tab(shell, "First").lookup(".pill")).getHeight(), "the icon over the label again");
+            assertEquals(32, Nodes.sceneBounds(tab(shell, "First").lookup(".pill")).getHeight(), "the icon over the label again");
         });
     }
 
@@ -427,10 +426,6 @@ public class ShellWideRailTest {
 
     private static Region tab(Shell shell, String name) {
         return (Region) shell.lookup("#tab-" + name.toLowerCase());
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void fire(Node node) {

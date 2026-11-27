@@ -27,6 +27,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
@@ -160,7 +161,7 @@ public class SlowPathsOverlayTest {
     // the rules of the outlines whose label is over the node
     private static List<String> outlined(MobileRoot root, Node node) {
         var overlay = root.lookup(".slow-paths-overlay");
-        var area = overlay.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        var area = overlay.sceneToLocal(Nodes.sceneBounds(node));
         return labels(root).stream()
                 .filter(label -> area.contains(label.getLayoutX(), label.getLayoutY()))
                 .map(Label::getText).sorted().toList();

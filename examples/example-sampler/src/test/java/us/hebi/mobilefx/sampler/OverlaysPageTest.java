@@ -17,6 +17,7 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FakeHost;
@@ -81,7 +82,7 @@ public class OverlaysPageTest {
                 FxTester.runAndWait(() -> {
                     assertNull(content.lookup(".scene-dialog"), at + " not in the page");
                     var dialog = (Region) root.lookup(".scene-dialog");
-                    assertEquals(root.getLayoutBounds(), dialog.localToScene(dialog.getLayoutBounds()), at + " with its scrim over the root");
+                    assertEquals(root.getLayoutBounds(), Nodes.sceneBounds(dialog), at + " with its scrim over the root");
                     var card = (Region) dialog.lookup(".dialog-pane");
                     assertTrue(sceneY(card) >= 0 && sceneY(card) + card.getHeight() <= scroll.getScene().getHeight(), at + " whole on the screen");
                     Touch.tap(dismissing(root));
@@ -231,7 +232,7 @@ public class OverlaysPageTest {
     }
 
     private static double sceneY(Node node) {
-        return node.localToScene(node.getLayoutBounds()).getMinY();
+        return Nodes.sceneBounds(node).getMinY();
     }
 
 }

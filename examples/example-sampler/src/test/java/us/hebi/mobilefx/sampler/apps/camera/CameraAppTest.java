@@ -24,6 +24,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
@@ -123,7 +124,7 @@ public class CameraAppTest {
         assertFalse(page.getMic().isSelected());
         assertEquals(Icons.MIC_OFF, page.getMic().getIcon());
         FxTester.settle(scene(page));
-        assertEquals(scene(page).getWidth() / 2, inScene(page.getShutter()).getCenterX(), 1, "the shutter in the middle");
+        assertEquals(scene(page).getWidth() / 2, Nodes.sceneBounds(page.getShutter()).getCenterX(), 1, "the shutter in the middle");
         page.getMode().setSelectedIndex(0);
         assertFalse(page.getMic().isVisible());
     }
@@ -144,7 +145,7 @@ public class CameraAppTest {
                     var buttons = new ArrayList<Node>();
                     collect(page.getOverlay().getTop(), buttons);
                     assertEquals(5, buttons.size(), platform + " close, grid, fill, look and info " + buttons);
-                    var sorted = buttons.stream().map(CameraAppTest::inScene).sorted(Comparator.comparingDouble(Bounds::getMinX)).toList();
+                    var sorted = buttons.stream().map(Nodes::sceneBounds).sorted(Comparator.comparingDouble(Bounds::getMinX)).toList();
                     for (int i = 0; i < sorted.size(); i++) {
                         var at = sorted.get(i);
                         assertTrue(at.getMinX() >= 0 && at.getMaxX() <= width && at.getMinY() >= safeArea.getTop(), platform + " at " + at);
@@ -306,10 +307,6 @@ public class CameraAppTest {
 
     private static Scene scene(CameraPage page) {
         return page.<Node>getContent().getScene();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static CameraPage show() throws Exception {

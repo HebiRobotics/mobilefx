@@ -84,7 +84,7 @@ final class SceneTooltip extends Region implements LayerEntry {
     protected void layoutChildren() {
         double width = Math.min(snapSizeX(label.prefWidth(-1)), getWidth());
         double height = Math.min(snapSizeY(label.prefHeight(width)), getHeight());
-        Bounds bounds = sceneToLocal(owner.localToScene(owner.getLayoutBounds()));
+        Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
         double above = bounds.getMinY() - TooltipPress.GAP - height;
         double x = bounds.getCenterX() - width / 2;
         // above only where it stays out of the status bar, else below

@@ -325,7 +325,7 @@ final class SearchView extends Region implements LayerEntry {
         double bottom = height - (root == null ? 0 : root.getKeyboardOverlap());
         double rowHeight = snapSizeY(row.prefHeight(-1));
         // the row's place in the bar, as the page has it without the lift
-        var bar = sceneToLocal(control.localToScene(control.getLayoutBounds()));
+        var bar = sceneToLocal(Nodes.sceneBounds(control));
         double fromX = bar.getMinX() + control.snappedLeftInset();
         double fromY = bar.getMinY() + control.snappedTopInset() - (lifted == null ? 0 : lifted.getTranslateY());
         double fromWidth = bar.getWidth() - control.snappedLeftInset() - control.snappedRightInset();

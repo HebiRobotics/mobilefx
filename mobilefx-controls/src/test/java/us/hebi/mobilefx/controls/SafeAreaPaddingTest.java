@@ -52,7 +52,7 @@ public class SafeAreaPaddingTest {
             layOut(shell);
             var tabBar = (Region) shell.lookup(".tab-bar");
             double below = Motion.ANDROID ? 48 : 0;
-            assertEquals(700 - below, tabBar.localToScene(tabBar.getLayoutBounds()).getMaxY(), 0.5);
+            assertEquals(700 - below, Nodes.sceneBounds(tabBar).getMaxY(), 0.5);
             assertEquals(tabBar.getHeight() + below, shell.getCurrentPage().getContentInset(), 0.5);
         });
     }

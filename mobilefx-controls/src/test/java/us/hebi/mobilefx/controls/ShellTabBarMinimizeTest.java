@@ -60,7 +60,7 @@ public class ShellTabBarMinimizeTest {
             assertEquals(selected.getHeight(), selected.getWidth(), 0.5, "a circle");
             assertEquals(minimized.getCenterX(), selected.getCenterX(), 0.5);
             assertEquals(minimized.getCenterY(), selected.getCenterY(), 0.5);
-            var icon = inScene(one.lookup(".icon"));
+            var icon = Nodes.sceneBounds(one.lookup(".icon"));
             assertEquals(selected.getCenterX(), icon.getCenterX(), 1, "the icon in the middle");
             assertEquals(selected.getCenterY(), icon.getCenterY(), 1, "the icon in the middle");
             assertEquals(0, one.lookup(".label").getOpacity());
@@ -159,10 +159,10 @@ public class ShellTabBarMinimizeTest {
             var shell = phone(MobileOs.ANDROID, page, true);
             var bar = (Region) shell.lookup(".tab-bar");
             double height = bar.getHeight();
-            assertEquals(HEIGHT, inScene(bar).getMaxY());
+            assertEquals(HEIGHT, Nodes.sceneBounds(bar).getMaxY());
             assertEquals(SAFE_AREA.getBottom(), bar.getPadding().getBottom(), "above the gesture area");
-            assertEquals(HEIGHT, inScene(page.scroll).getMaxY(), "the page reaches under the bar");
-            assertEquals(HEIGHT - height, inScene(page.scroll.lookup(".viewport")).getMaxY(), 0.5, "the content ends above it");
+            assertEquals(HEIGHT, Nodes.sceneBounds(page.scroll).getMaxY(), "the page reaches under the bar");
+            assertEquals(HEIGHT - height, Nodes.sceneBounds(page.scroll.lookup(".viewport")).getMaxY(), 0.5, "the content ends above it");
 
             // [px] scrolled to, how far the bar went down after it
             double[][] steps = {{30, 30}, {400, height}, {380, height - 20}, {500, height}, {0, 0}};
@@ -187,7 +187,7 @@ public class ShellTabBarMinimizeTest {
                 var bar = (Region) shell.lookup(".tab-bar");
                 var whole = fill(bar);
                 if (platform == MobileOs.ANDROID) {
-                    assertEquals(inScene(bar).getMinY(), inScene(page.scroll).getMaxY(), "the page ends above the bar");
+                    assertEquals(Nodes.sceneBounds(bar).getMinY(), Nodes.sceneBounds(page.scroll).getMaxY(), "the page ends above the bar");
                 }
                 scrollTo(shell, page.scroll, 400);
                 assertEquals(whole, fill(bar), platform.name());
@@ -205,12 +205,12 @@ public class ShellTabBarMinimizeTest {
             }));
             var shell = phone(MobileOs.ANDROID, page, true);
             var bar = (Region) shell.lookup(".tab-bar");
-            var fab = inScene(page.getFab());
-            assertEquals(inScene(bar).getMinY() - 16, fab.getMaxY(), 0.5, "16 above the bar");
+            var fab = Nodes.sceneBounds(page.getFab());
+            assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, fab.getMaxY(), 0.5, "16 above the bar");
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
             layOut(shell);
-            assertEquals(fab.getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB");
+            assertEquals(fab.getMinY() - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB");
         });
     }
 
@@ -235,8 +235,8 @@ public class ShellTabBarMinimizeTest {
                 String at = "at " + step[0];
                 assertEquals(step[1], bar.getTranslateY(), 0.5, at);
                 double fab = HEIGHT - height + step[1] - 16;
-                assertEquals(fab, inScene(page.getFab()).getMaxY(), 0.5, "the FAB 16 above the bar " + at);
-                assertEquals(fab - fabHeight - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB " + at);
+                assertEquals(fab, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, "the FAB 16 above the bar " + at);
+                assertEquals(fab - fabHeight - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB " + at);
             }
         });
     }
@@ -269,7 +269,7 @@ public class ShellTabBarMinimizeTest {
                 var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
                 long[] nanos = {0};
                 scrolling.nanoTime = () -> nanos[0];
-                double y = inScene(content).getMinY() + 100;
+                double y = Nodes.sceneBounds(content).getMinY() + 100;
                 fire(content, MouseEvent.MOUSE_PRESSED, y);
                 // past the slop first, then on past the end into the stretch
                 fire(content, MouseEvent.MOUSE_DRAGGED, y - 20);
@@ -289,8 +289,8 @@ public class ShellTabBarMinimizeTest {
                 layOut(shell);
                 double to = part < 0.5 ? 0 : height;
                 assertEquals(to, bar.getTranslateY(), 0.5, at);
-                assertEquals(HEIGHT - height + to, inScene(bar).getMinY(), 0.5, at + " shown or below the screen");
-                assertEquals(inScene(bar).getMinY() - 16, inScene(page.getFab()).getMaxY(), 0.5, at + " the FAB 16 above the bar");
+                assertEquals(HEIGHT - height + to, Nodes.sceneBounds(bar).getMinY(), 0.5, at + " shown or below the screen");
+                assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, at + " the FAB 16 above the bar");
             });
         }
     }
@@ -304,7 +304,7 @@ public class ShellTabBarMinimizeTest {
             }));
             var shell = phone(MobileOs.ANDROID, page, false);
             var bar = (Region) shell.lookup(".tab-bar");
-            assertEquals(inScene(bar).getMinY() - 16, inScene(page.getFab()).getMaxY(), 0.5, "16 above the bar");
+            assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, "16 above the bar");
         });
     }
 
@@ -350,13 +350,9 @@ public class ShellTabBarMinimizeTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     // what the topmost fill of its background covers, in the scene
     private static Bounds fill(Region region) {
-        var bounds = inScene(region);
+        var bounds = Nodes.sceneBounds(region);
         var insets = region.getBackground().getFills().getLast().getInsets();
         return new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
                 bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());

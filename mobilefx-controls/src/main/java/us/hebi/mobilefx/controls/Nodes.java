@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.application.Platform;
 import javafx.beans.value.ObservableValue;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.transform.Transform;
@@ -29,6 +30,11 @@ public final class Nodes {
     public static void bindShown(Node node, ObservableValue<? extends Boolean> shown) {
         node.visibleProperty().bind(shown);
         node.managedProperty().bind(shown);
+    }
+
+    /** The node's layout bounds in its scene's coordinates */
+    public static Bounds sceneBounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     /**

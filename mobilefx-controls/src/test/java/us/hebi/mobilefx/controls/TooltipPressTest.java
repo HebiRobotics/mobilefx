@@ -226,7 +226,7 @@ public class TooltipPressTest {
             assertTrue(bounds.getWidth() > button.getWidth(), "wider than the button");
             assertEquals(0, bounds.getMinX(), 0.1, "at the root's edge, not centered over the button");
             assertEquals(button.getHeight() + 4, bounds.getMinY(), 1, "below without room above");
-            var root = page.root.localToScene(page.root.getLayoutBounds());
+            var root = Nodes.sceneBounds(page.root);
             assertEquals(20, root.getMinX(), "the root is not the scene's");
             assertEquals(30, root.getMinY());
             assertTrue(page.root.back());
@@ -499,7 +499,7 @@ public class TooltipPressTest {
     private static Bounds fromButton(Button button) {
         var corner = button.localToScene(0, 0);
         var label = inScene(button).getLabel();
-        var bounds = label.localToScene(label.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(label);
         return new BoundingBox(bounds.getMinX() - corner.getX(), bounds.getMinY() - corner.getY(),
                 bounds.getWidth(), bounds.getHeight());
     }

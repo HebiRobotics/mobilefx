@@ -823,7 +823,7 @@ public class ScrollingSkinsTest {
                     assertEquals(flow.getLayoutBounds().getWidth(), cell(list, i).getWidth(), 0.5, platform + " row " + i);
                 }
                 assertEquals(cell(list, 0).getWidth(), wide.getWidth(), 0.5, platform.toString());
-                assertTrue(time.localToScene(time.getLayoutBounds()).getMaxX() <= flow.localToScene(flow.getLayoutBounds()).getMaxX(),
+                assertTrue(Nodes.sceneBounds(time).getMaxX() <= Nodes.sceneBounds(flow).getMaxX(),
                         platform + " the time in view");
             }
         });

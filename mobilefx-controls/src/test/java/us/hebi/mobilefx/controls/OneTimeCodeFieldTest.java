@@ -234,11 +234,11 @@ public class OneTimeCodeFieldTest {
                 var caret = code.lookup(".caret");
                 assertTrue(caret.isVisible());
                 var box = boxes.get(2).localToScene(boxes.get(2).getLayoutBounds());
-                var drawn = caret.localToScene(caret.getLayoutBounds());
+                var drawn = Nodes.sceneBounds(caret);
                 assertTrue(box.contains(drawn), platform + " " + box + " " + drawn);
                 assertEquals(box.getCenterX(), drawn.getCenterX(), 1);
 
-                var field = code.getField().localToScene(code.getField().getLayoutBounds());
+                var field = Nodes.sceneBounds(code.getField());
                 var all = code.lookup(".boxes").localToScene(code.lookup(".boxes").getLayoutBounds());
                 assertEquals(all, field, "the field takes the taps on every box");
                 assertTrue(code.getField().getSkin() instanceof CaretTextFieldSkin, "the theme's touch editing and paste");

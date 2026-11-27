@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
@@ -66,21 +65,21 @@ public class ShellContentInsetTest {
             var scroll = new ScrollPane(rows);
             var page = page(scroll);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
             assertEquals(HEIGHT - 21 - 62, capsuleTop);
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
-            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "to the shell's bottom");
+            assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), "to the shell's bottom");
             var viewport = scroll.lookup(".viewport");
-            assertEquals(capsuleTop, inScene(viewport).getMaxY(), "the room that scrolls");
+            assertEquals(capsuleTop, Nodes.sceneBounds(viewport).getMaxY(), "the room that scrolls");
             assertEquals(HEIGHT, viewport.localToScene(viewport.getClip().getLayoutBounds()).getMaxY(), "rows show under the capsule");
-            assertEquals(capsuleTop, inScene(bar(scroll)).getMaxY(), "the indicator ends above it");
+            assertEquals(capsuleTop, Nodes.sceneBounds(bar(scroll)).getMaxY(), "the indicator ends above it");
 
             // a finger takes the content to its end
             for (int i = 0; i < 6; i++) {
                 drag(rows, 600, 100);
             }
             assertEquals(1, scroll.getVvalue());
-            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+            assertEquals(capsuleTop, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
         });
     }
 
@@ -90,16 +89,16 @@ public class ShellContentInsetTest {
             var list = list(100);
             var page = page(list);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
-            assertEquals(HEIGHT, inScene(list).getMaxY(), "to the shell's bottom");
-            assertEquals(capsuleTop, inScene(list.lookup(".virtual-flow")).getMaxY(), "the room that scrolls");
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT, Nodes.sceneBounds(list).getMaxY(), "to the shell's bottom");
+            assertEquals(capsuleTop, Nodes.sceneBounds(list.lookup(".virtual-flow")).getMaxY(), "the room that scrolls");
             // with JavaFX's touch input the flow shows and places its bar only from a press on
             if (FxTester.isTouch()) {
                 fire(cells(list).getFirst(), MouseEvent.MOUSE_PRESSED, 100);
                 layOut(shell);
                 fire(cells(list).getFirst(), MouseEvent.MOUSE_RELEASED, 100);
             }
-            assertEquals(capsuleTop, inScene(bar(list)).getMaxY(), "the indicator ends above it");
+            assertEquals(capsuleTop, Nodes.sceneBounds(bar(list)).getMaxY(), "the indicator ends above it");
             assertRowsFollow(cells(list), 0);
             var clip = list.lookup(".clipped-container");
             assertEquals(HEIGHT, clip.localToScene(clip.getClip().getLayoutBounds()).getMaxY());
@@ -109,19 +108,19 @@ public class ShellContentInsetTest {
             flow.scrollPixels(130);
             layOut(shell);
             var first = cells(list).getFirst();
-            assertEquals(inScene(flow).getMinY() - 130, inScene(first).getMinY() - first.getIndex() * first.getHeight(), 0.5);
+            assertEquals(Nodes.sceneBounds(flow).getMinY() - 130, Nodes.sceneBounds(first).getMinY() - first.getIndex() * first.getHeight(), 0.5);
             assertRowsFollow(cells(list), first.getIndex());
 
             list.scrollTo(99);
             layOut(shell);
             var cells = cells(list);
             assertEquals(99, cells.getLast().getIndex());
-            assertEquals(capsuleTop, inScene(cells.getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+            assertEquals(capsuleTop, Nodes.sceneBounds(cells.getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
 
             // back up, the rows under the capsule come back
             list.scrollTo(0);
             layOut(shell);
-            assertTrue(inScene(cells(list).getLast()).getMaxY() >= HEIGHT);
+            assertTrue(Nodes.sceneBounds(cells(list).getLast()).getMaxY() >= HEIGHT);
         });
     }
 
@@ -139,8 +138,8 @@ public class ShellContentInsetTest {
             assertTrue(layers.indexOf(shell.lookup(".pages")) < layers.indexOf(fade), "over the pages");
             assertTrue(layers.indexOf(fade) < layers.indexOf(tabBar.getParent()), "under the bar");
             assertTrue(fade.isMouseTransparent());
-            assertEquals(HEIGHT, inScene(fade).getMaxY());
-            assertEquals(inScene(tabBar).getMinY() - Chrome.EDGE_FADE_REACH, inScene(fade).getMinY());
+            assertEquals(HEIGHT, Nodes.sceneBounds(fade).getMaxY());
+            assertEquals(Nodes.sceneBounds(tabBar).getMinY() - Chrome.EDGE_FADE_REACH, Nodes.sceneBounds(fade).getMinY());
             // styled in the pulse after the layout that measured the rows
             layOut(shell);
             assertTrue(fade.getOpacity() > 0, "rows under the capsule");
@@ -175,7 +174,7 @@ public class ShellContentInsetTest {
             var layers = fade.getParent().getChildrenUnmodifiable();
             assertTrue(layers.indexOf(scroll) < layers.indexOf(fade), "over the content");
             assertTrue(fade.isMouseTransparent());
-            assertEquals(inScene(bar).getMaxY(), inScene(fade).getMinY());
+            assertEquals(Nodes.sceneBounds(bar).getMaxY(), Nodes.sceneBounds(fade).getMinY());
             assertEquals(Chrome.EDGE_FADE_REACH, fade.getHeight());
             layOut(shell);
             assertEquals(0, fade.getOpacity(), "at rest at the top");
@@ -252,13 +251,13 @@ public class ShellContentInsetTest {
             var pull = new PullToRefresh(scroll, () -> false);
             var page = page(pull);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
-            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "to the shell's bottom");
-            assertEquals(capsuleTop, inScene(scroll.lookup(".viewport")).getMaxY(), "the room that scrolls");
+            assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), "to the shell's bottom");
+            assertEquals(capsuleTop, Nodes.sceneBounds(scroll.lookup(".viewport")).getMaxY(), "the room that scrolls");
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
+            assertEquals(capsuleTop, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the capsule");
         });
     }
 
@@ -270,11 +269,11 @@ public class ShellContentInsetTest {
             var scroll = new ScrollPane(rows);
             shell.push(page(scroll));
             layOut(shell);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
-            assertEquals(HEIGHT, inScene(scroll).getMaxY(), "pushed, under the capsule");
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), "pushed, under the capsule");
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+            assertEquals(capsuleTop, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5);
 
             // UIToolbar's discs float over the page's end like the capsule
             var toolbarRows = rows(40);
@@ -287,17 +286,17 @@ public class ShellContentInsetTest {
             shell.push(toolbarPage);
             layOut(shell);
             assertNull(shell.lookup(".tab-bar"));
-            assertEquals(HEIGHT, inScene(toolbar).getMaxY());
+            assertEquals(HEIGHT, Nodes.sceneBounds(toolbar).getMaxY());
             assertEquals(toolbar.getHeight(), toolbarPage.getContentInset());
-            assertEquals(HEIGHT, inScene(toolbarScroll).getMaxY(), "under the discs");
+            assertEquals(HEIGHT, Nodes.sceneBounds(toolbarScroll).getMaxY(), "under the discs");
             toolbarScroll.setVvalue(1);
             layOut(shell);
-            assertEquals(inScene(toolbar).getMinY(), inScene(toolbarRows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the bar's row");
+            assertEquals(Nodes.sceneBounds(toolbar).getMinY(), Nodes.sceneBounds(toolbarRows.getChildren().getLast()).getMaxY(), 0.5, "the last row rests above the bar's row");
 
             // back on the page before, which kept its inset
             shell.back();
             layOut(shell);
-            assertEquals(capsuleTop, inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+            assertEquals(capsuleTop, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5);
         });
     }
 
@@ -308,9 +307,9 @@ public class ShellContentInsetTest {
             var content = new StackPane();
             var plain = page(content);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, plain);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
-            assertEquals(capsuleTop, inScene(content).getMaxY());
-            assertEquals(HEIGHT, inScene(shell.lookup(".pages")).getMaxY());
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
+            assertEquals(capsuleTop, Nodes.sceneBounds(content).getMaxY());
+            assertEquals(HEIGHT, Nodes.sceneBounds(shell.lookup(".pages")).getMaxY());
 
             // hidden bars leave the page above the home indicator
             var scroll = new ScrollPane(rows(40));
@@ -319,8 +318,8 @@ public class ShellContentInsetTest {
             page.setChromeVisible(false);
             layOut(shell);
             assertEquals(0, page.getContentInset());
-            assertEquals(HEIGHT - 34, inScene(scroll).getMaxY());
-            assertEquals(HEIGHT - 34, inScene(scroll.lookup(".viewport")).getMaxY());
+            assertEquals(HEIGHT - 34, Nodes.sceneBounds(scroll).getMaxY());
+            assertEquals(HEIGHT - 34, Nodes.sceneBounds(scroll.lookup(".viewport")).getMaxY());
             page.setChromeVisible(true);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
@@ -330,7 +329,7 @@ public class ShellContentInsetTest {
             page = page(scroll);
             shell = phone(MobileOs.IOS, HEIGHT, WIDTH, new Insets(0, 59, 21, 59), page);
             assertEquals(0, page.getContentInset());
-            assertEquals(inScene(shell.lookup(".tab-bar")).getMinY(), inScene(scroll).getMaxY());
+            assertEquals(Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY(), Nodes.sceneBounds(scroll).getMaxY());
         });
     }
 
@@ -344,27 +343,27 @@ public class ShellContentInsetTest {
             var page = page(scroll);
             var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page, listPage);
             var tabBar = shell.lookup(".tab-bar");
-            assertEquals(HEIGHT, inScene(tabBar).getMaxY());
+            assertEquals(HEIGHT, Nodes.sceneBounds(tabBar).getMaxY());
             var border = ((Region) tabBar).getBorder();
             assertTrue(border == null || border.getStrokes().isEmpty(), "no line over Material's navigation bar");
             assertEquals(0, page.getContentInset());
-            assertEquals(inScene(tabBar).getMinY(), inScene(scroll).getMaxY(), "the page ends above the bar");
+            assertEquals(Nodes.sceneBounds(tabBar).getMinY(), Nodes.sceneBounds(scroll).getMaxY(), "the page ends above the bar");
             var viewport = scroll.lookup(".viewport");
-            assertEquals(inScene(viewport), viewport.localToScene(viewport.getClip().getLayoutBounds()));
+            assertEquals(Nodes.sceneBounds(viewport), viewport.localToScene(viewport.getClip().getLayoutBounds()));
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(inScene(tabBar).getMinY(), inScene(rows.getChildren().getLast()).getMaxY(), 0.5);
+            assertEquals(Nodes.sceneBounds(tabBar).getMinY(), Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5);
 
             shell.lookup("#tab-two").executeAccessibleAction(AccessibleAction.FIRE);
             layOut(shell);
             assertEquals(0, listPage.getContentInset());
             assertEquals(Insets.EMPTY, list.getInsets(), "no frame of its own over the bar's line");
-            assertEquals(inScene(tabBar).getMinY(), inScene(list).getMaxY());
-            assertEquals(inScene(list).getMaxY() - list.snappedBottomInset(), inScene(list.lookup(".virtual-flow")).getMaxY());
+            assertEquals(Nodes.sceneBounds(tabBar).getMinY(), Nodes.sceneBounds(list).getMaxY());
+            assertEquals(Nodes.sceneBounds(list).getMaxY() - list.snappedBottomInset(), Nodes.sceneBounds(list.lookup(".virtual-flow")).getMaxY());
             var cells = cells(list);
-            assertTrue(inScene(cells.getLast()).getMinY() < inScene(tabBar).getMinY(), "no rows below the list");
+            assertTrue(Nodes.sceneBounds(cells.getLast()).getMinY() < Nodes.sceneBounds(tabBar).getMinY(), "no rows below the list");
             var clip = list.lookup(".clipped-container");
-            assertEquals(inScene(clip), clip.localToScene(clip.getClip().getLayoutBounds()));
+            assertEquals(Nodes.sceneBounds(clip), clip.localToScene(clip.getClip().getLayoutBounds()));
 
             var toolbarScroll = new ScrollPane(rows(40));
             var toolbarPage = page(toolbarScroll);
@@ -374,7 +373,7 @@ public class ShellContentInsetTest {
             shell.push(toolbarPage);
             layOut(shell);
             assertEquals(0, toolbarPage.getContentInset());
-            assertEquals(inScene(toolbar).getMinY(), inScene(toolbarScroll).getMaxY());
+            assertEquals(Nodes.sceneBounds(toolbar).getMinY(), Nodes.sceneBounds(toolbarScroll).getMaxY());
         });
     }
 
@@ -391,13 +390,13 @@ public class ShellContentInsetTest {
                 });
                 page.setFab(fab);
                 var shell = phone(platform, WIDTH, HEIGHT, page);
-                double pageEnd = inScene(scroll).getMaxY();
+                double pageEnd = Nodes.sceneBounds(scroll).getMaxY();
                 scroll.setVvalue(1);
                 layOut(shell);
-                double last = inScene(rows.getChildren().getLast()).getMaxY();
+                double last = Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY();
                 if (platform == MobileOs.ANDROID) {
-                    assertEquals(inScene(shell.lookup(".tab-bar")).getMinY(), pageEnd, "the page keeps its size");
-                    assertEquals(inScene(fab).getMinY() - Chrome.FAB_MARGIN, last, 0.5, "the last row above the FAB");
+                    assertEquals(Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY(), pageEnd, "the page keeps its size");
+                    assertEquals(Nodes.sceneBounds(fab).getMinY() - Chrome.FAB_MARGIN, last, 0.5, "the last row above the FAB");
                 } else {
                     assertFalse(fab.isVisible());
                     assertEquals(page.getContentInset(), Page.contentInset(scroll), "nothing for a FAB in the bar");
@@ -418,7 +417,7 @@ public class ShellContentInsetTest {
             scroll.setFitToWidth(true);
             var page = page(scroll);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
             var last = fields.getChildren().getLast();
             last.requestFocus();
             assertSame(last, shell.getScene().getFocusOwner());
@@ -426,20 +425,20 @@ public class ShellContentInsetTest {
             MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(0, page.getContentInset());
-            assertEquals(HEIGHT - KEYBOARD, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5, "the page ends at the keyboard");
-            assertTrue(inScene(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + inScene(last));
+            assertEquals(HEIGHT - KEYBOARD, Nodes.sceneBounds(scroll.lookup(".viewport")).getMaxY(), 0.5, "the page ends at the keyboard");
+            assertTrue(Nodes.sceneBounds(last).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard at " + Nodes.sceneBounds(last));
 
             // lower than the capsule, which still covers the rest
             MobileRoot.of(shell).applyKeyboard(50, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop - 50, page.getContentInset());
-            assertEquals(capsuleTop, inScene(scroll.lookup(".viewport")).getMaxY(), 0.5);
+            assertEquals(capsuleTop, Nodes.sceneBounds(scroll.lookup(".viewport")).getMaxY(), 0.5);
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
-            assertEquals(HEIGHT, inScene(scroll).getMaxY());
-            assertEquals(capsuleTop, inScene(last).getMaxY(), 0.5, "at its end above the capsule");
+            assertEquals(HEIGHT, Nodes.sceneBounds(scroll).getMaxY());
+            assertEquals(capsuleTop, Nodes.sceneBounds(last).getMaxY(), 0.5, "at its end above the capsule");
         });
     }
 
@@ -453,7 +452,7 @@ public class ShellContentInsetTest {
             scroll.setFitToWidth(true);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(scroll), page(new StackPane()));
             var tabBar = (Region) shell.lookup(".tab-bar");
-            double middle = inScene(tabBar).getMinY() + (tabBar.getHeight() - 21) / 2;
+            double middle = Nodes.sceneBounds(tabBar).getMinY() + (tabBar.getHeight() - 21) / 2;
             assertTrue(isIn(pressed(shell, 10, middle), rows), "a row before the capsule");
             assertTrue(isIn(pressed(shell, WIDTH - 10, middle), rows), "a row after it");
             assertTrue(isIn(pressed(shell, WIDTH / 2, HEIGHT - 10), rows), "a row below it");
@@ -462,7 +461,7 @@ public class ShellContentInsetTest {
 
             // a tab over its whole target
             var tab = shell.lookup("#tab-two");
-            var target = inScene(tab);
+            var target = Nodes.sceneBounds(tab);
             assertTrue(isIn(pressed(shell, target.getMinX() + 1, target.getMinY() + 1), tab));
             assertTrue(isIn(pressed(shell, target.getMaxX() - 1, target.getMaxY() - 1), tab));
             assertEquals("Two", shell.getSelectedTab().getName(), "a tap selects it");
@@ -485,8 +484,8 @@ public class ShellContentInsetTest {
             }));
             page.setBottomBar(toolbar);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            var disc = inScene(first);
-            assertEquals(HEIGHT, inScene(toolbar).getMaxY());
+            var disc = Nodes.sceneBounds(first);
+            assertEquals(HEIGHT, Nodes.sceneBounds(toolbar).getMaxY());
             assertTrue(disc.getMaxX() < 196 && disc.getMinY() < 800 && disc.getMaxY() > 800 && disc.getMaxY() < 849, "the first disc at " + disc);
             assertTrue(isIn(pressed(shell, 5, 800), rows), "a row before the first disc");
             assertTrue(isIn(pressed(shell, 196, 800), rows), "a row between the discs");
@@ -502,7 +501,7 @@ public class ShellContentInsetTest {
             }));
             page.setBottomBar(toolbar);
             var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page);
-            var bar = inScene(toolbar);
+            var bar = Nodes.sceneBounds(toolbar);
             assertEquals(64 + 34, bar.getHeight(), "the row over the safe area");
             for (double x : new double[]{1, WIDTH / 2, WIDTH - 1}) {
                 for (double y : new double[]{bar.getMinY() + 1, bar.getMinY() + 32, bar.getMinY() + 63}) {
@@ -573,10 +572,10 @@ public class ShellContentInsetTest {
     private static void assertRowsFollow(List<ListCell<?>> cells, int first) {
         assertEquals(IntStream.range(first, first + cells.size()).boxed().toList(), cells.stream().map(ListCell::getIndex).toList());
         for (int i = 1; i < cells.size(); i++) {
-            assertEquals(inScene(cells.get(i - 1)).getMaxY(), inScene(cells.get(i)).getMinY(), 0.5, "row " + (first + i) + " follows");
+            assertEquals(Nodes.sceneBounds(cells.get(i - 1)).getMaxY(), Nodes.sceneBounds(cells.get(i)).getMinY(), 0.5, "row " + (first + i) + " follows");
             assertEquals("Row " + (first + i), cells.get(i).getText());
         }
-        assertTrue(inScene(cells.getLast()).getMaxY() >= HEIGHT, "rows show under the capsule down to " + inScene(cells.getLast()));
+        assertTrue(Nodes.sceneBounds(cells.getLast()).getMaxY() >= HEIGHT, "rows show under the capsule down to " + Nodes.sceneBounds(cells.getLast()));
     }
 
     // the showing rows from the top
@@ -585,7 +584,7 @@ public class ShellContentInsetTest {
                 .filter(node -> node.isVisible() && node.getParent() != null && node.getParent().getStyleClass().contains("sheet"))
                 .<ListCell<?>>map(node -> (ListCell<?>) node)
                 .filter(cell -> cell.getIndex() >= 0 && !cell.isEmpty())
-                .sorted((a, b) -> Double.compare(inScene(a).getMinY(), inScene(b).getMinY()))
+                .sorted((a, b) -> Double.compare(Nodes.sceneBounds(a).getMinY(), Nodes.sceneBounds(b).getMinY()))
                 .toList();
     }
 
@@ -594,10 +593,6 @@ public class ShellContentInsetTest {
                 .map(ScrollBar.class::cast)
                 .filter(bar -> bar.getOrientation() == Orientation.VERTICAL && bar.getParent() != null)
                 .findFirst().orElseThrow();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // the node that a tap at the scene's point goes to, picked by the scene as from a touch

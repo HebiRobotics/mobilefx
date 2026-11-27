@@ -253,7 +253,7 @@ public class TopAppBarSubtitleTest {
 
     private static Bounds text(Label label) {
         var text = label.lookup(".text");
-        return text.localToScene(text.getLayoutBounds());
+        return Nodes.sceneBounds(text);
     }
 
     private static double centerX(Label label) {

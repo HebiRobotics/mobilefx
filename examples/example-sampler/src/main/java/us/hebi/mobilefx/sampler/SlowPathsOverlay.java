@@ -20,6 +20,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.SlowPaths;
@@ -120,7 +121,7 @@ final class SlowPathsOverlay extends Region {
                 for (Node parent = node; parent != null; parent = parent.getParent()) {
                     opacity *= parent.isVisible() ? parent.getOpacity() : 0;
                 }
-                placement.add(node.localToScene(node.getLayoutBounds()));
+                placement.add(Nodes.sceneBounds(node));
                 placement.add(opacity);
             }
         }
@@ -163,10 +164,10 @@ final class SlowPathsOverlay extends Region {
 
     // the node's bounds in the scene within the scroll panes above it, null where they hide all of it
     private static Bounds shown(Node node) {
-        var bounds = node.localToScene(node.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(node);
         for (Node parent = node.getParent(); parent != null; parent = parent.getParent()) {
             if (parent instanceof ScrollPane) {
-                var viewport = parent.localToScene(parent.getLayoutBounds());
+                var viewport = Nodes.sceneBounds(parent);
                 double minX = Math.max(bounds.getMinX(), viewport.getMinX()), maxX = Math.min(bounds.getMaxX(), viewport.getMaxX());
                 double minY = Math.max(bounds.getMinY(), viewport.getMinY()), maxY = Math.min(bounds.getMaxY(), viewport.getMaxY());
                 if (minX >= maxX || minY >= maxY) {

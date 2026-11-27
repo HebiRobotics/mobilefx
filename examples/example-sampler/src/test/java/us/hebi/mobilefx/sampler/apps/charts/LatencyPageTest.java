@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
@@ -133,7 +134,7 @@ public class LatencyPageTest {
         assertTrue(page.getScopeZoomer().zoomStackDeque().isEmpty(), "zoom history cleared");
 
         // a drag that starts outside the plot, on the card's edge above the chart, scrolls
-        var card = scopeChart.getParent().localToScene(scopeChart.getParent().getLayoutBounds());
+        var card = Nodes.sceneBounds(scopeChart.getParent());
         var from = new Point2D(card.getCenterX(), card.getMinY() + 4);
         Touch.swipe(scene, from, from.add(0, -200), Duration.seconds(0.4));
         FxTester.settle(scene);
@@ -161,8 +162,8 @@ public class LatencyPageTest {
         var page = (LatencyPage) show(1536, 864, null).getCurrentPage();
         var scene = page.getScopeChart().getScene();
         FxTester.settle(scene);
-        var scope = page.getScopeChart().localToScene(page.getScopeChart().getLayoutBounds());
-        var percentile = page.getPercentileChart().localToScene(page.getPercentileChart().getLayoutBounds());
+        var scope = Nodes.sceneBounds(page.getScopeChart());
+        var percentile = Nodes.sceneBounds(page.getPercentileChart());
         assertTrue(percentile.getMaxY() > 864 - 48, "percentile chart reaches the bottom: " + percentile);
         assertEquals(scope.getHeight(), percentile.getHeight(), 1, "the latency charts share the height");
         assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);

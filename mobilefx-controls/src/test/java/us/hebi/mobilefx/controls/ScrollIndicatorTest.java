@@ -108,7 +108,7 @@ public class ScrollIndicatorTest {
                         assertTrue(scroll.getHvalue() > 0, at + ", scrolled");
                         assertTrue(bar.isVisible(), at + ", the bar is visible");
                         assertEquals(1, bar.getOpacity(), at + ", and opaque");
-                        var inScroller = bar.localToScene(bar.getLayoutBounds());
+                        var inScroller = Nodes.sceneBounds(bar);
                         assertEquals(scroll.getHeight() - scroll.snappedBottomInset(), inScroller.getMaxY(), at + ", at the scroller's edge");
                         assertEquals(platform == MobileOs.IOS ? 6 : 8, inScroller.getHeight(), at + ", the theme's breadth");
                         assertEquals(scroll.getWidth() - scroll.snappedLeftInset() - scroll.snappedRightInset(), inScroller.getWidth(),
@@ -185,7 +185,7 @@ public class ScrollIndicatorTest {
                     var bar = bar(scroller);
                     assertTrue(bar.isVisible(), at + ", the bar is visible");
                     assertEquals(1, bar.getOpacity(), at + ", and opaque");
-                    var inScroller = bar.localToScene(bar.getLayoutBounds());
+                    var inScroller = Nodes.sceneBounds(bar);
                     assertEquals(scroller.getWidth() - scroller.snappedRightInset(), inScroller.getMaxX(), at + ", at the scroller's edge");
                     assertEquals(platform == MobileOs.IOS ? 6 : 8, inScroller.getWidth(), at + ", the theme's breadth");
                     assertEquals(scroller.getHeight() - scroller.snappedTopInset() - scroller.snappedBottomInset(), inScroller.getHeight(),

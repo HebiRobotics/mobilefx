@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -55,14 +54,14 @@ public class ShellTabSidebarTest {
                 assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), what + " no show button");
                 if (sidebar) {
                     assertEquals(280, rail.getWidth(), what);
-                    assertEquals(280, inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                    assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     assertTrue(isShown(toggle(shell)), what + " the hide button");
                     var row = (Region) rail.lookup("#tab-first");
                     assertEquals(44, row.getHeight(), what);
                     assertEquals(248, row.getWidth(), what);
-                    assertEquals(16, inScene(row).getMinX(), what + " inset");
+                    assertEquals(16, Nodes.sceneBounds(row).getMinX(), what + " inset");
                     assertEquals(248, ((Region) row.lookup(".pill")).getWidth(), what + " the selection the whole row");
-                    assertEquals(44, inScene(rail.lookup("#tab-second")).getMinY() - inScene(row).getMinY(), what + " rows apart");
+                    assertEquals(44, Nodes.sceneBounds(rail.lookup("#tab-second")).getMinY() - Nodes.sceneBounds(row).getMinY(), what + " rows apart");
                 }
             });
         }
@@ -80,7 +79,7 @@ public class ShellTabSidebarTest {
             var tabBar = shell.lookup(".tab-bar");
             assertTrue(tabBar.isVisible(), "the tab bar");
             assertNotNull(tabBar.lookup("#tab-first"), "with the tabs");
-            assertEquals(0, inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages over the whole width");
+            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages over the whole width");
             assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "the show button in the tab bar at the top");
             var show = showButton(shell);
             assertTrue(isShown(show), "the show button");
@@ -116,7 +115,7 @@ public class ShellTabSidebarTest {
             FxTester.finishTransitions();
             layOut(shell, 1100);
             assertTrue(isShown(shell.lookup(".rail")), "as hidesBottomBarWhenPushed under UIKit's sidebar");
-            assertEquals(280, inScene(detail.getTopAppBar()).getMinX(), "the page beside it");
+            assertEquals(280, Nodes.sceneBounds(detail.getTopAppBar()).getMinX(), "the page beside it");
             assertFalse(shell.lookup(".tab-bar").isVisible());
 
             fire(toggle(shell));
@@ -140,13 +139,13 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100);
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail));
-            assertEquals(700, inScene(rail).getMaxY(), "on under it beside a scroller");
-            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+            assertEquals(700, Nodes.sceneBounds(rail).getMaxY(), "on under it beside a scroller");
+            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
 
             select(shell, "Second");
             layOut(shell, 1100);
-            assertEquals(680, inScene(rail).getMaxY(), "above it beside content that does not scroll");
-            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom());
+            assertEquals(680, Nodes.sceneBounds(rail).getMaxY(), "above it beside content that does not scroll");
+            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom());
         });
     }
 
@@ -164,8 +163,8 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100);
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail));
-            assertEquals(700, inScene(rail).getMaxY(), "on under it");
-            assertEquals(680, inScene(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+            assertEquals(700, Nodes.sceneBounds(rail).getMaxY(), "on under it");
+            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
         });
     }
 
@@ -206,11 +205,11 @@ public class ShellTabSidebarTest {
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail), "the sidebar");
             assertEquals(280, rail.getWidth());
-            assertEquals(0, inScene(rail).getMinX());
+            assertEquals(0, Nodes.sceneBounds(rail).getMinX());
             assertNotNull(rail.lookup("#tab-second"), "with the tabs");
             assertTrue(isShown(toggle(shell)), "the hide button");
             assertTrue(isShown(scrim(shell)), "over a scrim");
-            assertEquals(0, inScene(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages stay");
+            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages stay");
             assertEquals(pageWidth, shell.getCurrentPage().getTopAppBar().getWidth(), "and keep their width");
             assertFalse(tabBar.isVisible(), "no capsule");
 
@@ -260,16 +259,16 @@ public class ShellTabSidebarTest {
             var rail = shell.lookup(".rail");
             assertTrue(isShown(scrim(shell)));
             assertTrue(scrim(shell).getOpacity() > 0 && scrim(shell).getOpacity() < 1, "fading in at " + scrim(shell).getOpacity());
-            assertTrue(inScene(rail).getMinX() < 0 && inScene(rail).getMinX() > -280, "sliding in at " + inScene(rail).getMinX());
+            assertTrue(Nodes.sceneBounds(rail).getMinX() < 0 && Nodes.sceneBounds(rail).getMinX() > -280, "sliding in at " + Nodes.sceneBounds(rail).getMinX());
             FxTester.finishTransitions();
             layOut(shell, 834);
-            assertEquals(0, inScene(rail).getMinX());
+            assertEquals(0, Nodes.sceneBounds(rail).getMinX());
 
             tap(scrim(shell));
             FxTester.advance(Duration.millis(32));
             layOut(shell, 834);
             assertTrue(isShown(rail), "until it has slid out");
-            assertTrue(inScene(rail).getMinX() < 0, "sliding out at " + inScene(rail).getMinX());
+            assertTrue(Nodes.sceneBounds(rail).getMinX() < 0, "sliding out at " + Nodes.sceneBounds(rail).getMinX());
             FxTester.finishTransitions();
             layOut(shell, 834);
             assertFalse(isShown(rail));
@@ -289,13 +288,13 @@ public class ShellTabSidebarTest {
             assertTrue(shell.isSidebarExpanded(), "still shown");
             assertTrue(isShown(shell.lookup(".rail")));
             assertFalse(isShown(scrim(shell)), "beside the pages");
-            assertEquals(280, inScene(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
 
             layOut(shell, 834);
             assertFalse(shell.isSidebarExpanded(), "the tab bar at the top in portrait");
             assertFalse(isShown(shell.lookup(".rail")));
             assertTrue(isShown(showButton(shell)));
-            assertEquals(0, inScene(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
         });
     }
 
@@ -575,10 +574,6 @@ public class ShellTabSidebarTest {
         // the chrome that changed with the width
         MobileRoot.of(shell).applyCss();
         MobileRoot.of(shell).layout();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void select(Shell shell, String tab) {

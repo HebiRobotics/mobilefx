@@ -258,7 +258,7 @@ public class NativeView extends Region implements AutoCloseable {
 
     // the cut's copy of the hole in the root's coordinates
     private void follow() {
-        Bounds bounds = root.sceneToLocal(hole.localToScene(hole.getLayoutBounds()));
+        Bounds bounds = root.sceneToLocal(Nodes.sceneBounds(hole));
         Transform transform = hole.getLocalToSceneTransform();
         cut.setX(bounds.getMinX());
         cut.setY(bounds.getMinY());

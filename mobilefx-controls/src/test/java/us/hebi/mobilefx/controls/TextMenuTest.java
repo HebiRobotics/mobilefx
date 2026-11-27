@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.application.Application;
-import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
@@ -58,8 +57,8 @@ public class TextMenuTest {
         var shown = show(MobileOs.IOS, 300, fired);
         FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
-            assertTrue(bounds(bar).getMinX() >= TextMenu.MARGIN && bounds(bar).getMaxX() <= 300 - TextMenu.MARGIN,
-                    "inside the margins: " + bounds(bar));
+            assertTrue(Nodes.sceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.sceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN,
+                    "inside the margins: " + Nodes.sceneBounds(bar));
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             var next = (Label) bar.lookup(".pager.next");
             assertEquals("More", next.getAccessibleText());
@@ -71,7 +70,7 @@ public class TextMenuTest {
             var bar = bar(shown.root);
             assertEquals(List.of("previous", "Select All Text"), items(bar));
             assertEquals("Previous", bar.lookup(".pager.previous").getAccessibleText());
-            assertTrue(bounds(bar).getMinX() >= TextMenu.MARGIN && bounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
+            assertTrue(Nodes.sceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.sceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
             bar.lookup(".pager.previous").executeAccessibleAction(AccessibleAction.FIRE);
         });
         FxTester.waitForEvents();
@@ -99,8 +98,8 @@ public class TextMenuTest {
             assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar));
             // UIKit's 18 pt lines in the middle of the bar
             var hairline = bar.lookupAll(".hairline").stream().filter(Node::isVisible).findFirst().orElseThrow();
-            assertEquals(18, bounds(hairline).getHeight(), 0);
-            assertEquals(bounds(bar).getCenterY(), bounds(hairline).getCenterY(), 0.5);
+            assertEquals(18, Nodes.sceneBounds(hairline).getHeight(), 0);
+            assertEquals(Nodes.sceneBounds(bar).getCenterY(), Nodes.sceneBounds(hairline).getCenterY(), 0.5);
             wide.menu.hide();
         });
         var android = show(MobileOs.ANDROID, 500, new ArrayList<>());
@@ -122,7 +121,7 @@ public class TextMenuTest {
             assertEquals(ITEMS.subList(0, row.size() - 1), row.subList(0, row.size() - 1));
             for (var node : bar.getChildrenUnmodifiable()) {
                 if (node.isVisible()) {
-                    assertTrue(bounds(node).getMinX() >= 16 && bounds(node).getMaxX() <= 300 - 16, "inside the margins: " + bounds(node));
+                    assertTrue(Nodes.sceneBounds(node).getMinX() >= 16 && Nodes.sceneBounds(node).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.sceneBounds(node));
                 }
             }
             var more = (Label) bar.lookup(".more");
@@ -140,10 +139,10 @@ public class TextMenuTest {
             assertEquals(List.of(column), bar.getChildrenUnmodifiable(), "in place of the row");
             double y = Double.NEGATIVE_INFINITY;
             for (var node : column.getChildrenUnmodifiable()) {
-                assertTrue(bounds(node).getMinY() >= y, "one below the other");
-                y = bounds(node).getMaxY();
+                assertTrue(Nodes.sceneBounds(node).getMinY() >= y, "one below the other");
+                y = Nodes.sceneBounds(node).getMaxY();
             }
-            assertTrue(bounds(bar).getMinX() >= 16 && bounds(bar).getMaxX() <= 300 - 16, "inside the margins: " + bounds(bar));
+            assertTrue(Nodes.sceneBounds(bar).getMinX() >= 16 && Nodes.sceneBounds(bar).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.sceneBounds(bar));
             var back = (Label) column.lookup(".back");
             assertEquals("Close overflow", back.getAccessibleText());
             back.executeAccessibleAction(AccessibleAction.FIRE);
@@ -179,15 +178,15 @@ public class TextMenuTest {
         var shown = show(MobileOs.ANDROID, 200, fieldY, new ArrayList<>());
         var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
-            assertTrue(bounds(bar).getMaxY() <= fieldY, "the row above the field: " + bounds(bar));
+            assertTrue(Nodes.sceneBounds(bar).getMaxY() <= fieldY, "the row above the field: " + Nodes.sceneBounds(bar));
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
-            return bounds(bar);
+            return Nodes.sceneBounds(bar);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
-            var open = bounds(bar);
+            var open = Nodes.sceneBounds(bar);
             var items = items(column);
             assertTrue(open.getHeight() > row.getHeight() && items.size() > 2, "a column: " + items);
             assertEquals(row.getMaxX(), open.getMaxX(), 1e-6, "at the row's end");
@@ -202,7 +201,7 @@ public class TextMenuTest {
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertEquals(row, bounds(bar(shown.root)), "the row where it was");
+            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
@@ -251,13 +250,13 @@ public class TextMenuTest {
         var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
-            return bounds(bar);
+            return Nodes.sceneBounds(bar);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
-            var open = bounds(bar);
+            var open = Nodes.sceneBounds(bar);
             assertTrue(open.getMinY() >= TextMenu.MARGIN && open.getMaxY() <= height - TextMenu.MARGIN, "inside the band: " + open);
             if (capped) {
                 assertEquals(height - 2 * TextMenu.MARGIN, open.getHeight(), 1e-6, "as tall as the band");
@@ -270,7 +269,7 @@ public class TextMenuTest {
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertEquals(row, bounds(bar(shown.root)), "the row where it was");
+            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
@@ -281,23 +280,23 @@ public class TextMenuTest {
         var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var more = bar.lookup(".more");
-            assertEquals(bounds(bar).getMinX() + bar.snappedLeftInset(), bounds(more).getMinX(), 1e-6, "the overflow button on the left");
+            assertEquals(Nodes.sceneBounds(bar).getMinX() + bar.snappedLeftInset(), Nodes.sceneBounds(more).getMinX(), 1e-6, "the overflow button on the left");
             more.executeAccessibleAction(AccessibleAction.FIRE);
-            return bounds(bar);
+            return Nodes.sceneBounds(bar);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
-            var open = bounds(bar);
+            var open = Nodes.sceneBounds(bar);
             assertTrue(open.getWidth() < row.getWidth(), "a narrower column: " + open);
             assertEquals(row.getMinX(), open.getMinX(), 1e-6, "at the row's left edge");
             var back = bar.lookup(".overflow").lookup(".back");
-            assertEquals(open.getMaxX() - bar.snappedRightInset(), bounds(back).getMaxX(), 1e-6, "the arrow back on the right");
+            assertEquals(open.getMaxX() - bar.snappedRightInset(), Nodes.sceneBounds(back).getMaxX(), 1e-6, "the arrow back on the right");
             back.executeAccessibleAction(AccessibleAction.FIRE);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertEquals(row, bounds(bar(shown.root)), "the row where it was");
+            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
@@ -395,10 +394,6 @@ public class TextMenuTest {
             return styles.contains("next") ? "next" : "previous";
         }
         return styles.contains("more") ? "more" : styles.contains("back") ? "back" : ((Label) node).getText();
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static Region popupBar() {

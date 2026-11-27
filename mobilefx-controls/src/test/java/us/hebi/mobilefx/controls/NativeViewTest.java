@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Background;
@@ -67,7 +66,7 @@ public class NativeViewTest {
         var expected = new BoundingBox(minX, minY, Math.round(100 * scaleX) / scaleX, Math.round(50 * scaleY) / scaleY);
         assertEquals(List.of(expected), frames);
         var hole = view.getChildrenUnmodifiable().getFirst();
-        assertEquals(expected, hole.localToScene(hole.getLayoutBounds()));
+        assertEquals(expected, Nodes.sceneBounds(hole));
         assertEquals(List.of(true), shown);
         assertEquals(List.of(), cuts, "outside a root");
 

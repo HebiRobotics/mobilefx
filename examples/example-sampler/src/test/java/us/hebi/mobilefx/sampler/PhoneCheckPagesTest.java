@@ -45,6 +45,7 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.Find;
 import us.hebi.mobilefx.testing.FxTest;
@@ -106,11 +107,11 @@ public class PhoneCheckPagesTest {
             FxTester.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var first = shell.getCurrentPage();
-                assertEquals(phone.height, shell.localToScene(shell.getLayoutBounds()).getMaxY(),
+                assertEquals(phone.height, Nodes.sceneBounds(shell).getMaxY(),
                         phone + " with the row the shell still reaches the screen's bottom");
                 // UITabBar's capsule floats over the home indicator where the stylesheet puts it
                 for (Node tab : phone.platform == MobileOs.ANDROID ? shell.lookupAll(".tab-bar .tab") : Set.<Node>of()) {
-                    assertTrue(tab.localToScene(tab.getLayoutBounds()).getMaxY() <= phone.height - phone.safeArea.getBottom(),
+                    assertTrue(Nodes.sceneBounds(tab).getMaxY() <= phone.height - phone.safeArea.getBottom(),
                             phone + " its tabs above the system's bar");
                 }
                 tap(SamplerTests.row(content, "Push a page"));
@@ -159,8 +160,8 @@ public class PhoneCheckPagesTest {
                     assertNotNull(sheet, phone + " in a popover");
                     assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
                     var button = actions(content);
-                    var shown = sheet.localToScene(sheet.getLayoutBounds());
-                    assertTrue(shown.getMinY() > button.localToScene(button.getLayoutBounds()).getMaxY(), phone + " below the button " + shown);
+                    var shown = Nodes.sceneBounds(sheet);
+                    assertTrue(shown.getMinY() > Nodes.sceneBounds(button).getMaxY(), phone + " below the button " + shown);
                     assertTrue(root.back(), phone.name());
                     assertNull(root.lookup(".scene-popover .action-sheet"), phone.name());
                 });
@@ -182,7 +183,7 @@ public class PhoneCheckPagesTest {
             assertNotNull(sheet, phone + " over the page");
             assertEquals(2, sheet.lookupAll(".action").size(), phone.name());
             var body = sheet.lookup(".body");
-            var shown = body.localToScene(body.getLayoutBounds());
+            var shown = Nodes.sceneBounds(body);
             assertTrue(shown.getMinY() >= phone.safeArea.getTop() && shown.getMaxY() <= phone.height - phone.safeArea.getBottom(),
                     phone + " whole below the status bar " + shown);
             assertNotNull(SamplerTests.row(content, "Push a page").getScene(), phone + " the page stays under it");
@@ -201,7 +202,7 @@ public class PhoneCheckPagesTest {
                 var scroll = (ScrollPane) content.getScene().lookup(".scroll-pane");
                 assertTrue(content.getHeight() <= scroll.getViewportBounds().getHeight(), phone + " without scrolling");
                 for (Control control : controls) {
-                    double middle = control.localToScene(control.getLayoutBounds()).getCenterY();
+                    double middle = Nodes.sceneBounds(control).getCenterY();
                     assertTrue(middle > phone.height / 2, phone + " in the lower half " + control);
                     if (phone == Phone.IPHONE_14_PRO) {
                         // one row: the page's 640 pt less its padding of 16 and half a control
@@ -250,7 +251,7 @@ public class PhoneCheckPagesTest {
                 var names = rows.subList(0, 3).stream().map(row -> row.getFont().getName()).toList();
                 if (phone.platform == MobileOs.ANDROID) {
                     assertEquals(List.of("Roboto", "Roboto Medium", "Roboto Bold"), names, phone + " weights");
-                    assertTrue(sceneBounds(rows.get(8)).getMaxX() > phone.width, phone + " past the edge " + sceneBounds(rows.get(8)));
+                    assertTrue(Nodes.sceneBounds(rows.get(8)).getMaxX() > phone.width, phone + " past the edge " + Nodes.sceneBounds(rows.get(8)));
                 } else {
                     // 400, 600 and 800 as the desktop resolves them, which has only regular and bold
                     String family = rows.get(0).getFont().getFamily();
@@ -273,11 +274,11 @@ public class PhoneCheckPagesTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var scroll = (ScrollPane) list.getScene().lookup(".scroll-pane");
-                var frame = sceneBounds(scroll);
+                var frame = Nodes.sceneBounds(scroll);
                 assertEquals(phone.pageTop, frame.getMinY(), phone + " the page's area");
                 assertEquals(phone.height - phone.safeArea.getBottom(), frame.getMaxY(), phone + " the page's area");
-                assertEquals(frame.getMinY(), sceneBounds(list).getMinY(), phone + " from the top of the page");
-                assertEquals(frame.getMaxY(), sceneBounds(list).getMaxY(), phone + " to its end");
+                assertEquals(frame.getMinY(), Nodes.sceneBounds(list).getMinY(), phone + " from the top of the page");
+                assertEquals(frame.getMaxY(), Nodes.sceneBounds(list).getMaxY(), phone + " to its end");
                 assertEquals(scroll.getViewportBounds().getHeight(), scroll.getContent().getLayoutBounds().getHeight(),
                         phone + " the page has nothing to scroll");
             });
@@ -294,7 +295,7 @@ public class PhoneCheckPagesTest {
                         .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
                 var viewport = strip.getViewportBounds();
                 var columns = strip.getContent().getLayoutBounds();
-                assertTrue(sceneBounds(strip).getMinX() >= 0 && sceneBounds(strip).getMaxX() <= phone.width, phone + " on the screen " + sceneBounds(strip));
+                assertTrue(Nodes.sceneBounds(strip).getMinX() >= 0 && Nodes.sceneBounds(strip).getMaxX() <= phone.width, phone + " on the screen " + Nodes.sceneBounds(strip));
                 assertTrue(columns.getWidth() > 2 * viewport.getWidth(), phone + " wider than the phone " + columns);
                 assertTrue(columns.getHeight() <= viewport.getHeight(), phone + " only sideways " + columns + " in " + viewport);
             });
@@ -312,7 +313,7 @@ public class PhoneCheckPagesTest {
                 var strip = strip(content);
                 double pageAt = page.getVvalue();
                 // between two buttons, with iOS's motion a button keeps a finger that rested on it
-                var second = sceneBounds(((HBox) strip.getContent()).getChildren().get(1));
+                var second = Nodes.sceneBounds(((HBox) strip.getContent()).getChildren().get(1));
                 double x = second.getMinX() - 4;
                 double y = second.getCenterY();
                 Touch.press(scene, x, y);
@@ -341,8 +342,8 @@ public class PhoneCheckPagesTest {
             var content = showInThePhoneSampler(phone, "Scroll panes");
             FxTester.runAndWait(() -> {
                 var page = (ScrollPane) content.getScene().lookup(".scroll-pane");
-                assertTrue(sceneBounds(strip(content)).getMaxY() <= sceneBounds(page).getMaxY(),
-                        phone + " the strip above the page's end " + sceneBounds(strip(content)));
+                assertTrue(Nodes.sceneBounds(strip(content)).getMaxY() <= Nodes.sceneBounds(page).getMaxY(),
+                        phone + " the strip above the page's end " + Nodes.sceneBounds(strip(content)));
             });
         }
     }
@@ -356,10 +357,10 @@ public class PhoneCheckPagesTest {
                 assertEquals(Shell.WidthClass.COMPACT, shell.widthClassProperty().get(), phone.name());
                 assertFalse(shell.getCurrentPage().getContent() instanceof ScrollPane, phone + " nothing to scroll");
                 var top = shell.getCurrentPage().getTopAppBar();
-                double from = top.localToScene(top.getLayoutBounds()).getMaxY();
-                double to = sceneBounds(shell.lookup(".tab-bar")).getMinY();
+                double from = Nodes.sceneBounds(top).getMaxY();
+                double to = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
                 for (String title : STACKED_ROWS) {
-                    var row = sceneBounds(SamplerTests.row(content, title));
+                    var row = Nodes.sceneBounds(SamplerTests.row(content, title));
                     assertTrue(row.getMinY() >= from && row.getMaxY() <= to,
                             phone + " " + title + " whole between the bars " + row + " in " + from + " to " + to);
                     from = row.getMaxY();
@@ -488,13 +489,13 @@ public class PhoneCheckPagesTest {
                 var shell = (Shell) content.lookup(".shell");
                 var bar = shell.lookup(".tab-bar");
                 assertTrue(bar.isVisible(), platform + " bar shows");
-                var barBounds = sceneBounds(bar);
+                var barBounds = Nodes.sceneBounds(bar);
                 assertTrue(barBounds.getMinY() < height && barBounds.getMaxY() <= height, platform + " bar on the screen " + barBounds);
-                assertEquals(height, sceneBounds(shell).getMaxY(), platform + " shell to the screen's bottom");
+                assertEquals(height, Nodes.sceneBounds(shell).getMaxY(), platform + " shell to the screen's bottom");
                 var rows = (ScrollPane) shell.getCurrentPage().getContent();
                 assertTrue(rows.getContent().getLayoutBounds().getHeight() > rows.getViewportBounds().getHeight(),
                         platform + " more rows than fit, which scroll");
-                assertTrue(sceneBounds(rows).getMaxY() <= barBounds.getMinY(), platform + " rows end above the bar");
+                assertTrue(Nodes.sceneBounds(rows).getMaxY() <= barBounds.getMinY(), platform + " rows end above the bar");
             });
         }
     }
@@ -511,7 +512,7 @@ public class PhoneCheckPagesTest {
             tap(SamplerTests.row(content, "Snackbar"));
             content.getScene().getRoot().applyCss();
             content.getScene().getRoot().layout();
-            var bar = sceneBounds(content.getScene().getRoot().lookup(".snackbar .bar"));
+            var bar = Nodes.sceneBounds(content.getScene().getRoot().lookup(".snackbar .bar"));
             assertTrue(bar.getMinY() >= safeArea.getTop() && bar.getMaxY() <= 360 - safeArea.getBottom(),
                     "the snackbar on the screen " + bar);
         });
@@ -531,10 +532,10 @@ public class PhoneCheckPagesTest {
                 var root = MobileRoot.of(picker);
                 assertSame(root, MobileRoot.of(chrome), phone + " the bar in the sampler's root");
                 assertNotNull(root.lookup(calendarCard(phone) + " .calendar-view"), phone + " calendar in the scene");
-                Touch.tap(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                Touch.tap(content.getScene(), Nodes.sceneBounds(chrome).getCenterX(), Nodes.sceneBounds(chrome).getCenterY());
                 assertFalse(picker.isShowing(), phone + " a press on the bar closes the calendar");
                 assertFalse(chrome.isSelected(), phone + " and goes no further");
-                Touch.tap(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                Touch.tap(content.getScene(), Nodes.sceneBounds(chrome).getCenterX(), Nodes.sceneBounds(chrome).getCenterY());
                 assertTrue(chrome.isSelected(), phone + " the next one is the switch's");
             });
 
@@ -546,16 +547,16 @@ public class PhoneCheckPagesTest {
                 // not the page's own sample of one
                 var dialog = root.getChildrenUnmodifiable().get(DIALOGS).lookup(".scene-dialog");
                 assertNotNull(dialog, phone + " dialog on the sampler's root");
-                var bar = sceneBounds(overlays.getScene().lookup("#" + CHROME).getParent());
+                var bar = Nodes.sceneBounds(overlays.getScene().lookup("#" + CHROME).getParent());
                 assertEquals(phone.safeArea.getTop(), bar.getMinY(), phone + " bar below the status bar");
                 assertEquals(phone.pageTop, bar.getMaxY(), phone + " bar above the page");
-                assertEquals(sceneBounds(root), sceneBounds(dialog), phone + " dialog with its scrim over the root");
-                assertTrue(sceneBounds(dialog).contains(bar), phone + " and so over the bar " + bar);
-                var scrim = sceneBounds(dialog.lookup(".scrim"));
+                assertEquals(Nodes.sceneBounds(root), Nodes.sceneBounds(dialog), phone + " dialog with its scrim over the root");
+                assertTrue(Nodes.sceneBounds(dialog).contains(bar), phone + " and so over the bar " + bar);
+                var scrim = Nodes.sceneBounds(dialog.lookup(".scrim"));
                 assertEquals(0, scrim.getMinY(), phone + " scrim from the screen's top, over the status bar");
                 assertEquals(phone.height, scrim.getMaxY(), phone + " to its end, over the system's bar");
                 assertEquals(phone.width, scrim.getWidth(), phone + " scrim's width");
-                var card = sceneBounds(dialog.lookup(".dialog-pane"));
+                var card = Nodes.sceneBounds(dialog.lookup(".dialog-pane"));
                 assertEquals(phone.height / 2, card.getCenterY(), 0.5, phone + " card in the middle of the screen");
                 assertTrue(back(overlays), phone.name());
             });
@@ -574,7 +575,7 @@ public class PhoneCheckPagesTest {
                 FxTester.runAndWait(picker::show);
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
-                    var card = sceneBounds(MobileRoot.of(picker).lookup(calendarCard(phone)));
+                    var card = Nodes.sceneBounds(MobileRoot.of(picker).lookup(calendarCard(phone)));
                     // the dialog over the sampler's bar as well
                     double top = phone.platform == MobileOs.IOS ? phone.pageTop : phone.safeArea.getTop();
                     assertTrue(card.getMinY() > top && card.getMaxY() <= phone.height - phone.safeArea.getBottom(),
@@ -617,7 +618,7 @@ public class PhoneCheckPagesTest {
                 FxTester.waitForEvents();
                 // a tap on a handle shows the menu
                 FxTester.runAndWait(() -> {
-                    var knob = sceneBounds(shownHandle(control, "start").lookup(".knob"));
+                    var knob = Nodes.sceneBounds(shownHandle(control, "start").lookup(".knob"));
                     Touch.tap(control.getScene(), knob.getCenterX(), knob.getCenterY());
                 });
                 FxTester.waitForEvents();
@@ -631,7 +632,7 @@ public class PhoneCheckPagesTest {
                             name + " menu above the selected text");
                     // the S20's page ends in the area's end handle, the screen's left edge cuts the field's start handle at
                     // its first character on the iPhone
-                    var page = sceneBounds(control.getScene().lookup(".scroll-pane"));
+                    var page = Nodes.sceneBounds(control.getScene().lookup(".scroll-pane"));
                     // picked and kept from the controls, since an iOS tap beside the knob ends the selection
                     EventHandler<MouseEvent> kept = Event::consume;
                     control.getScene().addEventFilter(MouseEvent.ANY, kept);
@@ -819,10 +820,6 @@ public class PhoneCheckPagesTest {
             child = child.getParent();
         }
         return root.getChildrenUnmodifiable().indexOf(child);
-    }
-
-    private static Bounds sceneBounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // iOS's compact calendar in a menu, Android's DatePickerDialog

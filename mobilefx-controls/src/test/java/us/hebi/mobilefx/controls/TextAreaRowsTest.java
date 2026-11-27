@@ -203,7 +203,7 @@ public class TextAreaRowsTest {
     }
 
     private static Bounds inArea(TextArea area, Node node) {
-        return area.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        return area.sceneToLocal(Nodes.sceneBounds(node));
     }
 
     private static TextArea area() {

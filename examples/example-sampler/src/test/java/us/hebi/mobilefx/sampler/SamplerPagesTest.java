@@ -3,7 +3,6 @@ package us.hebi.mobilefx.sampler;
 import javafx.application.ColorScheme;
 import javafx.css.PseudoClass;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
@@ -36,6 +35,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.SegmentedControl;
@@ -359,9 +359,9 @@ public class SamplerPagesTest {
             var map = shell.lookup(".native-view");
             var outline = shell.lookup(".layers-native-view");
             assertNotNull(outline, "the map's outline");
-            assertEquals(map.localToScene(map.getLayoutBounds()), outline.localToScene(outline.getLayoutBounds()), "around the map");
+            assertEquals(Nodes.sceneBounds(map), Nodes.sceneBounds(outline), "around the map");
             // the search bar and the toolbars each in an outline just outside them
-            var outlines = shell.lookupAll(".layers-surface").stream().filter(Node::isVisible).map(SamplerPagesTest::sceneBounds).toList();
+            var outlines = shell.lookupAll(".layers-surface").stream().filter(Node::isVisible).map(Nodes::sceneBounds).toList();
             var surfaces = new ArrayList<>(shell.lookupAll(".search-bar"));
             surfaces.addAll(shell.lookupAll(".floating-toolbar"));
             surfaces.removeIf(surface -> {
@@ -375,7 +375,7 @@ public class SamplerPagesTest {
             assertEquals(3, surfaces.size(), "the search bar, the zoom and the buttons below it");
             assertEquals(surfaces.size(), outlines.size());
             for (var surface : surfaces) {
-                var bounds = sceneBounds(surface);
+                var bounds = Nodes.sceneBounds(surface);
                 // the stroke's 2 px and a skin part a fraction of a pixel past the control
                 assertTrue(outlines.stream().anyMatch(around -> around.contains(bounds.getCenterX(), bounds.getCenterY())
                         && around.getMinX() >= bounds.getMinX() - 3 && around.getMaxX() <= bounds.getMaxX() + 3
@@ -474,14 +474,14 @@ public class SamplerPagesTest {
                     .reduce((first, last) -> last).orElseThrow(() -> new AssertionError(what + " no intro"));
             var scroll = (ScrollPane) sheet.lookup(".sheet-list");
             var intro = (Region) scroll.getContent();
-            assertTrue(intro.getHeight() <= scroll.getViewportBounds().getHeight() || sceneBounds(sheet).getHeight() > 0.85 * height,
-                    what + " the intro of " + intro.getHeight() + " px in a sheet of " + sceneBounds(sheet));
+            assertTrue(intro.getHeight() <= scroll.getViewportBounds().getHeight() || Nodes.sceneBounds(sheet).getHeight() > 0.85 * height,
+                    what + " the intro of " + intro.getHeight() + " px in a sheet of " + Nodes.sceneBounds(sheet));
             return scroll;
         });
         // up the list from its start side, beside the switches, until it ends
         for (int i = 0; i < 8 && FxTester.runAndWait(() -> list.getVvalue() < list.getVmax()); i++) {
             FxTester.runAndWait(() -> {
-                var at = sceneBounds(list);
+                var at = Nodes.sceneBounds(list);
                 var from = new Point2D(at.getMinX() + 32, at.getMaxY() - 16);
                 Touch.swipe(scene, from, new Point2D(from.getX(), at.getMinY() + 16), Duration.millis(500));
             });
@@ -490,8 +490,8 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> {
             var groups = ((Region) list.getContent()).getChildrenUnmodifiable();
             // the description where no Show layers follows it
-            var last = sceneBounds(groups.getLast() instanceof ListGroup group ? group.getRows().getLast() : groups.getLast());
-            var shown = sceneBounds(list);
+            var last = Nodes.sceneBounds(groups.getLast() instanceof ListGroup group ? group.getRows().getLast() : groups.getLast());
+            var shown = Nodes.sceneBounds(list);
             assertTrue(last.getMinY() >= shown.getMinY() && last.getMaxY() <= shown.getMaxY(),
                     what + " the last row at " + last + " in the list at " + shown);
             assertTrue(shown.getMaxY() <= height - safeArea.getBottom(), what + " above the system's bar");
@@ -502,10 +502,6 @@ public class SamplerPagesTest {
     // the layers' overlay over the shell
     private static boolean isShowingLayers(Shell shell) {
         return shell.getChildren().stream().anyMatch(child -> child.getStyleClass().contains("layers"));
-    }
-
-    private static Bounds sceneBounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static SamplerPage demo(String name) {
@@ -528,7 +524,7 @@ public class SamplerPagesTest {
                 FxTester.runAndWait(() -> {
                     var page = shell.getCurrentPage();
                     var bar = page.getTopAppBar();
-                    double below = bar.localToScene(bar.getLayoutBounds()).getMaxY();
+                    double below = Nodes.sceneBounds(bar).getMaxY();
                     var headers = page.getContent().lookupAll(".list-header").stream().map(Region.class::cast).toList();
                     var first = headers.getFirst();
                     assertEquals(platform == MobileOs.IOS ? 32 : 0, first.localToScene(0, first.snappedTopInset()).getY() - below, 0.5,
@@ -611,7 +607,7 @@ public class SamplerPagesTest {
         var lines = new ArrayList<String>();
         for (Node node : content.lookupAll("*")) {
             if (node instanceof Control control && control.isVisible()) {
-                lines.add(control.getClass().getSimpleName() + control.getStyleClass() + " " + control.localToScene(control.getLayoutBounds()));
+                lines.add(control.getClass().getSimpleName() + control.getStyleClass() + " " + Nodes.sceneBounds(control));
             }
         }
         return lines;

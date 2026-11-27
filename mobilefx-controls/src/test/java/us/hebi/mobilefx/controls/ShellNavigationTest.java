@@ -381,8 +381,8 @@ public class ShellNavigationTest {
             assertEquals(999, tabBar.getBackground().getFills().getLast().getRadii().getTopLeftHorizontalRadius());
             assertEquals(0, tabBar.snappedTopInset() - tabBar.getPadding().getTop(), "no hairline");
             // the pages lie under the capsule, content that does not scroll rests above it
-            assertEquals(852, inScene(shell.lookup(".pages")).getMaxY());
-            assertEquals(capsule.getMinY(), inScene(shell.getCurrentPage().getContent()).getMaxY());
+            assertEquals(852, Nodes.sceneBounds(shell.lookup(".pages")).getMaxY());
+            assertEquals(capsule.getMinY(), Nodes.sceneBounds(shell.getCurrentPage().getContent()).getMaxY());
 
             var one = (Region) shell.lookup("#tab-one");
             var two = (Region) shell.lookup("#tab-two");
@@ -392,13 +392,13 @@ public class ShellNavigationTest {
             assertEquals(capsule.getMinY() + 4, selected.getMinY());
             assertEquals(54, selected.getHeight());
             assertNull(two.getBackground(), "only the selected one");
-            assertEquals(82.33, inScene(two).getCenterX() - inScene(one).getCenterX(), 1, "four share the capsule");
-            var icon = inScene(one.lookup(".icon"));
+            assertEquals(82.33, Nodes.sceneBounds(two).getCenterX() - Nodes.sceneBounds(one).getCenterX(), 1, "four share the capsule");
+            var icon = Nodes.sceneBounds(one.lookup(".icon"));
             assertEquals(30, icon.getWidth(), "a round glyph is 24.3 pt in it, as UITabBar's symbol");
             assertEquals(30, icon.getHeight());
             assertEquals(selected.getCenterX(), icon.getCenterX(), 1);
             assertEquals(selected.getMinY() + 20, icon.getCenterY(), 1);
-            assertEquals(selected.getMinY() + 35, inScene(one.lookup(".label")).getMinY(), 1, "where it was under the box of 26 pt");
+            assertEquals(selected.getMinY() + 35, Nodes.sceneBounds(one.lookup(".label")).getMinY(), 1, "where it was under the box of 26 pt");
 
             fire(two);
             MobileRoot.of(shell).applyCss();
@@ -414,16 +414,16 @@ public class ShellNavigationTest {
         FxTester.runAndWait(() -> {
             var android = phone(MobileOs.ANDROID, 393, 852, new Insets(59, 0, 34, 0));
             var bar = (Region) android.lookup(".tab-bar");
-            assertEquals(inScene(bar), fill(bar));
+            assertEquals(Nodes.sceneBounds(bar), fill(bar));
             assertEquals(393, bar.getWidth());
             assertEquals(34, bar.getPadding().getBottom(), "the safe area");
 
             var landscape = phone(MobileOs.IOS, 852, 393, new Insets(0, 59, 21, 59));
             bar = (Region) landscape.lookup(".tab-bar");
-            assertEquals(inScene(bar), fill(bar));
-            assertEquals(59, inScene(bar).getMinX());
-            assertEquals(852 - 59, inScene(bar).getMaxX());
-            assertEquals(393, inScene(bar).getMaxY());
+            assertEquals(Nodes.sceneBounds(bar), fill(bar));
+            assertEquals(59, Nodes.sceneBounds(bar).getMinX());
+            assertEquals(852 - 59, Nodes.sceneBounds(bar).getMaxX());
+            assertEquals(393, Nodes.sceneBounds(bar).getMaxY());
             assertEquals(21, bar.getPadding().getBottom(), "the safe area");
             assertEquals(1, bar.snappedTopInset() - bar.getPadding().getTop(), "the hairline");
             var one = (Region) landscape.lookup("#tab-one");
@@ -446,7 +446,7 @@ public class ShellNavigationTest {
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
                 assertEquals(42, bar.getPadding().getBottom(), "the navigation bar's");
-                assertEquals(862 - 42, inScene(bar).getMaxY() - bar.getPadding().getBottom(), "its items above it");
+                assertEquals(862 - 42, Nodes.sceneBounds(bar).getMaxY() - bar.getPadding().getBottom(), "its items above it");
             } finally {
                 MobileTheme.Host.setSystemSafeArea(null);
             }
@@ -516,9 +516,9 @@ public class ShellNavigationTest {
     public void androidTabBarIsComposesShortNavigationBar() {
         FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, 393, 852, new Insets(41, 0, 24, 0));
-            var bar = inScene(shell.lookup(".tab-bar"));
-            var pill = inScene(shell.lookup("#tab-one .pill"));
-            var label = inScene(shell.lookup("#tab-one .label"));
+            var bar = Nodes.sceneBounds(shell.lookup(".tab-bar"));
+            var pill = Nodes.sceneBounds(shell.lookup("#tab-one .pill"));
+            var label = Nodes.sceneBounds(shell.lookup("#tab-one .label"));
             assertEquals(64 + 24, bar.getHeight());
             assertEquals(6, pill.getMinY() - bar.getMinY());
             assertEquals(32, pill.getHeight());
@@ -539,16 +539,16 @@ public class ShellNavigationTest {
                 }
                 new Scene(new MobileRoot(shell), 840, 700).setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, scale));
                 layOut(shell, 840);
-                var rail = inScene(shell.lookup(".rail"));
+                var rail = Nodes.sceneBounds(shell.lookup(".rail"));
                 for (String name : new String[]{"Modules", "Scope", "Settings"}) {
                     var label = shell.lookup("#tab-" + name.toLowerCase() + " .label");
                     assertEquals(name, ((Text) label.lookup(".text")).getText(), scale + " whole");
-                    assertTrue(rail.contains(inScene(label)), scale + " in the rail: " + name);
+                    assertTrue(rail.contains(Nodes.sceneBounds(label)), scale + " in the rail: " + name);
                 }
                 if (scale == 1) {
                     assertEquals(96, rail.getWidth());
                 }
-                assertTrue(inScene(shell.getCurrentPage().getTopAppBar()).getMinX() >= rail.getMaxX(), scale + " the page beside it");
+                assertTrue(Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX() >= rail.getMaxX(), scale + " the page beside it");
             });
         }
     }
@@ -568,9 +568,9 @@ public class ShellNavigationTest {
                 assertEquals(1, one.lookup(".label").getOpacity(), platform + " selected");
                 assertEquals(android ? 0 : 1, two.lookup(".label").getOpacity(), platform.toString());
                 if (android) {
-                    assertEquals(inScene(two).getMinY() + (two.snappedTopInset() + two.getHeight() - two.snappedBottomInset()) / 2,
-                            inScene(two.lookup(".pill")).getCenterY(), 0.5, "in the middle of the bar");
-                    assertTrue(inScene(one.lookup(".pill")).getCenterY() < inScene(one).getCenterY() - 5, "above its label");
+                    assertEquals(Nodes.sceneBounds(two).getMinY() + (two.snappedTopInset() + two.getHeight() - two.snappedBottomInset()) / 2,
+                            Nodes.sceneBounds(two.lookup(".pill")).getCenterY(), 0.5, "in the middle of the bar");
+                    assertTrue(Nodes.sceneBounds(one.lookup(".pill")).getCenterY() < Nodes.sceneBounds(one).getCenterY() - 5, "above its label");
                 }
 
                 fire(two);
@@ -578,13 +578,13 @@ public class ShellNavigationTest {
                 MobileRoot.of(shell).layout();
                 assertEquals(android ? 0 : 1, one.lookup(".label").getOpacity(), platform + " after the select");
                 assertEquals(1, two.lookup(".label").getOpacity(), platform + " after the select");
-                assertEquals(inScene(one.lookup(".pill")).getCenterY(), inScene(two.lookup(".pill")).getCenterY()
-                        + (android ? (inScene(two.lookup(".label")).getHeight() + ((VBox) two).getSpacing()) / 2 : 0), 1, platform.toString());
+                assertEquals(Nodes.sceneBounds(one.lookup(".pill")).getCenterY(), Nodes.sceneBounds(two.lookup(".pill")).getCenterY()
+                        + (android ? (Nodes.sceneBounds(two.lookup(".label")).getHeight() + ((VBox) two).getSpacing()) / 2 : 0), 1, platform.toString());
 
                 shell.setAlwaysShowTabLabels(true);
                 MobileRoot.of(shell).layout();
                 assertEquals(1, one.lookup(".label").getOpacity(), platform + " all again");
-                assertEquals(inScene(one.lookup(".pill")).getCenterY(), inScene(two.lookup(".pill")).getCenterY(), platform + " all again");
+                assertEquals(Nodes.sceneBounds(one.lookup(".pill")).getCenterY(), Nodes.sceneBounds(two.lookup(".pill")).getCenterY(), platform + " all again");
             }
         });
     }
@@ -689,7 +689,7 @@ public class ShellNavigationTest {
                 shell.lookup("#tab-first"))) {
             var bar = (Region) node;
             drawn.append(bar.getStyleClass()).append(' ').append(bar.isVisible()).append(' ').append(bar.getPadding())
-                    .append(' ').append(inScene(bar)).append('\n');
+                    .append(' ').append(Nodes.sceneBounds(bar)).append('\n');
         }
         return drawn.toString();
     }
@@ -1692,20 +1692,20 @@ public class ShellNavigationTest {
                 layOut(shell, 393);
                 var count = (Label) second.lookup(".badge-count");
                 assertEquals("3", count.getText());
-                var icon = inScene(second.lookup(".icon"));
-                var bounds = inScene(count);
+                var icon = Nodes.sceneBounds(second.lookup(".icon"));
+                var bounds = Nodes.sceneBounds(count);
                 assertEquals(ios ? 18.33 : 16, count.getMinHeight(), platform.toString());
                 assertEquals(icon.getMaxX() - (ios ? 3.33 : 12), bounds.getMinX(), 0.01, platform.toString());
                 assertEquals(icon.getMinY() + (ios ? 15.33 : 14), bounds.getMaxY(), 0.01, platform.toString());
                 if (ios) {
-                    assertEquals(inScene(second).getMinY() + 2, bounds.getMinY(), 0.01);
+                    assertEquals(Nodes.sceneBounds(second).getMinY() + 2, bounds.getMinY(), 0.01);
                 }
                 assertEquals("Second, 3", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 tab.setBadge("");
                 layOut(shell, 393);
                 assertNull(second.lookup(".badge-count"));
-                assertEquals(ios ? 18.33 : 6, inScene(second.lookup(".badge-dot")).getWidth(), 0.01, platform.toString());
+                assertEquals(ios ? 18.33 : 6, Nodes.sceneBounds(second.lookup(".badge-dot")).getWidth(), 0.01, platform.toString());
                 assertEquals("Second, new items", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 tab.setBadge(null);
@@ -1716,8 +1716,8 @@ public class ShellNavigationTest {
                 tab.setBadge("3");
                 shell.getScene().getRoot().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
                 layOut(shell, 393);
-                icon = inScene(second.lookup(".icon"));
-                bounds = inScene(second.lookup(".badge-count"));
+                icon = Nodes.sceneBounds(second.lookup(".icon"));
+                bounds = Nodes.sceneBounds(second.lookup(".badge-count"));
                 assertEquals(icon.getMinX() + (ios ? 3.33 : 12), bounds.getMaxX(), 0.01, platform + " mirrored");
             }
         });
@@ -1743,8 +1743,8 @@ public class ShellNavigationTest {
             shell.showDrawer();
             layOut(shell, 700);
             for (var at : new Region[]{second, row}) {
-                var count = inScene(at.lookup(".badge-count"));
-                var icon = inScene(at.lookup(".icon"));
+                var count = Nodes.sceneBounds(at.lookup(".badge-count"));
+                var icon = Nodes.sceneBounds(at.lookup(".icon"));
                 assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, at.getId());
                 assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01, at.getId());
             }
@@ -1759,10 +1759,10 @@ public class ShellNavigationTest {
             tab.setBadge("");
             layOut(shell, 700);
             assertNull(row.lookup(".badge-count"));
-            var dot = inScene(row.lookup(".badge-dot"));
-            var railDot = inScene(second.lookup(".badge-dot"));
-            assertEquals(railDot.getMaxX() - inScene(second.lookup(".icon")).getMaxX(),
-                    dot.getMaxX() - inScene(row.lookup(".icon")).getMaxX(), 0.01, "at the icon's corner as on the rail");
+            var dot = Nodes.sceneBounds(row.lookup(".badge-dot"));
+            var railDot = Nodes.sceneBounds(second.lookup(".badge-dot"));
+            assertEquals(railDot.getMaxX() - Nodes.sceneBounds(second.lookup(".icon")).getMaxX(),
+                    dot.getMaxX() - Nodes.sceneBounds(row.lookup(".icon")).getMaxX(), 0.01, "at the icon's corner as on the rail");
             assertEquals(railDot.getWidth(), dot.getWidth(), 0.01);
             assertEquals("Second, new items", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
@@ -2064,10 +2064,6 @@ public class ShellNavigationTest {
         return shell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("compact"));
     }
 
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     // the views that show, the pages under them stay hidden
     private static List<Node> shown(Parent pages) {
         return pages.getChildrenUnmodifiable().stream().filter(Node::isVisible).toList();
@@ -2084,7 +2080,7 @@ public class ShellNavigationTest {
 
     // what the topmost fill of its background covers, in the scene
     private static Bounds fill(Region region) {
-        var bounds = inScene(region);
+        var bounds = Nodes.sceneBounds(region);
         var insets = region.getBackground().getFills().getLast().getInsets();
         return new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
                 bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());

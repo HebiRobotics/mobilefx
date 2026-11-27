@@ -395,7 +395,7 @@ public class TopAppBarOverflowTest {
         for (Node node : shown(actions)) {
             var button = (Region) node;
             drawn.append(button.getStyleClass()).append(' ').append(button.getPadding()).append(' ')
-                    .append(button.localToScene(button.getLayoutBounds())).append('\n');
+                    .append(Nodes.sceneBounds(button)).append('\n');
         }
         return drawn.toString();
     }

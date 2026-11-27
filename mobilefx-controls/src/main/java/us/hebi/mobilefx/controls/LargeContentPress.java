@@ -129,7 +129,7 @@ final class LargeContentPress {
             if (button.getParent() != tabBar || !button.isVisible() || button.isMouseTransparent()) {
                 continue;
             }
-            var bounds = button.localToScene(button.getLayoutBounds());
+            var bounds = Nodes.sceneBounds(button);
             double off = Math.max(0, Math.max(bounds.getMinX() - sceneX, sceneX - bounds.getMaxX()));
             if (off < distance) {
                 distance = off;

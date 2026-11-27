@@ -572,7 +572,7 @@ public class FloatingActionButtonTest {
 
     private static Bounds inShell(Node node) {
         var shell = node.getScene().getRoot();
-        return shell.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        return shell.sceneToLocal(Nodes.sceneBounds(node));
     }
 
     private static String text(Node node) {

@@ -24,6 +24,7 @@ import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
@@ -690,7 +691,7 @@ public class ChartsDemoTest {
         var page = walk(show(1536, 864, null));
         var scene = page.getWalkChart().getScene();
         FxTester.settle(scene);
-        var walk = page.getWalkChart().localToScene(page.getWalkChart().getLayoutBounds());
+        var walk = Nodes.sceneBounds(page.getWalkChart());
         assertTrue(walk.getMaxY() > 864 - 48, "walk chart reaches the bottom: " + walk);
         assertTrue(walk.getWidth() > 1536 - 400, "the chart takes the width left of the controls: " + walk);
     }
@@ -773,8 +774,8 @@ public class ChartsDemoTest {
     }
 
     private static void assertSameEdges(Region waveform, Region spectrogram, String when) {
-        var waveformBounds = waveform.localToScene(waveform.getLayoutBounds());
-        var spectrogramBounds = spectrogram.localToScene(spectrogram.getLayoutBounds());
+        var waveformBounds = Nodes.sceneBounds(waveform);
+        var spectrogramBounds = Nodes.sceneBounds(spectrogram);
         assertEquals(waveformBounds.getMinX(), spectrogramBounds.getMinX(), 1, "left edges at " + when);
         assertEquals(waveformBounds.getMaxX(), spectrogramBounds.getMaxX(), 1, "right edges at " + when);
     }

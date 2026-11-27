@@ -36,17 +36,17 @@ public class ShellExtendsUnderSystemBarsTest {
                 var content = new StackPane();
                 var page = barless(content);
                 var shell = phone(platform, page);
-                assertEquals(INSIDE, inScene(content), platform + " inside the safe area");
+                assertEquals(INSIDE, Nodes.sceneBounds(content), platform + " inside the safe area");
                 assertEquals(Insets.EMPTY, page.getSafeArea(), platform.toString());
 
                 page.setExtendsUnderSystemBars(true);
                 layOut(shell);
-                assertEquals(WINDOW, inScene(content), platform + " under the system bars");
+                assertEquals(WINDOW, Nodes.sceneBounds(content), platform + " under the system bars");
                 assertEquals(SAFE_AREA, page.getSafeArea(), platform.toString());
 
                 page.setExtendsUnderSystemBars(false);
                 layOut(shell);
-                assertEquals(INSIDE, inScene(content), platform + " back inside");
+                assertEquals(INSIDE, Nodes.sceneBounds(content), platform + " back inside");
                 assertEquals(Insets.EMPTY, page.getSafeArea(), platform.toString());
             }
         });
@@ -65,7 +65,7 @@ public class ShellExtendsUnderSystemBarsTest {
             layOut(shell);
             layOut(shell);
             assertEquals(portrait, page.getSafeArea());
-            assertEquals(new BoundingBox(0, 0, HEIGHT, WIDTH), inScene(content));
+            assertEquals(new BoundingBox(0, 0, HEIGHT, WIDTH), Nodes.sceneBounds(content));
         });
     }
 
@@ -80,13 +80,13 @@ public class ShellExtendsUnderSystemBarsTest {
             pushed.setExtendsUnderSystemBars(true);
             shell.push(pushed);
             layOut(shell);
-            assertEquals(WINDOW, inScene(content));
+            assertEquals(WINDOW, Nodes.sceneBounds(content));
             assertEquals(SAFE_AREA, pushed.getSafeArea());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
-            assertEquals(INSIDE, inScene(rootContent));
+            assertEquals(INSIDE, Nodes.sceneBounds(rootContent));
         });
     }
 
@@ -99,10 +99,10 @@ public class ShellExtendsUnderSystemBarsTest {
             var shell = phone(MobileOs.IOS, page);
             shell.addTab("Two", Icons.CHECK, new Page("Two"));
             layOut(shell);
-            assertEquals(WINDOW.getWidth(), inScene(content).getWidth(), "the content under the cutouts");
-            assertEquals(0, inScene(content).getMinX());
+            assertEquals(WINDOW.getWidth(), Nodes.sceneBounds(content).getWidth(), "the content under the cutouts");
+            assertEquals(0, Nodes.sceneBounds(content).getMinX());
             var bar = page.getTopAppBar();
-            assertEquals(0, inScene(bar).getMinX(), "the bar's background under them");
+            assertEquals(0, Nodes.sceneBounds(bar).getMinX(), "the bar's background under them");
             assertTrue(bar.getPadding().getLeft() >= 59 && bar.getPadding().getRight() >= 59, bar.getPadding().toString());
             var tabBar = (Region) shell.lookup(".tab-bar");
             assertTrue(tabBar.isVisible());
@@ -112,7 +112,7 @@ public class ShellExtendsUnderSystemBarsTest {
 
             page.setExtendsUnderSystemBars(false);
             layOut(shell);
-            assertEquals(59, inScene(bar).getMinX(), "inside the safe area");
+            assertEquals(59, Nodes.sceneBounds(bar).getMinX(), "inside the safe area");
             assertTrue(bar.getPadding().getLeft() < 59, "the stylesheet's padding");
         });
     }
@@ -132,18 +132,18 @@ public class ShellExtendsUnderSystemBarsTest {
                 page.setExtendsUnderSystemBars(true);
                 var shell = phone(platform, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
                 String what = platform.toString();
-                assertEquals(new BoundingBox(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT), inScene(scroll), what + " to the window's edges");
+                assertEquals(new BoundingBox(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT), Nodes.sceneBounds(scroll), what + " to the window's edges");
                 var viewport = scroll.lookup(".viewport");
-                assertEquals(PORTRAIT.getTop(), inScene(viewport).getMinY(), what + " starts below the status bar");
-                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(viewport).getMaxY(), what + " ends above the home indicator");
+                assertEquals(PORTRAIT.getTop(), Nodes.sceneBounds(viewport).getMinY(), what + " starts below the status bar");
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(viewport).getMaxY(), what + " ends above the home indicator");
                 var shown = viewport.localToScene(viewport.getClip().getBoundsInLocal());
                 assertEquals(0, shown.getMinY(), what + " shows on under the status bar");
                 assertEquals(PORTRAIT_HEIGHT, shown.getMaxY(), what + " and the home indicator");
-                assertEquals(PORTRAIT.getTop(), inScene(rows.getChildren().getFirst()).getMinY(), what + " the first row clear");
+                assertEquals(PORTRAIT.getTop(), Nodes.sceneBounds(rows.getChildren().getFirst()).getMinY(), what + " the first row clear");
 
                 scroll.setVvalue(1);
                 layOut(shell);
-                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row clear");
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row clear");
             }
         });
     }
@@ -156,11 +156,11 @@ public class ShellExtendsUnderSystemBarsTest {
             });
             page.setFab(fab);
             var shell = phone(MobileOs.ANDROID, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
-            double inside = inScene(fab).getMaxY();
+            double inside = Nodes.sceneBounds(fab).getMaxY();
             page.setExtendsUnderSystemBars(true);
             layOut(shell);
-            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom() - Chrome.FAB_MARGIN, inScene(fab).getMaxY(), "above the navigation bar");
-            assertEquals(inside, inScene(fab).getMaxY(), "where it was inside the safe area");
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom() - Chrome.FAB_MARGIN, Nodes.sceneBounds(fab).getMaxY(), "above the navigation bar");
+            assertEquals(inside, Nodes.sceneBounds(fab).getMaxY(), "where it was inside the safe area");
         });
     }
 
@@ -189,14 +189,14 @@ public class ShellExtendsUnderSystemBarsTest {
                 assertEquals(platform == MobileOs.IOS ? PORTRAIT_HEIGHT : home, shown.getMaxY(), what + " shows to the window's bottom on iOS");
                 scroll.setVvalue(1);
                 layOut(shell);
-                assertEquals(home, inScene(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row above the home indicator");
+                assertEquals(home, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row above the home indicator");
 
                 var content = new StackPane();
                 var fixed = new Page("Fixed", content);
                 fixed.setTabBarVisible(false);
                 shell.push(fixed);
                 layOut(shell);
-                assertEquals(home, inScene(content).getMaxY(), what + " content that does not scroll above it");
+                assertEquals(home, Nodes.sceneBounds(content).getMaxY(), what + " content that does not scroll above it");
                 assertEquals(Insets.EMPTY, fixed.getSafeArea(), what);
             }
         });
@@ -210,7 +210,7 @@ public class ShellExtendsUnderSystemBarsTest {
             var page = new Page("Page", scroll);
             page.setTabBarVisible(false);
             var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
-            assertEquals(PORTRAIT_HEIGHT, inScene(scroll).getMaxY(), "the scroller on under the home indicator");
+            assertEquals(PORTRAIT_HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), "the scroller on under the home indicator");
             var grouped = scroll.getBackground();
 
             var plain = Page.scrollPane(new VBox());
@@ -231,7 +231,7 @@ public class ShellExtendsUnderSystemBarsTest {
             var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
             var frame = (Region) shell.lookup(".frame");
             assertEquals(PORTRAIT.getBottom(), frame.getPadding().getBottom(), "the frame keeps the page above the home indicator");
-            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(content).getMaxY());
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(content).getMaxY());
             assertEquals(content.getBackground(), frame.getBackground(), "in the grouped background");
 
             page.setContent(new VBox());
@@ -271,10 +271,6 @@ public class ShellExtendsUnderSystemBarsTest {
         page.setTopAppBarVisible(false);
         page.setTabBarVisible(false);
         return page;
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static final double WIDTH = 852;

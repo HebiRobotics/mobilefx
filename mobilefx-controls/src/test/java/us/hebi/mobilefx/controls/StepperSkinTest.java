@@ -86,7 +86,7 @@ public class StepperSkinTest {
                     assertTrue(target.getWidth() >= min, platform + name + " is " + target.getWidth() + " wide");
                     assertEquals(min, target.getHeight(), platform + name + " target");
                     assertTrue(button.getHeight() < min, platform + name + " itself is " + button.getHeight() + " tall");
-                    var field = spinner.localToScene(spinner.getLayoutBounds());
+                    var field = Nodes.sceneBounds(spinner);
                     assertTrue(target.getMinY() >= field.getMinY() && target.getMaxY() <= field.getMaxY(), platform + name + " inside the spinner");
                 }
                 // a press on the padding above the plus
@@ -165,7 +165,7 @@ public class StepperSkinTest {
             row.setTrailing(spinner);
             layOut(new VBox(row), MobileOs.IOS);
             assertEquals(spinner.prefWidth(-1), spinner.getWidth());
-            double end = row.sceneToLocal(spinner.localToScene(spinner.getLayoutBounds())).getMaxX();
+            double end = row.sceneToLocal(Nodes.sceneBounds(spinner)).getMaxX();
             assertEquals(row.getWidth() - row.getPadding().getRight(), end, 0.5);
         });
     }

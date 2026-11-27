@@ -4,7 +4,6 @@ import javafx.animation.Animation;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -45,8 +44,8 @@ public class EnterAlwaysTest {
             var bar = page.getTopAppBar();
             var title = bar.lookup(".title");
             assertEquals(STATUS_BAR + 64, bar.getHeight(), "the row under the status bar");
-            double titleTop = inScene(title).getMinY();
-            double viewportTop = inScene(page.scroll.lookup(".viewport")).getMinY();
+            double titleTop = Nodes.sceneBounds(title).getMinY();
+            double viewportTop = Nodes.sceneBounds(page.scroll.lookup(".viewport")).getMinY();
             assertEquals(STATUS_BAR + 64, viewportTop);
 
             // [px] scrolled to, the bar's offset after it: down hides, up shows at once, wherever the page is
@@ -57,14 +56,14 @@ public class EnterAlwaysTest {
                 double offset = step[1];
                 String at = "at " + step[0];
                 assertEquals(offset, bar.getHeightOffset(), 0.5, at);
-                assertEquals(titleTop + offset, inScene(title).getMinY(), 0.5, "the title goes with the row " + at);
+                assertEquals(titleTop + offset, Nodes.sceneBounds(title).getMinY(), 0.5, "the title goes with the row " + at);
                 assertEquals(STATUS_BAR + 64 + offset, bar.localToScene(bar.getClip() == null
                         ? bar.getLayoutBounds() : bar.getClip().getLayoutBounds()).getMaxY(), 0.5, "the bar's end " + at);
                 var viewport = page.scroll.lookup(".viewport");
                 assertEquals(viewportTop + offset, viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5,
                         "the content shows from the bar's end " + at);
                 // the rows stay where the scroll puts them, the bar slides over them
-                assertEquals(viewportTop - step[0], inScene(page.rows).getMinY(), 0.5, "the rows " + at);
+                assertEquals(viewportTop - step[0], Nodes.sceneBounds(page.rows).getMinY(), 0.5, "the rows " + at);
                 if (offset < 0) {
                     assertTrue(isIn(Touch.tap(shell.getScene(), 200, viewportTop + offset + 2), page.rows), "a touch in the room the row left " + at);
                     var clip = title.getClip();
@@ -85,23 +84,23 @@ public class EnterAlwaysTest {
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
             var row = page.rows.getChildren().get(5);
-            double y = inScene(row).getMinY() + 10;
+            double y = Nodes.sceneBounds(row).getMinY() + 10;
             fire(row, MouseEvent.MOUSE_PRESSED, y);
             // past the slop first, the steps after it each scroll the page as far as the finger moves
             fire(row, MouseEvent.MOUSE_DRAGGED, y - 20);
             double start = Scrolling.getOffset(page.scroll);
-            double rowTop = inScene(row).getMinY();
+            double rowTop = Nodes.sceneBounds(row).getMinY();
             for (int i = 1; i <= 5; i++) {
                 fire(row, MouseEvent.MOUSE_DRAGGED, y - 20 - 10 * i);
                 layOut(shell);
-                assertEquals(rowTop - 10 * i, inScene(row).getMinY(), 0.5, "the row under the finger at step " + i);
+                assertEquals(rowTop - 10 * i, Nodes.sceneBounds(row).getMinY(), 0.5, "the row under the finger at step " + i);
                 assertEquals(Math.max(-64, -(start + 10 * i)), bar.getHeightOffset(), 0.5, "the bar at step " + i);
             }
             // back down, the bar comes back with the finger at once
             for (int i = 4; i >= 2; i--) {
                 fire(row, MouseEvent.MOUSE_DRAGGED, y - 20 - 10 * i);
                 layOut(shell);
-                assertEquals(rowTop - 10 * i, inScene(row).getMinY(), 0.5, "the row back at step " + i);
+                assertEquals(rowTop - 10 * i, Nodes.sceneBounds(row).getMinY(), 0.5, "the row back at step " + i);
             }
             assertEquals(-(start + 20), bar.getHeightOffset(), 0.5, "the bar back with it");
         });
@@ -113,7 +112,7 @@ public class EnterAlwaysTest {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var row = page.rows.getChildren().get(3);
-            double y = inScene(row).getMinY() + 10;
+            double y = Nodes.sceneBounds(row).getMinY() + 10;
             fire(row, MouseEvent.MOUSE_PRESSED, y);
             for (int i = 1; i <= 10; i++) {
                 fire(row, MouseEvent.MOUSE_DRAGGED, y + 15 * i);
@@ -137,17 +136,17 @@ public class EnterAlwaysTest {
                     var page = new ScrollPage(behavior);
                     var shell = phone(platform, page);
                     var bar = page.getTopAppBar();
-                    double barEnd = inScene(bar).getMaxY();
-                    double titleTop = inScene(bar.lookup(".title")).getMinY();
+                    double barEnd = Nodes.sceneBounds(bar).getMaxY();
+                    double titleTop = Nodes.sceneBounds(bar.lookup(".title")).getMinY();
                     for (double pixels : new double[]{30, 400, 380}) {
                         scrollTo(shell, page.scroll, pixels);
                         String at = platform + " " + behavior + " at " + pixels;
                         assertEquals(0, bar.getHeightOffset(), at);
                         assertNull(bar.getClip(), at);
-                        assertEquals(barEnd, inScene(bar).getMaxY(), at);
-                        assertEquals(titleTop, inScene(bar.lookup(".title")).getMinY(), at);
+                        assertEquals(barEnd, Nodes.sceneBounds(bar).getMaxY(), at);
+                        assertEquals(titleTop, Nodes.sceneBounds(bar.lookup(".title")).getMinY(), at);
                         var viewport = page.scroll.lookup(".viewport");
-                        assertEquals(inScene(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5, at);
+                        assertEquals(Nodes.sceneBounds(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5, at);
                     }
                 }
             }
@@ -167,7 +166,7 @@ public class EnterAlwaysTest {
             assertEquals(0, bar.getHeightOffset());
             assertNull(bar.getClip());
             var viewport = page.scroll.lookup(".viewport");
-            assertEquals(inScene(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5);
+            assertEquals(Nodes.sceneBounds(viewport).getMinY(), viewport.localToScene(viewport.getClip().getLayoutBounds()).getMinY(), 0.5);
             bar.setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             scrollTo(shell, page.scroll, 420);
             assertEquals(-20, bar.getHeightOffset(), 0.5);
@@ -286,7 +285,7 @@ public class EnterAlwaysTest {
         scrollTo(shell, page.scroll, 400);
         var bar = page.getTopAppBar();
         var row = page.rows.getChildren().get(8);
-        double y = inScene(row).getMinY() + 10;
+        double y = Nodes.sceneBounds(row).getMinY() + 10;
         fire(row, MouseEvent.MOUSE_PRESSED, y);
         // past the slop first
         fire(row, MouseEvent.MOUSE_DRAGGED, y + 20);
@@ -465,10 +464,6 @@ public class EnterAlwaysTest {
 
     private static double range(ScrollPane scroll) {
         return scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {

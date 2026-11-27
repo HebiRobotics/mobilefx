@@ -1146,7 +1146,7 @@ public class ScrollingTest {
             rows.getChildren().add(row);
             Scrolling.reveal(scroll, row);
             FxTester.layoutPulse(scene);
-            var bounds = rows.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+            var bounds = rows.sceneToLocal(Nodes.sceneBounds(row));
             double offset = Scrolling.getOffset(scroll);
             assertTrue(offset > 0, "scrolled");
             assertEquals(offset + scroll.getViewportBounds().getHeight(), bounds.getMaxY(), 0.5, "the row at the bottom");

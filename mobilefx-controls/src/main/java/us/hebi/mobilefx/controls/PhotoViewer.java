@@ -729,7 +729,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (thumbnail == null || thumbnail.getScene() != getScene() || !isOnScreen(thumbnail)) {
             return false;
         }
-        flight = sceneToLocal(thumbnail.localToScene(thumbnail.getLayoutBounds()));
+        flight = sceneToLocal(Nodes.sceneBounds(thumbnail));
         hidden = thumbnail;
         thumbnail.setVisible(false);
         return true;
@@ -747,7 +747,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     // visible, and some of it inside the scene and its ancestors' clips, so not scrolled away
     private static boolean isOnScreen(Node node) {
         var scene = node.getScene();
-        var bounds = node.localToScene(node.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(node);
         double minX = Math.max(0, bounds.getMinX());
         double minY = Math.max(0, bounds.getMinY());
         double maxX = Math.min(scene.getWidth(), bounds.getMaxX());

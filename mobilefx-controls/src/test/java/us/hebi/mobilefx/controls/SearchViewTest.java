@@ -78,15 +78,15 @@ public class SearchViewTest {
             var view = view(scene);
             var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
             // the field 8 dp below the status bar across the whole width, Compose's HorizontalDivider 8 dp below it
-            assertBounds(0, top + 8, 393, 56, inScene(row(bar)), "row");
-            assertBounds(0, top + 72, 393, 1, inScene(view.lookup(".divider")), "divider");
+            assertBounds(0, top + 8, 393, 56, Nodes.sceneBounds(row(bar)), "row");
+            assertBounds(0, top + 72, 393, 1, Nodes.sceneBounds(view.lookup(".divider")), "divider");
             assertTrue(view.lookup(".divider").isVisible());
             var container = view.lookup(".container").getBoundsInParent();
             assertEquals(393, container.getWidth());
             assertEquals(852, container.getHeight());
             // shown at once, while there is no text yet
             assertTrue(view.lookup(".results").isVisible());
-            assertEquals(top + 73, inScene(results).getMinY(), 0.5);
+            assertEquals(top + 73, Nodes.sceneBounds(results).getMinY(), 0.5);
             // Compose's back arrow in place of the magnifying glass
             assertTrue(bar.getEditor().getParent().lookup(".back").isVisible());
             assertFalse(bar.getEditor().getParent().lookup(".search-icon").isVisible());
@@ -187,7 +187,7 @@ public class SearchViewTest {
         FxTester.runAndWait(() -> {
             var scene = shell.getScene();
             scene.getRoot().layout();
-            double before = inScene(bar).getMinY();
+            double before = Nodes.sceneBounds(bar).getMinY();
             var pageView = shell.pageOf(bar);
             assertTrue(before > 54, "below the bar at " + before);
             bar.setExpanded(true);
@@ -195,9 +195,9 @@ public class SearchViewTest {
             var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
             // the field at the top of the 54 pt bar below the status bar, the page under it by the same way (iPhone 14 Pro,
             // iOS 27)
-            assertEquals(top, inScene(row(bar)).getMinY(), 0.5);
+            assertEquals(top, Nodes.sceneBounds(row(bar)).getMinY(), 0.5);
             assertEquals(top - before, pageView.getTranslateY(), 0.5);
-            assertEquals(inScene(row(bar)).getMinY(), inScene(bar).getMinY(), 0.5, "the bar's place under the row");
+            assertEquals(Nodes.sceneBounds(row(bar)).getMinY(), Nodes.sceneBounds(bar).getMinY(), 0.5, "the bar's place under the row");
             var container = view(scene).lookup(".container");
             assertTrue(container.isVisible());
             assertEquals(0, container.getBoundsInParent().getMinY());
@@ -273,8 +273,8 @@ public class SearchViewTest {
             var other = bar == upper ? lower : upper;
             FxTester.runAndWait(() -> {
                 var scene = shell.getScene();
-                var otherBefore = inScene(other);
-                double before = inScene(bar).getMinY();
+                var otherBefore = Nodes.sceneBounds(other);
+                double before = Nodes.sceneBounds(bar).getMinY();
                 tap(bar.getEditor());
                 scene.getRoot().applyCss();
                 scene.getRoot().layout();
@@ -284,8 +284,8 @@ public class SearchViewTest {
                 assertNull(view(scene), of);
                 assertSame(bar, row(bar).getParent(), of + " the row stays in the bar");
                 assertEquals(0, shell.pageOf(bar).getTranslateY(), of);
-                assertEquals(before, inScene(row(bar)).getMinY(), 0.5, of);
-                assertEquals(otherBefore, inScene(other), of + " the other bar");
+                assertEquals(before, Nodes.sceneBounds(row(bar)).getMinY(), 0.5, of);
+                assertEquals(otherBefore, Nodes.sceneBounds(other), of + " the other bar");
                 assertTrue(row(bar).lookup(".cancel").getLayoutBounds().getWidth() > 0, of + " the cancel button opens");
                 bar.setExpanded(false);
             });
@@ -365,16 +365,16 @@ public class SearchViewTest {
                 MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
                 scene.getRoot().applyCss();
                 scene.getRoot().layout();
-                double before = inScene(bar).getMinY();
+                double before = Nodes.sceneBounds(bar).getMinY();
                 bar.setExpanded(true);
                 var view = (SearchView) view(scene);
                 assertNotNull(view.motion, platform + " on its way");
                 scene.getRoot().layout();
-                assertEquals(before, inScene(row(bar)).getMinY(), 0.5, platform + " starts at the bar");
+                assertEquals(before, Nodes.sceneBounds(row(bar)).getMinY(), 0.5, platform + " starts at the bar");
                 FxTester.finishTransitions();
                 scene.getRoot().layout();
                 assertNull(view.motion, platform.name());
-                assertTrue(inScene(row(bar)).getMinY() < before, platform + " moved up");
+                assertTrue(Nodes.sceneBounds(row(bar)).getMinY() < before, platform + " moved up");
 
                 bar.setExpanded(false);
                 assertSame(view, view(scene), platform + " on its way out");
@@ -432,7 +432,7 @@ public class SearchViewTest {
             MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
-            double before = inScene(bar).getMinY();
+            double before = Nodes.sceneBounds(bar).getMinY();
             var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
             double travel = top - before;
             bar.setExpanded(true);
@@ -462,7 +462,7 @@ public class SearchViewTest {
             MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
-            double before = inScene(bar).getMinY();
+            double before = Nodes.sceneBounds(bar).getMinY();
             var top = Shell.safeArea(bar) == null ? 0 : Shell.safeArea(bar).getTop();
             double travel = top - before;
             bar.setExpanded(true);
@@ -488,7 +488,7 @@ public class SearchViewTest {
             scene.getRoot().layout();
             var view = (SearchView) view(scene);
             assertNull(view.motion);
-            assertEquals(8, inScene(row(bar)).getMinY(), 0.5);
+            assertEquals(8, Nodes.sceneBounds(row(bar)).getMinY(), 0.5);
             bar.setExpanded(false);
             assertNull(view(scene));
         });
@@ -541,15 +541,15 @@ public class SearchViewTest {
                     assertInstanceOf(SegmentedControl.class, scopes, of);
                     assertEquals(1, ((SegmentedControl) scopes).getSelectedIndex(), of);
                     // below the field, the results below the header
-                    assertTrue(inScene(scopes).getMinY() >= inScene(row(bar)).getMaxY(), of);
-                    assertTrue(inScene(view(scene).lookup(".results")).getMinY() >= inScene(scopes).getMaxY(), of);
+                    assertTrue(Nodes.sceneBounds(scopes).getMinY() >= Nodes.sceneBounds(row(bar)).getMaxY(), of);
+                    assertTrue(Nodes.sceneBounds(view(scene).lookup(".results")).getMinY() >= Nodes.sceneBounds(scopes).getMaxY(), of);
                 } else {
                     var chips = scopes.lookupAll(".chip");
                     assertEquals(3, chips.size(), of);
                     assertTrue(((FilterChip) scopes.getChildrenUnmodifiable().get(1)).isSelected(), of);
                     // above the results, below the divider
-                    assertTrue(inScene(scopes).getMinY() >= inScene(view(scene).lookup(".divider")).getMaxY(), of);
-                    assertEquals(inScene(scopes).getMaxY(), inScene(view(scene).lookup(".results")).getMinY(), 0.5, of);
+                    assertTrue(Nodes.sceneBounds(scopes).getMinY() >= Nodes.sceneBounds(view(scene).lookup(".divider")).getMaxY(), of);
+                    assertEquals(Nodes.sceneBounds(scopes).getMaxY(), Nodes.sceneBounds(view(scene).lookup(".results")).getMinY(), 0.5, of);
                 }
                 var toggles = scopes instanceof SegmentedControl segments ? List.copyOf(segments.getSegments())
                         : scopes.getChildrenUnmodifiable().stream().map(node -> (ToggleButton) node).toList();
@@ -727,13 +727,9 @@ public class SearchViewTest {
         return (Region) bar.getEditor().getParent().getParent();
     }
 
-    static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     // a click that did not move, after the press that focused the field
     static void tap(Node node) {
-        var bounds = inScene(node);
+        var bounds = Nodes.sceneBounds(node);
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();
         node.requestFocus();

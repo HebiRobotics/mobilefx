@@ -185,7 +185,7 @@ public class SkeletonTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 pressed.clear();
-                var title = content.title.localToScene(content.title.getLayoutBounds());
+                var title = Nodes.sceneBounds(content.title);
                 Touch.tap(scene, title.getCenterX(), title.getCenterY());
                 assertEquals(List.of(content.title), pressed, loading ? "through the fills" : "loaded");
             });
@@ -266,7 +266,7 @@ public class SkeletonTest {
     // the scroll pane's viewport in the skeleton's coordinates
     private static Bounds viewport(ScrollPane scroll, Skeleton skeleton) {
         var viewport = scroll.lookup(".viewport");
-        return skeleton.sceneToLocal(viewport.localToScene(viewport.getLayoutBounds()));
+        return skeleton.sceneToLocal(Nodes.sceneBounds(viewport));
     }
 
     private static ScrollPane scroll(Skeleton skeleton) {
@@ -311,7 +311,7 @@ public class SkeletonTest {
     }
 
     private static Bounds bounds(Skeleton skeleton, Node node) {
-        return skeleton.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        return skeleton.sceneToLocal(Nodes.sceneBounds(node));
     }
 
     // a row of a list as an app fills it with placeholder data while it loads

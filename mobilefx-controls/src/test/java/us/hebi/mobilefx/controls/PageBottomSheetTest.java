@@ -56,7 +56,7 @@ public class PageBottomSheetTest {
                 assertEquals(PEEK, shown(scroll), 0.5, platform + " peeks");
                 assertTrue(shell.lookupAll(".scrim").stream().noneMatch(Node::isVisible), platform + " no scrim");
                 assertSame(content, Touch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
-                assertTrue(isIn(Touch.tap(shell.getScene(), 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
+                assertTrue(isIn(Touch.tap(shell.getScene(), 200, Nodes.sceneBounds(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
 
                 // neither hide() nor the handle at its largest takes it away
                 sheet.hide();
@@ -134,7 +134,7 @@ public class PageBottomSheetTest {
             var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
             page.setBottomSheet(sheet);
             var shell = phone(MobileOs.IOS, page);
-            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            double capsuleTop = Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY();
             assertTrue(page.getContentInset() > 0, "under a floating bar");
             var scroll = scroll(sheet);
             assertEquals(PEEK, shown(scroll), 0.5, "peeks above the capsule");
@@ -155,13 +155,13 @@ public class PageBottomSheetTest {
                 var shell = phone(platform, page);
                 var scroll = scroll(sheet);
                 var dock = ModalSheet.of(sheet);
-                var bar = inScene(page.getTopAppBar());
-                double bottom = inScene(dock).getMaxY();
+                var bar = Nodes.sceneBounds(page.getTopAppBar());
+                double bottom = Nodes.sceneBounds(dock).getMaxY();
                 double inBar = (SAFE_TOP + bar.getMaxY()) / 2;
                 assertEquals(PEEK, shown(scroll), 0.5, platform + " peeks");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at the peek");
                 if (platform == MobileOs.ANDROID) {
-                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width at the peek");
+                    assertEquals(WIDTH, Nodes.sceneBounds(scroll).getWidth(), 0.5, "full width at the peek");
                     assertFalse(isCard(scroll), "no card at the peek");
                 }
 
@@ -169,20 +169,20 @@ public class PageBottomSheetTest {
                 layOut(shell);
                 // UIKit's card top at the undimmed sheet's in the screen, Compose's half the sheet at most
                 double medium = platform == MobileOs.IOS ? bottom - HEIGHT * MEDIUM_TOP : Math.min(dock.getHeight(), scroll.getHeight()) / 2;
-                assertEquals(medium, bottom - inScene(scroll).getMinY(), 0.5, platform + " at the platform's medium");
+                assertEquals(medium, bottom - Nodes.sceneBounds(scroll).getMinY(), 0.5, platform + " at the platform's medium");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at medium");
                 if (platform == MobileOs.ANDROID) {
-                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width at medium");
+                    assertEquals(WIDTH, Nodes.sceneBounds(scroll).getWidth(), 0.5, "full width at medium");
                     assertFalse(isCard(scroll), "no card at medium");
                 }
 
                 sheet.setSelectedDetent(Detent.LARGE);
                 layOut(shell);
-                assertEquals(bottom, inScene(scroll).getMaxY(), 0.5, platform + " its bottom stays");
+                assertEquals(bottom, Nodes.sceneBounds(scroll).getMaxY(), 0.5, platform + " its bottom stays");
                 if (platform == MobileOs.IOS) {
-                    assertEquals(SAFE_TOP, inScene(scroll).getMinY(), 0.5, "from the status bar");
+                    assertEquals(SAFE_TOP, Nodes.sceneBounds(scroll).getMinY(), 0.5, "from the status bar");
                     assertEquals(SAFE_TOP, dock.localToScene(dock.getClip().getLayoutBounds()).getMinY(), 0.5, "shows from there");
-                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width");
+                    assertEquals(WIDTH, Nodes.sceneBounds(scroll).getWidth(), 0.5, "full width");
                     assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), sheet), "over the bar");
                 }
             });
@@ -201,26 +201,26 @@ public class PageBottomSheetTest {
             sheet.setSelectedDetent(Detent.MEDIUM);
             page.setBottomSheet(sheet);
             var shell = phone(MobileOs.IOS, new Shell(page), 393, 852);
-            assertEquals(852, inScene(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
+            assertEquals(852, Nodes.sceneBounds(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
             var scroll = scroll(sheet);
-            var card = inScene(scroll);
+            var card = Nodes.sceneBounds(scroll);
             assertEquals(Detent.MEDIUM, sheet.getSelectedDetent());
             assertEquals(8, card.getMinX(), 0.5, "in from the sides");
             assertEquals(377, card.getWidth(), 0.5);
             assertEquals(403.7, card.getMinY(), 0.5, "the dimmed one's top");
             var viewport = scroll.lookup(".viewport");
-            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+            assertEquals(844, Nodes.sceneBounds(viewport).getMaxY(), 0.5, "above the bottom");
             assertTrue(isCard(scroll));
 
             // a custom detent's card, the height and the home indicator scaled to its width, (300 + 34) x 377 / 393
             sheet.setSelectedDetent(Detent.height(300));
             layOut(shell);
-            assertEquals(523.6, inScene(scroll).getMinY(), 0.5, "the custom detent's top");
-            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+            assertEquals(523.6, Nodes.sceneBounds(scroll).getMinY(), 0.5, "the custom detent's top");
+            assertEquals(844, Nodes.sceneBounds(viewport).getMaxY(), 0.5, "above the bottom");
 
             sheet.setSelectedDetent(Detent.LARGE);
             layOut(shell);
-            card = inScene(scroll);
+            card = Nodes.sceneBounds(scroll);
             assertEquals(0, card.getMinX(), 0.5, "full width");
             assertEquals(393, card.getWidth(), 0.5);
             assertFalse(isCard(scroll), "no card");
@@ -238,20 +238,20 @@ public class PageBottomSheetTest {
             sheet.setSelectedDetent(Detent.MEDIUM);
             page.setBottomSheet(sheet);
             var shell = phone(MobileOs.IOS, new Shell(page), 393, 852);
-            assertEquals(852, inScene(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
-            assertEquals(818, inScene(content).getMaxY(), 0.5, "the page's content above the home indicator");
+            assertEquals(852, Nodes.sceneBounds(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
+            assertEquals(818, Nodes.sceneBounds(content).getMaxY(), 0.5, "the page's content above the home indicator");
             var scroll = scroll(sheet);
-            assertEquals(403.7, inScene(scroll).getMinY(), 0.5, "the dimmed one's top");
+            assertEquals(403.7, Nodes.sceneBounds(scroll).getMinY(), 0.5, "the dimmed one's top");
             var viewport = scroll.lookup(".viewport");
-            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+            assertEquals(844, Nodes.sceneBounds(viewport).getMaxY(), 0.5, "above the bottom");
 
             sheet.setSelectedDetent(Detent.height(300));
             layOut(shell);
-            assertEquals(523.6, inScene(scroll).getMinY(), 0.5, "the custom detent's top");
+            assertEquals(523.6, Nodes.sceneBounds(scroll).getMinY(), 0.5, "the custom detent's top");
 
             sheet.setSelectedDetent(Detent.LARGE);
             layOut(shell);
-            assertEquals(852, inScene(scroll).getMaxY(), 0.5, "on the screen's bottom");
+            assertEquals(852, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "on the screen's bottom");
             assertEquals(34, sheet.snappedBottomInset(), 0.5, "its content out of the home indicator");
         });
     }
@@ -271,7 +271,7 @@ public class PageBottomSheetTest {
             var scroll = scroll(sheet);
             double height = scroll.getHeight();
             double bottom = clip(ModalSheet.of(sheet)).getMaxY();
-            assertEquals(HEIGHT * MEDIUM_TOP, inScene(scroll).getMinY(), 0.5, "at medium");
+            assertEquals(HEIGHT * MEDIUM_TOP, Nodes.sceneBounds(scroll).getMinY(), 0.5, "at medium");
             assertEquals(34, sheet.snappedBottomInset(), 0.5, "its content out of the home indicator");
 
             shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
@@ -279,7 +279,7 @@ public class PageBottomSheetTest {
             assertTrue(clip(ModalSheet.of(sheet)).getMaxY() < bottom - 0.5, "above the tab bar");
             assertTrue(sheet.snappedBottomInset() < 34, "its content's own padding above the tab bar");
             assertEquals(height - 34 + sheet.snappedBottomInset(), scroll.getHeight(), 0.5, "as high as its content");
-            assertEquals(HEIGHT * MEDIUM_TOP, inScene(scroll).getMinY(), 0.5, "again");
+            assertEquals(HEIGHT * MEDIUM_TOP, Nodes.sceneBounds(scroll).getMinY(), 0.5, "again");
         });
     }
 
@@ -295,17 +295,17 @@ public class PageBottomSheetTest {
             var shell = phone(MobileOs.ANDROID, page);
             var scroll = scroll(sheet);
             var dock = ModalSheet.of(sheet);
-            var view = inScene(dock.getParent());
-            var area = inScene(dock);
-            var bar = inScene(page.getTopAppBar());
+            var view = Nodes.sceneBounds(dock.getParent());
+            var area = Nodes.sceneBounds(dock);
+            var bar = Nodes.sceneBounds(page.getTopAppBar());
             double inBar = (SAFE_TOP + bar.getMaxY()) / 2;
-            assertEquals(PEEK, area.getMaxY() - inScene(scroll).getMinY(), 0.5, "peeks from the area's bottom");
+            assertEquals(PEEK, area.getMaxY() - Nodes.sceneBounds(scroll).getMinY(), 0.5, "peeks from the area's bottom");
             assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), "the bar takes taps at the peek");
 
             sheet.setSelectedDetent(Detent.LARGE);
             layOut(shell);
-            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "its bottom stays");
-            assertEquals(view.getMinY(), inScene(scroll).getMinY(), 0.5, "up to the view's top");
+            assertEquals(area.getMaxY(), Nodes.sceneBounds(scroll).getMaxY(), 0.5, "its bottom stays");
+            assertEquals(view.getMinY(), Nodes.sceneBounds(scroll).getMinY(), 0.5, "up to the view's top");
             assertEquals(view.getMinY(), clip(dock).getMinY(), 0.5, "shows from there");
             assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), sheet), "over the bar");
 
@@ -314,9 +314,9 @@ public class PageBottomSheetTest {
             phone(MobileOs.ANDROID, atLargest(taller));
             scroll = scroll(taller);
             assertEquals(scroll.prefHeight(-1), scroll.getHeight(), 0.5, "its content's height");
-            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "on the area's bottom");
-            assertTrue(inScene(scroll).getMinY() < area.getMinY(), "over the bar");
-            assertTrue(inScene(scroll).getMinY() > view.getMinY(), "below the view's top");
+            assertEquals(area.getMaxY(), Nodes.sceneBounds(scroll).getMaxY(), 0.5, "on the area's bottom");
+            assertTrue(Nodes.sceneBounds(scroll).getMinY() < area.getMinY(), "over the bar");
+            assertTrue(Nodes.sceneBounds(scroll).getMinY() > view.getMinY(), "below the view's top");
 
             // a short one as before, on the area, where the bar takes taps
             var low = rowSheet(60);
@@ -324,7 +324,7 @@ public class PageBottomSheetTest {
             var lowShell = phone(MobileOs.ANDROID, lowPage);
             scroll = scroll(low);
             assertEquals(scroll.prefHeight(-1), scroll.getHeight(), 0.5, "its content's height");
-            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "on the area's bottom");
+            assertEquals(area.getMaxY(), Nodes.sceneBounds(scroll).getMaxY(), 0.5, "on the area's bottom");
             assertEquals(area.getMinY(), clip(ModalSheet.of(low)).getMinY(), 0.5, "shows on the area");
             assertTrue(isIn(Touch.tap(lowShell.getScene(), 200, inBar), lowPage.getTopAppBar()), "the bar takes taps");
         });
@@ -733,10 +733,6 @@ public class PageBottomSheetTest {
         return (ScrollPane) ModalSheet.of(sheet).lookup(".sheet-scroll");
     }
 
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     private static Bounds clip(ModalSheet dock) {
         return dock.localToScene(dock.getClip().getLayoutBounds());
     }
@@ -785,8 +781,8 @@ public class PageBottomSheetTest {
 
     // [px] of the sheet the screen shows, from its top down to its card's bottom or where its dock clips it
     private static double shown(ScrollPane scroll) {
-        double bottom = Math.min(inScene(scroll.lookup(".viewport")).getMaxY(), clip(ModalSheet.of(scroll)).getMaxY());
-        return bottom - inScene(scroll).getMinY();
+        double bottom = Math.min(Nodes.sceneBounds(scroll.lookup(".viewport")).getMaxY(), clip(ModalSheet.of(scroll)).getMaxY());
+        return bottom - Nodes.sceneBounds(scroll).getMinY();
     }
 
     private static boolean isCard(Node node) {

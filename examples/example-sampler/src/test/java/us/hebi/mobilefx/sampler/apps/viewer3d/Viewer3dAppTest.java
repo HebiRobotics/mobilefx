@@ -19,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
@@ -69,7 +70,7 @@ public class Viewer3dAppTest {
             root.applyCss();
             root.layout();
             var container = page.getFloatingToolbar().lookup(".container");
-            double bottom = container.localToScene(container.getLayoutBounds()).getMaxY();
+            double bottom = Nodes.sceneBounds(container).getMaxY();
             assertEquals(28, HEIGHT - bottom, 0.5);
         });
     }

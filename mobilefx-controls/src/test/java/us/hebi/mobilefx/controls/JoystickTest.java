@@ -412,7 +412,7 @@ public class JoystickTest {
     }
 
     private static Point2D sceneCenter(Node node) {
-        var bounds = node.localToScene(node.getLayoutBounds());
+        var bounds = Nodes.sceneBounds(node);
         return new Point2D(bounds.getCenterX(), bounds.getCenterY());
     }
 

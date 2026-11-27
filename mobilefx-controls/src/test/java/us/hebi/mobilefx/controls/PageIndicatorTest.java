@@ -218,7 +218,7 @@ public class PageIndicatorTest {
 
     // the indicator's middle row in the scene
     private static double row(PageIndicator indicator) {
-        return indicator.localToScene(indicator.getLayoutBounds()).getCenterY();
+        return Nodes.sceneBounds(indicator).getCenterY();
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

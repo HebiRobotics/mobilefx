@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.binding.Bindings;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -41,16 +40,16 @@ public class ShellTopAppBarTransparentTest {
                 var page = page(map);
                 var shell = phone(platform, page);
                 var bar = page.getTopAppBar();
-                var opaque = inScene(bar);
-                assertEquals(opaque.getMaxY(), inScene(map).getMinY(), platform + " below the bar");
+                var opaque = Nodes.sceneBounds(bar);
+                assertEquals(opaque.getMaxY(), Nodes.sceneBounds(map).getMinY(), platform + " below the bar");
                 assertEquals(0, page.getTopContentInset(), platform.toString());
 
                 page.setTopAppBarTransparent(true);
                 layOut(shell);
                 assertTrue(bar.isVisible(), platform.toString());
-                assertEquals(opaque, inScene(bar), platform + " the bar keeps its place");
-                assertEquals(0, inScene(map).getMinY(), platform + " up to the top edge");
-                assertEquals(HEIGHT - 34, inScene(map).getMaxY(), 1, platform + " down to where it ended");
+                assertEquals(opaque, Nodes.sceneBounds(bar), platform + " the bar keeps its place");
+                assertEquals(0, Nodes.sceneBounds(map).getMinY(), platform + " up to the top edge");
+                assertEquals(HEIGHT - 34, Nodes.sceneBounds(map).getMaxY(), 1, platform + " down to where it ended");
                 assertEquals(opaque.getMaxY(), page.getTopContentInset(), platform + " what the bar covers");
                 assertTrue(bar.getBackground() == null || bar.getBackground().getFills().isEmpty(), platform + " no fill");
                 double middle = (TOP + opaque.getMaxY()) / 2;
@@ -60,7 +59,7 @@ public class ShellTopAppBarTransparentTest {
 
                 page.setTopAppBarTransparent(false);
                 layOut(shell);
-                assertEquals(opaque.getMaxY(), inScene(map).getMinY(), platform + " back below the bar");
+                assertEquals(opaque.getMaxY(), Nodes.sceneBounds(map).getMinY(), platform + " back below the bar");
                 assertEquals(0, page.getTopContentInset(), platform.toString());
                 assertNotNull(bar.getBackground(), platform.toString());
             }
@@ -76,7 +75,7 @@ public class ShellTopAppBarTransparentTest {
             page.setTopAppBarVisible(false);
             phone(MobileOs.IOS, page);
             assertFalse(page.getTopAppBar().isVisible());
-            assertEquals(TOP, inScene(map).getMinY(), "below the status bar");
+            assertEquals(TOP, Nodes.sceneBounds(map).getMinY(), "below the status bar");
             assertEquals(0, page.getTopContentInset());
         });
     }
@@ -91,13 +90,13 @@ public class ShellTopAppBarTransparentTest {
                 var sheet = tallSheet().detents(BottomSheet.Detent.height(120), BottomSheet.Detent.LARGE);
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
-                var fab = inScene(page.getFab());
-                var docked = inScene(sheet);
+                var fab = Nodes.sceneBounds(page.getFab());
+                var docked = Nodes.sceneBounds(sheet);
 
                 page.setTopAppBarTransparent(true);
                 layOut(shell);
-                assertEquals(fab, inScene(page.getFab()), platform + " the FAB");
-                assertEquals(docked, inScene(sheet), platform + " the sheet");
+                assertEquals(fab, Nodes.sceneBounds(page.getFab()), platform + " the FAB");
+                assertEquals(docked, Nodes.sceneBounds(sheet), platform + " the sheet");
             }
         });
     }
@@ -113,12 +112,12 @@ public class ShellTopAppBarTransparentTest {
             var bar = page.getTopAppBar();
             assertFalse(bar.getLargeTitle().isVisible());
             assertFalse(bar.getLargeTitle().isManaged());
-            assertEquals(0, inScene(scroll).getMinY());
+            assertEquals(0, Nodes.sceneBounds(scroll).getMinY());
 
             page.setTopAppBarTransparent(false);
             layOut(shell);
             assertTrue(bar.getLargeTitle().isVisible(), "the large title once the bar has its background");
-            assertEquals(inScene(bar).getMaxY(), inScene(scroll).getMinY());
+            assertEquals(Nodes.sceneBounds(bar).getMaxY(), Nodes.sceneBounds(scroll).getMinY());
         });
     }
 
@@ -133,13 +132,13 @@ public class ShellTopAppBarTransparentTest {
             pushed.setTopAppBarTransparent(true);
             shell.push(pushed);
             layOut(shell);
-            assertEquals(0, inScene(map).getMinY());
+            assertEquals(0, Nodes.sceneBounds(map).getMinY());
             assertTrue(pushed.getTopAppBar().isVisible());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
-            assertEquals(inScene(root.getTopAppBar()).getMaxY(), inScene(rootContent).getMinY());
+            assertEquals(Nodes.sceneBounds(root.getTopAppBar()).getMaxY(), Nodes.sceneBounds(rootContent).getMinY());
             assertEquals(0, root.getTopContentInset());
         });
     }
@@ -231,10 +230,6 @@ public class ShellTopAppBarTransparentTest {
             rows.getChildren().add(row);
         }
         return rows;
-    }
-
-    private static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     private static final double WIDTH = 393;

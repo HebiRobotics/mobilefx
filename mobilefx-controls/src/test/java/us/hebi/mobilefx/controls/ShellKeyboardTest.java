@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
@@ -59,17 +58,17 @@ public class ShellKeyboardTest {
                 double bodyHeight = body.getHeight();
                 // a field low on the screen, which the keyboard would cover
                 var field = fields.getChildren().stream()
-                        .filter(node -> bounds(node).getMaxY() > HEIGHT - KEYBOARD && bounds(node).getMaxY() < bounds(scroll).getMaxY())
+                        .filter(node -> Nodes.sceneBounds(node).getMaxY() > HEIGHT - KEYBOARD && Nodes.sceneBounds(node).getMaxY() < Nodes.sceneBounds(scroll).getMaxY())
                         .findFirst().orElseThrow();
                 field.requestFocus();
                 assertSame(field, shell.getScene().getFocusOwner());
 
                 MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
                 layOut(shell);
-                assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
-                assertTrue(bounds(field).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
+                assertTrue(Nodes.sceneBounds(field).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
+                assertTrue(Nodes.sceneBounds(field).getMinY() >= Nodes.sceneBounds(scroll).getMinY(), platform + " still in the viewport");
                 assertEquals(HEIGHT, panel.getHeight(), platform + " full height");
-                assertTrue(bounds(body).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " body above it");
+                assertTrue(Nodes.sceneBounds(body).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " body above it");
 
                 MobileRoot.of(shell).applyKeyboard(0, Duration.millis(250), Motion.STANDARD);
                 layOut(shell);
@@ -98,14 +97,14 @@ public class ShellKeyboardTest {
                 layOut(shell);
                 // the next field of a form under the keyboard, below the body that ends above it
                 var next = fields.getChildren().stream()
-                        .filter(node -> bounds(node).getMinY() > bounds(scroll).getMaxY())
+                        .filter(node -> Nodes.sceneBounds(node).getMinY() > Nodes.sceneBounds(scroll).getMaxY())
                         .findFirst().orElseThrow();
 
                 next.requestFocus();
                 assertSame(next, shell.getScene().getFocusOwner());
                 layOut(shell);
-                assertTrue(bounds(next).getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " above the keyboard at " + bounds(next));
-                assertTrue(bounds(next).getMinY() >= bounds(scroll).getMinY(), platform + " still in the viewport");
+                assertTrue(Nodes.sceneBounds(next).getMaxY() + Shell.KEYBOARD_GAP <= HEIGHT - KEYBOARD + 0.5, platform + " above the keyboard at " + Nodes.sceneBounds(next));
+                assertTrue(Nodes.sceneBounds(next).getMinY() >= Nodes.sceneBounds(scroll).getMinY(), platform + " still in the viewport");
             });
         }
     }
@@ -129,30 +128,30 @@ public class ShellKeyboardTest {
             popover.show(anchor);
             layOut(shell);
             var bubble = popover.getBubble();
-            var before = bounds(bubble);
-            assertEquals(bounds(anchor).getMaxY() + 13, before.getMinY(), 0.5, "under the anchor");
+            var before = Nodes.sceneBounds(bubble);
+            assertEquals(Nodes.sceneBounds(anchor).getMaxY() + 13, before.getMinY(), 0.5, "under the anchor");
             assertTrue(before.getMaxY() > HEIGHT - 450, "the keyboard would cover it");
             field.requestFocus();
 
             MobileRoot.of(shell).applyKeyboard(450, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
-            assertTrue(bounds(field).getMaxY() <= HEIGHT - 450, "above the keyboard");
+            assertTrue(Nodes.sceneBounds(field).getMaxY() <= HEIGHT - 450, "above the keyboard");
             assertEquals(before.getHeight(), bubble.getHeight(), 0.5, "moved, not shrunk");
             assertFalse(popover.getArrow().isVisible(), "off its anchor");
 
             // a keyboard over most of the screen leaves it between the margins
             MobileRoot.of(shell).applyKeyboard(600, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(8, bounds(bubble).getMinY(), 0.5);
-            assertEquals(HEIGHT - 600 - 8, bounds(bubble).getMaxY(), 0.5);
+            assertEquals(8, Nodes.sceneBounds(bubble).getMinY(), 0.5);
+            assertEquals(HEIGHT - 600 - 8, Nodes.sceneBounds(bubble).getMaxY(), 0.5);
             // shorter than its content, which scrolls the field into view
             assertTrue(content.getHeight() > bubble.getHeight());
-            assertTrue(bounds(field).getMaxY() <= bounds(bubble).getMaxY() + 0.5, "the field shows at " + bounds(field));
-            assertTrue(bounds(field).getMinY() >= bounds(bubble).getMinY() - 0.5);
+            assertTrue(Nodes.sceneBounds(field).getMaxY() <= Nodes.sceneBounds(bubble).getMaxY() + 0.5, "the field shows at " + Nodes.sceneBounds(field));
+            assertTrue(Nodes.sceneBounds(field).getMinY() >= Nodes.sceneBounds(bubble).getMinY() - 0.5);
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
-            assertEquals(before, bounds(bubble));
+            assertEquals(before, Nodes.sceneBounds(bubble));
             assertTrue(popover.getArrow().isVisible());
         });
     }
@@ -168,17 +167,17 @@ public class ShellKeyboardTest {
             popover.show(shell.lookup(".top-app-bar"));
             layOut(shell);
             assertTrue(shell.isSheetShowing());
-            var before = bounds(field);
+            var before = Nodes.sceneBounds(field);
             assertTrue(before.getMaxY() > HEIGHT - KEYBOARD, "the keyboard would cover it");
             field.requestFocus();
 
             MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
-            assertTrue(bounds(field).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard");
+            assertTrue(Nodes.sceneBounds(field).getMaxY() <= HEIGHT - KEYBOARD, "above the keyboard");
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.millis(250), Motion.STANDARD);
             layOut(shell);
-            assertEquals(before, bounds(field));
+            assertEquals(before, Nodes.sceneBounds(field));
         });
     }
 
@@ -210,7 +209,7 @@ public class ShellKeyboardTest {
 
                 MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
-                assertTrue(bounds(last).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(last));
+                assertTrue(Nodes.sceneBounds(last).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + Nodes.sceneBounds(last));
                 assertTrue(offset(scroll) > end, platform + " scrolled into the keyboard's room, " + offset(scroll) + " of " + end);
 
                 MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
@@ -219,7 +218,7 @@ public class ShellKeyboardTest {
                 // above UITabBar's capsule, which floats over the page's end
                 double inset = shell.getCurrentPage().getContentInset();
                 assertEquals(platform == MobileOs.IOS, inset > 0, platform.name());
-                assertEquals(bounds(scroll).getMaxY() - scroll.snappedBottomInset() - inset, bounds(last).getMaxY(), 0.5, platform + " no room under the last field");
+                assertEquals(Nodes.sceneBounds(scroll).getMaxY() - scroll.snappedBottomInset() - inset, Nodes.sceneBounds(last).getMaxY(), 0.5, platform + " no room under the last field");
             });
         }
     }
@@ -245,21 +244,21 @@ public class ShellKeyboardTest {
                 var frame = shell.lookup(".frame");
                 var bar = shell.getCurrentPage().getTopAppBar();
                 last.requestFocus();
-                double overlap = bounds(last).getMaxY() - (HEIGHT - KEYBOARD);
-                assertTrue(overlap > 0 && bounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + bounds(last));
+                double overlap = Nodes.sceneBounds(last).getMaxY() - (HEIGHT - KEYBOARD);
+                assertTrue(overlap > 0 && Nodes.sceneBounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + Nodes.sceneBounds(last));
 
                 MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 if (platform == MobileOs.IOS) {
                     assertEquals(0, frame.getTranslateY(), platform.name());
-                    assertEquals(0, bounds(bar).getMinY(), platform + " top bar stays");
-                    assertTrue(bounds(last).getMaxY() > HEIGHT - KEYBOARD, platform + " under the keyboard at " + bounds(last));
+                    assertEquals(0, Nodes.sceneBounds(bar).getMinY(), platform + " top bar stays");
+                    assertTrue(Nodes.sceneBounds(last).getMaxY() > HEIGHT - KEYBOARD, platform + " under the keyboard at " + Nodes.sceneBounds(last));
                     return;
                 }
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, platform + " up by what the keyboard covered");
-                assertEquals(HEIGHT - KEYBOARD, bounds(last).getMaxY(), 0.01, platform + " field's bottom on the keyboard");
-                assertEquals(-overlap, bounds(bar).getMinY(), 0.01, platform + " top bar along");
-                assertEquals(HEIGHT, bounds(shell).getMaxY(), platform + " shell stays");
+                assertEquals(HEIGHT - KEYBOARD, Nodes.sceneBounds(last).getMaxY(), 0.01, platform + " field's bottom on the keyboard");
+                assertEquals(-overlap, Nodes.sceneBounds(bar).getMinY(), 0.01, platform + " top bar along");
+                assertEquals(HEIGHT, Nodes.sceneBounds(shell).getMaxY(), platform + " shell stays");
 
                 first.requestFocus();
                 assertEquals(0, frame.getTranslateY(), platform + " back for a field above the keyboard");
@@ -278,7 +277,7 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertEquals(0, frame.getTranslateY(), platform + " back down");
-                assertEquals(0, bounds(bar).getMinY(), platform.name());
+                assertEquals(0, Nodes.sceneBounds(bar).getMinY(), platform.name());
             });
         }
     }
@@ -307,13 +306,13 @@ public class ShellKeyboardTest {
                 layOut(shell);
                 var frame = shell.lookup(".frame");
                 var rows = content.getChildren();
-                var rest = rows.stream().map(ShellKeyboardTest::bounds).toList();
+                var rest = rows.stream().map(Nodes::sceneBounds).toList();
                 for (Bounds row : rest.subList(0, 6)) {
                     assertEquals(60, row.getHeight(), platform + " row at its height");
                 }
                 last.requestFocus();
-                double overlap = bounds(last).getMaxY() - (HEIGHT - KEYBOARD);
-                assertTrue(overlap > 0 && bounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + bounds(last));
+                double overlap = Nodes.sceneBounds(last).getMaxY() - (HEIGHT - KEYBOARD);
+                assertTrue(overlap > 0 && Nodes.sceneBounds(last).getMaxY() < HEIGHT, platform + " where the keyboard will be: " + Nodes.sceneBounds(last));
                 double pan = platform == MobileOs.IOS ? 0 : -overlap;
 
                 // on its way up, up, and on its way down once return gave the focus to the shell
@@ -326,8 +325,8 @@ public class ShellKeyboardTest {
                     layOut(shell);
                     String message = platform + " with the keyboard at " + keyboard;
                     for (int i = 0; i < rows.size(); i++) {
-                        assertEquals(rest.get(i).getHeight(), bounds(rows.get(i)).getHeight(), message + ", height of row " + i);
-                        assertEquals(rest.get(i).getMinY() + frame.getTranslateY(), bounds(rows.get(i)).getMinY(), 0.01, message + ", row " + i);
+                        assertEquals(rest.get(i).getHeight(), Nodes.sceneBounds(rows.get(i)).getHeight(), message + ", height of row " + i);
+                        assertEquals(rest.get(i).getMinY() + frame.getTranslateY(), Nodes.sceneBounds(rows.get(i)).getMinY(), 0.01, message + ", row " + i);
                     }
                     if (keyboard == KEYBOARD) {
                         assertEquals(pan, frame.getTranslateY(), 0.01, message);
@@ -337,7 +336,7 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertEquals(0, frame.getTranslateY(), platform + " back down");
-                assertEquals(rest, rows.stream().map(ShellKeyboardTest::bounds).toList(), platform + " as before the keyboard");
+                assertEquals(rest, rows.stream().map(Nodes::sceneBounds).toList(), platform + " as before the keyboard");
             });
         }
     }
@@ -381,12 +380,12 @@ public class ShellKeyboardTest {
                 form.setVvalue(0.3);
                 layOut(shell);
                 var tab = shell.lookup(".rail #tab-second");
-                var tabAt = platform == MobileOs.IOS ? bounds(tab) : null;
+                var tabAt = platform == MobileOs.IOS ? Nodes.sceneBounds(tab) : null;
                 double listAt = offset(list);
                 var field = fields.getChildren().get(6);
-                double fieldAt = bounds(field).getMinY();
-                assertTrue(offset(form) > 0 && bounds(field).getMaxY() < IPAD_HEIGHT - KEYBOARD - 2 * Shell.KEYBOARD_GAP,
-                        platform + " a field that shows above the keyboard at " + bounds(field));
+                double fieldAt = Nodes.sceneBounds(field).getMinY();
+                assertTrue(offset(form) > 0 && Nodes.sceneBounds(field).getMaxY() < IPAD_HEIGHT - KEYBOARD - 2 * Shell.KEYBOARD_GAP,
+                        platform + " a field that shows above the keyboard at " + Nodes.sceneBounds(field));
 
                 for (int cycle = 0; cycle < 3; cycle++) {
                     String message = platform + " in cycle " + cycle;
@@ -395,16 +394,16 @@ public class ShellKeyboardTest {
                     MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     if (platform == MobileOs.IOS) {
-                        assertEquals(tabAt, bounds(tab), message + ", the sidebar's row in place");
+                        assertEquals(tabAt, Nodes.sceneBounds(tab), message + ", the sidebar's row in place");
                     }
                     assertEquals(listAt, offset(list), 0.5, message + ", the list's rows in place");
-                    assertEquals(fieldAt, bounds(field).getMinY(), 0.5, message + ", the field in place");
+                    assertEquals(fieldAt, Nodes.sceneBounds(field).getMinY(), 0.5, message + ", the field in place");
 
                     shell.requestFocus();
                     MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(listAt, offset(list), 0.5, message + ", the list's rows in place after the keyboard");
-                    assertEquals(fieldAt, bounds(field).getMinY(), 0.5, message + ", the field in place after the keyboard");
+                    assertEquals(fieldAt, Nodes.sceneBounds(field).getMinY(), 0.5, message + ", the field in place after the keyboard");
                 }
 
                 field.requestFocus();
@@ -412,8 +411,8 @@ public class ShellKeyboardTest {
                 layOut(shell);
                 list.setVvalue(1);
                 layOut(shell);
-                assertTrue(bounds(items.getChildren().getLast()).getMaxY() <= IPAD_HEIGHT - KEYBOARD,
-                        platform + " the list's end above the keyboard at " + bounds(items.getChildren().getLast()));
+                assertTrue(Nodes.sceneBounds(items.getChildren().getLast()).getMaxY() <= IPAD_HEIGHT - KEYBOARD,
+                        platform + " the list's end above the keyboard at " + Nodes.sceneBounds(items.getChildren().getLast()));
             });
         }
     }
@@ -438,7 +437,7 @@ public class ShellKeyboardTest {
                 scene.getPreferences().setReducedMotion(true);
                 MobileRoot.of(shell).resize(PHONE_WIDTH, HEIGHT);
                 layOut(shell);
-                var before = bounds(list);
+                var before = Nodes.sceneBounds(list);
                 assertTrue(before.getMaxY() > HEIGHT - KEYBOARD, platform + " where the keyboard will be: " + before);
                 search.requestFocus();
                 assertSame(search, scene.getFocusOwner(), platform.name());
@@ -446,12 +445,12 @@ public class ShellKeyboardTest {
                 MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
                 assertTrue(((Region) shell.lookup(".pages")).getPadding().getBottom() > 0, platform + " pages padded");
-                assertTrue(bounds(list).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " list ends above the keyboard at " + bounds(list));
+                assertTrue(Nodes.sceneBounds(list).getMaxY() <= HEIGHT - KEYBOARD + 0.5, platform + " list ends above the keyboard at " + Nodes.sceneBounds(list));
                 assertEquals(0, shell.lookup(".frame").getTranslateY(), platform + " no pan");
 
                 MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
                 layOut(shell);
-                assertEquals(before, bounds(list), platform + " as before the keyboard");
+                assertEquals(before, Nodes.sceneBounds(list), platform + " as before the keyboard");
             });
         }
     }
@@ -474,20 +473,20 @@ public class ShellKeyboardTest {
             layOut(shell);
             layOut(shell);
             var dock = ModalSheet.of(sheet);
-            assertEquals(818, bounds(scroll).getMaxY(), 0.5, "above the home indicator");
-            assertEquals(852, bounds(dock).getMaxY(), 0.5, "docked on the screen's bottom");
+            assertEquals(818, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "above the home indicator");
+            assertEquals(852, Nodes.sceneBounds(dock).getMaxY(), 0.5, "docked on the screen's bottom");
             field.requestFocus();
             assertSame(field, scene.getFocusOwner());
 
             MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(852 - 336, bounds(scroll).getMaxY(), 0.5, "at the keyboard");
-            assertEquals(852 - 336, bounds(dock).getMaxY(), 0.5, "docked on the keyboard");
+            assertEquals(852 - 336, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "at the keyboard");
+            assertEquals(852 - 336, Nodes.sceneBounds(dock).getMaxY(), 0.5, "docked on the keyboard");
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(818, bounds(scroll).getMaxY(), 0.5, "above the home indicator again");
-            assertEquals(852, bounds(dock).getMaxY(), 0.5, "on the screen's bottom again");
+            assertEquals(818, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "above the home indicator again");
+            assertEquals(852, Nodes.sceneBounds(dock).getMaxY(), 0.5, "on the screen's bottom again");
         });
     }
 
@@ -515,8 +514,8 @@ public class ShellKeyboardTest {
             var last = fields.getChildren().getLast();
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(852, bounds(scroll).getMaxY(), 0.5, "on under the home indicator");
-            assertEquals(818, bounds(last).getMaxY(), 0.5, "the last row above it");
+            assertEquals(852, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "on under the home indicator");
+            assertEquals(818, Nodes.sceneBounds(last).getMaxY(), 0.5, "the last row above it");
             last.requestFocus();
             assertSame(last, scene.getFocusOwner());
 
@@ -524,15 +523,15 @@ public class ShellKeyboardTest {
             layOut(shell);
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(852 - 336, bounds(scroll).getMaxY(), 0.5, "at the keyboard");
-            assertEquals(852 - 336, bounds(last).getMaxY(), 0.5, "the last row on the keyboard");
-            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, bounds(toolbar).getMaxY(), 0.5, "the toolbar above it");
+            assertEquals(852 - 336, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "at the keyboard");
+            assertEquals(852 - 336, Nodes.sceneBounds(last).getMaxY(), 0.5, "the last row on the keyboard");
+            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, Nodes.sceneBounds(toolbar).getMaxY(), 0.5, "the toolbar above it");
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
             scroll.setVvalue(1);
             layOut(shell);
-            assertEquals(818, bounds(last).getMaxY(), 0.5, "above the home indicator again");
+            assertEquals(818, Nodes.sceneBounds(last).getMaxY(), 0.5, "above the home indicator again");
         });
     }
 
@@ -561,7 +560,7 @@ public class ShellKeyboardTest {
 
             MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, bounds(toolbar).getMaxY(), 0.5, "the toolbar above the keyboard");
+            assertEquals(852 - 336 - Chrome.SCREEN_OFFSET, Nodes.sceneBounds(toolbar).getMaxY(), 0.5, "the toolbar above the keyboard");
         });
     }
 
@@ -587,18 +586,18 @@ public class ShellKeyboardTest {
             layOut(shell);
             layOut(shell);
             assertTrue(fab.isVisible(), "the FAB is drawn");
-            assertEquals(852 - 34 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the home indicator");
+            assertEquals(852 - 34 - Chrome.FAB_MARGIN, Nodes.sceneBounds(fab).getMaxY(), 0.5, "above the home indicator");
             var last = fields.getChildren().getLast();
             last.requestFocus();
             assertSame(last, scene.getFocusOwner());
 
             MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(852 - 336 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the keyboard");
+            assertEquals(852 - 336 - Chrome.FAB_MARGIN, Nodes.sceneBounds(fab).getMaxY(), 0.5, "above the keyboard");
 
             MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
             layOut(shell);
-            assertEquals(852 - 34 - Chrome.FAB_MARGIN, bounds(fab).getMaxY(), 0.5, "above the home indicator again");
+            assertEquals(852 - 34 - Chrome.FAB_MARGIN, Nodes.sceneBounds(fab).getMaxY(), 0.5, "above the home indicator again");
         });
     }
 
@@ -625,20 +624,20 @@ public class ShellKeyboardTest {
                     side.show(shell);
                     layOut(shell);
                     String message = platform + " with " + below + " below";
-                    assertEquals(HEIGHT - below, bounds(shell).getMaxY(), message);
-                    assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " above the tab bar");
+                    assertEquals(HEIGHT - below, Nodes.sceneBounds(shell).getMaxY(), message);
+                    assertTrue(Nodes.sceneBounds(content).getMaxY() < HEIGHT - below, message + " above the tab bar");
 
                     MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(KEYBOARD - below, shell.getKeyboardOverlap(), message);
-                    assertEquals(HEIGHT - KEYBOARD, bounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
-                    assertEquals(HEIGHT - KEYBOARD, bounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
+                    assertEquals(HEIGHT - KEYBOARD, Nodes.sceneBounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
+                    assertEquals(HEIGHT - KEYBOARD, Nodes.sceneBounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
 
                     // one that ends inside what lies below the shell
                     MobileRoot.of(shell).applyKeyboard(below / 2, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
                     assertEquals(0, shell.getKeyboardOverlap(), message);
-                    assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " no lift");
+                    assertTrue(Nodes.sceneBounds(content).getMaxY() < HEIGHT - below, message + " no lift");
                 });
             }
         }
@@ -689,7 +688,7 @@ public class ShellKeyboardTest {
                         assertTrue(frameLayouts.get() <= (page.equals("tall") ? 2 : 1), pulse + ": " + frameLayouts.get() + " layouts of the shell");
                         lifts.append(pulse).append(" padding ").append(pages.getPadding().getBottom())
                                 .append(" pan ").append(frame.getTranslateY())
-                                .append(" field ").append(bounds(field).getMaxY()).append('\n');
+                                .append(" field ").append(Nodes.sceneBounds(field).getMaxY()).append('\n');
                     }
                 });
             }
@@ -797,10 +796,6 @@ public class ShellKeyboardTest {
 
     private static void layOut(Shell shell) {
         FxTester.layoutPulse(shell.getScene());
-    }
-
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
     // [px] how far the content is scrolled

@@ -487,7 +487,7 @@ final class SceneMenu extends Region implements LayerEntry {
         var scene = getScene();
         var safe = MobileTheme.getSafeArea(opener);
         if (scene != null) {
-            var inScene = localToScene(getLayoutBounds());
+            var inScene = Nodes.sceneBounds(this);
             minX += Math.max(0, safe.getLeft() - inScene.getMinX());
             minY += Math.max(0, safe.getTop() - inScene.getMinY());
             maxX -= Math.max(0, inScene.getMaxX() - (scene.getWidth() - safe.getRight()));

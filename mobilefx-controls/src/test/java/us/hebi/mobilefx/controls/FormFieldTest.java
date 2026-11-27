@@ -189,7 +189,7 @@ public class FormFieldTest {
             root.applyCss();
             root.layout();
             Bounds icon = box(form).lookup(".leading").localToScene(box(form).lookup(".leading").getLayoutBounds());
-            Bounds field = form.getField().localToScene(form.getField().getLayoutBounds());
+            Bounds field = Nodes.sceneBounds(form.getField());
             assertTrue(icon.getMinX() >= field.getMaxX(), "the icon at the trailing end on the screen: " + icon + " " + field);
             assertEquals(scene.getWidth(), icon.getMaxX(), 0.5);
         });
@@ -229,10 +229,10 @@ public class FormFieldTest {
             var counter = form.lookup(".counter");
             assertTrue(supporting.isVisible());
             assertFalse(problem.isVisible());
-            Bounds field = form.sceneToLocal(form.getField().localToScene(form.getField().getLayoutBounds()));
-            Bounds line = form.sceneToLocal(supporting.localToScene(supporting.getLayoutBounds()));
+            Bounds field = form.sceneToLocal(Nodes.sceneBounds(form.getField()));
+            Bounds line = form.sceneToLocal(Nodes.sceneBounds(supporting));
             assertEquals(16, line.getMinX() - field.getMinX(), 0.5, "16 dp from the start");
-            assertEquals(field.getMaxX() - 16, form.sceneToLocal(counter.localToScene(counter.getLayoutBounds())).getMaxX(), 0.5,
+            assertEquals(field.getMaxX() - 16, form.sceneToLocal(Nodes.sceneBounds(counter)).getMaxX(), 0.5,
                     "the counter 16 dp from the end");
             form.setProblem("Not an IP address");
             assertFalse(supporting.isVisible());
@@ -299,13 +299,13 @@ public class FormFieldTest {
             for (FormField form : new FormField[]{plain, afterPlain, described, afterDescribed}) {
                 assertEquals(0, form.getPadding().getTop(), form.getLabel() + " nothing above the field");
                 assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), form.getLabel() + " the outline");
-                assertTrue(bounds(label(form)).getMinY() >= bounds(form.getField()).getMinY() - 0.5,
-                        form.getLabel() + " label at " + bounds(label(form)) + " in " + bounds(form.getField()));
+                assertTrue(Nodes.sceneBounds(label(form)).getMinY() >= Nodes.sceneBounds(form.getField()).getMinY() - 0.5,
+                        form.getLabel() + " label at " + Nodes.sceneBounds(label(form)) + " in " + Nodes.sceneBounds(form.getField()));
             }
-            assertEquals(4, bounds(described.lookup(".footer")).getMinY() - bounds(described.getField()).getMaxY(), 0.5,
+            assertEquals(4, Nodes.sceneBounds(described.lookup(".footer")).getMinY() - Nodes.sceneBounds(described.getField()).getMaxY(), 0.5,
                     "Compose's SupportingTopPadding");
-            double afterOutline = bounds(label(afterPlain)).getMinY() - bounds(plain.getField()).getMaxY();
-            double afterLine = bounds(label(afterDescribed)).getMinY() - bounds(described.lookup(".footer")).getMaxY();
+            double afterOutline = Nodes.sceneBounds(label(afterPlain)).getMinY() - Nodes.sceneBounds(plain.getField()).getMaxY();
+            double afterLine = Nodes.sceneBounds(label(afterDescribed)).getMinY() - Nodes.sceneBounds(described.lookup(".footer")).getMaxY();
             assertTrue(afterLine > 0, "clear of the supporting line by " + afterLine);
             assertEquals(afterOutline, afterLine, 0.5, "as far as from a plain outline");
         });
@@ -324,7 +324,7 @@ public class FormFieldTest {
             assertEquals(64, box.getHeight());
             assertEquals(56, form.getField().getHeight());
             assertEquals(8, box.getBackground().getFills().get(0).getInsets().getTop(), "the outline under the overhang");
-            assertEquals(bounds(box).getMinY() + 8, bounds(label(form)).getCenterY(), 0.5, "the floated label on the box's outline");
+            assertEquals(Nodes.sceneBounds(box).getMinY() + 8, Nodes.sceneBounds(label(form)).getCenterY(), 0.5, "the floated label on the box's outline");
             assertEquals(56, box(nameless).getHeight(), "no name, no overhang");
         });
     }
@@ -344,7 +344,7 @@ public class FormFieldTest {
             assertEquals(64, form.getField().getHeight(), "56 under the overhang");
             assertEquals(64, box(slots).getHeight(), "with slots");
             var content = (Region) form.getField().lookup(".content");
-            assertEquals(bounds(form.getField()).getMinY() + 8 + 16, bounds(content).getMinY() + content.snappedTopInset(), 0.5,
+            assertEquals(Nodes.sceneBounds(form.getField()).getMinY() + 8 + 16, Nodes.sceneBounds(content).getMinY() + content.snappedTopInset(), 0.5,
                     "the text below the outline");
         });
     }
@@ -360,7 +360,7 @@ public class FormFieldTest {
             assertEquals(1 / 3.0, fills.get(1).getInsets().getTop(), 1e-6, "the field's hairline");
             assertEquals(5, fills.get(0).getRadii().getTopLeftHorizontalRadius(), "the field's radius");
             var content = (Region) form.getField().lookup(".content");
-            assertEquals(bounds(form.getField()).getMinX() + 7, bounds(content).getMinX() + content.snappedLeftInset(), 0.5,
+            assertEquals(Nodes.sceneBounds(form.getField()).getMinX() + 7, Nodes.sceneBounds(content).getMinX() + content.snappedLeftInset(), 0.5,
                     "the text as far in as a field's");
         });
     }
@@ -644,15 +644,15 @@ public class FormFieldTest {
             for (FormField form : new FormField[]{one, three}) {
                 var skin = (MaterialTextAreaSkin) form.getField().getSkin();
                 var content = (Region) form.getField().lookup(".content");
-                double lineTop = bounds(content).getMinY() + content.snappedTopInset();
+                double lineTop = Nodes.sceneBounds(content).getMinY() + content.snappedTopInset();
                 double row = skin.rowHeight();
                 String rows = ((TextArea) form.getField()).getPrefRowCount() + " rows";
                 assertTrue(row > 10, rows + " row " + row);
                 assertEquals(0, skin.move.getValue(), rows);
-                assertEquals(lineTop + row / 2, bounds(label(form)).getCenterY(), 0.5, rows + " in the first line from " + lineTop);
+                assertEquals(lineTop + row / 2, Nodes.sceneBounds(label(form)).getCenterY(), 0.5, rows + " in the first line from " + lineTop);
                 form.setText("Ada");
                 assertEquals(1, skin.move.getValue(), rows);
-                assertEquals(bounds(form.getField()).getMinY() + 8, bounds(label(form)).getCenterY(), 0.5, rows + " on the outline");
+                assertEquals(Nodes.sceneBounds(form.getField()).getMinY() + 8, Nodes.sceneBounds(label(form)).getCenterY(), 0.5, rows + " on the outline");
                 assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), rows + " the outline under the overhang");
             }
             assertTrue(three.getField().getHeight() > one.getField().getHeight() + 20, "three rows shown");
@@ -743,17 +743,17 @@ public class FormFieldTest {
                 ((TextArea) form.getField()).setPrefRowCount(3);
                 layOut(platform, form);
                 var box = box(form);
-                Bounds text = bounds(line(form.getField(), form.getField().getText()));
+                Bounds text = Nodes.sceneBounds(line(form.getField(), form.getField().getText()));
                 double rowTop = text.getMinY();
                 double rowBottom = rowTop + text.getHeight() / 3;
                 for (Node affix : new Node[]{box.lookup(".prefix"), box.lookup(".suffix")}) {
-                    double top = bounds(affix).getMinY();
+                    double top = Nodes.sceneBounds(affix).getMinY();
                     assertTrue(top >= rowTop - 0.5 && top < rowBottom,
                             name + " " + affix.getStyleClass() + " at " + top + " in the first row from " + rowTop + " to " + rowBottom);
                 }
-                Bounds outline = bounds(box);
+                Bounds outline = Nodes.sceneBounds(box);
                 double middle = (outline.getMinY() + box.snappedTopInset() + outline.getMaxY() - box.snappedBottomInset()) / 2;
-                assertEquals(middle, bounds(box.lookup(".leading .icon")).getCenterY(), 0.5, name + " the icon in the middle");
+                assertEquals(middle, Nodes.sceneBounds(box.lookup(".leading .icon")).getCenterY(), 0.5, name + " the icon in the middle");
             }
         });
     }
@@ -953,7 +953,7 @@ public class FormFieldTest {
 
     // from the leading icon's target to the text
     private static double textStart(FormField form) {
-        return bounds(line(form.getField(), form.getField().getText())).getMinX() - bounds(box(form).lookup(".leading")).getMaxX();
+        return Nodes.sceneBounds(line(form.getField(), form.getField().getText())).getMinX() - Nodes.sceneBounds(box(form).lookup(".leading")).getMaxX();
     }
 
     private static Region box(FormField form) {
@@ -995,20 +995,16 @@ public class FormFieldTest {
         return form.getField().lookup(".floating-label");
     }
 
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
-
     private static double minX(Region box, Node node) {
-        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getMinX();
+        return box.sceneToLocal(Nodes.sceneBounds(node)).getMinX();
     }
 
     private static double maxX(Region box, Node node) {
-        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getMaxX();
+        return box.sceneToLocal(Nodes.sceneBounds(node)).getMaxX();
     }
 
     private static double centerX(Region box, Node node) {
-        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getCenterX();
+        return box.sceneToLocal(Nodes.sceneBounds(node)).getCenterX();
     }
 
     private static void layOut(MobileOs platform, FormField... forms) {

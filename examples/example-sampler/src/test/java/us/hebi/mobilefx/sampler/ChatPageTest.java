@@ -2,7 +2,6 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
-import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ListCell;
@@ -17,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
@@ -197,14 +197,14 @@ public class ChatPageTest {
         var composer = page.getComposer();
         var inside = FxTester.runAndWait(() -> (Region) composer.lookup(".chat-field > .inside"));
         double glyphY = FxTester.runAndWait(() -> {
-            var box = bounds(composer);
-            var field = bounds(composer.lookup(".chat-field"));
+            var box = Nodes.sceneBounds(composer);
+            var field = Nodes.sceneBounds(composer.lookup(".chat-field"));
             assertEquals(16, box.getMaxX() - field.getMaxX(), 0.5, "the field from the edge");
             assertEquals(15, box.getMaxY() - field.getMaxY(), 0.5, "the field above the bottom");
             assertNull(inside.lookup(".icon-microphone"), "no microphone");
             var glyph = (Region) inside.lookup(".icon-waveform");
             assertNotNull(glyph, "the waveform");
-            var bars = bounds(glyph);
+            var bars = Nodes.sceneBounds(glyph);
             assertEquals(6, field.getMaxX() - (bars.getCenterX() + 9), 0.5, "the bars' right edge inside the border");
             assertEquals(field.getMaxY() - 6 - 14, bars.getCenterY(), 0.5, "the bars level with the capsule");
             assertEquals(token(composer, "-color-text-field-placeholder"), glyph.getBorder().getStrokes().getFirst().getRightStroke(), "in the placeholder's gray");
@@ -213,8 +213,8 @@ public class ChatPageTest {
         FxTester.runAndWait(() -> composer.getField().setText("The wrist\nand the elbow"));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            var field = bounds(composer.lookup(".chat-field"));
-            var send = bounds(inside);
+            var field = Nodes.sceneBounds(composer.lookup(".chat-field"));
+            var send = Nodes.sceneBounds(inside);
             assertNotNull(inside.lookup(".icon-arrow_up"));
             assertEquals(38, inside.getWidth(), 0.01);
             assertEquals(28, inside.getHeight(), 0.01);
@@ -236,14 +236,14 @@ public class ChatPageTest {
             var emoji = FxTester.runAndWait(() -> composer.lookup(".chat-field > .emoji"));
             var camera = FxTester.runAndWait(() -> composer.lookup(".chat-field > .camera"));
             FxTester.runAndWait(() -> {
-                var box = bounds(composer);
-                var field = bounds(composer.lookup(".chat-field"));
-                var button = bounds(send);
+                var box = Nodes.sceneBounds(composer);
+                var field = Nodes.sceneBounds(composer.lookup(".chat-field"));
+                var button = Nodes.sceneBounds(send);
                 assertFalse(composer.lookup(".chat-composer > .add").isVisible(), "no add beside the pill");
                 assertTrue(plus.isVisible());
-                assertTrue(field.contains(bounds(plus)), "add in the pill");
-                assertTrue(bounds(plus).getMaxX() <= bounds(composer.getField()).getMinX(), "add before the text");
-                assertTrue(bounds(composer.getField()).getMaxX() <= bounds(emoji).getMinX(), "emoji after the text");
+                assertTrue(field.contains(Nodes.sceneBounds(plus)), "add in the pill");
+                assertTrue(Nodes.sceneBounds(plus).getMaxX() <= Nodes.sceneBounds(composer.getField()).getMinX(), "add before the text");
+                assertTrue(Nodes.sceneBounds(composer.getField()).getMaxX() <= Nodes.sceneBounds(emoji).getMinX(), "emoji after the text");
                 assertEquals(56, send.getWidth(), 0.01);
                 assertEquals(56, send.getHeight(), 0.01);
                 assertEquals(56, field.getHeight(), 0.01);
@@ -263,15 +263,15 @@ public class ChatPageTest {
             FxTester.runAndWait(() -> composer.getField().setText("The wrist\nand the elbow"));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
-                assertTrue(bounds(composer.lookup(".chat-field")).getHeight() > 66, "the pill grown");
+                assertTrue(Nodes.sceneBounds(composer.lookup(".chat-field")).getHeight() > 66, "the pill grown");
                 assertFalse(camera.isVisible(), "no gallery with text");
                 assertTrue(emoji.isVisible());
                 assertNotNull(send.lookup(".icon-send"));
                 assertEquals(token(composer, "-color-primary"), send.getBackground().getFills().getFirst().getFill());
                 assertEquals(token(composer, "-color-on-primary"), stroke(send.lookup(".icon")));
-                double line = bounds(send).getCenterY();
-                assertEquals(line, bounds(plus).getCenterY(), 0.5, "add on the last line");
-                assertEquals(line, bounds(emoji).getCenterY(), 0.5, "emoji on the last line");
+                double line = Nodes.sceneBounds(send).getCenterY();
+                assertEquals(line, Nodes.sceneBounds(plus).getCenterY(), 0.5, "add on the last line");
+                assertEquals(line, Nodes.sceneBounds(emoji).getCenterY(), 0.5, "emoji on the last line");
             });
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
@@ -313,9 +313,6 @@ public class ChatPageTest {
         return ((Region) icon).getBorder().getStrokes().getFirst().getRightStroke();
     }
 
-    private static Bounds bounds(Node node) {
-        return node.localToScene(node.getLayoutBounds());
-    }
 
     private static double centerY(Node node) {
         var bounds = node.localToScene(node.getBoundsInLocal());

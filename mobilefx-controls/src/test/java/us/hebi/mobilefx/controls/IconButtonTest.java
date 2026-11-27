@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
-import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -58,8 +57,8 @@ public class IconButtonTest {
                 var count = (Label) button.lookup(".badge-count");
                 assertEquals("3", count.getText());
                 assertNull(button.lookup(".badge-dot"));
-                var icon = inScene(button.lookup(".icon"));
-                var bounds = inScene(count);
+                var icon = Nodes.sceneBounds(button.lookup(".icon"));
+                var bounds = Nodes.sceneBounds(count);
                 double height = ios ? 18.33 : 16;
                 // at least, the line of the desktop's System font is taller than SF's at 12 px
                 assertEquals(height, count.getMinHeight(), platform + " capsule");
@@ -76,8 +75,8 @@ public class IconButtonTest {
                 button.setBadge("");
                 layOut(root);
                 assertNull(button.lookup(".badge-count"));
-                var dot = inScene(button.lookup(".badge-dot"));
-                icon = inScene(button.lookup(".icon"));
+                var dot = Nodes.sceneBounds(button.lookup(".badge-dot"));
+                icon = Nodes.sceneBounds(button.lookup(".icon"));
                 double size = ios ? 18.33 : 6;
                 assertEquals(size, dot.getWidth(), 0.01, platform + " dot");
                 assertEquals(size, dot.getHeight(), 0.01);
@@ -108,8 +107,8 @@ public class IconButtonTest {
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             layOut(root);
-            var icon = inScene(button.lookup(".icon"));
-            var count = inScene(button.lookup(".badge-count"));
+            var icon = Nodes.sceneBounds(button.lookup(".icon"));
+            var count = Nodes.sceneBounds(button.lookup(".badge-count"));
             assertEquals(icon.getMinX() + 12, count.getMaxX(), 0.01);
             assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01);
         });
@@ -253,10 +252,6 @@ public class IconButtonTest {
     static void layOut(StackPane root) {
         root.applyCss();
         root.layout();
-    }
-
-    static Bounds inScene(Node node) {
-        return node.localToScene(node.getLayoutBounds());
     }
 
 }

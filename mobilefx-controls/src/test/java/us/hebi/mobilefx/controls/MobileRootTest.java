@@ -434,7 +434,7 @@ public class MobileRootTest {
         assertEquals(0, FxTester.runAndWait(root::getKeyboardOverlap));
 
         // the frame ends above the scene's bottom edge, which the keyboard covers first
-        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - root.localToScene(root.getLayoutBounds()).getMaxY());
+        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - Nodes.sceneBounds(root).getMaxY());
         assertTrue(below > 0);
         FxTester.runAndWait(() -> root.applyKeyboard(below + 200, Duration.ZERO, null));
         assertEquals(200, FxTester.runAndWait(root::getKeyboardOverlap), 0.01);
@@ -457,7 +457,7 @@ public class MobileRootTest {
     @FxTest
     public void keyboardOverlapFollowsTheRoot() throws Exception {
         var root = show(FxTester.runAndWait(Counting::new), true);
-        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - root.localToScene(root.getLayoutBounds()).getMaxY());
+        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - Nodes.sceneBounds(root).getMaxY());
         FxTester.runAndWait(() -> {
             root.applyKeyboard(below + 200, Duration.ZERO, null);
             assertEquals(below + 200, root.getHostKeyboardOverlap(), 0.01);
@@ -654,7 +654,7 @@ public class MobileRootTest {
         for (Layer layer : Layer.values()) {
             for (Node node : root.getLayer(layer).lookupAll("*")) {
                 if (node instanceof Region region && region.isVisible()) {
-                    drawn.append(region.getStyleClass()).append(' ').append(region.localToScene(region.getLayoutBounds())).append('\n');
+                    drawn.append(region.getStyleClass()).append(' ').append(Nodes.sceneBounds(region)).append('\n');
                 }
             }
         }
@@ -704,7 +704,7 @@ public class MobileRootTest {
             for (Node text : field.lookupAll("Text")) {
                 line.append(" '").append(((Text) text).getText()).append("' ").append(((Text) text).getFont().getSize())
                         .append(" ").append(((Text) text).getFill()).append(" ").append(text.isVisible())
-                        .append(" ").append(text.localToScene(text.getLayoutBounds()));
+                        .append(" ").append(Nodes.sceneBounds(text));
             }
             lines.add(line.toString());
         }

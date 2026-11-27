@@ -408,7 +408,7 @@ public class Scrolling {
         if (range <= 0) {
             return;
         }
-        var bounds = scroll.getContent().sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        var bounds = scroll.getContent().sceneToLocal(Nodes.sceneBounds(node));
         double viewport = scroll.getViewportBounds().getHeight();
         double top = Math.min(bounds.getMinY(), Math.max(getOffset(scroll), bounds.getMaxY() - viewport));
         scroll.setVvalue(Math.max(0, Math.min(range, top)) / range);
