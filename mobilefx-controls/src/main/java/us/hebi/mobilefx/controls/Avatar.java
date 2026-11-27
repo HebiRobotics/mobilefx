@@ -9,10 +9,8 @@ import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
@@ -21,8 +19,6 @@ import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
@@ -282,24 +278,9 @@ public class Avatar extends Region {
     private static final PseudoClass[] TONES = IntStream.rangeClosed(1, 8)
             .mapToObj(i -> PseudoClass.getPseudoClass("tone-" + i))
             .toArray(PseudoClass[]::new);
-    private static final CssMetaData<Avatar, Boolean> COLOR_BY_NAME = new CssMetaData<>("-mobile-color-by-name",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(Avatar avatar) {
-            return !avatar.colorByName.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(Avatar avatar) {
-            return avatar.colorByName;
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(COLOR_BY_NAME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<Avatar, Boolean> COLOR_BY_NAME = Css.bool("-mobile-color-by-name", false,
+            avatar -> avatar.colorByName);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            COLOR_BY_NAME);
 
 }

@@ -25,8 +25,6 @@ import javafx.stage.WindowEvent;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -271,18 +269,11 @@ final class SceneRichTooltip extends Region {
             return card.actionGap;
         }
     };
-    private static final List<CssMetaData<? extends Styleable, ?>> CARD_CSS_META_DATA;
+    private static final List<CssMetaData<? extends Styleable, ?>> CARD_CSS_META_DATA = Css.merge(VBox.getClassCssMetaData(),
+            ACTION_GAP);
     private static final CssMetaData<SceneRichTooltip, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(tooltip -> tooltip.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-        var cardList = new ArrayList<>(VBox.getClassCssMetaData());
-        cardList.add(ACTION_GAP);
-        CARD_CSS_META_DATA = Collections.unmodifiableList(cardList);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            SCHEME);
 
     // its -mobile-action-gap above the action, so that a tap in it stays on the card
     private static final class Card extends VBox {

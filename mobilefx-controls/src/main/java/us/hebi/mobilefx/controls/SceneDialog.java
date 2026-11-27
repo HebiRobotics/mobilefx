@@ -38,7 +38,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -755,12 +754,7 @@ public class SceneDialog extends StackPane implements Overlay {
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private static final CssMetaData<SceneDialog, Motion.Scheme> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(StackPane.getClassCssMetaData());
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
+            MOTION);
 
 }

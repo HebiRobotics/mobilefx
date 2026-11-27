@@ -2,10 +2,8 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableObjectProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.control.Control;
 
 import java.util.function.Function;
@@ -30,19 +28,7 @@ enum BoxWidth {
      * @param property the skin's own property, from {@link #property}, null once the control has another skin
      */
     static <C extends Control> CssMetaData<C, BoxWidth> metaData(Function<C, StyleableObjectProperty<BoxWidth>> property) {
-        return new CssMetaData<>("-mobile-width", StyleConverter.getEnumConverter(BoxWidth.class), DEFAULT) {
-            @Override
-            public boolean isSettable(C control) {
-                var width = property.apply(control);
-                return width != null && !width.isBound();
-            }
-
-            @Override
-            public StyleableProperty<BoxWidth> getStyleableProperty(C control) {
-                var width = property.apply(control);
-                return width != null ? width : Skins.detached(this);
-            }
-        };
+        return Css.enumeration("-mobile-width", BoxWidth.class, DEFAULT, false, property);
     }
 
     /**

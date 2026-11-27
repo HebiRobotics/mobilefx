@@ -16,8 +16,6 @@ import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -258,13 +256,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.motion : null);
     private static final CssMetaData<ScrollPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.scheme : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(ScrollPaneSkin.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(ScrollPaneSkin.getClassCssMetaData(),
+            MOTION, SCHEME);
 
 }

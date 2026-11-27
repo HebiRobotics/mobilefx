@@ -6,11 +6,9 @@ import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.SimpleStyleableObjectProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
@@ -38,13 +36,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
@@ -678,58 +673,15 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.motion : null);
     private static final CssMetaData<TabPane, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.scheme : null);
-    private static final CssMetaData<TabPane, Span> SPAN = new CssMetaData<>("-mobile-tab-indicator",
-            StyleConverter.getEnumConverter(Span.class), DEFAULT_SPAN) {
-        @Override
-        public boolean isSettable(TabPane control) {
-            return control.getSkin() instanceof IndicatorTabPaneSkin skin && !skin.span.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Span> getStyleableProperty(TabPane control) {
-            return control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.span : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TabPane, Mode> MODE = new CssMetaData<>("-mobile-tab-mode",
-            StyleConverter.getEnumConverter(Mode.class), DEFAULT_MODE) {
-        @Override
-        public boolean isSettable(TabPane control) {
-            return control.getSkin() instanceof IndicatorTabPaneSkin skin && !skin.mode.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Mode> getStyleableProperty(TabPane control) {
-            return control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.mode : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TabPane, Number> EDGE_PADDING = sizeMetaData("-mobile-tab-scrollable-padding", skin -> skin.edgePadding);
-    private static final CssMetaData<TabPane, Number> SCROLLABLE_MIN_WIDTH = sizeMetaData("-mobile-tab-scrollable-min-width",
-            skin -> skin.scrollableMinWidth);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(TabPaneSkin.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        list.add(SPAN);
-        list.add(MODE);
-        list.add(EDGE_PADDING);
-        list.add(SCROLLABLE_MIN_WIDTH);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
-
-    private static CssMetaData<TabPane, Number> sizeMetaData(String name, Function<IndicatorTabPaneSkin, StyleableDoubleProperty> property) {
-        return new CssMetaData<>(name, StyleConverter.getSizeConverter(), 0.0) {
-            @Override
-            public boolean isSettable(TabPane control) {
-                return control.getSkin() instanceof IndicatorTabPaneSkin skin && !property.apply(skin).isBound();
-            }
-
-            @Override
-            public StyleableProperty<Number> getStyleableProperty(TabPane control) {
-                return control.getSkin() instanceof IndicatorTabPaneSkin skin ? property.apply(skin) : Skins.detached(this);
-            }
-        };
-    }
+    private static final CssMetaData<TabPane, Span> SPAN = Css.enumeration("-mobile-tab-indicator", Span.class, DEFAULT_SPAN, false,
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.span : null);
+    private static final CssMetaData<TabPane, Mode> MODE = Css.enumeration("-mobile-tab-mode", Mode.class, DEFAULT_MODE, false,
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.mode : null);
+    private static final CssMetaData<TabPane, Number> EDGE_PADDING = Css.size("-mobile-tab-scrollable-padding", 0.0,
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.edgePadding : null);
+    private static final CssMetaData<TabPane, Number> SCROLLABLE_MIN_WIDTH = Css.size("-mobile-tab-scrollable-min-width", 0.0,
+            control -> control.getSkin() instanceof IndicatorTabPaneSkin skin ? skin.scrollableMinWidth : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(TabPaneSkin.getClassCssMetaData(),
+            MOTION, SCHEME, SPAN, MODE, EDGE_PADDING, SCROLLABLE_MIN_WIDTH);
 
 }

@@ -2780,13 +2780,7 @@ public class Shell extends StackPane {
 
     private static final CssMetaData<Shell, Motion.Scheme> MOTION = Motion.styleMetaData(shell -> shell.motion);
     private static final CssMetaData<Shell, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(shell -> shell.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(StackPane.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
+            MOTION, SCHEME);
 
 }

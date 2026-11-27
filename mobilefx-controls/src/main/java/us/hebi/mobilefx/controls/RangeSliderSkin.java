@@ -4,11 +4,9 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -26,8 +24,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -439,37 +435,11 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     private static final PseudoClass PRESSED = PseudoClass.getPseudoClass("pressed");
     private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
 
-    private static final CssMetaData<RangeSlider, Number> TRACK_GAP = new CssMetaData<>("-mobile-track-gap",
-            StyleConverter.getSizeConverter(), DEFAULT_TRACK_GAP) {
-        @Override
-        public boolean isSettable(RangeSlider control) {
-            return control.getSkin() instanceof RangeSliderSkin skin && !skin.trackGap.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(RangeSlider control) {
-            return control.getSkin() instanceof RangeSliderSkin skin ? skin.trackGap : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<RangeSlider, Boolean> TAP_TO_VALUE = new CssMetaData<>("-mobile-tap-to-value",
-            StyleConverter.getBooleanConverter(), true) {
-        @Override
-        public boolean isSettable(RangeSlider control) {
-            return control.getSkin() instanceof RangeSliderSkin skin && !skin.tapToValue.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(RangeSlider control) {
-            return control.getSkin() instanceof RangeSliderSkin skin ? skin.tapToValue : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(TRACK_GAP);
-        list.add(TAP_TO_VALUE);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<RangeSlider, Number> TRACK_GAP = Css.size("-mobile-track-gap", DEFAULT_TRACK_GAP,
+            control -> control.getSkin() instanceof RangeSliderSkin skin ? skin.trackGap : null);
+    private static final CssMetaData<RangeSlider, Boolean> TAP_TO_VALUE = Css.bool("-mobile-tap-to-value", true,
+            control -> control.getSkin() instanceof RangeSliderSkin skin ? skin.tapToValue : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            TRACK_GAP, TAP_TO_VALUE);
 
 }

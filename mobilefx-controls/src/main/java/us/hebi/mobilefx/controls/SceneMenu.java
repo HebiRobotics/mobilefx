@@ -34,8 +34,6 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -651,12 +649,7 @@ final class SceneMenu extends Region implements LayerEntry {
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;
     private static final CssMetaData<SceneMenu, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(menu -> menu.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            SCHEME);
 
 }

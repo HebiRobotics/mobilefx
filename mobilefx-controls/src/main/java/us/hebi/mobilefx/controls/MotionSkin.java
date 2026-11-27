@@ -14,7 +14,6 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
@@ -198,13 +197,7 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.scheme : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
+            MOTION, SCHEME);
 
 }

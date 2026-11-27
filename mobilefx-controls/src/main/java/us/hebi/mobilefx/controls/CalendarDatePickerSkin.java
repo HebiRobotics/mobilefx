@@ -28,8 +28,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DecimalStyle;
 import java.time.format.FormatStyle;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -274,12 +272,7 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     // the property is the skin's, which only the current skin of a control has
     private static final CssMetaData<DatePicker, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> control.getSkin() instanceof CalendarDatePickerSkin skin ? skin.width : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(WIDTH);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
+            WIDTH);
 
 }

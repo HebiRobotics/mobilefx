@@ -35,7 +35,6 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
@@ -545,13 +544,7 @@ public class Snackbar extends StackPane implements Overlay {
     private static final double PRECISION = 0.1;
     private static final CssMetaData<Snackbar, Motion.Scheme> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
     private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(StackPane.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
+            MOTION, SCHEME);
 
 }

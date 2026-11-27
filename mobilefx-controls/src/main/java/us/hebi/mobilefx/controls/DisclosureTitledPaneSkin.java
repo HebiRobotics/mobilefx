@@ -2,10 +2,8 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -19,8 +17,6 @@ import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -194,37 +190,11 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     private static final double DEFAULT_ROTATE = Motion.ANDROID ? 90 : 0;
     private static final double DEFAULT_ROTATE_EXPANDED = Motion.ANDROID ? 270 : 90;
 
-    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE = new CssMetaData<>("-mobile-chevron-rotate",
-            StyleConverter.getSizeConverter(), DEFAULT_ROTATE) {
-        @Override
-        public boolean isSettable(TitledPane control) {
-            return control.getSkin() instanceof DisclosureTitledPaneSkin skin && !skin.rotate.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TitledPane control) {
-            return control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotate : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE_EXPANDED = new CssMetaData<>("-mobile-chevron-rotate-expanded",
-            StyleConverter.getSizeConverter(), DEFAULT_ROTATE_EXPANDED) {
-        @Override
-        public boolean isSettable(TitledPane control) {
-            return control.getSkin() instanceof DisclosureTitledPaneSkin skin && !skin.rotateExpanded.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TitledPane control) {
-            return control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotateExpanded : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(CHEVRON_ROTATE);
-        list.add(CHEVRON_ROTATE_EXPANDED);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE = Css.size("-mobile-chevron-rotate", DEFAULT_ROTATE,
+            control -> control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotate : null);
+    private static final CssMetaData<TitledPane, Number> CHEVRON_ROTATE_EXPANDED = Css.size("-mobile-chevron-rotate-expanded", DEFAULT_ROTATE_EXPANDED,
+            control -> control.getSkin() instanceof DisclosureTitledPaneSkin skin ? skin.rotateExpanded : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            CHEVRON_ROTATE, CHEVRON_ROTATE_EXPANDED);
 
 }

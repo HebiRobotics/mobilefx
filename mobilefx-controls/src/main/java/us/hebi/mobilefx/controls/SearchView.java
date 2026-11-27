@@ -24,8 +24,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.Spring;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -463,13 +461,7 @@ final class SearchView extends Region implements LayerEntry {
 
     private static final CssMetaData<SearchView, Motion.Scheme> MOTION = Motion.styleMetaData(view -> view.style);
     private static final CssMetaData<SearchView, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(view -> view.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            MOTION, SCHEME);
 
 }

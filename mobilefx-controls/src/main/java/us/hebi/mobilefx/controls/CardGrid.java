@@ -4,10 +4,8 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -16,8 +14,6 @@ import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -224,37 +220,9 @@ public class CardGrid extends Pane {
             requestLayout();
         }
     };
-    private static final CssMetaData<CardGrid, Number> HGAP = new CssMetaData<>("-fx-hgap",
-            StyleConverter.getSizeConverter(), 0.0) {
-        @Override
-        public boolean isSettable(CardGrid grid) {
-            return !grid.hgap.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(CardGrid grid) {
-            return grid.hgap;
-        }
-    };
-    private static final CssMetaData<CardGrid, Number> VGAP = new CssMetaData<>("-fx-vgap",
-            StyleConverter.getSizeConverter(), 0.0) {
-        @Override
-        public boolean isSettable(CardGrid grid) {
-            return !grid.vgap.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(CardGrid grid) {
-            return grid.vgap;
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(HGAP);
-        list.add(VGAP);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<CardGrid, Number> HGAP = Css.size("-fx-hgap", 0.0, grid -> grid.hgap);
+    private static final CssMetaData<CardGrid, Number> VGAP = Css.size("-fx-vgap", 0.0, grid -> grid.vgap);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            HGAP, VGAP);
 
 }

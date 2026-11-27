@@ -14,7 +14,6 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.shape.Rectangle;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -495,13 +494,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(VirtualFlow.getClassCssMetaData(),
+            MOTION);
     private static final boolean TOUCH = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
-
-    static {
-        var list = new ArrayList<>(VirtualFlow.getClassCssMetaData());
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
 
 }

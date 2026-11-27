@@ -16,11 +16,9 @@ import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -48,10 +46,8 @@ import us.hebi.mobilefx.controls.motion.Fling;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -1532,26 +1528,9 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private static final CssMetaData<PhotoViewer, Motion.Scheme> MOTION = Motion.styleMetaData(viewer -> viewer.motion);
     private static final CssMetaData<PhotoViewer, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(viewer -> viewer.scheme);
-    private static final CssMetaData<PhotoViewer, Number> SPACING = new CssMetaData<>("-mobile-page-spacing",
-            StyleConverter.getSizeConverter(), DEFAULT_SPACING) {
-        @Override
-        public boolean isSettable(PhotoViewer viewer) {
-            return !viewer.spacing.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(PhotoViewer viewer) {
-            return viewer.spacing;
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(SCHEME);
-        list.add(SPACING);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<PhotoViewer, Number> SPACING = Css.size("-mobile-page-spacing", DEFAULT_SPACING,
+            viewer -> viewer.spacing);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            MOTION, SCHEME, SPACING);
 
 }

@@ -19,8 +19,6 @@ import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -208,13 +206,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.motion : null);
     private static final CssMetaData<TextArea, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
             control -> control.getSkin() instanceof CaretTextAreaSkin skin ? skin.handlesCross : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(TextAreaSkin.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(HANDLES_CROSS);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(TextAreaSkin.getClassCssMetaData(),
+            MOTION, HANDLES_CROSS);
 
 }

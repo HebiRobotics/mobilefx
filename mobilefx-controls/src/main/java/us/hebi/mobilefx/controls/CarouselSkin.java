@@ -7,10 +7,8 @@ import javafx.animation.Transition;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -31,7 +29,6 @@ import us.hebi.mobilefx.controls.motion.Fling;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
@@ -703,37 +700,11 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private static final double DEFAULT_SPACING = 8;
     private static final double DEFAULT_SMALL_WIDTH = 56;
 
-    private static final CssMetaData<Carousel, Number> SPACING = new CssMetaData<>("-mobile-item-spacing",
-            StyleConverter.getSizeConverter(), DEFAULT_SPACING) {
-        @Override
-        public boolean isSettable(Carousel control) {
-            return control.getSkin() instanceof CarouselSkin skin && !skin.spacing.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(Carousel control) {
-            return control.getSkin() instanceof CarouselSkin skin ? skin.spacing : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<Carousel, Number> SMALL_WIDTH = new CssMetaData<>("-mobile-small-item-width",
-            StyleConverter.getSizeConverter(), DEFAULT_SMALL_WIDTH) {
-        @Override
-        public boolean isSettable(Carousel control) {
-            return control.getSkin() instanceof CarouselSkin skin && !skin.smallWidth.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(Carousel control) {
-            return control.getSkin() instanceof CarouselSkin skin ? skin.smallWidth : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(SPACING);
-        list.add(SMALL_WIDTH);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<Carousel, Number> SPACING = Css.size("-mobile-item-spacing", DEFAULT_SPACING,
+            control -> control.getSkin() instanceof CarouselSkin skin ? skin.spacing : null);
+    private static final CssMetaData<Carousel, Number> SMALL_WIDTH = Css.size("-mobile-small-item-width", DEFAULT_SMALL_WIDTH,
+            control -> control.getSkin() instanceof CarouselSkin skin ? skin.smallWidth : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            SPACING, SMALL_WIDTH);
 
 }

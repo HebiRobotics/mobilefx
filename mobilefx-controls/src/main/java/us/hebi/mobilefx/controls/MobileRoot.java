@@ -18,11 +18,9 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
@@ -44,7 +42,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1103,27 +1100,11 @@ public class MobileRoot extends Region {
     private final StyleableBooleanProperty tooltips = new SimpleStyleableBooleanProperty(TOOLTIPS, this, "tooltips", true);
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
-    private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = new CssMetaData<>("-mobile-tooltips",
-            StyleConverter.getBooleanConverter(), true) {
-        @Override
-        public boolean isSettable(MobileRoot root) {
-            return !root.tooltips.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(MobileRoot root) {
-            return root.tooltips;
-        }
-    };
+    private static final CssMetaData<MobileRoot, Boolean> TOOLTIPS = Css.bool("-mobile-tooltips", true,
+            root -> root.tooltips);
     private static final CssMetaData<MobileRoot, Motion.Scheme> MOTION = Motion.styleMetaData(root -> root.motion);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(TOOLTIPS);
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            TOOLTIPS, MOTION);
 
     private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
     private static final Object SCHEME = new Object(); // in the properties of an overlay, the class inheritStyle gave it

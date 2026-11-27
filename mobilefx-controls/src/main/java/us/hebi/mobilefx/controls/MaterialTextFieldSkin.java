@@ -2,18 +2,14 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.control.TextField;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -89,38 +85,11 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
 
     private static final CssMetaData<TextField, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.scheme : null);
-    private static final CssMetaData<TextField, Number> OVERHANG = new CssMetaData<>("-mobile-label-overhang",
-            StyleConverter.getSizeConverter(), 0.0) {
-        @Override
-        public boolean isSettable(TextField control) {
-            return control.getSkin() instanceof MaterialTextFieldSkin skin && !skin.overhang.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TextField control) {
-            return control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.overhang : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TextField, Number> FLOAT_X = new CssMetaData<>("-mobile-label-float-x",
-            StyleConverter.getSizeConverter(), Double.NaN) {
-        @Override
-        public boolean isSettable(TextField control) {
-            return control.getSkin() instanceof MaterialTextFieldSkin skin && !skin.floatX.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TextField control) {
-            return control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.floatX : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(CaretTextFieldSkin.getClassCssMetaData());
-        list.add(SCHEME);
-        list.add(OVERHANG);
-        list.add(FLOAT_X);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<TextField, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
+            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.overhang : null);
+    private static final CssMetaData<TextField, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
+            control -> control.getSkin() instanceof MaterialTextFieldSkin skin ? skin.floatX : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(CaretTextFieldSkin.getClassCssMetaData(),
+            SCHEME, OVERHANG, FLOAT_X);
 
 }

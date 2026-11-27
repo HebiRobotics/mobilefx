@@ -2,11 +2,9 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.Region;
@@ -14,8 +12,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -92,38 +88,11 @@ public class MaterialTextAreaSkin extends CaretTextAreaSkin {
 
     private static final CssMetaData<TextArea, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
             control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.scheme : null);
-    private static final CssMetaData<TextArea, Number> OVERHANG = new CssMetaData<>("-mobile-label-overhang",
-            StyleConverter.getSizeConverter(), 0.0) {
-        @Override
-        public boolean isSettable(TextArea control) {
-            return control.getSkin() instanceof MaterialTextAreaSkin skin && !skin.overhang.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TextArea control) {
-            return control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.overhang : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TextArea, Number> FLOAT_X = new CssMetaData<>("-mobile-label-float-x",
-            StyleConverter.getSizeConverter(), Double.NaN) {
-        @Override
-        public boolean isSettable(TextArea control) {
-            return control.getSkin() instanceof MaterialTextAreaSkin skin && !skin.floatX.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(TextArea control) {
-            return control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.floatX : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(CaretTextAreaSkin.getClassCssMetaData());
-        list.add(SCHEME);
-        list.add(OVERHANG);
-        list.add(FLOAT_X);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<TextArea, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
+            control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.overhang : null);
+    private static final CssMetaData<TextArea, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
+            control -> control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.floatX : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(CaretTextAreaSkin.getClassCssMetaData(),
+            SCHEME, OVERHANG, FLOAT_X);
 
 }

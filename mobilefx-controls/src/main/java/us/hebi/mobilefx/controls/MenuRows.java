@@ -10,10 +10,8 @@ import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
-import javafx.css.StyleableProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
@@ -44,7 +42,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Transform;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -735,24 +732,9 @@ final class MenuRows extends Region {
     private static final PseudoClass CHECKED = PseudoClass.getPseudoClass("checked");
     private static final PseudoClass DISABLED = PseudoClass.getPseudoClass("disabled");
     private static final PseudoClass AFTER_ROWS = PseudoClass.getPseudoClass("after-rows");
-    private static final CssMetaData<MenuRows, Boolean> TRAILING_MARKS = new CssMetaData<>("-mobile-trailing-marks",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(MenuRows rows) {
-            return !rows.trailingMarks.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(MenuRows rows) {
-            return rows.trailingMarks;
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(TRAILING_MARKS);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<MenuRows, Boolean> TRAILING_MARKS = Css.bool("-mobile-trailing-marks", false,
+            rows -> rows.trailingMarks);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            TRAILING_MARKS);
 
 }

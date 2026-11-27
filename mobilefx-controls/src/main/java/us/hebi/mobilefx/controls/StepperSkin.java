@@ -6,11 +6,9 @@ import javafx.beans.Observable;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
@@ -25,7 +23,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -338,25 +335,9 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private static final PseudoClass AT_BOUND = PseudoClass.getPseudoClass("at-bound");
     private static final CssMetaData<Spinner<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<Spinner<?>, Number> GAP = new CssMetaData<>("-mobile-value-gap",
-            StyleConverter.getSizeConverter(), 0.0) {
-        @Override
-        public boolean isSettable(Spinner<?> control) {
-            return control.getSkin() instanceof StepperSkin<?> skin && !skin.gap.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(Spinner<?> control) {
-            return control.getSkin() instanceof StepperSkin<?> skin ? skin.gap : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SpinnerSkin.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(GAP);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<Spinner<?>, Number> GAP = Css.size("-mobile-value-gap", 0.0,
+            control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.gap : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SpinnerSkin.getClassCssMetaData(),
+            MOTION, GAP);
 
 }

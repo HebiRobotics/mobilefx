@@ -3,10 +3,8 @@ package us.hebi.mobilefx.controls;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableObjectProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -38,7 +36,6 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
@@ -731,37 +728,13 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;
     private static final YearPicker DEFAULT_YEAR_PICKER = Motion.ANDROID ? YearPicker.GRID : YearPicker.WHEELS;
 
-    private static final CssMetaData<CalendarView, TextStyle> WEEKDAY_STYLE = new CssMetaData<>("-mobile-weekday-style",
-            StyleConverter.getEnumConverter(TextStyle.class), DEFAULT_WEEKDAY_STYLE) {
-        @Override
-        public boolean isSettable(CalendarView control) {
-            return control.getSkin() instanceof CalendarViewSkin skin && !skin.weekdayStyle.isBound();
-        }
-
-        @Override
-        public StyleableProperty<TextStyle> getStyleableProperty(CalendarView control) {
-            return control.getSkin() instanceof CalendarViewSkin skin ? skin.weekdayStyle : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<CalendarView, YearPicker> YEAR_PICKER = new CssMetaData<>("-mobile-year-picker",
-            StyleConverter.getEnumConverter(YearPicker.class), DEFAULT_YEAR_PICKER) {
-        @Override
-        public boolean isSettable(CalendarView control) {
-            return control.getSkin() instanceof CalendarViewSkin skin && !skin.yearPicker.isBound();
-        }
-
-        @Override
-        public StyleableProperty<YearPicker> getStyleableProperty(CalendarView control) {
-            return control.getSkin() instanceof CalendarViewSkin skin ? skin.yearPicker : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(WEEKDAY_STYLE);
-        list.add(YEAR_PICKER);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<CalendarView, TextStyle> WEEKDAY_STYLE = Css.enumeration("-mobile-weekday-style",
+            TextStyle.class, DEFAULT_WEEKDAY_STYLE, false,
+            control -> control.getSkin() instanceof CalendarViewSkin skin ? skin.weekdayStyle : null);
+    private static final CssMetaData<CalendarView, YearPicker> YEAR_PICKER = Css.enumeration("-mobile-year-picker",
+            YearPicker.class, DEFAULT_YEAR_PICKER, false,
+            control -> control.getSkin() instanceof CalendarViewSkin skin ? skin.yearPicker : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            WEEKDAY_STYLE, YEAR_PICKER);
 
 }

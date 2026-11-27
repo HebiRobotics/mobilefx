@@ -45,7 +45,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * Skeleton as SwiftUI's redacted(reason: .placeholder): while it is loading, each line of text and each image or icon
@@ -486,18 +485,8 @@ public class Skeleton extends Region {
     private static final PseudoClass LOADING = PseudoClass.getPseudoClass("loading");
     private static final PseudoClass REDACTED = PseudoClass.getPseudoClass("redacted");
 
-    private static final CssMetaData<Skeleton, Boolean> SHIMMER = new CssMetaData<>("-mobile-shimmer",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(Skeleton skeleton) {
-            return !skeleton.shimmer.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(Skeleton skeleton) {
-            return skeleton.shimmer;
-        }
-    };
+    private static final CssMetaData<Skeleton, Boolean> SHIMMER = Css.bool("-mobile-shimmer", false,
+            skeleton -> skeleton.shimmer);
     private static final CssMetaData<Skeleton, Paint> PLACEHOLDER_FILL = new CssMetaData<>("-mobile-placeholder-fill",
             StyleConverter.getPaintConverter(), Color.GRAY) {
         @Override
@@ -510,11 +499,13 @@ public class Skeleton extends Region {
             return skeleton.placeholderFill;
         }
     };
-    private static final CssMetaData<Skeleton, Number> LINE_INSET = size("-mobile-line-inset", 3, skeleton -> skeleton.lineInset);
-    private static final CssMetaData<Skeleton, Number> LINE_RADIUS = size("-mobile-line-radius", 4, skeleton -> skeleton.lineRadius);
-    private static final CssMetaData<Skeleton, Number> IMAGE_RADIUS = size("-mobile-image-radius", 4, skeleton -> skeleton.imageRadius);
-    private static final CssMetaData<Skeleton, Number> SHIMMER_WIDTH = size("-mobile-shimmer-width", 160, skeleton -> skeleton.shimmerWidth);
-    private static final CssMetaData<Skeleton, Number> SHIMMER_OPACITY = size("-mobile-shimmer-opacity", 0.75, skeleton -> skeleton.shimmerOpacity);
+    private static final CssMetaData<Skeleton, Number> LINE_INSET = Css.size("-mobile-line-inset", 3, skeleton -> skeleton.lineInset);
+    private static final CssMetaData<Skeleton, Number> LINE_RADIUS = Css.size("-mobile-line-radius", 4, skeleton -> skeleton.lineRadius);
+    private static final CssMetaData<Skeleton, Number> IMAGE_RADIUS = Css.size("-mobile-image-radius", 4, skeleton -> skeleton.imageRadius);
+    private static final CssMetaData<Skeleton, Number> SHIMMER_WIDTH = Css.size("-mobile-shimmer-width", 160,
+            skeleton -> skeleton.shimmerWidth);
+    private static final CssMetaData<Skeleton, Number> SHIMMER_OPACITY = Css.size("-mobile-shimmer-opacity", 0.75,
+            skeleton -> skeleton.shimmerOpacity);
     private static final CssMetaData<Skeleton, Color> SHIMMER_COLOR = new CssMetaData<>("-mobile-shimmer-color",
             StyleConverter.getColorConverter(), Color.WHITE) {
         @Override
@@ -527,34 +518,7 @@ public class Skeleton extends Region {
             return skeleton.shimmerColor;
         }
     };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Region.getClassCssMetaData());
-        list.add(SHIMMER);
-        list.add(PLACEHOLDER_FILL);
-        list.add(LINE_INSET);
-        list.add(LINE_RADIUS);
-        list.add(IMAGE_RADIUS);
-        list.add(SHIMMER_WIDTH);
-        list.add(SHIMMER_OPACITY);
-        list.add(SHIMMER_COLOR);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
-
-    private static CssMetaData<Skeleton, Number> size(String property, double initial,
-                                                     Function<Skeleton, StyleableDoubleProperty> field) {
-        return new CssMetaData<>(property, StyleConverter.getSizeConverter(), initial) {
-            @Override
-            public boolean isSettable(Skeleton skeleton) {
-                return !field.apply(skeleton).isBound();
-            }
-
-            @Override
-            public StyleableProperty<Number> getStyleableProperty(Skeleton skeleton) {
-                return field.apply(skeleton);
-            }
-        };
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
+            SHIMMER, PLACEHOLDER_FILL, LINE_INSET, LINE_RADIUS, IMAGE_RADIUS, SHIMMER_WIDTH, SHIMMER_OPACITY, SHIMMER_COLOR);
 
 }

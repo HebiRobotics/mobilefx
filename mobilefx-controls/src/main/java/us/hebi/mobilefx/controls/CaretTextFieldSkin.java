@@ -10,11 +10,9 @@ import javafx.collections.SetChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -26,8 +24,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.text.BreakIterator;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -220,39 +216,11 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.motion : null);
     private static final CssMetaData<TextField, Boolean> HANDLES_CROSS = TextTouch.crossMetaData(
             control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.handlesCross : null);
-    private static final CssMetaData<TextField, Boolean> REVEAL_LAST_TYPED = new CssMetaData<>("-mobile-reveal-last-typed",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(TextField control) {
-            return control.getSkin() instanceof CaretTextFieldSkin skin && !skin.revealLastTyped.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(TextField control) {
-            return control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealLastTyped : Skins.detached(this);
-        }
-    };
-    private static final CssMetaData<TextField, Boolean> REVEAL_OVER_SELECTION = new CssMetaData<>("-mobile-reveal-over-selection",
-            StyleConverter.getBooleanConverter(), true) {
-        @Override
-        public boolean isSettable(TextField control) {
-            return control.getSkin() instanceof CaretTextFieldSkin skin && !skin.revealOverSelection.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(TextField control) {
-            return control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealOverSelection : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(TextFieldSkin.getClassCssMetaData());
-        list.add(MOTION);
-        list.add(HANDLES_CROSS);
-        list.add(REVEAL_LAST_TYPED);
-        list.add(REVEAL_OVER_SELECTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<TextField, Boolean> REVEAL_LAST_TYPED = Css.bool("-mobile-reveal-last-typed", false,
+            control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealLastTyped : null);
+    private static final CssMetaData<TextField, Boolean> REVEAL_OVER_SELECTION = Css.bool("-mobile-reveal-over-selection", true,
+            control -> control.getSkin() instanceof CaretTextFieldSkin skin ? skin.revealOverSelection : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(TextFieldSkin.getClassCssMetaData(),
+            MOTION, HANDLES_CROSS, REVEAL_LAST_TYPED, REVEAL_OVER_SELECTION);
 
 }

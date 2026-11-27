@@ -23,8 +23,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -339,12 +337,7 @@ public class FloatingActionButton extends Button {
     private static final PseudoClass COLLAPSED = PseudoClass.getPseudoClass("collapsed");
     private static final double PRECISION = 0.001;
     private static final CssMetaData<FloatingActionButton, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(fab -> fab.scheme);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(Button.getClassCssMetaData());
-        list.add(SCHEME);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Button.getClassCssMetaData(),
+            SCHEME);
 
 }

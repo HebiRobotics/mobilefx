@@ -3,10 +3,8 @@ package us.hebi.mobilefx.controls;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
-import javafx.css.StyleableProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -24,7 +22,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -391,24 +388,9 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     private static final PseudoClass CONTROL_FIRST = PseudoClass.getPseudoClass("control-first");
     private static final PseudoClass CONTROL_LAST = PseudoClass.getPseudoClass("control-last");
     private static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
-    private static final CssMetaData<FloatingToolbar, Boolean> GROUP_CAPSULES = new CssMetaData<>("-mobile-group-capsules",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(FloatingToolbar control) {
-            return control.getSkin() instanceof FloatingToolbarSkin skin && !skin.groupCapsules.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(FloatingToolbar control) {
-            return control.getSkin() instanceof FloatingToolbarSkin skin ? skin.groupCapsules : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(GROUP_CAPSULES);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<FloatingToolbar, Boolean> GROUP_CAPSULES = Css.bool("-mobile-group-capsules", false,
+            control -> control.getSkin() instanceof FloatingToolbarSkin skin ? skin.groupCapsules : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            GROUP_CAPSULES);
 
 }

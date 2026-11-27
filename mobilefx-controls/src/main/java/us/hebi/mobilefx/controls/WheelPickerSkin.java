@@ -5,10 +5,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -29,7 +27,6 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -711,38 +708,12 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private static final double CUT_INSET = 0.01;
 
     // the size of the text in the band over that of the other rows, e.g. UIPickerView's 23.5 pt over 21 pt
-    private static final CssMetaData<WheelPicker<?>, Number> SELECTED_SCALE = new CssMetaData<>("-mobile-selected-scale",
-            StyleConverter.getSizeConverter(), 1.0) {
-        @Override
-        public boolean isSettable(WheelPicker<?> control) {
-            return control.getSkin() instanceof WheelPickerSkin<?> skin && !skin.selectedScale.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(WheelPicker<?> control) {
-            return control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.selectedScale : Skins.detached(this);
-        }
-    };
+    private static final CssMetaData<WheelPicker<?>, Number> SELECTED_SCALE = Css.size("-mobile-selected-scale", 1.0,
+            control -> control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.selectedScale : null);
     // the opacity of the rows outside of the band, which fade toward the edges from there, e.g. UIPickerView's 0.35
-    private static final CssMetaData<WheelPicker<?>, Number> ITEM_OPACITY = new CssMetaData<>("-mobile-item-opacity",
-            StyleConverter.getSizeConverter(), 1.0) {
-        @Override
-        public boolean isSettable(WheelPicker<?> control) {
-            return control.getSkin() instanceof WheelPickerSkin<?> skin && !skin.itemOpacity.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(WheelPicker<?> control) {
-            return control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.itemOpacity : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(MotionSkin.getClassCssMetaData());
-        list.add(SELECTED_SCALE);
-        list.add(ITEM_OPACITY);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<WheelPicker<?>, Number> ITEM_OPACITY = Css.size("-mobile-item-opacity", 1.0,
+            control -> control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.itemOpacity : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            SELECTED_SCALE, ITEM_OPACITY);
 
 }

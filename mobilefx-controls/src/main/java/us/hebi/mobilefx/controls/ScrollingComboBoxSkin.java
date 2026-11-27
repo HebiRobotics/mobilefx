@@ -20,8 +20,6 @@ import javafx.stage.PopupWindow;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -291,13 +289,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ComboBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.motion : null);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(ComboBoxListViewSkin.getClassCssMetaData());
-        list.add(WIDTH);
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(ComboBoxListViewSkin.getClassCssMetaData(),
+            WIDTH, MOTION);
 
 }

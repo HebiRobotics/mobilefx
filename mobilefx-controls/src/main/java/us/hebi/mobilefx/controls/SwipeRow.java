@@ -733,13 +733,8 @@ public class SwipeRow extends StackPane {
     private static final double DISMISS_VELOCITY = 125;
 
     private static final CssMetaData<SwipeRow, Motion.Scheme> MOTION = Motion.styleMetaData(row -> row.style);
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(StackPane.getClassCssMetaData());
-        list.add(MOTION);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
+            MOTION);
 
     // rejects a disabled action before it is added
     private static final class SwipeActions extends ModifiableObservableListBase<Action> {

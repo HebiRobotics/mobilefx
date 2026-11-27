@@ -20,7 +20,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -228,25 +227,9 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
             return control.getSkin() instanceof PageIndicatorSkin skin ? skin.maxDots : Skins.detached(this);
         }
     };
-    private static final CssMetaData<PageIndicator, Number> EDGE_DOT_SCALE = new CssMetaData<>("-mobile-edge-dot-scale",
-            StyleConverter.getSizeConverter(), DEFAULT_EDGE_DOT_SCALE) {
-        @Override
-        public boolean isSettable(PageIndicator control) {
-            return control.getSkin() instanceof PageIndicatorSkin skin && !skin.edgeDotScale.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Number> getStyleableProperty(PageIndicator control) {
-            return control.getSkin() instanceof PageIndicatorSkin skin ? skin.edgeDotScale : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(SkinBase.getClassCssMetaData());
-        list.add(MAX_DOTS);
-        list.add(EDGE_DOT_SCALE);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<PageIndicator, Number> EDGE_DOT_SCALE = Css.size("-mobile-edge-dot-scale", DEFAULT_EDGE_DOT_SCALE,
+            control -> control.getSkin() instanceof PageIndicatorSkin skin ? skin.edgeDotScale : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
+            MAX_DOTS, EDGE_DOT_SCALE);
 
 }

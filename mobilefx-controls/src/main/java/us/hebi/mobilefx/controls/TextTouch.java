@@ -9,10 +9,8 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.value.ObservableValue;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
@@ -138,19 +136,7 @@ final class TextTouch {
      * @param property the skin's own property, from {@link #crossProperty}, null once the control has another skin
      */
     static <C extends TextInputControl> CssMetaData<C, Boolean> crossMetaData(Function<C, StyleableBooleanProperty> property) {
-        return new CssMetaData<>("-mobile-handles-cross", StyleConverter.getBooleanConverter(), true) {
-            @Override
-            public boolean isSettable(C control) {
-                var cross = property.apply(control);
-                return cross != null && !cross.isBound();
-            }
-
-            @Override
-            public StyleableProperty<Boolean> getStyleableProperty(C control) {
-                var cross = property.apply(control);
-                return cross != null ? cross : Skins.detached(this);
-            }
-        };
+        return Css.bool("-mobile-handles-cross", true, property);
     }
 
     static StyleableBooleanProperty crossProperty(Object skin, CssMetaData<? extends Styleable, Boolean> metaData) {

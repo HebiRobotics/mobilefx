@@ -55,7 +55,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -1054,30 +1053,10 @@ public class ListItem extends HBox {
     private static final PseudoClass PREVIEW = PseudoClass.getPseudoClass("preview");
     private static final PseudoClass UNREAD = PseudoClass.getPseudoClass("unread");
     private static final int PREVIEW_LINES = 2;
-    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = new CssMetaData<>("-mobile-value-stacks",
-            StyleConverter.getBooleanConverter(), false) {
-        @Override
-        public boolean isSettable(ListItem row) {
-            return !row.valueStacks.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(ListItem row) {
-            return row.valueStacks;
-        }
-    };
-    private static final CssMetaData<ListItem, Boolean> ROW_TOGGLES = new CssMetaData<>("-mobile-row-toggles",
-            StyleConverter.getBooleanConverter(), true) {
-        @Override
-        public boolean isSettable(ListItem row) {
-            return !row.rowToggles.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(ListItem row) {
-            return row.rowToggles;
-        }
-    };
+    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = Css.bool("-mobile-value-stacks", false,
+            row -> row.valueStacks);
+    private static final CssMetaData<ListItem, Boolean> ROW_TOGGLES = Css.bool("-mobile-row-toggles", true,
+            row -> row.rowToggles);
     private static final CssMetaData<ListItem, Number> CONTENT_GAP = new CssMetaData<>("-mobile-content-gap",
             StyleConverter.getSizeConverter(), 0) {
         @Override
@@ -1090,14 +1069,7 @@ public class ListItem extends HBox {
             return row.contentGap;
         }
     };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(HBox.getClassCssMetaData());
-        list.add(VALUE_STACKS);
-        list.add(ROW_TOGGLES);
-        list.add(CONTENT_GAP);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(HBox.getClassCssMetaData(),
+            VALUE_STACKS, ROW_TOGGLES, CONTENT_GAP);
 
 }

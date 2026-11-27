@@ -5,10 +5,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableObjectProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.scene.Node;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.Fling;
@@ -85,7 +83,7 @@ public class Motion {
      *                 control has another skin
      */
     static <S extends Styleable> CssMetaData<S, Scheme> styleMetaData(Function<S, StyleableObjectProperty<Scheme>> property) {
-        return enumMetaData("-mobile-motion", Scheme.class, DEFAULT_STYLE, property);
+        return Css.enumeration("-mobile-motion", Scheme.class, DEFAULT_STYLE, true, property);
     }
 
     /**
@@ -103,29 +101,13 @@ public class Motion {
      */
     static <S extends Styleable> CssMetaData<S, MobileTheme.AndroidMotion> schemeMetaData(
             Function<S, StyleableObjectProperty<MobileTheme.AndroidMotion>> property) {
-        return enumMetaData("-mobile-motion-scheme", MobileTheme.AndroidMotion.class, MobileTheme.AndroidMotion.STANDARD, property);
+        return Css.enumeration("-mobile-motion-scheme", MobileTheme.AndroidMotion.class, MobileTheme.AndroidMotion.STANDARD, true,
+                property);
     }
 
     static StyleableObjectProperty<MobileTheme.AndroidMotion> schemeProperty(Object bean,
             CssMetaData<? extends Styleable, MobileTheme.AndroidMotion> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData, bean, "motionScheme", MobileTheme.AndroidMotion.STANDARD);
-    }
-
-    private static <S extends Styleable, E extends Enum<E>> CssMetaData<S, E> enumMetaData(String name, Class<E> type, E initial,
-            Function<S, StyleableObjectProperty<E>> property) {
-        return new CssMetaData<>(name, StyleConverter.getEnumConverter(type), initial, true) {
-            @Override
-            public boolean isSettable(S styleable) {
-                var value = property.apply(styleable);
-                return value != null && !value.isBound();
-            }
-
-            @Override
-            public StyleableProperty<E> getStyleableProperty(S styleable) {
-                var value = property.apply(styleable);
-                return value != null ? value : Skins.detached(this);
-            }
-        };
     }
 
     private static final Scheme DEFAULT_STYLE = ANDROID ? Scheme.ANDROID : Scheme.IOS;

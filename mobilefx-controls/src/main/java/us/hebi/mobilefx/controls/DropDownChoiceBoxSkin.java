@@ -2,11 +2,9 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableBooleanProperty;
-import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
-import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.ChoiceBox;
@@ -23,7 +21,6 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -198,26 +195,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ChoiceBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = new CssMetaData<>("-mobile-group-titles",
-            StyleConverter.getBooleanConverter(), true) {
-        @Override
-        public boolean isSettable(ChoiceBox<?> control) {
-            return control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin && !skin.groupTitles.isBound();
-        }
-
-        @Override
-        public StyleableProperty<Boolean> getStyleableProperty(ChoiceBox<?> control) {
-            return control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.groupTitles : Skins.detached(this);
-        }
-    };
-    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
-
-    static {
-        var list = new ArrayList<>(ChoiceBoxSkin.getClassCssMetaData());
-        list.add(WIDTH);
-        list.add(MOTION);
-        list.add(GROUP_TITLES);
-        CSS_META_DATA = Collections.unmodifiableList(list);
-    }
+    private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = Css.bool("-mobile-group-titles", true,
+            control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.groupTitles : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(ChoiceBoxSkin.getClassCssMetaData(),
+            WIDTH, MOTION, GROUP_TITLES);
 
 }
