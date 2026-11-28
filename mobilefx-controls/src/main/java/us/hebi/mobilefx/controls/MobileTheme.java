@@ -208,9 +208,10 @@ public final class MobileTheme {
     }
 
     /**
-     * The stylesheet of a platform, e.g. for Scene.setUserAgentStylesheet without {@link #install}. The
-     * popup of a ComboBox or DatePicker then takes its first CSS pass with the application's stylesheet,
-     * Modena, whose lookups fail and log warnings, as JavaFX copies the scene's only when it shows.
+     * The stylesheet of a platform, e.g. for Application.setUserAgentStylesheet without {@link #install}. Set
+     * on a scene only, it leaves stock popups and dialog windows under the application's stylesheet, Modena:
+     * the popup of a ComboBox or DatePicker takes its first CSS pass there, whose lookups fail and log
+     * warnings, and a stock dialog's own window keeps Modena's look.
      * The first call for Android loads the theme's Roboto ({@link #loadFonts}).
      */
     public static String getStylesheet(MobileOs platform) {

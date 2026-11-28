@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -167,6 +168,18 @@ public class ShellBackTest {
             assertSame(page, shell.getCurrentPage());
             menu.hide();
         });
+    }
+
+    // the app's windows kept the shell of every scene the stage let go, with all its pages
+    @FxTest
+    public void shellOfAReplacedSceneIsCollectable() throws Exception {
+        var shell = new WeakReference<>(show());
+        FxTester.showScene(() -> new Scene(new StackPane()), 393, 700);
+        FxTester.waitForEvents();
+        for (int i = 0; i < 20 && shell.get() != null; i++) {
+            System.gc();
+        }
+        assertNull(shell.get(), "nothing keeps the shell of a replaced scene");
     }
 
     // e.g. an app that adds its tabs once it loaded

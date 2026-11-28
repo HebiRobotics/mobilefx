@@ -695,7 +695,7 @@ public class MobileRootTest {
     }
 
     // each field's box and outline, and its texts with their size, fill and place
-    private static List<String> drawn(Parent page) {
+    static List<String> drawn(Parent page) {
         var lines = new ArrayList<String>();
         for (Node child : page.getChildrenUnmodifiable()) {
             var field = (Region) child;

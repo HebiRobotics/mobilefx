@@ -4,12 +4,15 @@ import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.util.Duration;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage.Filter;
@@ -30,6 +33,16 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class AlertsPageTest {
+
+    // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
+    @AfterEach
+    public void leave() {
+        FxTester.runAndWait(() -> {
+            var root = MobileRoot.of(shell);
+            root.setContent(null);
+            root.lookupAll(".snackbar").forEach(snackbar -> ((Snackbar) snackbar).hide());
+        });
+    }
 
     @Test
     public void unreadFiltersTheList() throws Exception {
@@ -203,8 +216,10 @@ public class AlertsPageTest {
     }
 
     private static Shell show() throws Exception {
-        return SamplerTests.show(() -> new Shell(new AlertsPage()), 393, 852);
+        return shell = SamplerTests.show(() -> new Shell(new AlertsPage()), 393, 852);
     }
+
+    private static Shell shell;
 
     private static AlertsPage page(Shell shell) {
         return FxTester.runAndWait(() -> (AlertsPage) shell.getCurrentPage());

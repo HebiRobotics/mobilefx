@@ -43,6 +43,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
@@ -192,13 +193,14 @@ public class Shell extends StackPane {
                 previous.heightProperty().removeListener(sceneResized);
                 previous.removeEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 previous.focusOwnerProperty().removeListener(focus);
-                Window.getWindows().removeListener(popups);
-                Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
+                previous.windowProperty().removeListener(windowChanged);
+                watchPopups(false);
             }
             if (scene != null) {
                 scene.addEventFilter(KeyEvent.KEY_RELEASED, backKey);
                 scene.focusOwnerProperty().addListener(focus);
-                Window.getWindows().addListener(popups);
+                scene.windowProperty().addListener(windowChanged);
+                followWindow();
                 // the theme's paddings read once the bars have the scene, which they get after the shell
                 Platform.runLater(this::applyChrome);
                 scene.widthProperty().addListener(sceneResized);
@@ -206,7 +208,8 @@ public class Shell extends StackPane {
                 followScene();
                 followPage(getCurrentPage());
             } else {
-                // thrown away with its pages still on the stack, e.g. in a full screen cover
+                // thrown away with its pages still on the stack, e.g. in a full screen cover, onHide first as on back
+                followWindow();
                 List.copyOf(arrived).forEach(this::removed);
             }
         });
@@ -294,6 +297,20 @@ public class Shell extends StackPane {
     private void styleInLayout() {
         if (!beforePulse) {
             applyCss();
+        }
+    }
+
+    // the app's windows only while the scene is in one, as the static list would keep a scene the stage let go
+    private void watchPopups(boolean watch) {
+        if (watch == watchingPopups) {
+            return;
+        }
+        watchingPopups = watch;
+        if (watch) {
+            Window.getWindows().addListener(popups);
+        } else {
+            Window.getWindows().removeListener(popups);
+            Window.getWindows().forEach(window -> window.removeEventFilter(KeyEvent.ANY, popupKey));
         }
     }
 
@@ -1302,8 +1319,11 @@ public class Shell extends StackPane {
             }
             springPages(move, view, outgoing, Motion.PAGE, 0, 0, true);
         }
-        // styled now, so what its skins add in a second CSS pass is in its first frame, as MobileRoot.setContent does
-        view.applyCss();
+        // styled now, so what its skins add in a second CSS pass is in its first frame, as MobileRoot.setContent does;
+        // not in a scene that left its window, which dropped its styles until a window takes it back and styles it then
+        if (getScene() == null || getScene() != windowlessScene || getScene().getWindow() != null) {
+            view.applyCss();
+        }
         arrive(page);
     }
 
@@ -1322,10 +1342,10 @@ public class Shell extends StackPane {
         }
         if (previous != null) {
             listen(previous, false);
-            try {
-                previous.onHide();
-            } catch (RuntimeException e) {
-                logThrown("onHide", previous, e);
+            // once, a page the window took got its onHide then
+            if (previous == showingPage) {
+                showingPage = null;
+                callHide(previous);
             }
             for (Page pane : panes(previous)) {
                 Nodes.setShown(pane.getTopAppBar(), true);
@@ -1338,10 +1358,56 @@ public class Shell extends StackPane {
         currentPage.set(page);
         applyChrome();
         listen(page, true);
+        // off the window that took the page, the window's return shows the page that is current then
+        if (!windowTookPage) {
+            showingPage = page;
+            callShow(page);
+        }
+    }
+
+    // A page hides when its scene leaves the window and shows again when a window takes the scene back, as UIKit's
+    // viewDidDisappear when the window's root view controller is replaced. Nothing for a hidden or minimized window.
+    private void followWindow() {
+        boolean now = getScene() != null && getScene().getWindow() != null;
+        watchPopups(now);
+        if (now == onWindow) {
+            return;
+        }
+        onWindow = now;
+        if (!now) {
+            windowTookPage = true;
+            windowlessScene = getScene();
+            var page = showingPage;
+            showingPage = null;
+            if (page != null) {
+                callHide(page);
+            }
+        } else if (windowTookPage) {
+            windowTookPage = false;
+            windowlessScene = null;
+            var page = getCurrentPage();
+            if (page != null) {
+                // so a later removal sends onRemoved for what onShow reopened
+                arrived.add(page);
+                showingPage = page;
+                callShow(page);
+            }
+        }
+    }
+
+    private static void callShow(Page page) {
         try {
             page.onShow();
         } catch (RuntimeException e) {
             logThrown("onShow", page, e);
+        }
+    }
+
+    private static void callHide(Page page) {
+        try {
+            page.onHide();
+        } catch (RuntimeException e) {
+            logThrown("onHide", page, e);
         }
     }
 
@@ -2689,6 +2755,15 @@ public class Shell extends StackPane {
     private final EventHandler<KeyEvent> backKey = this::onKeyReleased;
     private final EventHandler<KeyEvent> popupKey = this::onPopupKey;
     private final ListChangeListener<Window> popups = this::onWindowsChanged;
+    private final InvalidationListener windowChanged = obs -> followWindow();
+    private boolean watchingPopups;
+    private boolean onWindow;
+    // the scene left its window, see followWindow
+    private boolean windowTookPage;
+    // the scene whose window left, which dropped its styles
+    private Scene windowlessScene;
+    // the page that got onShow without onHide
+    private Page showingPage;
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final InvalidationListener behaviorChanged = obs -> applyChrome();

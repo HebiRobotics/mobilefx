@@ -372,13 +372,15 @@ public class Page {
     }
 
     /**
-     * Runs on every return to the page, e.g. back from a pushed page, so one-time work needs the app's own guard.
+     * Runs on every return to the page, e.g. back from a pushed page or a window taking its shell's scene back, so
+     * one-time work needs the app's own guard.
      */
     public void onShow() {
     }
 
     /**
-     * Runs whenever the page stops showing, e.g. under a pushed page or for another tab, before the next page's onShow.
+     * Runs whenever the page stops showing, e.g. under a pushed page, for another tab, when its shell's scene leaves its
+     * window or the shell its scene, before the next page's onShow.
      */
     public void onHide() {
     }

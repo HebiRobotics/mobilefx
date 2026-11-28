@@ -347,6 +347,9 @@ public final class DalvikCamera {
             opening = false;
             disconnected.close();
             device = null;
+            session = null; // closed with its device
+            dropStills();
+            interrupted = true;
             if (instance == DalvikCamera.this) {
                 nativeFailed("camera-interrupted");
             }
@@ -357,6 +360,10 @@ public final class DalvikCamera {
             opening = false;
             failed.close();
             device = null;
+            session = null;
+            dropStills();
+            // another client took the camera, or the system blocks it in the background
+            interrupted = error == ERROR_CAMERA_IN_USE || error == ERROR_MAX_CAMERAS_IN_USE || error == ERROR_CAMERA_DISABLED;
             fail("device error", error);
         }
 
@@ -370,15 +377,17 @@ public final class DalvikCamera {
 
     };
 
-    // The recorder surface is persistent so that one session serves preview and recording. It
-    // takes its size from a recorder that was prepared once.
+    // The recorder surface is persistent so that one session serves preview and recording, also the
+    // sessions of a reopened camera. It takes its size from a recorder that was prepared once.
     private void createSession() {
         try {
-            recorderSurface = MediaCodec.createPersistentInputSurface();
-            File dummy = new File(activity.getCacheDir(), "camera-prepare.mp4");
-            MediaRecorder prepared = newRecorder(dummy.getAbsolutePath(), 30, 0, false);
-            prepared.release();
-            dummy.delete();
+            if (recorderSurface == null) {
+                recorderSurface = MediaCodec.createPersistentInputSurface();
+                File dummy = new File(activity.getCacheDir(), "camera-prepare.mp4");
+                MediaRecorder prepared = newRecorder(dummy.getAbsolutePath(), 30, 0, false);
+                prepared.release();
+                dummy.delete();
+            }
             texture().setDefaultBufferSize(WIDTH, HEIGHT); // a TextureView sets its own size on it
             configureSession(stillSize);
         } catch (Exception e) {
@@ -582,6 +591,11 @@ public final class DalvikCamera {
             done.countDown();
             return;
         }
+        if (session == null) { // the camera was taken, no captures reach the encoder
+            stopped = done;
+            finishRecorder.run();
+            return;
+        }
         // the captures in flight still reach the encoder, the recorder stops once the camera
         // reports the last of them (onCaptureSequenceCompleted), or after a timeout
         stopped = done;
@@ -694,7 +708,30 @@ public final class DalvikCamera {
         }
     }
 
-    // A recreated activity starts without the preview, the image hears of it and can start the camera again
+    // The device and session of an interrupted camera, again on the same preview surface. A recording
+    // that was running gets no more frames and still needs stopRecording()
+    private void reopen() {
+        if (!interrupted || instance != this) {
+            return;
+        }
+        interrupted = false;
+        open(previewSurface);
+    }
+
+    // The stills of a gone device fail at once, a reopened one gets a new reader
+    private void dropStills() {
+        if (stillReader != null) {
+            stillReader.close();
+            stillReader = null;
+        }
+        for (PendingStill still : stills) {
+            nativeStill(still.request, "not running");
+        }
+        stills.clear();
+    }
+
+    // An interrupted camera opens again when its activity resumes next, as iOS resumes on its own. A
+    // recreated activity starts without the preview, the image hears of it and can start the camera again
     private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override
@@ -715,6 +752,14 @@ public final class DalvikCamera {
 
         @Override
         public void onActivityResumed(Activity resumed) {
+            if (resumed == activity && instance == DalvikCamera.this) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        reopen();
+                    }
+                });
+            }
         }
 
         @Override
@@ -760,6 +805,7 @@ public final class DalvikCamera {
     private Surface recorderSurface;
     private CameraDevice device;
     private boolean opening; // openCamera called, no onOpened or onError yet
+    private boolean interrupted; // the system took the device, reopen() on the next resume
     private CameraCaptureSession session;
     private MediaRecorder recorder;
     private int sensorOrientation;

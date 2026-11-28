@@ -16,6 +16,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 import javafx.scene.transform.Transform;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -429,6 +430,7 @@ public class SystemBarsPreviewTest {
         try {
             for (var system : MobileOs.values()) {
                 var root = new MobileRoot(new StackPane());
+                new Stage().setScene(new Scene(root));
                 var bars = root.showSystemBarsPreview(system);
                 assertSame(bars, root.lookup(".system-bars-preview"), system.name());
                 assertFalse(root.isOverlayShowing(), system + " drawn as the system's");
@@ -439,6 +441,27 @@ public class SystemBarsPreviewTest {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 assertEquals(system == MobileOs.DESKTOP, bars.isNavigationBarVisible(), system + " under the iOS theme");
             }
+        } finally {
+            MobileTheme.setPlatform(platform);
+        }
+    }
+
+    // the theme's platform kept every preview of a scene the stage let go
+    @FxTest
+    public void followsTheThemeOnlyOnAWindow() {
+        var platform = MobileTheme.getPlatform();
+        try {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            var root = new MobileRoot(new StackPane());
+            var stage = new Stage();
+            var scene = new Scene(root);
+            stage.setScene(scene);
+            var bars = root.showSystemBarsPreview(MobileOs.IOS);
+            stage.setScene(new Scene(new StackPane()));
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            assertFalse(bars.isNavigationBarVisible(), "off the window");
+            stage.setScene(scene);
+            assertTrue(bars.isNavigationBarVisible(), "applied on the return");
         } finally {
             MobileTheme.setPlatform(platform);
         }

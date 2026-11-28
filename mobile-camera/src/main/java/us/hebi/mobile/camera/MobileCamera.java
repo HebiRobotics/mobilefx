@@ -36,7 +36,8 @@ import java.util.function.Consumer;
  * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
  * future to another. In the background iOS interrupts the camera, which the failure listener hears,
  * and a stopRecording() then keeps the app alive until the file is complete. On Android the camera
- * stops with the activity it started in.
+ * stops with the activity it started in, and an interrupted one opens again when that activity
+ * resumes next.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -78,7 +79,8 @@ public final class MobileCamera {
         PERMISSION_MISSING,
 
         /**
-         * Another app or a phone call has the camera, on iOS until the session gets it back
+         * Another app or a phone call has the camera, on iOS until the session gets it back, on
+         * Android until the activity resumes next
          */
         IN_USE,
 
@@ -89,8 +91,9 @@ public final class MobileCamera {
 
         /**
          * The system paused the camera: the app in the background or the system under pressure, on
-         * Android also the activity gone or a client of higher priority. Android needs another
-         * startPreview(), iOS resumes on its own
+         * Android also the activity gone or a client of higher priority. Both resume on their own,
+         * Android when the activity resumes next, so not while it stays in front (split screen), and
+         * a gone activity needs another startPreview()
          */
         INTERRUPTED,
 
@@ -355,8 +358,16 @@ public final class MobileCamera {
             return !android && (code == 2 || code == 3) ? Failure.IN_USE : Failure.INTERRUPTED;
         }
         if (android) {
-            // ERROR_CAMERA_IN_USE and ERROR_MAX_CAMERAS_IN_USE
-            return code == 1 || code == 2 ? Failure.IN_USE : Failure.INTERNAL;
+            // ERROR_CAMERA_IN_USE and ERROR_MAX_CAMERAS_IN_USE, ERROR_CAMERA_DISABLED also in the background
+            switch ((int) code) {
+                case 1:
+                case 2:
+                    return Failure.IN_USE;
+                case 3:
+                    return Failure.INTERRUPTED;
+                default:
+                    return Failure.INTERNAL;
+            }
         }
         switch ((int) code) {
             case -11852: // AVErrorApplicationIsNotAuthorizedToUseDevice

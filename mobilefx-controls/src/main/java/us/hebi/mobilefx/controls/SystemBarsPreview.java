@@ -6,9 +6,11 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -129,16 +131,24 @@ public class SystemBarsPreview extends Control {
                 || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
         parentProperty().addListener((obs, previous, parent) -> {
             if (parent == null) {
-                MobileTheme.platformProperty().removeListener(navigationBar);
                 if (system == MobileOs.IOS) {
                     MobileTheme.bindSystemSafeArea(MobileTheme.getReportedSafeArea());
                 }
                 return;
             }
-            MobileTheme.platformProperty().addListener(navigationBar);
             navigationBar.invalidated(MobileTheme.platformProperty());
             if (system == MobileOs.IOS) {
                 bindKeys();
+            }
+        });
+        // the theme only while on a window, as the static property would keep a scene the stage let go
+        onWindow = sceneProperty().flatMap(Scene::windowProperty).map(window -> true).orElse(false);
+        onWindow.addListener((obs, was, now) -> {
+            if (now) {
+                MobileTheme.platformProperty().addListener(navigationBar);
+                navigationBar.invalidated(MobileTheme.platformProperty());
+            } else {
+                MobileTheme.platformProperty().removeListener(navigationBar);
             }
         });
     }
@@ -177,5 +187,6 @@ public class SystemBarsPreview extends Control {
     private final ObjectProperty<NavigationMode> navigationMode = new SimpleObjectProperty<>(this, "navigationMode", NavigationMode.GESTURE);
     private final ObjectProperty<EventHandler<ActionEvent>> onBack = new SimpleObjectProperty<>(this, "onBack");
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>(this, "safeArea");
+    private ObservableValue<Boolean> onWindow;
 
 }
