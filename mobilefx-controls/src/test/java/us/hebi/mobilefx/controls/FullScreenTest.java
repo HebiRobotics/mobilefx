@@ -395,7 +395,7 @@ public class FullScreenTest {
 
     // A shell that comes up over a keyboard pads its pages as one shown at once, not also by its way up from below the
     // screen: the 2 dp keyboard of the Android 16 phone's grown surface squeezed the demos' pages under their bars on iOS, blank
-    // until a platform switch laid them out again (Android 16 round 213ff6240)
+    // until a platform switch laid them out again (Android 16)
     @FxTest
     public void aCoverComingUpPadsByTheKeyboardOnly() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

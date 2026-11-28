@@ -196,7 +196,7 @@ final class OnScreenKeyboardView implements KeyboardView {
                 keyboard.resizeRelocate(0, 0, width, getHeight());
                 return;
             }
-            // Gboard's across the safe area, in round 5's landscape beside the S20's cutout and navigation bar, the iPhone's
+            // Gboard's across the safe area, in landscape beside the S20's cutout and navigation bar, the iPhone's
             // frame across the screen
             Insets safeArea = MobileTheme.getSystemSafeArea();
             boolean across = safeArea == null || MobileTheme.getPlatform() == MobileOs.IOS;

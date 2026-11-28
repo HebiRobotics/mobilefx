@@ -243,7 +243,7 @@ public class TooltipPressTest {
         });
     }
 
-    // The author's ruling of 14 Oct 2026: iOS gets Android's long-press tooltip, which UIKit does not have. By
+    // The library's choice: iOS gets Android's long-press tooltip, which UIKit does not have. By
     // an iPhone's finger, whose long press glass reports as a right press and whose lift then has no release.
     @Test
     public void iosShowsItOnALongPress() throws Exception {

@@ -175,6 +175,9 @@ public class ListItem extends HBox {
         return disclosure(title, null, onAction);
     }
 
+    /**
+     * A disclosure row with a subtitle under the title
+     */
     public static ListItem disclosure(String title, String subtitle, Runnable onAction) {
         var row = new ListItem(title, subtitle);
         row.setAccessory(Accessory.DISCLOSURE);
@@ -190,6 +193,9 @@ public class ListItem extends HBox {
         return control(title, null, node);
     }
 
+    /**
+     * A control row with a subtitle under the title
+     */
     public static ListItem control(String title, String subtitle, Node node) {
         var row = new ListItem(title, subtitle);
         row.setTrailing(node);
@@ -204,6 +210,9 @@ public class ListItem extends HBox {
         return toggle(title, null, selected);
     }
 
+    /**
+     * A toggle row with a subtitle under the title
+     */
     public static ListItem toggle(String title, String subtitle, BooleanProperty selected) {
         var on = new Switch();
         on.selectedProperty().bindBidirectional(selected);
@@ -313,6 +322,9 @@ public class ListItem extends HBox {
         return gestures;
     }
 
+    /**
+     * The row's main line, which wraps unless the row has a preview
+     */
     public final StringProperty titleProperty() {
         return title.textProperty();
     }
@@ -363,10 +375,16 @@ public class ListItem extends HBox {
         return title;
     }
 
+    /**
+     * The subtitle's label
+     */
     public Label getSubtitleLabel() {
         return subtitle;
     }
 
+    /**
+     * The overline's label
+     */
     public Label getOverlineLabel() {
         return overline;
     }
@@ -388,6 +406,9 @@ public class ListItem extends HBox {
         preview.setText(value);
     }
 
+    /**
+     * The preview's label
+     */
     public Label getPreviewLabel() {
         return preview;
     }
@@ -503,6 +524,9 @@ public class ListItem extends HBox {
         checked.set(value);
     }
 
+    /**
+     * The accessory at the row's end, after the trailing node. NONE by default, as for null.
+     */
     public final ObjectProperty<Accessory> accessoryProperty() {
         return accessoryType;
     }

@@ -13,9 +13,17 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
 ```
 
-On Windows or a Mac, `docker/android` is a Linux container with this toolchain; [Getting started](getting-started.md#4-run-it-on-an-android-phone) shows how to run Maven in it.
+On Windows or a Mac, `docker/android` is a Linux container with this toolchain, and [Getting started](getting-started.md#4-run-it-on-an-android-phone) shows how to run Maven in it.
 
-The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom, and next to it `examples/example-hello/target/android`, a Gradle library module that contains the image as `jniLibs/arm64-v8a/libhello.so`, the Java sources of the Android classes of all modules on the class path, a manifest with their permissions, the name of the library and, for a JavaFX app, the launcher activity, a `consumer-rules.pro` that keeps those classes in a build with R8, since native code finds them by name, and a `build.gradle.kts` that declares the Android libraries the modules list. The app's Gradle build compiles those sources itself. An app includes that one module and nothing else from this repository, in `settings.gradle.kts`:
+The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom. Next to it is `examples/example-hello/target/android`, a Gradle library module that contains:
+
+- the image as `jniLibs/arm64-v8a/libhello.so`
+- the Java sources of the Android classes of all modules on the class path
+- a manifest with their permissions, the name of the library and, for a JavaFX app, the launcher activity
+- a `consumer-rules.pro` that keeps those classes in a build with R8, since native code finds them by name
+- a `build.gradle.kts` that declares the Android libraries the modules list
+
+The app's Gradle build compiles those sources itself. An app includes that one module and nothing else from this repository, in `settings.gradle.kts`:
 
 ```
 include(":mobile")
@@ -32,9 +40,27 @@ dependencies {
 
 The module's script applies `com.android.library` without a version, which comes from the app's own Android Gradle Plugin, 9.4.1 in the examples or newer. After `mvn clean` the directory is gone and the Gradle project fails at sync until the Android image is built again.
 
-The app project is `android/` in the directory that the image build gets as `-Dmobile.bundle.dir`, `${project.basedir}` in the examples, so `android/` next to the `pom.xml`. The first Android build writes it when it is missing, like `flutter create`: `settings.gradle.kts`, which includes the generated module as `:mobile`, `build.gradle.kts`, `app/` with its build script and manifest, the Gradle wrapper and `gradle.properties`. From then on the project is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. Upgrades of the libraries arrive through `:mobile`, which every image build writes again. When the project's Gradle wrapper or Android Gradle Plugin is older than the one the build would write, it says so in one line, such as `android/gradle/wrapper/gradle-wrapper.properties uses Gradle 9.1.0, the generator writes 9.8.1; delete the file to get the current default`.
+The app project is `android/` in the directory that the image build gets as `-Dmobile.bundle.dir`, `${project.basedir}` in the examples, so `android/` next to the `pom.xml`. The first Android build writes it when it is missing, like `flutter create`:
 
-`gradle.properties` has the five properties that `app/build.gradle.kts` and the manifest read: `applicationId`, `-Dmobile.app.id` or else the package of the image's main class, `label`, the name under the launcher icon, `-Dmobile.app.label` or else `app.name`, `minSdk`, the image's `android.api`, and `compileSdk` and `targetSdk`, the newest platform in the SDK. A `-P` option overrides one without another image build, `./gradlew installDebug -PapplicationId=com.example.test` for example. The launcher icon is Android's default until the app's manifest names one, as `examples/example-services/android` does. The hello example has no JavaFX, so its own activity under `app/src` is the launcher, which calls `MobileHost.start(this)` and so finds the library name in the manifest of the library.
+- `settings.gradle.kts`, which includes the generated module as `:mobile`
+- `build.gradle.kts`
+- `app/` with its build script and manifest
+- the Gradle wrapper
+- `gradle.properties`
+
+From then on the project is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. Upgrades of the libraries arrive through `:mobile`, which every image build writes again. When the project's Gradle wrapper or Android Gradle Plugin is older than the one the build would write, it says so in one line, such as `android/gradle/wrapper/gradle-wrapper.properties uses Gradle 9.1.0, the generator writes 9.8.1; delete the file to get the current default`.
+
+`gradle.properties` has the five properties that `app/build.gradle.kts` and the manifest read:
+
+| Property | Value |
+|---|---|
+| `applicationId` | `-Dmobile.app.id`, or else the package of the image's main class |
+| `label` | the name under the launcher icon, `-Dmobile.app.label` or else `app.name` |
+| `minSdk` | the image's `android.api` |
+| `compileSdk` | the newest platform in the SDK |
+| `targetSdk` | the newest platform in the SDK |
+
+A `-P` option overrides one without another image build, `./gradlew installDebug -PapplicationId=com.example.test` for example. The launcher icon is Android's default until the app's manifest names one, as `examples/example-services/android` does. The hello example has no JavaFX, so its own activity under `app/src` is the launcher, which calls `MobileHost.start(this)` and so finds the library name in the manifest of the library.
 
 A module's manifest can take an image build property too: `-Dmobile.browser.callbackScheme` gives mobile-browser's redirect activity the intent filter for a sign-in's lower-case callback scheme, and without it the build leaves the filter out, see [MobileBrowser](services.md#mobilebrowser).
 
@@ -75,9 +101,18 @@ mvn -Pios-simulator package -pl examples/example-hello -am
 
 That leaves `examples/example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named like the image by `app.name` in the app's pom. Then open `examples/example-hello/ios/Hello.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
 
-A JavaFX app's project is `ios/` in the directory that the image build gets as `-Dmobile.bundle.dir`, next to the `pom.xml` in the examples, and the first iOS build writes it when it is missing, as the Android build writes `android/`: `ios/App.xcodeproj` with the target and scheme `App`, the product named after `app.name`, the bundle id `-Dmobile.app.id` or else the package of the main class, the display name `-Dmobile.app.label` or else `app.name` and the image's iOS minimum as the deployment target, `ios/App/main.swift` with the main class, `ios/Info.plist` and `ios/.gitignore`. The project embeds `../target/$(PLATFORM_NAME)/<app.name>.framework` the same way as the hello example's. From then on it is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. An `ios/` with an `.xcodeproj` of the app's own is left alone, as are the sampler's `ios/Sampler.xcodeproj` and the services example's `ios/Services.xcodeproj`. `examples/example-hellofx/ios` is what the build writes.
+A JavaFX app's project is `ios/` in the directory that the image build gets as `-Dmobile.bundle.dir`, next to the `pom.xml` in the examples. The first iOS build writes it when it is missing, as the Android build writes `android/`:
 
-The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`. The `ios/Info.plist` that the build writes for a JavaFX app starts as that sample, and a project of its own copies it once as the target's `Info.plist`. Either is edited from there, the wording of usage descriptions included, and when a module that the app adds later asks for more, the sample shows the entries to copy over. Xcode merges it with the keys that the build settings generate, where the build settings win.
+- `ios/App.xcodeproj` with the target and scheme `App`, the product named after `app.name`, the bundle id `-Dmobile.app.id` or else the package of the main class, the display name `-Dmobile.app.label` or else `app.name` and the image's iOS minimum as the deployment target
+- `ios/App/main.swift` with the main class
+- `ios/Info.plist`
+- `ios/.gitignore`
+
+The project embeds `../target/$(PLATFORM_NAME)/<app.name>.framework` the same way as the hello example's. From then on it is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. An `ios/` with an `.xcodeproj` of the app's own is left alone, as are the sampler's `ios/Sampler.xcodeproj` and the services example's `ios/Services.xcodeproj`. `examples/example-hellofx/ios` is what the build writes.
+
+The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`.
+
+The `ios/Info.plist` that the build writes for a JavaFX app starts as that sample, and a project of its own copies it once as the target's `Info.plist`. Either is edited from there, the wording of usage descriptions included, and when a module that the app adds later asks for more, the sample shows the entries to copy over. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
 App Store Connect asks at every upload whether the app uses encryption, unless the `Info.plist` answers with `ITSAppUsesNonExemptEncryption`. No module sets it, since the answer is the app's. Of the examples only the sampler does, with `false`, as it opens no connection. An https connection of the image goes through the TLS of the JDK that built it, not through the system's.
 

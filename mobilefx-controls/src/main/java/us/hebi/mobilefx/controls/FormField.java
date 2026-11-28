@@ -141,6 +141,9 @@ public class FormField extends VBox {
         return form;
     }
 
+    /**
+     * The field inside, a TextField, a PasswordField for {@link #secure()} or a TextArea for {@link #multiline()}
+     */
     public TextInputControl getField() {
         return field;
     }

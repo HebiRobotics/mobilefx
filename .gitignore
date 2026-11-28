@@ -12,3 +12,8 @@ xcuserdata/
 DerivedData/
 .build/
 .swiftpm/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

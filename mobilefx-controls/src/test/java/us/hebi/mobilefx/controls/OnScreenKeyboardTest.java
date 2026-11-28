@@ -156,7 +156,7 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("ö"), typed);
     }
 
-    // [pt] native-reference.md round 4: German's 29.0 pt letters in rows as wide as the first, English's 32.7, shift
+    // [pt] German's 29.0 pt letters in rows as wide as the first, English's 32.7, shift
     // 44 with 26 to Y
     @FxTest
     public void givesTheIPhonesGermanLettersTheMeasuredWidths() {
@@ -175,7 +175,7 @@ public class OnScreenKeyboardTest {
         assertEquals(44, key(ios, "delete").getWidth(), 1);
     }
 
-    // [pt] round 5's French AZERTY and Spanish ñ on the iPhone: 32.7 pt letters, shift and delete 44, the French row 3
+    // [pt] French AZERTY and Spanish ñ on the iPhone: 32.7 pt letters, shift and delete 44, the French row 3
     // between them centered without an apostrophe, "FR" and "ES" on space, the euro on the numbers and their lists
     @FxTest
     public void showsTheIPhonesFrenchAndSpanish() {
@@ -228,7 +228,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // [dp] round 5's Türkçe-Q on Gboard: 25.0 letters, 26.0 on row 3 between shift and delete of 35.0; shifted the dotted
+    // [dp] Türkçe-Q on Gboard: 25.0 letters, 26.0 on row 3 between shift and delete of 35.0; shifted the dotted
     // İ for i and I for the dotless ı
     @FxTest
     public void showsGboardsTurkishQ() {
@@ -278,7 +278,7 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("@", "#", "€", "_", "&", "-", "+", "(", ")", "/"), rows(android).get(1));
     }
 
-    // round 5's ?123 pages: the euro in France, Spain and Austria, the dollar in Sweden and Switzerland, the lira in Turkey
+    // the ?123 pages: the euro in France, Spain and Austria, the dollar in Sweden and Switzerland, the lira in Turkey
     @FxTest
     public void showsTheLocalesCurrencyOnTheNumbers() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -345,7 +345,7 @@ public class OnScreenKeyboardTest {
         assertEquals("q", rows(android).get(0).get(0));
     }
 
-    // round 6: Gboard's 1234 key on the ?123 page, its page of digits and operators across the same width, and ABC back
+    // Gboard's 1234 key on the ?123 page, its page of digits and operators across the same width, and ABC back
     @FxTest
     public void showsGboardsNumberPadFromTheNumbers() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -360,7 +360,7 @@ public class OnScreenKeyboardTest {
         assertEquals("q", rows(android).get(0).get(0));
     }
 
-    // round 6: the 1234 page's rows 1 to 3 44.5 dp high at the letters' row tops, its bottom row the letters' height
+    // the 1234 page's rows 1 to 3 44.5 dp high at the letters' row tops, its bottom row the letters' height
     @FxTest
     public void sizesGboardsNumberPadsRows() {
         var android = keyboard(MobileOs.ANDROID, 360, 800);
@@ -642,7 +642,7 @@ public class OnScreenKeyboardTest {
         assertFalse(text.isPopupShowing(), "the text keyboard docks");
     }
 
-    // round 5: without its owner node it shrinks into the arrow's tip while it fades, in 0.2 s, its keys typing nothing
+    // without its owner node it shrinks into the arrow's tip while it fades, in 0.2 s, its keys typing nothing
     // and a tap beside it calling no onDone meanwhile; then it is no popover and opens on the first page
     @FxTest
     public void shrinksThePopoverIntoItsTipWhenItsOwnerNodeGoes() {
@@ -679,7 +679,7 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("1", "2", "3"), rows(keyboard).get(0), "on the first page");
     }
 
-    // round 5: the iPad's one-time code docks its letters, the iPhone's is the number pad
+    // the iPad's one-time code docks its letters, the iPhone's is the number pad
     @FxTest
     public void docksTheIPadsOneTimeCodeAsItsLetters() {
         var field = new Region();
@@ -773,7 +773,7 @@ public class OnScreenKeyboardTest {
         return Nodes.sceneBounds(node);
     }
 
-    // the survey's Tab S8: tab, caps lock and enter beside the letters, a shift each side, 39% of the screen; unmeasured:
+    // the Tab S8: tab, caps lock and enter beside the letters, a shift each side, 39% of the screen; unmeasured:
     // the globe of several languages where its emoji key is
     @FxTest
     public void showsGboardsTabletRowsOnATablet() {
@@ -879,7 +879,7 @@ public class OnScreenKeyboardTest {
         assertSame(keyboard, node, "clicked " + clicked.get(0));
     }
 
-    // round 5: Gboard's emoji key with one language where several have the globe and an 11 dp emoji 12.5 dp down the
+    // Gboard's emoji key with one language where several have the globe and an 11 dp emoji 12.5 dp down the
     // comma, space 138 dp in both and without a label with one; email's @ without the mark
     @FxTest
     public void givesGboardsOneLanguageTheEmojiKey() {
@@ -900,7 +900,7 @@ public class OnScreenKeyboardTest {
         assertNull(key(android, "@").lookup(".mark"));
     }
 
-    // round 4: Gboard's globe in the bottom row and "DE • EN" on space, the iPhone's globe under the rows and a gray
+    // Gboard's globe in the bottom row and "DE • EN" on space, the iPhone's globe under the rows and a gray
     // "DE" on space, none with one, with three the others from the last added; a tap shows the next language's letters
     // and wraps around
     @FxTest
@@ -944,7 +944,7 @@ public class OnScreenKeyboardTest {
         assertTrue(rows(ios).stream().noneMatch(row -> row.contains("globe")), "a pad");
     }
 
-    // [pt] round 5's French, Spanish and German and round 4's German url and email: with several languages the iPhone's
+    // [pt] French, Spanish and German and the German url and email: with several languages the iPhone's
     // bottom row 123, an inert emoji key, space and return 42, 42.3, 187 and 90.7 wide, with one 123 90.3
     @FxTest
     public void givesTheIPhonesSeveralLanguagesTheEmojiKey() {
@@ -1109,7 +1109,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5: the iPhone's list opens between 0.35 and 0.40 s
+    // the iPhone's list opens between 0.35 and 0.40 s
     @FxTest
     public void opensTheIPhonesLongPressListAfterItsDelay() {
         ControlClock.step(true);
@@ -1133,7 +1133,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 4's list, the letter first
+    // the list, the letter first
     @FxTest
     public void showsTheIPhonesGermanListOfA() {
         ControlClock.step(true);
@@ -1149,7 +1149,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5's English lists with the letter highlighted over its key, a's in two rows with the letter bottom left,
+    // English lists with the letter highlighted over its key, a's in two rows with the letter bottom left,
     // u's and o's eleven across the keyboard
     @FxTest
     public void showsTheIPhonesEnglishLists() {
@@ -1191,7 +1191,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5: Gboard's card 0.32 s after the touch, grown to its size in 40 ms about its bottom
+    // Gboard's card 0.32 s after the touch, grown to its size in 40 ms about its bottom
     @FxTest
     public void opensGboardsListAfterItsHoldAndGrowsItIn() {
         ControlClock.step(true);
@@ -1221,7 +1221,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5: a delete at the touch, again after Gboard's 0.43 s and the iPhone's 0.85 and then every 53 and 85 ms
+    // a delete at the touch, again after Gboard's 0.43 s and the iPhone's 0.85 and then every 53 and 85 ms
     // while held, none after the release, new rows or a skin change
     @FxTest
     public void repeatsTheHeldDelete() {
@@ -1320,7 +1320,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5's Swiss German a and u with more letters than LatinIME's German, the umlaut highlighted, and no list on
+    // Swiss German a and u with more letters than LatinIME's German, the umlaut highlighted, and no list on
     // Turkish's i
     @FxTest
     public void showsGboardsOwnLongPressLists() {
@@ -1351,7 +1351,7 @@ public class OnScreenKeyboardTest {
         }
     }
 
-    // round 5's Gboard cards near the right edge and Turkish s: the card's padding and half a cell count as used beside
+    // Gboard's cards near the right edge and Turkish s: the card's padding and half a cell count as used beside
     // the key, the short top row unshifted, the held entry over the key
     @FxTest
     public void placesGboardsCardsAsMeasured() {

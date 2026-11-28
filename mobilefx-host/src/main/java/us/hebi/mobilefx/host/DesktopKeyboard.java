@@ -66,8 +66,7 @@ final class DesktopKeyboard {
         show();
     }
 
-    // textShow0's, after a tap outside the iPad's popover pad the docked keys on their numbers page, as UIKit's in
-    // round 6 (scratch/parity/keyboard/round6/findings-ipad.md, x3)
+    // textShow0's, after a tap outside the iPad's popover pad the docked keys on their numbers page, as UIKit's
     // unmeasured: the phone pad's, the decimal pad's
     static void textShow() {
         if (layout != Keys.NONE) {
@@ -113,7 +112,7 @@ final class DesktopKeyboard {
 
     // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says. A tap outside
     // the iPad's popover pad keeps the focus, also on another field, and a tap on the node shows the docked keys until
-    // the focus left and came back, as UIKit's in round 6
+    // the focus left and came back, as UIKit's
     static void done() {
         dismissed = shown && view.popover();
         hide();

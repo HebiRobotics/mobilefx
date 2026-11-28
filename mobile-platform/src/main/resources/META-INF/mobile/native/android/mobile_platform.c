@@ -37,6 +37,7 @@ static jobject activity; // MobileHost.current
 // They show under the tags stdout and stderr, like Android's own log.redirect-stdio
 typedef struct {
     int pipe[2];
+    FILE *in;
     const char *tag;
 } LogPipe;
 
@@ -46,18 +47,32 @@ static LogPipe stderrPipe = {.tag = "stderr"};
 static void *pumpLog(void *arg) {
     LogPipe *log = arg;
     char line[1024];
-    FILE *in = fdopen(log->pipe[0], "r");
-    while (fgets(line, sizeof(line), in) != NULL) {
+    while (fgets(line, sizeof(line), log->in) != NULL) {
         __android_log_write(ANDROID_LOG_INFO, log->tag, line);
     }
     return NULL;
 }
 
 static void redirectFd(int fd, LogPipe *log) {
-    pipe(log->pipe);
-    dup2(log->pipe[1], fd);
+    if (pipe(log->pipe) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not send %s to logcat", log->tag);
+        return;
+    }
+    log->in = fdopen(log->pipe[0], "r");
+    if (log->in == NULL) {
+        close(log->pipe[0]);
+        close(log->pipe[1]);
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not send %s to logcat", log->tag);
+        return;
+    }
     pthread_t thread;
-    pthread_create(&thread, NULL, pumpLog, log);
+    if (pthread_create(&thread, NULL, pumpLog, log) != 0) {
+        fclose(log->in);
+        close(log->pipe[1]);
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "could not send %s to logcat", log->tag);
+        return;
+    }
+    dup2(log->pipe[1], fd);
     pthread_detach(thread);
 }
 

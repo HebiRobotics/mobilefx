@@ -14,7 +14,7 @@ import java.io.UncheckedIOException;
 /**
  * The sampler's page from fxml-page.fxml, controls of the library next to stock ones and a button whose handler
  * in the controller changes a label. Always there on the JVM, in a phone image only when built with
- * -Dsampler.fxml=true, which also calls MobileFxml.enableReflection(), so the image without it has neither
+ * -Dmobilefx.sampler.fxml=true, which also calls MobileFxml.enableReflection(), so the image without it has neither
  * FXMLLoader nor the controls' FXML metadata.
  *
  * @author Florian Enner

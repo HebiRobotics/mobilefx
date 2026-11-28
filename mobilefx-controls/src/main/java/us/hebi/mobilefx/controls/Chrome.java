@@ -1058,7 +1058,7 @@ class Chrome {
         private Node lastSelected;
         private Node onPage;
 
-        // [px] UITabBarController's item area at the top is at most 436 pt wide, the iPad survey's overflow with 10 tabs
+        // [px] UITabBarController's item area at the top is at most 436 pt wide, measured with 10 tabs that overflow it
         private static final double PAGE_WIDTH = 436;
         private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 
@@ -1350,7 +1350,7 @@ class Chrome {
     // MotionRef), for the top bar's fade and taken for the bottom one
     static final double EDGE_FADE_REACH = 40;
     // [px] the row of the tab bar at the top, the library's iOS bar row ($bar-height), where UIKit's is 54 pt (T 86 below
-    // a safe area of 32, the iPad survey)
+    // a safe area of 32 on the iPad)
     private static final double TOP_TAB_ROW = 44;
     private static final Insets BESIDE_LIST = new Insets(0, 0, 0, ListDetailPage.LIST_WIDTH);
     // a rail without a header, whose items start below the top space

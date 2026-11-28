@@ -31,7 +31,7 @@ public final class MobileNetwork {
 
     /**
      * Lets multicast and broadcast packets through Android's WiFi filter, which some phones drop
-     * without it (hebi-android-input-app#29), by holding its multicast lock. It costs battery while
+     * without it, by holding its multicast lock. It costs battery while
      * enabled. Not counted, a second call changes nothing. Does nothing on iOS and the desktop
      */
     public static void setMulticastEnabled(boolean enabled) {

@@ -194,8 +194,9 @@ Most problems are found on the desktop, where the app is a normal Java program.
 | `MobileTheme` setters | any app | switch platform, appearance, accent, animations and Android's motion scheme while the app runs |
 | `us.hebi.mobilefx.testing` | any app's tests | `@FxTest` runs a test on the FX thread on stepped time, `FxTester` steps frames, `Find` looks nodes up, `Touch` taps and drags, `FakeHost` stands in for the phone |
 | `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, `find` lists the nodes and rules |
-| `SnapshotWriter` | any app's tests | writes nodes as PNG files without AWT, into a directory or a zip |
+| `SnapshotWriter` | any app's tests | writes nodes as PNG files without AWT, into a directory or a zip. `-Dmobilefx.snapshotWriter.timing=true` prints each write's times |
 | Frame counter | any app, phones | presented frames and pulses per second in a native label, with `-Dmobilefx.frameCounter=true` or `MobileFx.frameCounterProperty()`. A still page shows 0 |
+| Render counters | any app, phones | `RenderCounters` reports Prism's slow paths per node, in an image built with `-Dmobilefx.renderCounters=true`. Experimental |
 | Screen reader tree | any app | `-Dmobilefx.screenReader=true` keeps the tree going without a reader, to check the elements |
 | Logging | any app, phones | `System.Logger` goes to logcat and to the system log of iOS. On Android `System.out` and `System.err` go to logcat as well, under the tags `stdout` and `stderr` |
 | Snapshots of every page | sampler | its tests render each page in both themes, light and dark, and at three text sizes |

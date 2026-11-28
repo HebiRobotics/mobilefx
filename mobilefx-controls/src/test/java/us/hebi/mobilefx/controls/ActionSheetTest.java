@@ -378,7 +378,7 @@ public class ActionSheetTest {
         }
     }
 
-    // UIAlertController's action sheet with a sourceView on iOS 27 (round-280624c item 12): a popover 240 pt wide
+    // UIAlertController's action sheet with a sourceView on iOS 27: a popover 240 pt wide
     // pointing at the source, without Cancel and without a dim
     @FxTest
     public void iosFromASourceIsAPopoverAtIt() {

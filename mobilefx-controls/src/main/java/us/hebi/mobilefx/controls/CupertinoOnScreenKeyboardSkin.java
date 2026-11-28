@@ -45,7 +45,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             };
             // the iPad's popover the same pad
             case NUMBER -> pad(gap(1));
-            // the iPad's docked letters, round 5's t-otc-1
+            // the iPad's docked letters
             case ONE_TIME_CODE -> form.tablet() ? rows(Keys.TEXT, page, form) : pad(gap(1));
             // the locale's separator in the number pad's empty corner
             case DECIMAL -> pad(digit(String.valueOf(DecimalFormatSymbols.getInstance().getDecimalSeparator()), "")
@@ -54,7 +54,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [pt] round 5's hold-3.png: with several languages the globe in the strip below the rows, 26 pt at 42.3 from the
+    // [pt] with several languages the globe in the strip below the rows, 26 pt at 42.3 from the
     // left edge and 31.2 below the last row; the dictation key opposite is left out
     // unmeasured: its touch area; in landscape, in the left margin beside the bottom row
     @Override
@@ -70,7 +70,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [pt] native-reference.md 2026-11-23 system keyboards, measure.md for the rows' tops: 393 pt wide in portrait,
+    // [pt] the system keyboards: 393 pt wide in portrait,
     // 852 in landscape with the keys in the middle 702
     @Override
     Metrics metrics(Keys keys, Form form) {
@@ -92,7 +92,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             case ONE_TIME_CODE -> form.tablet() ? tablet(landscape)
                     : landscape ? new Metrics(7.7, 34, 6, 9.3, 0, 3, 136, 6)
                     : new Metrics(24, 48, 6, 68, 2.5, 3, Double.MAX_VALUE, 6);
-            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle; round 5's iPad popover 267.5 x 243 pt
+            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle; the iPad's popover 267.5 x 243 pt
             // without its arrow in both, 75 x 50 pt keys 6 apart, 12.5 from its top and bottom and 15 and 15.5 from its
             // sides, here 15.25 each
             case NUMBER, DECIMAL, PHONE -> form.tablet() ? new Metrics(12.5, 50, 6, 12.5, 12.25, 3, 81, 6)
@@ -101,7 +101,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // the iPad's number, decimal and phone pads (scratch/parity/keyboard/ipad/02..04, ipad-portrait/02, round5/t-*): no
+    // the iPad's number, decimal and phone pads: no
     // keyboard notifications, so nothing lifts
     @Override
     boolean popover(Keys keys, Form form) {
@@ -138,7 +138,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return locale.getLanguage().equals("de") ? Family.SWISS : super.family(locale);
     }
 
-    // round 5's French without LatinIME's apostrophe after the n
+    // French without LatinIME's apostrophe after the n
     // unverified: Belgian Dutch, as French
     @Override
     List<List<Key>> letterRows() {
@@ -146,7 +146,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return family(locale()) == Family.AZERTY ? List.of(rows.get(0), rows.get(1), letters("wxcvbn")) : rows;
     }
 
-    // rounds 4 and 5's lists with the letter among them, measured in English, German, French and Spanish; English a's
+    // the lists with the letter among them, measured in English, German, French and Spanish; English a's
     // two rows from the bottom
     // unverified: the other letters and languages, LatinIME's lists after the letter
     @Override
@@ -185,7 +185,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return 0.375;
     }
 
-    // [s] round 5, measured: first repeat ~0.85, then one each ~0.085
+    // [s] measured: first repeat ~0.85, then one each ~0.085
     @Override
     double deleteRepeatDelay() {
         return 0.85;
@@ -196,14 +196,14 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return 0.085;
     }
 
-    // measured: iPhone 14 Pro, iOS 27, scratch/parity/keyboard/caps-carry
+    // measured: iPhone 14 Pro, iOS 27
     @Override
     boolean keepsCapsLock() {
         return true;
     }
 
-    // [pt] round 4: a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the
-    // key row; round 5: 11 entries across the keyboard's width, English a's 12 in two rows of 6
+    // [pt] a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the
+    // key row; 11 entries across the keyboard's width, English a's 12 in two rows of 6
     // unmeasured: other counts at the same pitch, the rows' height, landscape and the iPad as portrait
     @Override
     AccentMetrics accentMetrics() {
@@ -211,7 +211,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // a pad's letters under its digit, the digit raised for them also where there are none, and the iPad's hint over
-    // its letter, both measured at 0.26 and 0.68 of the key; the space's language in its corner, round 5's "EN" 5.7 pt
+    // its letter, both measured at 0.26 and 0.68 of the key; the space's language in its corner, "EN" 5.7 pt
     // from its right and 6 from its bottom
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
@@ -227,7 +227,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         center(sub, width, height * (pad ? 0.78 : 0.26));
     }
 
-    // [pt] native-reference.md 2026-11-23 system keyboards and measure.md: the iPad 11"'s, 1210 pt wide in landscape and
+    // [pt] the system keyboards: the iPad 11"'s, 1210 pt wide in landscape and
     // 834 in portrait, 428 pt with the 55 pt QuickType bar on top and 340 with its 49, the keys 15 and 9 from the sides
     private static Metrics tablet(boolean landscape) {
         return landscape
@@ -240,7 +240,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return locale().getLanguage().equals("de") ? ".de" : ".com";
     }
 
-    // the space's gray language with several, round 4's "DE", none alone
+    // the space's gray language with several, "DE", none alone
     // unmeasured: the iPad's, as the iPhone's
     private String language() {
         return switchesLanguage() ? code(locale()) : null;
@@ -282,7 +282,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     // [pitch] shift and delete 1.3 with the rest of the row to the letters, 0.2 in English and 0.52 (26 pt) in German,
     // 123 and return 2.5 in portrait and 2 in landscape, email's @ and . 1.24 and 1, url's three keys in thirds of the
     // rest; the letters of a row of eleven share its 10, 29.0 pt keys in German; with several languages, a language on
-    // space, the inert emoji key and 123 halves of its room, round 5's 1.25 each in portrait
+    // space, the inert emoji key and 123 halves of its room, 1.25 each in portrait
     // unmeasured: the halves in landscape
     private static List<List<Key>> letters(Keys keys, boolean landscape, List<List<Key>> letters, String domain,
             String language) {

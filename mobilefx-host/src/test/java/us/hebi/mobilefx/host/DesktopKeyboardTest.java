@@ -407,8 +407,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a single shift stays with its field on both, a caps lock goes along to the next one on iOS only (iPhone and S20,
-    // scratch/parity/keyboard/caps-carry): the next field, starting a sentence, has the shift on but not locked
+    // a single shift stays with its field on both, a caps lock goes along to the next one on iOS only
+    // (iPhone and S20): the next field, starting a sentence, has the shift on but not locked
     @Test
     public void onlyIosTakesTheCapsLockToANewField() throws Exception {
         var previous = MobileTheme.getPlatform();
@@ -444,7 +444,7 @@ public class DesktopKeyboardTest {
         return !ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty());
     }
 
-    // round 5's S20 in landscape: Gboard's 726 dp between the 26 dp cutout and the 48 dp navigation bar, g 68 dp wide
+    // the S20 in landscape: Gboard's 726 dp between the 26 dp cutout and the 48 dp navigation bar, g 68 dp wide
     @Test
     public void gboardSpansTheSafeAreaAcross() throws Exception {
         var previous = MobileTheme.getPlatform();

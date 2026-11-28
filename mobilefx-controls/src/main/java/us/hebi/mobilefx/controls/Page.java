@@ -36,6 +36,9 @@ public class Page {
         bottomSheet.addListener((obs, old, sheet) -> ModalSheet.undock(old));
     }
 
+    /**
+     * The page's own top app bar, which starts with the page's title
+     */
     public TopAppBar getTopAppBar() {
         return topAppBar;
     }
@@ -374,6 +377,9 @@ public class Page {
     public void onShow() {
     }
 
+    /**
+     * Runs whenever the page stops showing, e.g. under a pushed page or for another tab, before the next page's onShow.
+     */
     public void onHide() {
     }
 

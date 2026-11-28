@@ -874,6 +874,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     const int *sizes = ringSizes.bytes;
     NSUInteger count = latLon.length / sizeof(CLLocationCoordinate2D);
     CLLocationCoordinate2D *coordinates = malloc(MAX(count, 1) * sizeof(CLLocationCoordinate2D));
+    if (coordinates == NULL) {
+        return;
+    }
     const double *values = latLon.bytes;
     for (NSUInteger i = 0; i < count; i++) {
         coordinates[i] = CLLocationCoordinate2DMake(values[2 * i], values[2 * i + 1]);

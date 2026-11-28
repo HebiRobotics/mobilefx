@@ -156,7 +156,7 @@ public class ShellTopTabBarTest {
         });
     }
 
-    // a subtitled title and its graphic in a row as high as the subtitled bar's, clear of the tab bar (Pi 5 round, Chat)
+    // a subtitled title and its graphic in a row as high as the subtitled bar's, clear of the tab bar (Pi 5, Chat)
     @FxTest
     public void subtitledTitleInARowBelowClearOfTheTabBar() {
         FxTester.runAndWait(() -> {

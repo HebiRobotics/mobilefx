@@ -925,7 +925,7 @@ public class ListItemTest {
         });
     }
 
-    // UIKit's valueCell on a 393 pt screen, 2026-11-12 rulings: no ellipsis, the value under the title where the two do not
+    // UIKit's valueCell on a 393 pt screen: no ellipsis, the value under the title where the two do not
     // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
     // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split, the title wrapping in it
     @FxTest

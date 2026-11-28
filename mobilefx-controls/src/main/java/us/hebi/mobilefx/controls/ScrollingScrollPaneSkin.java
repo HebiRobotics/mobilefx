@@ -46,7 +46,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             scrolling = install(control);
         }
         // Rebuilding the stock skin's viewport cache every scrolled frame costs the iPhone more than drawing the page,
-        // the S20 less (B.70 autoscroll: iOS +5 to 12 fps without it, the S20 -3 to 7)
+        // the S20 less (autoscrolling a page: iOS +5 to 12 fps without it, the S20 -3 to 7)
         cacheViewport();
         // over the viewport, under the bars
         getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());

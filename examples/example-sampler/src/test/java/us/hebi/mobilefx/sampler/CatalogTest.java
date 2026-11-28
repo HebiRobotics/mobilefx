@@ -113,7 +113,7 @@ public class CatalogTest {
         });
     }
 
-    // back collapses the search and keeps its query, as Compose's SearchBar, and the page's list keeps the filter (S20 round db7250fc)
+    // back collapses the search and keeps its query, as Compose's SearchBar, and the page's list keeps the filter (S20)
     @Test
     public void backKeepsTheQueryAndItsFilter() throws Exception {
         var root = startSampler(393, 852);
@@ -136,8 +136,7 @@ public class CatalogTest {
 
     // A tap on a result ends the search and pushes the page, the field's handles and selection go with the search's
     // focus at once, as Compose's and UIKit's do, and stay gone while the view leaves: JavaFX gave a focus that left
-    // with the view's results to the scene's first control, the bar's field, which selected all its text (Android 16 round
-    // c8ac0841)
+    // with the view's results to the scene's first control, the bar's field, which selected all its text (Android 16)
     @FxTest
     public void aTappedResultTakesTheSelectionAlong() throws Exception {
         try {
@@ -172,7 +171,7 @@ public class CatalogTest {
     }
 
     // iOS's search moves the page up with its field and leaves its bottom where it was, on the keyboard or at the
-    // screen's end: the page had ended that far above them over the root's background (Android 16 round c8ac0841, the iOS look)
+    // screen's end: the page had ended that far above them over the root's background (Android 16, the iOS look)
     @FxTest
     public void iosSearchKeepsThePageDownToTheKeyboard() throws Exception {
         try {
@@ -297,8 +296,7 @@ public class CatalogTest {
         });
     }
 
-    // the cards' drawings kept two columns of cards 386 dp wide on the S20's 360 dp, past the screen's edge (S20 round
-    // 93edc7a08)
+    // the cards' drawings kept two columns of cards 386 dp wide on the S20's 360 dp, past the screen's edge (S20)
     @Test
     public void theShowcaseFitsA360dpPhone() throws Exception {
         try {

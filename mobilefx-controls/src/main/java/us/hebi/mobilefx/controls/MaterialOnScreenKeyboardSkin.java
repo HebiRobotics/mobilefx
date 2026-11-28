@@ -48,7 +48,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [dp] native-reference.md 2026-11-23 system keyboards, measure.md for the rows' tops: 360 dp wide in portrait, 726
+    // [dp] the system keyboards: 360 dp wide in portrait, 726
     // in landscape beside the navigation bar, the toolbar's strip on top
     @Override
     Metrics metrics(Keys keys, Form form) {
@@ -96,7 +96,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // round 5's Türkçe-Q for Turkish
+    // Türkçe-Q for Turkish
     @Override
     Family family(Locale locale) {
         return locale.getLanguage().equals("tr") ? Family.TURKISH : super.family(locale);
@@ -112,19 +112,19 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
-    // [s] measured, round 5: the card 307-337 ms after the touch
+    // [s] measured: the card 307-337 ms after the touch
     @Override
     double accentHold() {
         return 0.32;
     }
 
-    // round 5: full size ~40 ms after its first frame
+    // full size ~40 ms after its first frame
     @Override
     Duration accentGrow() {
         return Duration.millis(40);
     }
 
-    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, which rounds 4 and 5 show
+    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, as measured
     // for German, French, Swedish, Spanish and Turkish; Gboard's own where they differ
     @Override
     List<String> accents(Key key) {
@@ -139,7 +139,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return list;
     }
 
-    // [s] measured, round 5: the first repeat ~430 ms after the touch, then a character each ~53 ms, steady
+    // [s] measured: the first repeat ~430 ms after the touch, then a character each ~53 ms, steady
     @Override
     double deleteRepeatDelay() {
         return 0.43;
@@ -150,8 +150,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return 0.053;
     }
 
-    // round 4's English e with an ė after LatinIME's, round 5's Swiss German a and u with two and six more letters
-    // after LatinIME's German ones (read off ch-hold-a.png and ch-hold-u.png), and no list on Turkish's i beside its ı
+    // English e with an ė after LatinIME's, Swiss German a and u with two and six more letters
+    // after LatinIME's German ones, and no list on Turkish's i beside its ı
     // key
     private List<String> gboardAccents(String letter) {
         var locale = locale();
@@ -165,7 +165,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // [dp] round 4: e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
+    // [dp] e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
     // around, ~6 above the key row; at most 5 to a row as German's o of 9 in 5 and 4
     // unmeasured: other counts at the same cells, landscape and the tablet as portrait
     @Override
@@ -191,8 +191,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         sub.setLayoutY(snapPositionY(height / 2));
     }
 
-    // the space bar's label: none for one language as round 5's English, with several the code before the others'
-    // from the last added as round 4's "DE • EN" and round 5's "EN • FR • DE" of EN, DE and FR
+    // the space bar's label: none for one language as English, with several the code before the others'
+    // from the last added as "DE • EN" and "EN • FR • DE" of EN, DE and FR
     // measured with three only
     private String language() {
         if (!switchesLanguage()) {
@@ -204,12 +204,12 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return String.join(" • ", codes);
     }
 
-    // [pitch] shift, delete, ?123 and enter 1.5, space 4 beside the globe of several languages and round 5's emoji key
+    // [pitch] shift, delete, ?123 and enter 1.5, space 4 beside the globe of several languages and the emoji key
     // of one, the row between shift and delete without a gap; the key after ?123 is email's @, url's / and else the
-    // emoji key's comma, with several languages marked with the emoji key the globe displaces (round 5). Eleven letters
+    // emoji key's comma, with several languages marked with the emoji key the globe displaces. Eleven letters
     // to a row as LatinIME's rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift
     // and delete; Türkçe-Q's twelve 0.833 each, its nine on row 3 0.862 (26.0 dp) with shift and delete in the rest
-    // (35.0 dp, round 5)
+    // (35.0 dp)
     private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
             case EMAIL -> text("@");
@@ -261,7 +261,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         space(language).wide(6.5), text("<"), text(">"), page(Page.NUMBERS, "?123")));
     }
 
-    // unmeasured: Gboard's tablet symbol pages are unconfirmed (scratch/parity/keyboard/gboard-tablet-survey.md), so
+    // unmeasured: Gboard's tablet symbol pages are unconfirmed, so
     // the phone's keys in their order, widened to the letters' 12.4 a row, ABC where the letters' ?123 is
     private static List<List<Key>> tabletPage(List<List<Key>> rows) {
         return rows.stream().map(row -> {
@@ -270,7 +270,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         }).toList();
     }
 
-    // round 5's rows with the locale's currency on row 2; [pitch] round 6's bottom row with ABC and enter 1.5 and the
+    // the rows with the locale's currency on row 2; [pitch] the bottom row with ABC and enter 1.5 and the
     // 1234 key 1 in the space's room
     private static List<List<Key>> numbers(String currency) {
         return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
@@ -281,7 +281,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         text(".").look("special"), enter().wide(1.5).look("special pill")));
     }
 
-    // [pitch] round 6's 1234 page: the operators and % 1.5, the digits the rest; ABC, !?#, = and enter 42.7 dp with
+    // [pitch] the 1234 page: the operators and % 1.5, the digits the rest; ABC, !?#, = and enter 42.7 dp with
     // the gap, 0 the rest of the row
     // unmeasured: natively the operators are one strip over rows 1 to 3 with + - * / that scrolls, here a key a row and
     // / on the ?123 page; !?#'s page, the ?123 one here

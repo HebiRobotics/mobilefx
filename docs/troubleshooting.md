@@ -7,7 +7,7 @@ What goes wrong most often, by where it shows. Each entry names the message or t
 | System | Where the app's output goes |
 |---|---|
 | Desktop JVM | the console |
-| Android | `adb logcat`. `System.Logger` output appears under its logger's name, the start of the library under the tag `mobile-platform`, and `System.out` and `System.err` under the tags `stdout` and `stderr`, so a stack trace is under `stderr` |
+| Android | `adb logcat`. `System.Logger` output appears under its logger's name, the start of the library under the tag `mobile-platform`, and `System.out` and `System.err` under the tags `stdout` and `stderr`, so a stack trace is under `stderr`. The host's lines for each shaped text run, drawn glyph and editor action contain the text, so they appear only after `adb shell setprop log.tag.mobilefx-host VERBOSE` |
 | iOS | the console of Xcode while it runs the app, and Console.app for an installed one |
 
 An uncaught exception on the FX thread prints its stack trace to `System.err` and the app keeps running, as on the desktop. A crash of the process on Android leaves a tombstone in logcat, on iOS a crash report under Settings, Privacy, Analytics.
@@ -30,7 +30,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 **"... images need the OpenJFX jars of ..., build them on ...".** An Android image builds only on Linux x86_64 and an iOS image only on an Apple Silicon Mac, because JavaFX's jars from Maven Central are per host. From Windows or an Intel Mac, build Android in a Linux container or on a Linux machine.
 
-**"No jfx-mobile-libs jar for ... on the class path" or a version mismatch between it and JavaFX.** The profile lacks a dependency, or `openjfx.version` and `jfx.static.version` differ. The versions in the table of [Your own project](your-own-project.md) move together.
+**"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `openjfx.version` and `jfx.static.version` differ. The versions in the table of [Your own project](your-own-project.md) move together.
 
 **The image builds but classes of JavaFX are missing or duplicated.** The image must be built from the class path, not the module path. The phones' JavaFX classes share packages with `javafx.graphics`, which the module system does not allow. Do not add a `module-info.java` to the app, and do not pass `--module-path` to `native-image`.
 

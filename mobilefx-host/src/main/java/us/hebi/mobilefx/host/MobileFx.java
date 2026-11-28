@@ -47,6 +47,10 @@ import java.util.function.BooleanSupplier;
  */
 public final class MobileFx {
 
+    /**
+     * Whether the app is in front and taking input, visible without input or in the background. Always ACTIVE on the
+     * desktop.
+     */
     public static ReadOnlyObjectProperty<AppState> appStateProperty() {
         return appState.getReadOnlyProperty();
     }

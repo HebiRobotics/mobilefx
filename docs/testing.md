@@ -220,6 +220,13 @@ A scene's root is written as the window shows it, a scroll pane's content as the
 
 The library does not compare pictures. The sampler writes its pages on every build for people to look at, and a project that wants pixel comparisons adds its own.
 
+A few of the repository's own tests write pictures or measure and run only on request:
+
+- `-Dmobilefx.sheetCards=true`: `SheetCardsDumpTest` of `mobilefx-controls` draws an iPhone's sheet cards into `target/sheet-cards`.
+- `-Dmobilefx.controlPictures=true`: `SamplerControlPicturesTest` writes one picture per control for the controls README into `target/control-pictures`.
+- `-Dmobilefx.fontScaleSnapshots=true`: `SamplerFontScaleTest` renders every sampler page at the font scales 1.0, 1.3 and 2.0 into `target/snapshots-font`, and `-Dmobilefx.fontScales` picks other scales.
+- `-Dmobilefx.benchmarks=true`: the sampler's chart benchmarks in `ChartsDemoTest`, `SpectrogramTest` and `SpectrogramUploadTest`, which log the cost per frame of the waveform and the spectrogram.
+
 ## What these tests do not cover
 
 - The image. Missing reflection or resource metadata, locales that were not included and anything else that only exists after `native-image` shows on a phone or in a desktop image (`mvn -Pdesktop package`).

@@ -324,7 +324,7 @@ public class SnackbarTest {
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
-    // the S20 took longer for the snackbar's first frame than its enter lasts (round 280624c), so the bar was there at once:
+    // the S20 took longer for the snackbar's first frame than its enter lasts, so the bar was there at once:
     // it starts on the frame after, as ValueAnimator starts its time once its first frame is drawn
     @Test
     public void entersAfterASlowFirstFrame() throws Exception {

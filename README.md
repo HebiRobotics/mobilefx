@@ -42,7 +42,7 @@ To our knowledge these are things that other cross-platform toolkits do not offe
 - **Headless tests of the real controls.** JUnit tests tap, drag and type on the same nodes that run on the phone, on stepped time, so a spring or a fling is deterministic. A test can render every screen in both themes, light and dark, without a device, as the sampler's build does.
 - **A test for drawing cost.** `SlowPaths.assertNone(root)` fails a build when a screen draws something that leaves the renderer's fast path on a phone, before anyone has to notice a stutter on a device.
 - **Stock JavaFX controls and code come along.** `MobileTheme.install()` restyles `Button`, `ListView`, `ComboBox`, `DatePicker` and the rest, with the platform's touch scrolling, text selection and menus. Existing JavaFX views and an app's desktop code base carry over.
-- **A library, not a toolchain.** A plain Maven project, an ordinary Android Studio project and an ordinary Xcode project. No build plugin to apply, no generated project to keep, and the manifest, the `Info.plist` and the signing stay yours.
+- **A library, not a toolchain.** A plain Maven project, an ordinary Android Studio project and an ordinary Xcode project. No build plugin to apply. The first build writes the Android and the Xcode project, and from then on they are the app's, with its manifest, its `Info.plist` and its signing.
 - **Ahead-of-time compiled Java.** GraalVM `native-image` turns the app, JavaFX and the JDK into one native library, with no interpreter or JIT on the phone, and service modules bring their C and Objective-C as sources that the app's build compiles for its target.
 - **The system's own input, not an imitation of it.** The software keyboard works through each platform's text input protocol, so predictions, corrections and composed text behave as in a native field, a fling takes its speed from the system's touch samples, and VoiceOver and TalkBack read the controls.
 
@@ -130,7 +130,7 @@ flowchart TB
     app["Your app"] --> host["mobilefx-host<br/>launch, surface, touch, keyboard, screen reader"]
     host --> controls["mobilefx-controls<br/>controls, skins, themes, motion"]
     host --> platform["mobile-platform<br/>app state, directories, permissions, packaging"]
-    app -.-> services["mobile-network, mobile-sensors, mobile-camera<br/>mobile-location, mobile-files, mobile-pictures"]
+    app -.-> services["mobile-network, mobile-sensors, mobile-camera<br/>mobile-location, mobile-files, mobile-pictures, mobile-browser"]
     services --> platform
     controls --> javafx["JavaFX 27 from Maven Central"]
     host --> javafx
@@ -142,7 +142,7 @@ flowchart TB
 | `mobilefx-styles` | The SCSS that the two stylesheets are generated from, on top of AtlantaFX |
 | `mobilefx-host` | What a JavaFX app needs on a phone: `MobileApplication`, the Android activity and the iOS Swift package that start it, the keyboard, the safe area, the screen reader |
 | `mobile-platform` | The base without JavaFX: the app's state and directories, permissions, settings, and the build steps that package an image for Android and iOS |
-| `mobile-network`, `-sensors`, `-camera`, `-location`, `-files`, `-pictures` | One operating system service each, optional, also without JavaFX |
+| `mobile-network`, `-sensors`, `-camera`, `-location`, `-files`, `-pictures`, `-browser` | One operating system service each, optional, also without JavaFX |
 | `examples` | `example-hello` (no JavaFX), `example-hellofx` (the smallest JavaFX app), `example-services` (a page per service) and `example-sampler` (the controls in both themes) |
 
 > For agents: [docs/modules.md](docs/modules.md) describes each module, [docs/host.md](docs/host.md) what the host does at run time, [docs/native-modules.md](docs/native-modules.md) how a module brings native code and permissions.

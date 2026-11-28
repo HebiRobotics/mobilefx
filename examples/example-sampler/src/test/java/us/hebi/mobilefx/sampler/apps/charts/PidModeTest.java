@@ -470,7 +470,7 @@ public class PidModeTest {
                     for (var control : controls.subList(0, 2)) {
                         assertTrue(Nodes.sceneBounds(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
                     }
-                    // Start at the top of the controls, not floating over a slider (ruling P16)
+                    // Start at the top of the controls, not floating over a slider
                     assertNull(page.getFab(), platform + " floating Start");
                     var at = Nodes.sceneBounds(page.getColumnRun());
                     assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop()

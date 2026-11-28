@@ -190,7 +190,6 @@ public class PageBottomSheetTest {
     }
 
     // UIKit's undimmed sheet on an iPhone floats at medium() as the dimmed one's card, at large() it is full width
-    // (native-reference.md "Undimmed sheet")
     @FxTest
     public void floatsAsACardAtMediumOnAnIphone() {
         FxTester.runAndWait(() -> {

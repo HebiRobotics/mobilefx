@@ -369,6 +369,9 @@ public class TopAppBar extends HBox {
         return snapSizeX(Math.max(node.minWidth(-1), node.prefWidth(-1)));
     }
 
+    /**
+     * The bar's title, which a medium or large title shows as well. Empty by default.
+     */
     public final StringProperty titleProperty() {
         return title.textProperty();
     }
@@ -1014,7 +1017,7 @@ public class TopAppBar extends HBox {
     private Node fabAction;
     private final Label largeTitleText = new Label();
     private final Label largeSubtitleText = new Label();
-    // iOS 27's large title over its subtitle (subtitle-bar.md): the subtitle's baseline 16 pt above the bottom, the
+    // iOS 27's large title over its subtitle: the subtitle's baseline 16 pt above the bottom, the
     // title's 6 pt above the subtitle's ascent, and the band as high as the title's ascent, the subtitle's line and
     // these 22 pt, at least the theme's height. On SF's lines with the texts centered in them, as the themes do.
     private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText) {
@@ -1102,7 +1105,7 @@ public class TopAppBar extends HBox {
     private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show
     private static final double FADE_START = 0.5;
-    // [em] of SF's ascent and descent, UIFont's on iOS 27 (subtitle-bar.md)
+    // [em] of SF's ascent and descent, UIFont's on iOS 27
     private static final double SF_ASCENT = 0.952;
     private static final double SF_DESCENT = 0.241;
     // [px] of the large subtitle's baseline above the band's bottom, and of the title's above the subtitle's ascent

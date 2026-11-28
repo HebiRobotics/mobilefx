@@ -129,7 +129,7 @@ public class TopAppBarSubtitleTest {
     }
 
     // UINavigationBar's 54 pt at every text size, the title's line ending 24 pt below its top and the subtitle's
-    // starting at 23.67, both capped from XXXL on (subtitle-bar.md, iOS 27 at Large, XXXL and AX5)
+    // starting at 23.67, both capped from XXXL on (iOS 27 at Large, XXXL and AX5)
     @FxTest
     public void apartAtLargerTextOnIos() {
         FxTester.runAndWait(() -> {
@@ -167,7 +167,7 @@ public class TopAppBarSubtitleTest {
     }
 
     // the band 71.33, 80.17, 96.17 and 127 pt at Large, XXXL, AX2 and AX5, the title's and the subtitle's baselines
-    // as measured below its top (subtitle-bar.md, whose AX3 is accessibility-large, AX2)
+    // as measured below its top
     @FxTest
     public void largeTitleGrowsOnIos() {
         double[][] sizes = {

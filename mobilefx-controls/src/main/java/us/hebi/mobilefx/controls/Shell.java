@@ -386,6 +386,9 @@ public class Shell extends StackPane {
         requestFocus();
     }
 
+    /**
+     * A tab whose root page exists already. The first tab added is selected by this call.
+     */
     public Tab addTab(String name, Icon icon, Page root) {
         return addTab(name, icon, tab -> root);
     }
@@ -582,6 +585,9 @@ public class Shell extends StackPane {
         }
     }
 
+    /**
+     * Shows the content in a modal sheet, on top of a sheet that shows
+     */
     public void showSheet(Region content) {
         showSheet(content, null);
     }
@@ -677,6 +683,9 @@ public class Shell extends StackPane {
         }
     }
 
+    /**
+     * Closes the drawer, nothing while it is tiled
+     */
     public void hideDrawer() {
         if (drawer != null && !isDrawerTiled()) {
             drawer.hide();
@@ -1153,6 +1162,10 @@ public class Shell extends StackPane {
         return currentPage.get();
     }
 
+    /**
+     * The page that shows, the top of the selected tab's stack, null before the first tab was added. Changes as a
+     * navigation's motion starts.
+     */
     public final ReadOnlyObjectProperty<Page> currentPageProperty() {
         return currentPage.getReadOnlyProperty();
     }
@@ -1168,6 +1181,9 @@ public class Shell extends StackPane {
         return selectedTab.getReadOnlyProperty();
     }
 
+    /**
+     * Shows the tab's stack as it was, which creates its root page on the first select. A tab of another shell throws.
+     */
     public void select(Tab tab) {
         if (!tabs.contains(tab)) {
             throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.name));
@@ -2357,8 +2373,8 @@ public class Shell extends StackPane {
     // the indicator 56 dp high and 8 dp between them (WideNavigationRail.kt WNRItemHorizontalPadding,
     // NavigationRailHorizontalItemTokens), and ShortNavigationBarItem's at a compact height, in the middle of the item with
     // the indicator 40 dp high and 4 dp between (NavigationBarHorizontalItemTokens, ShortNavigationBar.kt
-    // StartIconToLabelPadding), and the iPad's tab sidebar's row of 44 pt, its selection the whole row (the iPad survey,
-    // 2026-11-19), with the tiled drawer's 12 pt between icon and label
+    // StartIconToLabelPadding), and the iPad's tab sidebar's row of 44 pt, its selection the whole row,
+    // with the tiled drawer's 12 pt between icon and label
     enum Row {
         RAIL(false, false, 20, 56, 8),
         BAR(true, false, 0, 40, 4),
@@ -2485,6 +2501,9 @@ public class Shell extends StackPane {
             }
         }
 
+        /**
+         * The tab's label, as given to addTab
+         */
         public String getName() {
             return name;
         }
@@ -2767,10 +2786,10 @@ public class Shell extends StackPane {
     // in scene px, which are points on iOS and dp on Android
     static final double MEDIUM_WIDTH = 600;
     private static final double EXPANDED_WIDTH = 840;
-    // the iPad's tab sidebar shows from 1061 pt, native-reference.md rows "iPad top tab bar (regular width)" and the iPad survey
+    // the iPad's tab sidebar shows from 1061 pt
     private static final double SIDEBAR_WIDTH = 1061;
     // the iPad's tab bar at the top from the smallest window width measured at the regular size class, 690 pt; 655 pt
-    // measured compact, the widths between are not measured (the iPad survey's window resize steps)
+    // measured compact, the widths between are not measured
     private static final double TOP_TAB_BAR_WIDTH = 690;
     // the show button on a first page's top bar while the tab sidebar is hidden
     private static final String SIDEBAR_BUTTON = "sidebar-button";

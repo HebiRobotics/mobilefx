@@ -135,7 +135,7 @@ final class CatalogApps extends VBox {
         if (edgeToEdge) {
             preview.getStyleClass().add("edge-to-edge");
         }
-        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20 round 93edc7a08)
+        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20)
         preview.setMinWidth(0);
         var scale = Bindings.createDoubleBinding(() -> {
             double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();

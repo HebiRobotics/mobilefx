@@ -63,9 +63,12 @@ final class FxShaper {
             floats[2 * i + 1] = glyphs.getGlyphY(i);
         }
         floats[2 * count] = advance;
-        // with AndroidShapedLayout's key for its runs and the thread, which tell why a run is shaped again
-        Log.v(TAG, "shaped " + chars.length + " chars into " + count + " glyphs, " + rtl + " " + size + " " + style
-                + " " + fontFile + " " + text + " on " + Thread.currentThread().getName());
+        // with AndroidShapedLayout's key for its runs and the thread, which tell why a run is shaped again. It has
+        // the text, so only after adb shell setprop log.tag.mobilefx-host VERBOSE
+        if (Log.isLoggable(TAG, Log.VERBOSE)) {
+            Log.v(TAG, "shaped " + chars.length + " chars into " + count + " glyphs, " + rtl + " " + size + " " + style
+                    + " " + fontFile + " " + text + " on " + Thread.currentThread().getName());
+        }
         return count;
     }
 

@@ -38,7 +38,9 @@ Listeners that come at a high rate are the exception and say so in their javadoc
 
 **Permissions.** A check answers a `PermissionStatus`: `GRANTED`, `DENIED` (a request will ask the user) or `BLOCKED` (the system asks no more, only the app's page of the system's settings changes it, which `MobilePlatform.openAppSettings()` opens). On iOS a denied permission is blocked at once, since iOS asks only once. A request returns a future with the status after the question. Ask when the user uses the feature, not at launch.
 
-**The desktop.** Every call exists on the desktop JVM, so an app runs there unchanged, but most services have nothing behind them. `isAvailable()` is false, checks answer `DENIED`, starts return false, and pickers complete empty at once. Settings and secure storage work for real, on files. Guard a feature with `isAvailable()` and the desktop needs no special case. The table per service below says what each does.
+**The desktop.** Every call exists on the desktop JVM, so an app runs there unchanged, but most services have nothing behind them. `isAvailable()` is false, checks answer `DENIED` and starts return false. The futures complete at once, the pickers of `MobileFiles` with an empty list, `MobilePictures.takePicture` and `MobileBrowser.authenticate` with null, and `MobileCamera.takeStill` with an `IllegalStateException`. Settings and secure storage work for real, on files. Guard a feature with `isAvailable()` and the desktop needs no special case. The table per service below says what each does.
+
+**Cancel.** A system screen that the user closes without a result completes its future normally: the pickers of `MobileFiles` with an empty list, `MobilePictures.takePicture` and `MobileBrowser.authenticate` with null. A failure completes it exceptionally, as `MobileCamera.takeStill` does when the camera gives no picture.
 
 **Time.** Sensor samples, locations and camera frames carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. It is not `System.nanoTime()` on a phone.
 
@@ -129,9 +131,11 @@ The preview shows the whole frame letterboxed, `setPreviewFill(true)` covers the
 
 `startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener hears every frame that is in the file with its capture time, on the system's camera thread, so it may not block. `addFailureListener` hears when the camera stops delivering: another app took it, the permission was taken away, or the app went to the background.
 
+`takeStill(file)` writes a JPEG of the running camera, upright for the display's rotation at the call, and completes with the file once it is complete, on the system's camera thread. It fails with an `IllegalStateException` while the preview is not running and with an `IOException` when the capture failed.
+
 The module brings Android's `CAMERA` and `RECORD_AUDIO` permissions and the two usage descriptions of iOS, whose wording the app sets in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
 
-On the desktop `isAvailable()` is false, the permission is `DENIED`, `startPreview()` returns false and `startRecording` throws an `IllegalStateException`.
+On the desktop `isAvailable()` is false, the permission is `DENIED`, `startPreview()` returns false, `startRecording` throws an `IllegalStateException` and `takeStill` fails with one.
 
 ## MobilePictures
 
@@ -145,7 +149,7 @@ MobilePictures.requestPermission().thenCompose(status -> MobilePictures.takePict
 }, Platform::runLater);
 ```
 
-The future completes with null when the user took none. On iOS the app's `Info.plist` needs an `NSCameraUsageDescription`. `requestPermission()` asks for the camera where it is needed: on iOS, and on Android when the app's manifest has the camera permission, as with `mobile-camera`; without it there Android needs none and it answers GRANTED. On the desktop `isAvailable()` is false and the future completes with null at once.
+The future completes with null when the user took none. On iOS the app's `Info.plist` needs an `NSCameraUsageDescription`. `requestPermission()` asks for the camera where it is needed: on iOS, and on Android when the app's manifest has the camera permission, as with `mobile-camera`. Without that permission Android needs none and it answers GRANTED. On the desktop `isAvailable()` is false and the future completes with null at once.
 
 ## MobileLocation
 
@@ -162,7 +166,7 @@ MobileLocation.requestPermission().thenAcceptAsync(status -> {
 
 `start()` returns false when the location is switched off in the system's settings (`isEnabled()`) or not permitted, and a start is needed again after either changed. A fix has latitude, longitude, altitude, accuracy, speed and course, and NaN for what the system does not know.
 
-Good to know: on Android the user may allow only the approximate location, which counts as granted and gives far fewer and coarser fixes. `getAltitude()` is above mean sea level on both, NaN on Android before 14 or when a fix has none; `getEllipsoidalAltitude()` is above the WGS84 ellipsoid, which differs from it by up to about 100 m. There is no location in the background.
+Good to know: on Android the user may allow only the approximate location, which counts as granted and gives far fewer and coarser fixes. `getAltitude()` is above mean sea level on both, NaN on Android before 14 or when a fix has none. `getEllipsoidalAltitude()` is above the WGS84 ellipsoid, which differs from it by up to about 100 m. There is no location in the background.
 
 On the desktop `isAvailable()` and `isEnabled()` are false, the permission is `DENIED` and `start()` returns false.
 
@@ -180,7 +184,11 @@ MobileFiles.pickPhotos(directory, 10).thenAcceptAsync(photos -> photos.forEach(t
 
 `pickFiles` and `pickPhotos` copy what the user picks into a directory of the app and complete with the copies, empty on a cancel. The app never works on the original, so there is no access to keep or give back. A share returns at once and does not tell whether the user sent the files anywhere.
 
-Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file. `pickPhotos` shows PHPicker on iOS and Android's photo picker from Android 13, and on 11 and 12 with the system update that brings it. Elsewhere the document picker for images picks instead, which may hand over more than the count, and only the first ones are copied. The photo picker's own limit, `MediaStore.getPickImagesMaxLimit()`, caps the count. The module compiles against an app's `compileSdk` of 33 or later. iOS hands over a HEIC photo as JPEG. Android keeps the camera's format, which may be HEIF, and JavaFX cannot read HEIF.
+Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file.
+
+`pickPhotos` shows PHPicker on iOS and Android's photo picker from Android 13, and on 11 and 12 with the system update that brings it. Elsewhere the document picker for images picks instead, which may hand over more than the count, and only the first ones are copied. The photo picker's own limit, `MediaStore.getPickImagesMaxLimit()`, caps the count. The module compiles against an app's `compileSdk` of 33 or later.
+
+iOS hands over a HEIC photo as JPEG. Android keeps the camera's format, which may be HEIF, and JavaFX cannot read HEIF.
 
 On the desktop `isAvailable()` is false, a share does nothing and both pickers complete empty at once. A desktop build of the app uses JavaFX's `FileChooser` there.
 
@@ -197,7 +205,7 @@ Only http and https URIs open. The options set the toolbar's color and whether t
 
 Good to know: on Android without a browser that offers Custom Tabs the default browser opens the page and `isAvailable()` is false. `close()` dismisses the browser on both systems, on Android by bringing the app's activity back over the Custom Tab, which does nothing for the default browser.
 
-For a sign-in, `authenticate(uri, callbackScheme)` shows the page on the system's own sheet, ASWebAuthenticationSession on iOS and Chrome's Auth Tab on Android, and completes with the address the page redirects to on the app's scheme, or with null when the user closed it. One sign-in shows at a time. On Android with a browser that has no Auth Tab a plain Custom Tab shows the page, and the app names its scheme, in lower case, as `-Dmobile.browser.callbackScheme` in the image build arguments so the redirect comes back to it; without it the build leaves the intent filter out. On the desktop it completes with null at once.
+For a sign-in, `authenticate(uri, callbackScheme)` shows the page on the system's own sheet, ASWebAuthenticationSession on iOS and Chrome's Auth Tab on Android, and completes with the address the page redirects to on the app's scheme, or with null when the user closed it. One sign-in shows at a time. On Android with a browser that has no Auth Tab a plain Custom Tab shows the page, and the app names its scheme, in lower case, as `-Dmobile.browser.callbackScheme` in the image build arguments so the redirect comes back to it. Without it the build leaves the intent filter out. On the desktop it completes with null at once.
 
 On the desktop `isAvailable()` is false and `open` does nothing. A desktop build of the app uses `MobilePlatform.openUrl` there.
 

@@ -128,7 +128,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // the FAB's action in iOS's top bar shows something (iPhone round db7250fc)
+    // the FAB's action in iOS's top bar shows something (iPhone)
     @FxTest
     public void shellsFabActionShowsASnackbar() throws Exception {
         var content = showInThePhoneSampler(Phone.IPHONE_14_PRO, "Shell navigation");
@@ -475,7 +475,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // The iPhone and the S20 in landscape (iPhone round df1d783: no tab bar and rows cut off): the shell keeps its tab
+    // The iPhone and the S20 in landscape (iPhone: no tab bar and rows cut off): the shell keeps its tab
     // bar on the screen as UITabBarController and NavigationSuiteScaffold at a compact height do, and its rows scroll
     @FxTest
     public void shellKeepsItsBarAndScrollsInLandscape() throws Exception {

@@ -43,8 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The nodes that the sampler's pages draw by a per-frame Prism slow path of docs/performance.md, after CSS and layout,
  * against the accepted ones in slow-paths.txt, rewritten with -DupdateReference=true. Each page also pressed, selected,
  * focused and disabled, and with the dialogs, sheets and menus that it opens, by the lines that these add. The rules
- * follow the phones' pipeline, so the native substitutions count (RegionEdgeRadii). A port of the scene walk of the
- * B.70 census probe.
+ * follow the phones' pipeline, so the native substitutions count (RegionEdgeRadii).
  *
  * @author Florian Enner
  * @since 14 Nov 2026

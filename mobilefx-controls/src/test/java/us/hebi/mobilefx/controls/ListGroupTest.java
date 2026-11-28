@@ -111,7 +111,7 @@ public class ListGroupTest {
         }
     }
 
-    // as much air above the first header as a group gives the next one's, also under a bar (Android 16 round c8ac0841), and
+    // as much air above the first header as a group gives the next one's, also under a bar (Android 16), and
     // only where no group is before it
     @FxTest
     public void firstHeaderHasTheAirOfTheOthers() {

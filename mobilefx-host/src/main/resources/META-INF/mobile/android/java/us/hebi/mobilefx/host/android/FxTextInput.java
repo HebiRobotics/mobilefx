@@ -497,7 +497,9 @@ final class FxTextInput {
         // it for Go, Search and Send, as Compose's default keyboard actions
         @Override
         public boolean performEditorAction(int action) {
-            Log.v("mobilefx-host", "editor action " + action + ", Enter down and up to the image");
+            if (Log.isLoggable("mobilefx-host", Log.VERBOSE)) {
+                Log.v("mobilefx-host", "editor action " + action + ", Enter down and up to the image");
+            }
             boolean sent = super.performEditorAction(action);
             if (action == EditorInfo.IME_ACTION_DONE || !textMultiLine && (action == EditorInfo.IME_ACTION_GO
                     || action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND)) {

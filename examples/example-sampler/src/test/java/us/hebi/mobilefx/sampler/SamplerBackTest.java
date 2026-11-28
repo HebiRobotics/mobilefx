@@ -137,7 +137,7 @@ public class SamplerBackTest {
         assertSame(opener, FxTester.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
     }
 
-    // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20 round df1d783)
+    // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20)
     @Test
     public void leavesTheOverlaysPagesSamples() throws Exception {
         var root = CatalogTest.startSampler(393, 700);

@@ -26,7 +26,9 @@ This is the split that chart-fx uses for its charts (its [Architecture](https://
 
 `MobileRoot` registers one pre-layout and one post-layout listener with its scene and calls its own hooks from them, in the order they were added (`addPreLayoutHook`, `addPostLayoutHook` and their `remove` methods). A hook may add or remove hooks while they run. Adding or removing a listener on the scene copies the scene's whole list, which the root's own lists avoid for the overlays and skins that come and go.
 
-A node gets its scene as soon as it is added to a parent in a scene, which can be after that pulse's pre-layout listeners, e.g. a skin's part created in the CSS pass or a node added during the layout. The root therefore runs its pre-layout hooks once when it gets its scene. That needs the root's own list: a scene has no public way to list or run its listeners. Controls register through `LayoutHooks`, which follows a node from scene to scene, uses the hooks of the root above it and falls back to the scene's own listeners where there is no root, as in a `Popup` or a plain desktop scene. It runs a control's pre-layout hook when the control joins, unless the control's root joins with it and runs it.
+A node gets its scene as soon as it is added to a parent in a scene, which can be after that pulse's pre-layout listeners, e.g. a skin's part created in the CSS pass or a node added during the layout. The root therefore runs its pre-layout hooks once when it gets its scene. That needs the root's own list: a scene has no public way to list or run its listeners.
+
+Controls register through `LayoutHooks`, which follows a node from scene to scene, uses the hooks of the root above it and falls back to the scene's own listeners where there is no root, as in a `Popup` or a plain desktop scene. It runs a control's pre-layout hook when the control joins, unless the control's root joins with it and runs it.
 
 ## The exceptions
 
@@ -67,4 +69,6 @@ Some code reached for `applyCss()` to read a style back. Those cases now go anot
 
 ## Pulses in the tests
 
-A test marked `@FxTest` runs on the FX thread and steps the pulses itself, frame by frame: each step moves the controls' `ControlClock` (the timers of `Delay`, the caret's blink, the touch handlers' time) and the animations on by 1/60 s, runs what `runLater` queued and then the pulse that was asked for, in the same order as above. The animations step with `com.sun.scenario.animation.fixed.pulse.length`, set by `FxTester` before the toolkit starts and in the module's pom, and the toolkit's own pulses are held while the test runs. A drag steps a frame between its events, so a fling's velocity comes from stepped time too. A test that counts pulses against the wall clock stays a plain `@Test` on real time.
+A test marked `@FxTest` runs on the FX thread and steps the pulses itself, frame by frame: each step moves the controls' `ControlClock` (the timers of `Delay`, the caret's blink, the touch handlers' time) and the animations on by 1/60 s, runs what `runLater` queued and then the pulse that was asked for, in the same order as above.
+
+The animations step with `com.sun.scenario.animation.fixed.pulse.length`, set by `FxTester` before the toolkit starts and in the module's pom, and the toolkit's own pulses are held while the test runs. A drag steps a frame between its events, so a fling's velocity comes from stepped time too. A test that counts pulses against the wall clock stays a plain `@Test` on real time.

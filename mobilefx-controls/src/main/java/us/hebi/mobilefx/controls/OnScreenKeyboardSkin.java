@@ -258,7 +258,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             case SPANISH -> List.of(letters("qwertyuiop"), letters("asdfghjkl" + extra.get(1)), letters("zxcvbnm"));
             case SWISS -> List.of(letters("qwertzuiop" + extra.get(0)), letters("asdfghjkl" + extra.get(1)),
                     letters("yxcvbnm"));
-            // round 5's Gboard
+            // Gboard's
             case TURKISH -> List.of(letters("qwertyuıopğü"), letters("asdfghjklşi"), letters("zxcvbnmöç"));
         };
     }
@@ -496,7 +496,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     }
 
     // [scene px] the key's icon in the middle, else its glyph and second text, in a key the size; a mark centered 0.3 of
-    // the key down as round 5's Gboard comma's emoji (12.5 of 41.7 dp)
+    // the key down as Gboard comma's emoji (12.5 of 41.7 dp)
     private void layoutKey(Key key, Region icon, Region mark, Text glyph, Text sub, double width, double height) {
         if (key.mark() != null) {
             double w = mark.prefWidth(-1);
@@ -684,7 +684,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         control.requestLayout();
     }
 
-    // round 5: scales and fades out of the arrow's tip; reduced, only the fade
+    // scales and fades out of the arrow's tip; reduced, only the fade
     // unmeasured: the curve, the other iPad popovers' ~1.5 % overshoot left out
     private void present() {
         stopPresenting();
@@ -707,7 +707,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         presenting.play();
     }
 
-    // round 5: shrinks into the arrow's tip while it fades, where it is, its keys taking no more touches and the touches
+    // shrinks into the arrow's tip while it fades, where it is, its keys taking no more touches and the touches
     // beside it going to the app; reduced, only the fade. Then it is no popover, and opens on the first page again
     // unmeasured: the curve, as the show's
     private void dismissPopover() {
@@ -789,7 +789,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
 
     // [LatinIME] java/res/xml/key_styles_currency.xml: the number page's currency, € in the euro countries and for a
     // language alone whose country has it; Gboard's ₺ for Turkish and $ for Swedish and Danish alone, where LatinIME
-    // gives the euro (round 5: fr, es and de-AT €, sv, de-CH and en $, tr ₺)
+    // gives the euro (fr, es and de-AT €, sv, de-CH and en $, tr ₺)
     // unverified: iOS other than German
     String currency() {
         var locale = locale();
@@ -962,7 +962,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // round 5's Gboard: the first delete at the touch, again after the delay and then each interval while held, until
+    // Gboard: the first delete at the touch, again after the delay and then each interval while held, until
     // the release or new rows drop the press
     // unmeasured: the iPhone's at the touch
     private void startDeleting() {
@@ -1008,7 +1008,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
             }
         } else {
             // [LatinIME] MoreKeysKeyboard.MoreKeysKeyboardParams: setParameters, getOptimizedColumns and
-            // getAutomaticColumnPos; round 5's Gboard counts the card's padding and half a cell as used on each side
+            // getAutomaticColumnPos; Gboard counts the card's padding and half a cell as used on each side
             // and leaves a short top row unshifted (sv and de-AT o, tr s)
             int most = metrics.columns();
             rowCount = (count + most - 1) / most;
@@ -1048,7 +1048,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         growAccents();
     }
 
-    // unmeasured: the curve and the start, round 5's first frame of Gboard's card ~0.4 of its size about its bottom;
+    // unmeasured: the curve and the start, the first frame of Gboard's card ~0.4 of its size about its bottom;
     // reduced, none
     private void growAccents() {
         var control = getSkinnable();
@@ -1617,17 +1617,17 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     private static final double DONE_RIGHT = 15.7;
     private static final double DONE_CENTER = 23.7;
     private static final double TABLET_SIDE = 600;
-    // [pt] the iPad 11"'s number pad, round 5 at 2x: the arrow's tip 1.25 right of the field's text start, its padding's
+    // [pt] the iPad 11"'s number pad at 2x: the arrow's tip 1.25 right of the field's text start, its padding's
     // inner edge here, and ~6.5 above its bottom, the card 10 from the screen's edge
     private static final double CARET_X = 1.25;
     private static final double CARET_Y = 6.5;
     private static final double MARGIN = 10;
-    // [pt] round 5's arrow, 33 x 13.5, which the scss's shape fills, and the card's corners, the scss's ~34, one of
+    // [pt] the arrow, 33 x 13.5, which the scss's shape fills, and the card's corners, the scss's ~34, one of
     // which the arrow may square
     private static final double ARROW_WIDTH = 33;
     private static final double ARROW_HEIGHT = 13.5;
     private static final double CARD_RADIUS = 34;
-    // [s] round 5: the iPad's popover pad shows in ~0.2 and goes in ~0.2 to 0.25, measured
+    // [s] the iPad's popover pad shows in ~0.2 and goes in ~0.2 to 0.25, measured
     private static final Duration PRESENT = Duration.seconds(0.2);
     private static final double GROW_FROM = 0.4;
     private static final Interpolator EASE_IN_OUT = Interpolator.SPLINE(0.42, 0, 0.58, 1);

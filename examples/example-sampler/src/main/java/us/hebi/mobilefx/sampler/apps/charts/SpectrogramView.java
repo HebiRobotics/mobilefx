@@ -178,8 +178,7 @@ final class SpectrogramView {
     }
 
     // only the new columns, one strip that stops at the right edge: Prism uploads a dirty rectangle on its own only when
-    // it is the image's single change since the last upload, else the whole image (BaseResourceFactory.getCachedTexture),
-    // spectrogram-upload-2026-11-27.md in the notes
+    // it is the image's single change since the last upload, else the whole image (BaseResourceFactory.getCachedTexture)
     private Rectangle2D copyColumns(PixelBuffer<ByteBuffer> buffer) {
         int x = head;
         int count = analysis.drainColumns(pixels, COLUMNS, x);

@@ -1282,6 +1282,9 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 - (void)send {
     NSUInteger length = text.length;
     unichar *chars = malloc(sizeof(unichar) * MAX(length, 1));
+    if (chars == NULL) {
+        return;
+    }
     [text getCharacters:chars range:NSMakeRange(0, length)];
     BOOL marks = marked.location != NSNotFound;
     mobilefx_host_text_edited(mobile_platform_thread(), self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),

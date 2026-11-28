@@ -1046,7 +1046,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             double above = detent.getHeight();
             if (floats() && (!docked || dockedBottom() >= screenHeight() - 0.5)) {
                 // UIKit's custom detent on an iPhone, a card as high as the height and the home indicator's safe area
-                // scaled to its width, 8 pt above the bottom (native-reference.md "Sheet with one custom detent, rule"),
+                // scaled to its width, 8 pt above the bottom,
                 // docked where it ends at the screen's bottom
                 var safe = Shell.safeArea(from);
                 double width = area.getWidth();
@@ -1064,7 +1064,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             // UIKit's medium(), its card's top where the iPhone 14 Pro's is, the only screen measured
             medium = screen * (1 - MEDIUM_TOP);
         } else if (!material && floats()) {
-            // docked, its card's top where the undimmed sheet's is in the screen (native-reference.md "Undimmed sheet"),
+            // docked, its card's top where the undimmed sheet's is in the screen,
             // above a floating bar a shorter card, none on a dock that ends above that top
             medium = Math.max(0, dockedBottom() - screenHeight() * MEDIUM_TOP);
         } else if (!material) {
@@ -1229,15 +1229,15 @@ class ModalSheet extends StackPane implements LayerEntry {
     // BottomSheetDialog's window of the Views scheme comes 15 % of the screen up and leaves 12 % down
     private static final double OPEN_SLIDE = 0.15;
     private static final double CLOSE_SLIDE = 0.12;
-    // UIKit's medium() card's top on the iPhone 14 Pro, 403.69 of its 852 pt (native-reference.md "Sheets and popovers")
+    // UIKit's medium() card's top on the iPhone 14 Pro, 403.69 of its 852 pt
     private static final double MEDIUM_TOP = 403.69 / 852;
     // UIKit's card's inset [pt] by its way up to large(): 8 pt at rest below it, closing continuously while dragged up
-    // from medium (native-reference.md "Sheets and popovers", p17)
+    // from medium
     private static final double[] CARD_PROGRESS = {0, 0.10, 0.25, 0.50, 0.75, 0.90, 1};
     private static final double[] CARD_INSETS = {8, 6.0, 5.1, 4.1, 1.8, 0.6, 0};
-    // a drag that dismisses the sheet on iOS, of its height at the smallest detent (native-reference.md "Sheets and
-    // popovers", slow-drag dismiss threshold: large-only 793 pt gone after 415, medium 440.3 pt after 230, not at 220.2),
-    // and a fling [px/s] that goes on to the next, not measured
+    // a drag that dismisses the sheet on iOS, of its height at the smallest detent (a slow drag: large-only 793 pt
+    // gone after 415, medium 440.3 pt after 230, not at 220.2), and a fling [px/s] that goes on to the next, not
+    // measured
     private static final double DISMISS_FRACTION = 0.5;
     private static final double DISMISS_VELOCITY = 1000;
     // Compose's BottomSheetDefaults.PositionalThreshold [dp] and AnchoredDraggableMinFlingVelocity [dp/s]

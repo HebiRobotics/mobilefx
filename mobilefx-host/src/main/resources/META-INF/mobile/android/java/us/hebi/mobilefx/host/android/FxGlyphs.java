@@ -59,7 +59,9 @@ final class FxGlyphs {
         }
         canvas.drawText(text, 0, 0, paint);
         copy(bitmap, image.width() * pixel, image.height(), into);
-        Log.v(TAG, "glyph U+" + Integer.toHexString(text.codePointAt(0)).toUpperCase() + " at " + sizePx + " px");
+        if (Log.isLoggable(TAG, Log.VERBOSE)) {
+            Log.v(TAG, "glyph U+" + Integer.toHexString(text.codePointAt(0)).toUpperCase() + " at " + sizePx + " px");
+        }
     }
 
     // A glyph id of one of FxShaper's fonts, the same way into an image at left, top of its origin
@@ -79,7 +81,9 @@ final class FxGlyphs {
         paint.setTextSize(sizePx);
         canvas.drawGlyphs(new int[]{glyph}, 0, new float[]{0, 0}, 0, 1, FxShaper.fontOf(font), paint);
         copy(bitmap, width * (color ? 4 : 1), height, into);
-        Log.v(TAG, "glyph " + glyph + " of font " + font + " at " + sizePx + " px");
+        if (Log.isLoggable(TAG, Log.VERBOSE)) {
+            Log.v(TAG, "glyph " + glyph + " of font " + font + " at " + sizePx + " px");
+        }
     }
 
     private static void copy(Bitmap bitmap, int row, int height, byte[] into) {
