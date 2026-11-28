@@ -43,7 +43,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in target/android, HelloFx.framework) and the desktop's support directory -->
+        <app.name>HelloFx</app.name> <!-- names the image (lib<app.name in snake case>.so in target/android, <app.name>.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -304,7 +304,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
                 </plugins>
             </build>
         </profile>
-        <!-- an executable for the build host's OS, target/HelloFx -->
+        <!-- an executable for the build host's OS, target/<app.name> -->
         <profile>
             <id>desktop</id>
             <properties>

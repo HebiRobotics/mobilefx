@@ -68,7 +68,7 @@ The heap of the image is the JVM's, and `-Xmx` works as on the desktop: a host p
 
 ## Building for a measurement
 
-Measure an image built at the default optimization (`-O2`). `-Dnative.optimization=b` builds much faster and is the right choice while trying things on a phone, but its frame times say nothing. Measure on a real phone: a simulator draws with the Mac's GPU, and the desktop JVM keeps slow paths that the phones' images avoid.
+Measure an image built at the default optimization (`-O2`). `-Dnative.optimization=b` builds much faster and is the right choice while trying things on a phone, but its frame times say nothing. `-Dnative.optimization=s` optimizes for size instead, which is how the app sizes in the [README](../README.md#app-size-and-memory) were measured. Measure on a real phone: a simulator draws with the Mac's GPU, and the desktop JVM keeps slow paths that the phones' images avoid.
 
 ## A checklist for a new screen
 

@@ -9,3 +9,5 @@ onto black. Each picture was made with ffmpeg from the original `in.png` (or `.j
     ffmpeg -i name.jpg -vf "scale='if(lt(iw,ih),256,-2)':'if(lt(iw,ih),-2,256)'" -frames:v 1 -q:v 4 name-thumb.jpg
 
 `Albums.java` lists the pictures and their captions.
+
+These files are copyright HEBI Robotics and not under the Apache License of this repository. They are here for the sampler only, as the License section of the repository's README says.

@@ -6,7 +6,7 @@ Start with the [README](../README.md) for what MobileFX is.
 
 | Page | For |
 |---|---|
-| [Getting started](getting-started.md) | from an empty directory to an app on the desktop, an Android phone and an iPhone |
+| [Getting started](getting-started.md) | from a checkout of this repository to an app of your own on the desktop, an Android phone and an iPhone |
 | [Components](components.md) | every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered |
 | [Controls README](../mobilefx-controls/README.md) | how each control is used, with code |
 | [Theming and styling](theming.md) | the accent, light and dark, text roles, color roles, an app's own stylesheet |
@@ -25,6 +25,7 @@ Start with the [README](../README.md) for what MobileFX is.
 | [Building for Android and iOS](building.md) | the toolchains and the host projects |
 | [The JavaFX host](host.md) | what the host does at run time: bars, back, links, the keyboard, start parameters, locales |
 | [Store publishing](store-publishing.md) | Google Play and TestFlight |
+| [Kiosk mode](kiosk.md) | an app as the whole screen of a touch panel, such as a Raspberry Pi 5's, with its software keyboard |
 
 ## How it works
 

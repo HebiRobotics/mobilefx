@@ -19,8 +19,7 @@ import java.nio.file.Path;
 
 /**
  * The counter counts the taps of its button and the menu's Reset sets it back to 0. Writes the app after two taps with
- * the menu open and Android's system bars drawn to target/snapshots/getting-started-android.png, the picture of
- * docs/getting-started.md
+ * the menu open and Android's system bars drawn to target/snapshots/counter-android.png
  *
  * @author Florian Enner
  * @since 28 Nov 2026
@@ -51,7 +50,7 @@ public class HelloFxTest {
     }
 
     @FxTest
-    public void writesThePictureOfGettingStarted() throws Exception {
+    public void writesASnapshot() throws Exception {
         try (var host = FakeHost.install();
              var frozen = FxTester.freezeMotion();
              var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
@@ -65,7 +64,7 @@ public class HelloFxTest {
             Touch.tap(Find.byText(scene, "Add one", Button.class));
             openMenu(scene);
             snapshots.setScale(3);
-            snapshots.write("getting-started-android.png", scene.getRoot());
+            snapshots.write("counter-android.png", scene.getRoot());
         }
     }
 

@@ -1,3 +1,6 @@
+/*
+ * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
+ */
 import UIKit
 
 /// Runs a JavaFX application of a native-image built framework as the whole app. The app's main.swift is

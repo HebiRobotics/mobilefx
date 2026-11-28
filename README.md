@@ -1,18 +1,26 @@
 # MobileFX
 
-MobileFX is a JavaFX library for Android and iOS. The components mimic the latest designs of Android's Compose and iOS's UIKit and SwiftUI, but they are fully self-rendered. The closest analog would be Flutter, but with Java 25 as the language and JavaFX 27 as the rendering pipeline.
-
-All the platform-specific styles, behavior, and physics are done in JavaFX's CSS with custom skins that can be used on any platform:
+MobileFX is a JavaFX library for writing Android and iOS apps in Java. The controls follow the latest designs of Android's Compose and iOS's UIKit and SwiftUI, but JavaFX draws every one of them. A platform's look is a stylesheet with custom skins:
 
 ```css
 /* android.css */
-.button { -fx-skin: AndroidButtonSkin.class; }
+.slider { -fx-skin: "us.hebi.mobilefx.controls.MaterialSliderSkin"; }
 
 /* ios.css */
-.button { -fx-skin: CupertinoButtonSkin.class; }
+.slider { -fx-skin: "us.hebi.mobilefx.controls.CupertinoSliderSkin"; }
 ```
 
-This means that the same component tree looks native without any OS branching, and that all variants can be tested on any operating system (e.g. Android skin on an iPhone). The provided components include analogs for most of what a phone app is built from in Compose and UIKit, as well as selected extra widgets that are often needed for apps, like a photo viewer. We tried to stick to the original behavior as much as possible, but in some cases we made select deviations (e.g. if 99% of users set a flag, that flag should be the default).
+Both stylesheets are in every build. The same component tree looks native on either phone without any OS branching, and both looks run anywhere: the Android skins on an iPhone, the iOS skins on an Android phone, and either on the desktop, in a phone-sized window during development or full screen on a touch panel ([kiosk mode](docs/kiosk.md)).
+
+The main highlights are
+
+- **One component tree** for both platforms. The stylesheet picks the skin, the metrics and the motion, and an app can switch looks while it runs
+- **Developed on the desktop** in a phone-sized window with the IDE's debugger and without an emulator
+- **Headless tests** tap and drag the real controls on stepped time, and `SlowPaths` fails a test for drawing that is slow on a phone
+- **Existing JavaFX code** carries over. The stock controls get the platform's look, touch scrolling, text selection and menus ([from desktop JavaFX](docs/from-desktop-javafx.md))
+- **No build plugin**. A plain Maven project writes ordinary Android Studio and Xcode projects that are the app's from then on
+- **Compiled ahead of time** by GraalVM native-image into one native library, with no interpreter or JIT on the phone
+- **Native text input** through each platform's own protocol, so predictions, corrections and composed text behave as in a native field
 
 The below screenshots show the main screen of the sampler application rendered in all four different styles:
 
@@ -28,31 +36,7 @@ And a few of its pages:
 
 *Exported from the sampler on a Galaxy S20 and an iPhone 14 Pro.*
 
-[Components](docs/components.md) has a picture of every group of controls on both platforms and maps each control to its UIKit, SwiftUI, Compose and Flutter counterpart.
-
-We also added Compose-like hooks for setting accent colors. Completely custom brand designs can be done by adding more custom CSS or by generating a completely custom agent style sheet.
-
-## What sets it apart
-
-To our knowledge these are things that other cross-platform toolkits do not offer, or not in this form:
-
-- **Both platforms' looks are in every build, and either runs anywhere.** The Android skins run on an iPhone, the iOS skins on an Android phone, and both in a window on the desktop. An app can switch between them while it runs, so one device, or no device at all, is enough to check both. Flutter keeps Material and Cupertino as two sets of widgets that an app picks from in code, and Compose Multiplatform draws Material on both systems.
-- **One component tree for both platforms.** `new Button()` or `new BottomSheet()` is the same line for iOS and Android. The stylesheet picks the skin, the metrics and the motion, so there is no `if (ios)` in an app and no second widget tree to keep in step.
-- **The app is developed on the desktop JVM.** It runs in a phone-sized window with either theme, with the IDE's debugger and hot swap and without an emulator, and the same project builds into a desktop executable.
-- **Headless tests of the real controls.** JUnit tests tap, drag and type on the same nodes that run on the phone, on stepped time, so a spring or a fling is deterministic. A test can render every screen in both themes, light and dark, without a device, as the sampler's build does.
-- **A test for drawing cost.** `SlowPaths.assertNone(root)` fails a build when a screen draws something that leaves the renderer's fast path on a phone, before anyone has to notice a stutter on a device.
-- **Stock JavaFX controls and code come along.** `MobileTheme.install()` restyles `Button`, `ListView`, `ComboBox`, `DatePicker` and the rest, with the platform's touch scrolling, text selection and menus. Existing JavaFX views and an app's desktop code base carry over.
-- **A library, not a toolchain.** A plain Maven project, an ordinary Android Studio project and an ordinary Xcode project. No build plugin to apply. The first build writes the Android and the Xcode project, and from then on they are the app's, with its manifest, its `Info.plist` and its signing.
-- **Ahead-of-time compiled Java.** GraalVM `native-image` turns the app, JavaFX and the JDK into one native library, with no interpreter or JIT on the phone, and service modules bring their C and Objective-C as sources that the app's build compiles for its target.
-- **The system's own input, not an imitation of it.** The software keyboard works through each platform's text input protocol, so predictions, corrections and composed text behave as in a native field, a fling takes its speed from the system's touch samples, and VoiceOver and TalkBack read the controls.
-
-## Beta Status
-
-While our team has significant experience with JavaFX, this project is too large to be built from scratch with a small team, and we made significant use of AI agents as a multiplier to generate large parts of the code.
-
-Note that this kind of porting work with clear verification criteria is generally well-suited for agents, and that we have spent significant time to review the behavioral correctness, look and feel, and the general approach with respect to performance. However, we expect the public APIs to still need to be iterated on once other applications run into missing features or rough edges.
-
-We have held back the initial release for several weeks/months already for further review, but we don't think that it is possible to provide a fully polished API on first-try. Given that we are already using it in production and had several requests for a release, we have decided to do an early '0.1' beta release so others can try it out and provide feedback.
+The provided components include analogs for most of what a phone app is built from in Compose and UIKit, as well as selected extra widgets that are often needed for apps, like a photo viewer. We tried to stick to the original behavior as much as possible, but in some cases we made select deviations (e.g. if 99% of users set a flag, that flag should be the default). [Components](docs/components.md) has a picture of every group of controls on both platforms and maps each control to its UIKit, SwiftUI, Compose and Flutter counterpart.
 
 ## A first app
 
@@ -97,11 +81,26 @@ It depends on one artifact, which brings the controls and the platform layer alo
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
-The quickest look at the controls is the sampler: open this repository in an IDE and run `us.hebi.mobilefx.sampler.Sampler` of `examples/example-sampler`. It opens a phone-sized window with the Android theme, or the iOS one with `-Dmobilefx.controls.platform=ios`. `examples/example-hellofx` is the first app above as a complete project, with its test and its Gradle and Xcode projects.
+The quickest look at the controls is the sampler, which runs from a checkout of this repository:
 
-[Getting started](docs/getting-started.md) walks from an empty directory to this app on the desktop, an Android phone and an iPhone, and [Coming from desktop JavaFX](docs/from-desktop-javafx.md) says what differs on a phone.
+```
+mvn install -DskipTests -pl examples/example-sampler -am
+mvn compile exec:java -pl examples/example-sampler
+```
+
+The first line installs the libraries it uses, the second runs it; an IDE runs `us.hebi.mobilefx.sampler.Sampler` as well. It opens a phone-sized window with the Android theme, or the iOS one with `-Dmobilefx.controls.platform=ios`. `examples/example-hellofx` is the first app above as a complete project, with its test and its Gradle and Xcode projects.
+
+[Getting started](docs/getting-started.md) walks from a checkout of this repository to this app on the desktop, an Android phone and an iPhone, and [Coming from desktop JavaFX](docs/from-desktop-javafx.md) says what differs on a phone.
 
 [docs/your-own-project.md](docs/your-own-project.md) has the complete pom of an app with all its profiles and the build commands, [mobilefx-controls/README.md](mobilefx-controls/README.md) the use of every control, [docs/services.md](docs/services.md) sensors, camera, location, files and settings.
+
+## Beta Status
+
+While our team has significant experience with JavaFX, this project is too large to be built from scratch with a small team, and we made significant use of AI agents as a multiplier to generate large parts of the code.
+
+Note that this kind of porting work with clear verification criteria is generally well-suited for agents, and that we have spent significant time to review the behavioral correctness, look and feel, and the general approach with respect to performance. However, we expect the public APIs to still need to be iterated on once other applications run into missing features or rough edges.
+
+We have held back the initial release for several weeks/months already for further review, but we don't think that it is possible to provide a fully polished API on first-try. Given that we are already using it in production and had several requests for a release, we have decided to do an early '0.1' beta release so others can try it out and provide feedback.
 
 ## How it works
 
@@ -119,6 +118,8 @@ flowchart LR
 ```
 
 On the desktop the theme is Android's unless `-Dmobilefx.controls.platform=ios` asks for iOS, and `MobileTheme.setPlatform` switches while the app runs, as the sampler's palette menu does. Light and dark, the accent, the text size and the animations are settings of the same theme, which follow the phone unless the app sets them.
+
+We also added Compose-like hooks for setting accent colors. Completely custom brand designs can be done by adding more custom CSS or by generating a completely custom user-agent stylesheet.
 
 A control without a native twin on one platform takes the nearest native-feeling form there: a floating action button becomes the last button of the iOS top bar, a snackbar an iOS banner, and Android borrows the wheel picker.
 
@@ -176,7 +177,7 @@ flowchart TB
     desktop --> exe["an executable with JavaFX linked in"]
 ```
 
-`mvn compile exec:java` runs the main class that the exec plugin of the app's pom names, `app.mainClass` in the pom of [Your own project](docs/your-own-project.md). Of the examples only `example-hellofx` names one, `us.hebi.mobilefx.example.hello.HelloFx`, and the others run from the IDE.
+`mvn compile exec:java` runs the main class that the exec plugin of the app's pom names, `app.mainClass` in the pom of [Your own project](docs/your-own-project.md). Of the examples `example-hellofx` and `example-sampler` name one, and the others run from the IDE.
 
 While the image is built, three build-time features do the work that a mobile toolchain usually hides in a plugin. They come with the jars on the class path, so the app's pom only names the target:
 
@@ -254,3 +255,5 @@ MobileFX is licensed under the [Apache License 2.0](LICENSE), except `mobilefx-h
 - The JDK, the classes and the static archives of `jdk-mobile-libs`, under the GPL 2 with the Classpath Exception.
 - The runtime that Oracle GraalVM's `native-image` compiles into the image, under the GraalVM Free Terms and Conditions (GFTC), or the GPL 2 with the Classpath Exception when the Community Edition built it.
 - [AtlantaFX](https://github.com/mkpaz/atlantafx) (MIT), which the themes build on, Roboto (SIL Open Font License), which the Android theme ships, and Google's material-color-utilities (Apache 2.0) for the accent colors.
+
+The sampler's pictures of HEBI's robots and actuators, the photos of its gallery, the video clip, the T8 actuator model and the map previews (`photos/`, `apps/gallery/photos/`, `apps/video/`, `apps/viewer3d/` and `previews/` in `examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler`) are copyright HEBI Robotics and not under the Apache License. They are in the repository for the sampler only: anyone may build and run the sampler with them, but not use them elsewhere.

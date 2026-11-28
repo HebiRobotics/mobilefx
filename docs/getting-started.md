@@ -1,6 +1,6 @@
 # Getting started
 
-From an empty directory to an app that runs on the desktop, on an Android phone and on an iPhone. The desktop part takes a few minutes. The phone parts each need their toolchain once.
+From a checkout of this repository to an app of your own that runs on the desktop, on an Android phone and on an iPhone. The desktop part takes a few minutes. The phone parts each need their toolchain once.
 
 What a machine can do depends on its system. On Windows the app runs on the desktop and builds for Android in a container, and there is no iOS build. Linux x86_64 does the same without the container. An Apple Silicon Mac does all three, Android in a container as on Windows. An Intel Mac builds for Android in the container and has no iOS build.
 
@@ -17,7 +17,7 @@ The steps start from a copy of the smallest app of this repository under your ow
 | build for iOS | Oracle GraalVM 25.5 as `JAVA_HOME`, Xcode 26 or later | a Mac with Apple Silicon |
 | install on an iPhone | an Apple developer team in Xcode, iOS 15 or later | the same Mac |
 
-Oracle GraalVM 25.5 is the release `25.5.5.0.3`, whose archives are named `graalvm-jdk-25i5-25.0.5.0.3`. The phone images need exactly this release, since the JDK parts they link were built for it. `docker/android/Dockerfile` has the download of the Linux archive, and the NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
+Oracle GraalVM 25.5 is the release `25.5.5.0.3`, whose archives are named `graalvm-jdk-25i5-25.0.5.0.3`. The phone images need exactly this release, since the JDK parts they link were built for it. The archives are [Linux x86_64](https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_linux-x64_bin.tar.gz) and [macOS on Apple Silicon](https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_macos-aarch64_bin.tar.gz), under the GraalVM Free Terms and Conditions. Windows needs none, since its Android build runs in the container, which downloads its own. The NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
 
 A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX ahead of the app's, and the app then logs CSS errors and its tests fail.
 
@@ -27,7 +27,7 @@ The exact versions that belong together are in the table of [Your own project](y
 
 ## 1. Create the project
 
-Copy `examples/example-hellofx` of this repository to `myapp/` and make it yours:
+Clone this repository, copy its `examples/example-hellofx` to a `myapp/` outside of the checkout and make it yours:
 
 - Delete `android/`, `ios/`, `target/` and `README.md`. The first Android and iOS builds write `android/` and `ios/` again under the app's names.
 - In `pom.xml`, change `groupId`, `artifactId`, `name` and `description`, `app.name` to `MyApp` and `app.mainClass` to `com.example.myapp.MyApp`.
@@ -102,33 +102,49 @@ A window of a phone's size opens with the Android look. `mvn compile exec:java -
 
 This is where an app is developed. Run the main class from the IDE the same way, with its debugger.
 
+<img src="images/getting-started-android.png" width="200" alt="The app with the Android theme after two taps, its menu open">
+
+*The app with the Android theme after two taps, its menu open, as `MyAppTest` writes it with a preview of Android's system bars, a Pixel's on Android 16 (`SystemBarsPreview`).*
+
 ## 3. Run it on an Android phone
 
-On the Linux host, in `myapp/`:
+The app's image builds on Linux x86_64. Windows and Macs build it in a container that has the same toolchain.
+
+### On Linux x86_64, also in WSL
+
+In `myapp/`, with a phone connected and USB debugging on:
 
 ```
 export JAVA_HOME=/path/to/graalvm-25.5
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 mvn -Pandroid package
+cd android
+./gradlew installDebug
 ```
 
-On Windows or a Mac, the container of `docker/android` in this repository has that toolchain. Build it once in a checkout of this repository:
+`mvn -Pandroid package "-Dandroid.gradle=installDebug"` does both in one command.
+
+### On Windows or a Mac, in a container
+
+Build the container of `docker/android` once, in the checkout of this repository:
 
 ```
 docker build -t mobilefx-android docker/android
 ```
 
-Then build the app in it, from `myapp/`. The lines are for PowerShell, and work in a Mac's shell as they are:
+Then build the app in it, from `myapp/`, and install it with a phone connected and USB debugging on. The lines are for PowerShell, and work in a Mac's shell as they are:
 
 ```
 docker run --rm -v "${PWD}:/app" -v mobilefx-m2:/root/.m2 -v mobilefx-gradle:/root/.gradle mobilefx-android mvn -Pandroid package "-Dandroid.gradle=assembleDebug"
 adb install android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The image is about 6 GB, and building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the Android SDK's licenses. The volumes `mobilefx-m2` and `mobilefx-gradle` keep the downloads between runs. On a recent desktop the install takes about four minutes and the app's build about two.
+The image is about 6 GB, and building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the Android SDK's licenses. The volumes `mobilefx-m2` and `mobilefx-gradle` keep the downloads between runs. Building the image and the app's first build may each take several minutes.
 
-A container sees no phone, so it builds the apk and `adb` on the host installs it. On a Mac with Apple silicon Docker runs the x86_64 image emulated, which is slower. Git Bash on Windows rewrites the paths `/repo` and `/app` unless `MSYS_NO_PATHCONV=1` is set.
+A container sees no phone, so it builds the apk and `adb` on the host installs it. On a Mac with Apple silicon Docker runs the x86_64 image emulated, which is slower. Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set.
+
+### What the build writes
 
 Either way the build writes two directories:
 
@@ -139,20 +155,9 @@ Either way the build writes two directories:
 
 Commit `android/`. Later builds write only the files that are missing, so deleting one brings back the current default.
 
-Then, with a phone connected and USB debugging on:
+The Gradle step runs on any system, so the image can be built on Linux and the project opened in Android Studio elsewhere, as long as `target/android` comes along next to `android/`.
 
-```
-cd android
-./gradlew installDebug
-```
-
-<img src="images/getting-started-android.png" width="200" alt="The app with the Android theme after two taps, its menu open">
-
-*The app with the Android theme after two taps, its menu open, as `MyAppTest` writes it with a preview of Android's system bars (`SystemBarsPreview`).*
-
-`mvn -Pandroid package "-Dandroid.gradle=installDebug"` does both in one command. The Gradle step runs on any system, so the image can be built on Linux and the project opened in Android Studio elsewhere, as long as `target/android` comes along next to `android/`.
-
-After a change to the Java code, both commands run again. The Android project stays as it is, also when the app gets other modules or permissions or a newer version of the libraries, which arrive through `:mobile`.
+After a change to the Java code, the Maven build and the install run again. The Android project stays as it is, also when the app gets other modules or permissions or a newer version of the libraries, which arrive through `:mobile`.
 
 ## 4. Run it on an iPhone
 
