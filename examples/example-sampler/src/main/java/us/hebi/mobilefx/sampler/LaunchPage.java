@@ -44,8 +44,9 @@ final class LaunchPage {
             Sampler.log("sampler: launch page " + name + " skipped, the auto export runs");
             return;
         }
+        String wanted = SamplerExport.fileName(name);
         var page = SamplerPages.all().stream()
-                .filter(sample -> SamplerExport.fileName(sample.getName()).equals(SamplerExport.fileName(name)))
+                .filter(sample -> named(sample, wanted))
                 .findFirst().orElse(null);
         if (page == null) {
             Sampler.log("sampler: launch page " + name + " not found");
@@ -59,6 +60,12 @@ final class LaunchPage {
                 Platform.runLater(() -> show(shell, showcase, components, settings, page));
             }
         });
+    }
+
+    // a demo also by the name of its whole-page export
+    private static boolean named(SamplerPage page, String fileName) {
+        String own = SamplerExport.fileName(page.getName());
+        return fileName.equals(own) || page.isDemo() && fileName.equals(own + "-demo");
     }
 
     // as a tap on its row: a demo over the tab that shows, a test page pushed by the Settings tab's catalog, a pattern

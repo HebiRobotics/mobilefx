@@ -63,6 +63,13 @@ public class LaunchPageTest {
     }
 
     @Test
+    public void opensTheDemoByItsExportName() throws Exception {
+        var root = start("page=native-maps-demo\n");
+        waitForLog("sampler: launch page Native Maps");
+        assertNotNull(CatalogTest.openDemo(root));
+    }
+
+    @Test
     public void opensAPatternOnTheShowcase() throws Exception {
         var root = start("page=product-catalog\n");
         waitForLog("sampler: launch page Product Catalog");

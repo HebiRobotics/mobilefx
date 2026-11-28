@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.application.Application;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -14,6 +15,7 @@ import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -36,6 +38,8 @@ public class DialogBackTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxTester.startOrAttach();
+        // also the first CSS pass of a ComboBox's popup, before it copies the scene's
+        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID)));
     }
 
     // all but the stage the scenes are shown on
@@ -45,6 +49,11 @@ public class DialogBackTest {
                 .filter(window -> window instanceof PopupWindow
                         || window instanceof Stage stage && (stage.getOwner() != null || stage.getModality() != Modality.NONE))
                 .forEach(Window::hide));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
     }
 
     @FxTest
@@ -258,7 +267,6 @@ public class DialogBackTest {
     private static Window show(Parent root) throws Exception {
         var scene = FxTester.showScene(() -> {
             var created = new Scene(root);
-            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);

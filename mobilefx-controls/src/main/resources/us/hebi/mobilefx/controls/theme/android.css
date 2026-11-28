@@ -4377,7 +4377,7 @@ Text {
   -fx-padding: 16px 16px 16px 16px;
 }
 .list-group > .list-header {
-  -fx-min-height: 0;
+  -fx-min-height: -1;
   -fx-padding: 0 16px 16px 16px;
   -fx-text-fill: -color-on-surface-variant;
 }
@@ -7182,10 +7182,6 @@ Text {
 .on-screen-keyboard .key > .sub, .on-screen-keyboard > .press > .sub {
   -fx-fill: -color-keyboard-glyph;
   -fx-font-size: 10px;
-}
-.on-screen-keyboard .key.space > .sub, .on-screen-keyboard > .press.space > .sub {
-  -fx-fill: -color-keyboard-language;
-  -fx-font-size: 13px;
 }
 .on-screen-keyboard .key > .symbol, .on-screen-keyboard > .press > .symbol {
   -fx-background-color: -color-keyboard-glyph;

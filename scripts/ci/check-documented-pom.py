@@ -44,6 +44,10 @@ def canonical(profile):
     for activation in profile.findall('m:activation', NS):
         for condition in activation.findall('m:file', NS):
             activation.remove(condition)
+    # examples/pom.xml skips the sass of mobilefx-styles in its reactor, an app's build has no mobilefx-styles
+    for properties in profile.findall('m:properties', NS):
+        for skip in properties.findall('m:sass.skip', NS):
+            properties.remove(skip)
     for element in profile.iter():
         element.text = (element.text or '').strip()
         element.tail = ''

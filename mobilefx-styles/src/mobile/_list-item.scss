@@ -381,7 +381,7 @@ $index-padding-y: 1px !default;
   }
 
   > .list-header {
-    -fx-min-height: 0;
+    -fx-min-height: -1;
     -fx-padding: 0 $padding-x $group-header-gap $padding-x;
     -fx-text-fill: $group-header-color;
   }

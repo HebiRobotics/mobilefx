@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.application.ColorScheme;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -15,13 +16,13 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
@@ -42,8 +43,14 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SamplerBackTest {
 
     @BeforeAll
-    public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+    public static void install() throws Exception {
+        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+        FxTester.resetTheme();
     }
 
     @AfterEach
@@ -224,11 +231,7 @@ public class SamplerBackTest {
     }
 
     private static void show(StackPane page) throws Exception {
-        FxTester.showScene(() -> {
-            var scene = new Scene(page);
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            return scene;
-        }, 393, 700);
+        FxTester.showScene(() -> new Scene(page), 393, 700);
         // after the show, a theme that another test class installed sets the scene's preference when it shows
         FxTester.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
         FxTester.waitForEvents();

@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.application.Application;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -54,7 +55,10 @@ public class DatePickerDialogTest {
     @AfterEach
     public void restore() {
         Locale.setDefault(Locale.Category.FORMAT, format);
-        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
     }
 
     @FxTest
@@ -271,11 +275,12 @@ public class DatePickerDialogTest {
     private static Page page(MobileOs platform) throws Exception {
         var page = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
+            // also the stock popup's first CSS pass, before it copies the scene's
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return new Page();
         });
         FxTester.showScene(() -> {
             var scene = new Scene(page.root);
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             // closes at once
             scene.getPreferences().setReducedMotion(true);
             return scene;

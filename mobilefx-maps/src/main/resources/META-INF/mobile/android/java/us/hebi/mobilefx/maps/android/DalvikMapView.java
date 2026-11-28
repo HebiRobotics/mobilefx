@@ -47,7 +47,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -101,7 +100,12 @@ public final class DalvikMapView {
                 state.shapesLost();
             }
         });
-        STATES.put(id, state);
+        // on the UI thread ahead of the id's later calls, which post there too
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            STATES.put(id, state);
+        } else {
+            MAIN.post(() -> STATES.put(id, state));
+        }
         return id;
     }
 
@@ -1227,7 +1231,7 @@ public final class DalvikMapView {
     // The ARGB pixels that answer the request, none for null
     private static native void nativeSnapshot(long handle, long request, int[] pixels, int width, int height);
 
-    private static final Map<Integer, State> STATES = new ConcurrentHashMap<>(); // by id, until the close
+    private static final Map<Integer, State> STATES = new HashMap<>(); // by id, until the close, UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String TAG = "mobilefx-maps";
     private static final String NO_POINTS_OF_INTEREST =

@@ -304,9 +304,11 @@ $icons: map.merge($icons, if($ios, (
 
     // [pt] round 5: "EN" 9.3 pt high
     // unmeasured: the font, iOS's is condensed
-    &.space > .sub {
-      -fx-fill: -color-keyboard-language;
-      -fx-font-size: 13px;
+    @if $ios {
+      &.space > .sub {
+        -fx-fill: -color-keyboard-language;
+        -fx-font-size: 13px;
+      }
     }
 
     > .symbol {

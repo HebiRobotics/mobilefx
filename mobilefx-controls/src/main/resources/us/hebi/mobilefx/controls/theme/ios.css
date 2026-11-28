@@ -4445,7 +4445,7 @@ Text {
   -fx-padding: 24px 16px 24px 16px;
 }
 .list-group > .list-header {
-  -fx-min-height: 0;
+  -fx-min-height: -1;
   -fx-padding: 0 16px 10px 16px;
   -fx-text-fill: -color-on-surface-variant;
 }

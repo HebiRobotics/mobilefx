@@ -36,8 +36,9 @@ int mobilefx_maps_create(void *handle, int dark) {
 // MapView.moveCamera0 in the image calls this directly
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
         double tiltDeg, int durationMs, int64_t sequence) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "moveCamera", "(IDDDDDIJ)V", (jint) viewId, latitudeDeg,
-            longitudeDeg, zoom, bearingDeg, tiltDeg, (jint) durationMs, (jlong) sequence);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "moveCamera", "(IDDDDDIJ)V", (jint) viewId,
+            (jdouble) latitudeDeg, (jdouble) longitudeDeg, (jdouble) zoom, (jdouble) bearingDeg, (jdouble) tiltDeg,
+            (jint) durationMs, (jlong) sequence);
 }
 
 // MapView.setType0 in the image calls this directly
@@ -52,8 +53,8 @@ void mobilefx_maps_set_dark(int viewId, int dark) {
 
 // MapView.setPadding0 in the image calls this directly
 void mobilefx_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setPadding", "(IDDDD)V", (jint) viewId, top, right, bottom,
-            left);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setPadding", "(IDDDD)V", (jint) viewId, (jdouble) top,
+            (jdouble) right, (jdouble) bottom, (jdouble) left);
 }
 
 // MapView.showUserLocation0 in the image calls this directly
@@ -70,13 +71,14 @@ void mobilefx_maps_set_option(int viewId, int option, int on) {
 
 // MapView.setZoomRange0 in the image calls this directly
 void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setZoomRange", "(IDD)V", (jint) viewId, min, max);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setZoomRange", "(IDD)V", (jint) viewId, (jdouble) min,
+            (jdouble) max);
 }
 
 // MapView.setCameraBounds0 in the image calls this directly
 void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, double north, double east) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCameraBounds", "(IDDDD)V", (jint) viewId, south, west,
-            north, east);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCameraBounds", "(IDDDD)V", (jint) viewId,
+            (jdouble) south, (jdouble) west, (jdouble) north, (jdouble) east);
 }
 
 // MapView.setDescription0 in the image calls this directly
@@ -96,7 +98,7 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
 // markers: MapView.addMarker0 in the image calls this directly
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDD)V", (jint) viewId, (jint) marker,
-            latitude, longitude);
+            (jdouble) latitude, (jdouble) longitude);
 }
 
 // MapView.removeMarker0 in the image calls this directly
@@ -112,7 +114,7 @@ void mobilefx_maps_select_marker(int viewId, int marker) {
 // MapView.setMarker0 in the image calls this directly
 void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarker", "(IIIDD)V", (jint) viewId, (jint) marker,
-            (jint) property, a, b);
+            (jint) property, (jdouble) a, (jdouble) b);
 }
 
 // MapView.setMarkerText0 in the image calls this directly, NULL for none
@@ -181,13 +183,13 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
 // MapView.setCircle0 in the image calls this directly, the center [deg] and radius [m]
 void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCircle", "(IIDDD)V", (jint) viewId, (jint) shape,
-            latitude, longitude, radius);
+            (jdouble) latitude, (jdouble) longitude, (jdouble) radius);
 }
 
 // MapView.setShapeStyle0 in the image calls this directly, colors as 0xAARRGGBB and the stroke width [scene px]
 void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setShapeStyle", "(IIIDI)V", (jint) viewId, (jint) shape,
-            (jint) stroke, strokeWidth, (jint) fill);
+            (jint) stroke, (jdouble) strokeWidth, (jint) fill);
 }
 
 // MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns, scale of them per scene px
@@ -262,12 +264,13 @@ void mobilefx_maps_visible_region(int viewId, int64_t request) {
 // MapView.toLocal0 in the image calls this directly, answered through nativeQuery
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "toLocal", "(IJDD)V", (jint) viewId, (jlong) request,
-            latitude, longitude);
+            (jdouble) latitude, (jdouble) longitude);
 }
 
 // MapView.fromLocal0 in the image calls this directly, answered through nativeQuery
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "fromLocal", "(IJDD)V", (jint) viewId, (jlong) request, x, y);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "fromLocal", "(IJDD)V", (jint) viewId, (jlong) request,
+            (jdouble) x, (jdouble) y);
 }
 
 // MapView.snapshot0 in the image calls this directly, answered through nativeSnapshot

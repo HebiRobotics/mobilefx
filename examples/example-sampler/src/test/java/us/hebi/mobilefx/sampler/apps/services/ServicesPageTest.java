@@ -3,13 +3,16 @@ package us.hebi.mobilefx.sampler.apps.services;
 import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTester;
@@ -34,6 +37,16 @@ public class ServicesPageTest {
     @AfterAll
     public static void reset() {
         FxTester.resetTheme();
+    }
+
+    // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
+    @AfterEach
+    public void leave() {
+        FxTester.runAndWait(() -> {
+            var root = MobileRoot.of(shell);
+            root.setContent(null);
+            root.lookupAll(".snackbar").forEach(snackbar -> ((Snackbar) snackbar).hide());
+        });
     }
 
     @Test
@@ -74,11 +87,13 @@ public class ServicesPageTest {
     }
 
     private static Shell show() throws Exception {
-        return SamplerTests.show(() -> new Shell(new ServicesPage()), 393, 852);
+        return shell = SamplerTests.show(() -> new Shell(new ServicesPage()), 393, 852);
     }
 
     private static ServicesPage page(Shell shell) {
         return FxTester.runAndWait(() -> (ServicesPage) shell.getCurrentPage());
     }
+
+    private static Shell shell;
 
 }

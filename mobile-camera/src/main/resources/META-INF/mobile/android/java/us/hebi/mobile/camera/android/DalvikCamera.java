@@ -318,6 +318,7 @@ public final class DalvikCamera {
                     Log.i(TAG, "camera " + id + " sensor orientation " + sensorOrientation
                             + ", timestamp source " + (realtimeTimestamps ? "REALTIME" : "UNKNOWN"));
                     cameras.openCamera(id, deviceCallback, handler);
+                    opening = true;
                     return;
                 }
             }
@@ -332,6 +333,7 @@ public final class DalvikCamera {
 
         @Override
         public void onOpened(CameraDevice opened) {
+            opening = false;
             if (instance != DalvikCamera.this) {
                 opened.close();
                 return;
@@ -342,16 +344,28 @@ public final class DalvikCamera {
 
         @Override
         public void onDisconnected(CameraDevice disconnected) {
+            opening = false;
             disconnected.close();
             device = null;
-            nativeFailed("camera-interrupted");
+            if (instance == DalvikCamera.this) {
+                nativeFailed("camera-interrupted");
+            }
         }
 
         @Override
         public void onError(CameraDevice failed, int error) {
+            opening = false;
             failed.close();
             device = null;
             fail("device error", error);
+        }
+
+        // the thread goes after the stopped camera's last notification
+        @Override
+        public void onClosed(CameraDevice closed) {
+            if (instance != DalvikCamera.this) {
+                handler.getLooper().quitSafely();
+            }
         }
 
     };
@@ -381,8 +395,9 @@ public final class DalvikCamera {
                 new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(CameraCaptureSession configured) {
-                // the camera stopped meanwhile and closed the session with the device
+                // the camera stopped meanwhile, a session closed by nobody posts to the gone thread when finalized
                 if (device == null) {
+                    configured.close();
                     return;
                 }
                 session = configured;
@@ -645,6 +660,7 @@ public final class DalvikCamera {
     };
 
     private void close() {
+        boolean notifies = device != null || opening; // the device's onClosed quits the thread then
         if (recorder != null) {
             recorder.release();
             recorder = null;
@@ -673,7 +689,9 @@ public final class DalvikCamera {
             previewSurface.release();
             previewSurface = null;
         }
-        handler.getLooper().quitSafely();
+        if (!notifies) {
+            handler.getLooper().quitSafely();
+        }
     }
 
     // A recreated activity starts without the preview, the image hears of it and can start the camera again
@@ -715,7 +733,9 @@ public final class DalvikCamera {
 
     private void fail(String what, int code) {
         Log.e(TAG, "camera failed: " + what + " (" + code + ")");
-        nativeFailed("camera-error " + code);
+        if (instance == this) { // a stopped camera's late callbacks report nothing
+            nativeFailed("camera-error " + code);
+        }
     }
 
     private static boolean isGranted(Activity activity, String permission) {
@@ -739,6 +759,7 @@ public final class DalvikCamera {
     private Surface previewSurface;
     private Surface recorderSurface;
     private CameraDevice device;
+    private boolean opening; // openCamera called, no onOpened or onError yet
     private CameraCaptureSession session;
     private MediaRecorder recorder;
     private int sensorOrientation;
