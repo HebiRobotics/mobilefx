@@ -4,6 +4,7 @@ import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.Test;
@@ -169,6 +170,26 @@ public class LatencyPageTest {
         assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);
         assertNull(page.getFab(), "Start at the top of the controls");
         assertSame(scene, page.getColumnRun().getScene());
+    }
+
+    // a phone in landscape, where the controls are taller than the screen and scroll
+    @FxTest
+    public void theProfilerKeepsItsHeaderInPhoneLandscape() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = (LatencyPage) show(800, 360, null).getCurrentPage();
+                FxTester.settle(page.getScopeChart().getScene());
+                var header = (Region) page.getContent().lookup(".list-header");
+                var rows = (Region) page.getContent().lookup(".list-group > .rows");
+                assertEquals(header.prefHeight(-1), header.getHeight(), 0.5, platform + " header at its full height");
+                assertEquals(rows.prefHeight(-1), rows.getHeight(), 0.5, platform + " rows at their full height");
+                assertTrue(Nodes.sceneBounds(rows).getMinY() >= Nodes.sceneBounds(header).getMaxY() - 0.5,
+                        platform + " rows under the header");
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
     }
 
     @FxTest

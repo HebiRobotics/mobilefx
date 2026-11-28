@@ -24,6 +24,7 @@ import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 /**
  * MediaView as AVPlayerViewController and media3's PlayerView: the video of a MediaPlayer in the scene, with the
@@ -44,7 +45,7 @@ public class MediaView extends NativeView {
     public enum Fit {FIT, CROP, STRETCH}
 
     public MediaView() {
-        MediaPlayer.checkThread();
+        FxThread.checkThread();
         var self = new MediaView[1];
         ObjectHandle upcalls = VIEWS.create(self);
         var view = NativeViewHandle.of(create0(upcalls));
@@ -116,7 +117,7 @@ public class MediaView extends NativeView {
      * shows waits for it, nothing on the desktop or once closed
      */
     public final void enterFullscreen() {
-        MediaPlayer.checkThread();
+        FxThread.checkThread();
         if (getNativeId() != 0) {
             setFullscreen0(getNativeId(), 1);
         }
@@ -124,7 +125,7 @@ public class MediaView extends NativeView {
 
     /** Leaves the fullscreen of enterFullscreen, nothing when not fullscreen */
     public final void exitFullscreen() {
-        MediaPlayer.checkThread();
+        FxThread.checkThread();
         if (getNativeId() != 0) {
             setFullscreen0(getNativeId(), 0);
         }
@@ -145,7 +146,7 @@ public class MediaView extends NativeView {
     /** Closes the native view, never the player, later calls do nothing */
     @Override
     public void close() {
-        MediaPlayer.checkThread();
+        FxThread.checkThread();
         if (isClosed()) {
             return;
         }
@@ -231,7 +232,7 @@ public class MediaView extends NativeView {
     private final ObjectProperty<MediaPlayer> mediaPlayer = new SimpleObjectProperty<>(this, "mediaPlayer") {
         @Override
         protected void invalidated() {
-            MediaPlayer.checkThread();
+            FxThread.checkThread();
             MediaPlayer player = get();
             if (player == shown) {
                 return;
@@ -284,7 +285,7 @@ public class MediaView extends NativeView {
     @CEntryPoint(name = "mobilefx_media_view_on_fullscreen")
     static void onFullscreen(IsolateThread thread, ObjectHandle handle, int fullscreen) {
         MediaView[] view = VIEWS.get(handle);
-        MediaPlayer.onFx(() -> view[0].fullscreenChanged(fullscreen != 0));
+        FxThread.onFx(() -> view[0].fullscreenChanged(fullscreen != 0));
     }
 
     // the native close's last step

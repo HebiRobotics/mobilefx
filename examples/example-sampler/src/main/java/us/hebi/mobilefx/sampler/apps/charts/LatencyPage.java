@@ -106,6 +106,8 @@ public final class LatencyPage extends Page {
         columnRun.setOnAction(event -> toggle());
         tabs.getStyleClass().add("tabs");
         controls.getChildren().setAll(profiler);
+        // the charts alone give height where the page fits the screen, the controls keep theirs
+        controls.setMinHeight(Region.USE_PREF_SIZE);
 
         var scroll = Page.groupedScrollPane(column);
         var layout = new HBox(scroll);
@@ -123,6 +125,8 @@ public final class LatencyPage extends Page {
                 landscape = nowLandscape;
                 applyOrientation(layout, scroll);
             }
+            // a phone in landscape, where the charts need every pixel of height
+            layout.pseudoClassStateChanged(ChartsPage.SHORT, bounds.getHeight() < ChartsPage.SHORT_HEIGHT);
         });
         HBox.setHgrow(scroll, Priority.ALWAYS);
         setContent(layout);

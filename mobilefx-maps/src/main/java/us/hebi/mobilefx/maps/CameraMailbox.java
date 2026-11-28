@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.maps;
 
 import javafx.application.Platform;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.util.Arrays;
 
@@ -83,8 +84,7 @@ final class CameraMailbox {
                 receiver.cameraChanged(out.type, out.latitude, out.longitude, out.zoom, out.bearing, out.tilt,
                         out.gesture, out.sequence, out.count == 0 ? null : out.corners);
             } catch (Throwable e) {
-                Thread thread = Thread.currentThread();
-                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+                FxThread.reportUncaught(e);
             }
         }
     }

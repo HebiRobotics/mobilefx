@@ -3,6 +3,7 @@ package us.hebi.mobilefx.web;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -155,7 +156,7 @@ public class WebErrorTest {
                 view.setOnError(event -> {
                     throw failure;
                 });
-                WebEngine.onFx(engine::processGone);
+                FxThread.onFx(engine::processGone);
                 assertEquals(List.of(failure), reported);
             } finally {
                 thread.setUncaughtExceptionHandler(previous);

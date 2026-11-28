@@ -47,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author Florian Enner
  * @since 23 Oct 2026
  */
-public final class IosFontSlots {
+final class IosFontSlots {
 
     @Platforms(Platform.IOS.class)
     @TargetClass(className = "com.sun.javafx.font.coretext.CTGlyphLayout")

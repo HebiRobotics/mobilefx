@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
@@ -269,7 +270,7 @@ public class MediaPlayerTest {
                     throw failure;
                 });
                 player.ready(10_000);
-                MediaPlayer.onFx(player::ended);
+                FxThread.onFx(player::ended);
                 assertEquals(List.of(failure), reported);
             } finally {
                 thread.setUncaughtExceptionHandler(previous);

@@ -2,7 +2,6 @@ package us.hebi.mobilefx.maps;
 
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -43,6 +42,7 @@ import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -1342,20 +1342,7 @@ public class MapView extends NativeView {
     // On the OS's main thread, which is the FX thread on iOS
     private static void onFx(ObjectHandle handle, Consumer<MapView> event) {
         MapView[] map = MAPS.get(handle);
-        onFx(() -> event.accept(map[0]));
-    }
-
-    private static void onFx(Runnable deliver) {
-        if (Platform.isFxApplicationThread()) {
-            try {
-                deliver.run();
-            } catch (Throwable e) {
-                Thread thread = Thread.currentThread();
-                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
-            }
-        } else {
-            Platform.runLater(deliver);
-        }
+        FxThread.onFx(() -> event.accept(map[0]));
     }
 
     // 0 move started, 1 move, 2 idle, 3 a move applied, gesture 1 for a start by the user's gesture, after the

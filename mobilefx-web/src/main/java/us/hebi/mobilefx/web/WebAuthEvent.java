@@ -2,6 +2,7 @@ package us.hebi.mobilefx.web;
 
 import javafx.event.Event;
 import javafx.event.EventType;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -52,7 +53,7 @@ public final class WebAuthEvent extends Event {
     }
 
     private void answer(String user, String password) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         if (answered.compareAndSet(false, true)) {
             answer.accept(user, password);
         }

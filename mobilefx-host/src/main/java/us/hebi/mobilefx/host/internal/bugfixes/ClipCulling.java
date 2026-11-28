@@ -41,7 +41,7 @@ import static com.sun.javafx.logging.PulseLogger.PULSE_LOGGING_ENABLED;
  * @author Florian Enner
  * @since 15 Nov 2026
  */
-public final class ClipCulling {
+final class ClipCulling {
 
     // render thread only
     private static final RectBounds TEMP_BOUNDS = new RectBounds();

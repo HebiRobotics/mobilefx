@@ -491,10 +491,7 @@ public class MobilePackageFeature implements Feature {
         }
         if (!queries.isEmpty()) {
             manifest.append("    <queries>\n");
-            queries.forEach((module, children) -> {
-                manifest.append("        <!-- ").append(module).append(" -->\n");
-                children.lines().forEach(line -> manifest.append(line.isBlank() ? "" : "        " + line).append('\n'));
-            });
+            appendModules(manifest, queries);
             manifest.append("    </queries>\n");
         }
         manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.mobile.library\" android:value=\"")
@@ -506,11 +503,16 @@ public class MobilePackageFeature implements Feature {
                 // No window of its own, the system's question or the activity it starts shows over the app's activity
                 .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
                 .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n");
-        components.forEach((module, children) -> {
+        appendModules(manifest, components);
+        return manifest.append("    </application>\n</manifest>\n").toString();
+    }
+
+    // Each module's children below a comment with its name, indented into the element
+    private static void appendModules(StringBuilder manifest, Map<String, String> modules) {
+        modules.forEach((module, children) -> {
             manifest.append("        <!-- ").append(module).append(" -->\n");
             children.lines().forEach(line -> manifest.append(line.isBlank() ? "" : "        " + line).append('\n'));
         });
-        return manifest.append("    </application>\n</manifest>\n").toString();
     }
 
     // What a module's android/manifest.xml has inside its <manifest>, without comments

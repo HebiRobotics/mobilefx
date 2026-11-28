@@ -1101,7 +1101,7 @@ void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, doub
 
 // MapView.setDescription0 in the image calls this from any thread: the map's label for VoiceOver, none for empty
 void mobilefx_maps_set_description(int viewId, const char *text) {
-    NSString *label = text == NULL ? nil : [NSString stringWithUTF8String:text];
+    NSString *label = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *map = mobile_platform_native_view_get(viewId);
         map.accessibilityLabel = label.length > 0 ? label : nil;
@@ -1182,7 +1182,7 @@ void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, do
 
 // MapView.setMarkerText0 in the image calls this from any thread: 5 title, 6 snippet, none for NULL
 void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
-    NSString *string = text == NULL ? nil : [NSString stringWithUTF8String:text];
+    NSString *string = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
         [map setMarker:marker property:property text:string];

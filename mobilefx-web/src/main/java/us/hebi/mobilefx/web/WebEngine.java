@@ -24,6 +24,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.NativeHandles;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,6 +37,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+
+import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 
 /**
  * WebEngine: the native web view of a WebView, with its upcalls and the state of its loads, scripts and page functions.
@@ -327,7 +330,7 @@ final class WebEngine {
         if (closed) {
             return;
         }
-        functions.call(message, reply -> onFx(() -> {
+        functions.call(message, reply -> FxThread.onFx(() -> {
             if (!closed) {
                 try (var reply0 = MobileNatives.toCString(reply)) {
                     functionResult0(id, call, reply0.get());
@@ -369,8 +372,7 @@ final class WebEngine {
         try {
             handler.handle(event);
         } catch (Throwable e) {
-            Thread thread = Thread.currentThread();
-            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            FxThread.reportUncaught(e);
             event.cancel();
         }
     }
@@ -405,7 +407,7 @@ final class WebEngine {
     // Android scrolls on its own main thread once per frame, so a busy FX thread gets the latest offset in one runLater
     void scrollPosted(double x, double y) {
         if (Platform.isFxApplicationThread()) {
-            onFx(() -> scrollChanged(x, y));
+            FxThread.onFx(() -> scrollChanged(x, y));
             return;
         }
         synchronized (this) {
@@ -449,8 +451,7 @@ final class WebEngine {
         try {
             return handler == null || !Boolean.FALSE.equals(handler.call(request));
         } catch (Throwable e) {
-            Thread thread = Thread.currentThread();
-            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            FxThread.reportUncaught(e);
             return false;
         }
     }
@@ -471,8 +472,7 @@ final class WebEngine {
         try {
             handler.handle(event);
         } catch (Throwable e) {
-            Thread thread = Thread.currentThread();
-            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            FxThread.reportUncaught(e);
             event.deny();
         }
     }
@@ -503,8 +503,7 @@ final class WebEngine {
         try {
             handler.handle(event);
         } catch (Throwable e) {
-            Thread thread = Thread.currentThread();
-            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            FxThread.reportUncaught(e);
             event.cancel();
         }
     }
@@ -525,7 +524,7 @@ final class WebEngine {
         asked.whenComplete((all, error) -> {
             PermissionStatus coarse = MobilePermission.android(WebPermissions.COARSE_LOCATION).check();
             boolean granted = error == null && WebPermissions.granted(all, coarse, permissions);
-            onFx(() -> permissionResult(call, granted));
+            FxThread.onFx(() -> permissionResult(call, granted));
         });
     }
 
@@ -749,12 +748,6 @@ final class WebEngine {
         open.forEach(result -> result.cancel(false));
     }
 
-    static void checkThread() {
-        if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("Not on FX application thread; currentThread = " + Thread.currentThread().getName());
-        }
-    }
-
     private WebView view;
     private final int id;
     private final NativeViewHandle handle;
@@ -783,24 +776,11 @@ final class WebEngine {
     // On the OS's main thread, which is the FX thread on iOS
     private static void onFx(ObjectHandle handle, Consumer<WebEngine> event) {
         WebEngine engine = ENGINES.get(handle);
-        onFx(() -> {
+        FxThread.onFx(() -> {
             if (!engine.isClosed()) {
                 event.accept(engine);
             }
         });
-    }
-
-    static void onFx(Runnable deliver) {
-        if (Platform.isFxApplicationThread()) {
-            try {
-                deliver.run();
-            } catch (Throwable e) {
-                Thread thread = Thread.currentThread();
-                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
-            }
-        } else {
-            Platform.runLater(deliver);
-        }
     }
 
     // The string of an upcall, null for NULL and empty, which iOS sends for none

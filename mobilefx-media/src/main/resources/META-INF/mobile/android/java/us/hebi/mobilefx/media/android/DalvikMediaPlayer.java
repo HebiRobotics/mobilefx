@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * The ExoPlayers of the image's media players, called by the image through JNI (mobilefx_media.c) on any thread and
@@ -44,152 +45,97 @@ public final class DalvikMediaPlayer {
         state.handle = handle;
         state.url = url;
         state.headers = headerMap(headers);
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                states.put(state.id, state);
-                build(state);
-            }
+        MAIN.post(() -> {
+            states.put(state.id, state);
+            build(state);
         });
         return state.id;
     }
 
-    static void play(final int id) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.playWhenReady = true;
-                if (state.player != null) {
-                    state.player.play();
-                }
+    static void play(int id) {
+        onState(id, state -> {
+            state.playWhenReady = true;
+            if (state.player != null) {
+                state.player.play();
             }
         });
     }
 
-    static void pause(final int id) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.playWhenReady = false;
-                if (state.player != null) {
-                    state.player.pause();
-                }
+    static void pause(int id) {
+        onState(id, state -> {
+            state.playWhenReady = false;
+            if (state.player != null) {
+                state.player.pause();
             }
         });
     }
 
-    static void seek(final int id, final long positionMs) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                if (state.player != null) {
-                    state.player.seekTo(positionMs);
-                } else {
-                    state.seekMs = positionMs;
-                }
+    static void seek(int id, long positionMs) {
+        onState(id, state -> {
+            if (state.player != null) {
+                state.player.seekTo(positionMs);
+            } else {
+                state.seekMs = positionMs;
             }
         });
     }
 
     // ExoPlayer keeps the speed at rest without starting, so it is set right away
-    static void setRate(final int id, final double rate) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.rate = rate;
-                if (state.player != null) {
-                    state.player.setPlaybackParameters(new PlaybackParameters((float) rate));
-                }
+    static void setRate(int id, double rate) {
+        onState(id, state -> {
+            state.rate = rate;
+            if (state.player != null) {
+                state.player.setPlaybackParameters(new PlaybackParameters((float) rate));
             }
         });
     }
 
-    static void setVolume(final int id, final double volume) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.volume = volume;
-                if (state.player != null) {
-                    state.player.setVolume((float) volume);
-                }
+    static void setVolume(int id, double volume) {
+        onState(id, state -> {
+            state.volume = volume;
+            if (state.player != null) {
+                state.player.setVolume((float) volume);
             }
         });
     }
 
-    static void setLooping(final int id, final boolean looping) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.looping = looping;
-                if (state.player != null) {
-                    state.player.setRepeatMode(looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
-                }
+    static void setLooping(int id, boolean looping) {
+        onState(id, state -> {
+            state.looping = looping;
+            if (state.player != null) {
+                state.player.setRepeatMode(looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
             }
         });
     }
 
     // A player that mixes leaves the audio focus alone, so other apps keep playing
-    static void setMixWithOthers(final int id, final boolean mix) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = found(id);
-                if (state == null) {
-                    return;
-                }
-                state.mixWithOthers = mix;
-                if (state.player != null) {
-                    state.player.setAudioAttributes(MEDIA, !mix);
-                }
+    static void setMixWithOthers(int id, boolean mix) {
+        onState(id, state -> {
+            state.mixWithOthers = mix;
+            if (state.player != null) {
+                state.player.setAudioAttributes(MEDIA, !mix);
             }
         });
     }
 
     // Ends with the upcall that releases the image's handle, after which nothing reaches the image for this player
-    static void close(final int id) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.remove(id);
-                if (state == null) {
-                    return;
-                }
-                MAIN.removeCallbacks(state.tick);
-                if (state.view != 0) {
-                    DalvikMediaView.forget(state.view, id);
-                }
-                hide(state);
-                if (state.player != null) {
-                    state.player.removeListener(state.listener);
-                    state.player.release();
-                    state.player = null;
-                }
-                nativeUnregister(state.handle);
+    static void close(int id) {
+        MAIN.post(() -> {
+            State state = states.remove(id);
+            if (state == null) {
+                return;
             }
+            MAIN.removeCallbacks(state.tick);
+            if (state.view != 0) {
+                DalvikMediaView.forget(state.view, id);
+            }
+            hide(state);
+            if (state.player != null) {
+                state.player.removeListener(state.listener);
+                state.player.release();
+                state.player = null;
+            }
+            nativeUnregister(state.handle);
         });
     }
 
@@ -234,13 +180,16 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread: the state of a player that is not closed, with its ExoPlayer once there is an activity
-    private static State found(int id) {
-        State state = states.get(id);
-        if (state != null) {
-            build(state);
-        }
-        return state;
+    // On the UI thread later: the action with the player's state and its ExoPlayer once there is an activity, skipped
+    // once the player closed
+    private static void onState(int id, Consumer<State> action) {
+        MAIN.post(() -> {
+            State state = states.get(id);
+            if (state != null) {
+                build(state);
+                action.accept(state);
+            }
+        });
     }
 
     // On the UI thread: the ExoPlayer with the state's settings, prepared, once the app has an activity

@@ -38,7 +38,7 @@ import com.sun.prism.Texture;
  * @author Florian Enner
  * @since 18 Nov 2026
  */
-public final class SubScenePixelScale {
+final class SubScenePixelScale {
 
     static final double THRESHOLD = 1.0 / 256.0;
 

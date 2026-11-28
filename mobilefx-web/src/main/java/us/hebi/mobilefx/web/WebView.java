@@ -27,6 +27,7 @@ import javafx.util.Callback;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -469,7 +470,7 @@ public class WebView extends NativeView {
      * for debug builds. Android's switch is for the whole process, iOS's needs 16.4
      */
     public static void setInspectable(boolean value) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         inspectable = value;
         WebEngine.setInspectable(value);
     }
@@ -523,7 +524,7 @@ public class WebView extends NativeView {
     /** Closes the native view, which removes it, and cancels the load. Later calls and events do nothing */
     @Override
     public void close() {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         if (isClosed()) {
             return;
         }

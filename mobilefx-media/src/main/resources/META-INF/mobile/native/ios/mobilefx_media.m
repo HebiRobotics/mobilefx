@@ -28,16 +28,6 @@ static void *const FULLSCREEN_PENDING = (void *) &FULLSCREEN_PENDING;
 // The interval of the time upcalls while playing, video_player's
 static const double TIME_INTERVAL_SECONDS = 0.1;
 
-// A copy of a C string, nil for NULL or bytes that are not UTF-8
-static NSString *copyString(const char *string) {
-    return string == NULL ? nil : [NSString stringWithUTF8String:string];
-}
-
-// The bytes of a string for an upcall, "" for nil, which the image copies before they are released
-static const char *utf8(NSString *string) {
-    return string == nil ? "" : string.UTF8String;
-}
-
 // The HTTP header fields of "Name: value" lines, empty for nil
 static NSDictionary<NSString *, NSString *> *headerFieldsOf(NSString *lines) {
     NSMutableDictionary<NSString *, NSString *> *fields = [NSMutableDictionary dictionary];
@@ -586,7 +576,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
     _failed = YES;
     NSString *message = error.localizedDescription ?: @"Playback failed";
-    mobilefx_media_on_error(thread, _handle, errorType(error), utf8(message));
+    mobilefx_media_on_error(thread, _handle, errorType(error), mobile_platform_utf8(message));
 }
 
 @end
@@ -595,8 +585,8 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
 // queue and calls back with handle. A URL that does not parse fails as inaccessible. The headers are "Name: value"
 // lines, empty for none
 int mobilefx_media_player_create(void *handle, const char *url, const char *headers) {
-    NSString *string = copyString(url);
-    NSDictionary<NSString *, NSString *> *headerFields = headerFieldsOf(copyString(headers));
+    NSString *string = mobile_platform_copy_string(url);
+    NSDictionary<NSString *, NSString *> *headerFields = headerFieldsOf(mobile_platform_copy_string(headers));
     int playerId = atomic_fetch_add(&lastPlayer, 1) + 1;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (handles == nil) {

@@ -26,7 +26,7 @@ import org.graalvm.nativeimage.Platforms;
  * @author Florian Enner
  * @since 25 Oct 2026
  */
-public final class AndroidGlyphLayout {
+final class AndroidGlyphLayout {
 
     @Platforms(Platform.ANDROID.class)
     @TargetClass(className = "com.sun.javafx.font.freetype.FTFactory")

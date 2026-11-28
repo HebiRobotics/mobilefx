@@ -28,7 +28,7 @@ import java.lang.ref.Reference;
  * @author Florian Enner
  * @since 23 Oct 2026
  */
-public final class IosGlyphBounds {
+final class IosGlyphBounds {
 
     @Platforms(Platform.IOS.class)
     @TargetClass(className = "com.sun.javafx.font.coretext.CTFontFile")

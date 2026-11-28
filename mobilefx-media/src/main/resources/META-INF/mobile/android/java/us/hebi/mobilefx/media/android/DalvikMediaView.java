@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * The views of the image's media views, called by the image through JNI (mobilefx_media.c) on any thread. A view is
@@ -116,94 +117,70 @@ public final class DalvikMediaView {
                 state.view = null;
             }
         });
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                states.put(state.id, state);
-            }
-        });
+        MAIN.post(() -> states.put(state.id, state));
         return state.id;
     }
 
     // Shows a player in the view, 0 for none. A player that another view shows moves here
-    static void setPlayer(final int view, final int player) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(view);
-                if (state == null || state.player == player) {
-                    return;
-                }
-                DalvikMediaPlayer.unbind(state.player, view);
-                state.player = player;
-                DalvikMediaPlayer.bind(player, view);
+    static void setPlayer(int view, int player) {
+        onState(view, state -> {
+            if (state.player == player) {
+                return;
             }
+            DalvikMediaPlayer.unbind(state.player, view);
+            state.player = player;
+            DalvikMediaPlayer.bind(player, view);
         });
     }
 
     // Fits (0), crops (1) or stretches (2) the video to the view's frame. PlayerView takes the size from the player
-    static void setFit(final int view, final int mode, int width, int height) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(view);
-                if (state == null) {
-                    return;
-                }
-                state.mode = mode;
-                applyFit(state);
-            }
+    static void setFit(int view, int mode, int width, int height) {
+        onState(view, state -> {
+            state.mode = mode;
+            applyFit(state);
         });
     }
 
     // The color of the bars around a fitted video and of the view where no video shows
-    static void setBarColor(final int view, final int argb) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(view);
-                if (state == null) {
-                    return;
-                }
-                state.barColor = argb;
-                applyBarColor(state);
-            }
+    static void setBarColor(int view, int argb) {
+        onState(view, state -> {
+            state.barColor = argb;
+            applyBarColor(state);
         });
     }
 
     // Shows or hides the controls over the video
-    static void setControls(final int view, final boolean shown) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(view);
-                if (state == null || state.controlsShown == shown) {
-                    return;
-                }
-                state.controlsShown = shown;
-                applyControls(state);
+    static void setControls(int view, boolean shown) {
+        onState(view, state -> {
+            if (state.controlsShown == shown) {
+                return;
             }
+            state.controlsShown = shown;
+            applyControls(state);
         });
     }
 
     // Enters or leaves the fullscreen, an enter before the view shows once it does
-    static void setFullscreen(final int view, final boolean fullscreen) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(view);
-                if (state == null) {
-                    return;
-                }
-                state.pendingFullscreen = fullscreen;
-                if (state.view == null || state.view.getVisibility() != View.VISIBLE) {
-                    return;
-                }
-                if (fullscreen) {
-                    enterFullscreen(state);
-                } else {
-                    leaveFullscreen(state);
-                }
+    static void setFullscreen(int view, boolean fullscreen) {
+        onState(view, state -> {
+            state.pendingFullscreen = fullscreen;
+            if (state.view == null || state.view.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            if (fullscreen) {
+                enterFullscreen(state);
+            } else {
+                leaveFullscreen(state);
+            }
+        });
+    }
+
+    // On the UI thread later: the action with the view's state, skipped once the view closed
+    private static void onState(int view, Consumer<State> action) {
+        MAIN.post(() -> {
+            State state = states.get(view);
+            if (state != null) {
+                action.accept(state);
             }
         });
     }

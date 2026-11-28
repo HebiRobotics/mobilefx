@@ -36,6 +36,16 @@ graal_isolatethread_t *mobile_platform_start(void);
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
+// A copy of a C string, nil for NULL or bytes that are not UTF-8
+static inline NSString *mobile_platform_copy_string(const char *string) {
+    return string == NULL ? nil : [NSString stringWithUTF8String:string];
+}
+
+// The bytes of a string for an upcall, "" for nil, which the image copies before they are released
+static inline const char *mobile_platform_utf8(NSString *string) {
+    return string == nil ? "" : string.UTF8String;
+}
+
 // Hands a file that another app opened this one with to the image's file open listeners, see
 // MobilePlatform.addFileOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
 // connection options after a start by the open, with the context's options.openInPlace. Copies the

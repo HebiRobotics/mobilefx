@@ -71,6 +71,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The WebViews of the image's web views, called by the image through JNI (mobilefx_web.c) on any thread and calling
@@ -101,544 +102,373 @@ public final class DalvikWebView {
                 DalvikWebView.lost(state);
             }
         });
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                if (!state.closed) {
-                    states.put(state.id, state);
-                }
+        MAIN.post(() -> {
+            if (!state.closed) {
+                states.put(state.id, state);
             }
         });
         return state.id;
     }
 
     // The headers as a JSON object of strings, which may be null
-    static void load(final int id, final String url, String headers) {
+    static void load(int id, String url, String headers) {
         final Map<String, String> headerMap = headers(headers);
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.lastUrl = url;
-                state.lastHeaders = headerMap;
-                state.mainFrameUrl = url;
-                if (state.view != null) {
-                    state.ownLoad();
-                    state.view.loadUrl(url, headerMap);
-                } else {
-                    state.setPending(url, null, null, null);
-                }
+        onState(id, state -> {
+            state.lastUrl = url;
+            state.lastHeaders = headerMap;
+            state.mainFrameUrl = url;
+            if (state.view != null) {
+                state.ownLoad();
+                state.view.loadUrl(url, headerMap);
+            } else {
+                state.setPending(url, null, null, null);
             }
         });
     }
 
     // A form post, which a reload without history, as after the render process died, does not repeat
-    static void post(final int id, final String url, final byte[] body) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.lastUrl = null;
-                state.lastHeaders = Collections.emptyMap();
-                state.mainFrameUrl = url;
-                if (state.view != null) {
-                    state.ownLoad();
-                    state.view.postUrl(url, body);
-                } else {
-                    state.setPending(url, null, null, null);
-                    state.body = body;
-                }
+    static void post(int id, String url, byte[] body) {
+        onState(id, state -> {
+            state.lastUrl = null;
+            state.lastHeaders = Collections.emptyMap();
+            state.mainFrameUrl = url;
+            if (state.view != null) {
+                state.ownLoad();
+                state.view.postUrl(url, body);
+            } else {
+                state.setPending(url, null, null, null);
+                state.body = body;
             }
         });
     }
 
     // The content as UTF-8, relative URLs against baseUrl, which may be null
-    static void loadContent(final int id, final String content, final String mimeType, final String baseUrl) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.lastUrl = null;
-                state.lastHeaders = Collections.emptyMap();
-                if (state.view != null) {
-                    state.ownLoad();
-                    state.view.loadDataWithBaseURL(baseUrl, content, mimeType, "UTF-8", null);
-                } else {
-                    state.setPending(null, content, mimeType, baseUrl);
-                }
+    static void loadContent(int id, String content, String mimeType, String baseUrl) {
+        onState(id, state -> {
+            state.lastUrl = null;
+            state.lastHeaders = Collections.emptyMap();
+            if (state.view != null) {
+                state.ownLoad();
+                state.view.loadDataWithBaseURL(baseUrl, content, mimeType, "UTF-8", null);
+            } else {
+                state.setPending(null, content, mimeType, baseUrl);
             }
         });
     }
 
     // Before the view exists the pending load is the reload. A view with no history, as after its render process
     // died, loads the last url with its headers or a blank page
-    static void reload(final int id) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null || state.view == null) {
-                    return;
-                }
-                state.ownLoad();
-                if (state.view.copyBackForwardList().getSize() == 0) {
-                    state.mainFrameUrl = state.lastUrl != null ? state.lastUrl : "about:blank";
-                    state.view.loadUrl(state.mainFrameUrl, state.lastHeaders);
-                } else {
-                    state.mainFrameUrl = state.view.getUrl();
-                    state.view.reload();
-                }
+    static void reload(int id) {
+        onState(id, state -> {
+            if (state.view == null) {
+                return;
+            }
+            state.ownLoad();
+            if (state.view.copyBackForwardList().getSize() == 0) {
+                state.mainFrameUrl = state.lastUrl != null ? state.lastUrl : "about:blank";
+                state.view.loadUrl(state.mainFrameUrl, state.lastHeaders);
+            } else {
+                state.mainFrameUrl = state.view.getUrl();
+                state.view.reload();
             }
         });
     }
 
     // Before the view exists it drops the pending load
-    static void stop(final int id) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                if (state.view != null) {
-                    state.view.stopLoading();
-                } else {
-                    state.setPending(null, null, null, null);
-                }
+    static void stop(int id) {
+        onState(id, state -> {
+            if (state.view != null) {
+                state.view.stopLoading();
+            } else {
+                state.setPending(null, null, null, null);
             }
         });
     }
 
-    static void setJavaScriptEnabled(final int id, final boolean enabled) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.javaScript = enabled;
-                if (state.view != null) {
-                    state.view.getSettings().setJavaScriptEnabled(enabled);
-                }
+    static void setJavaScriptEnabled(int id, boolean enabled) {
+        onState(id, state -> {
+            state.javaScript = enabled;
+            if (state.view != null) {
+                state.view.getSettings().setJavaScriptEnabled(enabled);
             }
         });
     }
 
-    static void setAutoplay(final int id, final boolean autoplay) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.autoplay = autoplay;
-                if (state.view != null) {
-                    state.view.getSettings().setMediaPlaybackRequiresUserGesture(!autoplay);
-                }
+    static void setAutoplay(int id, boolean autoplay) {
+        onState(id, state -> {
+            state.autoplay = autoplay;
+            if (state.view != null) {
+                state.view.getSettings().setMediaPlaybackRequiresUserGesture(!autoplay);
             }
         });
     }
 
     // Whether the asset origin's requests go to the image
-    static void setAssets(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.assets = on;
-                }
-            }
-        });
+    static void setAssets(int id, boolean on) {
+        onState(id, state -> state.assets = on);
     }
 
     // Null for the WebView's own
-    static void setUserAgent(final int id, final String userAgent) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.userAgent = userAgent;
-                if (state.view != null) {
-                    state.view.getSettings().setUserAgentString(userAgent);
-                }
+    static void setUserAgent(int id, String userAgent) {
+        onState(id, state -> {
+            state.userAgent = userAgent;
+            if (state.view != null) {
+                state.view.getSettings().setUserAgentString(userAgent);
             }
         });
     }
 
-    static void setBackground(final int id, final int argb) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.background = argb;
-                if (state.view != null) {
-                    state.view.setBackgroundColor(argb);
-                }
+    static void setBackground(int id, int argb) {
+        onState(id, state -> {
+            state.background = argb;
+            if (state.view != null) {
+                state.view.setBackgroundColor(argb);
             }
         });
     }
 
-    static void setFontScale(final int id, final double scale) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.fontScale = scale;
-                if (state.view != null) {
-                    state.view.getSettings().setTextZoom((int) Math.round(scale * 100));
-                }
+    static void setFontScale(int id, double scale) {
+        onState(id, state -> {
+            state.fontScale = scale;
+            if (state.view != null) {
+                state.view.getSettings().setTextZoom((int) Math.round(scale * 100));
             }
         });
     }
 
     // Goes back for -1 and forward for 1, nothing without a view or a page there
-    static void go(final int id, final int direction) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null || state.view == null) {
-                    return;
-                }
-                if (direction < 0 && state.view.canGoBack()) {
-                    state.view.goBack();
-                } else if (direction > 0 && state.view.canGoForward()) {
-                    state.view.goForward();
-                }
+    static void go(int id, int direction) {
+        onState(id, state -> {
+            if (state.view == null) {
+                return;
+            }
+            if (direction < 0 && state.view.canGoBack()) {
+                state.view.goBack();
+            } else if (direction > 0 && state.view.canGoForward()) {
+                state.view.goForward();
             }
         });
     }
 
     // Answers with nativeScriptResult: the JSON text of the result, an error without a view, nothing once closed
-    static void executeScript(final int id, final long call, final String script) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                if (state.view == null) {
-                    nativeScriptResult(state.handle, call, null, "no web view");
-                    return;
-                }
-                state.calls.add(call);
-                state.view.evaluateJavascript(script, new ValueCallback<String>() {
-                    @Override
-                    public void onReceiveValue(String json) {
-                        if (state.calls.remove(call)) {
-                            nativeScriptResult(state.handle, call, json, null);
-                        }
-                    }
-                });
+    static void executeScript(int id, long call, String script) {
+        onState(id, state -> {
+            if (state.view == null) {
+                nativeScriptResult(state.handle, call, null, "no web view");
+                return;
             }
+            state.calls.add(call);
+            state.view.evaluateJavascript(script, new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String json) {
+                    if (state.calls.remove(call)) {
+                        nativeScriptResult(state.handle, call, json, null);
+                    }
+                }
+            });
         });
     }
 
     // The document-start script defining the page's functions for pages loaded afterwards, null to remove them
-    static void setFunctions(final int id, final String script) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.functions = script;
-                if (state.view != null) {
-                    applyFunctions(state, state.view);
-                }
+    static void setFunctions(int id, String script) {
+        onState(id, state -> {
+            state.functions = script;
+            if (state.view != null) {
+                applyFunctions(state, state.view);
             }
         });
     }
 
     // Hands the reply to the page's open call, nothing for an unknown or answered one
-    static void functionResult(final int id, final long call, final String reply) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                JavaScriptReplyProxy replyProxy = state == null ? null : state.functionCalls.remove(call);
-                if (replyProxy != null && reply != null) {
-                    replyProxy.postMessage(reply);
-                }
+    static void functionResult(int id, long call, String reply) {
+        onState(id, state -> {
+            JavaScriptReplyProxy replyProxy = state.functionCalls.remove(call);
+            if (replyProxy != null && reply != null) {
+                replyProxy.postMessage(reply);
             }
         });
     }
 
     // Whether the image answers the page's dialogs, nonzero for all three, read when the page raises one
-    static void setDialogHandlers(final int id, final int mask) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.dialogMask = mask;
-                }
-            }
-        });
+    static void setDialogHandlers(int id, int mask) {
+        onState(id, state -> state.dialogOn = mask);
     }
 
     // Answers the page's open dialog, text only for a prompt with ok, nothing for an unknown or answered one
-    static void dialogResult(final int id, final long call, final boolean ok, final String text) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                Dialog dialog = state == null ? null : state.dialogs.remove(call);
-                if (dialog == null) {
-                    return;
-                }
-                if (dialog.kind == ALERT) {
-                    dialog.result.confirm();
-                } else if (!ok) {
-                    dialog.result.cancel();
-                } else if (dialog.kind == PROMPT) {
-                    ((JsPromptResult) dialog.result).confirm(text);
-                } else {
-                    dialog.result.confirm();
-                }
+    static void dialogResult(int id, long call, boolean ok, String text) {
+        onState(id, state -> {
+            Dialog dialog = state.dialogs.remove(call);
+            if (dialog == null) {
+                return;
+            }
+            if (dialog.kind == ALERT) {
+                dialog.result.confirm();
+            } else if (!ok) {
+                dialog.result.cancel();
+            } else if (dialog.kind == PROMPT) {
+                ((JsPromptResult) dialog.result).confirm(text);
+            } else {
+                dialog.result.confirm();
             }
         });
     }
 
     // Whether the image decides the page's main-frame navigations, read when the page starts one
-    static void setNavigationHandler(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.navigationHandler = on;
-                }
-            }
-        });
+    static void setNavigationHandler(int id, boolean on) {
+        onState(id, state -> state.navigationHandler = on);
     }
 
     // Answers an open navigation, allow loads its url and a deny drops it. Nothing for an unknown or answered one.
     // A deny of a redirect of the image's own load ends that load as cancelled
-    static void navigationResult(final int id, final long call, final boolean allow) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                String url = state == null ? null : state.navigations.remove(call);
-                if (url == null) {
-                    return;
-                }
-                if (allow && state.view != null) {
-                    state.view.loadUrl(url);
-                } else if (!allow && state.requested) {
-                    state.requested = false;
-                    nativeLoadFailed(state.handle, true, url, "", 0, 0);
-                }
+    static void navigationResult(int id, long call, boolean allow) {
+        onState(id, state -> {
+            String url = state.navigations.remove(call);
+            if (url == null) {
+                return;
+            }
+            if (allow && state.view != null) {
+                state.view.loadUrl(url);
+            } else if (!allow && state.requested) {
+                state.requested = false;
+                nativeLoadFailed(state.handle, true, url, "", 0, 0);
             }
         });
     }
 
     // Whether the image answers the page's camera, microphone and location requests, read when the page asks
-    static void setPermissionHandler(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.permissionHandler = on;
-                }
-            }
-        });
+    static void setPermissionHandler(int id, boolean on) {
+        onState(id, state -> state.permissionHandler = on);
     }
 
     // Grants or denies an open permission request, nothing for an unknown or answered one
-    static void permissionResult(final int id, final long call, final boolean granted) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                Permission permission = state == null ? null : state.permissions.remove(call);
-                if (permission != null) {
-                    permission.answer(granted);
-                }
+    static void permissionResult(int id, long call, boolean granted) {
+        onState(id, state -> {
+            Permission permission = state.permissions.remove(call);
+            if (permission != null) {
+                permission.answer(granted);
             }
         });
     }
 
     // Whether the image answers the servers' logins, read when a server asks
-    static void setHttpAuthHandler(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.httpAuthHandler = on;
-                }
-            }
-        });
+    static void setHttpAuthHandler(int id, boolean on) {
+        onState(id, state -> state.httpAuthHandler = on);
     }
 
     // Logs in or cancels an open login, user and password only with ok, nothing for an unknown or answered one
-    static void httpAuthResult(final int id, final long call, final boolean ok, final String user,
-            final String password) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                HttpAuthHandler handler = state == null ? null : state.httpAuths.remove(call);
-                if (handler == null) {
-                    return;
-                }
-                if (ok) {
-                    handler.proceed(user, password);
-                } else {
-                    handler.cancel();
-                }
+    static void httpAuthResult(int id, long call, boolean ok, String user, String password) {
+        onState(id, state -> {
+            HttpAuthHandler handler = state.httpAuths.remove(call);
+            if (handler == null) {
+                return;
+            }
+            if (ok) {
+                handler.proceed(user, password);
+            } else {
+                handler.cancel();
             }
         });
     }
 
     // Answers with nativeCookies: the url's cookies as JSON, name and value only since CookieManager hands out no more
-    static void getCookies(final long call, final String url) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                String header = CookieManager.getInstance().getCookie(url);
-                JSONArray cookies = new JSONArray();
-                try {
-                    for (String pair : header == null ? new String[0] : header.split(";")) {
-                        if (pair.trim().isEmpty()) {
-                            continue;
-                        }
-                        int equals = pair.indexOf('='); // a cookie without a name comes as its value alone
-                        cookies.put(new JSONObject()
-                                .put("name", equals < 0 ? "" : pair.substring(0, equals).trim())
-                                .put("value", pair.substring(equals + 1).trim()));
+    static void getCookies(long call, String url) {
+        MAIN.post(() -> {
+            String header = CookieManager.getInstance().getCookie(url);
+            JSONArray cookies = new JSONArray();
+            try {
+                for (String pair : header == null ? new String[0] : header.split(";")) {
+                    if (pair.trim().isEmpty()) {
+                        continue;
                     }
-                } catch (JSONException e) {
-                    throw new IllegalStateException(e);
+                    int equals = pair.indexOf('='); // a cookie without a name comes as its value alone
+                    cookies.put(new JSONObject()
+                            .put("name", equals < 0 ? "" : pair.substring(0, equals).trim())
+                            .put("value", pair.substring(equals + 1).trim()));
                 }
-                nativeCookies(call, cookies.toString());
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
             }
+            nativeCookies(call, cookies.toString());
         });
     }
 
     // Answers with nativeDataDone once the store took the Set-Cookie line and wrote it to disk
-    static void setCookie(final long call, final String url, final String line) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final CookieManager cookies = CookieManager.getInstance();
-                cookies.setCookie(url, line, new ValueCallback<Boolean>() {
-                    @Override
-                    public void onReceiveValue(Boolean ok) {
-                        cookies.flush();
-                        nativeDataDone(call, ok != null && ok);
-                    }
-                });
-            }
+    static void setCookie(long call, String url, String line) {
+        MAIN.post(() -> {
+            final CookieManager cookies = CookieManager.getInstance();
+            cookies.setCookie(url, line, new ValueCallback<Boolean>() {
+                @Override
+                public void onReceiveValue(Boolean ok) {
+                    cookies.flush();
+                    nativeDataDone(call, ok != null && ok);
+                }
+            });
         });
     }
 
     // Answers with nativeDataDone once every part of types finished, not ok when the cache had no WebView to clear it
-    static void clearData(final long call, final int types) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final boolean ok = (types & CACHE) == 0 || clearCache();
-                if ((types & STORAGE) != 0) {
-                    WebStorage.getInstance().deleteAllData();
-                }
-                if ((types & COOKIES) == 0) {
-                    nativeDataDone(call, ok);
-                    return;
-                }
-                final CookieManager cookies = CookieManager.getInstance();
-                cookies.removeAllCookies(new ValueCallback<Boolean>() {
-                    @Override
-                    public void onReceiveValue(Boolean removedAny) {
-                        cookies.flush();
-                        nativeDataDone(call, ok);
-                    }
-                });
+    static void clearData(long call, int types) {
+        MAIN.post(() -> {
+            final boolean ok = (types & CACHE) == 0 || clearCache();
+            if ((types & STORAGE) != 0) {
+                WebStorage.getInstance().deleteAllData();
             }
+            if ((types & COOKIES) == 0) {
+                nativeDataDone(call, ok);
+                return;
+            }
+            final CookieManager cookies = CookieManager.getInstance();
+            cookies.removeAllCookies(new ValueCallback<Boolean>() {
+                @Override
+                public void onReceiveValue(Boolean removedAny) {
+                    cookies.flush();
+                    nativeDataDone(call, ok);
+                }
+            });
         });
     }
 
     // Whether chrome://inspect may attach, a switch of the whole process that WebView wants on the UI thread
-    static void setInspectable(final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                WebView.setWebContentsDebuggingEnabled(on);
-            }
-        });
+    static void setInspectable(boolean on) {
+        MAIN.post(() -> WebView.setWebContentsDebuggingEnabled(on));
     }
 
     // Whether the image hears the page's console, read when the page logs
-    static void setConsoleHandler(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.consoleHandler = on;
-                }
-            }
-        });
+    static void setConsoleHandler(int id, boolean on) {
+        onState(id, state -> state.consoleHandler = on);
     }
 
     // Whether the image hears the page's scrolls, by a listener on the view only while on
-    static void setScrollHandler(final int id, final boolean on) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state != null) {
-                    state.scrollHandler = on;
-                    if (state.view != null) {
-                        state.watchScroll(state.view);
-                    }
-                }
+    static void setScrollHandler(int id, boolean on) {
+        onState(id, state -> {
+            state.scrollHandler = on;
+            if (state.view != null) {
+                state.watchScroll(state.view);
             }
         });
     }
 
     // The page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, which WebView reads from its context's
     // theme when the view is created and on a configuration change
-    static void setAppearance(final int id, final int appearance) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null || state.appearance == appearance) {
-                    return;
-                }
-                state.appearance = appearance;
-                if (state.view != null) {
-                    state.view.getContext().getTheme().applyStyle(theme(state.view.getContext(), appearance), true);
-                    state.view.dispatchConfigurationChanged(state.view.getResources().getConfiguration());
-                }
+    static void setAppearance(int id, int appearance) {
+        onState(id, state -> {
+            if (state.appearance == appearance) {
+                return;
+            }
+            state.appearance = appearance;
+            if (state.view != null) {
+                state.view.getContext().getTheme().applyStyle(theme(state.view.getContext(), appearance), true);
+                state.view.dispatchConfigurationChanged(state.view.getResources().getConfiguration());
+            }
+        });
+    }
+
+    // On the UI thread later: the action with the view's state, skipped once the view closed
+    private static void onState(int id, Consumer<State> action) {
+        MAIN.post(() -> {
+            State state = states.get(id);
+            if (state != null) {
+                action.accept(state);
             }
         });
     }
@@ -746,14 +576,7 @@ public final class DalvikWebView {
         cancelCalls(state);
         WebView view = state.view;
         if (view != null) {
-            endFullscreen(state);
-            view.setWebViewClient(new WebViewClient());
-            view.setWebChromeClient(null);
-            view.setOnScrollChangeListener(null);
-            if (view.getParent() != null) {
-                ((ViewGroup) view.getParent()).removeView(view);
-            }
-            view.destroy();
+            destroy(state, view);
             state.view = null;
         }
         nativeUnregister(state.handle);
@@ -768,12 +591,7 @@ public final class DalvikWebView {
             state.saved = null;
         }
         state.lost = true;
-        endFullscreen(state);
-        view.setWebViewClient(new WebViewClient());
-        view.setWebChromeClient(null);
-        view.setOnScrollChangeListener(null);
-        state.container.removeView(view);
-        view.destroy();
+        destroy(state, view);
         state.container = null;
         state.view = null;
         state.functionsHandler = null;
@@ -789,13 +607,7 @@ public final class DalvikWebView {
     // settings in the dead one's place, whose history starts over
     private static void recreate(State state) {
         cancelCalls(state);
-        WebView dead = state.view;
-        endFullscreen(state);
-        dead.setWebViewClient(new WebViewClient());
-        dead.setWebChromeClient(null);
-        dead.setOnScrollChangeListener(null);
-        state.container.removeView(dead);
-        dead.destroy();
+        destroy(state, state.view);
         state.functionsHandler = null;
         state.listening = false;
         state.backForward = -1;
@@ -808,6 +620,18 @@ public final class DalvikWebView {
         if (state.scrollHandler) {
             nativeScroll(state.handle, 0, 0);
         }
+    }
+
+    // On the UI thread: ends the fullscreen and destroys the view, which no longer calls back and is out of its parent
+    private static void destroy(State state, WebView view) {
+        endFullscreen(state);
+        view.setWebViewClient(new WebViewClient());
+        view.setWebChromeClient(null);
+        view.setOnScrollChangeListener(null);
+        if (view.getParent() != null) {
+            ((ViewGroup) view.getParent()).removeView(view);
+        }
+        view.destroy();
     }
 
     // On the UI thread: a page's fullscreen element in a window of its own, as the activity's surface draws over
@@ -1254,7 +1078,7 @@ public final class DalvikWebView {
 
         // On the UI thread: hands the dialog to the image while it answers all three, else shows ours
         boolean dialog(int kind, String url, String message, String defaultValue, JsResult result) {
-            if (dialogMask == 0) {
+            if (dialogOn == 0) {
                 showDialog(kind, url, message, defaultValue, result);
                 return true;
             }
@@ -1418,7 +1242,7 @@ public final class DalvikWebView {
         long lastFunctionCall;
         final Map<Long, JavaScriptReplyProxy> functionCalls = new HashMap<>();
         int backForward; // the last flags sent, 1 back, 2 forward, -1 to send them again
-        int dialogMask; // nonzero while the image answers all three
+        int dialogOn; // nonzero while the image answers all three
         long lastDialog;
         final Map<Long, Dialog> dialogs = new HashMap<>();
         AlertDialog pageDialog; // our dialog of the page while it shows, without a handler

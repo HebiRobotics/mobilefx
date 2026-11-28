@@ -65,16 +65,6 @@ static NSArray<NSString *> *scrollKeys(void) {
     return @[@"contentOffset", @"zoomScale"];
 }
 
-// A copy of a C string, nil for NULL or bytes that are not UTF-8
-static NSString *copyString(const char *string) {
-    return string == NULL ? nil : [NSString stringWithUTF8String:string];
-}
-
-// The bytes of a string for an upcall, "" for nil, which the image copies before they are released
-static const char *utf8(NSString *string) {
-    return string == nil ? "" : string.UTF8String;
-}
-
 // A string of UIKit's own table, the key itself where it has none
 static NSString *uikitString(NSString *key) {
     return [[NSBundle bundleForClass:UIApplication.class] localizedStringForKey:key value:key table:nil];
@@ -82,7 +72,7 @@ static NSString *uikitString(NSString *key) {
 
 // The web view's URL, "" for none
 static const char *urlString(WKWebView *webView) {
-    return utf8(webView.URL.absoluteString);
+    return mobile_platform_utf8(webView.URL.absoluteString);
 }
 
 // Main thread only: the navigation and UI delegate and observer of one view, which the web view holds weakly,
@@ -159,7 +149,7 @@ static void applyInspectable(WKWebView *webView) {
     NSURL *url = task.request.URL;
     MobilefxWebAssetReply *reply = [[MobilefxWebAssetReply alloc] init];
     if (thread != NULL) {
-        mobilefx_web_on_asset(thread, delegate.handle, utf8(url.path), (__bridge void *) reply);
+        mobilefx_web_on_asset(thread, delegate.handle, mobile_platform_utf8(url.path), (__bridge void *) reply);
     }
     BOOL found = reply.body != nil;
     NSData *body = found ? reply.body : [NSData data];
@@ -186,7 +176,7 @@ static void applyInspectable(WKWebView *webView) {
 void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
     MobilefxWebAssetReply *reply = (__bridge MobilefxWebAssetReply *) request;
     reply.body = [NSData dataWithBytes:bytes length:(NSUInteger) length];
-    reply.mimeType = copyString(mimeType);
+    reply.mimeType = mobile_platform_copy_string(mimeType);
 }
 
 // A new web view's configuration, whose media waits for a tap unless autoplay, with the assets' handler if any
@@ -431,7 +421,7 @@ static WKUserScript *startScript(NSString *source) {
     }
     void *thread = threadOf(self);
     if (thread != NULL) {
-        mobilefx_web_on_console(thread, _handle, [body[@"level"] intValue], utf8(body[@"message"]));
+        mobilefx_web_on_console(thread, _handle, [body[@"level"] intValue], mobile_platform_utf8(body[@"message"]));
     }
 }
 
@@ -485,7 +475,7 @@ static WKUserScript *startScript(NSString *source) {
     }
     long long call = ++_lastCall;
     _calls[@(call)] = replyHandler;
-    mobilefx_web_on_function_call(thread, _handle, call, utf8((NSString *) message.body));
+    mobilefx_web_on_function_call(thread, _handle, call, mobile_platform_utf8((NSString *) message.body));
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
@@ -510,7 +500,7 @@ static WKUserScript *startScript(NSString *source) {
         return;
     }
     if ([keyPath isEqualToString:@"title"]) {
-        mobilefx_web_on_title(thread, _handle, utf8(_webView.title));
+        mobilefx_web_on_title(thread, _handle, mobile_platform_utf8(_webView.title));
     } else if ([keyPath isEqualToString:@"URL"]) {
         mobilefx_web_on_location(thread, _handle, urlString(_webView));
     } else if ([keyPath isEqualToString:@"estimatedProgress"]) {
@@ -531,7 +521,8 @@ static WKUserScript *startScript(NSString *source) {
         decisionHandler(WKNavigationActionPolicyCancel, preferences);
         void *thread = threadOf(self);
         if (thread != NULL) {
-            mobilefx_web_on_download(thread, _handle, utf8(navigationAction.request.URL.absoluteString), "", "", -1);
+            mobilefx_web_on_download(thread, _handle, mobile_platform_utf8(navigationAction.request.URL.absoluteString),
+                    "", "", -1);
         }
         return;
     }
@@ -567,7 +558,7 @@ static WKUserScript *startScript(NSString *source) {
     }
     long long call = ++_lastCall;
     _navigations[@(call)] = decide;
-    mobilefx_web_on_navigation(thread, _handle, call, utf8(request.URL.absoluteString),
+    mobilefx_web_on_navigation(thread, _handle, call, mobile_platform_utf8(request.URL.absoluteString),
             type == WKNavigationTypeLinkActivated || type == WKNavigationTypeFormSubmitted);
 }
 
@@ -624,10 +615,10 @@ static WKUserScript *startScript(NSString *source) {
         int domain = [error.domain isEqualToString:NSURLErrorDomain] ? 2 : 3;
         // a provisional failure leaves the view on the previous page, the error names the url that failed
         id failing = error.userInfo[NSURLErrorFailingURLErrorKey];
-        const char *url = [failing isKindOfClass:NSURL.class] ? utf8(((NSURL *) failing).absoluteString)
+        const char *url = [failing isKindOfClass:NSURL.class] ? mobile_platform_utf8(((NSURL *) failing).absoluteString)
                 : urlString(_webView);
         mobilefx_web_on_load_failed(thread, _handle, cancelled, url,
-                utf8(error.localizedDescription), domain, (int) error.code);
+                mobile_platform_utf8(error.localizedDescription), domain, (int) error.code);
     }
 }
 
@@ -647,7 +638,8 @@ static WKUserScript *startScript(NSString *source) {
     if (navigationResponse.isForMainFrame && status >= 400) {
         void *thread = threadOf(self);
         if (thread != NULL) {
-            mobilefx_web_on_http_error(thread, _handle, utf8(response.URL.absoluteString), (int) status);
+            mobilefx_web_on_http_error(thread, _handle, mobile_platform_utf8(response.URL.absoluteString),
+                    (int) status);
         }
     }
     // An error without a body to show, as a 401 with none, is the server's page and not a download
@@ -655,8 +647,9 @@ static WKUserScript *startScript(NSString *source) {
     if (navigationResponse.isForMainFrame && download) {
         void *thread = threadOf(self);
         if (thread != NULL) {
-            mobilefx_web_on_download(thread, _handle, utf8(response.URL.absoluteString), utf8(response.MIMEType),
-                    utf8(response.suggestedFilename), response.expectedContentLength);
+            mobilefx_web_on_download(thread, _handle, mobile_platform_utf8(response.URL.absoluteString),
+                    mobile_platform_utf8(response.MIMEType), mobile_platform_utf8(response.suggestedFilename),
+                    response.expectedContentLength);
         }
     }
     decisionHandler(download ? WKNavigationResponsePolicyCancel : WKNavigationResponsePolicyAllow);
@@ -686,7 +679,8 @@ static WKUserScript *startScript(NSString *source) {
     }
     long long call = ++_lastCall;
     _dialogs[@(call)] = answer;
-    mobilefx_web_on_dialog(thread, _handle, call, kind, utf8(message), kind == 2 ? utf8(defaultText) : NULL);
+    mobilefx_web_on_dialog(thread, _handle, call, kind, mobile_platform_utf8(message),
+            kind == 2 ? mobile_platform_utf8(defaultText) : NULL);
 }
 
 // The platform's dialog, presented from the topmost controller of the view's window, cancelled without one
@@ -791,7 +785,7 @@ static WKUserScript *startScript(NSString *source) {
             : [NSString stringWithFormat:@"%@://%@:%ld", origin.protocol, origin.host, (long) origin.port];
     long long call = ++_lastCall;
     _permissions[@(call)] = decisionHandler;
-    mobilefx_web_on_permission(thread, _handle, call, utf8(name), kinds);
+    mobilefx_web_on_permission(thread, _handle, call, mobile_platform_utf8(name), kinds);
 }
 
 - (void)answerPermission:(long long)call granted:(BOOL)granted {
@@ -826,7 +820,8 @@ static WKUserScript *startScript(NSString *source) {
     }
     long long call = ++_lastCall;
     _httpAuths[@(call)] = completionHandler;
-    mobilefx_web_on_http_auth(thread, _handle, call, utf8(space.host), utf8(space.realm));
+    mobilefx_web_on_http_auth(thread, _handle, call, mobile_platform_utf8(space.host),
+            mobile_platform_utf8(space.realm));
 }
 
 - (void)answerHttpAuth:(long long)call user:(NSString *)user password:(NSString *)password {
@@ -885,11 +880,24 @@ int mobilefx_web_create(void *handle) {
     return viewId;
 }
 
+// Main thread: fails the load of a URL that does not parse, started first, so the load fails as one that ran, unless
+// the start closed the view
+static void failInvalidUrl(MobilefxWebDelegate *delegate, NSString *string) {
+    void *thread = threadOf(delegate);
+    if (thread != NULL) {
+        mobilefx_web_on_load_started(thread, delegate.handle, mobile_platform_utf8(string));
+        if (delegate.handle != NULL) {
+            mobilefx_web_on_load_failed(thread, delegate.handle, 0, mobile_platform_utf8(string), "Invalid URL", 2,
+                    NSURLErrorBadURL);
+        }
+    }
+}
+
 // WebEngine.load0 in the image calls this from any thread, the headers a JSON object or NULL, a URL that does not
 // parse fails the load
 void mobilefx_web_load(int viewId, const char *url, const char *headers) {
-    NSString *string = copyString(url);
-    NSString *headerString = copyString(headers);
+    NSString *string = mobile_platform_copy_string(url);
+    NSString *headerString = mobile_platform_copy_string(headers);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
@@ -897,15 +905,7 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
             return;
         }
         if (parsed == nil) {
-            void *thread = threadOf(delegate);
-            if (thread != NULL) {
-                // started first, so the load fails as one that ran, unless the start closed the view
-                mobilefx_web_on_load_started(thread, delegate.handle, utf8(string));
-                if (delegate.handle != NULL) {
-                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL",
-                            2, NSURLErrorBadURL);
-                }
-            }
+            failInvalidUrl(delegate, string);
             return;
         }
         NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:parsed];
@@ -925,7 +925,7 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
 // WebEngine.post0 in the image calls this from any thread: a form post of the length bytes of the body, a URL that
 // does not parse fails the load
 void mobilefx_web_post(int viewId, const char *url, const char *body, int length) {
-    NSString *string = copyString(url);
+    NSString *string = mobile_platform_copy_string(url);
     NSData *data = [NSData dataWithBytes:body length:(NSUInteger) length];
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
@@ -934,14 +934,7 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
             return;
         }
         if (parsed == nil) {
-            void *thread = threadOf(delegate);
-            if (thread != NULL) {
-                mobilefx_web_on_load_started(thread, delegate.handle, utf8(string));
-                if (delegate.handle != NULL) {
-                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL",
-                            2, NSURLErrorBadURL);
-                }
-            }
+            failInvalidUrl(delegate, string);
             return;
         }
         NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:parsed];
@@ -955,9 +948,9 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
 // WebEngine.loadContent0 in the image calls this from any thread: text/html as a string, anything else as
 // UTF-8 data, whose base URL may not be nil and is about:blank without one
 void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUrl) {
-    NSString *contentString = copyString(content);
-    NSString *mimeString = copyString(mimeType);
-    NSString *baseString = copyString(baseUrl);
+    NSString *contentString = mobile_platform_copy_string(content);
+    NSString *mimeString = mobile_platform_copy_string(mimeType);
+    NSString *baseString = mobile_platform_copy_string(baseUrl);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         WKWebView *webView = delegate.webView;
@@ -1039,7 +1032,7 @@ void mobilefx_web_set_assets(int viewId, int on) {
 
 // WebEngine.setUserAgent0 in the image calls this from any thread, NULL for WebKit's own
 void mobilefx_web_set_user_agent(int viewId, const char *ua) {
-    NSString *string = copyString(ua);
+    NSString *string = mobile_platform_copy_string(ua);
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).webView.customUserAgent = string;
     });
@@ -1081,14 +1074,14 @@ static void scriptResult(MobilefxWebDelegate *delegate, long long call, NSString
     void *thread = threadOf(delegate);
     if (thread != NULL) {
         mobilefx_web_on_script_result(thread, delegate.handle, call, json == nil ? NULL : json.UTF8String,
-                error == nil ? NULL : utf8(error));
+                error == nil ? NULL : mobile_platform_utf8(error));
     }
 }
 
 // WebEngine.executeScript0 in the image calls this from any thread, and the result of call follows on the main
 // thread unless the view closes first
 void mobilefx_web_execute_script(int viewId, long long call, const char *script) {
-    NSString *string = copyString(script);
+    NSString *string = mobile_platform_copy_string(script);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         WKWebView *webView = delegate.webView;
@@ -1109,7 +1102,7 @@ void mobilefx_web_execute_script(int viewId, long long call, const char *script)
 // WebEngine.setFunctions0 in the image calls this from any thread: the document start script of window.app
 // for the pages loaded afterwards, NULL to remove it and its channel
 void mobilefx_web_set_functions(int viewId, const char *script) {
-    NSString *string = copyString(script);
+    NSString *string = mobile_platform_copy_string(script);
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) setFunctions:string];
     });
@@ -1118,7 +1111,7 @@ void mobilefx_web_set_functions(int viewId, const char *script) {
 // WebEngine.functionResult0 in the image calls this from any thread, once per call, NULL for undefined. An
 // unknown or answered call does nothing
 void mobilefx_web_function_result(int viewId, long long call, const char *reply) {
-    NSString *string = copyString(reply);
+    NSString *string = mobile_platform_copy_string(reply);
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) answer:call reply:string];
     });
@@ -1135,7 +1128,7 @@ void mobilefx_web_set_dialog_handlers(int viewId, int mask) {
 // WebEngine.dialogResult0 in the image calls this from any thread, once per call, text only for a prompt's
 // OK. An unknown or answered call does nothing
 void mobilefx_web_dialog_result(int viewId, long long call, int ok, const char *text) {
-    NSString *string = copyString(text);
+    NSString *string = mobile_platform_copy_string(text);
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) answerDialog:call ok:ok != 0 text:string];
     });
@@ -1184,8 +1177,8 @@ void mobilefx_web_set_http_auth_handler(int viewId, int on) {
 // WebEngine.httpAuthResult0 in the image calls this from any thread, once per call, user and password only with
 // ok. An unknown or answered call does nothing
 void mobilefx_web_http_auth_result(int viewId, long long call, int ok, const char *user, const char *password) {
-    NSString *user0 = ok != 0 ? copyString(user) : nil;
-    NSString *password0 = copyString(password);
+    NSString *user0 = ok != 0 ? mobile_platform_copy_string(user) : nil;
+    NSString *password0 = mobile_platform_copy_string(password);
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) answerHttpAuth:call user:user0 password:password0];
     });
@@ -1251,8 +1244,8 @@ void mobilefx_web_get_cookies(long long call, const char *url) {
 // WebData.setCookie0 in the image calls this from any thread with one Set-Cookie line, and the end of call
 // follows on the main thread once every cookie it parses is stored, not ok if it parses none
 void mobilefx_web_set_cookie(long long call, const char *url, const char *setCookie) {
-    NSString *urlString = copyString(url);
-    NSString *line = copyString(setCookie);
+    NSString *urlString = mobile_platform_copy_string(url);
+    NSString *line = mobile_platform_copy_string(setCookie);
     dispatch_async(dispatch_get_main_queue(), ^{
         NSURL *nsUrl = urlString == nil ? nil : [NSURL URLWithString:urlString];
         NSArray<NSHTTPCookie *> *cookies = nsUrl == nil || line == nil ? @[]

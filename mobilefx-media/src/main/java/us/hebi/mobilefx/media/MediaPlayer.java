@@ -31,10 +31,13 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.io.IOException;
 import java.util.Map;
 import java.util.function.Consumer;
+
+import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 
 /**
  * MediaPlayer as AVPlayer and media3 ExoPlayer: plays audio or video from a source. The source is a URI with a scheme:
@@ -396,12 +399,6 @@ public final class MediaPlayer implements AutoCloseable {
         return rate > 0;
     }
 
-    static void checkThread() {
-        if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("Not on FX application thread; currentThread = " + Thread.currentThread().getName());
-        }
-    }
-
     private boolean usable() {
         return !closed && error.get() == null && id != 0;
     }
@@ -525,24 +522,11 @@ public final class MediaPlayer implements AutoCloseable {
     // On the OS's main thread, which is the FX thread on iOS
     private static void onFx(ObjectHandle handle, Consumer<MediaPlayer> event) {
         MediaPlayer player = PLAYERS.get(handle);
-        onFx(() -> {
+        FxThread.onFx(() -> {
             if (!player.isClosed()) {
                 event.accept(player);
             }
         });
-    }
-
-    static void onFx(Runnable deliver) {
-        if (Platform.isFxApplicationThread()) {
-            try {
-                deliver.run();
-            } catch (Throwable e) {
-                Thread thread = Thread.currentThread();
-                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
-            }
-        } else {
-            Platform.runLater(deliver);
-        }
     }
 
     @Platforms({ANDROID.class, IOS.class})

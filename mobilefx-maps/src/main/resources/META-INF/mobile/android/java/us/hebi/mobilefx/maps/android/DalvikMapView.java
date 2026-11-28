@@ -48,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * The Google maps of the image's map views, called by the image through JNI (mobilefx_maps.c) on any thread, which get
@@ -107,38 +108,31 @@ public final class DalvikMapView {
     // Moves the camera of the map of the id once it is ready, on any thread, animated for a duration [ms] above 0, the
     // tilt within Google's 0 to 90 [deg], then sends the camera as type 3 with the move's sequence. Nothing for a
     // surface or once closed
-    static void moveCamera(final int id, final double latitudeDeg, final double longitudeDeg, final double zoom,
-            final double bearingDeg, final double tiltDeg, final int durationMs, final long sequence) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                float tilt = (float) Math.max(0, Math.min(90, tiltDeg));
-                final CameraPosition camera = new CameraPosition(
-                        new LatLng(latitudeDeg, longitudeDeg), (float) zoom, tilt, (float) bearingDeg);
-                state.camera = camera;
-                View view = MobileNativeViews.get(id);
-                if (view instanceof MapView) {
-                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
-                        @Override
-                        public void onMapReady(GoogleMap map) {
-                            CameraUpdate update = CameraUpdateFactory.newCameraPosition(camera);
-                            state.sequence = sequence; // before the call, whose events may come inside it
-                            if (durationMs > 0) {
-                                map.animateCamera(update, durationMs, null);
-                            } else {
-                                map.moveCamera(update);
-                            }
-                            state.send(3, false);
+    static void moveCamera(int id, double latitudeDeg, double longitudeDeg, double zoom,
+            double bearingDeg, double tiltDeg, int durationMs, long sequence) {
+        onState(id, state -> {
+            float tilt = (float) Math.max(0, Math.min(90, tiltDeg));
+            final CameraPosition camera = new CameraPosition(
+                    new LatLng(latitudeDeg, longitudeDeg), (float) zoom, tilt, (float) bearingDeg);
+            state.camera = camera;
+            View view = MobileNativeViews.get(id);
+            if (view instanceof MapView) {
+                ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                    @Override
+                    public void onMapReady(GoogleMap map) {
+                        CameraUpdate update = CameraUpdateFactory.newCameraPosition(camera);
+                        state.sequence = sequence; // before the call, whose events may come inside it
+                        if (durationMs > 0) {
+                            map.animateCamera(update, durationMs, null);
+                        } else {
+                            map.moveCamera(update);
                         }
-                    });
-                } else {
-                    state.sequence = sequence;
-                    state.unapplied = true;
-                }
+                        state.send(3, false);
+                    }
+                });
+            } else {
+                state.sequence = sequence;
+                state.unapplied = true;
             }
         });
     }
@@ -157,26 +151,19 @@ public final class DalvikMapView {
     }
 
     // Shows the map of the id light or dark once it is ready, a surface at once, on any thread. Nothing once closed
-    static void setDark(final int id, final boolean dark) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.dark = dark;
-                View view = MobileNativeViews.get(id);
-                if (view instanceof MapView) {
-                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
-                        @Override
-                        public void onMapReady(GoogleMap map) {
-                            map.setMapColorScheme(colorScheme(dark));
-                        }
-                    });
-                } else if (view != null) {
-                    view.setBackgroundColor(surfaceColor(dark));
-                }
+    static void setDark(int id, boolean dark) {
+        onState(id, state -> {
+            state.dark = dark;
+            View view = MobileNativeViews.get(id);
+            if (view instanceof MapView) {
+                ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                    @Override
+                    public void onMapReady(GoogleMap map) {
+                        map.setMapColorScheme(colorScheme(dark));
+                    }
+                });
+            } else if (view != null) {
+                view.setBackgroundColor(surfaceColor(dark));
             }
         });
     }
@@ -293,63 +280,42 @@ public final class DalvikMapView {
 
     // Adds a marker of the id at the point [deg] with Google's defaults to the map of the id, on any thread, kept with
     // its options for a view created again. Nothing for a surface or once closed
-    static void addMarker(final int id, final int marker, final double latitude, final double longitude) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                MarkerOptions options = new MarkerOptions().position(new LatLng(latitude, longitude));
-                state.markerOptions.put(marker, options);
-                state.addMarker(marker, options);
-            }
+    static void addMarker(int id, int marker, double latitude, double longitude) {
+        onState(id, state -> {
+            MarkerOptions options = new MarkerOptions().position(new LatLng(latitude, longitude));
+            state.markerOptions.put(marker, options);
+            state.addMarker(marker, options);
         });
     }
 
     // Removes the marker of the id from the map of the id, on any thread. Nothing once closed
-    static void removeMarker(final int id, final int marker) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.markerOptions.remove(marker);
-                state.markerIcons.remove(marker);
-                if (state.selected == marker) {
-                    state.selected = 0;
-                }
-                Marker removed = state.markers.remove(marker);
-                if (removed != null) {
-                    removed.remove();
-                }
+    static void removeMarker(int id, int marker) {
+        onState(id, state -> {
+            state.markerOptions.remove(marker);
+            state.markerIcons.remove(marker);
+            if (state.selected == marker) {
+                state.selected = 0;
+            }
+            Marker removed = state.markers.remove(marker);
+            if (removed != null) {
+                removed.remove();
             }
         });
     }
 
     // Opens the info window of the marker of the id on the map of the id, on any thread, 0 closes the open one. A
     // marker not on a ready map yet opens once it is added. Nothing once closed
-    static void selectMarker(final int id, final int marker) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
+    static void selectMarker(int id, int marker) {
+        onState(id, state -> {
+            Marker previous = state.markers.get(state.selected);
+            state.selected = marker;
+            if (marker != 0) {
+                Marker selected = state.markers.get(marker);
+                if (selected != null) {
+                    selected.showInfoWindow(); // closes any other window
                 }
-                Marker previous = state.markers.get(state.selected);
-                state.selected = marker;
-                if (marker != 0) {
-                    Marker selected = state.markers.get(marker);
-                    if (selected != null) {
-                        selected.showInfoWindow(); // closes any other window
-                    }
-                } else if (previous != null) {
-                    previous.hideInfoWindow();
-                }
+            } else if (previous != null) {
+                previous.hideInfoWindow();
             }
         });
     }
@@ -424,47 +390,29 @@ public final class DalvikMapView {
 
     // Keeps the pixels as the icon of the id for the markers of the map of the id, on any thread, scaled from scale
     // pixels per dp to the screen's density. Nothing once closed
-    static void addIcon(final int id, final int icon, int[] argb, int width, int height, double scale) {
+    static void addIcon(int id, int icon, int[] argb, int width, int height, double scale) {
         float density = Resources.getSystem().getDisplayMetrics().density;
         Bitmap pixels = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
         final Bitmap bitmap = Bitmap.createScaledBitmap(pixels, Math.max(1, (int) Math.round(width * density / scale)),
                 Math.max(1, (int) Math.round(height * density / scale)), true);
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state != null) {
-                    state.icons.put(icon, bitmap);
-                }
-            }
-        });
+        onState(id, state -> state.icons.put(icon, bitmap));
     }
 
     // Drops the icon of the id of the map of the id, which no marker shows any more, on any thread
-    static void removeIcon(final int id, final int icon) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state != null) {
-                    state.icons.remove(icon);
-                    state.descriptors.remove(icon);
-                }
-            }
+    static void removeIcon(int id, int icon) {
+        onState(id, state -> {
+            state.icons.remove(icon);
+            state.descriptors.remove(icon);
         });
     }
 
     // The change to the options of the marker of the id on the map of the id and to its Google marker, null until the
     // map is ready, on the UI thread. Nothing once closed or for a removed marker
-    private static void changeMarker(final int id, final int marker, final MarkerChange change) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                MarkerOptions options = state == null ? null : state.markerOptions.get(marker);
-                if (options != null) {
-                    change.apply(state, options, state.markers.get(marker));
-                }
+    private static void changeMarker(int id, int marker, MarkerChange change) {
+        onState(id, state -> {
+            MarkerOptions options = state.markerOptions.get(marker);
+            if (options != null) {
+                change.apply(state, options, state.markers.get(marker));
             }
         });
     }
@@ -477,21 +425,24 @@ public final class DalvikMapView {
 
     // The callback with the Google map of the id once it is ready, on the UI thread, kept in the map's state as the last
     // of its key for a view created again. Nothing for a surface or once closed
-    private static void whenReady(final int id, final String key, final OnMapReadyCallback callback) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.changes.put(key, callback);
-                View view = MobileNativeViews.get(id);
-                if (view instanceof MapView) {
-                    ((MapView) view).getMapAsync(callback);
-                } else {
-                    state.unapplied = true;
-                }
+    private static void whenReady(int id, String key, OnMapReadyCallback callback) {
+        onState(id, state -> {
+            state.changes.put(key, callback);
+            View view = MobileNativeViews.get(id);
+            if (view instanceof MapView) {
+                ((MapView) view).getMapAsync(callback);
+            } else {
+                state.unapplied = true;
+            }
+        });
+    }
+
+    // On the UI thread later: the action with the state of the map of the id. Nothing once closed
+    private static void onState(int id, Consumer<State> action) {
+        MAIN.post(() -> {
+            State state = STATES.get(id);
+            if (state != null) {
+                action.accept(state);
             }
         });
     }
@@ -500,37 +451,26 @@ public final class DalvikMapView {
 
     // Adds a shape of the id, 0 polyline, 1 polygon or 2 circle, at the index of the shapes of the map of the id, the
     // first lowest, with Google's defaults, on any thread, kept for a view created again. Nothing once closed
-    static void addShape(final int id, final int shape, final int kind, final int index) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                Shape added = new Shape(kind);
-                state.shapes.put(shape, added);
-                state.shapeOrder.add(Math.max(0, Math.min(index, state.shapeOrder.size())), shape);
-                state.addShape(added);
-                state.orderShapes();
-            }
+    static void addShape(int id, int shape, int kind, int index) {
+        onState(id, state -> {
+            Shape added = new Shape(kind);
+            state.shapes.put(shape, added);
+            state.shapeOrder.add(Math.max(0, Math.min(index, state.shapeOrder.size())), shape);
+            state.addShape(added);
+            state.orderShapes();
         });
     }
 
     // Removes the shape of the id from the map of the id, on any thread. Nothing once closed
-    static void removeShape(final int id, final int shape) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                Shape removed = state == null ? null : state.shapes.remove(shape);
-                if (removed == null) {
-                    return;
-                }
-                state.shapeOrder.remove(Integer.valueOf(shape));
-                removed.remove();
-                state.orderShapes();
+    static void removeShape(int id, int shape) {
+        onState(id, state -> {
+            Shape removed = state.shapes.remove(shape);
+            if (removed == null) {
+                return;
             }
+            state.shapeOrder.remove(Integer.valueOf(shape));
+            removed.remove();
+            state.orderShapes();
         });
     }
 
@@ -585,16 +525,12 @@ public final class DalvikMapView {
 
     // The change to the shape of the id on the map of the id, then shown on its Google shape once the map is ready, on
     // the UI thread. Nothing once closed or for a removed shape
-    private static void changeShape(final int id, final int shape, final ShapeChange change) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = STATES.get(id);
-                Shape changed = state == null ? null : state.shapes.get(shape);
-                if (changed != null) {
-                    change.apply(changed);
-                    changed.update();
-                }
+    private static void changeShape(int id, int shape, ShapeChange change) {
+        onState(id, state -> {
+            Shape changed = state.shapes.get(shape);
+            if (changed != null) {
+                change.apply(changed);
+                changed.update();
             }
         });
     }
@@ -752,78 +688,64 @@ public final class DalvikMapView {
 
     // Answers the request with the ARGB pixels of the map of the id once it is ready and its tiles have loaded, on any
     // thread. None for a surface, nothing once closed
-    static void snapshot(final int id, final long request) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                View view = MobileNativeViews.get(id);
-                if (!(view instanceof MapView)) {
-                    nativeSnapshot(state.handle, request, null, 0, 0);
-                    return;
-                }
-                ((MapView) view).getMapAsync(new OnMapReadyCallback() {
-                    @Override
-                    public void onMapReady(GoogleMap map) {
-                        if (state.closed) {
-                            return;
-                        }
-                        GoogleMap.SnapshotReadyCallback callback = new GoogleMap.SnapshotReadyCallback() {
-                            @Override
-                            public void onSnapshotReady(Bitmap bitmap) {
-                                if (state.closed) {
-                                    return;
-                                }
-                                if (bitmap == null) {
-                                    nativeSnapshot(state.handle, request, null, 0, 0);
-                                    return;
-                                }
-                                int width = bitmap.getWidth();
-                                int height = bitmap.getHeight();
-                                int[] pixels = new int[width * height];
-                                bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-                                nativeSnapshot(state.handle, request, pixels, width, height);
-                            }
-                        };
-                        if (state.loaded) {
-                            map.snapshot(callback);
-                        } else {
-                            state.snapshots.add(callback);
-                        }
-                    }
-                });
+    static void snapshot(int id, long request) {
+        onState(id, state -> {
+            View view = MobileNativeViews.get(id);
+            if (!(view instanceof MapView)) {
+                nativeSnapshot(state.handle, request, null, 0, 0);
+                return;
             }
+            ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                @Override
+                public void onMapReady(GoogleMap map) {
+                    if (state.closed) {
+                        return;
+                    }
+                    GoogleMap.SnapshotReadyCallback callback = new GoogleMap.SnapshotReadyCallback() {
+                        @Override
+                        public void onSnapshotReady(Bitmap bitmap) {
+                            if (state.closed) {
+                                return;
+                            }
+                            if (bitmap == null) {
+                                nativeSnapshot(state.handle, request, null, 0, 0);
+                                return;
+                            }
+                            int width = bitmap.getWidth();
+                            int height = bitmap.getHeight();
+                            int[] pixels = new int[width * height];
+                            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+                            nativeSnapshot(state.handle, request, pixels, width, height);
+                        }
+                    };
+                    if (state.loaded) {
+                        map.snapshot(callback);
+                    } else {
+                        state.snapshots.add(callback);
+                    }
+                }
+            });
         });
     }
 
     // The query's answer once the Google map of the id is ready, on the UI thread, none for a surface or the view gone
     // with its activity. Nothing once closed
-    private static void query(final int id, final long request, final Query query) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                final State state = STATES.get(id);
-                if (state == null) {
-                    return;
-                }
-                final View view = MobileNativeViews.get(id);
-                if (!(view instanceof MapView)) {
-                    nativeQuery(state.handle, request, null);
-                    return;
-                }
-                ((MapView) view).getMapAsync(new OnMapReadyCallback() {
-                    @Override
-                    public void onMapReady(GoogleMap map) {
-                        if (!state.closed) {
-                            nativeQuery(state.handle, request,
-                                    query.answer(map, view.getResources().getDisplayMetrics().density));
-                        }
-                    }
-                });
+    private static void query(int id, long request, Query query) {
+        onState(id, state -> {
+            final View view = MobileNativeViews.get(id);
+            if (!(view instanceof MapView)) {
+                nativeQuery(state.handle, request, null);
+                return;
             }
+            ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                @Override
+                public void onMapReady(GoogleMap map) {
+                    if (!state.closed) {
+                        nativeQuery(state.handle, request,
+                                query.answer(map, view.getResources().getDisplayMetrics().density));
+                    }
+                }
+            });
         });
     }
 

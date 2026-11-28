@@ -49,7 +49,7 @@ final class WalkMode extends ChartMode {
             }
         });
 
-        var rateRow = new ListItem("Stream rate (kHz)");
+        var rateRow = new ListItem("Stream rate (Hz)");
         rateRow.setContent(ratePicker);
         var resetRow = ListItem.disclosure("Reset view & walk", "Restore zoom and 1M points", this::reset);
         setControls(new ListGroup("1M Points", rateRow, resetRow));
@@ -122,7 +122,7 @@ final class WalkMode extends ChartMode {
     private final XYChart chart;
     private final Zoomer zoomer;
     private final StackPane card;
-    private final SegmentedControl ratePicker = new SegmentedControl("10", "100", "500");
+    private final SegmentedControl ratePicker = new SegmentedControl("10k", "100k", "500k");
 
     private int rateHz = RATES_HZ[1];
     private AnimationTimer timer;

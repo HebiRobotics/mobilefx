@@ -12,6 +12,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.net.HttpCookie;
 import java.net.URI;
@@ -39,7 +40,7 @@ public final class WebData {
 
     /** The cookies the platform would send to the url. Android knows only their names and values */
     public static CompletableFuture<List<HttpCookie>> getCookies(String url) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         var uri = URI.create(url);
         var result = new FxFuture<List<HttpCookie>>();
         if (onDesktop(result)) {
@@ -68,7 +69,7 @@ public final class WebData {
      * @throws IllegalArgumentException for a value, domain or path with ';', ',' or a control character
      */
     public static CompletableFuture<Void> setCookie(String url, HttpCookie cookie) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         String line = setCookieLine(cookie, Instant.now());
         var result = new FxFuture<Void>();
         if (onDesktop(result)) {
@@ -98,7 +99,7 @@ public final class WebData {
     }
 
     private static CompletableFuture<Void> clearData(int types) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         var result = new FxFuture<Void>();
         if (onDesktop(result)) {
             return result;
@@ -240,13 +241,13 @@ public final class WebData {
     @CEntryPoint(name = "mobilefx_web_on_cookies")
     static void onCookies(IsolateThread thread, long call, CCharPointer json) {
         String json0 = CTypeConversion.toJavaString(json);
-        WebEngine.onFx(() -> cookiesArrived(call, json0));
+        FxThread.onFx(() -> cookiesArrived(call, json0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_data_done")
     static void onDataDone(IsolateThread thread, long call, int ok) {
-        WebEngine.onFx(() -> dataDone(call, ok != 0));
+        FxThread.onFx(() -> dataDone(call, ok != 0));
     }
 
     // ================== NATIVE SECTION ==================

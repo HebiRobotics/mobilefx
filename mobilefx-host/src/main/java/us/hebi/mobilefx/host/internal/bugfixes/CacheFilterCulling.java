@@ -39,7 +39,7 @@ import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
  * @author Florian Enner
  * @since 18 Oct 2026
  */
-public final class CacheFilterCulling {
+final class CacheFilterCulling {
 
     @TargetClass(className = "com.sun.javafx.sg.prism.CacheFilter")
     static final class Target_CacheFilter {

@@ -2,6 +2,7 @@ package us.hebi.mobilefx.web;
 
 import javafx.event.Event;
 import javafx.event.EventType;
+import us.hebi.mobilefx.host.internal.FxThread;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -62,7 +63,7 @@ public final class WebDialogEvent extends Event {
     }
 
     private void answer(boolean ok, String text) {
-        WebEngine.checkThread();
+        FxThread.checkThread();
         if (answered.compareAndSet(false, true)) {
             answer.accept(ok, text);
         }

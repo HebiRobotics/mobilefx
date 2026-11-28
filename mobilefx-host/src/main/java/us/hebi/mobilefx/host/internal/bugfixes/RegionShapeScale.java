@@ -40,7 +40,7 @@ import static com.sun.javafx.logging.PulseLogger.PULSE_LOGGING_ENABLED;
  * @author Florian Enner
  * @since 24 Oct 2026
  */
-public final class RegionShapeScale {
+final class RegionShapeScale {
 
     @TargetClass(className = "com.sun.javafx.sg.prism.NGRegion")
     static final class Target_NGRegion {

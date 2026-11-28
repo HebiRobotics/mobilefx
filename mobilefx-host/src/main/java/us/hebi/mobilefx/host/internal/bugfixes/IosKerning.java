@@ -23,7 +23,7 @@ import org.graalvm.nativeimage.Platforms;
  * @author Florian Enner
  * @since 23 Oct 2026
  */
-public final class IosKerning {
+final class IosKerning {
 
     @Platforms(Platform.IOS.class)
     @TargetClass(className = "com.sun.javafx.font.PrismFont")

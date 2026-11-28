@@ -414,8 +414,8 @@ public final class ChartsPage extends Page {
     static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
     private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
     private static final PseudoClass PID = PseudoClass.getPseudoClass("pid");
-    private static final PseudoClass SHORT = PseudoClass.getPseudoClass("short");
-    private static final double SHORT_HEIGHT = 480;
+    static final PseudoClass SHORT = PseudoClass.getPseudoClass("short");
+    static final double SHORT_HEIGHT = 480;
     static final double CONTROLS_WIDTH = 300;
 
     private final AudioMode audio;

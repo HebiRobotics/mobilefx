@@ -32,7 +32,7 @@ import java.nio.ByteBuffer;
  * @author Florian Enner
  * @since 25 Oct 2026
  */
-public final class AndroidColorGlyphScale {
+final class AndroidColorGlyphScale {
 
     @Platforms(Platform.ANDROID.class)
     @TargetClass(className = "com.sun.prism.Graphics")

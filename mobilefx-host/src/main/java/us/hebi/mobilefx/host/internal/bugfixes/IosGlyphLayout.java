@@ -25,7 +25,7 @@ import org.graalvm.nativeimage.Platforms;
  * @author Florian Enner
  * @since 25 Oct 2026
  */
-public final class IosGlyphLayout {
+final class IosGlyphLayout {
 
     @Platforms(Platform.IOS.class)
     @TargetClass(className = "com.sun.javafx.font.coretext.CTFactory")

@@ -26,7 +26,7 @@ import java.io.InputStream;
  * @author Florian Enner
  * @since 26 Oct 2026
  */
-public final class ImageIoFallback {
+final class ImageIoFallback {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @TargetClass(className = "com.sun.javafx.iio.ImageStorage")

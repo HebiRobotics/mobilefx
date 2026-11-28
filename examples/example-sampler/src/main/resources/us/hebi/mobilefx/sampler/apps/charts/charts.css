@@ -80,7 +80,7 @@
   -fx-min-height: 0;
 }
 
-/* a phone in landscape (ChartsPage.SHORT_HEIGHT): tighter around the cards so both audio plots keep a usable height */
+/* a phone in landscape (ChartsPage.SHORT_HEIGHT): tighter around the cards so the plots keep a usable height */
 .charts-demo:short .charts-pane,
 .root:android .charts-demo:short .charts-pane {
   -fx-padding: 8px 16px;
