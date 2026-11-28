@@ -103,7 +103,7 @@ public class TextTouchTest {
                 .forEach(Window::hide));
     }
 
-    // UITextField of iOS 27 (parts 25, 27 and 28): a held finger far from the caret takes the caret under the loupe,
+    // UITextField of iOS 27: a held finger far from the caret takes the caret under the loupe,
     // and the lift shows no menu
     @FxTest
     public void iosLongPressFarFromTheCaretMovesIt() throws Exception {
@@ -153,7 +153,7 @@ public class TextTouchTest {
         assertTrue(menuItems().isEmpty(), "without a drag either");
     }
 
-    // UITextField of iOS 27 (part 28): a finger that rests within about 41 pt of the caret leaves it in its place, in
+    // UITextField of iOS 27: a finger that rests within about 41 pt of the caret leaves it in its place, in
     // its word or the next, and the lift shows the menu. Farther away, also in the caret's own word, the caret goes
     // to the finger.
     @FxTest
@@ -202,7 +202,7 @@ public class TextTouchTest {
     }
 
     // from a caret that the held finger left in its place a drag moves the caret by as much as the finger, not to it
-    // (part 28: from 6 with the finger 21.5 pt to its right, -20 pt gives 4 and +20 pt gives 9), and no menu follows
+    // (from 6 with the finger 21.5 pt to its right, -20 pt gives 4 and +20 pt gives 9), and no menu follows
     @FxTest
     public void iosDragAfterAHoldNearTheCaretMovesItByAsMuch() throws Exception {
         var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -265,7 +265,7 @@ public class TextTouchTest {
         assertNull(FxTester.runAndWait(() -> lens(scene)));
     }
 
-    // An EditText on the S20 (part 26): the word is highlighted under the magnifier while the finger is down, the
+    // An EditText on the S20: the word is highlighted under the magnifier while the finger is down, the
     // handles and the toolbar come at the lift
     @FxTest
     public void androidLongPressShowsHandlesAndMenuAtTheLift() throws Exception {
@@ -289,7 +289,7 @@ public class TextTouchTest {
         assertEquals(List.of("Cut", "Copy", "Paste"), menuItems(), "all of it is selected");
     }
 
-    // An EditText of Android 16 (part 32): the held finger takes whole words into the selection, the one
+    // An EditText of Android 16: the held finger takes whole words into the selection, the one
     // it is in and not yet from the space next to it, with no characters in between
     @FxTest
     public void androidHoldDragExtendsByWord() throws Exception {
@@ -827,7 +827,7 @@ public class TextTouchTest {
         }
     }
 
-    // UITextField (part 27) and Android's EditText (part 26): the other end stays, the dragged one keeps a character
+    // UITextField and Android's EditText: the other end stays, the dragged one keeps a character
     // on it and goes on past it, as the other kind of handle, and no caret is left on the way
     @FxTest
     public void handlesCross() throws Exception {
@@ -950,8 +950,8 @@ public class TextTouchTest {
         }
     }
 
-    // The author's S20: the finger on a handle slipped below the field, and the dragged end went to the end of the
-    // text. An EditText keeps it on the line, under the finger's x (part 26), also the last line of several.
+    // The S20: the finger on a handle slipped below the field, and the dragged end went to the end of the
+    // text. An EditText keeps it on the line, under the finger's x, also the last line of several.
     @FxTest
     public void dragBesideTheLinesStaysOnTheNearestLine() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1141,8 +1141,8 @@ public class TextTouchTest {
         });
     }
 
-    // 22 to 32 dp on the S20 (desk M-T5), about its point on the line's end. The insertion knob keeps its size, as on
-    // the Android 16 phone (part 32), where the S20's grew from 20 to 30 dp.
+    // 22 to 32 dp on the S20, about its point on the line's end. The insertion knob keeps its size, as on
+    // Android 16, where the S20's grew from 20 to 30 dp.
     @FxTest
     public void androidKnobGrowsWhileDragged() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1761,7 +1761,7 @@ public class TextTouchTest {
         }
     }
 
-    // The author's iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came
+    // The iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came
     // up to the area. The tap was not seen there, so a second one was no double tap, and the long press fired about
     // 0.45 s after the finger had lifted.
     @FxTest
@@ -1864,7 +1864,8 @@ public class TextTouchTest {
         }
     }
 
-    // The Android 16 phone: an area focused at the press, so a drag in it brought up the keyboard, which covered its end
+    // The Android 16 phone: an area focused at the press, so a drag in it brought up the keyboard,
+    // which covered its end
     @FxTest
     public void fingerFocusesAnAreaWithATapNotADrag() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -1935,7 +1936,7 @@ public class TextTouchTest {
         }
     }
 
-    // The author's S20: a later neighbor of the field lay over the knob that hangs out of it and took the finger.
+    // The S20: a later neighbor of the field lay over the knob that hangs out of it and took the finger.
     // Under a root the handle is above the app.
     @FxTest
     public void handlesTakeAPressOverALaterSibling() throws Exception {
@@ -1966,7 +1967,7 @@ public class TextTouchTest {
         }
     }
 
-    // The author's S20: the handles were the field's children, so the field was picked all over the box around both
+    // The S20: the handles were the field's children, so the field was picked all over the box around both
     // targets, and a finger beside a knob below the field put the caret
     @FxTest
     public void pressBesideAHandleOutsideTheFieldKeepsTheSelection() throws Exception {
@@ -2179,7 +2180,7 @@ public class TextTouchTest {
     }
 
     // The knob that hangs below its line still shows with the line just above the viewport: whole on Android,
-    // whose handles are windows, cut flat at the scroll view's edge on iOS (part 27). It goes with the field.
+    // whose handles are windows, cut flat at the scroll view's edge on iOS. It goes with the field.
     @FxTest
     public void handlesHideWithTheFieldOutOfTheViewport() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -2365,8 +2366,8 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu of iOS 27 (part 27): 44 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
-    // with no room above 15 pt below the line and on the end's handle. Android 16's toolbar on the Android 16 phone (part 32):
+    // UIKit's edit menu of iOS 27: 44 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
+    // with no room above 15 pt below the line and on the end's handle. Android 16's toolbar:
     // 8 dp above the line, with no room above 37 dp below the line and 9.8 dp below the knobs.
     @FxTest
     public void editMenuKeepsItsDistances() throws Exception {
@@ -2802,8 +2803,8 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in (parts 27 and
-    // 28): ours waits out the double tap, which selects the word without the caret's bar in between
+    // UIKit's bar after a tap on the caret comes about 0.45 s after the finger went down and fades in:
+    // ours waits out the double tap, which selects the word without the caret's bar in between
     @FxTest
     public void iosCaretMenuWaitsOutADoubleTap() throws Exception {
         var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -2888,7 +2889,7 @@ public class TextTouchTest {
         });
     }
 
-    // UIKit's loupe of iOS 27 (parts 24, 27 and 33, desk M-T5, loupe hero): a capsule of 117 x 86 pt from the press of
+    // UIKit's loupe of iOS 27: a capsule of 117 x 86 pt from the press of
     // a knob on, risen out of the end's line, its middle on the dragged end and its lower edge 20.8 pt above the top of
     // that line, which is in its middle
     @FxTest
@@ -2969,7 +2970,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe of iOS 27 (loupe hero): first seen on the line at a quarter of its size and faint, it rises to its
+    // UIKit's loupe of iOS 27: first seen on the line at a quarter of its size and faint, it rises to its
     // place while it grows, half its width after 0.1 s, 90 % after 0.25 s, and its width alone past its own for a while.
     // Android's Magnifier is at its place at once
     @FxTest
@@ -3040,7 +3041,7 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's loupe over a held finger (parts 27 and 33): its middle on the finger's x, its lower edge 20.8 pt above the
+    // UIKit's loupe over a held finger: its middle on the finger's x, its lower edge 20.8 pt above the
     // top of the caret's line, which is in it
     @FxTest
     public void iosMagnifierOverAHeldFinger() throws Exception {
@@ -3105,7 +3106,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe on a UITextField of iOS 27 (part 33): its lower edge stays 20.8 pt above the top of the line with
+    // UIKit's loupe on a UITextField of iOS 27: its lower edge stays 20.8 pt above the top of the line with
     // the finger from 10 pt above the line's middle to 17 pt below, on a dragged end and under a held finger
     @FxTest
     public void iosMagnifierKeepsItsHeightAboveTheLine() throws Exception {
@@ -3149,7 +3150,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // UIKit's loupe on a UITextField of iOS 27 (part 35): in its place with the finger 20 to 200 pt above the line's
+    // UIKit's loupe on a UITextField of iOS 27: in its place with the finger 20 to 200 pt above the line's
     // middle, on a dragged end and under a held finger, and gone with it a line below the text
     @FxTest
     public void iosMagnifierStaysWithTheFingerAboveTheText() throws Exception {
@@ -3200,7 +3201,7 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // android.widget.Magnifier of Android 16 (part 32): the held finger's box over a handle from its press
+    // android.widget.Magnifier of Android 16: the held finger's box over a handle from its press
     // on, on the handle's place in the text and not on the finger, with the highlight or the caret and no knob
     @FxTest
     public void androidMagnifierOverADraggedHandle() throws Exception {
@@ -3272,8 +3273,8 @@ public class TextTouchTest {
         hidePopups();
     }
 
-    // android.widget.Magnifier on the S20 (part 26, desk M-T5): 100 x 48 dp over a held finger, on its x and 19 dp
-    // above the middle of the line, at once. On the S20 and the Android 16 phone (part 32) none while the finger holds still and
+    // android.widget.Magnifier on the S20: 100 x 48 dp over a held finger, on its x and 19 dp
+    // above the middle of the line, at once. On the S20 and the Android 16 phone none while the finger holds still and
     // none over the empty space after the text, ours from the finger's first move on.
     @FxTest
     public void androidMagnifierOverAHeldFinger() throws Exception {
@@ -3403,7 +3404,7 @@ public class TextTouchTest {
         }
     }
 
-    // UITextField and UITextView of iOS 27 (part 28): a tap puts the caret on the start of the word in its first 12 to
+    // UITextField and UITextView of iOS 27: a tap puts the caret on the start of the word in its first 12 to
     // 16 pt and on its end otherwise, on the space before a word on that word's start, and never inside a word
     @FxTest
     public void iosTapPutsTheCaretOnAWordsEnd() throws Exception {

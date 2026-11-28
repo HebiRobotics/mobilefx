@@ -3,6 +3,7 @@ package us.hebi.mobilefx.host;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.scene.Scene;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
@@ -16,6 +17,11 @@ import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -129,6 +135,25 @@ public class MobileFxTest {
         });
     }
 
+    // in a fresh copy of the package, as this JVM's MobileFx may have started already
+    @Test
+    public void usableAfterAUseOffTheFxThread() throws Exception {
+        try (var loader = new FreshPackage()) {
+            MethodHandle dark = MethodHandles.publicLookup().findStatic(loader.loadClass(MobileFx.class.getName()),
+                    "darkProperty", MethodType.methodType(ReadOnlyBooleanProperty.class));
+            Throwable offThread = assertThrows(Throwable.class, () -> dark.invoke());
+            assertNotNull(onFx(() -> {
+                try {
+                    return (ReadOnlyBooleanProperty) dark.invoke();
+                } catch (Throwable t) {
+                    throw new AssertionError("on the FX thread after a use off it", t);
+                }
+            }));
+            assertInstanceOf(IllegalStateException.class, offThread);
+            assertTrue(offThread.getMessage().endsWith(Thread.currentThread().getName()), offThread.getMessage());
+        }
+    }
+
     @Test
     public void nativeViewFollowsTheAppearanceWhileShown() throws Exception {
         FxTester.useTheme(MobileTheme.getPlatform(), ColorScheme.LIGHT);
@@ -192,5 +217,33 @@ public class MobileFxTest {
     }
 
     private static Stage stage;
+
+    // Loads this package's main classes again, the rest from the test's loader
+    private static final class FreshPackage extends URLClassLoader {
+
+        FreshPackage() {
+            super(new URL[]{MobileFx.class.getProtectionDomain().getCodeSource().getLocation()},
+                    MobileFx.class.getClassLoader());
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+            String pkg = MobileFx.class.getPackageName() + ".";
+            if (!name.startsWith(pkg) || name.indexOf('.', pkg.length()) >= 0) {
+                return super.loadClass(name, resolve);
+            }
+            synchronized (getClassLoadingLock(name)) {
+                Class<?> loaded = findLoadedClass(name);
+                if (loaded == null) {
+                    loaded = findClass(name);
+                }
+                if (resolve) {
+                    resolveClass(loaded);
+                }
+                return loaded;
+            }
+        }
+
+    }
 
 }

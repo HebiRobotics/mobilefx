@@ -364,7 +364,7 @@ public class Motion {
     // EdgeEffect's stretch recedes with NATURAL_FREQUENCY 24.657 rad/s and DAMPING_RATIO 0.98 (AOSP, Android 12)
     static final Spring STRETCH = new Spring(2 * Math.PI / 24.657, 0.98);
     // a flung page: OverScroller's fling with ViewConfiguration's scroll friction and maximum fling velocity [dp/s],
-    // from AOSP's source, measured on the Android 16 phone's RecyclerView as the same way at 11 speeds. One UI's goes
+    // from AOSP's source, measured on Android 16's RecyclerView as the same way at 11 speeds. One UI's goes
     // farther when slow and less far when fast
     static final Fling SCROLL_SPLINE = Fling.spline(0.015, 8000);
     // [px/s] ViewConfiguration's minimum fling velocity, a slower release does not fling

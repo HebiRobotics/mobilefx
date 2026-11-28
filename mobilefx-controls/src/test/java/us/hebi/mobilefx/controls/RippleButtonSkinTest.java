@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows the Android 16 phone's timing
+ * Android's buttons get the ripple, iOS's keep Button's skin. The ripple follows Android 16's timing
  * and renders at the theme's opacity, with reduced motion it is a plain press layer.
  *
  * @author Florian Enner

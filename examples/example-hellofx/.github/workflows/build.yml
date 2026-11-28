@@ -1,6 +1,6 @@
 # Compiles the app and builds an Android debug apk and an iOS simulator app, with the same commands as a local build.
 # The phone jobs need android/ and ios/ committed, which the first local build of each writes. No signing or store upload.
-# It needs the MobileFX libraries on Maven Central, which they are not yet.
+# It needs the MobileFX libraries on Maven Central, which has them from the 0.1 release on.
 name: build
 
 on:

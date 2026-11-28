@@ -40,7 +40,7 @@ Listeners that come at a high rate are the exception and say so in their javadoc
 
 **The desktop.** Every call exists on the desktop JVM, so an app runs there unchanged, but most services have nothing behind them. `isAvailable()` is false, checks answer `DENIED` and starts return false. The futures complete at once, the pickers of `MobileFiles` with an empty list, `MobilePictures.takePicture` and `MobileBrowser.authenticate` with null, and `MobileCamera.takeStill` with an `IllegalStateException`. Settings and secure storage work for real, on files. Guard a feature with `isAvailable()` and the desktop needs no special case. The table per service below says what each does.
 
-**Cancel.** A system screen that the user closes without a result completes its future normally: the pickers of `MobileFiles` with an empty list, `MobilePictures.takePicture` and `MobileBrowser.authenticate` with null. A failure completes it exceptionally, as `MobileCamera.takeStill` does when the camera gives no picture.
+**Cancel.** A system screen that the user closes without a result completes its future normally, by one rule: a list result comes back empty and a single result null, as from the pickers of `MobileFiles`, `MobilePictures.takePicture` and `MobileBrowser.authenticate`. Failures are exceptions. `MobileCamera.takeStill` shows no screen and has nothing to cancel, it only fails.
 
 **Time.** Sensor samples, locations and camera frames carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. It is not `System.nanoTime()` on a phone.
 

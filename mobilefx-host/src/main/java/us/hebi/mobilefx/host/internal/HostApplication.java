@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 HEBI Robotics. GNU General Public License version 2 only. HEBI Robotics designates this
+ * particular file as subject to the "Classpath" exception as provided in the LICENSE file that accompanied this code.
+ */
 package us.hebi.mobilefx.host.internal;
 
 import javafx.application.Application;
@@ -129,7 +133,7 @@ public final class HostApplication extends Application {
         return switch (value.trim()) {
             // the iPhone 14 Pro's, measured in the device exports
             case "iphone" -> new Insets(59, 0, 34, 0);
-            // the Android 16 phone's with three-button navigation, 124 and 137 px at density 3.25 (adb dumpsys window)
+            // Android 16's with three-button navigation, 124 and 137 px at density 3.25 (adb dumpsys window)
             case "android-tall" -> new Insets(124 / 3.25, 0, 137 / 3.25, 0);
             default -> {
                 var edges = value.split(",");

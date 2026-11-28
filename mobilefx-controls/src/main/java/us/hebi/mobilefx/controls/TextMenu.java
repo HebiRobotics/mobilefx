@@ -607,7 +607,7 @@ final class TextMenu {
     // a UITextView's selection, Select All in iOS 27: 26 pt above its first line with the start's dot in between,
     // the same above the part in view where the start is scrolled out (not measured)
     private static final double IOS_AREA_RANGE_ABOVE = 26;
-    // Android 16's toolbar on the Android 16 phone: 8 dp above the line, where the knobs hang below it, and with no room
+    // Android 16's toolbar: 8 dp above the line, where the knobs hang below it, and with no room
     // above 37 dp below the line and 9.8 dp below the knobs. One UI 5.1 on the S20: 0 dp above, 38 and 16 dp below.
     private static final double ANDROID_LINE_ABOVE = 8;
     private static final double ANDROID_HANDLE_ABOVE = 0;

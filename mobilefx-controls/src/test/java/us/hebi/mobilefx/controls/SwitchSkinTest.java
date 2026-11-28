@@ -138,7 +138,7 @@ public class SwitchSkinTest {
                     }
                     // the app's own change is no toggle of the user
                     control.setSelected(true);
-                    // UISwitch's tick, MaterialSwitch plays none (S20 and the Android 16 phone, Android 13 and 16)
+                    // UISwitch's tick, MaterialSwitch plays none (Android 13 on the S20 and Android 16)
                     assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.TOGGLE_ON, MobileTheme.Haptic.TOGGLE_OFF)
                             : List.of(), haptics, platform.name());
                 } finally {

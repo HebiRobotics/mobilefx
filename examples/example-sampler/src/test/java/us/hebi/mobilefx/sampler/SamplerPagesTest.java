@@ -184,7 +184,8 @@ public class SamplerPagesTest {
         assertEquals(List.of("pane	Buttons", "pane	Text fields", "", "pane	Buttons"), sent, "a line per new page");
     }
 
-    // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone at 60 pulses/s
+    // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone
+    // at 60 pulses/s
     @Test
     public void longListRestsInThePhoneSamplersScroll() throws Exception {
         var list = FxTester.runAndWait(() -> SamplerPages.all().stream().filter(page -> page.getName().equals("Long list"))

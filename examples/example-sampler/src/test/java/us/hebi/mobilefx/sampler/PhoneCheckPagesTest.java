@@ -563,7 +563,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // On the S20 two presses beside the open calendar left it open (part 23): each one beside its card closes it,
+    // On the S20 two presses beside the open calendar left it open: each one beside its card closes it,
     // above it, on either side, below it and on the sampler's bar. On Android the card is the dialog's.
     @FxTest
     public void pressBesideTheCalendarClosesIt() throws Exception {
@@ -595,7 +595,7 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // On the iPhone the start handle took no press more than 10 pt above its knob (part 24): the edit menu's window,
+    // On the iPhone the start handle took no press more than 10 pt above its knob: the edit menu's window,
     // larger than its bar by the shadow, lay over the target. The menu is on the root's menu layer now and its shadow
     // takes no press: the scene picks a handle all over both targets.
     @FxTest

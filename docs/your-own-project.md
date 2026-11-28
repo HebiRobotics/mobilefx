@@ -2,7 +2,7 @@
 
 The JavaFX apps `example-services` and `example-sampler` take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself, as that of `example-hellofx` does.
 
-The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first.
+<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
 On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
@@ -22,6 +22,8 @@ The versions an app pins move together with each mobile release, and an app that
 | `native-maven-plugin` | version of the plugin | 1.0.0 |
 | `maven-compiler-plugin` | version of the plugin | 3.13.0 |
 | `exec-maven-plugin` | version of the plugin | 3.6.3 |
+| `maven-surefire-plugin` | version of the plugin | 3.5.6 |
+| JUnit Jupiter, for the app's tests | version of the dependency | 6.1.3 |
 
 This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with its main class `us.hebi.mobilefx.example.hello.HelloFx`, a `MobileApplication`. An app `MyApp` with its main class `com.example.myapp.MyApp` copies it and changes the coordinates, `app.name` and `app.mainClass`, and adds the service modules it uses at `${mobile.version}`, `us.hebi.mobile:mobile-network` for example, which brings Android's `INTERNET` permission and the https URL protocol. The commands and file names below are those of `MyApp`.
 
@@ -43,7 +45,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in target/android, HelloFx.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
-        <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
+        <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
@@ -71,6 +73,12 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
             <artifactId>javafx-controls</artifactId>
             <version>${openjfx.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>6.1.3</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -79,6 +87,17 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.6</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
+                        <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.graalvm.buildtools</groupId>
@@ -354,6 +373,8 @@ The module carries only its namespace, `compileSdk`, `minSdk`, Java 8 and the de
 The pom's `gradle` execution in the `android` profile and its `android-gradle` profile are an optional last step that runs the Gradle tasks in `android.gradle` from Maven, `mvn -Pandroid package "-Dandroid.gradle=installDebug"` for example.
 
 The JVM preview runs the app's `main` inside Maven's JVM, with JavaFX from Maven Central for the desktop it runs on. A `MobileApplication` gets the theme and a window of `desktopSize()` there, a phone's size by default, and Escape stands in for Android's back. Since the main class is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless.
+
+`mvn test`, and every build that runs past the test phase, runs the app's tests on the desktop JVM, headless, with JUnit Jupiter in the test scope and the surefire property that [Testing an app](testing.md) explains.
 
 In a project of several modules, `mvn -pl myapp -am compile exec:java` runs the goal in each module of the reactor, so the parent declares the plugin with `<skip>true</skip>` and a placeholder `<mainClass>` and the app's module turns it back on.
 

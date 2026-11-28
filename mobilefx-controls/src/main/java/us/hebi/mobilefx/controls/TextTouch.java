@@ -376,7 +376,7 @@ final class TextTouch {
         if (!control.isFocused()) {
             return;
         }
-        // UIKit puts the caret of a tap on an end of the word, a held finger takes it to a character (part 28). Not
+        // UIKit puts the caret of a tap on an end of the word, a held finger takes it to a character. Not
         // in a password, whose words a tap would show.
         if (!isMaterial() && byFinger && taps == 1 && !(control instanceof PasswordField)) {
             control.positionCaret(wordEdge(finger));
@@ -392,7 +392,7 @@ final class TextTouch {
             showInsertion(control.getLength() > 0 && control.getSelection().getLength() == 0);
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
             // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
-            // 0.45 s after the finger went down (part 28)
+            // 0.45 s after the finger went down
             caretMenu.start(Gestures.DOUBLE_TAP);
         }
     }
@@ -413,7 +413,7 @@ final class TextTouch {
         grab = Point2D.ZERO;
         if (!isMaterial()) {
             // UIKit leaves the caret alone under a finger that rests near it, and a drag then moves the caret by as
-            // much as the finger (part 28). A mouse's press has moved it from there.
+            // much as the finger. A mouse's press has moved it from there.
             Bounds caret = wasFocused && !hadRange ? handles.line(caretBefore) : null;
             Bounds line = handles.line(index);
             boolean near = caret != null && line != null && line.getMinY() == caret.getMinY()
@@ -428,7 +428,7 @@ final class TextTouch {
             wordEnd = control.getSelection().getEnd();
             heldWord = true;
         } else {
-            // Android's caret on the empty space after the text and in an empty field (part 26)
+            // Android's caret on the empty space after the text and in an empty field
             control.positionCaret(index);
         }
         magnify();
@@ -503,7 +503,7 @@ final class TextTouch {
             selectWords(onLine);
         } else {
             // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
-            // the far side of that end and the handle is the other kind, as UIKit's and Android's (parts 26 and 27).
+            // the far side of that end and the handle is the other kind, as UIKit's and Android's.
             boolean start = dragged == SelectionHandles.Kind.START;
             if (!cross.getValue()) {
                 // Android's EditText (Android 16): the handle stops a character before the other end
@@ -536,7 +536,7 @@ final class TextTouch {
     }
 
     // The point at its x on the nearest line. Below the lines a hit test finds only the end of the text, where the
-    // platforms keep a dragged end under the finger's x (part 26).
+    // platforms keep a dragged end under the finger's x.
     private Point2D onLines(Point2D local) {
         Bounds first = handles.line(0);
         Bounds last = handles.line(control.getLength());
@@ -546,9 +546,9 @@ final class TextTouch {
         return new Point2D(local.getX(), Math.max(first.getCenterY(), Math.min(local.getY(), last.getCenterY())));
     }
 
-    // UIKit's loupe over a held finger and a dragged end of a selection, above the top of their line (part 33).
+    // UIKit's loupe over a held finger and a dragged end of a selection, above the top of their line.
     // Android's Magnifier over a handle from its press on and over a held finger from its first move on, not on the
-    // empty space beside the text, above the line's middle (part 32). A double tap's drag has UIKit's as a dragged
+    // empty space beside the text, above the line's middle. A double tap's drag has UIKit's as a dragged
     // end, on the end that moves, and Android's as a held finger (not measured).
     private void magnify() {
         boolean material = isMaterial();
@@ -565,7 +565,7 @@ final class TextTouch {
         magnifier.show(shown, material ? shown : new Point2D(shown.getX(), line.getMinY()), handle || end, !material);
     }
 
-    // UIKit drops the loupe with the finger a line below the text (part 27) and keeps it to 200 pt above it (part 35)
+    // UIKit drops the loupe with the finger a line below the text and keeps it to 200 pt above it
     private boolean isBelowText() {
         Bounds last = handles.line(control.getLength());
         return last == null || finger.getY() > last.getMaxY() + last.getHeight();
@@ -718,7 +718,7 @@ final class TextTouch {
     }
 
     // Android 16 extends the held word by whole words, to the one under the finger and not yet from the space next
-    // to it (part 32, the S20 went by characters). A double tap's drag goes by the same rule on both platforms (not
+    // to it (the S20 went by characters). A double tap's drag goes by the same rule on both platforms (not
     // measured).
     private void selectWords(Point2D local) {
         String text = control.getText();

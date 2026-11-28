@@ -289,7 +289,8 @@ public class TooltipPressTest {
         });
     }
 
-    // A View's long click plays LONG_PRESS as it shows the tooltip (S20 and the Android 16 phone), iOS shows tooltips without one
+    // A View's long click plays LONG_PRESS as it shows the tooltip (the S20 and the Android 16 phone),
+    // iOS shows tooltips without one
     @FxTest
     public void longPressTicksOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

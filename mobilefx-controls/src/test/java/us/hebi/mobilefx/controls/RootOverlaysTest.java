@@ -448,7 +448,7 @@ public class RootOverlaysTest {
         }
     }
 
-    // A text field that gets the focus other than by a touch selects all its text (S20, part 22). The focus that a
+    // A text field that gets the focus other than by a touch selects all its text (S20). The focus that a
     // sheet, a side sheet or a dialog gives back comes with the caret where it was.
     @FxTest
     public void returnedFocusKeepsTheCaret() {

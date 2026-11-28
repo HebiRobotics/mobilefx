@@ -499,7 +499,8 @@ public class MobileRootTest {
     }
 
     // A page set as the content drew what its fields' skins add a pulse late: Android's stock prompt under the label, the
-    // stock text fills and the box without :labeled, which then grew and moved its outline down in a transition (Android 16)
+    // stock text fills and the box without :labeled, which then grew and moved its outline down in a transition
+    // (Android 16)
     @FxTest
     public void newContentIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {

@@ -12,7 +12,7 @@ Below the JavaFX modules sits an OS integration layer for Java code that GraalVM
 
 Two developer switches are read as system properties: `-Dmobilefx.frameCounter=true` turns on the frame counter of `MobileFx` before its first use, and `-Dmobilefx.screenReader=true` keeps the screen reader tree going without a reader, for an element check.
 
-`examples/example-hellofx` is the smallest MobileFX app: one `MobileApplication` with a label and a button that counts its taps, in the theme of the phone it runs on, and the Android and iOS projects that host it.
+`examples/example-hellofx` is the smallest MobileFX app: one `MobileApplication` with a counter on a page of a `Shell` and a reset in the menu of its app bar, in the theme of the phone it runs on, and the Android and iOS projects that host it.
 
 `mobile-network` is the first module for an OS service. It gives an app the network on the phones: `http` and `https` URLs, multicast and broadcast packets that some Android phones drop otherwise, and UDP receive buffers above the 64 KB that the JDK caps them at on iOS.
 
@@ -50,6 +50,8 @@ The tests run on the desktop JVM, where JavaFX has no touch input and its stock 
 mvn verify -Ptouch -pl mobilefx-styles,examples/example-sampler -am
 ```
 
+Four modules put a view of the platform into the scene as a `NativeView` of `mobilefx-controls`, which keeps the view at its place in the layout and shows it through a hole in the scene. `mobilefx-camera` has `CameraView`, the live preview of `mobile-camera`, described in [Services](services.md#mobilecamera). `mobilefx-web` has a `WebView` over WKWebView and Android's WebView, `mobilefx-media` a `MediaPlayer` over AVPlayer and Media3's ExoPlayer with a `MediaView` of its video, and `mobilefx-maps` a `MapView` over MKMapView and Google's MapView. These three are experimental in 0.1, and their READMEs say what an app sets up for them.
+
 ## Public API
 
 The API an app builds on is the public classes of these packages:
@@ -58,8 +60,9 @@ The API an app builds on is the public classes of these packages:
 - `us.hebi.mobilefx.controls.motion`: `Spring`, `SpringTransition` and `Fling`.
 - `us.hebi.mobilefx.host`: `MobileApplication`, `MobileFxLauncher`, `MobileFx` and `EditableText`, and `RenderCounters` in `us.hebi.mobilefx.host.diagnostics` for measurements.
 - `us.hebi.mobile.platform`: `MobilePlatform`, `MobilePermission` and `PermissionStatus`, and `MobileNatives` for a module with natives of its own.
-- `us.hebi.mobile.settings` and `us.hebi.mobile.securestorage` in `mobile-platform`, and the one class of each service module: `MobileCamera`, `MobileFiles`, `MobileLocation`, `MobileNetwork`, `MobilePictures`, and `MobileSensors` with `SensorSamples`.
+- `us.hebi.mobile.settings` and `us.hebi.mobile.securestorage` in `mobile-platform`, and the one class of each service module: `MobileBrowser`, `MobileCamera`, `MobileFiles`, `MobileLocation`, `MobileNetwork`, `MobilePictures`, and `MobileSensors` with `SensorSamples`.
+- `us.hebi.mobilefx.camera`: `CameraView`.
 
-Experimental, and free to change in any release: the test support in `us.hebi.mobilefx.testing` (`FxTester`, `FxTest`, `Touch`, `Find`, `FakeHost`, `SlowPaths`) and `SnapshotWriter`.
+Experimental, and free to change in any release: `us.hebi.mobilefx.web`, `us.hebi.mobilefx.media` and `us.hebi.mobilefx.maps`, the test support in `us.hebi.mobilefx.testing` (`FxTester`, `FxTest`, `Touch`, `Find`, `FakeHost`, `SlowPaths`) and `SnapshotWriter`.
 
 Not API: the `Skin` classes, which are public only because the stylesheets name them in `-fx-skin`, and the `internal` packages, `us.hebi.mobile.platform.internal` and `us.hebi.mobilefx.host.internal` with the fixes of JavaFX, which the build and the hosts use.

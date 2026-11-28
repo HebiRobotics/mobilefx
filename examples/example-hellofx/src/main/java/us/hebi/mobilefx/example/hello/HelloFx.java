@@ -3,14 +3,17 @@ package us.hebi.mobilefx.example.hello;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.host.MobileApplication;
-import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 
 /**
- * The smallest MobileFX app: a label and a button that counts its taps, in the theme of the phone it runs on.
+ * The smallest MobileFX app: a counter on a page of a shell with a reset in its app bar's menu, in the theme of the phone it runs on.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -24,15 +27,19 @@ public class HelloFx implements MobileApplication {
 
     @Override
     public void start(MobileRoot root) {
-        Label label = new Label("Hello from JavaFX on " + System.getProperty("os.name"));
-        Button button = new Button("Taps: 0");
-        button.setOnAction(event -> button.setText("Taps: " + ++taps));
-        VBox content = new VBox(24, label, button);
-        content.setAlignment(Pos.CENTER);
-        content.paddingProperty().bind(MobileFx.safeAreaProperty());
-        root.setContent(content);
-    }
+        var count = new Label("0");
+        var add = new Button("Add one");
+        add.setOnAction(event -> count.setText(String.valueOf(Integer.parseInt(count.getText()) + 1)));
+        var reset = new MenuItem("Reset");
+        reset.setOnAction(event -> count.setText("0"));
 
-    private int taps;
+        var content = new VBox(16, count, add);
+        content.setAlignment(Pos.CENTER);
+        var page = new Page("Counter", content);
+        page.getTopAppBar().getOverflowItems().add(reset);
+        var shell = new Shell();
+        shell.addTab("Home", Icons.HOME, page);
+        root.setContent(shell);
+    }
 
 }

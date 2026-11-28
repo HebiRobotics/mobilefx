@@ -161,7 +161,7 @@ public class PhoneKeyboardOverlaysTest {
         });
 
         // The keyboard stays up for the next field, which is above it, and a touch on the panned field is the field's
-        // (part 23: the sampler's bar took it)
+        // (the sampler's bar took it)
         var name = FxTester.runAndWait(() -> {
             var field = sampler.root.lookupAll(".text-field").stream().map(TextField.class::cast)
                     .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
@@ -480,7 +480,7 @@ public class PhoneKeyboardOverlaysTest {
         // one row of the page picker and the settings button, the page as measured on the phone (sampler dc75085)
         IPHONE_14_PRO(MobileOs.IOS, 393, 852, 59, 34, 119, 336, Interpolator.SPLINE(0.38, 0.7, 0.125, 1)),
         // with the navigation bar of three buttons, the page as measured on the phone (sampler dc75085), the keyboard
-        // as measured in part 17
+        // as measured on the phone
         GALAXY_S20(MobileOs.ANDROID, 360, 800, 24, 48, 98, 342, Interpolator.SPLINE(0.2, 0, 0, 1));
 
         Phone(MobileOs platform, double width, double height, double statusBar, double navigationBar, double pageTop,

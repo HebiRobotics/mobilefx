@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 HEBI Robotics. GNU General Public License version 2 only. HEBI Robotics designates this
+ * particular file as subject to the "Classpath" exception as provided in the LICENSE file that accompanied this code.
+ */
 package us.hebi.mobilefx.host;
 
 import com.sun.javafx.tk.quantum.QuantumToolkit;
@@ -52,6 +56,7 @@ public final class MobileFx {
      * desktop.
      */
     public static ReadOnlyObjectProperty<AppState> appStateProperty() {
+        start();
         return appState.getReadOnlyProperty();
     }
 
@@ -64,6 +69,7 @@ public final class MobileFx {
 
     /** The handle a NativeView subclass passes to super, light or dark as the app while shown */
     public static NativeView.Handle handleOf(NativeViewHandle view) {
+        start();
         InvalidationListener appearance = ignored -> pushAppearance(view);
         pushAppearance(view);
         return new NativeView.Handle() {
@@ -122,6 +128,7 @@ public final class MobileFx {
      * Whether the system is set to its dark appearance
      */
     public static ReadOnlyBooleanProperty darkProperty() {
+        start();
         return dark.getReadOnlyProperty();
     }
 
@@ -129,6 +136,7 @@ public final class MobileFx {
      * Whether the system asks apps to leave out animations
      */
     public static ReadOnlyBooleanProperty reducedMotionProperty() {
+        start();
         return reducedMotion.getReadOnlyProperty();
     }
 
@@ -136,6 +144,7 @@ public final class MobileFx {
      * Whether iOS's Prefer Cross-Fade Transitions is on, a part of Reduce Motion. Always false on Android.
      */
     public static ReadOnlyBooleanProperty crossFadeProperty() {
+        start();
         return crossFade.getReadOnlyProperty();
     }
 
@@ -144,6 +153,7 @@ public final class MobileFx {
      * always true on iOS, and on the desktop off unless the app calls setShowPasswords.
      */
     public static ReadOnlyBooleanProperty showPasswordsProperty() {
+        start();
         return showPasswords.getReadOnlyProperty();
     }
 
@@ -152,6 +162,7 @@ public final class MobileFx {
      * iOS, where the system decides.
      */
     public static void setShowPasswords(boolean show) {
+        start();
         if (!isPhone()) {
             showPasswords.set(show);
         }
@@ -163,6 +174,7 @@ public final class MobileFx {
      * tables
      */
     public static ReadOnlyDoubleProperty fontScaleProperty() {
+        start();
         return fontScale.getReadOnlyProperty();
     }
 
@@ -170,6 +182,7 @@ public final class MobileFx {
      * Whether the app's interface is turned sideways
      */
     public static ReadOnlyBooleanProperty landscapeProperty() {
+        start();
         return landscape.getReadOnlyProperty();
     }
 
@@ -178,6 +191,7 @@ public final class MobileFx {
      * from its edges
      */
     public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
+        start();
         return safeArea.getReadOnlyProperty();
     }
 
@@ -200,6 +214,7 @@ public final class MobileFx {
      * finger that moves it ({@code KeyboardDismissMode.INTERACTIVE})
      */
     public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
+        start();
         return keyboard.getReadOnlyProperty();
     }
 
@@ -211,6 +226,7 @@ public final class MobileFx {
      *                does for a launcher's root activity since Android 12. iOS has no system back
      */
     public static void setBackHandler(BooleanSupplier handler) {
+        start();
         MobilePlatform.setBackHandler(handler == null ? null : () -> {
             try {
                 Platform.runLater(() -> {
@@ -230,6 +246,7 @@ public final class MobileFx {
      * outside JavaFX. A debug aid, off unless -Dmobilefx.frameCounter=true was set before the first use
      */
     public static BooleanProperty frameCounterProperty() {
+        start();
         return frameCounter;
     }
 
@@ -238,6 +255,7 @@ public final class MobileFx {
      * MobileSettings. Call it once at startup, a second call does nothing
      */
     public static void persistAppearance() {
+        start();
         if (!appearancePersisted) {
             appearancePersisted = true;
             persistAppearance(MobileSettings::getString, MobileSettings::putString);
@@ -260,6 +278,7 @@ public final class MobileFx {
      * startup before the first tip, a second call does nothing
      */
     public static void persistTips() {
+        start();
         if (!tipsPersisted) {
             tipsPersisted = true;
             Tip.setStore(MobileSettings::getString, MobileSettings::putString);
@@ -350,6 +369,8 @@ public final class MobileFx {
     static final String APPEARANCE_KEY = "mobilefx.appearance";
     private static boolean appearancePersisted;
     private static boolean tipsPersisted;
+    // set on the FX thread, read on any
+    private static volatile boolean started;
     // the desktop's app window, FX thread only
     private static Stage window;
     private static Scene scene;
@@ -361,8 +382,14 @@ public final class MobileFx {
         windowResized.invalidated(property);
     };
 
-    static {
+    // On the first use, which throws off the FX thread and leaves the class usable for the next, as a failed static
+    // initializer would not
+    private static void start() {
+        if (started) {
+            return;
+        }
         checkReady();
+        started = true;
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
         // a report between the fields' first read and the listener
@@ -374,6 +401,13 @@ public final class MobileFx {
         HostBridge.observe();
         frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
         FrameCounter.show(frameCounter.get());
+    }
+
+    // the package's own first use on the FX thread, such as a keyboard report, starts it too
+    static {
+        if (Platform.isFxApplicationThread()) {
+            start();
+        }
     }
 
 }

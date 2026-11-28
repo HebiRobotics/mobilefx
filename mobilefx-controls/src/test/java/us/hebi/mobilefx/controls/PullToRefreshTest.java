@@ -247,7 +247,7 @@ public class PullToRefreshTest {
                     pull.pulled(160);
                     pull.released(160, 0);
                     pull.motion.stop();
-                    // UIRefreshControl's, none from SwipeRefreshLayout (S20 and the Android 16 phone)
+                    // UIRefreshControl's, none from SwipeRefreshLayout (the S20 and the Android 16 phone)
                     assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
                 } finally {
                     MobileTheme.Host.setSystemHaptics(null);

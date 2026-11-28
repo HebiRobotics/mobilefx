@@ -114,7 +114,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $handle-point-radius: 0,
   // measured on a Samsung S20 (Android 13, Material 3 1.13): a selection handle is taken within 44 x 33 dp, from
   // its knob's top to 10 dp below it, the insertion handle within 30 dp from its tip down; a dragged knob grows.
-  // The insertion knob keeps its size on the Android 16 phone (Android 16, part 32), where the S20's grew by half.
+  // The insertion knob keeps its size on Android 16, where the S20's grew by half.
   $handle-target-width: 44px,
   $handle-target-height: 33px,
   $handle-start-target-offset-y: 5px,
@@ -215,7 +215,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $group-spacing: 16px,
   $group-header-gap: 16px
 );
-// PopupMenu of Material Components 1.13 (S20 Android 13, the Android 16 phone): 8 dp above the first row and below the
+// PopupMenu of Material Components 1.13 (S20 Android 13, Android 16): 8 dp above the first row and below the
 // last, labels 17.5 dp from the card's side, between groups a 1 dp divider edge to edge with 4 dp each side. A
 // checkable item's radio button ends 37 dp from the card's side, the check box is not measured and placed alike.
 @use "mobile/menu" with (
@@ -250,7 +250,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $header-glyph-gap: 12px
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
-// middle. The Android 16 phone (Android 16) has the same box 8.6 dp above the line's top, within 1 dp of that, and
+// middle. Android 16 has the same box 8.6 dp above the line's top, within 1 dp of that, and
 // corners of 8.4 dp (7.7..9.1), which are taken, the S20's 1.5 dp are One UI's
 @use "mobile/text-magnifier" with (
   $width: 100px,

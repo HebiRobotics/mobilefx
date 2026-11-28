@@ -54,10 +54,6 @@ Note that this kind of porting work with clear verification criteria is generall
 
 We have held back the initial release for several weeks/months already for further review, but we don't think that it is possible to provide a fully polished API on first-try. Given that we are already using it in production and had several requests for a release, we have decided to do an early '0.1' beta release so others can try it out and provide feedback.
 
-## Working with an agent
-
-We assume that most apps on MobileFX will be written with a coding agent, so the documentation comes in two layers. This README and the pages under [docs/](docs) explain the ideas for a human reader. The reference pages state every command, flag and file an agent needs, and each section below links to its page under "For agents".
-
 ## A first app
 
 An app is a `MobileApplication` that fills a `MobileRoot`. The same class runs in a window on the desktop JVM, on Android and on iOS.
@@ -74,8 +70,13 @@ public class MyApp implements MobileApplication {
         var count = new Label("0");
         var add = new Button("Add one");
         add.setOnAction(event -> count.setText(String.valueOf(Integer.parseInt(count.getText()) + 1)));
+        var reset = new MenuItem("Reset");
+        reset.setOnAction(event -> count.setText("0"));
 
-        var page = new Page("Counter", new VBox(16, count, add));
+        var content = new VBox(16, count, add);
+        content.setAlignment(Pos.CENTER);
+        var page = new Page("Counter", content);
+        page.getTopAppBar().getOverflowItems().add(reset);
         var shell = new Shell();
         shell.addTab("Home", Icons.HOME, page);
         root.setContent(shell);
@@ -90,17 +91,17 @@ It depends on one artifact, which brings the controls and the platform layer alo
 <dependency>
     <groupId>us.hebi.mobilefx</groupId>
     <artifactId>mobilefx-host</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
-The libraries are not on Maven Central yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first.
+<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
-The quickest look at the controls is the sampler: open this repository in an IDE and run `us.hebi.mobilefx.sampler.Sampler` of `examples/example-sampler`. It opens a phone-sized window with the Android theme, or the iOS one with `-Dmobilefx.controls.platform=ios`. `examples/example-hellofx` is the smallest complete app, with its Gradle and Xcode projects.
+The quickest look at the controls is the sampler: open this repository in an IDE and run `us.hebi.mobilefx.sampler.Sampler` of `examples/example-sampler`. It opens a phone-sized window with the Android theme, or the iOS one with `-Dmobilefx.controls.platform=ios`. `examples/example-hellofx` is the first app above as a complete project, with its test and its Gradle and Xcode projects.
 
 [Getting started](docs/getting-started.md) walks from an empty directory to this app on the desktop, an Android phone and an iPhone, and [Coming from desktop JavaFX](docs/from-desktop-javafx.md) says what differs on a phone.
 
-> For agents: [docs/your-own-project.md](docs/your-own-project.md) has the complete pom of an app with all its profiles and the build commands, [mobilefx-controls/README.md](mobilefx-controls/README.md) the use of every control, [docs/services.md](docs/services.md) sensors, camera, location, files and settings.
+[docs/your-own-project.md](docs/your-own-project.md) has the complete pom of an app with all its profiles and the build commands, [mobilefx-controls/README.md](mobilefx-controls/README.md) the use of every control, [docs/services.md](docs/services.md) sensors, camera, location, files and settings.
 
 ## How it works
 
@@ -121,7 +122,7 @@ On the desktop the theme is Android's unless `-Dmobilefx.controls.platform=ios` 
 
 A control without a native twin on one platform takes the nearest native-feeling form there: a floating action button becomes the last button of the iOS top bar, a snackbar an iOS banner, and Android borrows the wheel picker.
 
-> For agents: [docs/components.md](docs/components.md) lists the controls with their native counterparts and the skin each stylesheet picks, [docs/theming.md](docs/theming.md) how to brand and style an app, [mobilefx-controls/docs/css-reference.md](mobilefx-controls/docs/css-reference.md) the color tokens and CSS properties.
+[docs/components.md](docs/components.md) lists the controls with their native counterparts and the skin each stylesheet picks, [docs/theming.md](docs/theming.md) how to brand and style an app, [mobilefx-controls/docs/css-reference.md](mobilefx-controls/docs/css-reference.md) the color tokens and CSS properties.
 
 ### What is in the repository
 
@@ -132,6 +133,8 @@ flowchart TB
     host --> platform["mobile-platform<br/>app state, directories, permissions, packaging"]
     app -.-> services["mobile-network, mobile-sensors, mobile-camera<br/>mobile-location, mobile-files, mobile-pictures, mobile-browser"]
     services --> platform
+    app -.-> views["mobilefx-camera<br/>mobilefx-web, -media, -maps (experimental)"]
+    views -->|"NativeView"| controls
     controls --> javafx["JavaFX 27 from Maven Central"]
     host --> javafx
 ```
@@ -143,9 +146,11 @@ flowchart TB
 | `mobilefx-host` | What a JavaFX app needs on a phone: `MobileApplication`, the Android activity and the iOS Swift package that start it, the keyboard, the safe area, the screen reader |
 | `mobile-platform` | The base without JavaFX: the app's state and directories, permissions, settings, and the build steps that package an image for Android and iOS |
 | `mobile-network`, `-sensors`, `-camera`, `-location`, `-files`, `-pictures`, `-browser` | One operating system service each, optional, also without JavaFX |
+| `mobilefx-camera` | The camera's live preview as a node, over `mobile-camera` |
+| `mobilefx-web`, `-media`, `-maps` | The platform's web view, video player and map as nodes. Experimental in 0.1 |
 | `examples` | `example-hello` (no JavaFX), `example-hellofx` (the smallest JavaFX app), `example-services` (a page per service) and `example-sampler` (the controls in both themes) |
 
-> For agents: [docs/modules.md](docs/modules.md) describes each module, [docs/host.md](docs/host.md) what the host does at run time, [docs/native-modules.md](docs/native-modules.md) how a module brings native code and permissions.
+[docs/modules.md](docs/modules.md) describes each module, [docs/host.md](docs/host.md) what the host does at run time, [docs/native-modules.md](docs/native-modules.md) how a module brings native code and permissions.
 
 ### From Maven to the phone
 
@@ -195,7 +200,7 @@ flowchart LR
 
 The Android project, its manifest and signing, and the Xcode project, its `Info.plist` and signing, stay the app's own. On Android the generated library module's manifest carries what the modules ask for, and Gradle merges it into the app's; on iOS the build writes a sample `Info.plist` with their keys, to copy once.
 
-> For agents: [docs/building.md](docs/building.md) has the toolchain and the commands per target, [docs/your-own-project.md](docs/your-own-project.md) the pom with every flag and the table of versions that move together, [docs/store-publishing.md](docs/store-publishing.md) the way to Google Play and TestFlight.
+[docs/building.md](docs/building.md) has the toolchain and the commands per target, [docs/your-own-project.md](docs/your-own-project.md) the pom with every flag and the table of versions that move together, [docs/store-publishing.md](docs/store-publishing.md) the way to Google Play and TestFlight.
 
 ### How things are chosen
 
@@ -213,13 +218,13 @@ Nothing in an app's code asks which system it runs on. These are the places wher
 | Animations | while it runs | the system's reduced motion setting, or `MobileTheme.setAnimations` |
 | Language | launch | the first of the phone's languages that the app declares, else English |
 
-> For agents: [docs/architecture.md](docs/architecture.md) explains the mechanisms: the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering and how to debug each.
+[docs/architecture.md](docs/architecture.md) explains the mechanisms: the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering and how to debug each.
 
 ## Debugging and testing
 
 Most work happens on the desktop JVM, where the app runs in a phone-sized window with either theme, a debugger and hot reload of the IDE. Tests run there too, headless and on stepped time: the package `us.hebi.mobilefx.testing` finds nodes, sends touches and steps frames, and `SlowPaths.assertNone` fails when a scene draws something that is slow on a phone. On a phone the host has a frame counter (`-Dmobilefx.frameCounter=true`), and `System.Logger` goes to logcat and the system log of iOS.
 
-> For agents: [docs/testing.md](docs/testing.md) has the test setup and examples, [docs/architecture.md](docs/architecture.md#debugging-and-testing) the tools and switches, [docs/performance.md](docs/performance.md) what to avoid in CSS and controls, [docs/troubleshooting.md](docs/troubleshooting.md) what to do when something does not start.
+[docs/testing.md](docs/testing.md) has the test setup and examples, [docs/architecture.md](docs/architecture.md#debugging-and-testing) the tools and switches, [docs/performance.md](docs/performance.md) what to avoid in CSS and controls, [docs/troubleshooting.md](docs/troubleshooting.md) what to do when something does not start.
 
 ## App size and memory
 

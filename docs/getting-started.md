@@ -23,21 +23,15 @@ The desktop needs a GraalVM as well for now. On another JDK 25 the app stops at 
 
 The exact versions that belong together are in the table of [Your own project](your-own-project.md).
 
-## 1. Install the libraries
+<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
-They are not on Maven Central yet. In a checkout of this repository:
-
-```
-mvn install -DskipTests
-```
-
-## 2. Create the project
+## 1. Create the project
 
 Copy `examples/example-hellofx` of this repository to `myapp/` and make it yours:
 
 - Delete `android/`, `ios/`, `target/` and `README.md`. The first Android and iOS builds write `android/` and `ios/` again under the app's names.
 - In `pom.xml`, change `groupId`, `artifactId`, `name` and `description`, `app.name` to `MyApp` and `app.mainClass` to `com.example.myapp.MyApp`.
-- Move `HelloFx.java` to `src/main/java/com/example/myapp/MyApp.java` and change its package and class name.
+- Move `HelloFx.java` to `src/main/java/com/example/myapp/MyApp.java` and `HelloFxTest.java` to `src/test/java/com/example/myapp/MyAppTest.java`, and change their packages and `HelloFx` to `MyApp` in both.
 
 That leaves:
 
@@ -45,14 +39,15 @@ That leaves:
 myapp/
     pom.xml
     src/main/java/com/example/myapp/MyApp.java
+    src/test/java/com/example/myapp/MyAppTest.java
     .gitattributes
     .gitignore
     .github/workflows/build.yml
 ```
 
-[Your own project](your-own-project.md) explains every line of the pom. An app that uses the network adds `mobile-network`, as that page says. `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app on GitHub with the commands of the next steps, once `android/` and `ios/` are committed and the libraries are on Maven Central; until then it cannot resolve them.
+[Your own project](your-own-project.md) explains every line of the pom. An app that uses the network adds `mobile-network`, as that page says. `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app on GitHub with the commands of the next steps, once `android/` and `ios/` are committed.
 
-`MyApp.java` has a label and a button that counts its taps:
+`MyApp.java` is a counter on a page of a `Shell`, with a reset in the menu of the page's app bar:
 
 ```java
 package com.example.myapp;
@@ -60,10 +55,13 @@ package com.example.myapp;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.host.MobileApplication;
-import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 
 public class MyApp implements MobileApplication {
@@ -74,21 +72,27 @@ public class MyApp implements MobileApplication {
 
     @Override
     public void start(MobileRoot root) {
-        Label label = new Label("Hello from JavaFX on " + System.getProperty("os.name"));
-        Button button = new Button("Taps: 0");
-        button.setOnAction(event -> button.setText("Taps: " + ++taps));
-        VBox content = new VBox(24, label, button);
-        content.setAlignment(Pos.CENTER);
-        content.paddingProperty().bind(MobileFx.safeAreaProperty());
-        root.setContent(content);
-    }
+        var count = new Label("0");
+        var add = new Button("Add one");
+        add.setOnAction(event -> count.setText(String.valueOf(Integer.parseInt(count.getText()) + 1)));
+        var reset = new MenuItem("Reset");
+        reset.setOnAction(event -> count.setText("0"));
 
-    private int taps;
+        var content = new VBox(16, count, add);
+        content.setAlignment(Pos.CENTER);
+        var page = new Page("Counter", content);
+        page.getTopAppBar().getOverflowItems().add(reset);
+        var shell = new Shell();
+        shell.addTab("Home", Icons.HOME, page);
+        root.setContent(shell);
+    }
 
 }
 ```
 
-## 3. Run it on the desktop
+`MyAppTest.java` taps the button and the reset on the desktop JVM, as [Testing an app](testing.md) describes, and writes the app with its menu open to `target/snapshots`. `mvn test` runs it.
+
+## 2. Run it on the desktop
 
 ```
 mvn compile exec:java
@@ -98,7 +102,7 @@ A window of a phone's size opens with the Android look. `mvn compile exec:java -
 
 This is where an app is developed. Run the main class from the IDE the same way, with its debugger.
 
-## 4. Run it on an Android phone
+## 3. Run it on an Android phone
 
 On the Linux host, in `myapp/`:
 
@@ -109,14 +113,13 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn -Pandroid package
 ```
 
-On Windows or a Mac, the container of `docker/android` in this repository has that toolchain. Build it once in the checkout of step 1 and install the libraries into its Maven repository. The lines are for PowerShell, and work in a Mac's shell as they are:
+On Windows or a Mac, the container of `docker/android` in this repository has that toolchain. Build it once in a checkout of this repository:
 
 ```
 docker build -t mobilefx-android docker/android
-docker run --rm -v "${PWD}:/repo" -v mobilefx-m2:/root/.m2 -w /repo mobilefx-android mvn install -DskipTests
 ```
 
-Then build the app in it, from `myapp/`:
+Then build the app in it, from `myapp/`. The lines are for PowerShell, and work in a Mac's shell as they are:
 
 ```
 docker run --rm -v "${PWD}:/app" -v mobilefx-m2:/root/.m2 -v mobilefx-gradle:/root/.gradle mobilefx-android mvn -Pandroid package "-Dandroid.gradle=assembleDebug"
@@ -143,15 +146,15 @@ cd android
 ./gradlew installDebug
 ```
 
-<img src="images/getting-started-android.png" width="200" alt="The app on a Galaxy S20 after two taps">
+<img src="images/getting-started-android.png" width="200" alt="The app with the Android theme after two taps, its menu open">
 
-*The app on a Galaxy S20. The label names Linux because Android's `os.name` is Linux.*
+*The app with the Android theme after two taps, its menu open, as `MyAppTest` writes it with a preview of Android's system bars (`SystemBarsPreview`).*
 
 `mvn -Pandroid package "-Dandroid.gradle=installDebug"` does both in one command. The Gradle step runs on any system, so the image can be built on Linux and the project opened in Android Studio elsewhere, as long as `target/android` comes along next to `android/`.
 
 After a change to the Java code, both commands run again. The Android project stays as it is, also when the app gets other modules or permissions or a newer version of the libraries, which arrive through `:mobile`.
 
-## 5. Run it on an iPhone
+## 4. Run it on an iPhone
 
 On the Mac, in `myapp/`:
 

@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 HEBI Robotics. GNU General Public License version 2 only. HEBI Robotics designates this
+ * particular file as subject to the "Classpath" exception as provided in the LICENSE file that accompanied this code.
+ */
 package us.hebi.mobilefx.host.android;
 
 import android.app.Activity;
@@ -351,7 +355,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     }
                     // FxKeyboardScroll's: the root's insets have the keyboard hidden until its control gives the
                     // visibility back, also when it finished shown, a message later on the S20 (Android 13) and
-                    // later still on the Android 16 phone. Its last frame stands until they agree with it.
+                    // later still on Android 16. Its last frame stands until they agree with it.
                     controlledShown = lastKeyboard > 0;
                     sendRootKeyboard();
                 }

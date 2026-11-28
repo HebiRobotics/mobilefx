@@ -23,7 +23,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * Android's touch ripple (style class "ripple", the circle "wave") as the Android 16 phone plays AOSP's
+ * Android's touch ripple (style class "ripple", the circle "wave") as Android 16 plays AOSP's
  * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of
  * the control's background. It is "showing" while a wave plays, the stylesheet hides it otherwise
  * so that an idle ripple costs no render pass.
