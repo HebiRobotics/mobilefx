@@ -5,6 +5,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
@@ -27,14 +28,12 @@ public class WebViewTest {
         FxTester.startOrAttach();
     }
 
-    @Test
+    @FxTest
     public void isTheNativeView() {
-        FxTester.runAndWait(() -> {
-            var view = new WebView();
-            assertTrue(view.getStyleClass().containsAll(List.of("native-view", "web-view")));
-            assertTrue(view.isNativeAccessibility(), "a screen reader enters the page");
-            view.close();
-        });
+        var view = new WebView();
+        assertTrue(view.getStyleClass().containsAll(List.of("native-view", "web-view")));
+        assertTrue(view.isNativeAccessibility(), "a screen reader enters the page");
+        view.close();
     }
 
     @Test
@@ -57,35 +56,31 @@ public class WebViewTest {
         });
     }
 
-    @Test
+    @FxTest
     public void propertiesHaveJavaFxDefaults() {
-        FxTester.runAndWait(() -> {
-            var view = new WebView();
-            assertEquals(1, view.getFontScale());
-            assertEquals(Color.WHITE, view.getPageFill());
-            view.close();
-        });
+        var view = new WebView();
+        assertEquals(1, view.getFontScale());
+        assertEquals(Color.WHITE, view.getPageFill());
+        view.close();
     }
 
-    @Test
+    @FxTest
     public void pageFillFromTheStylesheetUnlessSet() {
-        FxTester.runAndWait(() -> {
-            var view = new WebView();
-            var scene = new Scene(new StackPane(view), 300, 400);
-            scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
-            FxTester.layoutPulse(scene);
-            assertEquals(Color.web("#fef7ff"), view.getPageFill());
+        var view = new WebView();
+        var scene = new Scene(new StackPane(view), 300, 400);
+        scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
+        FxTester.layoutPulse(scene);
+        assertEquals(Color.web("#fef7ff"), view.getPageFill());
 
-            scene.setUserAgentStylesheet(surfaceCss("#141218"));
-            FxTester.layoutPulse(scene);
-            assertEquals(Color.web("#141218"), view.getPageFill(), "follows the surface");
+        scene.setUserAgentStylesheet(surfaceCss("#141218"));
+        FxTester.layoutPulse(scene);
+        assertEquals(Color.web("#141218"), view.getPageFill(), "follows the surface");
 
-            view.setPageFill(Color.BLACK);
-            scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
-            FxTester.layoutPulse(scene);
-            assertEquals(Color.BLACK, view.getPageFill(), "the app's own wins");
-            view.close();
-        });
+        view.setPageFill(Color.BLACK);
+        scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
+        FxTester.layoutPulse(scene);
+        assertEquals(Color.BLACK, view.getPageFill(), "the app's own wins");
+        view.close();
     }
 
     @Test

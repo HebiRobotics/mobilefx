@@ -3,6 +3,7 @@ package us.hebi.mobilefx.maps;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.Arrays;
@@ -63,72 +64,66 @@ public class MapShapeTest {
         assertTrue(polygon.getHoles().isEmpty());
     }
 
-    @Test
+    @FxTest
     public void shapesGetAnIdPerMapUntilTheyLeave() {
-        FxTester.runAndWait(() -> {
-            var map = new MapView();
-            var line = new MapPolyline();
-            var polygon = new MapPolygon();
-            map.getShapes().addAll(line, polygon);
-            assertSame(map, line.map);
-            assertEquals(1, line.id);
-            assertEquals(2, polygon.id);
+        var map = new MapView();
+        var line = new MapPolyline();
+        var polygon = new MapPolygon();
+        map.getShapes().addAll(line, polygon);
+        assertSame(map, line.map);
+        assertEquals(1, line.id);
+        assertEquals(2, polygon.id);
 
-            var circle = new MapCircle(STADIUM, 100);
-            map.getShapes().set(0, circle);
-            assertNull(line.map, "replaced");
-            assertEquals(0, line.id);
-            assertEquals(3, circle.id);
+        var circle = new MapCircle(STADIUM, 100);
+        map.getShapes().set(0, circle);
+        assertNull(line.map, "replaced");
+        assertEquals(0, line.id);
+        assertEquals(3, circle.id);
 
-            map.getShapes().add(0, line);
-            assertEquals(4, line.id, "a new id for the platform's new shape");
-            map.getShapes().remove(polygon);
-            assertNull(polygon.map);
-            assertEquals(0, polygon.id);
-            assertEquals(List.of(line, circle), map.getShapes(), "in drawing order");
+        map.getShapes().add(0, line);
+        assertEquals(4, line.id, "a new id for the platform's new shape");
+        map.getShapes().remove(polygon);
+        assertNull(polygon.map);
+        assertEquals(0, polygon.id);
+        assertEquals(List.of(line, circle), map.getShapes(), "in drawing order");
 
-            map.getShapes().set(1, circle);
-            assertEquals(3, circle.id, "set to itself keeps the shape");
-        });
+        map.getShapes().set(1, circle);
+        assertEquals(3, circle.id, "set to itself keeps the shape");
     }
 
-    @Test
+    @FxTest
     public void aShapeIsOnOneMapAtATime() {
-        FxTester.runAndWait(() -> {
-            var map = new MapView();
-            var other = new MapView();
-            var line = new MapPolyline();
-            map.getShapes().add(line);
-            assertThrows(IllegalArgumentException.class, () -> other.getShapes().add(line));
-            assertThrows(IllegalArgumentException.class, () -> map.getShapes().add(line), "twice on one map");
-            assertThrows(NullPointerException.class, () -> map.getShapes().add(null));
-            var circle = new MapCircle(STADIUM, 100);
-            other.getShapes().add(circle);
-            assertThrows(IllegalArgumentException.class, () -> map.getShapes().set(0, circle));
-            assertEquals(List.of(line), map.getShapes(), "nothing changed");
-            assertEquals(List.of(circle), other.getShapes());
-            assertSame(map, line.map);
+        var map = new MapView();
+        var other = new MapView();
+        var line = new MapPolyline();
+        map.getShapes().add(line);
+        assertThrows(IllegalArgumentException.class, () -> other.getShapes().add(line));
+        assertThrows(IllegalArgumentException.class, () -> map.getShapes().add(line), "twice on one map");
+        assertThrows(NullPointerException.class, () -> map.getShapes().add(null));
+        var circle = new MapCircle(STADIUM, 100);
+        other.getShapes().add(circle);
+        assertThrows(IllegalArgumentException.class, () -> map.getShapes().set(0, circle));
+        assertEquals(List.of(line), map.getShapes(), "nothing changed");
+        assertEquals(List.of(circle), other.getShapes());
+        assertSame(map, line.map);
 
-            map.getShapes().clear();
-            other.getShapes().add(line);
-            assertSame(other, line.map);
-        });
+        map.getShapes().clear();
+        other.getShapes().add(line);
+        assertSame(other, line.map);
     }
 
-    @Test
+    @FxTest
     public void closingKeepsTheShapes() {
-        FxTester.runAndWait(() -> {
-            var map = new MapView();
-            var polygon = new MapPolygon();
-            polygon.getPoints().addAll(OFFICE, STADIUM, new LatLng(40.45, -80.0));
-            map.getShapes().add(polygon);
-            map.close();
-            assertEquals(List.of(polygon), map.getShapes(), "the list stays");
-            polygon.getHoles().add(List.of(OFFICE, STADIUM, OFFICE));
-            polygon.setFill(Color.ORANGE);
-            map.getShapes().remove(polygon);
-            assertNull(polygon.map);
-        });
+        var map = new MapView();
+        var polygon = new MapPolygon();
+        polygon.getPoints().addAll(OFFICE, STADIUM, new LatLng(40.45, -80.0));
+        map.getShapes().add(polygon);
+        map.close();
+        assertEquals(List.of(polygon), map.getShapes(), "the list stays");
+        polygon.getHoles().add(List.of(OFFICE, STADIUM, OFFICE));
+        polygon.setFill(Color.ORANGE);
+        map.getShapes().remove(polygon);
+        assertNull(polygon.map);
     }
 
     @Test

@@ -8,6 +8,7 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.media.MediaView.Fit;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
@@ -27,19 +28,17 @@ public class MediaViewTest {
         FxTester.startOrAttach();
     }
 
-    @Test
+    @FxTest
     public void cropKeepsTheRatioForThePrefSize() {
-        FxTester.runAndWait(() -> {
-            var player = new MediaPlayer("file:/clip.mp4", 1005);
-            var view = new MediaView(player);
-            player.videoSize(1920, 1080);
-            view.setFit(Fit.CROP);
-            assertEquals(Orientation.HORIZONTAL, view.getContentBias());
-            assertEquals(168.75, view.prefHeight(300));
-            view.setFit(Fit.STRETCH);
-            assertNull(view.getContentBias());
-            assertEquals(1080, view.prefHeight(300));
-        });
+        var player = new MediaPlayer("file:/clip.mp4", 1005);
+        var view = new MediaView(player);
+        player.videoSize(1920, 1080);
+        view.setFit(Fit.CROP);
+        assertEquals(Orientation.HORIZONTAL, view.getContentBias());
+        assertEquals(168.75, view.prefHeight(300));
+        view.setFit(Fit.STRETCH);
+        assertNull(view.getContentBias());
+        assertEquals(1080, view.prefHeight(300));
     }
 
     @Test
@@ -64,71 +63,63 @@ public class MediaViewTest {
         });
     }
 
-    @Test
+    @FxTest
     public void bindingMovesThePlayer() {
-        FxTester.runAndWait(() -> {
-            var player = new MediaPlayer("file:/clip.mp4", 1002);
-            var first = new MediaView(player);
-            var second = new MediaView();
-            second.setMediaPlayer(player);
-            assertNull(first.getMediaPlayer());
-            assertSame(player, second.getMediaPlayer());
-            first.setMediaPlayer(player);
-            assertNull(second.getMediaPlayer());
-            first.setMediaPlayer(null);
-            second.setMediaPlayer(player);
-            assertSame(player, second.getMediaPlayer());
-        });
+        var player = new MediaPlayer("file:/clip.mp4", 1002);
+        var first = new MediaView(player);
+        var second = new MediaView();
+        second.setMediaPlayer(player);
+        assertNull(first.getMediaPlayer());
+        assertSame(player, second.getMediaPlayer());
+        first.setMediaPlayer(player);
+        assertNull(second.getMediaPlayer());
+        first.setMediaPlayer(null);
+        second.setMediaPlayer(player);
+        assertSame(player, second.getMediaPlayer());
     }
 
-    @Test
+    @FxTest
     public void movingThePlayerUnbindsTheOtherView() {
-        FxTester.runAndWait(() -> {
-            var player = new MediaPlayer("file:/clip.mp4", 1006);
-            var first = new MediaView();
-            first.mediaPlayerProperty().bind(new SimpleObjectProperty<>(player));
-            var second = new MediaView(player);
-            assertFalse(first.mediaPlayerProperty().isBound());
-            assertNull(first.getMediaPlayer());
-            assertSame(player, second.getMediaPlayer());
-        });
+        var player = new MediaPlayer("file:/clip.mp4", 1006);
+        var first = new MediaView();
+        first.mediaPlayerProperty().bind(new SimpleObjectProperty<>(player));
+        var second = new MediaView(player);
+        assertFalse(first.mediaPlayerProperty().isBound());
+        assertNull(first.getMediaPlayer());
+        assertSame(player, second.getMediaPlayer());
     }
 
-    @Test
+    @FxTest
     public void nativeControlsAreOffByDefault() {
-        FxTester.runAndWait(() -> {
-            var view = new MediaView();
-            assertFalse(view.isNativeControls());
-            view.setNativeControls(true);
-            assertTrue(view.isNativeControls());
-            assertFalse(view.isInteractive(), "taps stay with the nodes over it");
-        });
+        var view = new MediaView();
+        assertFalse(view.isNativeControls());
+        view.setNativeControls(true);
+        assertTrue(view.isNativeControls());
+        assertFalse(view.isInteractive(), "taps stay with the nodes over it");
     }
 
-    @Test
+    @FxTest
     public void fullscreenFollowsThePlatform() {
-        FxTester.runAndWait(() -> {
-            var view = new MediaView();
-            assertFalse(view.isFullscreen());
-            assertFalse(view.fullscreenProperty() instanceof BooleanProperty, "read-only");
-            view.enterFullscreen();
-            assertFalse(view.isFullscreen(), "nothing on the desktop");
+        var view = new MediaView();
+        assertFalse(view.isFullscreen());
+        assertFalse(view.fullscreenProperty() instanceof BooleanProperty, "read-only");
+        view.enterFullscreen();
+        assertFalse(view.isFullscreen(), "nothing on the desktop");
 
-            var changes = new int[1];
-            view.fullscreenProperty().addListener((obs, was, is) -> changes[0]++);
-            view.fullscreenChanged(true);
-            view.fullscreenChanged(true);
-            assertTrue(view.isFullscreen());
-            assertEquals(1, changes[0]);
-            view.fullscreenChanged(false);
-            assertFalse(view.isFullscreen());
+        var changes = new int[1];
+        view.fullscreenProperty().addListener((obs, was, is) -> changes[0]++);
+        view.fullscreenChanged(true);
+        view.fullscreenChanged(true);
+        assertTrue(view.isFullscreen());
+        assertEquals(1, changes[0]);
+        view.fullscreenChanged(false);
+        assertFalse(view.isFullscreen());
 
-            view.fullscreenChanged(true);
-            view.close();
-            assertFalse(view.isFullscreen(), "false again after close");
-            view.fullscreenChanged(true);
-            assertFalse(view.isFullscreen(), "nothing once closed");
-        });
+        view.fullscreenChanged(true);
+        view.close();
+        assertFalse(view.isFullscreen(), "false again after close");
+        view.fullscreenChanged(true);
+        assertFalse(view.isFullscreen(), "nothing once closed");
     }
 
     @Test
@@ -136,31 +127,27 @@ public class MediaViewTest {
         assertThrows(IllegalStateException.class, MediaView::new);
     }
 
-    @Test
+    @FxTest
     public void closeOnce() {
-        FxTester.runAndWait(() -> {
-            var player = new MediaPlayer("file:/clip.mp4", 1003);
-            var view = new MediaView(player);
-            assertFalse(view.isClosed());
-            view.close();
-            assertTrue(view.isClosed());
-            assertEquals(0, view.getNativeId());
-            view.close();
-            assertTrue(view.isClosed());
-            assertFalse(player.isClosed(), "not the player");
-            view.setMediaPlayer(null);
-        });
+        var player = new MediaPlayer("file:/clip.mp4", 1003);
+        var view = new MediaView(player);
+        assertFalse(view.isClosed());
+        view.close();
+        assertTrue(view.isClosed());
+        assertEquals(0, view.getNativeId());
+        view.close();
+        assertTrue(view.isClosed());
+        assertFalse(player.isClosed(), "not the player");
+        view.setMediaPlayer(null);
     }
 
-    @Test
+    @FxTest
     public void closeUnbindsThePlayer() {
-        FxTester.runAndWait(() -> {
-            var player = new MediaPlayer("file:/clip.mp4", 1004);
-            var view = new MediaView(player);
-            view.close();
-            assertNull(view.getMediaPlayer());
-            assertNull(player.view);
-        });
+        var player = new MediaPlayer("file:/clip.mp4", 1004);
+        var view = new MediaView(player);
+        view.close();
+        assertNull(view.getMediaPlayer());
+        assertNull(player.view);
     }
 
 }

@@ -3,6 +3,7 @@ package us.hebi.mobilefx.web;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -31,31 +32,27 @@ public class WebAuthTest {
         });
     }
 
-    @Test
+    @FxTest
     public void handlerSeesHostAndRealm() {
-        FxTester.runAndWait(() -> {
-            var events = new ArrayList<WebAuthEvent>();
-            view.setOnHttpAuthRequest(events::add);
-            request("example.com", "users");
-            assertEquals(WebAuthEvent.HTTP_AUTH_REQUEST, events.get(0).getEventType());
-            assertSame(view, events.get(0).getSource());
-            assertEquals("example.com", events.get(0).getHost());
-            assertEquals("users", events.get(0).getRealm());
-            assertNotNull(events.get(0).toString());
-            events.get(0).cancel();
-        });
+        var events = new ArrayList<WebAuthEvent>();
+        view.setOnHttpAuthRequest(events::add);
+        request("example.com", "users");
+        assertEquals(WebAuthEvent.HTTP_AUTH_REQUEST, events.get(0).getEventType());
+        assertSame(view, events.get(0).getSource());
+        assertEquals("example.com", events.get(0).getHost());
+        assertEquals("users", events.get(0).getRealm());
+        assertNotNull(events.get(0).toString());
+        events.get(0).cancel();
     }
 
-    @Test
+    @FxTest
     public void answersCarryUserAndPassword() {
-        FxTester.runAndWait(() -> {
-            view.setOnHttpAuthRequest(event -> event.proceed("user", "passwd"));
-            assertEquals(List.of("proceed user passwd"), request("example.com", null));
-            view.setOnHttpAuthRequest(event -> event.proceed(null, null));
-            assertEquals(List.of("proceed  "), request("example.com", null));
-            view.setOnHttpAuthRequest(WebAuthEvent::cancel);
-            assertEquals(List.of("cancel"), request("example.com", null));
-        });
+        view.setOnHttpAuthRequest(event -> event.proceed("user", "passwd"));
+        assertEquals(List.of("proceed user passwd"), request("example.com", null));
+        view.setOnHttpAuthRequest(event -> event.proceed(null, null));
+        assertEquals(List.of("proceed  "), request("example.com", null));
+        view.setOnHttpAuthRequest(WebAuthEvent::cancel);
+        assertEquals(List.of("cancel"), request("example.com", null));
     }
 
     @Test
@@ -72,16 +69,14 @@ public class WebAuthTest {
         });
     }
 
-    @Test
+    @FxTest
     public void secondAnswerDoesNothing() {
-        FxTester.runAndWait(() -> {
-            view.setOnHttpAuthRequest(event -> {
-                event.cancel();
-                event.proceed("user", "passwd");
-                ((WebAuthEvent) event.copyFor(view, null)).proceed("user", "passwd");
-            });
-            assertEquals(List.of("cancel"), request("example.com", null));
+        view.setOnHttpAuthRequest(event -> {
+            event.cancel();
+            event.proceed("user", "passwd");
+            ((WebAuthEvent) event.copyFor(view, null)).proceed("user", "passwd");
         });
+        assertEquals(List.of("cancel"), request("example.com", null));
     }
 
     @Test
@@ -90,40 +85,36 @@ public class WebAuthTest {
         assertThrows(IllegalStateException.class, event::cancel);
     }
 
-    @Test
+    @FxTest
     public void missingHandlerOrClosedEngineCancels() {
-        FxTester.runAndWait(() -> {
-            assertEquals(List.of("cancel"), request("example.com", null));
-            engine.httpAuthRequested(1, "example.com", null);
-            var events = new ArrayList<WebAuthEvent>();
-            view.setOnHttpAuthRequest(events::add);
-            engine.httpAuthRequested(2, "example.com", "users");
-            view.close();
-            events.get(0).proceed("user", "passwd");
-            engine.httpAuthRequested(3, "example.com", "users");
-            assertEquals(1, events.size());
-        });
+        assertEquals(List.of("cancel"), request("example.com", null));
+        engine.httpAuthRequested(1, "example.com", null);
+        var events = new ArrayList<WebAuthEvent>();
+        view.setOnHttpAuthRequest(events::add);
+        engine.httpAuthRequested(2, "example.com", "users");
+        view.close();
+        events.get(0).proceed("user", "passwd");
+        engine.httpAuthRequested(3, "example.com", "users");
+        assertEquals(1, events.size());
     }
 
-    @Test
+    @FxTest
     public void throwingHandlerCancelsAndReports() {
-        FxTester.runAndWait(() -> {
-            var thread = Thread.currentThread();
-            var previous = thread.getUncaughtExceptionHandler();
-            var reported = new ArrayList<Throwable>();
-            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
-            try {
-                var failure = new IllegalStateException("handler");
-                view.setOnHttpAuthRequest(event -> {
-                    throw failure;
-                });
-                assertEquals(List.of("cancel"), request("example.com", null));
-                engine.httpAuthRequested(1, "example.com", null);
-                assertEquals(List.of(failure, failure), reported);
-            } finally {
-                thread.setUncaughtExceptionHandler(previous);
-            }
-        });
+        var thread = Thread.currentThread();
+        var previous = thread.getUncaughtExceptionHandler();
+        var reported = new ArrayList<Throwable>();
+        thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+        try {
+            var failure = new IllegalStateException("handler");
+            view.setOnHttpAuthRequest(event -> {
+                throw failure;
+            });
+            assertEquals(List.of("cancel"), request("example.com", null));
+            engine.httpAuthRequested(1, "example.com", null);
+            assertEquals(List.of(failure, failure), reported);
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
     }
 
     // the answers as "proceed user password" or "cancel"

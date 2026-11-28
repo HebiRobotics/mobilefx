@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -64,33 +65,29 @@ public class WebPermissionTest {
         assertFalse(WebPermissions.granted(denied, granted, Set.of(CAMERA, LOCATION)));
     }
 
-    @Test
+    @FxTest
     public void handlerSeesOriginAndKinds() {
-        FxTester.runAndWait(() -> {
-            var events = new ArrayList<WebPermissionEvent>();
-            view.setOnPermissionRequest(events::add);
-            engine.permissionRequested(1, "https://example.com", 3);
-            assertEquals(1, events.size());
-            assertSame(WebPermissionEvent.PERMISSION_REQUEST, events.get(0).getEventType());
-            assertSame(view, events.get(0).getSource());
-            assertEquals("https://example.com", events.get(0).getOrigin());
-            assertEquals(Set.of(CAMERA, MICROPHONE), events.get(0).getPermissions());
-            assertNotNull(events.get(0).toString());
-            events.get(0).grant();
-        });
+        var events = new ArrayList<WebPermissionEvent>();
+        view.setOnPermissionRequest(events::add);
+        engine.permissionRequested(1, "https://example.com", 3);
+        assertEquals(1, events.size());
+        assertSame(WebPermissionEvent.PERMISSION_REQUEST, events.get(0).getEventType());
+        assertSame(view, events.get(0).getSource());
+        assertEquals("https://example.com", events.get(0).getOrigin());
+        assertEquals(Set.of(CAMERA, MICROPHONE), events.get(0).getPermissions());
+        assertNotNull(events.get(0).toString());
+        events.get(0).grant();
     }
 
-    @Test
+    @FxTest
     public void secondAnswerDoesNothing() {
-        FxTester.runAndWait(() -> {
-            var answers = new ArrayList<Boolean>();
-            var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
-                    Set.of(LOCATION), answers::add);
-            event.deny();
-            event.grant();
-            ((WebPermissionEvent) event.copyFor(view, null)).grant();
-            assertEquals(List.of(false), answers);
-        });
+        var answers = new ArrayList<Boolean>();
+        var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
+                Set.of(LOCATION), answers::add);
+        event.deny();
+        event.grant();
+        ((WebPermissionEvent) event.copyFor(view, null)).grant();
+        assertEquals(List.of(false), answers);
     }
 
     @Test
@@ -100,39 +97,35 @@ public class WebPermissionTest {
         assertThrows(IllegalStateException.class, event::grant);
     }
 
-    @Test
+    @FxTest
     public void missingHandlerOrClosedEngineAnswersAtOnce() {
-        FxTester.runAndWait(() -> {
-            engine.permissionRequested(1, "https://example.com", 1);
-            var events = new ArrayList<WebPermissionEvent>();
-            view.setOnPermissionRequest(events::add);
-            view.close();
-            engine.permissionRequested(2, "https://example.com", 1);
-            assertEquals(List.of(), events);
-        });
+        engine.permissionRequested(1, "https://example.com", 1);
+        var events = new ArrayList<WebPermissionEvent>();
+        view.setOnPermissionRequest(events::add);
+        view.close();
+        engine.permissionRequested(2, "https://example.com", 1);
+        assertEquals(List.of(), events);
     }
 
-    @Test
+    @FxTest
     public void throwingHandlerIsReported() {
-        FxTester.runAndWait(() -> {
-            var thread = Thread.currentThread();
-            var previous = thread.getUncaughtExceptionHandler();
-            var reported = new ArrayList<Throwable>();
-            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
-            try {
-                var failure = new IllegalStateException("handler");
-                var events = new ArrayList<WebPermissionEvent>();
-                view.setOnPermissionRequest(event -> {
-                    events.add(event);
-                    throw failure;
-                });
-                engine.permissionRequested(1, "https://example.com", 4);
-                assertEquals(List.of(failure), reported);
-                events.get(0).grant();
-            } finally {
-                thread.setUncaughtExceptionHandler(previous);
-            }
-        });
+        var thread = Thread.currentThread();
+        var previous = thread.getUncaughtExceptionHandler();
+        var reported = new ArrayList<Throwable>();
+        thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+        try {
+            var failure = new IllegalStateException("handler");
+            var events = new ArrayList<WebPermissionEvent>();
+            view.setOnPermissionRequest(event -> {
+                events.add(event);
+                throw failure;
+            });
+            engine.permissionRequested(1, "https://example.com", 4);
+            assertEquals(List.of(failure), reported);
+            events.get(0).grant();
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
     }
 
     private WebView view;

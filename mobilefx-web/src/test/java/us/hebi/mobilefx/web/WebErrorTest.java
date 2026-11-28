@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.host.internal.FxThread;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -33,44 +34,40 @@ public class WebErrorTest {
         });
     }
 
-    @Test
+    @FxTest
     public void httpErrorKeepsTheLoad() {
-        FxTester.runAndWait(() -> {
-            var finished = new ArrayList<String>();
-            view.setOnPageFinished(event -> finished.add(event.getUrl()));
-            view.load("https://example.com/missing");
-            engine.loadStarted("https://example.com/missing");
-            engine.httpError("https://example.com/missing", 404);
-            assertTrue(view.isLoading(), "the server's page still loads");
-            engine.loadFinished("https://example.com/missing");
-            assertEquals(List.of("https://example.com/missing"), finished);
-            assertEquals(1, events.size());
+        var finished = new ArrayList<String>();
+        view.setOnPageFinished(event -> finished.add(event.getUrl()));
+        view.load("https://example.com/missing");
+        engine.loadStarted("https://example.com/missing");
+        engine.httpError("https://example.com/missing", 404);
+        assertTrue(view.isLoading(), "the server's page still loads");
+        engine.loadFinished("https://example.com/missing");
+        assertEquals(List.of("https://example.com/missing"), finished);
+        assertEquals(1, events.size());
 
-            var event = events.get(0);
-            assertEquals(WebErrorEvent.HTTP_ERROR, event.getEventType());
-            assertEquals("https://example.com/missing", event.getUrl());
-            assertEquals(404, event.getStatusCode());
-            assertEquals("HTTP status 404", event.getMessage());
-            assertEquals(WebErrorEvent.Reason.OTHER, event.getReason());
-            assertNotNull(event.toString());
-        });
+        var event = events.get(0);
+        assertEquals(WebErrorEvent.HTTP_ERROR, event.getEventType());
+        assertEquals("https://example.com/missing", event.getUrl());
+        assertEquals(404, event.getStatusCode());
+        assertEquals("HTTP status 404", event.getMessage());
+        assertEquals(WebErrorEvent.Reason.OTHER, event.getReason());
+        assertNotNull(event.toString());
     }
 
-    @Test
+    @FxTest
     public void loadFailedCarriesCodeAndReason() {
-        FxTester.runAndWait(() -> {
-            view.load("https://expired.example.com");
-            engine.loadStarted("https://expired.example.com/");
-            engine.loadFailed(false, "https://expired.example.com/", "certificate error", WebErrorEvent.IOS_URL, -1201);
-            assertFalse(view.isLoading());
-            assertEquals(1, events.size());
+        view.load("https://expired.example.com");
+        engine.loadStarted("https://expired.example.com/");
+        engine.loadFailed(false, "https://expired.example.com/", "certificate error", WebErrorEvent.IOS_URL, -1201);
+        assertFalse(view.isLoading());
+        assertEquals(1, events.size());
 
-            var event = events.get(0);
-            assertEquals(WebErrorEvent.LOAD_FAILED, event.getEventType());
-            assertEquals(-1201, event.getErrorCode());
-            assertEquals(WebErrorEvent.Reason.CERTIFICATE, event.getReason());
-            assertEquals(0, event.getStatusCode());
-        });
+        var event = events.get(0);
+        assertEquals(WebErrorEvent.LOAD_FAILED, event.getEventType());
+        assertEquals(-1201, event.getErrorCode());
+        assertEquals(WebErrorEvent.Reason.CERTIFICATE, event.getReason());
+        assertEquals(0, event.getStatusCode());
     }
 
     @Test
@@ -96,72 +93,62 @@ public class WebErrorTest {
         assertEquals(WebErrorEvent.Reason.OTHER, WebErrorEvent.reasonOf(WebErrorEvent.IOS_OTHER, -1202));
     }
 
-    @Test
+    @FxTest
     public void processGoneEndsTheLoadAndScripts() {
-        FxTester.runAndWait(() -> {
-            view.load("https://example.com");
-            engine.loadStarted("https://example.com/");
-            var script = view.executeScript("1");
-            engine.processGone();
-            assertFalse(view.isLoading());
-            assertTrue(script.isCancelled());
-            assertEquals(1, events.size(), "no LOAD_FAILED besides");
+        view.load("https://example.com");
+        engine.loadStarted("https://example.com/");
+        var script = view.executeScript("1");
+        engine.processGone();
+        assertFalse(view.isLoading());
+        assertTrue(script.isCancelled());
+        assertEquals(1, events.size(), "no LOAD_FAILED besides");
 
-            var event = events.get(0);
-            assertEquals(WebErrorEvent.PROCESS_TERMINATED, event.getEventType());
-            assertEquals("https://example.com/", event.getUrl());
-            assertEquals(0, event.getStatusCode());
-            assertEquals("web content process terminated", event.getMessage());
-        });
+        var event = events.get(0);
+        assertEquals(WebErrorEvent.PROCESS_TERMINATED, event.getEventType());
+        assertEquals("https://example.com/", event.getUrl());
+        assertEquals(0, event.getStatusCode());
+        assertEquals("web content process terminated", event.getMessage());
     }
 
-    @Test
+    @FxTest
     public void processGoneWithoutLoadIsOnlyReported() {
-        FxTester.runAndWait(() -> {
-            engine.processGone();
-            assertFalse(view.isLoading());
-            assertEquals(1, events.size());
-        });
+        engine.processGone();
+        assertFalse(view.isLoading());
+        assertEquals(1, events.size());
     }
 
-    @Test
+    @FxTest
     public void noHandlerDropsTheEvents() {
-        FxTester.runAndWait(() -> {
-            view.setOnError(null);
-            engine.httpError("https://example.com/", 500);
-            engine.processGone();
-            assertTrue(events.isEmpty());
-        });
+        view.setOnError(null);
+        engine.httpError("https://example.com/", 500);
+        engine.processGone();
+        assertTrue(events.isEmpty());
     }
 
-    @Test
+    @FxTest
     public void closedEngineFiresNothing() {
-        FxTester.runAndWait(() -> {
-            view.close();
-            engine.httpError("https://example.com/", 500);
-            engine.processGone();
-            assertTrue(events.isEmpty());
-        });
+        view.close();
+        engine.httpError("https://example.com/", 500);
+        engine.processGone();
+        assertTrue(events.isEmpty());
     }
 
-    @Test
+    @FxTest
     public void throwingHandlerIsReported() {
-        FxTester.runAndWait(() -> {
-            var thread = Thread.currentThread();
-            var previous = thread.getUncaughtExceptionHandler();
-            var reported = new ArrayList<Throwable>();
-            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
-            try {
-                var failure = new IllegalStateException("handler");
-                view.setOnError(event -> {
-                    throw failure;
-                });
-                FxThread.onFx(engine::processGone);
-                assertEquals(List.of(failure), reported);
-            } finally {
-                thread.setUncaughtExceptionHandler(previous);
-            }
-        });
+        var thread = Thread.currentThread();
+        var previous = thread.getUncaughtExceptionHandler();
+        var reported = new ArrayList<Throwable>();
+        thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+        try {
+            var failure = new IllegalStateException("handler");
+            view.setOnError(event -> {
+                throw failure;
+            });
+            FxThread.onFx(engine::processGone);
+            assertEquals(List.of(failure), reported);
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
     }
 
     private WebView view;

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.host.internal.FxThread;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
@@ -43,187 +44,165 @@ public class MediaPlayerTest {
         player = FxTester.runAndWait(() -> new MediaPlayer("https://example.com/clip.mp4", 1000));
     }
 
-    @Test
+    @FxTest
     public void sourceIsUriWithScheme() {
-        FxTester.runAndWait(() -> {
-            try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
-                assertEquals("https://example.com/clip.mp4", created.getSource());
-            }
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null));
-            var noScheme = assertThrows(IllegalArgumentException.class, () -> new MediaPlayer("clips/clip.mp4"));
-            assertTrue(noScheme.getMessage().contains("Path.toUri()"), noScheme.getMessage());
-            var malformed = assertThrows(IllegalArgumentException.class, () -> new MediaPlayer("C:\\clips\\clip.mp4"));
-            assertTrue(malformed.getMessage().contains("Path.toUri()"), malformed.getMessage());
-        });
+        try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
+            assertEquals("https://example.com/clip.mp4", created.getSource());
+        }
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null));
+        var noScheme = assertThrows(IllegalArgumentException.class, () -> new MediaPlayer("clips/clip.mp4"));
+        assertTrue(noScheme.getMessage().contains("Path.toUri()"), noScheme.getMessage());
+        var malformed = assertThrows(IllegalArgumentException.class, () -> new MediaPlayer("C:\\clips\\clip.mp4"));
+        assertTrue(malformed.getMessage().contains("Path.toUri()"), malformed.getMessage());
     }
 
-    @Test
+    @FxTest
     public void headersAreCopied() {
-        FxTester.runAndWait(() -> {
-            var headers = new LinkedHashMap<String, String>();
-            headers.put("Authorization", "Bearer abc");
-            headers.put("X-Client", "mobilefx");
-            try (var created = new MediaPlayer("https://example.com/live.m3u8", headers)) {
-                headers.put("X-Late", "1");
-                assertEquals(Map.of("Authorization", "Bearer abc", "X-Client", "mobilefx"), created.getHeaders());
-                assertThrows(UnsupportedOperationException.class, () -> created.getHeaders().put("X-Late", "1"));
-                assertEquals("Authorization: Bearer abc\nX-Client: mobilefx", MediaSources.headerLines(created.getHeaders()));
-            }
-            try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
-                assertEquals(Map.of(), created.getHeaders());
-                assertEquals("", MediaSources.headerLines(created.getHeaders()));
-            }
-        });
+        var headers = new LinkedHashMap<String, String>();
+        headers.put("Authorization", "Bearer abc");
+        headers.put("X-Client", "mobilefx");
+        try (var created = new MediaPlayer("https://example.com/live.m3u8", headers)) {
+            headers.put("X-Late", "1");
+            assertEquals(Map.of("Authorization", "Bearer abc", "X-Client", "mobilefx"), created.getHeaders());
+            assertThrows(UnsupportedOperationException.class, () -> created.getHeaders().put("X-Late", "1"));
+            assertEquals("Authorization: Bearer abc\nX-Client: mobilefx", MediaSources.headerLines(created.getHeaders()));
+        }
+        try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
+            assertEquals(Map.of(), created.getHeaders());
+            assertEquals("", MediaSources.headerLines(created.getHeaders()));
+        }
     }
 
-    @Test
+    @FxTest
     public void headersAreChecked() {
-        FxTester.runAndWait(() -> {
-            String source = "https://example.com/clip.mp4";
-            assertThrows(NullPointerException.class, () -> new MediaPlayer(source, null));
-            var nullName = new HashMap<String, String>();
-            nullName.put(null, "value");
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullName));
-            var nullValue = new HashMap<String, String>();
-            nullValue.put("Name", null);
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullValue));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\r\nX-Injected: 1")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na\nme", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na: me", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na me", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("N\u00e4me", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na(me)", "value")));
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\0b")));
-            try (var token = new MediaPlayer(source, Map.of("X-a1!#$%&'*+-.^_`|~", "any value, even \"quoted\""))) {
-                assertEquals(1, token.getHeaders().size());
-            }
-            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null, Map.of()), "the source first");
-        });
+        String source = "https://example.com/clip.mp4";
+        assertThrows(NullPointerException.class, () -> new MediaPlayer(source, null));
+        var nullName = new HashMap<String, String>();
+        nullName.put(null, "value");
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullName));
+        var nullValue = new HashMap<String, String>();
+        nullValue.put("Name", null);
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullValue));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\r\nX-Injected: 1")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na\nme", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na: me", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na me", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("N\u00e4me", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na(me)", "value")));
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\0b")));
+        try (var token = new MediaPlayer(source, Map.of("X-a1!#$%&'*+-.^_`|~", "any value, even \"quoted\""))) {
+            assertEquals(1, token.getHeaders().size());
+        }
+        assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null, Map.of()), "the source first");
     }
 
-    @Test
+    @FxTest
     public void metadataFollowsTheNative() {
-        FxTester.runAndWait(() -> {
-            assertTrue(player.getDuration().isUnknown());
-            assertEquals(0, player.getVideoWidth());
-            assertEquals(0, player.getVideoHeight());
-            player.videoSize(1920, 1080);
-            assertEquals(1920, player.getVideoWidth());
-            assertEquals(1080, player.getVideoHeight());
-        });
+        assertTrue(player.getDuration().isUnknown());
+        assertEquals(0, player.getVideoWidth());
+        assertEquals(0, player.getVideoHeight());
+        player.videoSize(1920, 1080);
+        assertEquals(1920, player.getVideoWidth());
+        assertEquals(1080, player.getVideoHeight());
     }
 
-    @Test
+    @FxTest
     public void stateFollowsTheNative() {
-        FxTester.runAndWait(() -> {
-            player.play();
-            assertFalse(player.isBuffering(), "play changes nothing by itself");
-            player.stateChanged(2);
-            assertTrue(player.isBuffering(), "also before ready");
-            assertFalse(player.isReady());
-            player.ready(10_000);
-            assertEquals(Duration.seconds(10), player.getDuration());
-            assertTrue(player.isReady());
-            player.stateChanged(1);
-            assertTrue(player.isPlaying());
-            assertFalse(player.isBuffering());
-            player.pause();
-            assertTrue(player.isPlaying(), "until the native rests");
-            player.stateChanged(0);
-            assertFalse(player.isPlaying());
-            assertTrue(player.isReady());
-        });
+        player.play();
+        assertFalse(player.isBuffering(), "play changes nothing by itself");
+        player.stateChanged(2);
+        assertTrue(player.isBuffering(), "also before ready");
+        assertFalse(player.isReady());
+        player.ready(10_000);
+        assertEquals(Duration.seconds(10), player.getDuration());
+        assertTrue(player.isReady());
+        player.stateChanged(1);
+        assertTrue(player.isPlaying());
+        assertFalse(player.isBuffering());
+        player.pause();
+        assertTrue(player.isPlaying(), "until the native rests");
+        player.stateChanged(0);
+        assertFalse(player.isPlaying());
+        assertTrue(player.isReady());
     }
 
-    @Test
+    @FxTest
     public void systemPauseEndsPlaying() {
-        FxTester.runAndWait(() -> {
-            var changes = new ArrayList<Boolean>();
-            player.playingProperty().addListener((obs, old, playing) -> changes.add(playing));
-            player.ready(10_000);
-            player.play();
-            player.stateChanged(1);
-            player.stateChanged(0);
-            assertEquals(List.of(true, false), changes);
-        });
+        var changes = new ArrayList<Boolean>();
+        player.playingProperty().addListener((obs, old, playing) -> changes.add(playing));
+        player.ready(10_000);
+        player.play();
+        player.stateChanged(1);
+        player.stateChanged(0);
+        assertEquals(List.of(true, false), changes);
     }
 
-    @Test
+    @FxTest
     public void endAndReplay() {
-        FxTester.runAndWait(() -> {
-            var ends = new int[1];
-            player.setOnEndOfMedia(() -> ends[0]++);
-            player.ready(10_000);
-            player.play();
-            player.stateChanged(1);
-            player.timeChanged(10_000);
-            player.ended();
-            player.stateChanged(0);
-            assertFalse(player.isPlaying());
-            assertEquals(1, ends[0]);
-            player.play();
-            assertEquals(Duration.ZERO, player.getCurrentTime(), "starts over");
-        });
+        var ends = new int[1];
+        player.setOnEndOfMedia(() -> ends[0]++);
+        player.ready(10_000);
+        player.play();
+        player.stateChanged(1);
+        player.timeChanged(10_000);
+        player.ended();
+        player.stateChanged(0);
+        assertFalse(player.isPlaying());
+        assertEquals(1, ends[0]);
+        player.play();
+        assertEquals(Duration.ZERO, player.getCurrentTime(), "starts over");
     }
 
-    @Test
+    @FxTest
     public void loopingEndsEveryTimeAndPlaysOn() {
-        FxTester.runAndWait(() -> {
-            var ends = new int[1];
-            player.setOnEndOfMedia(() -> ends[0]++);
-            player.setLooping(true);
-            player.ready(10_000);
-            player.play();
-            player.stateChanged(1);
-            player.ended();
-            player.ended();
-            player.timeChanged(4_000);
-            player.play();
-            assertEquals(Duration.seconds(4), player.getCurrentTime(), "plays on");
-            assertEquals(2, ends[0]);
-            player.setLooping(false);
-            player.ended();
-            player.stateChanged(0);
-            player.play();
-            assertEquals(Duration.ZERO, player.getCurrentTime(), "starts over once it ended");
-            assertEquals(3, ends[0]);
-        });
+        var ends = new int[1];
+        player.setOnEndOfMedia(() -> ends[0]++);
+        player.setLooping(true);
+        player.ready(10_000);
+        player.play();
+        player.stateChanged(1);
+        player.ended();
+        player.ended();
+        player.timeChanged(4_000);
+        player.play();
+        assertEquals(Duration.seconds(4), player.getCurrentTime(), "plays on");
+        assertEquals(2, ends[0]);
+        player.setLooping(false);
+        player.ended();
+        player.stateChanged(0);
+        player.play();
+        assertEquals(Duration.ZERO, player.getCurrentTime(), "starts over once it ended");
+        assertEquals(3, ends[0]);
     }
 
-    @Test
+    @FxTest
     public void seekClamps() {
-        FxTester.runAndWait(() -> {
-            player.ready(10_000);
-            player.seek(Duration.seconds(4));
-            assertEquals(Duration.seconds(4), player.getCurrentTime(), "at once");
-            player.seek(Duration.seconds(20));
-            assertEquals(Duration.seconds(10), player.getCurrentTime());
-            player.seek(Duration.seconds(-1));
-            assertEquals(Duration.ZERO, player.getCurrentTime());
-            player.seek(null);
-            player.seek(Duration.UNKNOWN);
-            assertEquals(Duration.ZERO, player.getCurrentTime());
-        });
+        player.ready(10_000);
+        player.seek(Duration.seconds(4));
+        assertEquals(Duration.seconds(4), player.getCurrentTime(), "at once");
+        player.seek(Duration.seconds(20));
+        assertEquals(Duration.seconds(10), player.getCurrentTime());
+        player.seek(Duration.seconds(-1));
+        assertEquals(Duration.ZERO, player.getCurrentTime());
+        player.seek(null);
+        player.seek(Duration.UNKNOWN);
+        assertEquals(Duration.ZERO, player.getCurrentTime());
     }
 
-    @Test
+    @FxTest
     public void liveDoesNotSeek() {
-        FxTester.runAndWait(() -> {
-            player.ready(-2);
-            assertEquals(Duration.INDEFINITE, player.getDuration());
-            player.seek(Duration.seconds(4));
-            assertEquals(Duration.ZERO, player.getCurrentTime());
-        });
+        player.ready(-2);
+        assertEquals(Duration.INDEFINITE, player.getDuration());
+        player.seek(Duration.seconds(4));
+        assertEquals(Duration.ZERO, player.getCurrentTime());
     }
 
-    @Test
+    @FxTest
     public void mixWithOthersIsOffUntilSet() {
-        FxTester.runAndWait(() -> {
-            assertFalse(player.isMixWithOthers());
-            player.setMixWithOthers(true);
-            assertTrue(player.isMixWithOthers());
-        });
+        assertFalse(player.isMixWithOthers());
+        player.setMixWithOthers(true);
+        assertTrue(player.isMixWithOthers());
     }
 
     @Test
@@ -238,64 +217,58 @@ public class MediaPlayerTest {
         assertFalse(MediaPlayer.sendsRate(Double.NaN));
     }
 
-    @Test
+    @FxTest
     public void errorHalts() {
-        FxTester.runAndWait(() -> {
-            var errors = new int[1];
-            player.errorProperty().addListener(obs -> errors[0]++);
-            player.ready(10_000);
-            player.failed(3, "unreadable");
-            assertFalse(player.isReady());
-            assertEquals(MediaException.Type.MEDIA_CORRUPTED, player.getError().getType());
-            player.failed(4, "again");
-            player.play();
-            player.stateChanged(1);
-            assertFalse(player.isPlaying());
-            assertEquals("unreadable", player.getError().getMessage());
-            assertEquals(1, errors[0]);
-            assertEquals(MediaException.Type.UNKNOWN, MediaException.type(99));
-        });
+        var errors = new int[1];
+        player.errorProperty().addListener(obs -> errors[0]++);
+        player.ready(10_000);
+        player.failed(3, "unreadable");
+        assertFalse(player.isReady());
+        assertEquals(MediaException.Type.MEDIA_CORRUPTED, player.getError().getType());
+        player.failed(4, "again");
+        player.play();
+        player.stateChanged(1);
+        assertFalse(player.isPlaying());
+        assertEquals("unreadable", player.getError().getMessage());
+        assertEquals(1, errors[0]);
+        assertEquals(MediaException.Type.UNKNOWN, MediaException.type(99));
     }
 
-    @Test
+    @FxTest
     public void throwingHandlerIsReported() {
-        FxTester.runAndWait(() -> {
-            var thread = Thread.currentThread();
-            var previous = thread.getUncaughtExceptionHandler();
-            var reported = new ArrayList<Throwable>();
-            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
-            try {
-                var failure = new IllegalStateException("handler");
-                player.setOnEndOfMedia(() -> {
-                    throw failure;
-                });
-                player.ready(10_000);
-                FxThread.onFx(player::ended);
-                assertEquals(List.of(failure), reported);
-            } finally {
-                thread.setUncaughtExceptionHandler(previous);
-            }
-        });
+        var thread = Thread.currentThread();
+        var previous = thread.getUncaughtExceptionHandler();
+        var reported = new ArrayList<Throwable>();
+        thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+        try {
+            var failure = new IllegalStateException("handler");
+            player.setOnEndOfMedia(() -> {
+                throw failure;
+            });
+            player.ready(10_000);
+            FxThread.onFx(player::ended);
+            assertEquals(List.of(failure), reported);
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
     }
 
-    @Test
+    @FxTest
     public void eventsAfterCloseDoNothing() {
-        FxTester.runAndWait(() -> {
-            player.ready(10_000);
-            player.close();
-            assertTrue(player.isClosed());
-            assertFalse(player.isReady());
-            player.stateChanged(1);
-            player.timeChanged(5_000);
-            player.failed(1, "gone");
-            player.ended();
-            player.play();
-            player.seek(Duration.seconds(2));
-            player.close();
-            assertFalse(player.isPlaying());
-            assertEquals(Duration.ZERO, player.getCurrentTime());
-            assertNull(player.getError());
-        });
+        player.ready(10_000);
+        player.close();
+        assertTrue(player.isClosed());
+        assertFalse(player.isReady());
+        player.stateChanged(1);
+        player.timeChanged(5_000);
+        player.failed(1, "gone");
+        player.ended();
+        player.play();
+        player.seek(Duration.seconds(2));
+        player.close();
+        assertFalse(player.isPlaying());
+        assertEquals(Duration.ZERO, player.getCurrentTime());
+        assertNull(player.getError());
     }
 
     @Test
