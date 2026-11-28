@@ -26,18 +26,9 @@ int mobile_browser_is_available(void) {
 // MobileBrowser.open in the image calls this directly. Custom Tabs have no reader mode, controls color or dismiss label
 void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
         int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("open", "(Ljava/lang/String;ZIZZZ)V", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikBrowserClass, id, dalvikUrl,
+    mobile_platform_call_dalvik(BROWSER_CLASS, &dalvikBrowserClass, "open", "(Ljava/lang/String;ZIZZZ)V", url,
             (jboolean) (hasToolbarColor != 0), (jint) toolbarArgb, (jboolean) (showTitle != 0),
             (jboolean) (barCollapsing != 0), (jboolean) (showShareButton != 0));
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // MobileBrowser.close in the image calls this directly

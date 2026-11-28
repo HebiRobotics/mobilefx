@@ -83,18 +83,8 @@ void mobile_camera_stop_recording(void) {
 // MobileCamera.takeStill in the image calls this directly. 0 without Dalvik or without a running
 // camera has the image report it, otherwise nativeStill answers
 int mobile_camera_take_still(char *path, long long request) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("takeStill", "(Ljava/lang/String;J)Z", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jstring dalvikPath = mobile_platform_new_string(dalvikEnv, path);
-    jboolean running = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikCameraClass, id, dalvikPath,
-            (jlong) request);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPath);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return running;
+    return mobile_platform_call_dalvik_boolean(CAMERA_CLASS, &dalvikCameraClass, "takeStill", "(Ljava/lang/String;J)Z",
+            path, (jlong) request);
 }
 
 // Called by Dalvik on its camera thread, so env is Dalvik's

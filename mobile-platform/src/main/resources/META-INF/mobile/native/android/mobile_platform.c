@@ -390,49 +390,89 @@ JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const 
     return dalvikEnv;
 }
 
-void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...) {
+#define MAX_DALVIK_ARGS 16
+
+// The call of the three below, the method's return type in returns: 'V', 'I' or 'Z'. The varargs are read by the signature's parameters, a String as
+// standard UTF-8. Nothing is called for more than MAX_DALVIK_ARGS parameters
+static jvalue callDalvik(char returns, const char *className, jclass *cache, const char *method, const char *signature,
+        va_list args) {
+    jvalue result = {0};
     int attached;
     jmethodID id;
     JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
     if (dalvikEnv == NULL) {
-        return;
+        return result;
     }
+    jvalue values[MAX_DALVIK_ARGS];
+    jstring strings[MAX_DALVIK_ARGS];
+    int count = 0;
+    int stringCount = 0;
+    const char *p = signature + 1;
+    for (; *p != ')' && count < MAX_DALVIK_ARGS; count++) {
+        const char *type = p;
+        while (*p == '[') {
+            p++;
+        }
+        p = *p == 'L' ? strchr(p, ';') + 1 : p + 1;
+        switch (*type) {
+            case 'Z': values[count].z = (jboolean) va_arg(args, int); break;
+            case 'B': values[count].b = (jbyte) va_arg(args, int); break;
+            case 'C': values[count].c = (jchar) va_arg(args, int); break;
+            case 'S': values[count].s = (jshort) va_arg(args, int); break;
+            case 'I': values[count].i = va_arg(args, jint); break;
+            case 'J': values[count].j = va_arg(args, jlong); break;
+            case 'F': values[count].f = (jfloat) va_arg(args, double); break;
+            case 'D': values[count].d = va_arg(args, double); break;
+            default:
+                if (strncmp(type, "Ljava/lang/String;", p - type) == 0) {
+                    strings[stringCount] = mobile_platform_new_string(dalvikEnv, va_arg(args, const char *));
+                    values[count].l = strings[stringCount++];
+                } else {
+                    values[count].l = va_arg(args, jobject);
+                }
+        }
+    }
+    if (*p == ')') {
+        if (returns == 'I') {
+            result.i = (*dalvikEnv)->CallStaticIntMethodA(dalvikEnv, *cache, id, values);
+        } else if (returns == 'Z') {
+            result.z = (*dalvikEnv)->CallStaticBooleanMethodA(dalvikEnv, *cache, id, values);
+        } else {
+            (*dalvikEnv)->CallStaticVoidMethodA(dalvikEnv, *cache, id, values);
+        }
+    } else {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "%s takes more than %d parameters, not called", method,
+                MAX_DALVIK_ARGS);
+    }
+    for (int i = 0; i < stringCount; i++) {
+        (*dalvikEnv)->DeleteLocalRef(dalvikEnv, strings[i]);
+    }
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return result;
+}
+
+void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...) {
     va_list args;
     va_start(args, signature);
-    (*dalvikEnv)->CallStaticVoidMethodV(dalvikEnv, *cache, id, args);
+    callDalvik('V', className, cache, method, signature, args);
     va_end(args);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 jint mobile_platform_call_dalvik_int(const char *className, jclass *cache, const char *method, const char *signature,
         ...) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
     va_list args;
     va_start(args, signature);
-    jint result = (*dalvikEnv)->CallStaticIntMethodV(dalvikEnv, *cache, id, args);
+    jint result = callDalvik('I', className, cache, method, signature, args).i;
     va_end(args);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
     return result;
 }
 
 jboolean mobile_platform_call_dalvik_boolean(const char *className, jclass *cache, const char *method,
         const char *signature, ...) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
-    if (dalvikEnv == NULL) {
-        return JNI_FALSE;
-    }
     va_list args;
     va_start(args, signature);
-    jboolean result = (*dalvikEnv)->CallStaticBooleanMethodV(dalvikEnv, *cache, id, args);
+    jboolean result = callDalvik('Z', className, cache, method, signature, args).z;
     va_end(args);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
     return result;
 }
 

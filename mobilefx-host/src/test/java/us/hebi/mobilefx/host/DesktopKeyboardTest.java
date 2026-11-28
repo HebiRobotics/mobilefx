@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -223,7 +224,7 @@ public class DesktopKeyboardTest {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
                 DesktopKeyboard.view = NO_VIEW;
-                field.getScene().getWindow().hide();
+                TextInputTest.hide(field);
             });
         }
     }
@@ -889,7 +890,13 @@ public class DesktopKeyboardTest {
     // the keyboard goes with the focus, before the flag
     private void stop(Node field) {
         try {
-            ControlTextTest.run(() -> field.getScene().getRoot().requestFocus());
+            // the stock skin restarts the caret's blink when the caret moves, also unfocused, and losing the focus moves it to 0
+            ControlTextTest.run(() -> {
+                if (field.getScene().getFocusOwner() instanceof TextInputControl owner) {
+                    owner.positionCaret(0);
+                }
+                field.getScene().getRoot().requestFocus();
+            });
             settle();
             ControlTextTest.run(() -> {
                 DesktopKeyboard.view = NO_VIEW;

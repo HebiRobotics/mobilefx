@@ -11,6 +11,7 @@ import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -46,6 +47,16 @@ public class ControlTextTest {
         }
         assertTrue(started.await(10, TimeUnit.SECONDS), "toolkit");
         Platform.setImplicitExit(false);
+    }
+
+    @AfterAll
+    public static void hideStage() {
+        if (stage != null) {
+            run(() -> {
+                stage.hide();
+                stage.setScene(null);
+            });
+        }
     }
 
     @Test
@@ -348,6 +359,8 @@ public class ControlTextTest {
             }
             stage.setScene(scene);
             stage.show();
+            // now, as the scene's first pulse would focus it later and select all over the test's selection
+            field.requestFocus();
             field.applyCss();
             return field;
         });

@@ -83,16 +83,8 @@ void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, doub
 
 // MapView.setDescription0 in the image calls this directly
 void mobilefx_maps_set_description(int viewId, const char *text) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setDescription", "(ILjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikText = mobile_platform_new_string(dalvikEnv, text);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, dalvikText);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setDescription", "(ILjava/lang/String;)V", (jint) viewId,
+            text);
 }
 
 // markers: MapView.addMarker0 in the image calls this directly
@@ -119,19 +111,8 @@ void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, do
 
 // MapView.setMarkerText0 in the image calls this directly, NULL for none
 void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setMarkerText", "(IIILjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikText = mobile_platform_new_string(dalvikEnv, text);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker,
-            (jint) property, dalvikText);
-    if (dalvikText != NULL) {
-        (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
-    }
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarkerText", "(IIILjava/lang/String;)V", (jint) viewId,
+            (jint) marker, (jint) property, text);
 }
 
 // shapes: MapView.addShape0 in the image calls this directly, kind 0 polyline, 1 polygon, 2 circle at the index of

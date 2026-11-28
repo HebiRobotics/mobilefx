@@ -128,8 +128,8 @@ JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const 
         jmethodID *id, int *attached);
 
 // Calls a void static method found as mobile_platform_find_dalvik finds it and detaches, nothing without Dalvik. The
-// arguments go through C's varargs as CallStaticVoidMethod's do: cast each to its jint, jlong, jdouble, jboolean or
-// jobject.
+// arguments go through C's varargs as CallStaticVoidMethod's do, cast to their jint, jlong, jdouble, jboolean or
+// jobject, except a String, which takes a const char * of standard UTF-8, NULL for null. At most 16 parameters.
 void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...);
 
 // The same for a static method that returns an int, 0 without Dalvik

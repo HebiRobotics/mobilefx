@@ -70,7 +70,7 @@ public class AutofillFormTest {
         var address = ControlTextTest.fx(() -> new TextArea("Main Street 1\nFlat 2"));
         InputTraits.setContentType(email, ContentType.USERNAME);
         InputTraits.setContentType(address, ContentType.STREET_ADDRESS);
-        var stage = show(new VBox(20, email, address));
+        show(new VBox(20, email, address));
         try {
             var form = ControlTextTest.fx(() -> AutofillForm.collect(address));
             assertEquals(List.of(email, address), form);
@@ -83,7 +83,7 @@ public class AutofillFormTest {
             assertEquals("ada\\\\lovelace", lines[0].split("\t")[7], "a backslash escaped");
             assertEquals("Main Street 1\\nFlat 2", lines[1].split("\t")[7], "a line break escaped");
         } finally {
-            ControlTextTest.run(stage::hide);
+            ControlTextTest.run(() -> TextInputTest.hide(email));
         }
     }
 
@@ -108,7 +108,15 @@ public class AutofillFormTest {
             assertEquals("ada", ControlTextTest.fx(email::getText), "an id of no field");
             assertEquals("secret", ControlTextTest.fx(password::getText));
         } finally {
-            ControlTextTest.run(stage::hide);
+            // the stock skin restarts the caret's blink when the caret moves, also unfocused, and losing the focus moves it to 0
+            ControlTextTest.run(() -> {
+                for (TextField field : List.of(email, password)) {
+                    field.requestFocus();
+                    field.positionCaret(0);
+                }
+                stage.getScene().getRoot().requestFocus();
+                stage.hide();
+            });
         }
     }
 
@@ -123,7 +131,7 @@ public class AutofillFormTest {
         InputTraits.setContentType(email, ContentType.USERNAME);
         var page = ControlTextTest.fx(() -> pane(new VBox(email, password)));
         var root = ControlTextTest.fx(() -> new StackPane(page));
-        var stage = ControlTextTest.fx(() -> {
+        ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(root, search), 300, 400);
             TextInput.watch(scene);
             AutofillForm.jvmForms = forms::add;
@@ -132,7 +140,6 @@ public class AutofillFormTest {
             shown.setScene(scene);
             shown.show();
             email.requestFocus();
-            return shown;
         });
         try {
             settle();
@@ -156,7 +163,7 @@ public class AutofillFormTest {
             ControlTextTest.run(() -> {
                 AutofillForm.jvmForms = null;
                 AutofillForm.jvmCommits = null;
-                stage.hide();
+                TextInputTest.hide(search);
             });
         }
     }

@@ -37,7 +37,13 @@ public class NativeViewPickTest {
 
     @AfterEach
     public void removeHole() {
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHole(null, null));
+        FxTester.runAndWait(() -> {
+            // FxTester's shared stage would show the view and the field to later classes' screen readers
+            if (scene != null) {
+                TextInputTest.hide(scene.getRoot());
+            }
+            MobileTheme.Host.setSystemHole(null, null);
+        });
     }
 
     @Test

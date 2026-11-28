@@ -216,7 +216,7 @@ public class TextInputTest {
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
-                name.getScene().getWindow().hide();
+                hide(name);
             });
         }
     }
@@ -253,7 +253,7 @@ public class TextInputTest {
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
-                below.getScene().getWindow().hide();
+                hide(below);
             });
         }
     }
@@ -304,7 +304,7 @@ public class TextInputTest {
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
-                field.getScene().getWindow().hide();
+                hide(field);
             });
         }
     }
@@ -348,7 +348,7 @@ public class TextInputTest {
                 ControlTextTest.run(() -> {
                     MobileTheme.Host.setSystemKeyboardOwner(null);
                     TextInput.jvmKeyboard = null;
-                    field.getScene().getWindow().hide();
+                    hide(field);
                 });
             }
         }
@@ -423,7 +423,7 @@ public class TextInputTest {
             ControlTextTest.run(() -> {
                 MobileTheme.Host.setSystemKeyboardOwner(null);
                 TextInput.jvmKeyboard = null;
-                send.getScene().getWindow().hide();
+                hide(send);
             });
         }
     }
@@ -450,7 +450,7 @@ public class TextInputTest {
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
-                field.getScene().getWindow().hide();
+                hide(field);
             });
         }
     }
@@ -478,7 +478,7 @@ public class TextInputTest {
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
-                field.getScene().getWindow().hide();
+                hide(field);
             });
         }
     }
@@ -520,6 +520,14 @@ public class TextInputTest {
             Event.fireEvent(at, new KeyEvent(at, at, KeyEvent.KEY_RELEASED, "", "", key, shift, control, alt, meta));
         });
         settle();
+    }
+
+    // A headless window keeps its focus once hidden, and its field the caret's blink that asks for pulses in later tests,
+    // until the scene leaves it
+    static void hide(Node node) {
+        var stage = (Stage) node.getScene().getWindow();
+        stage.hide();
+        stage.setScene(null);
     }
 
     // the focus listener's and the traversal's runLater

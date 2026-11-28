@@ -41,20 +41,6 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik(WEB_CLASS, &webViewClass, method, signature, id, attached);
 }
 
-// DalvikWebView.<method>(int, String), the string NULL for NULL
-static void callString(const char *name, int id, const char *string) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik(name, "(ILjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikString = mobile_platform_new_string(dalvikEnv, string);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikString);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikString);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-}
-
 // The web view's create in the image calls this directly: the id of a new web view, whose upcalls pass the handle,
 // 0 without Dalvik
 int mobilefx_web_create(void *handle) {
@@ -63,18 +49,8 @@ int mobilefx_web_create(void *handle) {
 
 // Loads a URL with its headers as a JSON object, which may be NULL. Called directly by the image
 void mobilefx_web_load(int id, const char *url, const char *headers) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("load", "(ILjava/lang/String;Ljava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
-    jstring dalvikHeaders = mobile_platform_new_string(dalvikEnv, headers);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikUrl, dalvikHeaders);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikHeaders);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "load", "(ILjava/lang/String;Ljava/lang/String;)V", (jint) id,
+            url, headers);
 }
 
 // Posts the length bytes of the body to a URL as a form, called directly by the image
@@ -96,22 +72,8 @@ void mobilefx_web_post(int id, const char *url, const char *body, int length) {
 
 // Loads content of a MIME type as UTF-8, relative URLs against baseUrl, which may be NULL. Called directly by the image
 void mobilefx_web_load_content(int id, const char *content, const char *mimeType, const char *baseUrl) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("loadContent", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
-            &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikContent = mobile_platform_new_string(dalvikEnv, content);
-    jstring dalvikMimeType = mobile_platform_new_string(dalvikEnv, mimeType);
-    jstring dalvikBaseUrl = mobile_platform_new_string(dalvikEnv, baseUrl);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikContent, dalvikMimeType,
-            dalvikBaseUrl);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikContent);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikMimeType);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikBaseUrl);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "loadContent",
+            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", (jint) id, content, mimeType, baseUrl);
 }
 
 // Reloads the page, called directly by the image
@@ -142,7 +104,7 @@ void mobilefx_web_set_assets(int id, int on) {
 
 // Sets the user agent, NULL for the WebView's own. Called directly by the image
 void mobilefx_web_set_user_agent(int id, const char *ua) {
-    callString("setUserAgent", id, ua);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setUserAgent", "(ILjava/lang/String;)V", (jint) id, ua);
 }
 
 // Sets the color behind the page as ARGB, called directly by the image
@@ -162,35 +124,19 @@ void mobilefx_web_go(int id, int direction) {
 
 // Runs a script, called directly by the image. nativeScriptResult answers with the call
 void mobilefx_web_execute_script(int id, long long call, const char *script) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("executeScript", "(IJLjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikScript = mobile_platform_new_string(dalvikEnv, script);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call, dalvikScript);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikScript);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "executeScript", "(IJLjava/lang/String;)V", (jint) id,
+            (jlong) call, script);
 }
 
 // Sets the document-start script of the page's functions, NULL to remove them. Called directly by the image
 void mobilefx_web_set_functions(int id, const char *script) {
-    callString("setFunctions", id, script);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setFunctions", "(ILjava/lang/String;)V", (jint) id, script);
 }
 
 // Hands a function call's reply to the page, called directly by the image
 void mobilefx_web_function_result(int id, long long call, const char *reply) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("functionResult", "(IJLjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikReply = mobile_platform_new_string(dalvikEnv, reply);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call, dalvikReply);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikReply);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "functionResult", "(IJLjava/lang/String;)V", (jint) id,
+            (jlong) call, reply);
 }
 
 // Sets whether the image answers the page's dialogs, nonzero for all three. Called directly by the image
@@ -200,17 +146,8 @@ void mobilefx_web_set_dialog_handlers(int id, int on) {
 
 // Answers a dialog, text only for a prompt with ok. Called directly by the image
 void mobilefx_web_dialog_result(int id, long long call, int ok, const char *text) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("dialogResult", "(IJZLjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikText = mobile_platform_new_string(dalvikEnv, text);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call, (jboolean) (ok != 0),
-            dalvikText);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "dialogResult", "(IJZLjava/lang/String;)V", (jint) id,
+            (jlong) call, (jboolean) (ok != 0), text);
 }
 
 // Sets whether the image decides the page's main-frame navigations, called directly by the image
@@ -245,49 +182,19 @@ void mobilefx_web_set_http_auth_handler(int id, int on) {
 
 // Logs in or cancels a login, user and password only with ok. Called directly by the image
 void mobilefx_web_http_auth_result(int id, long long call, int ok, const char *user, const char *password) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("httpAuthResult", "(IJZLjava/lang/String;Ljava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikUser = mobile_platform_new_string(dalvikEnv, user);
-    jstring dalvikPassword = mobile_platform_new_string(dalvikEnv, password);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call, (jboolean) (ok != 0),
-            dalvikUser, dalvikPassword);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUser);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPassword);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "httpAuthResult",
+            "(IJZLjava/lang/String;Ljava/lang/String;)V", (jint) id, (jlong) call, (jboolean) (ok != 0), user, password);
 }
 
 // Reads the cookies of a URL from the app's store, called directly by the image. nativeCookies answers with the call
 void mobilefx_web_get_cookies(long long call, const char *url) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("getCookies", "(JLjava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jlong) call, dalvikUrl);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "getCookies", "(JLjava/lang/String;)V", (jlong) call, url);
 }
 
 // Sets a cookie from a Set-Cookie line, called directly by the image. nativeDataDone answers with the call
 void mobilefx_web_set_cookie(long long call, const char *url, const char *setCookie) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setCookie", "(JLjava/lang/String;Ljava/lang/String;)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
-    jstring dalvikSetCookie = mobile_platform_new_string(dalvikEnv, setCookie);
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jlong) call, dalvikUrl, dalvikSetCookie);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikSetCookie);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setCookie", "(JLjava/lang/String;Ljava/lang/String;)V",
+            (jlong) call, url, setCookie);
 }
 
 // Clears the app's web data, types 1 cookies, 2 cache, 4 storage. Called directly by the image, nativeDataDone answers
