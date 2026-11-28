@@ -3,6 +3,7 @@
 
 #include <jni.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -387,6 +388,52 @@ JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const 
         return NULL;
     }
     return dalvikEnv;
+}
+
+void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    va_list args;
+    va_start(args, signature);
+    (*dalvikEnv)->CallStaticVoidMethodV(dalvikEnv, *cache, id, args);
+    va_end(args);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+jint mobile_platform_call_dalvik_int(const char *className, jclass *cache, const char *method, const char *signature,
+        ...) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    va_list args;
+    va_start(args, signature);
+    jint result = (*dalvikEnv)->CallStaticIntMethodV(dalvikEnv, *cache, id, args);
+    va_end(args);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return result;
+}
+
+jboolean mobile_platform_call_dalvik_boolean(const char *className, jclass *cache, const char *method,
+        const char *signature, ...) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(className, cache, method, signature, &id, &attached);
+    if (dalvikEnv == NULL) {
+        return JNI_FALSE;
+    }
+    va_list args;
+    va_start(args, signature);
+    jboolean result = (*dalvikEnv)->CallStaticBooleanMethodV(dalvikEnv, *cache, id, args);
+    va_end(args);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return result;
 }
 
 // An unpaired surrogate becomes U+FFFD. At most 3 bytes per UTF-16 unit

@@ -21,46 +21,16 @@ void mobilefx_media_view_on_unregister(void *thread, void *handle);
 static jclass playerClass; // a global ref in Dalvik
 static jclass viewClass; // a global ref in Dalvik
 
-static JNIEnv *findPlayer(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobilefx.media.android.DalvikMediaPlayer", &playerClass, method,
-            signature, id, attached);
-}
-
-static JNIEnv *findView(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobilefx.media.android.DalvikMediaView", &viewClass, method,
-            signature, id, attached);
-}
-
-// DalvikMediaPlayer.<method>(int), for the calls that take only the id
-static void callId(const char *name, int player) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer(name, "(I)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-}
-
-// DalvikMediaPlayer.<method>(int, double)
-static void callDouble(const char *name, int player, double value) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer(name, "(ID)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player, (jdouble) value);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-}
+#define PLAYER_CLASS "us.hebi.mobilefx.media.android.DalvikMediaPlayer"
+#define VIEW_CLASS "us.hebi.mobilefx.media.android.DalvikMediaView"
 
 // The player's create in the image calls this directly: the id of a new paused player, whose upcalls pass the
 // handle, 0 without Dalvik. The headers are "Name: value" lines, empty for none
 int mobilefx_media_player_create(void *handle, const char *url, const char *headers) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("create", "(JLjava/lang/String;Ljava/lang/String;)I", &method, &attached);
+    JNIEnv *dalvikEnv = mobile_platform_find_dalvik(PLAYER_CLASS, &playerClass, "create",
+            "(JLjava/lang/String;Ljava/lang/String;)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
@@ -76,139 +46,78 @@ int mobilefx_media_player_create(void *handle, const char *url, const char *head
 
 // Plays, called directly by the image
 void mobilefx_media_player_play(int player) {
-    callId("play", player);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "play", "(I)V", (jint) player);
 }
 
 // Pauses, called directly by the image
 void mobilefx_media_player_pause(int player) {
-    callId("pause", player);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "pause", "(I)V", (jint) player);
 }
 
 // Seeks to a position in milliseconds, called directly by the image
 void mobilefx_media_player_seek(int player, long long positionMs) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("seek", "(IJ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player, (jlong) positionMs);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "seek", "(IJ)V", (jint) player, (jlong) positionMs);
 }
 
 // Sets the rate, now when playing, else at the next play. Called directly by the image
 void mobilefx_media_player_set_rate(int player, double rate) {
-    callDouble("setRate", player, rate);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "setRate", "(ID)V", (jint) player, (jdouble) rate);
 }
 
 // Sets the volume from 0 to 1, called directly by the image
 void mobilefx_media_player_set_volume(int player, double volume) {
-    callDouble("setVolume", player, volume);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "setVolume", "(ID)V", (jint) player, (jdouble) volume);
 }
 
 // Turns looping on or off, called directly by the image
 void mobilefx_media_player_set_looping(int player, int looping) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("setLooping", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player, (jboolean) (looping != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "setLooping", "(IZ)V", (jint) player,
+            (jboolean) (looping != 0));
 }
 
 // Leaves the audio focus alone while mixing, called directly by the image
 void mobilefx_media_player_set_mix_with_others(int player, int mix) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("setMixWithOthers", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player, (jboolean) (mix != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "setMixWithOthers", "(IZ)V", (jint) player,
+            (jboolean) (mix != 0));
 }
 
 // Removes the listeners, unbinds and releases the player, called directly by the image
 void mobilefx_media_player_close(int player) {
-    callId("close", player);
+    mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "close", "(I)V", (jint) player);
 }
 
 // The media view's create in the image calls this directly: the id of a new view, whose upcalls pass the handle, 0
 // without Dalvik
 int mobilefx_media_view_create(void *handle) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("create", "(J)I", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jint view = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, viewClass, method, (jlong) (intptr_t) handle);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return view;
+    return mobile_platform_call_dalvik_int(VIEW_CLASS, &viewClass, "create", "(J)I", (jlong) (intptr_t) handle);
 }
 
 // Shows a player in the view, 0 for none. Called directly by the image
 void mobilefx_media_view_set_player(int view, int player) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("setPlayer", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) player);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setPlayer", "(II)V", (jint) view, (jint) player);
 }
 
 // Fits (0), crops (1) or stretches (2) a video of that size to the view's frame, a size of 0 by 0 stretches. Called
 // directly by the image
 void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("setFit", "(IIII)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) mode, (jint) width,
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setFit", "(IIII)V", (jint) view, (jint) mode, (jint) width,
             (jint) height);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // The color of the bars around a fitted video and of the view where no video shows. Called directly by the image
 void mobilefx_media_view_set_bar_color(int view, int argb) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("setBarColor", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) argb);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setBarColor", "(II)V", (jint) view, (jint) argb);
 }
 
 // Shows or hides media3's controls over the video, called directly by the image
 void mobilefx_media_view_set_controls(int view, int shown) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("setControls", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jboolean) (shown != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setControls", "(IZ)V", (jint) view, (jboolean) (shown != 0));
 }
 
 // Enters (1) or leaves (0) the fullscreen, called directly by the image
 void mobilefx_media_view_set_fullscreen(int view, int fullscreen) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findView("setFullscreen", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jboolean) (fullscreen != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setFullscreen", "(IZ)V", (jint) view,
+            (jboolean) (fullscreen != 0));
 }
 
 // On Dalvik's main thread, as are the calls below. The duration in milliseconds, -1 unknown, -2 live

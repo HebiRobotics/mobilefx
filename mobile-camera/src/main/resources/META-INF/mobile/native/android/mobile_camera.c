@@ -12,35 +12,19 @@ void mobile_camera_on_frame(void *thread, long long nanos);
 void mobile_camera_on_failed(void *thread, char *reason);
 void mobile_camera_on_still(void *thread, long long request, char *errorOrNull);
 
+#define CAMERA_CLASS "us.hebi.mobile.camera.android.DalvikCamera"
+
 static jclass dalvikCameraClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikCamera.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobile.camera.android.DalvikCamera", &dalvikCameraClass, method, signature, id, attached);
-}
-
-static void callVoid(const char *method) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik(method, "()V", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikCameraClass, id);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return mobile_platform_find_dalvik(CAMERA_CLASS, &dalvikCameraClass, method, signature, id, attached);
 }
 
 // MobileCamera.isAvailable in the image calls this directly
 int mobile_camera_is_available(void) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("isAvailable", "(Landroid/content/Context;)Z", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikCameraClass, id, mobile_platform_context());
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return result;
+    return mobile_platform_call_dalvik_boolean(CAMERA_CLASS, &dalvikCameraClass, "isAvailable",
+            "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
 // MobileCamera.startPreview in the image calls this directly. The camera runs in the activity in
@@ -59,33 +43,18 @@ int mobile_camera_start(void) {
 
 // MobileCamera.stopPreview in the image calls this directly
 void mobile_camera_stop(void) {
-    callVoid("stop");
+    mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "stop", "()V");
 }
 
 // MobileCamera.getPreview in the image calls this directly: the id of a new preview view, 0 without
 // Dalvik
 int mobile_camera_preview(void) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("preview", "()I", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, dalvikCameraClass, id);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return viewId;
+    return mobile_platform_call_dalvik_int(CAMERA_CLASS, &dalvikCameraClass, "preview", "()I");
 }
 
 // MobileCamera.setPreviewFill in the image calls this directly
 void mobile_camera_set_preview_fill(int fill) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("setPreviewFill", "(Z)V", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikCameraClass, id, (jboolean) fill);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "setPreviewFill", "(Z)V", (jboolean) fill);
 }
 
 // MobileCamera.startRecording in the image calls this directly. 0 without a running camera has
@@ -108,7 +77,7 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
 
 // MobileCamera.stopRecording in the image calls this directly, blocks until the file is complete
 void mobile_camera_stop_recording(void) {
-    callVoid("stopRecording");
+    mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "stopRecording", "()V");
 }
 
 // MobileCamera.takeStill in the image calls this directly. 0 without Dalvik or without a running

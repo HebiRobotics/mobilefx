@@ -290,8 +290,8 @@ public final class DalvikWebView {
     }
 
     // Whether the image answers the page's dialogs, nonzero for all three, read when the page raises one
-    static void setDialogHandlers(int id, int mask) {
-        onState(id, state -> state.dialogOn = mask);
+    static void setDialogHandlers(int id, int on) {
+        onState(id, state -> state.dialogOn = on);
     }
 
     // Answers the page's open dialog, text only for a prompt with ok, nothing for an unknown or answered one

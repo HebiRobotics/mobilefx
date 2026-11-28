@@ -13,138 +13,70 @@ void mobilefx_maps_on_query(void *thread, void *handle, int64_t request, const d
 void mobilefx_maps_on_snapshot(void *thread, void *handle, int64_t request, const void *pixels, int width, int height);
 void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, double latitude, double longitude);
 
+#define MAP_CLASS "us.hebi.mobilefx.maps.android.DalvikMapView"
+
 static jclass mapViewClass; // a global ref in Dalvik
 
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobilefx.maps.android.DalvikMapView", &mapViewClass, method,
-            signature, id, attached);
+    return mobile_platform_find_dalvik(MAP_CLASS, &mapViewClass, method, signature, id, attached);
 }
 
 // MapView.available0 in the image calls this directly: 1 with an API key and Play services, 0 without Dalvik
 int mobilefx_maps_available(void) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("available", "(Landroid/content/Context;)Z", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, mapViewClass, method,
+    return mobile_platform_call_dalvik_boolean(MAP_CLASS, &mapViewClass, "available", "(Landroid/content/Context;)Z",
             mobile_platform_context());
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return result;
 }
 
 // MapView.create0 in the image calls this directly: the id of a new map that calls back with handle, 0 without Dalvik
 int mobilefx_maps_create(void *handle, int dark) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("create", "(JZ)I", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, mapViewClass, method, (jlong) (intptr_t) handle,
+    return mobile_platform_call_dalvik_int(MAP_CLASS, &mapViewClass, "create", "(JZ)I", (jlong) (intptr_t) handle,
             (jboolean) (dark != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return viewId;
 }
 
 // MapView.moveCamera0 in the image calls this directly
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
         double tiltDeg, int durationMs, int64_t sequence) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("moveCamera", "(IDDDDDIJ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, latitudeDeg, longitudeDeg, zoom,
-            bearingDeg, tiltDeg, (jint) durationMs, (jlong) sequence);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "moveCamera", "(IDDDDDIJ)V", (jint) viewId, latitudeDeg,
+            longitudeDeg, zoom, bearingDeg, tiltDeg, (jint) durationMs, (jlong) sequence);
 }
 
 // MapView.setType0 in the image calls this directly
 void mobilefx_maps_set_type(int viewId, int type) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setType", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) type);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setType", "(II)V", (jint) viewId, (jint) type);
 }
 
 // MapView.setDark0 in the image calls this directly
 void mobilefx_maps_set_dark(int viewId, int dark) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setDark", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jboolean) (dark != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setDark", "(IZ)V", (jint) viewId, (jboolean) (dark != 0));
 }
 
 // MapView.setPadding0 in the image calls this directly
 void mobilefx_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setPadding", "(IDDDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, top, right, bottom, left);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setPadding", "(IDDDD)V", (jint) viewId, top, right, bottom,
+            left);
 }
 
 // MapView.showUserLocation0 in the image calls this directly
 void mobilefx_maps_show_user_location(int viewId, int shown) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("showUserLocation", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jboolean) (shown != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "showUserLocation", "(IZ)V", (jint) viewId,
+            (jboolean) (shown != 0));
 }
 
 // MapView.setOption0 in the image calls this directly
 void mobilefx_maps_set_option(int viewId, int option, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setOption", "(IIZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) option,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setOption", "(IIZ)V", (jint) viewId, (jint) option,
             (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // MapView.setZoomRange0 in the image calls this directly
 void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setZoomRange", "(IDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, min, max);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setZoomRange", "(IDD)V", (jint) viewId, min, max);
 }
 
 // MapView.setCameraBounds0 in the image calls this directly
 void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, double north, double east) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setCameraBounds", "(IDDDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, south, west, north, east);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCameraBounds", "(IDDDD)V", (jint) viewId, south, west,
+            north, east);
 }
 
 // MapView.setDescription0 in the image calls this directly
@@ -163,52 +95,24 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
 
 // markers: MapView.addMarker0 in the image calls this directly
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("addMarker", "(IIDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker, latitude,
-            longitude);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDD)V", (jint) viewId, (jint) marker,
+            latitude, longitude);
 }
 
 // MapView.removeMarker0 in the image calls this directly
 void mobilefx_maps_remove_marker(int viewId, int marker) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("removeMarker", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeMarker", "(II)V", (jint) viewId, (jint) marker);
 }
 
 // MapView.selectMarker0 in the image calls this directly: opens the marker's info window, 0 closes the open one
 void mobilefx_maps_select_marker(int viewId, int marker) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("selectMarker", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "selectMarker", "(II)V", (jint) viewId, (jint) marker);
 }
 
 // MapView.setMarker0 in the image calls this directly
 void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setMarker", "(IIIDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker,
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarker", "(IIIDD)V", (jint) viewId, (jint) marker,
             (jint) property, a, b);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // MapView.setMarkerText0 in the image calls this directly, NULL for none
@@ -231,27 +135,13 @@ void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const c
 // shapes: MapView.addShape0 in the image calls this directly, kind 0 polyline, 1 polygon, 2 circle at the index of
 // the map's shapes, the first lowest
 void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("addShape", "(IIII)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) shape, (jint) kind,
-            (jint) index);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addShape", "(IIII)V", (jint) viewId, (jint) shape,
+            (jint) kind, (jint) index);
 }
 
 // MapView.removeShape0 in the image calls this directly
 void mobilefx_maps_remove_shape(int viewId, int shape) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("removeShape", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) shape);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeShape", "(II)V", (jint) viewId, (jint) shape);
 }
 
 // MapView.setShapePoints0 in the image calls this directly: latitude, longitude pairs [deg] of all rings in a row,
@@ -290,28 +180,14 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
 
 // MapView.setCircle0 in the image calls this directly, the center [deg] and radius [m]
 void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setCircle", "(IIDDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) shape, latitude,
-            longitude, radius);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCircle", "(IIDDD)V", (jint) viewId, (jint) shape,
+            latitude, longitude, radius);
 }
 
 // MapView.setShapeStyle0 in the image calls this directly, colors as 0xAARRGGBB and the stroke width [scene px]
 void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setShapeStyle", "(IIIDI)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) shape, (jint) stroke,
-            strokeWidth, (jint) fill);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setShapeStyle", "(IIIDI)V", (jint) viewId, (jint) shape,
+            (jint) stroke, strokeWidth, (jint) fill);
 }
 
 // MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns, scale of them per scene px
@@ -334,14 +210,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
 
 // MapView.removeIcon0 in the image calls this directly
 void mobilefx_maps_remove_icon(int viewId, int icon) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("removeIcon", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) icon);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeIcon", "(II)V", (jint) viewId, (jint) icon);
 }
 
 // The camera of the map read back on the UI thread: 0 move started, 1 move, 2 idle, 3 a move applied, with the last
@@ -387,51 +256,23 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUn
 
 // MapView.visibleRegion0 in the image calls this directly, answered through nativeQuery
 void mobilefx_maps_visible_region(int viewId, int64_t request) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("visibleRegion", "(IJ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "visibleRegion", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
 // MapView.toLocal0 in the image calls this directly, answered through nativeQuery
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("toLocal", "(IJDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request, latitude,
-            longitude);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "toLocal", "(IJDD)V", (jint) viewId, (jlong) request,
+            latitude, longitude);
 }
 
 // MapView.fromLocal0 in the image calls this directly, answered through nativeQuery
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("fromLocal", "(IJDD)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request, x, y);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "fromLocal", "(IJDD)V", (jint) viewId, (jlong) request, x, y);
 }
 
 // MapView.snapshot0 in the image calls this directly, answered through nativeSnapshot
 void mobilefx_maps_snapshot(int viewId, int64_t request) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("snapshot", "(IJ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "snapshot", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
 // The numbers that answer a query on the UI thread, none for null, released after the image copied them

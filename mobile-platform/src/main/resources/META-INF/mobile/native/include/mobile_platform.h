@@ -127,6 +127,19 @@ jclass mobile_platform_load_dalvik_class(const char *className);
 JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const char *method, const char *signature,
         jmethodID *id, int *attached);
 
+// Calls a void static method found as mobile_platform_find_dalvik finds it and detaches, nothing without Dalvik. The
+// arguments go through C's varargs as CallStaticVoidMethod's do: cast each to its jint, jlong, jdouble, jboolean or
+// jobject.
+void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...);
+
+// The same for a static method that returns an int, 0 without Dalvik
+jint mobile_platform_call_dalvik_int(const char *className, jclass *cache, const char *method, const char *signature,
+        ...);
+
+// The same for a static method that returns a boolean, false without Dalvik
+jboolean mobile_platform_call_dalvik_boolean(const char *className, jclass *cache, const char *method,
+        const char *signature, ...);
+
 // A Dalvik string as the standard UTF-8 that the image reads, since GetStringUTFChars hands out
 // modified UTF-8. NULL for NULL, the caller frees the result.
 char *mobile_platform_utf8_chars(JNIEnv *env, jstring string);

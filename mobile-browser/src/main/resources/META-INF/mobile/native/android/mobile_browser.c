@@ -9,24 +9,18 @@
 void mobile_browser_on_closed(void *thread);
 void mobile_browser_on_authenticated(void *thread, long long request, char *redirect, char *error);
 
+#define BROWSER_CLASS "us.hebi.mobile.browser.android.DalvikBrowser"
+
 static jclass dalvikBrowserClass; // a global ref in Dalvik
 
 // Dalvik's JNIEnv for a call of DalvikBrowser.<method>, NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobile.browser.android.DalvikBrowser", &dalvikBrowserClass, method, signature, id, attached);
+    return mobile_platform_find_dalvik(BROWSER_CLASS, &dalvikBrowserClass, method, signature, id, attached);
 }
 
 // MobileBrowser.isAvailable in the image calls this directly
 int mobile_browser_is_available(void) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("isAvailable", "()Z", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikBrowserClass, id);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return result;
+    return mobile_platform_call_dalvik_boolean(BROWSER_CLASS, &dalvikBrowserClass, "isAvailable", "()Z");
 }
 
 // MobileBrowser.open in the image calls this directly. Custom Tabs have no reader mode, controls color or dismiss label
@@ -48,14 +42,7 @@ void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, 
 
 // MobileBrowser.close in the image calls this directly
 void mobile_browser_close(void) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("close", "()V", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikBrowserClass, id);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(BROWSER_CLASS, &dalvikBrowserClass, "close", "()V");
 }
 
 // Called by Dalvik on Android's main thread, so env is Dalvik's
@@ -87,14 +74,7 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
 
 // MobileBrowser.authenticate's cancelled future calls this directly. The sheet's end reports it closed
 void mobile_browser_cancel_authentication(long long request) {
-    int attached;
-    jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("cancelAuthentication", "(J)V", &id, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikBrowserClass, id, (jlong) request);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(BROWSER_CLASS, &dalvikBrowserClass, "cancelAuthentication", "(J)V", (jlong) request);
 }
 
 // Called by Dalvik on Android's main thread, so env is Dalvik's. Both NULL when the user closed the sheet

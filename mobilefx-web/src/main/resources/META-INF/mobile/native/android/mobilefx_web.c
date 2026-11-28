@@ -33,23 +33,12 @@ void mobilefx_web_on_scroll(void *thread, void *handle, double x, double y);
 void mobilefx_web_on_asset(void *thread, void *handle, const char *path, void *request);
 void mobilefx_web_on_unregister(void *thread, void *handle);
 
+#define WEB_CLASS "us.hebi.mobilefx.web.android.DalvikWebView"
+
 static jclass webViewClass; // a global ref in Dalvik
 
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
-    return mobile_platform_find_dalvik("us.hebi.mobilefx.web.android.DalvikWebView", &webViewClass, method, signature,
-            id, attached);
-}
-
-// DalvikWebView.<method>(int), for the calls that take only the id
-static void callId(const char *name, int id) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik(name, "(I)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return mobile_platform_find_dalvik(WEB_CLASS, &webViewClass, method, signature, id, attached);
 }
 
 // DalvikWebView.<method>(int, String), the string NULL for NULL
@@ -69,15 +58,7 @@ static void callString(const char *name, int id, const char *string) {
 // The web view's create in the image calls this directly: the id of a new web view, whose upcalls pass the handle,
 // 0 without Dalvik
 int mobilefx_web_create(void *handle) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("create", "(J)I", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return 0;
-    }
-    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, webViewClass, method, (jlong) (intptr_t) handle);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-    return viewId;
+    return mobile_platform_call_dalvik_int(WEB_CLASS, &webViewClass, "create", "(J)I", (jlong) (intptr_t) handle);
 }
 
 // Loads a URL with its headers as a JSON object, which may be NULL. Called directly by the image
@@ -135,48 +116,28 @@ void mobilefx_web_load_content(int id, const char *content, const char *mimeType
 
 // Reloads the page, called directly by the image
 void mobilefx_web_reload(int id) {
-    callId("reload", id);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "reload", "(I)V", (jint) id);
 }
 
 // Stops loading, called directly by the image
 void mobilefx_web_stop(int id) {
-    callId("stop", id);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "stop", "(I)V", (jint) id);
 }
 
 // Turns JavaScript on or off, called directly by the image
 void mobilefx_web_set_javascript_enabled(int id, int enabled) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setJavaScriptEnabled", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (enabled != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setJavaScriptEnabled", "(IZ)V", (jint) id,
+            (jboolean) (enabled != 0));
 }
 
 // Lets media play without a tap or not, called directly by the image
 void mobilefx_web_set_autoplay(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setAutoplay", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAutoplay", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
 // Sends the asset origin's requests to the image or not, called directly by the image
 void mobilefx_web_set_assets(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setAssets", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAssets", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
 // Sets the user agent, NULL for the WebView's own. Called directly by the image
@@ -186,38 +147,17 @@ void mobilefx_web_set_user_agent(int id, const char *ua) {
 
 // Sets the color behind the page as ARGB, called directly by the image
 void mobilefx_web_set_background(int id, int argb) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setBackground", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) argb);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setBackground", "(II)V", (jint) id, (jint) argb);
 }
 
 // Sets the text scale, called directly by the image
 void mobilefx_web_set_font_scale(int id, double scale) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setFontScale", "(ID)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jdouble) scale);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setFontScale", "(ID)V", (jint) id, (jdouble) scale);
 }
 
 // Goes back for -1 and forward for 1 if there is a page there, called directly by the image
 void mobilefx_web_go(int id, int direction) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("go", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) direction);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "go", "(II)V", (jint) id, (jint) direction);
 }
 
 // Runs a script, called directly by the image. nativeScriptResult answers with the call
@@ -254,15 +194,8 @@ void mobilefx_web_function_result(int id, long long call, const char *reply) {
 }
 
 // Sets whether the image answers the page's dialogs, nonzero for all three. Called directly by the image
-void mobilefx_web_set_dialog_handlers(int id, int mask) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setDialogHandlers", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) mask);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+void mobilefx_web_set_dialog_handlers(int id, int on) {
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setDialogHandlers", "(II)V", (jint) id, (jint) on);
 }
 
 // Answers a dialog, text only for a prompt with ok. Called directly by the image
@@ -282,64 +215,32 @@ void mobilefx_web_dialog_result(int id, long long call, int ok, const char *text
 
 // Sets whether the image decides the page's main-frame navigations, called directly by the image
 void mobilefx_web_set_navigation_handler(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setNavigationHandler", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setNavigationHandler", "(IZ)V", (jint) id,
+            (jboolean) (on != 0));
 }
 
 // Allows or denies a navigation, called directly by the image
 void mobilefx_web_navigation_result(int id, long long call, int allow) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("navigationResult", "(IJZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "navigationResult", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (allow != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // Sets whether the image answers the page's camera, microphone and location requests, called directly by the image
 void mobilefx_web_set_permission_handler(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setPermissionHandler", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setPermissionHandler", "(IZ)V", (jint) id,
+            (jboolean) (on != 0));
 }
 
 // Grants or denies a permission request, called directly by the image
 void mobilefx_web_permission_result(int id, long long call, int granted) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("permissionResult", "(IJZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "permissionResult", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (granted != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // Sets whether the image answers the servers' logins, called directly by the image
 void mobilefx_web_set_http_auth_handler(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setHttpAuthHandler", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setHttpAuthHandler", "(IZ)V", (jint) id,
+            (jboolean) (on != 0));
 }
 
 // Logs in or cancels a login, user and password only with ok. Called directly by the image
@@ -391,62 +292,28 @@ void mobilefx_web_set_cookie(long long call, const char *url, const char *setCoo
 
 // Clears the app's web data, types 1 cookies, 2 cache, 4 storage. Called directly by the image, nativeDataDone answers
 void mobilefx_web_clear_data(long long call, int types) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("clearData", "(JI)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jlong) call, (jint) types);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "clearData", "(JI)V", (jlong) call, (jint) types);
 }
 
 // Sets whether chrome://inspect may attach to every WebView of the process, called directly by the image
 void mobilefx_web_set_inspectable(int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setInspectable", "(Z)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setInspectable", "(Z)V", (jboolean) (on != 0));
 }
 
 // Sets whether the image hears the page's console, called directly by the image
 void mobilefx_web_set_console_handler(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setConsoleHandler", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setConsoleHandler", "(IZ)V", (jint) id,
+            (jboolean) (on != 0));
 }
 
 // Sets whether the image hears the page's scrolls, called directly by the image
 void mobilefx_web_set_scroll_handler(int id, int on) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setScrollHandler", "(IZ)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setScrollHandler", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
 // Sets the page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, called directly by the image
 void mobilefx_web_set_appearance(int id, int appearance) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setAppearance", "(II)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) appearance);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAppearance", "(II)V", (jint) id, (jint) appearance);
 }
 
 // On Dalvik's main thread, as are the calls below

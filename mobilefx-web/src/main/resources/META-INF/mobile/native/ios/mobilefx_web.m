@@ -1119,9 +1119,9 @@ void mobilefx_web_function_result(int viewId, long long call, const char *reply)
 
 // WebEngine.setDialogHandler0 in the image calls this from any thread: nonzero while the image answers alert,
 // confirm and prompt, the platform's dialog shows otherwise
-void mobilefx_web_set_dialog_handlers(int viewId, int mask) {
+void mobilefx_web_set_dialog_handlers(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        delegateOf(viewId).dialogHandlers = mask;
+        delegateOf(viewId).dialogHandlers = on;
     });
 }
 
