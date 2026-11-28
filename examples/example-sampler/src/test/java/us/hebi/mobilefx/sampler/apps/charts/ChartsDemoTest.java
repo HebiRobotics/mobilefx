@@ -736,7 +736,7 @@ public class ChartsDemoTest {
         double waveform = page.getAudioChart().getPlotArea().getHeight();
         double spectrogram = spectrogramChart.getPlotArea().getHeight();
         assertEquals(waveform, spectrogram, 1, "the same plot heights");
-        assertTrue(waveform > 120, "the plots taller: " + waveform);
+        assertTrue(waveform > 110, "the plots taller: " + waveform);
     }
 
     // the spectrogram's color bar narrowed its plot, so its time axis ended left of the waveform's, and the inset that

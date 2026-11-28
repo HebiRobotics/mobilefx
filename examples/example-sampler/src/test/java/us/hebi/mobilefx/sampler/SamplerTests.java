@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import io.fair_acc.chartfx.ui.css.StyleGroup;
 import javafx.application.ColorScheme;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
@@ -73,18 +74,24 @@ public final class SamplerTests {
     }
 
     /**
-     * The text of all labels and texts in the page's content.
+     * The text of all labels and texts in the page's content, without chart-fx's hidden style nodes.
      */
     public static List<String> texts(Page page) {
         var texts = new ArrayList<String>();
         for (var node : page.getContent().lookupAll("*")) {
             if (node instanceof Labeled labeled) {
                 texts.add(labeled.getText());
-            } else if (node instanceof Text text) {
+            } else if (node instanceof Text text && !isHiddenStyleNode(text)) {
                 texts.add(text.getText());
             }
         }
         return texts;
+    }
+
+    // chart-fx 11.3.1 measures tick labels with a Text in the axis' StyleGroup, which StyleUtil.hiddenStyleNode hides,
+    // and draws them on its canvas, so that Text holds whichever label it measured last
+    private static boolean isHiddenStyleNode(Text text) {
+        return text.getParent() instanceof StyleGroup;
     }
 
     /**

@@ -210,6 +210,10 @@ public class FxTester {
     }
 
     public static <T> T runAndWait(Callable<T> callable) {
+        return runAndWait(callable, FX_TIMEOUT_MILLIS);
+    }
+
+    static <T> T runAndWait(Callable<T> callable, int timeoutMillis) {
         if (Platform.isFxApplicationThread()) {
             try {
                 return callable.call();
@@ -226,7 +230,7 @@ public class FxTester {
             }
         });
         try {
-            return future.get(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+            return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
         } catch (ExecutionException e) {
             throw unchecked(e.getCause());
         } catch (InterruptedException | TimeoutException e) {
@@ -643,6 +647,8 @@ public class FxTester {
     }
     private static final int POLL_INTERVAL_MILLIS = 50;
     private static final int FX_TIMEOUT_MILLIS = 10_000;
+    /** The budget for a whole FxTest body, which runs as one FX event */
+    static final int FX_TEST_TIMEOUT_MILLIS = 120_000;
     static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
 
     // read by ProgressLoop

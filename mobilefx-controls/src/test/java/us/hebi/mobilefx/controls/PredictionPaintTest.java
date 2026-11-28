@@ -121,7 +121,7 @@ public class PredictionPaintTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var text = text(field);
-            field.getSkin().dispose();
+            field.setSkin(null);
             assertEquals(-1, text.getSelectionEnd());
             assertEquals(text.getFill(), text.getSelectionFill());
         });

@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2026 HEBI Robotics. GNU General Public License version 2 only. HEBI Robotics designates this
- * particular file as subject to the "Classpath" exception as provided in the LICENSE file that accompanied this code.
+ * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
  */
 // JNI side of FxActivity (this module's Gradle library), linked into the image's library: hands the
 // Activity's surface, touches and keys to glass_monocle's Android bridge (nativeBridge.c) and runs

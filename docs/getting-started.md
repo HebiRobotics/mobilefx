@@ -10,7 +10,7 @@ The steps start from a copy of the smallest app of this repository under your ow
 
 | To | You need | On |
 |---|---|---|
-| run on the desktop | Oracle GraalVM 25.5 as `JAVA_HOME` and Maven | Windows, macOS or Linux |
+| run on the desktop | a JDK 25 or later as `JAVA_HOME` and Maven | Windows, macOS or Linux |
 | build for Android | Oracle GraalVM 25.5 as `JAVA_HOME`, the Android NDK r29 as `ANDROID_NDK_HOME`, an Android SDK with a platform as `ANDROID_HOME` | Linux x86_64, also in WSL |
 | build for Android in a container | Docker | Windows or macOS |
 | install on an Android phone | Android Studio or the Gradle wrapper, `adb`, a phone with arm64 and Android 9 or later | any |
@@ -19,7 +19,7 @@ The steps start from a copy of the smallest app of this repository under your ow
 
 Oracle GraalVM 25.5 is the release `25.5.5.0.3`, whose archives are named `graalvm-jdk-25i5-25.0.5.0.3`. The phone images need exactly this release, since the JDK parts they link were built for it. `docker/android/Dockerfile` has the download of the Linux archive, and the NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
 
-The desktop needs a GraalVM as well for now. On another JDK 25 the app stops at launch with a `NoClassDefFoundError` for a class of `org.graalvm.nativeimage`.
+A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX ahead of the app's, and the app then logs CSS errors and its tests fail.
 
 The exact versions that belong together are in the table of [Your own project](your-own-project.md).
 

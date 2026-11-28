@@ -100,7 +100,6 @@
                 <groupId>org.graalvm.sdk</groupId>
                 <artifactId>nativeimage</artifactId>
                 <version>${graalvm.version}</version>
-                <scope>provided</scope>
             </dependency>
             <!-- MobileLinkFeature, Maven Central has no svm for the 25.5 line, 25.0.5 is the newest -->
             <dependency>

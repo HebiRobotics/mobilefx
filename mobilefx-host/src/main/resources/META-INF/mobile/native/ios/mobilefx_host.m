@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2026 HEBI Robotics. GNU General Public License version 2 only. HEBI Robotics designates this
- * particular file as subject to the "Classpath" exception as provided in the LICENSE file that accompanied this code.
+ * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
  */
 // iOS window side of mobilefx-host, linked into the image: reports the safe area, the keyboard
 // and the touches of the window glass created, is the editor that the keyboard works on

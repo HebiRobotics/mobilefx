@@ -34,19 +34,9 @@
         <!-- The zip in the documents directory that a phone image in dev mode exports its pages into at the start unless it is there,
              e.g. -Dmobilefx.sampler.autoExport=fd738e28.zip, none when empty. Decided at build time, see AutoExport -->
         <mobilefx.sampler.autoExport></mobilefx.sampler.autoExport>
-        <!-- ChartFx (jitpack), the version of Scope Mobile -->
-        <chartfx.groupId>com.github.fair-acc.chart-fx</chartfx.groupId>
-        <chartfx.version>8fb75317</chartfx.version>
+        <!-- ChartFx -->
+        <chartfx.version>11.3.1</chartfx.version>
     </properties>
-
-    <repositories>
-        <!-- JitPack -->
-        <repository>
-            <id>jitpack</id>
-            <name>jitpack</name>
-            <url>https://jitpack.io</url>
-        </repository>
-    </repositories>
 
     <dependencies>
         <dependency>
@@ -112,7 +102,7 @@
         </dependency>
         <!-- the Module app's chart -->
         <dependency>
-            <groupId>${chartfx.groupId}</groupId>
+            <groupId>io.fair-acc</groupId>
             <artifactId>chartfx</artifactId>
             <version>${chartfx.version}</version>
             <!-- the Live Charts chart reaches none of these, only chartfx's other plugins, measurements, bench and
