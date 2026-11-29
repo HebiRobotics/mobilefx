@@ -1,7 +1,10 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.ColorScheme;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -80,6 +83,52 @@ public class CatalogAppsTest {
             FxTester.runAndWait(host::close);
             FxTester.resetTheme();
         }
+    }
+
+    @Test
+    public void previewsGrowWithTheirCards() throws Exception {
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            assertEquals(96, previewHeight(host, 360), 0.5, "a phone's two columns");
+            assertEquals(144, previewHeight(host, 600), 1, "a small tablet's, 0.55 of its width");
+            assertEquals(160, previewHeight(host, 1180), 0.5, "a desktop's, at most");
+        } finally {
+            FxTester.runAndWait(host::close);
+            FxTester.resetTheme();
+        }
+    }
+
+    @Test
+    public void rowsAreEquallyTallWhenOneDescriptionWraps() throws Exception {
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            // widths where the first row's descriptions fit one line and one in the second row wraps
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var apps = show(host, 1, platform == MobileOs.IOS ? 430 : 412);
+                FxTester.runAndWait(() -> {
+                    var cards = ((CardGrid) apps.lookup(".app-grid")).getChildren();
+                    assertTrue(textHeight(cards.get(0)) < Math.max(textHeight(cards.get(2)), textHeight(cards.get(3))),
+                            platform + ": a description in the second row wraps");
+                    assertEquals(cards.get(0).getLayoutBounds().getHeight(), cards.get(2).getLayoutBounds().getHeight(), 0.5,
+                            platform + ": the one-line row as tall as the row with a wrapped description");
+                });
+            }
+        } finally {
+            FxTester.runAndWait(host::close);
+            FxTester.resetTheme();
+        }
+    }
+
+    // the card's last label, its description
+    private static double textHeight(Node card) {
+        return ((Parent) card).getChildrenUnmodifiable().getLast().lookup(".text").getLayoutBounds().getHeight();
+    }
+
+    private static double previewHeight(FakeHost host, double width) throws Exception {
+        var apps = show(host, 1, width);
+        return FxTester.runAndWait(() -> ((Region) apps.lookup(".app-preview")).getHeight());
     }
 
     private static int columns(FakeHost host, double scale, double width) throws Exception {

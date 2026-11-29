@@ -137,13 +137,14 @@ public class Sampler implements MobileApplication {
         logLocale();
     }
 
-    // the demos' cards and the patterns beside a placeholder, or alone with the pattern pushed above them
+    // the demos' cards and the patterns beside the first of them, Onboarding, until one is picked, or alone with the
+    // pattern pushed above them
     private static Page showcase(Shell shell) {
-        var placeholder = new Page("", new EmptyState(SHOWCASE, "Pick a pattern", ""));
-        var showcase = new Showcase(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList());
+        var demos = SamplerPages.all().stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList();
+        var placeholder = detail(demos.stream().filter(page -> page.getName().equals("Onboarding")).findFirst().orElseThrow());
+        var showcase = new Showcase(demos);
         var split = new ListDetailPage(showcase, placeholder);
-        showcase.getTopAppBar().getActions().add(listLookMenu(shell, split));
+        showcase.getTopAppBar().getActions().add(listLookMenu(shell, split, placeholder));
         showcase.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
     }
@@ -154,16 +155,18 @@ public class Sampler implements MobileApplication {
         var catalog = new Catalog("Components", SamplerPages.all().stream()
                 .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList());
         var split = new ListDetailPage(catalog, placeholder);
-        catalog.getTopAppBar().getActions().add(listLookMenu(shell, split));
+        catalog.getTopAppBar().getActions().add(listLookMenu(shell, split, placeholder));
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
     }
 
-    // the list's palette button, gone while a detail with its own shows beside it
-    private static IconButton listLookMenu(Shell shell, ListDetailPage split) {
+    // the list's palette button, gone while the detail or the placeholder beside it has its own
+    private static IconButton listLookMenu(Shell shell, ListDetailPage split, Page placeholder) {
         var look = LookMenu.create();
-        look.visibleProperty().bind(Bindings.createBooleanBinding(() -> split.getDetail() == null || split.getTiledFrom() == null
-                        || shell.getWidthClass().compareTo(split.getTiledFrom()) < 0,
+        look.visibleProperty().bind(Bindings.createBooleanBinding(() -> split.getTiledFrom() == null
+                        || shell.getWidthClass().compareTo(split.getTiledFrom()) < 0
+                        || (split.getDetail() == null ? placeholder : split.getDetail()).getTopAppBar().getActions().stream()
+                        .noneMatch(action -> action.getStyleClass().contains(LookMenu.STYLE_CLASS)),
                 split.detailProperty(), split.tiledFromProperty(), shell.widthClassProperty()));
         look.managedProperty().bind(look.visibleProperty());
         return look;

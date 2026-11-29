@@ -8,6 +8,7 @@ import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
@@ -422,7 +423,7 @@ public class CatalogTest {
         FxTester.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
     }
 
-    // a pattern beside the Showcase on a tablet, in place of the placeholder, with the look and its intro in its bar
+    // a pattern beside the Showcase on a tablet, in place of Onboarding, with the look and its intro in its bar
     @Test
     public void aTabletShowsAPatternBesideTheShowcase() throws Exception {
         var root = startSampler(1180, 820);
@@ -430,8 +431,7 @@ public class CatalogTest {
         var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
         FxTester.runAndWait(() -> {
             assertNull(split.getDetail());
-            assertTrue(root.lookupAll(".empty-state").stream().anyMatch(empty -> empty.isVisible()
-                    && "Pick a pattern".equals(((EmptyState) empty).getTitle())), "the placeholder");
+            assertNotNull(root.lookup(".onboarding"), "Onboarding until one is picked");
         });
         open(split, "Product Catalog");
         FxTester.waitForEvents();
@@ -445,6 +445,45 @@ public class CatalogTest {
             bar.getActions().getLast().executeAccessibleAction(AccessibleAction.FIRE);
             assertTrue(texts(root.lookupAll(".bottom-sheet")).contains("Frame counter"), "the intro");
         });
+    }
+
+    // Onboarding beside the Showcase from the start, with one palette button, ends pointing to the list and replays
+    @Test
+    public void onboardingBesideTheShowcaseEndsPointingToIt() throws Exception {
+        var root = startSampler(1180, 820);
+        var shell = (Shell) root.getContent();
+        FxTester.runAndWait(() -> {
+            assertEquals(1, root.lookupAll("." + LookMenu.STYLE_CLASS).stream().filter(Node::isVisible).count(), "one palette");
+            ((Button) root.lookup(".onboarding-top > .button")).fire();
+        });
+        FxTester.waitForEvents();
+        var end = FxTester.runAndWait(() -> {
+            assertTrue(shell.getCurrentPage() instanceof ListDetailPage, "beside the list");
+            return (EmptyState) root.lookupAll(".empty-state").stream().filter(empty -> empty.isVisible()
+                    && "Pick a demo".equals(((EmptyState) empty).getTitle())).findFirst().orElseThrow();
+        });
+        FxTester.runAndWait(() -> ((Button) end.getAction()).fire());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertNull(end.getScene(), "the end went");
+            assertNotNull(root.lookup(".onboarding-top > .button"), "the slides again");
+        });
+    }
+
+    // Onboarding pushed on a phone goes back to the Showcase at its end
+    @Test
+    public void onboardingOnAPhoneEndsBackAtTheShowcase() throws Exception {
+        var phone = startSampler(393, 852);
+        var phoneShell = (Shell) phone.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) phoneShell.getCurrentPage());
+        open(split, "Onboarding");
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertNotSame(split, phoneShell.getCurrentPage(), "pushed");
+            ((Button) phone.lookup(".onboarding-top > .button")).fire();
+        });
+        FxTester.waitOut(Duration.seconds(1));
+        FxTester.runAndWait(() -> assertSame(split, phoneShell.getCurrentPage(), "back at the Showcase"));
     }
 
     // the list's palette button showed beside the detail's on a tablet

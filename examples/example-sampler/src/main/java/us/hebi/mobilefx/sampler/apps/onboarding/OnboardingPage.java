@@ -22,6 +22,9 @@ import javafx.scene.shape.SVGPath;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PageIndicator;
@@ -34,8 +37,8 @@ import java.util.List;
 
 /**
  * The Onboarding / Welcome Flow pattern: slides in a {@link Pager} with a {@link PageIndicator}, a Skip button and
- * Continue that becomes Get Started on the last slide. The illustrations are vectors that take their colors from the
- * theme.
+ * Continue that becomes Get Started on the last slide. Either ends it: pushed from a list it goes back to it, beside a
+ * list it points to it with Replay. The illustrations are vectors that take their colors from the theme.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -54,7 +57,7 @@ public final class OnboardingPage extends Page {
 
         skipButton.getStyleClass().add(Styles.FLAT);
         skipButton.setOnAction(event -> finish(true));
-        var topBar = new HBox(skipButton);
+        topBar.getChildren().add(skipButton);
         topBar.setAlignment(Pos.CENTER_RIGHT);
         topBar.getStyleClass().add("onboarding-top");
 
@@ -70,7 +73,7 @@ public final class OnboardingPage extends Page {
         ctaButton.setMaxWidth(Double.MAX_VALUE);
         ctaButton.setOnAction(event -> advance());
 
-        var bottom = new VBox(20, indicator, ctaButton);
+        bottom.getChildren().addAll(indicator, ctaButton);
         bottom.setAlignment(Pos.CENTER);
         bottom.getStyleClass().add("onboarding-bottom");
 
@@ -114,14 +117,35 @@ public final class OnboardingPage extends Page {
         }
     }
 
+    // back to the list it was pushed from, or beside the list a pointer to it, else a snackbar
     private void finish(boolean skipped) {
         completed = true;
         MobilePlatform.haptic(skipped ? Haptic.TAP : Haptic.SUCCESS);
-        String message = skipped ? "Onboarding skipped" : "Welcome to MobileFX";
-        new Snackbar(message).action("Replay", () -> {
-            completed = false;
-            pager.setSelectedIndex(0);
-        }).show(getContent());
+        var shell = getShell();
+        var navigation = getTopAppBar().getNavigation();
+        if (shell != null && shell.getCurrentPage() == this && navigation != null && navigation.getStyleClass().contains("back-button")) {
+            shell.back();
+        } else if (shell != null && shell.getCurrentPage() instanceof ListDetailPage) {
+            var replay = new Button("Replay");
+            replay.getStyleClass().add(Styles.FLAT);
+            replay.setOnAction(event -> replay());
+            var end = new EmptyState(Icons.ARROW_BACK, "Pick a demo", "The demos and app screens are in the list.");
+            end.setAction(replay);
+            root.setTop(null);
+            root.setCenter(end);
+            root.setBottom(null);
+        } else {
+            String message = skipped ? "Onboarding skipped" : "Welcome to MobileFX";
+            new Snackbar(message).action("Replay", this::replay).show(getContent());
+        }
+    }
+
+    private void replay() {
+        completed = false;
+        pager.setSelectedIndex(0);
+        root.setTop(topBar);
+        root.setCenter(pager);
+        root.setBottom(bottom);
     }
 
     private void updateControls(int index) {
@@ -300,6 +324,8 @@ public final class OnboardingPage extends Page {
     private static final String STYLESHEET = OnboardingPage.class.getResource("onboarding.css").toExternalForm();
 
     private final BorderPane root = new BorderPane();
+    private final HBox topBar = new HBox();
+    private final VBox bottom = new VBox(20);
     private final Pager pager = new Pager();
     private final PageIndicator indicator = new PageIndicator();
     private final Button skipButton = new Button("Skip");

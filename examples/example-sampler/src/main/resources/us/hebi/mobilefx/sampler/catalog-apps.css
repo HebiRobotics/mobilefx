@@ -51,11 +51,14 @@
 
 .app-card > .app-preview {
   -fx-min-height: 96px;
-  -fx-pref-height: 96px;
-  -fx-max-height: 96px;
   -fx-background-color: -preview-bg;
   -fx-background-radius: 10px;
   -fx-padding: 8px;
+}
+
+/* the orbit's arrow clear of the preview's sides */
+.app-card > .app-preview.orbit {
+  -fx-padding: 8px 16px;
 }
 
 .app-card > .app-preview.edge-to-edge {
@@ -64,6 +67,12 @@
 
 .root:android .app-card > .app-preview {
   -fx-background-radius: 8px;
+}
+
+/* two lines tall at least, so a row of one-line descriptions is as tall as a row with a wrapped one */
+.app-card > .app-description {
+  -fx-min-height: 3em;
+  -fx-alignment: top-left;
 }
 
 .app-card > .app-name {

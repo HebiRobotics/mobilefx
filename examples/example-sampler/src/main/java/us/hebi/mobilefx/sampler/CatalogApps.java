@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
+import javafx.geometry.Orientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -104,7 +105,7 @@ final class CatalogApps extends VBox {
         name.getStyleClass().add("app-name");
         name.setWrapText(true);
         var description = TextRole.FOOTNOTE.label(page.getDescription());
-        description.getStyleClass().add(Styles.TEXT_MUTED);
+        description.getStyleClass().addAll(Styles.TEXT_MUTED, "app-description");
         description.setWrapText(true);
         var card = new Card(preview(page.getName()), name, description);
         card.getStyleClass().add("app-card");
@@ -118,27 +119,61 @@ final class CatalogApps extends VBox {
             case "Native Maps" -> nativeMap();
             case "Live Charts" -> scaledPreview(stepResponse(), true);
             case "Native Camera" -> scaledPreview(aperture(), false);
-            case "3D Viewer" -> scaledPreview(cubeInOrbit(), false);
+            case "3D Viewer" -> {
+                var preview = scaledPreview(cubeInOrbit(), false);
+                preview.getStyleClass().add("orbit");
+                yield preview;
+            }
             default -> scaledPreview(new Group(), false);
         };
     }
 
-    private static Node scaledPreview(Node drawing, boolean edgeToEdge) {
-        var preview = new StackPane(drawing);
-        preview.getStyleClass().add("app-preview");
+    private static Preview scaledPreview(Node drawing, boolean edgeToEdge) {
+        var preview = new Preview(drawing);
         if (edgeToEdge) {
             preview.getStyleClass().add("edge-to-edge");
         }
-        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20)
-        preview.setMinWidth(0);
+        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20), up on wide cards
         var scale = Bindings.createDoubleBinding(() -> {
             double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();
-            double drawingWidth = drawing.getLayoutBounds().getWidth();
-            return width <= 0 || drawingWidth <= 0 ? 1 : Math.min(1, width / drawingWidth);
-        }, preview.widthProperty(), preview.paddingProperty(), drawing.layoutBoundsProperty());
+            double height = preview.getHeight() - preview.snappedTopInset() - preview.snappedBottomInset();
+            var bounds = drawing.getLayoutBounds();
+            if (width <= 0 || height <= 0 || bounds.getWidth() <= 0 || bounds.getHeight() <= 0) {
+                return 1.0;
+            }
+            return Math.min(MAX_SCALE, Math.min(width / bounds.getWidth(), height / bounds.getHeight()));
+        }, preview.widthProperty(), preview.heightProperty(), preview.paddingProperty(), drawing.layoutBoundsProperty());
         drawing.scaleXProperty().bind(scale);
         drawing.scaleYProperty().bind(scale);
         return preview;
+    }
+
+    /**
+     * A card's preview, taller on a wider card
+     */
+    private static final class Preview extends StackPane {
+
+        Preview(Node... children) {
+            super(children);
+            getStyleClass().add("app-preview");
+            setMinWidth(0);
+        }
+
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return width < 0 ? MIN_HEIGHT : Math.clamp(width * HEIGHT_PER_WIDTH, MIN_HEIGHT, MAX_HEIGHT);
+        }
+
+        @Override
+        protected double computeMaxHeight(double width) {
+            return computePrefHeight(width);
+        }
+
     }
 
     // map tile over the whole card with a teardrop pin
@@ -166,9 +201,8 @@ final class CatalogApps extends VBox {
         dot.setStroke(null);
         dot.getStyleClass().add("app-preview-pin-dot");
 
-        var preview = new StackPane(tile, new Group(shadow, pin, dot));
-        preview.getStyleClass().addAll("app-preview", "edge-to-edge");
-        preview.setMinWidth(0);
+        var preview = new Preview(tile, new Group(shadow, pin, dot));
+        preview.getStyleClass().add("edge-to-edge");
         return preview;
     }
 
@@ -361,6 +395,10 @@ final class CatalogApps extends VBox {
     private static final List<String> GRID = List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera");
     // [em] of a title, two columns of 154 px at the default size on a 360 dp phone and up to 1.3x
     private static final double COLUMN_EMS = 7;
+    // a preview's height, 0.55 of its width from 96 px on a 360 dp phone's 154 px column to 160 px on a tablet's or desktop's
+    private static final double MIN_HEIGHT = 96, MAX_HEIGHT = 160, HEIGHT_PER_WIDTH = 0.55;
+    // a drawing at most this much larger than drawn, a line drawing rather than clip art on a desktop card
+    private static final double MAX_SCALE = 1.6;
 
     private final List<SamplerPage> pages;
 
