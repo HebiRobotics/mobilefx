@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -42,6 +43,25 @@ public class CardGridTest {
 
             grid.setMinColumnWidth(100);
             assertEquals(3, layout(grid, 358).getColumns());
+
+            grid.setMaxColumns(2);
+            assertEquals(2, layout(grid, 800).getColumns(), "at most maxColumns");
+            assertEquals(1, layout(grid, 100).getColumns(), "fewer where they don't fit");
+        });
+    }
+
+    @FxTest
+    public void oneColumnNarrowerThanTheMinimumInANarrowParent() throws Exception {
+        FxTester.runAndWait(() -> {
+            var grid = new CardGrid(new Region(), new Region());
+            var box = new VBox(grid);
+            new Scene(box).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            box.applyCss();
+            box.resize(100, 400);
+            box.layout();
+            assertEquals(100, grid.getWidth(), "the parent's width, not the 160 of a column");
+            assertEquals(1, grid.getColumns());
+            assertEquals(100, grid.getChildren().get(0).getLayoutBounds().getWidth());
         });
     }
 

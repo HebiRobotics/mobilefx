@@ -382,7 +382,7 @@ A `Card` is a `VBox` with the style class `card`: Material 3's filled card on An
 var card = new Card(Card.Kind.ELEVATED, heading, body);
 ```
 
-A `CardGrid` puts cards in as many columns as fit, each at least `minColumnWidth` wide (160 by default) as Compose's `GridCells.Adaptive`, so a phone shows two and a tablet more. Each card fills its column, and a row is as tall as its tallest card. With an `aspectRatio` all cards take that shape instead, and with the style class `photos` the gaps shrink to the hairline of a photo app. The grid lays out every card, also those out of view, so it suits a few dozen. A photo library needs a virtualized grid, which the library does not have yet.
+A `CardGrid` puts cards in as many columns as fit, each at least `minColumnWidth` wide (160 by default) as Compose's `GridCells.Adaptive`, so a phone shows two and a tablet more; a single column is narrower only when the grid is. Each card fills its column, and a row is as tall as its tallest card. With an `aspectRatio` all cards take that shape instead, and with the style class `photos` the gaps shrink to the hairline of a photo app. The grid lays out every card, also those out of view, so it suits a few dozen. A photo library needs a virtualized grid, which the library does not have yet.
 
 ```java
 var products = new CardGrid(arm, gripper, base);

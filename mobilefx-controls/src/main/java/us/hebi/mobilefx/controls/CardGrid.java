@@ -1,7 +1,9 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.Styleable;
@@ -17,7 +19,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * CardGrid: cards in as many columns of at least minColumnWidth as fit, after Compose's
+ * CardGrid: cards in as many columns of at least minColumnWidth as fit, up to maxColumns, after Compose's
  * LazyVerticalGrid(GridCells.Adaptive) and the fractional widths of UICollectionViewCompositionalLayout, with the
  * style class card-grid. The cards fill their column and the tallest card of a row sets its height, or with an
  * aspectRatio all are as tall as that makes them, e.g. 1 and {@link Styles#PHOTOS} for square photos with hairline
@@ -41,7 +43,7 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The narrowest a column gets, 160 by default, at least one column however narrow the grid
+     * The narrowest a column gets, 160 by default, at least one column however narrow the grid, which is then as narrow
      */
     public final DoubleProperty minColumnWidthProperty() {
         return minColumnWidth;
@@ -53,6 +55,21 @@ public class CardGrid extends Pane {
 
     public final void setMinColumnWidth(double value) {
         minColumnWidth.set(value);
+    }
+
+    /**
+     * The most columns however wide the grid, 0 by default for as many as fit
+     */
+    public final IntegerProperty maxColumnsProperty() {
+        return maxColumns;
+    }
+
+    public final int getMaxColumns() {
+        return maxColumns.get();
+    }
+
+    public final void setMaxColumns(int value) {
+        maxColumns.set(value);
     }
 
     /**
@@ -114,7 +131,8 @@ public class CardGrid extends Pane {
 
     @Override
     protected double computeMinWidth(double height) {
-        return computePrefWidth(height);
+        Insets insets = getInsets();
+        return insets.getLeft() + insets.getRight();
     }
 
     // one column
@@ -175,7 +193,8 @@ public class CardGrid extends Pane {
         Insets insets = getInsets();
         double inside = width - insets.getLeft() - insets.getRight();
         double gap = getHgap();
-        return Math.max(1, (int) ((inside + gap) / (Math.max(1, getMinColumnWidth()) + gap)));
+        int fit = Math.max(1, (int) ((inside + gap) / (Math.max(1, getMinColumnWidth()) + gap)));
+        return getMaxColumns() > 0 ? Math.min(fit, getMaxColumns()) : fit;
     }
 
     private double cellWidth(double width, int columns) {
@@ -197,6 +216,12 @@ public class CardGrid extends Pane {
     }
 
     private final DoubleProperty minColumnWidth = new SimpleDoubleProperty(this, "minColumnWidth", 160) {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private final IntegerProperty maxColumns = new SimpleIntegerProperty(this, "maxColumns") {
         @Override
         protected void invalidated() {
             requestLayout();

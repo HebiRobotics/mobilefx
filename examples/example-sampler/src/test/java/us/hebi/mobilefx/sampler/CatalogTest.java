@@ -662,6 +662,30 @@ public class CatalogTest {
         });
     }
 
+    // the desktop has no web view, so Hybrid Web View's empty state shows beside the Showcase, whose list still scrolls
+    // to its last row inside the window
+    @Test
+    public void theShowcaseScrollsToItsEndBesideHybridWebView() throws Exception {
+        var root = startSampler(1229, 768);
+        var shell = (Shell) root.getContent();
+        var split = FxTester.runAndWait(() -> (ListDetailPage) shell.getCurrentPage());
+        open(split, "Hybrid Web View");
+        FxTester.waitForEvents();
+        var scroll = FxTester.runAndWait(() -> {
+            assertInstanceOf(EmptyState.class, split.getDetail().getContent(), "no web view on the desktop");
+            var list = (ScrollPane) split.getList().getContent();
+            assertTrue(Nodes.sceneBounds(list).getMaxY() <= root.getScene().getHeight(), "the list's viewport inside the window");
+            list.setVvalue(list.getVmax());
+            return list;
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var last = ((Showcase) split.getList()).getTop().lookupAll(".list-item").stream().reduce((first, second) -> second).orElseThrow();
+            assertTrue(Nodes.sceneBounds(last).getMaxY() <= root.getScene().getHeight(), "the last row inside the window");
+            assertTrue(Nodes.sceneBounds(scroll).contains(Nodes.sceneBounds(last)), "and in the viewport");
+        });
+    }
+
     private static List<String> texts(Collection<Node> nodes) {
         return nodes.stream().flatMap(node -> node.lookupAll(".label").stream())
                 .map(label -> ((Label) label).getText()).toList();

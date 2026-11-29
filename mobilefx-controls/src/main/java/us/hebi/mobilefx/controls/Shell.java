@@ -1866,6 +1866,9 @@ public class Shell extends StackPane {
         detail.setPrefWidth(0);
         HBox.setHgrow(detail, Priority.ALWAYS);
         var row = new HBox(list, divider, detail);
+        // HBox takes its children's min heights at their pref widths, the detail's at 0, where wrapped text such as an
+        // EmptyState's stands a word per line and stretched the page and the list's viewport below the window
+        row.setMinHeight(0);
         VBox.setVgrow(row, Priority.ALWAYS);
         view.setPadding(Insets.EMPTY);
         view.getChildren().setAll(row);

@@ -6,8 +6,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Arc;
@@ -22,6 +20,7 @@ import javafx.scene.shape.Path;
 import javafx.scene.shape.Polygon;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
+import us.hebi.mobilefx.controls.CardGrid;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -34,8 +33,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The catalog's highlight demos above its list, as the App Store's and Play Store's front pages: cards in two columns
- * over a still preview each, and a tap that opens the demo or pattern (catalog-apps.css)
+ * The catalog's highlight demos above its list, as the App Store's and Play Store's front pages: cards in two columns,
+ * one at the largest text sizes, over a still preview each, and a tap that opens the demo or pattern (catalog-apps.css)
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -45,19 +44,12 @@ final class CatalogApps extends VBox {
 
     CatalogApps(List<SamplerPage> demos, Consumer<SamplerPage> open) {
         pages = GRID.stream().map(name -> page(demos, name)).toList();
-        var grid = new GridPane();
-        for (int i = 0; i < 2; i++) {
-            var column = new ColumnConstraints();
-            column.setPercentWidth(50);
-            grid.getColumnConstraints().add(column);
-        }
+        var grid = new CardGrid(pages.stream().map(page -> card(page, open)).toArray(Node[]::new));
         grid.getStyleClass().add("app-grid");
-        for (int i = 0; i < pages.size(); i++) {
-            var card = card(pages.get(i), open);
-            card.setMaxHeight(Double.MAX_VALUE);
-            GridPane.setFillHeight(card, true);
-            grid.add(card, i % 2, i / 2);
-        }
+        // two columns while a title's words fit them, one at the largest text sizes
+        grid.setMaxColumns(2);
+        var name = (Label) grid.getChildren().getFirst().lookup(".app-name");
+        grid.minColumnWidthProperty().bind(name.fontProperty().map(font -> COLUMN_EMS * font.getSize()));
         getChildren().addAll(title("Demos"), grid);
         getStyleClass().add("catalog-apps");
         getStylesheets().add(STYLESHEET);
@@ -103,12 +95,14 @@ final class CatalogApps extends VBox {
         var title = TextRole.TITLE_2.label(text);
         title.getStyleClass().add("app-section-title");
         title.getStylesheets().add(STYLESHEET);
+        title.setWrapText(true);
         return title;
     }
 
     private static Card card(SamplerPage page, Consumer<SamplerPage> open) {
         var name = TextRole.HEADLINE.label(page.getName());
         name.getStyleClass().add("app-name");
+        name.setWrapText(true);
         var description = TextRole.FOOTNOTE.label(page.getDescription());
         description.getStyleClass().add(Styles.TEXT_MUTED);
         description.setWrapText(true);
@@ -365,6 +359,8 @@ final class CatalogApps extends VBox {
     private static final Image MAP_LIGHT = image("previews/maps-light.png");
     private static final Image MAP_DARK = image("previews/maps-dark.png");
     private static final List<String> GRID = List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera");
+    // [em] of a title, two columns of 154 px at the default size on a 360 dp phone and up to 1.3x
+    private static final double COLUMN_EMS = 7;
 
     private final List<SamplerPage> pages;
 
