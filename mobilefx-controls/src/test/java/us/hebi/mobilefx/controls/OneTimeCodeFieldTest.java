@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -157,6 +158,25 @@ public class OneTimeCodeFieldTest {
         });
     }
 
+    // a page shrunk by the docked keyboard, the row under the field must not cover the boxes
+    @FxTest
+    public void keepsItsHeightInAShortColumn() {
+        FxTester.runAndWait(() -> {
+            var code = new OneTimeCodeField();
+            var below = new Label("Send again");
+            var root = new VBox(code, below);
+            var scene = new Scene(root, 400, 40);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            root.applyCss();
+            root.layout();
+            var boxes = (Region) code.lookup(".boxes");
+            assertTrue(code.prefHeight(-1) + below.prefHeight(-1) > 40, "less room than both need");
+            assertEquals(code.prefHeight(-1), code.getHeight(), 0.5);
+            double bottom = code.localToParent(boxes.getBoundsInParent()).getMaxY();
+            assertTrue(below.getLayoutY() >= bottom - 0.5, below.getLayoutY() + " under " + bottom);
+        });
+    }
+
     @FxTest
     public void invalidUntilTheNextEdit() {
         FxTester.runAndWait(() -> {
@@ -242,6 +262,7 @@ public class OneTimeCodeFieldTest {
                 var all = code.lookup(".boxes").localToScene(code.lookup(".boxes").getLayoutBounds());
                 assertEquals(all, field, "the field takes the taps on every box");
                 assertTrue(code.getField().getSkin() instanceof CaretTextFieldSkin, "the theme's touch editing and paste");
+                assertEquals(0, code.getField().getOpacity(), "the boxes show the digits, not the field");
 
                 code.setCode("123456");
                 assertFalse(caret.isVisible(), "full");

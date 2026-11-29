@@ -6968,19 +6968,7 @@ Text {
 }
 .one-time-code-field > .text-field {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
-}
-.one-time-code-field > .text-field, .one-time-code-field > .text-field:focused, .one-time-code-field > .text-field:invalid {
-  -fx-background-color: transparent;
-  -fx-border-color: transparent;
-  -fx-effect: null;
-  -fx-text-fill: transparent;
-  -fx-prompt-text-fill: transparent;
-  -fx-highlight-fill: transparent;
-  -fx-highlight-text-fill: transparent;
-}
-.one-time-code-field > .text-field .caret {
-  -fx-fill: transparent;
-  -fx-stroke: transparent;
+  -fx-opacity: 0;
 }
 
 .chart, .type-caption-1 {

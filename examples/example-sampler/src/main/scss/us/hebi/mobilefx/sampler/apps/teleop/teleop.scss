@@ -59,6 +59,9 @@ $hud: rgba(24, 30, 40, 0.82);
 .teleop-readout {
   -fx-font-family: monospace;
   -fx-font-size: 14px;
+  // as wide as "-0.00 m/s", so a minus sign leaves the stick above in place
+  -fx-min-width: 5.8em;
+  -fx-alignment: center;
   -fx-text-fill: rgba(255, 255, 255, 0.92);
 }
 

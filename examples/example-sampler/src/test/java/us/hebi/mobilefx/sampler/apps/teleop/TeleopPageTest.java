@@ -2,10 +2,17 @@ package us.hebi.mobilefx.sampler.apps.teleop;
 
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.layout.Region;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.MobilePlatform.DeviceKind;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
@@ -20,12 +27,15 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Robot Teleop pattern: landscape orientation lock, Sim mode default with desktop Camera fallback,
- * Slow | Normal velocity scaling, emergency STOP latch, and zero-drift idle state.
+ * The Robot Teleop pattern: landscape orientation lock on phones, a portrait tablet layout, Sim mode default with
+ * desktop Camera fallback, Slow | Normal velocity scaling, emergency STOP latch, and zero-drift idle state.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -178,12 +188,84 @@ public class TeleopPageTest {
     }
 
     @Test
+    public void locksLandscapeExceptOnTablets() {
+        assertEquals(ScreenOrientation.LANDSCAPE, TeleopPage.orientationLock(Optional.empty()), "desktop");
+        assertEquals(ScreenOrientation.LANDSCAPE, TeleopPage.orientationLock(Optional.of(DeviceKind.PHONE)));
+        assertNull(TeleopPage.orientationLock(Optional.of(DeviceKind.TABLET)), "iPadOS refuses the lock");
+    }
+
+    @Test
+    public void controlsFitAPortraitTablet() throws Exception {
+        var shell = SamplerTests.show(TeleopPage::create, 834, 1194, new Insets(24, 0, 20, 0));
+        var page = page(shell);
+        FxTester.runAndWait(() -> {
+            var scene = page.getContent().getScene();
+            var safeArea = new BoundingBox(0, 24, scene.getWidth(), scene.getHeight() - 24 - 20);
+            var hudBar = (Parent) page.getContent().lookup(".teleop-hud-bar");
+            var bottomRow = (Parent) page.getContent().lookup(".teleop-bottom");
+            var controls = new ArrayList<Node>();
+            controls.addAll(hudBar.getParent().getChildrenUnmodifiable());
+            controls.addAll(hudBar.getChildrenUnmodifiable());
+            controls.addAll(bottomRow.getChildrenUnmodifiable());
+            controls.removeIf(node -> node.getClass() == Region.class);
+            controls.remove(hudBar);
+            for (var node : controls) {
+                var bounds = node.localToScene(node.getLayoutBounds());
+                assertTrue(safeArea.contains(bounds), node + " inside the safe area at " + bounds);
+            }
+            assertNoOverlap(hudBar.getParent().getChildrenUnmodifiable());
+            assertNoOverlap(hudBar.getChildrenUnmodifiable());
+            assertNoOverlap(bottomRow.getChildrenUnmodifiable());
+            var top = hudBar.getParent().localToScene(hudBar.getParent().getLayoutBounds());
+            var bottom = bottomRow.localToScene(bottomRow.getLayoutBounds());
+            assertTrue(top.getMaxY() <= bottom.getMinY(), "the top row above the sticks");
+        });
+    }
+
+    @Test
+    public void sticksStayInPlaceWhenTheReadoutsTurnNegative() throws Exception {
+        var shell = show();
+        var page = page(shell);
+        var scene = FxTester.runAndWait(() -> page.getContent().getScene());
+        var before = FxTester.runAndWait(() -> stickBounds(page));
+        assertEquals(2, before.size(), "drive and steer");
+        FxTester.runAndWait(() -> page.setCommand(-1, 1));
+        FxTester.layoutPulse(scene);
+        FxTester.runAndWait(() -> {
+            assertTrue(page.getDriveReadout().getText().startsWith("-"), page.getDriveReadout().getText());
+            assertTrue(page.getSteerReadout().getText().startsWith("-"), page.getSteerReadout().getText());
+            assertEquals(before, stickBounds(page));
+        });
+    }
+
+    private static List<Bounds> stickBounds(TeleopPage page) {
+        var bounds = new ArrayList<Bounds>();
+        for (var stick : page.getContent().lookupAll(".joystick")) {
+            bounds.add(stick.localToScene(stick.getLayoutBounds()));
+        }
+        return bounds;
+    }
+
+    @Test
     public void cameraToggleFallsBackToSimOnDesktop() throws Exception {
         var page = page(show());
         FxTester.runAndWait(() -> {
             page.getViewModeControl().setSelectedIndex(ViewMode.CAMERA.ordinal());
             assertEquals(ViewMode.SIM, page.getViewMode(), "falls back to Sim on desktop without MobileCamera");
         });
+    }
+
+    private static void assertNoOverlap(List<Node> nodes) {
+        for (int i = 0; i < nodes.size(); i++) {
+            for (int j = i + 1; j < nodes.size(); j++) {
+                var a = nodes.get(i).localToScene(nodes.get(i).getLayoutBounds());
+                var b = nodes.get(j).localToScene(nodes.get(j).getLayoutBounds());
+                boolean overlap = Math.min(a.getMaxX(), b.getMaxX()) > Math.max(a.getMinX(), b.getMinX())
+                        && Math.min(a.getMaxY(), b.getMaxY()) > Math.max(a.getMinY(), b.getMinY());
+                assertFalse(overlap,
+                        nodes.get(i) + " at " + a + " overlaps " + nodes.get(j) + " at " + b);
+            }
+        }
     }
 
     private static Shell show() throws Exception {

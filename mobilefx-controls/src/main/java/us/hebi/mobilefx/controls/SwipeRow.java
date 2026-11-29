@@ -13,6 +13,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ModifiableObservableListBase;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -32,11 +33,15 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -90,6 +95,7 @@ public class SwipeRow extends StackPane {
             leadingActions.setVisible(false);
             if (old != null) {
                 old.translateXProperty().removeListener(uncovered);
+                old.backgroundProperty().removeListener(restyled);
                 getChildren().remove(old);
             }
             if (node != null) {
@@ -97,8 +103,10 @@ public class SwipeRow extends StackPane {
                 actions.visibleProperty().bind(node.translateXProperty().lessThan(0));
                 leadingActions.visibleProperty().bind(node.translateXProperty().greaterThan(0));
                 node.translateXProperty().addListener(uncovered);
+                node.backgroundProperty().addListener(restyled);
                 getChildren().add(node);
             }
+            updateClip();
         });
         getChildren().add(actions);
         setClip(clip);
@@ -388,6 +396,7 @@ public class SwipeRow extends StackPane {
             double height = Math.max(row.minHeight(row.getWidth()), row.prefHeight(row.getWidth()));
             row.resizeRelocate(row.getLayoutX(), snappedTopInset(), row.getWidth(), snapSizeY(height));
         }
+        cornerClip.resize(getWidth(), getHeight());
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -665,6 +674,24 @@ public class SwipeRow extends StackPane {
         }
     }
 
+    // The actions take the row's corners while they show, e.g. those of a card's first row, as UIKit clips them to
+    // the section. A shaped clip costs a mask on every frame, so a row at rest keeps the rectangle.
+    private void updateClip() {
+        var row = getRow();
+        var fills = row == null || row.getTranslateX() == 0 || row.getBackground() == null ? null : row.getBackground().getFills();
+        var radii = fills == null || fills.isEmpty() ? CornerRadii.EMPTY : fills.get(0).getRadii();
+        if (radii.equals(CornerRadii.EMPTY)) {
+            setClip(clip);
+            return;
+        }
+        var shape = cornerClip.getBackground();
+        if (shape == null || !radii.equals(shape.getFills().get(0).getRadii())) {
+            cornerClip.setBackground(new Background(new BackgroundFill(Color.BLACK, radii, null)));
+        }
+        cornerClip.resize(getWidth(), getHeight());
+        setClip(cornerClip);
+    }
+
     private void updateSwipeable() {
         pseudoClassStateChanged(SWIPEABLE, isSwipeEnabled() && !(actions.getChildren().isEmpty() && leadingActions.getChildren().isEmpty()));
     }
@@ -673,6 +700,7 @@ public class SwipeRow extends StackPane {
     private final HBox actions = new HBox();
     private final HBox leadingActions = new HBox();
     private final Rectangle clip = new Rectangle();
+    private final Region cornerClip = new Region();
     private Timeline motion = new Timeline();
     // of its height that a dismissed row still takes
     private final DoubleProperty shown = new SimpleDoubleProperty(this, "shown", 1) {
@@ -690,7 +718,10 @@ public class SwipeRow extends StackPane {
         boolean fill = style.get() == Motion.Scheme.IOS || this.full != null;
         actions.setMinWidth(fill ? Math.max(0, -getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
         leadingActions.setMinWidth(fill ? Math.max(0, getRow().getTranslateX()) : Region.USE_COMPUTED_SIZE);
+        updateClip();
     };
+    // an open row takes the corners of its new place, e.g. once the row above it is gone
+    private final ChangeListener<Background> restyled = (obs, old, background) -> updateClip();
     private final EventHandler<MouseEvent> onTouch = this::touched;
     private Scene watched;
     private final ObjectProperty<EventHandler<ActionEvent>> onOpened = new SimpleObjectProperty<>(this, "onOpened");

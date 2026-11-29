@@ -79,6 +79,12 @@ static void sendSafeArea(BOOL always) {
     GlassScreenDidChangeScreenParameters(jEnv);
 }
 
+static BOOL keyboardDocked; // a keyboard at the screen's bottom edge is up, which the iPad's floating ones never report
+static BOOL keyboardReshown; // mobilefx_host_text_show's resign and become, whose hide and show Java never hears of
+
+// [pt] above the 44 pt strip with no keys that iPadOS reports after a tap on the field drops its docked keyboard
+static const CGFloat DOCKED_MIN_HEIGHT = 100;
+
 // The keyboard's overlap of the window from its bottom edge in points, the animation's seconds and its
 // curve as the control points of a cubic bezier. The keyboard's own curve 7 is undocumented, its points
 // are a commonly used fit.
@@ -1092,7 +1098,13 @@ void mobilefx_host_observe(void) {
     // also when it hides, its end frame is then below the window
     [NSNotificationCenter.defaultCenter addObserverForName:UIKeyboardWillChangeFrameNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
-        sendKeyboard(notification);
+        CGRect end = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+        if ([notification.userInfo[UIKeyboardIsLocalUserInfoKey] boolValue]) {
+            keyboardDocked = CGRectGetHeight(end) > DOCKED_MIN_HEIGHT && CGRectGetMinY(end) < CGRectGetHeight(UIScreen.mainScreen.bounds);
+        }
+        if (!keyboardReshown) {
+            sendKeyboard(notification);
+        }
     }];
     for (NSNotificationName shown in @[UIWindowDidBecomeVisibleNotification, UIWindowDidBecomeKeyNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
@@ -1120,6 +1132,7 @@ void mobilefx_host_text_edited(void *thread, int basedOn, const unichar *chars, 
                                int selectionStart, int selectionEnd, int composingStart, int composingEnd);
 void mobilefx_host_text_key(void *thread, int key);
 void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds);
+void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 
 // TextInput.java
 #define TEXT_NONE 0
@@ -1195,7 +1208,8 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 
 // The editor the software keyboard works on: the text, selection and marked text of the node that has the
 // focus in JavaFX, as TextInput in the image sent them. UIKit edits it with its corrections, predictions and
-// compositions, and every state it leaves behind goes back to the image. It has no size, JavaFX draws the text.
+// compositions, and every state it leaves behind goes back to the image. It takes the node's frame and draws
+// nothing, JavaFX draws the text.
 @interface MobileFxTextInput : UIView <UITextInput>
 @property (nonatomic) int kind;
 @property (nonatomic) int returnKey;
@@ -1209,6 +1223,7 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 @property (nonatomic) int readerIdent; // of the reader's element of the field that it stands in for, 0 for none
 - (void)take:(NSString *)state selection:(NSRange)selection;
 - (MobileFxTextInput *)freshened;
+- (void)place;
 @end
 
 @implementation MobileFxTextInput {
@@ -1474,6 +1489,16 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
     return [self convertRect:CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]) fromView:nil];
 }
 
+// Over the node, where iPadOS points the floating number pad
+- (void)place {
+    double bounds[4] = {0, 0, 0, 0};
+    mobilefx_host_text_node_bounds(mobile_platform_thread(), bounds);
+    CGRect node = CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]);
+    if (!CGRectIsEmpty(node) && self.superview != nil) {
+        self.frame = [self.superview convertRect:node fromView:nil];
+    }
+}
+
 - (CGRect)firstRectForRange:(UITextRange *)range {
     return [self boundsOf:((MobileFxTextRange *) range).range];
 }
@@ -1508,7 +1533,9 @@ void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds)
 - (UIKeyboardType)keyboardType {
     switch (self.kind) {
         case TEXT_NUMBER: return UIKeyboardTypeNumberPad;
-        case TEXT_ONE_TIME_CODE: return UIKeyboardTypeNumberPad;
+        // the iPad's number pad floats without the bar that offers the code from a message
+        case TEXT_ONE_TIME_CODE: return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
+                ? UIKeyboardTypeDefault : UIKeyboardTypeNumberPad;
         case TEXT_DECIMAL: return UIKeyboardTypeDecimalPad;
         case TEXT_SIGNED_DECIMAL: return UIKeyboardTypeNumbersAndPunctuation;
         case TEXT_PHONE: return UIKeyboardTypePhonePad;
@@ -1624,6 +1651,7 @@ void mobilefx_host_text_state(int version, const unichar *chars, int length, int
     NSString *state = [NSString stringWithCharacters:chars length:length];
     NSUInteger from = MIN(selectionStart, length);
     [input take:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
+    [input place];
 }
 
 // The default return key of a multi-line node is UIKit's new line already
@@ -1650,6 +1678,7 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
     input.contentType = contentType;
     input.accessory = accessory;
     input.multiLine = multiLine;
+    [input place];
     if (!input.isFirstResponder) {
         [input becomeFirstResponder];
     } else if (!sameKeyboard) {
@@ -1658,7 +1687,20 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
 }
 
 void mobilefx_host_text_show(void) {
+    // iPadOS closes its floating number pad at a touch outside of it and tells nobody, only becoming first responder
+    // again brings it back
+    int kind = textInput == nil ? TEXT_NONE : textInput.kind;
+    BOOL pad = kind == TEXT_NUMBER || kind == TEXT_DECIMAL || kind == TEXT_PHONE;
+    if (pad && textInput.isFirstResponder && !keyboardDocked && UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+        keyboardReshown = YES;
+        [textInput resignFirstResponder];
+        [textInput place];
+        [textInput becomeFirstResponder];
+        keyboardReshown = NO;
+        return;
+    }
     if (textInput != nil && textInput.kind != TEXT_NONE && !textInput.isFirstResponder) {
+        [textInput place];
         [textInput becomeFirstResponder];
     }
 }

@@ -188,6 +188,43 @@ public class ListGroupTest {
         }
     }
 
+    // the actions of an open first or last row painted square over the card's corner, while a row at rest keeps the
+    // rectangle that costs no mask
+    @FxTest
+    public void swipeActionsTakeTheCardsCornersOnlyWhileTheyShow() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var first = row("First");
+            var swipe = new SwipeRow(first).action(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
+            layOut(platform, new ListGroup("Group", swipe, new SwipeRow(row("Last"))));
+            assertInstanceOf(Rectangle.class, swipe.getClip(), platform.name() + " at rest");
+            first.setTranslateX(-80);
+            var clip = assertInstanceOf(Region.class, swipe.getClip(), platform.name() + " open");
+            assertEquals(first.getBackground().getFills().get(0).getRadii(), clip.getBackground().getFills().get(0).getRadii(), platform.name());
+            assertEquals(swipe.getWidth(), clip.getWidth(), platform.name());
+            assertEquals(swipe.getHeight(), clip.getHeight(), platform.name());
+            first.setTranslateX(0);
+            assertInstanceOf(Rectangle.class, swipe.getClip(), platform.name() + " closed");
+        }
+    }
+
+    // an open row that becomes the first once the one above goes takes the card's corners without moving
+    @FxTest
+    public void openSwipeRowTakesTheCornersOfItsNewPlace() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var above = new SwipeRow(row("Above"));
+            var second = row("Second");
+            var swipe = new SwipeRow(second).action(null, "Delete", () -> {}, ActionStyle.DESTRUCTIVE);
+            var group = new ListGroup("Group", above, swipe, new SwipeRow(row("Last")));
+            layOut(platform, group);
+            second.setTranslateX(-80);
+            group.getRows().remove(above);
+            group.applyCss();
+            group.layout();
+            var clip = assertInstanceOf(Region.class, swipe.getClip(), platform.name());
+            assertEquals(second.getBackground().getFills().get(0).getRadii(), clip.getBackground().getFills().get(0).getRadii(), platform.name());
+        }
+    }
+
     // a press on the empty part of a row on iOS's card goes to the row, not to the card behind it
     @FxTest
     public void iosRowTakesAPressOnItsEmptyPart() throws Exception {

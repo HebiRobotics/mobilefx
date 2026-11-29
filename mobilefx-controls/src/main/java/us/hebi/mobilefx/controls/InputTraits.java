@@ -59,7 +59,8 @@ public final class InputTraits {
         DATE,
         /**
          * Digits of a code sent by message, the number pad with the code offered from the message: on iOS the content
-         * type oneTimeCode, on Android the autofill hint smsOTPCode. Hosts that do not know it yet show the text keyboard
+         * type oneTimeCode, on Android the autofill hint smsOTPCode. The iPad shows the full keyboard, as its number
+         * pad has no room for the code. Hosts that do not know it yet show the text keyboard
          */
         ONE_TIME_CODE,
         /**
@@ -214,7 +215,7 @@ public final class InputTraits {
      * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus as
      * {@link #setBlurOnKeyboardHide} says. On iOS only, Android's keyboards have their action key. Null for the
      * default: the bar for the keys without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL},
-     * {@link Keys#PHONE} and {@link Keys#ONE_TIME_CODE}.
+     * {@link Keys#PHONE} and {@link Keys#ONE_TIME_CODE}, which has the full keyboard on the iPad and no bar there.
      */
     public static void setKeyboardAccessory(Node node, Boolean accessory) {
         if (accessory != null) {

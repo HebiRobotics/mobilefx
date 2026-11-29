@@ -29,6 +29,7 @@ import javafx.scene.text.TextAlignment;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.DeviceKind;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.camera.CameraView;
@@ -48,6 +49,7 @@ import us.hebi.mobilefx.sampler.LookMenu;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The Robot Teleop pattern: DRIVE and STEER {@link Joystick}s drive a simulated rover, seen from above with north up
@@ -99,7 +101,7 @@ public final class TeleopPage extends Page {
 
     public TeleopPage() {
         super("Robot Teleop");
-        setOrientationLock(ScreenOrientation.LANDSCAPE);
+        setOrientationLock(orientationLock(MobilePlatform.getDeviceKind()));
         setKeepScreenOn(true);
         setTopAppBarVisible(false);
         setTabBarVisible(false);
@@ -191,6 +193,13 @@ public final class TeleopPage extends Page {
         setContent(content);
 
         updateTelemetry();
+    }
+
+    /**
+     * Landscape on phones and the desktop, none on tablets, where iPadOS refuses a resizable window's lock
+     */
+    static ScreenOrientation orientationLock(Optional<DeviceKind> device) {
+        return device.orElse(DeviceKind.PHONE) == DeviceKind.TABLET ? null : ScreenOrientation.LANDSCAPE;
     }
 
     @Override

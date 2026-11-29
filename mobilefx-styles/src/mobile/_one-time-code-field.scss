@@ -1,7 +1,7 @@
 // OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg over the surface inside a
 // $border-width outline in -color-code-box-border, the box the next digit goes into outlined $current-border-width in
 // the accent with the caret in it, all outlines and the problem under them in the danger color while :invalid. The field
-// over the boxes, which takes the typing, draws nothing.
+// over the boxes, which takes the typing, is hidden at opacity 0 in every state.
 @use "shape";
 @use "type" as *;
 
@@ -66,20 +66,6 @@ $color-border: -color-outline !default;
 
   > .text-field {
     -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
-
-    &, &:focused, &:invalid {
-      -fx-background-color: transparent;
-      -fx-border-color: transparent;
-      -fx-effect: #{"null"};
-      -fx-text-fill: transparent;
-      -fx-prompt-text-fill: transparent;
-      -fx-highlight-fill: transparent;
-      -fx-highlight-text-fill: transparent;
-    }
-
-    .caret {
-      -fx-fill: transparent;
-      -fx-stroke: transparent;
-    }
+    -fx-opacity: 0;
   }
 }

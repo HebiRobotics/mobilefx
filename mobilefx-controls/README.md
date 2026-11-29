@@ -549,7 +549,7 @@ address.setProblem("Not an IP address");
 
 A box per digit of a code sent by message, six by default (`length`), as Apple's two-factor sign-in shows them. Neither UIKit nor Compose has one. The boxes show one text field laid over them, so the keyboard, paste and the edit menu work as in any field: a digit goes after the last one wherever the caret was, backspace takes the last one, and a whole code pasted or filled in replaces the digits there.
 
-It sets `InputTraits.Keys.ONE_TIME_CODE` on its field, the number pad with the code that iOS (`textContentType` `oneTimeCode`) and Android (the autofill hint `smsOTPCode`) offer from a message, as far as the platform library's host passes it on. Reading the SMS itself needs Google Play services and is not part of the library. `onComplete` is called once the last box is filled, and `setInvalid(true)` marks a wrong code until the next edit.
+It sets `InputTraits.Keys.ONE_TIME_CODE` on its field, the number pad (on the iPad the full keyboard, whose bar has room for the code) with the code that iOS (`textContentType` `oneTimeCode`) and Android (the autofill hint `smsOTPCode`) offer from a message, as far as the platform library's host passes it on. Reading the SMS itself needs Google Play services and is not part of the library. `onComplete` is called once the last box is filled, and `setInvalid(true)` marks a wrong code until the next edit.
 
 ```java
 var code = new OneTimeCodeField();

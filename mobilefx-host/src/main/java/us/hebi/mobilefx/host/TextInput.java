@@ -297,8 +297,35 @@ final class TextInput {
         return set != null ? set : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }
 
-    // The desktop's keyboard capitalizes as the theme's phone
+    // iPadOS anchors its floating number pad at the node's frame as it is when asked, so a node without one asks after layout
     private static void textInput(Keys type) {
+        if (afterLayout != null) {
+            afterLayoutScene.removePostLayoutPulseListener(afterLayout);
+            afterLayout = null;
+            afterLayoutScene = null;
+        }
+        Scene scene = type == Keys.NONE || !MobilePlatform.isIos() ? null : node.getScene();
+        Bounds bounds = scene == null ? null : node.getBoundsInLocal();
+        if (bounds != null && (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)) {
+            Node owner = node;
+            afterLayoutScene = scene;
+            afterLayout = () -> {
+                scene.removePostLayoutPulseListener(afterLayout);
+                afterLayout = null;
+                afterLayoutScene = null;
+                if (node == owner) {
+                    textInputNow(type);
+                }
+            };
+            scene.addPostLayoutPulseListener(afterLayout);
+            Platform.requestNextPulse();
+            return;
+        }
+        textInputNow(type);
+    }
+
+    // The desktop's keyboard capitalizes as the theme's phone
+    private static void textInputNow(Keys type) {
         boolean ios = DesktopKeyboard.isEnabled() ? MobileTheme.getPlatform() == MobileOs.IOS : MobilePlatform.isIos();
         textInput0(code(type), code(returnKeyOf(node)), autocorrects(node, type) ? 1 : 0, code(capitalizationOf(node, type, ios)),
                 code(contentTypeOf(node, type)), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
@@ -402,16 +429,21 @@ final class TextInput {
         return owner != null && owner.getAccessibleRole() == AccessibleRole.TEXT_AREA;
     }
 
-    // iOS's bar with Done, by default for the pads without a return key
+    // iOS's bar with Done, by default for the pads without a return key. The iPad's one-time code has the full keyboard
     static boolean hasAccessory(Node owner, Keys type) {
         if (type == Keys.NONE) {
             return false;
         }
         Boolean set = InputTraits.getKeyboardAccessory(owner);
         return set != null ? set : switch (type) {
-            case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> true;
+            case NUMBER, DECIMAL, PHONE -> true;
+            case ONE_TIME_CODE -> !isIpad();
             default -> false;
         };
+    }
+
+    private static boolean isIpad() {
+        return MobilePlatform.isIos() && MobilePlatform.getDeviceKind().orElse(null) == MobilePlatform.DeviceKind.TABLET;
     }
 
     /* The node's side */
@@ -674,14 +706,30 @@ final class TextInput {
             if (area == null) {
                 area = node.localToScreen(node.getBoundsInLocal());
             }
-            if (area != null) {
-                bounds.write(0, area.getMinX());
-                bounds.write(1, area.getMinY());
-                bounds.write(2, area.getWidth());
-                bounds.write(3, area.getHeight());
-            }
+            write(area, bounds);
         } catch (RuntimeException e) {
             System.getLogger("mobilefx-host").log(System.Logger.Level.ERROR, "could not tell the text's bounds", e);
+        }
+    }
+
+    // [scene px] x, y, width and height of the node. On the FX thread, for iOS to give its input view the node's frame
+    @CEntryPoint(name = "mobilefx_host_text_node_bounds")
+    static void nodeBounds(IsolateThread thread, CDoublePointer bounds) {
+        try {
+            if (node != null) {
+                write(node.localToScreen(node.getBoundsInLocal()), bounds);
+            }
+        } catch (RuntimeException e) {
+            System.getLogger("mobilefx-host").log(System.Logger.Level.ERROR, "could not tell the node's bounds", e);
+        }
+    }
+
+    private static void write(Bounds area, CDoublePointer bounds) {
+        if (area != null) {
+            bounds.write(0, area.getMinX());
+            bounds.write(1, area.getMinY());
+            bounds.write(2, area.getWidth());
+            bounds.write(3, area.getHeight());
         }
     }
 
@@ -706,6 +754,8 @@ final class TextInput {
 
     // FX thread only
     private static Node node; // the one that has the focus
+    private static Runnable afterLayout; // asks for the keyboard of a node that had no size yet, once it has one
+    private static Scene afterLayoutScene;
     private static EditableText editable; // what the keyboard writes into
     private static boolean asked; // whether the host was asked for the node's keyboard
     private static final ReadOnlyObjectWrapper<Node> keyboardOwner = new ReadOnlyObjectWrapper<>(); // the node while asked

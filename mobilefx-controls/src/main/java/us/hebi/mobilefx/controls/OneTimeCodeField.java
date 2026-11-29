@@ -178,6 +178,11 @@ public class OneTimeCodeField extends Region {
     }
 
     @Override
+    protected double computeMinHeight(double width) {
+        return computePrefHeight(width);
+    }
+
+    @Override
     protected double computePrefWidth(double height) {
         return snappedLeftInset() + boxes.prefWidth(-1) + snappedRightInset();
     }
