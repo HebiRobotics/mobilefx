@@ -119,6 +119,20 @@ public class FormFieldTest {
         });
     }
 
+    // UIKit has no prefix or suffix, iOS takes Compose's 2 dp to the text
+    @FxTest
+    public void iosTextFromPrefixAndSuffix() {
+        FxTester.runAndWait(() -> {
+            var prefix = new FormField("Name", "Ada");
+            prefix.setPrefix("$");
+            var suffix = new FormField("Name", "Ada");
+            suffix.setSuffix("kg");
+            layOut(MobileOs.IOS, prefix, suffix);
+            assertEquals(2, prefix.getField().getPadding().getLeft());
+            assertEquals(2, suffix.getField().getPadding().getRight());
+        });
+    }
+
     @FxTest
     public void slotsRemoved() {
         FxTester.runAndWait(() -> {

@@ -678,7 +678,7 @@ public class SamplerPagesTest {
             {"Values", "Sliders and joysticks", "Slider"},
             {"Values", "Progress and empty states", "Progress bars"},
             {"Joystick", "Sliders and joysticks", "Joystick"},
-            {"Keyboard", "Keyboard", null},
+            {"Keyboard", "On-screen keyboard", null},
             {"Keyboard", "Keyboard layouts", null},
             {"Keyboard looks", "Keyboard looks", null},
             {"Placeholders", "Progress and empty states", "Skeletons"},

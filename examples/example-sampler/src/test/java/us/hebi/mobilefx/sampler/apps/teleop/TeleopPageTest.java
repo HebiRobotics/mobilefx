@@ -170,6 +170,14 @@ public class TeleopPageTest {
     }
 
     @Test
+    public void worldZoomScalesWithViewportHeight() {
+        assertEquals(1.0, TeleopPage.worldZoom(852, 393), 1e-6, "phone baseline");
+        assertEquals(1.0, TeleopPage.worldZoom(720, 360), 1e-6, "never shrinks on smaller phones");
+        assertEquals(2.0, TeleopPage.worldZoom(1180, 820), 1e-6, "iPad landscape caps at 2x");
+        assertTrue(TeleopPage.worldZoom(1000, 600) > 1.4 && TeleopPage.worldZoom(1000, 600) < 1.6, "intermediate tablet scales smoothly");
+    }
+
+    @Test
     public void cameraToggleFallsBackToSimOnDesktop() throws Exception {
         var page = page(show());
         FxTester.runAndWait(() -> {

@@ -404,8 +404,8 @@ public class TopAppBar extends HBox {
 
     /**
      * A line below the title, UINavigationItem's subtitle and the subtitle of Compose's top app bars, null or empty for
-     * none. It shows below the bar's title, which gets smaller on iOS, and below the medium or large title, whose band
-     * grows for it. The contextual bar leaves it out, and so does a title graphic over a medium or large title.
+     * none. It shows below the bar's title, which gets smaller on iOS, under its text past a title graphic, and below
+     * the medium or large title, whose band grows for it. The contextual bar leaves it out, and so does a title graphic over a medium or large title.
      */
     public final StringProperty subtitleProperty() {
         return subtitle.textProperty();
@@ -901,7 +901,7 @@ public class TopAppBar extends HBox {
         boolean below = isTitleBelow();
         double left = below ? snappedLeftInset() : navigation.getLayoutX() + navigation.getTranslateX() + navigation.getWidth();
         double right = below ? getWidth() - snappedRightInset() : actions.getLayoutX() + actions.getTranslateX();
-        double width = Math.max(0, Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? subtitle.prefWidth(-1) : 0), right - left));
+        double width = Math.max(0, Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? beforeText() + subtitle.prefWidth(-1) : 0), right - left));
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
         if (!material && x != center - width / 2) {
@@ -928,8 +928,16 @@ public class TopAppBar extends HBox {
         // less the way down to the row below the tab bar's
         titleLift = snapSizeY(overlap / 2) - (isTitleBelow() ? snappedBottomInset() : 0);
         title.setTranslateY(heightOffset - titleLift);
-        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY() + snapSizeY(overlap - titleLift),
-                title.getWidth(), title.getHeight());
+        double before = beforeText();
+        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX() + before, title.getLayoutY() + snapSizeY(overlap - titleLift),
+                Math.max(0, title.getWidth() - before), title.getHeight());
+    }
+
+    // [px] of the title graphic and its gap before the title's text, under which the subtitle starts, 0 without a text
+    private double beforeText() {
+        var graphic = title.getGraphic();
+        boolean hasText = title.getText() != null && !title.getText().isEmpty();
+        return graphic == null || !hasText ? 0 : snapSizeX(graphic.prefWidth(-1) + title.getGraphicTextGap());
     }
 
     // [px] below the top of a label of this height of the middle of its padded area, where the themes center its text

@@ -195,6 +195,24 @@ public class TopAppBarSubtitleTest {
         });
     }
 
+    // the chat's "Online" was under its avatar and title together, not under the title's text
+    @FxTest
+    public void belowTheTitlesTextPastItsGraphic() {
+        FxTester.runAndWait(() -> {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+                page.getTopAppBar().setTitleGraphic(new Rectangle(32, 32));
+                shell(platform, page);
+                var bar = page.getTopAppBar();
+                if (platform == MobileOs.IOS) {
+                    assertEquals(centerX(title(bar)), centerX(subtitle(bar)), 0.5, "centered under the text");
+                } else {
+                    assertEquals(text(title(bar)).getMinX(), text(subtitle(bar)).getMinX(), 0.5, "at the text's start");
+                }
+            }
+        });
+    }
+
     // the Files app's select mode shows the count alone, UIKit's titleView over a large title leaves the subtitle out
     @FxTest
     public void leftOutOfTheContextualBarAndTheTitleView() {

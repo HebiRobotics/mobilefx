@@ -405,6 +405,7 @@ final class SamplerExport {
             long demoNanos = System.nanoTime();
             var demo = page.openDemo(from);
             afterPulse(() -> atLock(fileName(page.getName() + " - demo"), 0, turned -> {
+                boolean resized = swapped;
                 try {
                     if (turned) {
                         // a demo's whole page is the screen
@@ -423,7 +424,11 @@ final class SamplerExport {
                     written++;
                 }
                 index++;
-                atRunSize(this::next);
+                if (resized) {
+                    afterPulse(() -> atRunSize(this::next));
+                } else {
+                    atRunSize(this::next);
+                }
             }));
         }
 
@@ -598,9 +603,10 @@ final class SamplerExport {
                 window.setWidth(turnedWidth);
                 swapped = true;
                 afterPulse(() -> action.accept(true));
-            } else if (pulses == TURN_PULSES) {
+            } else if (unturned || pulses == TURN_PULSES) {
                 Sampler.log("sampler: export skips " + name + ", the screen did not turn to " + lock + " in " + pulses
                         + " pulses");
+                unturned = true;
                 action.accept(false);
             } else {
                 afterPulse(() -> atLock(name, pulses + 1, action));
@@ -725,6 +731,8 @@ final class SamplerExport {
         private boolean finished;
         // the desktop's window at the turned size of a demo's lock, see atLock
         private boolean swapped;
+        // the screen did not turn to a demo's lock, as an iPad's, the next ones are not waited for
+        private boolean unturned;
 
     }
 

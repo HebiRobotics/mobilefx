@@ -4388,32 +4388,32 @@ Text {
 .list-group > .rows {
   -fx-spacing: 2px;
 }
-.list-group > .rows > .list-item {
+.list-group > .rows > .list-item, .list-group > .rows > .swipe-row > .list-item {
   -fx-background-color: -color-surface-container;
   -fx-background-radius: 4px;
 }
-.list-group > .rows > .list-item:first {
+.list-group > .rows > .list-item:first, .list-group > .rows > .swipe-row:first > .list-item {
   -fx-background-radius: 16px 16px 4px 4px;
 }
-.list-group > .rows > .list-item:last {
+.list-group > .rows > .list-item:last, .list-group > .rows > .swipe-row:last > .list-item {
   -fx-background-radius: 4px 4px 16px 16px;
 }
-.list-group > .rows > .list-item:first:last {
+.list-group > .rows > .list-item:first:last, .list-group > .rows > .swipe-row:first:last > .list-item {
   -fx-background-radius: 16px;
 }
-.list-group > .rows > .list-item > .divider {
+.list-group > .rows > .list-item > .divider, .list-group > .rows > .swipe-row > .list-item > .divider {
   visibility: hidden;
 }
-.list-group > .rows > .list-item:selected {
+.list-group > .rows > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
-.list-group > .rows > .list-item:checked {
+.list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:checked {
   -fx-background-color: -color-list-item-bg-selected;
 }
-.list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected {
+.list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:active, .list-group > .rows > .swipe-row > .list-item:selected {
   -fx-background-radius: 16px;
 }
-.list-group > .rows > .list-item:checked {
+.list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:checked {
   -fx-background-radius: 16px;
 }
 

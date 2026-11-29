@@ -3881,40 +3881,40 @@ Text {
   -fx-padding: 10px 1px 10px 7px;
 }
 .form-field > .box:suffix > .text-field {
-  -fx-padding: 10px 0 10px 6px;
+  -fx-padding: 10px 2px 10px 6px;
 }
 .form-field > .box:suffix > .text-area .content {
-  -fx-padding: 10px 1px 10px 7px;
+  -fx-padding: 10px 3px 10px 7px;
 }
 .form-field > .box:suffix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 6px;
+  -fx-padding: 10px 2px 10px 6px;
 }
 .form-field > .box:suffix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 7px;
+  -fx-padding: 10px 3px 10px 7px;
 }
 .form-field > .box:prefix > .text-field {
-  -fx-padding: 10px 6px 10px 0;
+  -fx-padding: 10px 6px 10px 2px;
 }
 .form-field > .box:prefix > .text-area .content {
-  -fx-padding: 10px 7px 10px 1px;
+  -fx-padding: 10px 7px 10px 3px;
 }
 .form-field > .box:prefix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 0 10px 2px;
 }
 .form-field > .box:prefix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 1px 10px 3px;
 }
 .form-field > .box:prefix:suffix > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 2px;
 }
 .form-field > .box:prefix:suffix > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 3px;
 }
 .form-field > .box:prefix:suffix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 2px;
 }
 .form-field > .box:prefix:suffix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 3px;
 }
 .form-field > .box:leading > .text-field {
   -fx-padding: 10px 6px 10px 0;
@@ -3929,40 +3929,40 @@ Text {
   -fx-padding: 10px 1px 10px 1px;
 }
 .form-field > .box:leading:suffix > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 0;
 }
 .form-field > .box:leading:suffix > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 1px;
 }
 .form-field > .box:leading:suffix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 0;
 }
 .form-field > .box:leading:suffix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 1px;
 }
 .form-field > .box:leading:prefix > .text-field {
-  -fx-padding: 10px 6px 10px 0;
+  -fx-padding: 10px 6px 10px 2px;
 }
 .form-field > .box:leading:prefix > .text-area .content {
-  -fx-padding: 10px 7px 10px 1px;
+  -fx-padding: 10px 7px 10px 3px;
 }
 .form-field > .box:leading:prefix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 0 10px 2px;
 }
 .form-field > .box:leading:prefix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 1px 10px 3px;
 }
 .form-field > .box:leading:prefix:suffix > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 2px;
 }
 .form-field > .box:leading:prefix:suffix > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 3px;
 }
 .form-field > .box:leading:prefix:suffix:trailing > .text-field {
-  -fx-padding: 10px 0 10px 0;
+  -fx-padding: 10px 2px 10px 2px;
 }
 .form-field > .box:leading:prefix:suffix:trailing > .text-area .content {
-  -fx-padding: 10px 1px 10px 1px;
+  -fx-padding: 10px 3px 10px 3px;
 }
 
 .toggle-button.switch {
@@ -4456,26 +4456,26 @@ Text {
 .list-group > .rows {
   -fx-spacing: 0;
 }
-.list-group > .rows > .list-item {
+.list-group > .rows > .list-item, .list-group > .rows > .swipe-row > .list-item {
   -fx-background-color: -color-list-cell;
   -fx-background-radius: 0;
 }
-.list-group > .rows > .list-item:first {
+.list-group > .rows > .list-item:first, .list-group > .rows > .swipe-row:first > .list-item {
   -fx-background-radius: 26px 26px 0 0;
 }
-.list-group > .rows > .list-item:last {
+.list-group > .rows > .list-item:last, .list-group > .rows > .swipe-row:last > .list-item {
   -fx-background-radius: 0 0 26px 26px;
 }
-.list-group > .rows > .list-item:first:last {
+.list-group > .rows > .list-item:first:last, .list-group > .rows > .swipe-row:first:last > .list-item {
   -fx-background-radius: 26px;
 }
-.list-group > .rows > .list-item:last > .divider {
+.list-group > .rows > .list-item:last > .divider, .list-group > .rows > .swipe-row:last > .list-item > .divider {
   visibility: hidden;
 }
-.list-group > .rows > .list-item:active {
+.list-group > .rows > .list-item:active, .list-group > .rows > .swipe-row > .list-item:active {
   -fx-background-color: -color-list-item-bg-selected;
 }
-.list-group > .rows > .list-item:selected {
+.list-group > .rows > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
 .list-group > .rows {

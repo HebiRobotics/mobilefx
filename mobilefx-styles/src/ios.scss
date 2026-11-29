@@ -84,6 +84,8 @@
   $field-box-border-width: math.div(1px, 3),
   $field-box-padding-x: 7px,
   $field-box-invalid-border-width: 0.5px,
+  // UIKit has no prefix or suffix, Compose's PrefixSuffixTextPadding between it and the text
+  $slot-affix-gap: 2px,
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,

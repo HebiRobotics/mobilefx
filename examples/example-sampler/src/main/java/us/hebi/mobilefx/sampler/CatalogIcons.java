@@ -36,7 +36,7 @@ final class CatalogIcons {
             case "Pickers" -> tile(PICKERS, Tint.TEAL);
             case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
             case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
-            case "Keyboard" -> tile(Icons.KEYBOARD, Tint.GRAY);
+            case "On-screen keyboard" -> tile(Icons.KEYBOARD, Tint.GRAY);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
             case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);

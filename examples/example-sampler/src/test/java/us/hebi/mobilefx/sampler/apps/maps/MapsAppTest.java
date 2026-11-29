@@ -36,7 +36,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Maps demo: the map fills the page under the system bars, the search bar with the back button, the look's palette
+ * The Maps demo: the map fills the page under the system bars, the search bar with the platform's back glyph, the look's palette
  * and the gear, the map type menu and the my location button float over it out of them, a touch beside them goes to
  * the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and swap the
  * platform's compass for the page's own. The zoom buttons move the camera a level. Without a
@@ -105,6 +105,23 @@ public class MapsAppTest {
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), Nodes.sceneBounds(page.getMap()),
                         platform + " under the system bars again"));
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    @Test
+    public void theBackButtonShowsThePlatformsGlyph() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = show(SAFE_AREA);
+                FxTester.runAndWait(() -> {
+                    var glyphs = page.getSearch().lookupAll(".back-arrow .icon").stream().filter(Node::isVisible)
+                            .map(icon -> icon.getStyleClass().contains("icon-back") ? "chevron" : "arrow").toList();
+                    assertEquals(List.of(platform == MobileOs.IOS ? "chevron" : "arrow"), glyphs, platform.name());
+                });
             }
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);

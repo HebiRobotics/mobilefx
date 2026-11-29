@@ -364,7 +364,7 @@ final class CatalogApps extends VBox {
     static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
     private static final Image MAP_LIGHT = image("previews/maps-light.png");
     private static final Image MAP_DARK = image("previews/maps-dark.png");
-    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer");
+    private static final List<String> GRID = List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera");
 
     private final List<SamplerPage> pages;
 

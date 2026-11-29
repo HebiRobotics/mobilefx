@@ -395,27 +395,32 @@ $index-padding-y: 1px !default;
   > .rows {
     -fx-spacing: $group-gap;
 
-    > .list-item {
+    // a row, also one in a SwipeRow, which then has the row's :first and :last
+    > .list-item, > .swipe-row > .list-item {
       -fx-background-color: $group-row-bg;
       -fx-background-radius: $group-inner-radius;
+    }
 
-      &:first {
-        -fx-background-radius: $group-radius $group-radius $group-inner-radius $group-inner-radius;
+    > .list-item:first, > .swipe-row:first > .list-item {
+      -fx-background-radius: $group-radius $group-radius $group-inner-radius $group-inner-radius;
+    }
+
+    > .list-item:last, > .swipe-row:last > .list-item {
+      -fx-background-radius: $group-inner-radius $group-inner-radius $group-radius $group-radius;
+    }
+
+    > .list-item:first:last, > .swipe-row:first:last > .list-item {
+      -fx-background-radius: $group-radius;
+    }
+
+    @if $ios {
+      > .list-item:last > .divider, > .swipe-row:last > .list-item > .divider {
+        visibility: hidden;
       }
+    }
 
-      &:last {
-        -fx-background-radius: $group-inner-radius $group-inner-radius $group-radius $group-radius;
-      }
-
-      &:first:last {
-        -fx-background-radius: $group-radius;
-      }
-
+    > .list-item, > .swipe-row > .list-item {
       @if $ios {
-        &:last > .divider {
-          visibility: hidden;
-        }
-
         &:active {
           -fx-background-color: -color-list-item-bg-selected;
         }
@@ -449,7 +454,8 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // rows that touch draw one card, and only a press or a selection fills a row
+  // rows that touch draw one card, and only a press or a selection fills a row; one in a SwipeRow keeps its fill
+  // to cover the actions
   @if $group-inner-radius == 0 and $group-gap == 0 {
     > .rows {
       -fx-background-color: $group-row-bg;

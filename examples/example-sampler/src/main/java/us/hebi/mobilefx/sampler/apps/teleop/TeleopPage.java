@@ -499,6 +499,13 @@ public final class TeleopPage extends Page {
     }
 
     /**
+     * World zoom for the rover viewport: 1x on a phone (393 pt tall in landscape), scaling up to 2x on tablets
+     */
+    static double worldZoom(double width, double height) {
+        return Math.clamp(Math.min(width, height) / 393.0, 1.0, 2.0);
+    }
+
+    /**
      * Canvas with north up and the rover at the center turning with its heading, the compass and the preview
      */
     private final class RoverViewport extends Pane {
@@ -538,32 +545,50 @@ public final class TeleopPage extends Page {
 
             double cx = w * 0.5;
             double cy = h * 0.55;
+            double zoom = worldZoom(w, h);
 
-            drawGrid(g, w, h, cx, cy);
+            g.save();
+            zoomAround(g, cx, cy, zoom);
+            drawGridLines(g, w, h, cx, cy, zoom);
+            g.restore();
+            drawGridFade(g, w, h, cx, cy);
+
+            g.save();
+            zoomAround(g, cx, cy, zoom);
             drawTrail(g, cx, cy);
-            drawCompassStrip(g, cx, belowTopRow() + 26, Math.min(260, w * 0.42));
             drawTrajectoryAndVector(g, cx, cy);
             drawRover(g, cx, cy);
+            g.restore();
+
+            drawCompassStrip(g, cx, belowTopRow() + 26, Math.min(260, w * 0.42));
+        }
+
+        private void zoomAround(GraphicsContext g, double cx, double cy, double zoom) {
+            g.translate(cx, cy);
+            g.scale(zoom, zoom);
+            g.translate(-cx, -cy);
         }
 
         private double belowTopRow() {
             return sceneToLocal(topRow.localToScene(0, topRow.getHeight())).getY();
         }
 
-        private void drawGrid(GraphicsContext g, double w, double h, double cx, double cy) {
+        private void drawGridLines(GraphicsContext g, double w, double h, double cx, double cy, double zoom) {
             g.save();
             g.translate(cx, cy);
-            double reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+            double reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / zoom;
             double cell = GRID_CELL * PIXELS_PER_METER;
             double ox = positionX * PIXELS_PER_METER;
             double oy = positionY * PIXELS_PER_METER;
-            g.setLineWidth(1.0);
+            g.setLineWidth(1.0 / zoom);
             g.setStroke(GRID_MINOR);
             strokeGridLines(g, reach, cell, ox, oy, false);
             g.setStroke(GRID_MAJOR);
             strokeGridLines(g, reach, cell, ox, oy, true);
             g.restore();
+        }
 
+        private void drawGridFade(GraphicsContext g, double w, double h, double cx, double cy) {
             // fade over the grid's edges
             g.setFill(new RadialGradient(0, 0, cx, cy, Math.max(w, h) * 0.52, false, CycleMethod.NO_CYCLE,
                     new Stop(0.45, Color.TRANSPARENT),

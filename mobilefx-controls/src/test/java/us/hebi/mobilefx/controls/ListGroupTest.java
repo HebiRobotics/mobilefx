@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
- * of the platform follow it, a press anywhere on a row reaches it, on Android also the morph of a pressed or selected row's corners, its header shows
+ * of the platform follow it, also for rows in a SwipeRow, a press anywhere on a row reaches it, on Android also the morph of a pressed or selected row's corners, its header shows
  * only with a text, and the first group in a list has the air above its header that a group before gives the next
  *
  * @author Florian Enner
@@ -158,6 +158,32 @@ public class ListGroupTest {
             assertEquals(393 - 16, first.localToScene(first.getWidth(), 0).getX(), 0.5, platform.name());
             assertEquals(ios ? 0 : 2, middle.getBoundsInParent().getMinY() - first.getBoundsInParent().getMaxY(), 0.5, platform.name());
             assertEquals(ios, first.lookup(".divider").isVisible(), platform.name() + " between rows on iOS only");
+            assertFalse(last.lookup(".divider").isVisible(), platform.name() + " none under the last row");
+        }
+    }
+
+    // alerts-inbox's rows in SwipeRows kept the surface's fill and square corners, and an iOS row has to cover its actions
+    @FxTest
+    public void cornersOfRowsInSwipeRows() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var first = row("First");
+            var middle = row("Middle");
+            var last = row("Last");
+            layOut(platform, new ListGroup("Group", new SwipeRow(first), new SwipeRow(middle), new SwipeRow(last)));
+            for (var row : List.of(first, middle, last)) {
+                assertTrue(row.getBackground().getFills().stream().noneMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        "a row covers its swipe actions on " + platform);
+            }
+            if (platform == MobileOs.IOS) {
+                assertCorners(first, 26, 0, platform);
+                assertCorners(middle, 0, 0, platform);
+                assertCorners(last, 0, 26, platform);
+                assertTrue(first.lookup(".divider").isVisible(), platform.name() + " between rows");
+            } else {
+                assertCorners(first, 16, 4, platform);
+                assertCorners(middle, 4, 4, platform);
+                assertCorners(last, 4, 16, platform);
+            }
             assertFalse(last.lookup(".divider").isVisible(), platform.name() + " none under the last row");
         }
     }

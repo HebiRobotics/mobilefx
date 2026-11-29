@@ -130,6 +130,9 @@ public final class MapsPage extends Page {
         });
         match();
         search.getStyleClass().add("floating");
+        back.getChildren().add(Icons.backArrow());
+        back.setAccessibleText(Icons.BACK.getText());
+        back.setOnAction(event -> MobileRoot.of(back).back());
         search.setLeading(back);
         search.getActions().addAll(look, settings);
 
@@ -552,7 +555,7 @@ public final class MapsPage extends Page {
     private final MapView map = new MapView();
     // on the circle's bottom edge, so it follows the circle at every zoom, and no title, so no callout
     private final MapMarker label = new MapMarker(belowCircle(0));
-    private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
+    private final IconButton back = new IconButton();
     private final SearchBar search = new SearchBar();
     private final IconButton look = LookMenu.create();
     private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);

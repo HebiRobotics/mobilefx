@@ -253,10 +253,10 @@ public class CatalogTest {
         }
     }
 
-    // the first tab: a large title without a search, the highlight demos as cards two by two, the patterns as rows
-    // under Patterns and what the app is below them, on both platforms
+    // the first tab: a large title without a search, the highlight demos as cards, the other demos as rows under
+    // App Screens and Platform & Navigation and what the app is below them, on both platforms
     @Test
-    public void theShowcaseHasTheCardsAndThePatterns() throws Exception {
+    public void theShowcaseHasTheCardsAndTheScreens() throws Exception {
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
@@ -266,15 +266,17 @@ public class CatalogTest {
                     assertEquals("MobileFX", bar.getTitle(), platform.toString());
                     assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize(), platform.toString());
                     assertNull(bar.getSearch(), platform.toString());
-                    assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer"),
+                    assertEquals(List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera"),
                             showcase.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
-                    assertEquals(List.of("Demos", "Patterns"), showcase.getContent().lookupAll(".app-section-title")
+                    assertEquals(List.of("Demos", "App Screens", "Platform & Navigation"), showcase.getContent().lookupAll(".app-section-title")
                             .stream().map(title -> ((Label) title).getText()).toList());
-                    var patterns = (ListGroup) showcase.getTop().getChildren().getLast();
-                    assertEquals(List.of("Chat", "Alerts Inbox", "Photos & Video", "Product Catalog", "Sign-in Flow",
-                            "Adaptive Navigation", "Robot Teleop", "Onboarding", "Loading & Offline", "Platform Services",
-                            "Hybrid Web View"), titles(patterns));
-                    assertEquals(Sampler.ABOUT, patterns.getFooter());
+                    var groups = showcase.getTop().getChildren().stream().filter(ListGroup.class::isInstance)
+                            .map(ListGroup.class::cast).toList();
+                    assertEquals(2, groups.size());
+                    assertEquals(List.of("Onboarding", "Chat", "Robot Teleop", "Alerts Inbox", "Photos & Video",
+                            "Product Catalog", "Sign-in Flow", "Loading & Offline"), titles(groups.get(0)));
+                    assertEquals(List.of("Platform Services", "Hybrid Web View", "Adaptive Navigation"), titles(groups.get(1)));
+                    assertEquals(Sampler.ABOUT, groups.get(1).getFooter());
                 });
             }
         } finally {
