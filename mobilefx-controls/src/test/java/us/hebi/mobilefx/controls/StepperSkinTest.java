@@ -170,7 +170,7 @@ public class StepperSkinTest {
         });
     }
 
-    // measured on MotionRef, Android's buttons are inside the field
+    // measured on the iPhone, Android's buttons are inside the field
     @FxTest
     public void iosGapIs8() throws Exception {
         FxTester.runAndWait(() -> {

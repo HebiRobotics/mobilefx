@@ -98,8 +98,7 @@ $color-thumb: -color-on-surface-variant !default;
     -color-joystick-thumb: rgba(255, 255, 255, 0.9);
   }
 
-  // faded to 0.5 as a disabled UISlider, the nearest UIKit control (native-reference.md, "Disabled, whole-control
-  // alpha")
+  // faded to 0.5 as a disabled UISlider, the nearest UIKit control
   @if platform.$ios {
     &:disabled {
       -fx-opacity: 0.5;

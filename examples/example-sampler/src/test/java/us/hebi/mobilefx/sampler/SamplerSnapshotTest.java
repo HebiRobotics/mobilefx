@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.ColorScheme;
 import javafx.css.CssParser;
+import javafx.geometry.Bounds;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Group;
@@ -13,10 +14,12 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
@@ -36,6 +39,7 @@ import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -46,10 +50,15 @@ import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -67,7 +76,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * as the Showcase pushes it on a phone. The app's tabs go first, the Showcase as it starts (showcase.png), with its look
  * sheet open and tall enough for all of its rows (showcase-all.png), then the Components tab the same without the
  * sheet, then the Showcase beside a pattern on a tablet (showcase-tablet.png). No pixel
- * asserts yet, only that the stylesheets parse and resolve and that every control got its skin.
+ * asserts yet, only that the stylesheets parse and resolve and that every control got its skin. With
+ * -Dmobilefx.docPictures=true it also writes one picture per tagged section of a component page to target/doc-pictures
+ * for the docs.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -82,11 +93,19 @@ public class SamplerSnapshotTest {
         Logger.getLogger("javafx.css").addHandler(warnings);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
+        if (DOC_PICTURES) {
+            pictures = SnapshotWriter.toDirectory(Path.of("target", "doc-pictures"));
+            pictures.setScale(1);
+        }
     }
 
     @AfterAll
-    public static void reset() {
+    public static void reset() throws IOException {
         snapshots.close();
+        if (DOC_PICTURES) {
+            pictures.close();
+            Files.write(Path.of("target", "doc-pictures", "sections.tsv"), sections);
+        }
         Logger.getLogger("javafx.css").removeHandler(warnings);
         frozen.close();
         FxTester.resetTheme();
@@ -149,6 +168,9 @@ public class SamplerSnapshotTest {
                 assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
                 unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
             });
+            if (DOC_PICTURES && DOC_GROUPS.contains(page.getGroup())) {
+                FxTester.runAndWait(() -> writeSections(theme, page, root, content));
+            }
             FxTester.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
             FxTester.waitForEvents();
             var image = FxTester.runAndWait(() -> withPopups(root, content));
@@ -284,6 +306,56 @@ public class SamplerSnapshotTest {
         var tablet = CatalogTest.startSampler(1180, 820);
         CatalogTest.open(FxTester.runAndWait(() -> (ListDetailPage) ((Shell) tablet.getContent()).getCurrentPage()), "Product Catalog");
         snapshotTab(theme, "Showcase - tablet", tablet, images, problems);
+    }
+
+    // Each tagged section from below its header to the next header, full width, before the page's popup opens
+    private static void writeSections(String theme, SamplerPages.SamplerPage page, Region root, Region content) {
+        var area = root.sceneToLocal(content.localToScene(content.getBoundsInLocal()));
+        var image = snapshot(root, root.getWidth(), area.getMaxY());
+        var tags = content.lookupAll(".api-tag").stream()
+                .sorted(Comparator.comparingDouble(tag -> bounds(root, header(tag)).getMinY()))
+                .toList();
+        var keys = new HashSet<String>();
+        for (int i = 0; i < tags.size(); i++) {
+            var header = header(tags.get(i));
+            String title = header instanceof ListSection section ? section.getText()
+                    : ((Labeled) ((Parent) header).getChildrenUnmodifiable().get(0)).getText();
+            String key = SamplerExport.fileName(page.getName()) + "--" + slug(title);
+            for (int n = 2; !keys.add(key); n++) {
+                key = SamplerExport.fileName(page.getName()) + "--" + slug(title) + "-" + n;
+            }
+            int x = (int) Math.max(0, Math.round(area.getMinX()));
+            int y = (int) Math.ceil(bounds(root, header).getMaxY());
+            int width = (int) Math.min(image.getWidth(), Math.round(area.getMaxX())) - x;
+            double next = i + 1 < tags.size() ? bounds(root, header(tags.get(i + 1))).getMinY() : area.getMaxY();
+            int height = (int) Math.min(image.getHeight(), Math.floor(next)) - y;
+            if (height < 8) {
+                System.out.println("Doc pictures: skipped " + theme + "/" + key + ", " + height + " px");
+                continue;
+            }
+            pictures.setDirectory(theme);
+            pictures.write(key, new WritableImage(image.getPixelReader(), x, y, width, height));
+            sections.add(String.join("\t", theme, key, page.getName(), title, ((Labeled) tags.get(i)).getText(),
+                    String.valueOf(x), String.valueOf(y), String.valueOf(width), String.valueOf(height)));
+        }
+    }
+
+    // a tag's header, the group's ListSection or the section's row of title and tag
+    private static Node header(Node tag) {
+        for (Node node = tag; node != null; node = node.getParent()) {
+            if (node instanceof ListSection) {
+                return node;
+            }
+        }
+        return tag.getParent();
+    }
+
+    private static Bounds bounds(Region root, Node node) {
+        return root.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+    }
+
+    private static String slug(String title) {
+        return title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
     }
 
     // a pattern as the Showcase pushes it on a phone, with its own bars
@@ -495,6 +567,10 @@ public class SamplerSnapshotTest {
     private static FxTester.FrozenMotion frozen;
     private static SnapshotWriter snapshots;
     private static final Warnings warnings = new Warnings();
+    private static final boolean DOC_PICTURES = Boolean.getBoolean("mobilefx.docPictures");
+    private static final List<String> DOC_GROUPS = List.of(SamplerPages.CONTROLS, SamplerPages.CONTENT, SamplerPages.NAVIGATION);
+    private static final List<String> sections = new ArrayList<>(List.of("theme\tkey\tpage\ttitle\tapi\tx\ty\twidth\theight"));
+    private static SnapshotWriter pictures;
     private static final String WIDTH = System.getProperty("mobilefx.snapshotWidth");
     static final String WIDTH_SUFFIX = WIDTH == null ? "" : "-" + WIDTH;
     private static final Path DIRECTORY = Path.of("target", "snapshots" + WIDTH_SUFFIX);

@@ -79,10 +79,10 @@ public class ActionSheet extends VBox implements Overlay {
      *
      * @param title   null for none
      * @param message null for none
-     * @return the sheet or the dialog, e.g. to give it an id
+     * @return the sheet or the dialog, e.g. to run something once it has gone
      */
-    public static Node confirm(Node from, String title, String message, String action, Runnable run,
-                               ActionStyle... styles) {
+    public static Overlay confirm(Node from, String title, String message, String action, Runnable run,
+                                  ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
         var root = MobileRoot.of(from);
         if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {

@@ -23,7 +23,6 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Popover;
@@ -42,6 +41,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.chip;
 import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.logsPage;
 import static us.hebi.mobilefx.sampler.SamplerPages.nameField;
@@ -59,10 +59,14 @@ import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 final class DialogsPage {
 
     static Region create() {
-        return joined(new ListSection("Dialogs"), overlays(), new ListSection("Sheets"), sheets(),
-                new ListSection("Detents and popover"), detents(), new ListSection("Menus"), MenusPage.menus(),
-                new ListSection("Context menu"), MenusPage.contextMenu(), new ListSection("Snackbars"), snackbars(),
-                new ListSection("Tooltips and tips"), tooltips(), new ListSection("Custom content in a sheet"), sheetContent());
+        return joined(group("Dialogs", "SceneDialog"), overlays(),
+                group("Sheets", "BottomSheet · ActionSheet"), sheets(),
+                group("Detents and popover", "BottomSheet · Popover"), detents(),
+                group("Menus", "MenuButton"), MenusPage.menus(),
+                group("Context menu", "ContextMenu · Menus"), MenusPage.contextMenu(),
+                group("Snackbars", "Snackbar"), snackbars(),
+                group("Tooltips and tips", "Tooltip · Tip"), tooltips(),
+                group("Custom content in a sheet", "BottomSheet"), sheetContent());
     }
 
     // A tooltip and rich tooltips that a long press on their button shows, whose actions name themselves in a row: one
@@ -89,7 +93,6 @@ final class DialogsPage {
         caret.setCaretVisible(true);
         withCaret.setTooltip(caret);
         withCaret.setId(SamplerPages.OPEN);
-        VBox.setMargin(withCaret, new Insets(196, 0, 0, 0));
 
         var tip = new Tip("sampler.tips.pin");
         tip.setTitle("Pin actions");
@@ -140,14 +143,14 @@ final class DialogsPage {
             dialog.setContentText("Its content, with the buttons below.");
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             // in the scene as on a phone, which has no windows
-            closeWithPage(update, SceneDialog.show(dialog, update, result -> {
+            closeWithPage(update, SceneDialog.show(update, dialog, result -> {
             }));
         });
         // an app's Alert in the scene
         var alert = new Button("Open an alert");
-        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
+        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(alert,
                 new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
-                alert, result -> {
+                result -> {
                 })));
         var delete = new Button("Delete");
         delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Destructive", "Body text",

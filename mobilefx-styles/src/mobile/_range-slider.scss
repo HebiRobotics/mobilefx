@@ -97,7 +97,7 @@ $color-thumb-border: -color-outline-variant !default;
     }
   }
 
-  // as UISlider, faded to 0.5 (native-reference.md, "Disabled, whole-control alpha")
+  // as UISlider, faded to 0.5
   @if $ios {
     &:disabled {
       -fx-opacity: 0.5;

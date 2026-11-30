@@ -111,12 +111,12 @@ final class SceneRichTooltip extends Region {
         if (getParent() == null || hiding) {
             return;
         }
+        tooltip.inScene = null;
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_HIDING));
         hiding = true;
         owner.sceneProperty().removeListener(ownerLeft);
         owner.localToSceneTransformProperty().removeListener(ownerMoved);
         owner.layoutBoundsProperty().removeListener(ownerMoved);
-        tooltip.inScene = null;
         title.textProperty().unbind();
         text.textProperty().unbind();
         action.textProperty().unbind();
@@ -199,7 +199,7 @@ final class SceneRichTooltip extends Region {
         double height = Math.min(snapSizeY(card.prefHeight(width)), getHeight());
         Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
         double gap = ios ? IOS_EDGE : GAP;
-        // above only where it stays out of the status bar, else below (sampler Tips, S20 polish8)
+        // above only where it stays out of the status bar, else below (the sampler's tips, on the S20)
         var safe = Shell.safeArea(owner);
         double above = bounds.getMinY() - gap - height;
         boolean below = above < (safe == null ? 0 : safe.getTop());

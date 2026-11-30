@@ -2263,7 +2263,7 @@ public class TextTouchTest {
             var layer = FxTester.runAndWait(() -> root.getLayer(MobileRoot.Layer.TEXT_HANDLE));
 
             var input = FxTester.runAndWait(() -> new TextInputDialog("Ada Lovelace"));
-            var dialog = FxTester.runAndWait(() -> SceneDialog.show(input, opener, result -> {
+            var dialog = FxTester.runAndWait(() -> SceneDialog.show(opener, input, result -> {
             }));
             FxTester.waitForEvents();
             select(input.getEditor(), 4, 8);

@@ -246,6 +246,21 @@ public class ListDetailPageTest {
     }
 
     @FxTest
+    public void tiledFollowsTheWidth() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 852);
+            var seen = new ArrayList<Boolean>();
+            split.tiledProperty().addListener((obs, old, now) -> seen.add(now));
+            assertTrue(split.isTiled());
+            layOut(shell, 393);
+            assertFalse(split.isTiled());
+            layOut(shell, 852);
+            assertEquals(List.of(false, true), seen);
+        });
+    }
+
+    @FxTest
     public void placeholderWithoutContent() {
         FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");

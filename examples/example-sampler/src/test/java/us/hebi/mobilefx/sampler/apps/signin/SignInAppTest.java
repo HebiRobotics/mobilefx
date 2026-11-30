@@ -51,14 +51,14 @@ public class SignInAppTest {
             assertTrue(page.getProceed().isDisabled(), "disabled while empty");
             page.getEmail().setText("  ");
             assertTrue(page.getProceed().isDisabled(), "disabled while blank");
-            for (String text : new String[]{"anna", "anna@", "anna@hebi", "anna@hebi.u", "an na@hebi.us"}) {
+            for (String text : new String[]{"anna", "anna@", "anna@example", "anna@example.c", "an na@example.com"}) {
                 page.getEmail().setText(text);
                 assertFalse(page.getProceed().isDisabled(), text);
                 page.getProceed().fire();
                 assertSame(page, shell.getCurrentPage(), text);
                 assertNotNull(page.getEmail().getProblem(), text);
             }
-            page.getEmail().setText(" anna@hebirobotics.com ");
+            page.getEmail().setText(" anna@example.com ");
             assertNull(page.getEmail().getProblem(), "cleared on an edit");
             page.getProceed().fire();
             assertInstanceOf(CodePage.class, shell.getCurrentPage());
@@ -155,7 +155,7 @@ public class SignInAppTest {
 
     private static CodePage toCode(Shell shell) {
         var email = (EmailPage) shell.getCurrentPage();
-        email.getEmail().setText("anna@hebirobotics.com");
+        email.getEmail().setText("anna@example.com");
         email.getProceed().fire();
         return (CodePage) shell.getCurrentPage();
     }

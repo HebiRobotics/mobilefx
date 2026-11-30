@@ -2518,6 +2518,11 @@ public class ScrollingTest {
             public void released(double pixelsPerSecond) {
                 released.add(pixelsPerSecond);
             }
+
+            @Override
+            public double shown() {
+                return 200;
+            }
         }));
         try {
             FxTester.runAndWait(() -> {
@@ -2578,6 +2583,11 @@ public class ScrollingTest {
             public void released(double pixelsPerSecond) {
                 released.add(pixelsPerSecond);
             }
+
+            @Override
+            public double shown() {
+                return 200;
+            }
         }));
         try {
             FxTester.runAndWait(() -> {
@@ -2624,6 +2634,53 @@ public class ScrollingTest {
         }
     }
 
+    // A drag up opens the keyboard as far as the host has it shown, also after a rotation that shrank it without an
+    // animation, which left the root with the taller keyboard of before
+    @FxTest
+    public void dragOpensTheKeyboardAsFarAsTheHostShowsIt() throws Exception {
+        FxTester.startOrAttach();
+        double[] scrolled = {0};
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+            @Override
+            public void scrolled(double pixels) {
+                scrolled[0] += pixels;
+            }
+
+            @Override
+            public void released(double pixelsPerSecond) {
+            }
+
+            @Override
+            public double shown() {
+                return 224;
+            }
+        }));
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(328, Duration.millis(250), Motion.STANDARD);
+                root.applyKeyboard(224, Duration.ZERO, Motion.STANDARD);
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                page.setVvalue(page.getVmax());
+                FxTester.layoutPulse(scene);
+                long[] nanos = clock(page);
+                var row = ((VBox) page.getContent()).getChildren().get(3);
+
+                drag(row, nanos, -300);
+                assertEquals(240, scrolled[0], 0.01, "up to the step that passes 224, the rest goes past the end");
+            });
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+        }
+    }
+
     // Compose's onPreFling and onPostFling of imeNestedScroll: a flick takes the keyboard toward hidden while it is up
     // and toward shown at the content's end, else the content keeps the speed, and a canceled touch settles it
     @FxTest
@@ -2639,6 +2696,11 @@ public class ScrollingTest {
                 @Override
                 public void released(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
+                }
+
+                @Override
+                public double shown() {
+                    return 200;
                 }
             });
             ControlClock.step(true);
@@ -2720,6 +2782,11 @@ public class ScrollingTest {
                 public void released(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
                 }
+
+                @Override
+                public double shown() {
+                    return 200;
+                }
             });
             ControlClock.step(true);
         });
@@ -2796,6 +2863,11 @@ public class ScrollingTest {
                 @Override
                 public void released(double pixelsPerSecond) {
                     released.add(pixelsPerSecond);
+                }
+
+                @Override
+                public double shown() {
+                    return 90.5;
                 }
             });
             ControlClock.step(true);

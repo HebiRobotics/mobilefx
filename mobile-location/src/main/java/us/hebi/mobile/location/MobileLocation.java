@@ -198,18 +198,11 @@ public final class MobileLocation {
 
     /**
      * @param listener called with each fix while started
-     * @param executor runs the listener
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
+     *                 OS's thread for locations, the main thread on both systems, so it must not block
      */
     public static void addListener(LocationListener listener, Executor executor) {
         listeners.add(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called on the OS's thread for locations, the main thread on both systems,
-     *                 so it must not block
-     */
-    public static void addListener(LocationListener listener) {
-        listeners.add(listener, null);
     }
 
     public static void removeListener(LocationListener listener) {

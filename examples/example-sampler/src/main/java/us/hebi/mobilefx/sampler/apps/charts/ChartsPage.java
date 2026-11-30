@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -21,6 +22,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.sensors.MobileSensors;
+import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icon;
@@ -41,13 +44,13 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleFunction;
 
 /**
- * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points and live PID tuning.
+ * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points, live PID tuning and the gyroscope.
  * <p>
  * The waveform needs a phone that allows the microphone, the desktop and a refused permission show why in its place.
  * The walk streams at up to 500 kHz and zooms down to single samples. PID steps the position loop of hebi-charts'
- * example 05 at 200 Hz over the last 5 s, a segmented control picking its gains, target or plant below the chart, and
- * where the phone has a gyroscope PID | Phone IMU switches to its x, y and z. Each mode opens on a preview, runs only
- * when started and stops its thread, capture or sensor and its timer when paused, switched or hidden.
+ * example 05 at 200 Hz over the last 5 s, a segmented control picking its gains, target or plant below the chart. IMU
+ * charts the gyroscope's x, y and z, its segment only where the phone has one. All but IMU open on a preview, each runs
+ * only when started and stops its thread, capture or sensor and its timer when paused, switched or hidden.
  */
 @Reachable(resources = "charts.css")
 @Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
@@ -99,17 +102,19 @@ public final class ChartsPage extends Page {
         super("Live Charts");
         audio = new AudioMode(microphone, this::shouldRun, this::pause);
         walk = new WalkMode();
-        pid = new PidMode(() -> wanted, this::update);
-        modes = List.of(audio, walk, pid);
+        pid = new PidMode();
+        imu = new ImuMode();
+        modes = List.of(audio, walk, pid, imu);
 
         chartsPane.getStyleClass().add("charts-pane");
 
         mode.setMaxWidth(Double.MAX_VALUE);
+        if (MobileSensors.isAvailable(Sensor.GYROSCOPE)) {
+            showImuMode();
+        }
         mode.setSelectedIndex(currentMode);
         mode.selectedIndexProperty().addListener((obs, old, idx) -> {
-            if (idx != null && idx.intValue() >= 0) {
-                switchMode(idx.intValue());
-            }
+            switchMode(idx.intValue());
         });
 
         for (var each : modes) {
@@ -244,24 +249,21 @@ public final class ChartsPage extends Page {
         return pid.getPidSegments();
     }
 
-    SegmentedControl getPidSource() {
-        return pid.getPidSource();
-    }
-
     Slider getSetpoint() {
         return pid.getSetpoint();
     }
 
-    ListItem getPidHeader() {
-        return pid.getPidHeader();
+    XYChart getImuChart() {
+        return imu.getImuChart();
     }
 
-    PidData getPidData() {
-        return pid.getPidData();
+    ImuData getImuData() {
+        return imu.getImuData();
     }
 
-    void showPidSource() {
-        pid.showPidSource();
+    // IMU after PID in the mode picker, where the phone has a gyroscope
+    void showImuMode() {
+        mode.getSegments().add(new ToggleButton("IMU"));
     }
 
     private void switchMode(int index) {
@@ -271,9 +273,10 @@ public final class ChartsPage extends Page {
         currentMode = index;
         var selected = current();
         chartsPane.getChildren().setAll(selected.getChart());
-        chartsPane.pseudoClassStateChanged(PID, selected == pid);
-        // in portrait PID's chart keeps its height so the y axis keeps its ticks, and the page scrolls
-        scroll.setFitToHeight(selected != pid);
+        var listCard = selected == pid || selected == imu;
+        chartsPane.pseudoClassStateChanged(LIST_CARD, listCard);
+        // in portrait PID's and IMU's charts keep their height so the y axis keeps its ticks, and the page scrolls
+        scroll.setFitToHeight(!listCard);
         controls.getChildren().set(1, selected.controlsProperty().getValue());
         updateSelected();
     }
@@ -368,7 +371,7 @@ public final class ChartsPage extends Page {
         };
     }
 
-    // as Scope's ChartFxUtil.newZoomer, a mostly horizontal drag zooms into an X band and a mostly vertical one into a
+    // a mostly horizontal drag zooms into an X band and a mostly vertical one into a
     // Y band, and as touch has no secondary click a double tap or a long press zooms all the way out
     static Zoomer addZoomer(XYChart chart, AxisMode mode) {
         return addZoomer(chart, mode, () -> false);
@@ -413,7 +416,7 @@ public final class ChartsPage extends Page {
     static final String STYLESHEET = ChartsPage.class.getResource("charts.css").toExternalForm();
     static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
     private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
-    private static final PseudoClass PID = PseudoClass.getPseudoClass("pid");
+    private static final PseudoClass LIST_CARD = PseudoClass.getPseudoClass("list-card");
     static final PseudoClass SHORT = PseudoClass.getPseudoClass("short");
     static final double SHORT_HEIGHT = 480;
     static final double CONTROLS_WIDTH = 300;
@@ -421,11 +424,12 @@ public final class ChartsPage extends Page {
     private final AudioMode audio;
     private final WalkMode walk;
     private final PidMode pid;
+    private final ImuMode imu;
     // in the mode picker's order
     private final List<ChartMode> modes;
     private final VBox chartsPane = new VBox();
 
-    private final SegmentedControl mode = new SegmentedControl("Audio", "1M Walk", "PID");
+    private final SegmentedControl mode = new SegmentedControl("Audio", "RNG", "PID");
 
     private final VBox tabs = new VBox();
     private final VBox controls = new VBox();

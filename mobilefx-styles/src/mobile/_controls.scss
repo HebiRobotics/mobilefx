@@ -55,12 +55,10 @@ $icon-button-tonal-selected-fg: -color-inverse-on-surface !default;
 // the durations of Motion.java
 $motion-medium: 200ms;
 // UIButton's highlight back after the release, Motion.BUTTON_RELEASE: a CABasicAnimation on backgroundColor and a fade
-// of the label, both 250 ms easeInEaseOut, read off the layers on iOS 27 (MotionRef Disabled8,
-// scratch/parity/ios/disabled-controls/round2/dumps/anim-Disabled8-taps.txt)
+// of the label, both 250 ms easeInEaseOut, read off the layers on iOS 27
 $button-release: 250ms cubic-bezier(0.42, 0, 0.58, 1) !default;
 // UIAlertController's action capsule in and out of its pressed alpha, a CABasicAnimation on opacity of 100 ms
-// easeInEaseOut both ways, read off the layers on iOS 27 (MotionRef RampLog,
-// scratch/parity/ios/disabled-controls/round6/findings.md)
+// easeInEaseOut both ways, read off the layers on iOS 27
 $alert-action-press: 100ms cubic-bezier(0.42, 0, 0.58, 1) !default;
 // the switch's track and its round thumb
 $switch-track-width: 51px !default;
@@ -543,9 +541,8 @@ $tab-badge-offset-y: null !default;
 }
 
 @if $ios {
-  // UIButton.Configuration's highlighted colors in place of a dimmed button, measured on the iPhone, iOS 27
-  // (native-reference.md, "Pressed buttons"): gray for the plain, outlined and elevated buttons, the menu buttons and
-  // toggles
+  // UIButton.Configuration's highlighted colors in place of a dimmed button, measured on the iPhone, iOS 27: gray for
+  // the plain, outlined and elevated buttons, the menu buttons and toggles
   .button, .toggle-button, .menu-button, .split-menu-button {
     -color-button-bg-pressed: -color-button-gray-fill-pressed;
     -color-button-fg-pressed: -color-button-gray-fg-pressed;
@@ -802,29 +799,28 @@ $tab-badge-offset-y: null !default;
         -fx-vgap: $alert-button-spacing;
 
         // every action but the preferred one on the same gray capsule as the alert's fields, told apart by the label
-        // (measured on the iPhone, iOS 27, MotionRef)
+        // (measured on the iPhone, iOS 27)
         > .button {
           -fx-min-height: $alert-button-height;
           -fx-background-insets: 0;
           -color-button-bg: -color-alert-field-bg;
         }
 
-        // a pressed action keeps its label, the capsule goes lighter (native-reference.md, "Alert and action-sheet
-        // actions")
+        // a pressed action keeps its label, the capsule goes lighter
         > .button, > .button.cancel:default {
           -color-button-bg-pressed: -color-alert-field-bg-pressed;
           -color-button-fg-pressed: -color-button-fg;
         }
 
         // the preferred action, a default button by its ButtonData, in bold white on the alert's blue, which is not
-        // the tint (measured on the iPhone, iOS 27, MotionRef)
+        // the tint (measured on the iPhone, iOS 27)
         > .button:default {
           -color-button-bg: -color-alert-preferred-bg;
           -color-button-fg: -color-on-primary;
           -fx-font-weight: bold;
         }
 
-        // the cancel button a destructive confirm makes default, which UIKit leaves plain (MotionRef, iOS 27)
+        // the cancel button a destructive confirm makes default, which UIKit leaves plain (iPhone, iOS 27)
         > .button.cancel:default {
           -color-button-bg: -color-alert-field-bg;
           -color-button-fg: $button-fg;
@@ -844,20 +840,20 @@ $tab-badge-offset-y: null !default;
         }
 
         // the preferred action held: its capsule at alpha 0.4 over the card, the white label kept (measured on the
-        // iPhone, iOS 27, MotionRef round 4)
+        // iPhone, iOS 27)
         > .button:default {
           -color-button-bg-pressed: -color-alert-preferred-bg-pressed;
           -color-button-fg-pressed: -color-button-fg;
         }
 
-        // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27, MotionRef)
+        // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27)
         > .button.destructive {
           -color-button-fg: $button-fg;
           -fx-text-fill: -color-alert-destructive-fg;
         }
 
         // a disabled action keeps the plain capsule under a gray label, a preferred one too (measured on the iPhone,
-        // iOS 27, MotionRef)
+        // iOS 27)
         > .button:disabled, > .button:default:disabled {
           -color-button-bg: -color-alert-field-bg;
           -color-button-fg: -color-alert-action-fg-disabled;
@@ -885,8 +881,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a link is text in the tint without an underline, pressed as a plain button's label (native-reference.md, "Pressed
-  // buttons")
+  // a link is text in the tint without an underline, pressed as a plain button's label
   .hyperlink {
     -fx-underline: false;
     -color-link-fg-armed: -color-hyperlink-text-pressed;
@@ -1007,7 +1002,7 @@ $tab-badge-offset-y: null !default;
   // UIStepper: minus and plus in the label color on the gray fill, 94 x 32 pt with a separator, the value as
   // plain text before it unless it can be typed, dimmed at a bound, without a focus ring
   .spinner {
-    // the stepper 8 pt after the value, measured on MotionRef
+    // the stepper 8 pt after the value, measured on the iPhone
     -mobile-value-gap: 8px;
 
     &, &:focused, &:contains-focus, &:focused:contains-focus {
@@ -1040,7 +1035,7 @@ $tab-badge-offset-y: null !default;
       }
 
       // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %, also in a disabled stepper,
-      // which UIStepper draws as an enabled one (native-reference.md, "No disabled look")
+      // which UIStepper draws as an enabled one
       &:at-bound {
         -fx-background-color: #{"null"};
 
@@ -1815,7 +1810,7 @@ $tab-badge-offset-y: null !default;
 }
 
 // a label, a link and a list's cell in the disabled content color: UIKit's tertiaryLabel of a label with isEnabled
-// false, a link and a cell's text, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors"),
+// false, a link and a cell's text, measured on the iPhone, iOS 27,
 // and Material's onSurface at DisabledAlpha 0.38 (ColorScheme.kt:1544), where Compose has no twin
 .label:disabled, .hyperlink:disabled, .list-cell:disabled {
   -fx-text-fill: -color-content-disabled;
@@ -1848,12 +1843,14 @@ $tab-badge-offset-y: null !default;
     -fx-text-fill: -color-on-primary;
   }
 
-  // UITextField's disabled rounded rect, the fill and the border a shade off the enabled ones, the text and the
-  // placeholder as they are (native-reference.md, "Disabled text field and date picker"). ComboBox, DatePicker and
-  // Spinner show their text in the same field.
+  // UITextField's disabled rounded rect, the fill and the border a shade off the enabled ones. The text and the
+  // placeholder are dimmed to tertiaryLabel, a deliberate departure from UIKit, which keeps them. ComboBox, DatePicker
+  // and Spinner show their text in the same field.
   .text-input:disabled {
     -color-input-border: -color-text-field-border-disabled;
     -color-input-bg: -color-text-field-disabled;
+    -fx-text-fill: -color-content-disabled;
+    -fx-prompt-text-fill: -color-content-disabled;
   }
 
   .combo-box:editable:disabled, .spinner:editable > .text-field:disabled {
@@ -2006,7 +2003,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   // a disabled UITabBarItem's title and image in tertiaryLabel, also the selected one's, not faded, measured on
-  // the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels"); Compose's in its unselected
+  // the iPhone, iOS 27; Compose's in its unselected
   // colors at DisabledAlpha over the selected indicator (NavigationItem.kt:235-271, androidx-main 0fdef378)
   &:disabled, &:selected:disabled, &:icon-start:selected:disabled {
     .icon {
@@ -2096,9 +2093,8 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 // UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the sidebar is hidden
-// (Shell's :top-tabs), measured on iPadOS 27 (scratch/parity/ipad/survey.md, native-reference.md "iPad top tab bar,
-// measured"): a capsule of 44 pt as wide as its items at the top of the safe area, the items' labels without icons
-// in pills, in pages of up to 436 pt behind chevrons where they take more. Opaque in place of the glass, its shadow below as fills that reach further down each. Shell puts it at
+// (Shell's :top-tabs), measured on iPadOS 27: a capsule of 44 pt as wide as its items at the top of the safe area, the
+// items' labels without icons in pills, in pages of up to 436 pt behind chevrons where they take more. Opaque in place of the glass, its shadow below as fills that reach further down each. Shell puts it at
 // the platform's safe area (:safe-area), the :ios rule holds the iPhone's above it as the top bar's.
 @mixin top-tab-bar($top) {
   -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow,
@@ -2674,7 +2670,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 } @else {
   // a disabled UIButton's image as its label, tertiaryLabel, a filled or tinted one on the one gray fill of every
-  // disabled style, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  // disabled style, measured on the iPhone, iOS 27
   .icon-button:disabled {
     -color-icon-button-fg: -color-content-disabled;
 
@@ -3174,8 +3170,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: 0;
   }
 
-  // UISwitch fades its visual element to 0.5, colors unchanged, measured on the iPhone, iOS 27 (native-reference.md,
-  // "Disabled, whole-control alpha")
+  // UISwitch fades its visual element to 0.5, colors unchanged, measured on the iPhone, iOS 27
   @if $ios {
     &:disabled {
       -fx-opacity: 0.5;
@@ -3420,8 +3415,7 @@ $ios-safe-area-bottom: 34px !default;
     // (androidx-main 0fdef378, ColorScheme.kt:1544), as its sheet rows have no Compose twin.
     &:disabled {
       @if $ios {
-        // a disabled UIMenu row's colors, destructive too, the subtitle unchanged (measured on the iPhone, iOS 27,
-        // MotionRef)
+        // a disabled UIMenu row's colors, destructive too, the subtitle unchanged (measured on the iPhone, iOS 27)
         .icon, &.destructive .icon, &.choice:selected .icon {
           -fx-border-color: -color-content-disabled;
         }

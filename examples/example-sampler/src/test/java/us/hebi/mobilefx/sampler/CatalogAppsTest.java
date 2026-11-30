@@ -103,16 +103,18 @@ public class CatalogAppsTest {
     public void rowsAreEquallyTallWhenOneDescriptionWraps() throws Exception {
         var host = FxTester.runAndWait(FakeHost::install);
         try {
-            // widths where the first row's descriptions fit one line and one in the second row wraps
+            // widths where some descriptions fit one line and another wraps
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 FxTester.useTheme(platform, ColorScheme.LIGHT);
                 var apps = show(host, 1, platform == MobileOs.IOS ? 430 : 412);
                 FxTester.runAndWait(() -> {
                     var cards = ((CardGrid) apps.lookup(".app-grid")).getChildren();
-                    assertTrue(textHeight(cards.get(0)) < Math.max(textHeight(cards.get(2)), textHeight(cards.get(3))),
-                            platform + ": a description in the second row wraps");
-                    assertEquals(cards.get(0).getLayoutBounds().getHeight(), cards.get(2).getLayoutBounds().getHeight(), 0.5,
-                            platform + ": the one-line row as tall as the row with a wrapped description");
+                    var heights = cards.stream().map(CatalogAppsTest::textHeight).toList();
+                    assertTrue(heights.stream().distinct().count() > 1, platform + ": one description wraps, another does not");
+                    for (var card : cards) {
+                        assertEquals(cards.get(0).getLayoutBounds().getHeight(), card.getLayoutBounds().getHeight(), 0.5,
+                                platform + ": the cards with one-line descriptions as tall as the one that wraps");
+                    }
                 });
             }
         } finally {

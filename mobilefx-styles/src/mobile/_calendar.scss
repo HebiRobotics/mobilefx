@@ -58,8 +58,8 @@ $year-role: body !default;
       -fx-rotate: $chevron-rotate-expanded;
     }
 
-    // held, it stays as it is on iOS, as the inline UIDatePicker's month title (measured on the iPhone, iOS 27,
-    // MotionRef), and takes a text button's state layer behind label and chevron on Android
+    // held, it stays as it is on iOS, as the inline UIDatePicker's month title (measured on the iPhone, iOS 27),
+    // and takes a text button's state layer behind label and chevron on Android
     @if not platform.$ios {
       &:active {
         -fx-background-color: -color-pressed;
@@ -111,8 +111,8 @@ $year-role: body !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27 (native-reference.md,
-    // "Disabled menus, tabs, calendars, wheels"); Android's disabled colors are below
+    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27; Android's disabled
+    // colors are below
     @if platform.$ios {
       &:unavailable {
         -fx-text-fill: -color-content-disabled-variant;
@@ -155,8 +155,7 @@ $year-role: body !default;
 
 @if platform.$ios {
   // the inline UIDatePicker disabled: the whole calendar at alpha 0.3 with the tint in secondaryLabel, a gray
-  // selection, the labels unchanged, measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs,
-  // calendars, wheels")
+  // selection, the labels unchanged, measured on the iPhone, iOS 27
   .calendar-view:disabled {
     -color-calendar-nav: -color-on-surface-variant;
     -fx-opacity: 0.3;

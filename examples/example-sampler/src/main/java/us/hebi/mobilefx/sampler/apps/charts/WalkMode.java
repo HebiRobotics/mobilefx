@@ -43,10 +43,8 @@ final class WalkMode extends ChartMode {
         ratePicker.setMaxWidth(Double.MAX_VALUE);
         ratePicker.setSelectedIndex(1); // 100 kHz
         ratePicker.selectedIndexProperty().addListener((obs, old, idx) -> {
-            if (idx != null && idx.intValue() >= 0) {
-                rateHz = RATES_HZ[idx.intValue()];
-                data.setRateHz(rateHz);
-            }
+            rateHz = RATES_HZ[idx.intValue()];
+            data.setRateHz(rateHz);
         });
 
         var rateRow = new ListItem("Stream rate (Hz)");

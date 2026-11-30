@@ -8,7 +8,7 @@ Start with the [README](../README.md) for what MobileFX is.
 |---|---|
 | [Getting started](getting-started.md) | from a checkout of this repository to an app of your own on the desktop, an Android phone and an iPhone |
 | [Components](components.md) | every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered |
-| [Controls README](../mobilefx-controls/README.md) | how each control is used, with code |
+| [Controls reference](../mobilefx-controls/README.md) | which control to use, then a page per family of controls with their use and code |
 | [Theming and styling](theming.md) | the accent, light and dark, text roles, color roles, an app's own stylesheet |
 | [Services](services.md) | settings, secure storage, sensors, camera, location, files, network |
 | [Testing an app](testing.md) | headless JUnit tests that tap, swipe and step time |

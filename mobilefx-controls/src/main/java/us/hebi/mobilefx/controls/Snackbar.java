@@ -288,8 +288,8 @@ public class Snackbar extends StackPane implements Overlay {
             overlays.add(this);
         }
         pad();
-        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its edge and motion, and the
-        // banner slides by its styled height
+        // styled as it joins, since the next lines read its styled values: its motion style decides its edge and
+        // motion, and the banner slides by its styled height
         applyCss();
         boolean material = motion.get() == Motion.Scheme.ANDROID;
         // the bar's edge of the layer

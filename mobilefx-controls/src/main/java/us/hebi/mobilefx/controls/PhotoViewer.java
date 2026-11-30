@@ -290,7 +290,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         state[DRAG_X] = 0;
         state[DRAG_Y] = 0;
         state[SHOWN] = 0;
-        // styled as it joins, as MobileRoot.setContent does, and its motion style decides the spring it opens on
+        // styled as it joins, since the next lines read its styled values: its motion style decides its opening spring
         applyCss();
         requestFocus();
         openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;

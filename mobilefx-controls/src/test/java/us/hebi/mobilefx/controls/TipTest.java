@@ -98,16 +98,41 @@ public class TipTest {
     }
 
     @FxTest
-    public void conditionFalseShowsNothing() throws Exception {
+    public void showingFollowsTheCard() throws Exception {
+        var shown = new AtomicInteger();
+        var hidden = new AtomicInteger();
+        var button = new Button("Help");
+        var root = page(button);
+        MotionScenes.setAnimations(button.getScene(), MobileTheme.Animations.FULL);
+        var tip = tip();
+        tip.setOnShown(shown::incrementAndGet);
+        tip.setOnHidden(hidden::incrementAndGet);
+        tip.show(button);
+        assertTrue(tip.showingProperty().get());
+        assertEquals(1, shown.get(), "before its entrance motion ends");
+        FxTester.finishTransitions();
+        tip.show(button);
+        assertEquals(1, shown.get(), "once");
+        tip.hide();
+        assertFalse(tip.showingProperty().get(), "false while it leaves");
+        assertNotNull(inScene(root));
+        assertEquals(0, hidden.get(), "not before its exit motion");
+        FxTester.finishTransitions();
+        assertNull(inScene(root));
+        assertEquals(1, hidden.get());
+    }
+
+    @FxTest
+    public void displayDisabledShowsNothing() throws Exception {
         var button = new Button("Help");
         var root = page(button);
         var tip = tip();
-        tip.setCondition(false);
+        tip.setDisplayEnabled(false);
         tip.show(button);
         FxTester.waitForEvents();
         assertNull(inScene(root));
         assertEquals(0, tip.getDisplayCount());
-        tip.setCondition(true);
+        tip.setDisplayEnabled(true);
         tip.show(button);
         FxTester.waitForEvents();
         assertNotNull(inScene(root));

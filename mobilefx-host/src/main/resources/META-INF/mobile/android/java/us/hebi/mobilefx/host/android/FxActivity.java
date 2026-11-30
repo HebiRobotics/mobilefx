@@ -454,16 +454,24 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (insets == null) {
             return;
         }
-        int[] location = new int[2];
-        view.getLocationInWindow(location);
-        int below = getWindow().getDecorView().getHeight() - location[1] - view.getHeight();
-        int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
-        // the FxView's whole-dp part below the window counts only under a keyboard, else it was a keyboard of its own
-        double height = ime == 0 ? 0 : Math.max(0, ime - below) / density;
+        double height = overlap(insets.getInsets(WindowInsets.Type.ime()).bottom);
+        // the whole keyboard from the root's insets, not from the frames of FxKeyboardScroll's control
+        if (height > 0 && (!keyboardMoving || seconds > 0)) {
+            keyboardShown = height;
+        }
         if (height != lastKeyboard) {
             lastKeyboard = height;
             nativeKeyboard(height, seconds, 0.2, 0, 0, 1);
         }
+    }
+
+    // [dp] the keyboard's overlap of the FxView from its bottom inset in px
+    double overlap(int ime) {
+        int[] location = new int[2];
+        view.getLocationInWindow(location);
+        int below = getWindow().getDecorView().getHeight() - location[1] - view.getHeight();
+        // the FxView's whole-dp part below the window counts only under a keyboard, else it was a keyboard of its own
+        return ime == 0 ? 0 : Math.max(0, ime - below) / density;
     }
 
     @Override
@@ -843,6 +851,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
+    // HostBridge in the image, from its FX thread as a drag takes the keyboard: [dp] its overlap once shown, 0 unknown
+    static double keyboardShown() {
+        FxActivity activity = instance;
+        return activity == null ? 0 : activity.keyboardShown;
+    }
+
     // UI thread only, Android 11 and later
     private FxKeyboardScroll keyboardScroll() {
         if (keyboardScroll == null) {
@@ -942,6 +956,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     double[] lastSafeArea;
     private double lastKeyboard;
     private boolean keyboardMoving;
+    volatile double keyboardShown; // [dp] written on the UI thread, read on the FX thread
     private Boolean controlledShown; // how FxKeyboardScroll's control finished while the root's insets disagree, else null
     private FxKeyboardScroll keyboardScroll; // UI thread only, Android 11 and later
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image

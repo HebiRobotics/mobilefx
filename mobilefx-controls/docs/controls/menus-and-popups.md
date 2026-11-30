@@ -1,0 +1,29 @@
+# Menus and popups
+
+The menus and lists that the stock JavaFX controls open to pick from.
+
+Each picture shows iOS and Android, light and dark.
+
+`ChoiceBox`, `ComboBox`, `MenuButton`, `SplitMenuButton` and `ContextMenu` stay the stock controls. On iOS their menus look like UIMenu, with 42 pt rows, 10 pt above the first and below the last, a band between groups and a checkmark before the selected item. On Android they are Material 3's menus, with 48 dp rows, a divider between groups and the selected item in a container color. A `MenuItem` with the style class `title`, which `Menus.title("Appearance")` makes, is a section's caption, which UIMenu has and Material's menu does not.
+
+![Menus and popups](../images/controls/dialogs-and-snackbars--menus.png)
+
+Below a `MobileRoot` the menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox` and the calendar of a `DatePicker` are drawn in the scene on the root's menu layer, inside the root, the safe area and above the keyboard. They open with UIMenu's spring from the control on iOS and with Material's vertical expansion on Android, and close with a motion too: on Android a menu fades out over 230 ms and the list of a `ChoiceBox` or a `ComboBox` over 85 ms, as measured on a Galaxy S20, and on iOS the menu shrinks back toward its control over 100 ms, which is not measured against UIMenu yet.
+
+A row that is a `Menu` shows its items in place under a row that leads back. A finger that moves in a menu scrolls it and picks nothing when it lifts, and the menu scrolls like a page of the platform: a flick goes on after the lift, past an end with the rubber band or the stretch, and a touch on rows that are on their way stops them without choosing one. A press beside an open menu or a `DatePicker`'s calendar only closes it, on iOS also one beside the list of a `ChoiceBox` or a `ComboBox`, which on Android goes on to what it hit as with Material's exposed dropdown menu. The root's `back()` closes the menu, and so does the shell's.
+
+The `ContextMenu` of a control below a root is drawn in the scene as well, from the point of the long press or right click that asks for it. The root makes the long press of a touch itself, after which the control under the finger does not act at the lift. An app that shows a `ContextMenu` itself calls `Menus.show(menu, node, sceneX, sceneY)` in place of `menu.show(node, screenX, screenY)`, which still opens the window. The menu's `onShowing`, `onShown`, `onHiding` and `onHidden` run as for its window, while its `isShowing()` stays false, and a text field keeps its own edit menu.
+
+Without a root above the control each of these opens the popup window of JavaFX instead, as in a plain desktop app with the stylesheet, and so do an app's own `menu.show`, a `DatePicker` with a day cell factory or another chronology and the controls inside the window of a stock `Dialog`. The theme styles that window and the library does nothing else to it: JavaFX places it, it opens and closes in one frame, a touch beside it and a drag inside it do what JavaFX does with them, and Escape and `back()` close it. That is the desktop's case. On a phone the root of the scene is a `MobileRoot`.
+
+A `ChoiceBox` gets `DropDownChoiceBoxSkin`, whose menu in the scene drops below the box like a combo box's instead of lying over it, or opens above it without room below. A `ComboBox` gets `ScrollingComboBoxSkin`, whose list a finger can scroll without closing it. On iOS the list is a UIMenu as well, 250 pt wide whatever the box's width, with the checkmark in its column before the rows (`CheckmarkListCellSkin`), and in the scene it lies over the box, down from the top of the box's capsule in the upper half of the root and up from its bottom in the lower half, as a `ChoiceBox`'s menu does there.
+
+The closed box of both is as wide as its selected item on iOS, like UIKit's pop-up button, and as wide as its widest item on Android, like a Spinner, which an app changes per control with `-mobile-width: selected` or `widest`. A `ChoiceBox`'s groups show their titles (a `SeparatorMenuItem` whose content has the style class `title`) under the line between them, as a menu's section titles. With `-mobile-group-titles: false` its menu leaves the titles out and only the line parts the groups, as Material's menu does. An editable `ComboBox` keeps the width of its widest item on both, and a pick from its list leaves the caret behind the text.
+
+A `MenuButton` and a `SplitMenuButton` get `TouchMenuButtonSkin`, which has the label and the arrow button of the stock skins without the accelerators and mnemonics of a desktop's menu items. A `SplitMenuButton` opens its menu from the arrow, and its label stays a button.
+
+On iOS the menu opens at the press and takes that finger, which in the scene lights the row it slides over, chooses the row it lifts on and leaves the menu open when it lifts anywhere else, on Android the button is pressed while held and opens the menu when the finger lifts on it. On iOS the menu of a `MenuButton` in the scene lies over its button as the lists do, so a tap where the button was picks the row under it, and a `SplitMenuButton`'s drops below it as on Android.
+
+On iOS a `MenuButton` is a plain capsule like UIKit's pull-down button, as with AtlantaFX's style class `no-arrow`, and the style class `arrow` marks its menu with a chevron, which a `SplitMenuButton` always has. On Android both mark it with Material's caret. An icon-only `MenuButton` takes AtlantaFX's style class `button-icon` and is then the touch target of an `IconButton` around its icon, 44 pt on iOS and 48 dp on Android, with no arrow on either platform.
+
+An app without a shell closes what shows on the root on back with the root's `back()`, and a popup window or the window of a stock `Dialog` with `MobileTheme.hidePopup(window)`.

@@ -76,7 +76,7 @@ $divider-width: 1px !default;
 }
 
 // neither platform has a titled pane: the title and the chevron in a disabled list cell's title color on iOS (measured
-// on the iPhone, iOS 27, MotionRef) and onSurface at DisabledAlpha 0.38 on Android (androidx-main 0fdef378,
+// on the iPhone, iOS 27) and onSurface at DisabledAlpha 0.38 on Android (androidx-main 0fdef378,
 // ColorScheme.kt:1544), the content's controls in their own disabled colors
 .titled-pane:disabled {
   > .title > .text {

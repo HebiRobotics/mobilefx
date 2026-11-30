@@ -54,7 +54,7 @@ final class SearchView extends Region implements LayerEntry {
         var view = new SearchView(skin, host);
         MobileRoot.inheritStyle(view, skin.getSkinnable());
         host.show(view);
-        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its parts
+        // styled as it joins, since the next lines read its styled values: its motion style decides its parts
         view.applyCss();
         view.appear();
         return view;

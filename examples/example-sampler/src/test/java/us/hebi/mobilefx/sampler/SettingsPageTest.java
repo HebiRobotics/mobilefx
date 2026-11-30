@@ -120,6 +120,28 @@ public class SettingsPageTest {
         });
     }
 
+    // the sampler's way out of kiosk mode, where no key leaves it
+    @Test
+    public void offersQuitInKioskMode() throws Exception {
+        var plain = startOnSettings(MobileOs.IOS, Animations.OFF);
+        var plainRows = rows(plain);
+        FxTester.runAndWait(() -> {
+            assertFalse(lines(plainRows).contains("Quit"));
+            plain.getScene().getWindow().hide();
+        });
+        System.setProperty("mobilefx.kiosk", "true");
+        try {
+            var root = startOnSettings(MobileOs.IOS, Animations.OFF);
+            var rows = rows(root);
+            FxTester.runAndWait(() -> {
+                assertEquals("Quit", lines(rows).getLast());
+                root.getScene().getWindow().hide();
+            });
+        } finally {
+            System.clearProperty("mobilefx.kiosk");
+        }
+    }
+
     // the developer rows under a line on what they are, and the app's version, what it is and its licenses
     @Test
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {

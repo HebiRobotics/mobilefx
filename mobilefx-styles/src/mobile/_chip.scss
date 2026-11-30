@@ -233,7 +233,7 @@ $inset: ($target - $height) * 0.5;
   }
 } @else {
   // UIKit has no chip: a disabled one as the disabled gray button, tertiarySystemFill under tertiaryLabel, a selected
-  // one too, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  // one too, measured on the iPhone, iOS 27
   .toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
     -color-chip-bg: -color-button-disabled;
     -color-chip-bg-selected: -color-button-disabled;

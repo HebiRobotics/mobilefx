@@ -1,6 +1,6 @@
 # Kiosk mode
 
-Kiosk mode runs a MobileFX app on a desktop machine as the whole screen of a touch panel, such as a Raspberry Pi 5 with a touch monitor. The window goes full screen and stays there, with no exit hint and no key that leaves it, and the cursor is hidden. The theme's software keyboard comes up for a tap on a text field, as it does on a phone, and Escape on an attached keyboard is Android's back, as in the JVM preview.
+Kiosk mode runs a MobileFX app on a desktop machine as the whole screen of a touch panel, such as a Raspberry Pi 5 with a touch monitor. The window goes full screen and stays there, with no exit hint and no key that leaves it, and the cursor is hidden. An app adds its own way out, as the sampler's Quit row in Settings does. The theme's software keyboard comes up for a tap on a text field, as it does on a phone, and Escape on an attached keyboard is Android's back, as in the JVM preview.
 
 It is one system property, `-Dmobilefx.kiosk=true`, read when the app starts. It works in the JVM preview and in a desktop image alike, so it can be tried on a development machine first:
 

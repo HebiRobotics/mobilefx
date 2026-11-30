@@ -93,7 +93,7 @@ final class SlidersPage {
         return column(
                 section("Both axes, horizontal and large", "Joystick"), sticks,
                 section("Dynamic in the card", "Joystick"), area, values(anywhere),
-                section("Two over a view", "Joystick"), teleop());
+                section("Two joysticks over a view", "Joystick"), teleop());
     }
 
     // two thumbs over a view, held as a robot's deadman

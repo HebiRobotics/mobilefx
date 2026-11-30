@@ -41,8 +41,7 @@ $light: map.merge((
 
   text-field-border: #cccccc, // UITextField roundedRect border, measured on the iPhone, iOS 27
   text-field-placeholder: rgba(60, 60, 67, 0.298), // placeholderText, resolved on the iPhone, iOS 27
-  // a disabled UITextField's fill and border, measured on the iPhone, iOS 27 (native-reference.md, "Disabled text field
-  // and date picker")
+  // a disabled UITextField's fill and border, measured on the iPhone, iOS 27
   text-field-disabled: #fafafa,
   text-field-border-disabled: rgba(0, 0, 0, 0.17),
   hyperlink-text: #007aff, // link, which is not the tint, resolved on the iPhone, iOS 27
@@ -52,10 +51,10 @@ $light: map.merge((
   switch-on: #34c759, // systemGreen, which UISwitch's onTintColor does not follow the tint for, resolved on the iPhone, iOS 27
   switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
   slider-track: rgba(120, 120, 128, 0.2), // systemFill, UISlider's maximum track, resolved on the iPhone, iOS 27
-  button-gray-fill: rgba(118, 118, 128, 0.16), // secondarySystemFill, stock .gray() and .bordered()'s fill, see native-reference.md
-  // UIButton.Configuration's highlighted colors, measured on the iPhone, iOS 27 (native-reference.md, "Pressed
-  // buttons"): the gray style's fill and label, the plain label and the filled fill in one, the filled label, the tinted
-  // fill and label, lower alphas in light, lighter toward white in dark. AccentSheet derives the tint's from the accent.
+  button-gray-fill: rgba(118, 118, 128, 0.16), // secondarySystemFill, stock .gray() and .bordered()'s fill
+  // UIButton.Configuration's highlighted colors, measured on the iPhone, iOS 27: the gray style's fill and label, the
+  // plain label and the filled fill in one, the filled label, the tinted fill and label, lower alphas in light, lighter
+  // toward white in dark. AccentSheet derives the tint's from the accent.
   button-gray-fill-pressed: rgba(120, 120, 128, 0.12),
   button-gray-fg-pressed: rgba(0, 0, 0, 0.75),
   button-primary-pressed: rgba(0, 136, 255, 0.75),
@@ -78,7 +77,7 @@ $light: map.merge((
   segment-fg-disabled: rgba(134, 134, 134, 0.45),
   stepper-fg-disabled: rgba(0, 0, 0, 0.3), // label at 30 %
   // UIKit's disabled content, tertiaryLabel, and a disabled cell's secondary text, quaternaryLabel, resolved on the
-  // iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  // iPhone, iOS 27
   content-disabled: rgba(60, 60, 67, 0.298),
   content-disabled-variant: rgba(60, 60, 67, 0.176),
   // Android's disabled button pairs, here the one gray of every disabled style (_controls.scss)
@@ -98,15 +97,14 @@ $light: map.merge((
   tab-top-bar-shadow: rgba(0, 0, 0, 0.012), // one of its shadow's three fills, fading to #fcfcfc over 8 pt, measured, iPadOS 27
   tab-top-selected: #e8e8e9, // its selected item's pill, measured, iPadOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields and actions on the alert's card, measured on the iPhone, iOS 27
-  // a pressed action's capsule, its fill at alpha 0.4 over the card's glass, measured pixels (round 7)
-  // (native-reference.md, "Alert and action-sheet actions")
+  // a pressed action's capsule, its fill at alpha 0.4 over the card's glass, measured pixels
   alert-field-bg-pressed: #eeedef,
   alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
   // UIAlertController's message, the preferred action's fill, the destructive and disabled labels, measured on the
-  // iPhone, iOS 27, MotionRef 2026-11-19
+  // iPhone, iOS 27
   alert-message: #8d8d8d,
   alert-preferred-bg: #0085fb,
-  // held, its capsule view at alpha 0.4 over the card, measured pixels (round 4)
+  // held, its capsule view at alpha 0.4 over the card, measured pixels
   alert-preferred-bg-pressed: #94cfff,
   alert-destructive-fg: #ed2b2f,
   alert-action-fg-disabled: #878787,
@@ -119,7 +117,7 @@ $light: map.merge((
   rich-tooltip-rim: rgba(0, 0, 0, 0.35),
 
   // the edge fades under the bars, not for apps
-  photo-bar-bg: rgba(255, 255, 255, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
+  photo-bar-bg: rgba(255, 255, 255, 0.8), // stand-in for the glass bar, not measured
   edge-fade: rgba(255, 255, 255, 0), // the surface, clear, where the fade under a floating bar starts
   edge-fade-grouped: rgba(242, 242, 247, 0), // the grouped background, clear, the same over a grouped page
 ), palette.$tints);
@@ -173,7 +171,7 @@ $dark: (
   button-success-pressed: #59da79,
   button-error-pressed: #ff686a,
   hyperlink-text-pressed: #3a9dff,
-  segment-fg-pressed: rgba(255, 255, 255, 0.4), // measured, round 7
+  segment-fg-pressed: rgba(255, 255, 255, 0.4), // measured
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   map-fill: rgba(0, 145, 255, 0.25),
   segment-fg-disabled: rgba(140, 140, 140, 0.35),
@@ -190,7 +188,7 @@ $dark: (
   tab-top-bar-rim: #5a5a5a, // measured, iPadOS 27
   tab-top-bar-shadow: transparent, // none visible over black, measured, iPadOS 27
   tab-top-selected: #080808, // darker than the bar, measured, iPadOS 27
-  alert-field-bg: #3e3e3e, // measured on the iPhone, iOS 27, MotionRef 2026-11-19
+  alert-field-bg: #3e3e3e, // measured on the iPhone, iOS 27
   alert-field-bg-pressed: #393939,
   alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
   alert-message: #6e6e6e,
@@ -206,7 +204,7 @@ $dark: (
   // iOS 27 simulator
   rich-tooltip-rim: rgba(255, 255, 255, 0.22),
 
-  photo-bar-bg: rgba(0, 0, 0, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
+  photo-bar-bg: rgba(0, 0, 0, 0.8), // stand-in for the glass bar, not measured
   edge-fade: rgba(0, 0, 0, 0),
   edge-fade-grouped: rgba(0, 0, 0, 0),
 );

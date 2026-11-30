@@ -433,6 +433,19 @@ void mobilefx_host_keyboard_released(double dpPerSecond) {
     callActivityDouble("keyboardReleased", dpPerSecond);
 }
 
+// HostBridge in the image calls this directly, on the FX thread, as a drag takes the keyboard: [dp] its overlap once shown
+double mobilefx_host_keyboard_shown(void) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return 0;
+    }
+    jmethodID id = activityMethod(env, "keyboardShown", "()D");
+    jdouble shown = id == NULL ? 0 : (*env)->CallStaticDoubleMethod(env, activityClass, id);
+    mobile_platform_detach_dalvik(env, attached);
+    return shown;
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativePickNativeView(JNIEnv *env, jclass type, jdouble x, jdouble y) {
     mobilefx_host_native_view_pick_later(mobile_platform_thread(), x, y);
 }

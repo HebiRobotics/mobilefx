@@ -792,8 +792,8 @@ public class MapView extends NativeView {
     // ================== MARKERS ==================
 
     /**
-     * The markers on the map, each on one map at a time: adding one that is on a map throws IllegalArgumentException.
-     * Closing the map drops the platform's markers and keeps the list
+     * The markers on the map in drawing order, the first lowest, each on one map at a time: adding one that is on a map
+     * throws IllegalArgumentException. Closing the map drops the platform's markers and keeps the list
      */
     public final ObservableList<MapMarker> getMarkers() {
         return markers;
@@ -919,14 +919,14 @@ public class MapView extends NativeView {
         }
     }
 
-    private void addMarker(MapMarker marker) {
+    private void addMarker(int index, MapMarker marker) {
         marker.map = this;
         marker.id = ++lastMarkerId;
         marker.nativeIcon = acquireIcon(marker);
         markersById.put(marker.id, marker);
         if (getNativeId() != 0) {
             LatLng coordinate = marker.getCoordinate();
-            addMarker0(getNativeId(), marker.id, coordinate.getLatitude(), coordinate.getLongitude());
+            addMarker0(getNativeId(), marker.id, coordinate.getLatitude(), coordinate.getLongitude(), index);
             if (!MapMarker.BOTTOM_CENTER.equals(marker.getAnchor())) {
                 sendMarker(marker, MARKER_ANCHOR);
             }
@@ -1064,7 +1064,7 @@ public class MapView extends NativeView {
 
     }
 
-    // the markers that sync their adds, removes and replacements to the platform's map
+    // the markers that sync their adds, removes and replacements to the platform's map, at their index
     private final class Markers extends ModifiableObservableListBase<MapMarker> {
 
         @Override
@@ -1081,7 +1081,7 @@ public class MapView extends NativeView {
         protected void doAdd(int index, MapMarker marker) {
             requireOffMap(marker);
             list.add(index, marker);
-            addMarker(marker);
+            addMarker(index, marker);
         }
 
         @Override
@@ -1091,7 +1091,7 @@ public class MapView extends NativeView {
                 requireOffMap(marker);
                 removeMarker(old);
                 list.set(index, marker);
-                addMarker(marker);
+                addMarker(index, marker);
             }
             return old;
         }
@@ -1490,8 +1490,9 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // markers: a new marker of the id at the point with the platform's defaults
-    private static void addMarker0(int id, int marker, double latitude, double longitude) {
+    // markers: a new marker of the id at the point and the index of the map's markers, the first lowest, with the
+    // platform's defaults
+    private static void addMarker0(int id, int marker, double latitude, double longitude, int index) {
         MobileNatives.missing();
     }
 
@@ -1620,7 +1621,7 @@ final class MapViewSubstitutions {
     // markers
     @Substitute
     @CFunction("mobilefx_maps_add_marker")
-    private static native void addMarker0(int id, int marker, double latitude, double longitude);
+    private static native void addMarker0(int id, int marker, double latitude, double longitude, int index);
 
     @Substitute
     @CFunction("mobilefx_maps_remove_marker")

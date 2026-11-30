@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
@@ -103,6 +105,17 @@ public class ListDetailPage extends Page {
     }
 
     /**
+     * Whether the list and detail show side by side, set by the shell from tiledFrom and its width class
+     */
+    public final ReadOnlyBooleanProperty tiledProperty() {
+        return tiled.getReadOnlyProperty();
+    }
+
+    public final boolean isTiled() {
+        return tiled.get();
+    }
+
+    /**
      * The list's bar, which takes the shell's back or drawer button and names the page
      */
     @Override
@@ -116,7 +129,7 @@ public class ListDetailPage extends Page {
      */
     @Override
     public boolean onBack() {
-        var shown = tiled ? paneTop() : null;
+        var shown = isTiled() ? paneTop() : null;
         if (shown != null && shown.onBack() || list.onBack()) {
             return true;
         }
@@ -156,7 +169,7 @@ public class ListDetailPage extends Page {
 
     // the pages that show, the list beside the detail or the placeholder while tiled
     List<Page> panes() {
-        if (!tiled) {
+        if (!isTiled()) {
             return List.of(list);
         }
         return List.of(list, getDetail() != null ? paneTop() : placeholder);
@@ -164,7 +177,7 @@ public class ListDetailPage extends Page {
 
     // whose bottom bar takes the shell's slot
     Page bottomPane() {
-        return tiled && getDetail() != null ? paneTop() : list;
+        return isTiled() && getDetail() != null ? paneTop() : list;
     }
 
     // the page on top of the detail's stack in its pane
@@ -177,13 +190,9 @@ public class ListDetailPage extends Page {
         return paneStack;
     }
 
-    boolean isTiled() {
-        return tiled;
-    }
-
     // from the shell, which shows the page anew
     void setTiled(boolean tiled) {
-        this.tiled = tiled;
+        this.tiled.set(tiled);
     }
 
     // a new detail takes the pages pushed above the old one with it
@@ -191,7 +200,7 @@ public class ListDetailPage extends Page {
         Page old = getDetail();
         clearPane();
         this.detail.set(detail);
-        if (tiled && old != null && old != detail) {
+        if (isTiled() && old != null && old != detail) {
             gone.add(old);
         }
     }
@@ -229,7 +238,7 @@ public class ListDetailPage extends Page {
     // the pane's page goes and comes while the panes show, the new one once the rebuild put it in the scene and the old
     // one once it took it out
     void swapPane(Runnable change, Runnable rebuild) {
-        boolean swap = tiled && showing;
+        boolean swap = isTiled() && showing;
         if (swap) {
             panes().getLast().onHide();
         }
@@ -272,7 +281,7 @@ public class ListDetailPage extends Page {
             }
         }
     };
-    private boolean tiled;
+    private final ReadOnlyBooleanWrapper tiled = new ReadOnlyBooleanWrapper(this, "tiled");
     private boolean showing;
 
     // Material's list-detail layout at the expanded width, a fixed list pane of 360 dp

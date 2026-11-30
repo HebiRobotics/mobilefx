@@ -73,7 +73,7 @@ public class AlertsPageTest {
         });
     }
 
-    // a row read under Unread leaves the list, under All it stays (author, polish8)
+    // a row read under Unread leaves the list, under All it stays
     @Test
     public void aRowReadUnderUnreadLeavesTheList() throws Exception {
         var page = page(show());

@@ -309,7 +309,7 @@ public class PhoneKeyboardOverlaysTest {
         }
     }
 
-    // The library's dismissal where nothing scrolls (fable-decisions-5, 6a): a tap beside the controls takes the focus
+    // The library's dismissal where nothing scrolls: a tap beside the controls takes the focus
     // from the field, which hides the keyboard, a drag there keeps it as a drag on a page that scrolls does
     @FxTest
     public void tapBesideTheRowsHidesTheKeyboard() throws Exception {

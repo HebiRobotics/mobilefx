@@ -272,7 +272,7 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController's two text fields of iOS 27 (r257, r258): 48 pt each, stacked without a gap 16.3 pt from the
+    // UIAlertController's two text fields of iOS 27: 48 pt each, stacked without a gap 16.3 pt from the
     // card's sides, as one filled block without an outline whose outer corners round, the 1 pt line between them the
     // upper field's, inset as its 17 pt text
     @FxTest
@@ -678,7 +678,7 @@ public class SceneDialogTest {
             var stacked = shown(new SceneDialog("Delete the arm?", "Three actions stack.", delete, keep, ButtonType.CANCEL), three);
             var alert = new Alert(Alert.AlertType.CONFIRMATION, "Its content.");
             alert.setHeaderText("A dialog");
-            SceneDialog.show(alert, adapted, result -> {
+            SceneDialog.show(adapted, alert, result -> {
             });
             var squeezed = shown(new SceneDialog("A dialog", "In a narrow host.", ButtonType.OK), narrow);
             // the first pass creates the skins
@@ -854,12 +854,12 @@ public class SceneDialogTest {
                 });
                 var alert = new Alert(Alert.AlertType.CONFIRMATION, "The arm and its 3 modules");
                 alert.setHeaderText("Delete?");
-                SceneDialog.show(alert, adapted, result -> {
+                SceneDialog.show(adapted, alert, result -> {
                 });
                 var warning = new Alert(Alert.AlertType.WARNING, "The arm and its 3 modules");
                 var mark = new Region();
                 warning.setGraphic(mark);
-                SceneDialog.show(warning, marked, result -> {
+                SceneDialog.show(marked, warning, result -> {
                 });
                 // the first pass creates the skins
                 root.applyCss();
@@ -908,7 +908,7 @@ public class SceneDialogTest {
                 });
                 var alert = new Alert(Alert.AlertType.ERROR, "");
                 alert.setHeaderText(null);
-                SceneDialog.show(alert, adapted, result -> {
+                SceneDialog.show(adapted, alert, result -> {
                 });
                 // the first pass creates the skins
                 root.applyCss();
@@ -1412,7 +1412,7 @@ public class SceneDialogTest {
             String at = how + (adapted ? " of an Alert" : "");
             FxTester.runAndWait(() -> {
                 opener.requestFocus();
-                var dialog = adapted ? SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null)
+                var dialog = adapted ? SceneDialog.show(shell, new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), null)
                         : new SceneDialog(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
                 if (!adapted) {
                     shown(dialog, shell);

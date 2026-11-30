@@ -5,6 +5,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -33,6 +34,7 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -112,6 +114,7 @@ public class ListItemTest {
         FxTester.runAndWait(() -> {
             var count = new SimpleIntegerProperty(4);
             var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
+            new Scene(new VBox(row));
             var slider = (Slider) row.getContent();
             assertEquals(4, slider.getValue());
             assertEquals("4 x", row.getValue());
@@ -140,6 +143,7 @@ public class ListItemTest {
                 var count = new SimpleIntegerProperty();
                 count.bind(model);
                 var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
+                new Scene(new VBox(row));
                 var slider = (Slider) row.getContent();
                 slider.setValue(6);
                 assertEquals(4, count.get(), "the model's");
@@ -150,6 +154,37 @@ public class ListItemTest {
                 thread.setUncaughtExceptionHandler(previous);
             }
             assertEquals(List.of(), errors, "no exception on the FX thread");
+        });
+    }
+
+    @FxTest
+    public void integerSliderListensOnlyInAScene() throws Exception {
+        FxTester.runAndWait(() -> {
+            var listeners = new HashSet<ChangeListener<? super Number>>();
+            var count = new SimpleIntegerProperty(4) {
+                @Override
+                public void addListener(ChangeListener<? super Number> listener) {
+                    listeners.add(listener);
+                    super.addListener(listener);
+                }
+
+                @Override
+                public void removeListener(ChangeListener<? super Number> listener) {
+                    listeners.remove(listener);
+                    super.removeListener(listener);
+                }
+            };
+            var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
+            var slider = (Slider) row.getContent();
+            assertEquals(Set.of(), listeners, "none out of a scene");
+            count.set(8);
+            var parent = new VBox(row);
+            new Scene(parent);
+            assertEquals(8, slider.getValue(), "the value set out of the scene");
+            count.set(2);
+            assertEquals(2, slider.getValue(), "and follows in it");
+            parent.getChildren().clear();
+            assertEquals(Set.of(), listeners, "none once it left");
         });
     }
 

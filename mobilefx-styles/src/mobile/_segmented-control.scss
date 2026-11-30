@@ -116,9 +116,9 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // UIKit dims the label of a pressed segment and of one that a finger dragged onto, without a fill, and only
-    // the others: to 20 % in light and 40 % in dark over 450 ms ease, fitted to a 30 fps recording of
-    // UISegmentedControl on iOS 27 (scratch/parity/ios/disabled-controls/round7/findings.md)
+    // UIKit dims the label of a pressed segment and of one that a finger dragged onto, without a fill, and only the
+    // others: to 20 % in light and 40 % in dark over 450 ms ease, fitted to a 30 fps recording of UISegmentedControl on
+    // iOS 27
     > .segment:armed {
       -fx-background-color: transparent;
       -color-segment-fg: -color-segment-fg-pressed;
@@ -142,7 +142,7 @@ $color-fg-disabled: -color-segment-fg !default;
   }
 
   // UISegmentedControl's disabled segment in an enabled control, the label in its own gray, the track and the
-  // indicator as they are, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  // indicator as they are, measured on the iPhone, iOS 27
   .segmented-control > .segment:dimmed {
     -color-segment-fg: -color-segment-fg-disabled;
     -color-segment-fg-selected: -color-segment-fg-disabled;

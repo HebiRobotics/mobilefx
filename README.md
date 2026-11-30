@@ -30,11 +30,11 @@ The below screenshots show the main screen of the sampler application rendered i
 
 And a few of its pages:
 
-| Chat | Carousels | Date and time |
-|---|---|---|
-| <img src="docs/images/chat-ios-dark.png" width="200" alt="Chat page in the iOS dark theme"> | <img src="docs/images/carousels-ios-light.png" width="200" alt="Carousels page in the iOS light theme"> | <img src="docs/images/date-and-time-android-light.png" width="200" alt="Date and time page in the Android light theme"> |
+| Chat | Carousels | Date and time | Native map |
+|---|---|---|---|
+| <img src="docs/images/chat-ios-dark.png" width="200" alt="Chat page in the iOS dark theme"> | <img src="docs/images/carousels-ios-light.png" width="200" alt="Carousels page in the iOS light theme"> | <img src="docs/images/date-and-time-android-light.png" width="200" alt="Date and time page in the Android light theme"> | <img src="docs/images/native-maps-ios-light.png" width="200" alt="Our search bar and buttons over the native Apple Maps view in the iOS light theme"> |
 
-*Exported from the sampler on a Galaxy S20 and an iPhone 14 Pro.*
+*Exported from the sampler on an iPhone 14 Pro; the native map is a screenshot, as an export cannot draw it.*
 
 The provided components include analogs for most of what a phone app is built from in Compose and UIKit, as well as selected extra widgets that are often needed for apps, like a photo viewer. We tried to stick to the original behavior as much as possible, but in some cases we made select deviations (e.g. if 99% of users set a flag, that flag should be the default). [Components](docs/components.md) has a picture of every group of controls on both platforms and maps each control to its UIKit, SwiftUI, Compose and Flutter counterpart.
 
@@ -247,6 +247,10 @@ There is no background execution and no image cache, right-to-left layouts are u
 
 [docs/](docs/README.md) lists every page.
 
+## Contributing
+
+Bug reports and pull requests are welcome, [CONTRIBUTING.md](CONTRIBUTING.md) says how to build and test.
+
 ## License
 
 MobileFX is licensed under the [Apache License 2.0](LICENSE), except `internal/bugfixes/AndroidColorGlyphScale.java` in `mobilefx-host`, which is derived from JavaFX and stays under its GPL 2 with the Classpath Exception ([its license](mobilefx-host/LICENSE-GPL)). An app built with it contains third-party code under its own licenses, all of which a `LicensesPage` in the app lists for its users:
@@ -256,4 +260,4 @@ MobileFX is licensed under the [Apache License 2.0](LICENSE), except `internal/b
 - The runtime that Oracle GraalVM's `native-image` compiles into the image, under the GraalVM Free Terms and Conditions (GFTC), or the GPL 2 with the Classpath Exception when the Community Edition built it.
 - [AtlantaFX](https://github.com/mkpaz/atlantafx) (MIT), which the themes build on, Roboto (SIL Open Font License), which the Android theme ships, and Google's material-color-utilities (Apache 2.0) for the accent colors.
 
-The sampler's pictures of HEBI's robots and actuators, the photos of its gallery, the video clip, the T8 actuator model and the map previews (`photos/`, `apps/gallery/photos/`, `apps/video/`, `apps/viewer3d/` and `previews/` in `examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler`) are copyright HEBI Robotics and not under the Apache License. They are in the repository for the sampler only: anyone may build and run the sampler with them, but not use them elsewhere.
+The sampler's pictures, video clip and model of HEBI's robots and actuators are in `examples/example-sampler/assets`, under its own [LICENSE](examples/example-sampler/assets/LICENSE) and not the Apache License.

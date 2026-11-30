@@ -558,7 +558,7 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     // the footer at the bottom of a sheet taller than its content, and its surface down through the sheet's padding for
-    // the safe area, which the content would show in under it (sampler sheet with two detents, S20 polish8)
+    // the safe area, which the content would show in under it (a sheet with two detents, on the S20)
     @Override
     protected void layoutChildren() {
         super.layoutChildren();

@@ -15,6 +15,7 @@ import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
+import javafx.stage.WindowEvent;
 
 import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
@@ -22,14 +23,14 @@ import java.util.function.BinaryOperator;
 /**
  * Tip as TipKit's popover tip on iOS and a Compose RichTooltip on Android: {@link #show} shows it through a
  * {@link RichTooltip} card at a node and keeps TipKit's display count and invalidation. It shows while it is not
- * invalidated, its condition holds and it showed fewer times than its max. Its action invalidates it for good.
+ * invalidated, the app enables its display and it showed fewer times than its max. Its action invalidates it for good.
  * It keeps its state in the store set when it was made, without one in the instance only. One instance per id at a
  * time, as two would overwrite each other's count.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
-public class Tip {
+public class Tip implements Overlay {
 
     /**
      * Where tips made from now on keep their state, one string under "mobilefx.tip." and the id, for
@@ -51,6 +52,9 @@ public class Tip {
                 getOnAction().handle(event);
             }
         });
+        tooltip.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> overlayState.update());
+        tooltip.addEventHandler(WindowEvent.WINDOW_HIDING, event -> overlayState.update());
+        tooltip.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> overlayState.fireHidden());
         if (load != null) {
             restore(load.apply(KEY_PREFIX + id, null));
         }
@@ -64,10 +68,10 @@ public class Tip {
     }
 
     /**
-     * Whether {@link #show} shows it: not invalidated, its condition holds and below its max display count
+     * Whether {@link #show} shows it: not invalidated, display enabled and below its max display count
      */
     public boolean isEligible() {
-        return !isInvalidated() && isCondition() && (getMaxDisplayCount() <= 0 || getDisplayCount() < getMaxDisplayCount());
+        return !isInvalidated() && isDisplayEnabled() && (getMaxDisplayCount() <= 0 || getDisplayCount() < getMaxDisplayCount());
     }
 
     /**
@@ -85,15 +89,54 @@ public class Tip {
         store();
     }
 
+    @Override
     public void hide() {
         tooltip.hideInScene();
     }
 
     /**
-     * Whether its card shows
+     * Whether its card shows, false once it closes, also while it leaves
      */
+    @Override
     public boolean isShowing() {
         return tooltip.inScene != null;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once its card is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<Runnable> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final Runnable getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(Runnable handler) {
+        overlayState.onShown.set(handler);
+    }
+
+    /**
+     * Called once its card has gone, after its exit motion
+     */
+    public final ObjectProperty<Runnable> onHiddenProperty() {
+        return overlayState.onHidden;
+    }
+
+    public final Runnable getOnHidden() {
+        return overlayState.onHidden.get();
+    }
+
+    public final void setOnHidden(Runnable handler) {
+        overlayState.onHidden.set(handler);
     }
 
     /**
@@ -175,16 +218,16 @@ public class Tip {
     /**
      * TipKit's parameter rule for the app to bind, by default true
      */
-    public final BooleanProperty conditionProperty() {
-        return condition;
+    public final BooleanProperty displayEnabledProperty() {
+        return displayEnabled;
     }
 
-    public final boolean isCondition() {
-        return condition.get();
+    public final boolean isDisplayEnabled() {
+        return displayEnabled.get();
     }
 
-    public final void setCondition(boolean value) {
-        condition.set(value);
+    public final void setDisplayEnabled(boolean value) {
+        displayEnabled.set(value);
     }
 
     /**
@@ -232,10 +275,11 @@ public class Tip {
     private final StringProperty actionText = new SimpleStringProperty(this, "actionText");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
     private final IntegerProperty maxDisplayCount = new SimpleIntegerProperty(this, "maxDisplayCount");
-    private final BooleanProperty condition = new SimpleBooleanProperty(this, "condition", true);
+    private final BooleanProperty displayEnabled = new SimpleBooleanProperty(this, "displayEnabled", true);
     private final ReadOnlyIntegerWrapper displayCount = new ReadOnlyIntegerWrapper(this, "displayCount");
     private final ReadOnlyBooleanWrapper invalidated = new ReadOnlyBooleanWrapper(this, "invalidated");
     private final RichTooltip tooltip = new RichTooltip();
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private final BiConsumer<String, String> saveTo = save;
 
     static final String KEY_PREFIX = "mobilefx.tip.";

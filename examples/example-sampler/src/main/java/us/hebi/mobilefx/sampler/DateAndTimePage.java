@@ -59,7 +59,7 @@ final class DateAndTimePage {
     }
 
     private static Region calendar() {
-        return column(section("Month view", "CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
+        return column(section("Inline calendar", "CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
     }
 
     // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the

@@ -65,7 +65,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the bottom sit in the lower half of the screen, where they open upward, and the stacked overlays open from
  * rows that fit without scrolling, each on its layer of the window's root, where back closes the topmost first and
  * then the demo that they open full screen over the page,
- * and the Text page has the rows of MotionRef's
+ * and the Text page has its rows in three sizes and weights
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -229,10 +229,10 @@ public class PhoneCheckPagesTest {
         }
     }
 
-    // MotionRef's rows from x = 16 on the screen, Android's weights from the bundled Roboto, and a 34 row past the
+    // The text rows from x = 16 on the screen, Android's weights from the bundled Roboto, and a 34 row past the
     // S20's edge without a sideways scroll
     @FxTest
-    public void textPageHasMotionRefsRows() throws Exception {
+    public void textPageHasRowsInThreeSizesAndWeights() throws Exception {
         double[] sizes = {13, 13, 13, 17, 17, 17, 34, 34, 34, 34, 34, 34};
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Text rendering");

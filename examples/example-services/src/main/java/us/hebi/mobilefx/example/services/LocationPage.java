@@ -41,7 +41,7 @@ class LocationPage extends VBox {
         Button fail = new Button("Throwing listener");
         fail.setOnAction(event -> {
             MobileLocation.removeListener(throwing);
-            MobileLocation.addListener(throwing);
+            MobileLocation.addListener(throwing, Runnable::run);
             say(MobileLocation.start() ? "location started with a listener that throws" : "location not started");
         });
 

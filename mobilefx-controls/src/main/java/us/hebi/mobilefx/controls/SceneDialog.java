@@ -332,7 +332,7 @@ public class SceneDialog extends StackPane implements Overlay {
      * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it or it was
      *                 shown from a page that has left
      */
-    public static <R> SceneDialog show(Dialog<R> dialog, Node from, Consumer<R> onResult) {
+    public static <R> SceneDialog show(Node from, Dialog<R> dialog, Consumer<R> onResult) {
         var pane = dialog.getDialogPane();
         // JavaFX leaves a root that moves into a parent as its scene's root, and the Dialog's close would then
         // take the pane out of the host's scene
@@ -426,7 +426,7 @@ public class SceneDialog extends StackPane implements Overlay {
         MobileRoot.inheritStyle(this, from);
         host.show(this);
         placeFields();
-        // Styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion. The stock ButtonBarSkin gives its default button the
+        // Styled as it joins, since the next lines read its styled values: its motion style decides its motion. The stock ButtonBarSkin gives its default button the
         // focus as this pass makes it, which a hidden one cannot take.
         pane.setVisible(!(focusReturn.before() instanceof TextInputControl));
         applyCss();

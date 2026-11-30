@@ -920,7 +920,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page 32 pt (iPhone r258),
+    // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page 32 pt (iPhone),
     // and Compose's list subheader none
     @FxTest
     public void headerAfterRowsIsSpacedOnIos() throws Exception {

@@ -146,7 +146,7 @@ final class HostBridge {
 
     // a desktop's come from JavaFX, its color scheme too
     static void setSystemSettings() {
-        MobileTheme.Host.setSystemDark(MobileFx.darkProperty());
+        MobileTheme.Host.setSystemDark(MobileFx.systemDarkProperty());
         MobileTheme.Host.setSystemAppearance(appearance -> MobilePlatform.setAppearance(switch (appearance) {
             case SYSTEM -> MobilePlatform.Appearance.SYSTEM;
             case LIGHT -> MobilePlatform.Appearance.LIGHT;
@@ -361,6 +361,11 @@ final class HostBridge {
         public void released(double pixelsPerSecond) {
             keyboardReleased0(pixelsPerSecond);
         }
+
+        @Override
+        public double shown() {
+            return keyboardShown0();
+        }
     };
 
     // FxActivity and mobilefx_host.m, a move is 1
@@ -412,6 +417,11 @@ final class HostBridge {
     private static void keyboardReleased0(double dpPerSecond) {
     }
 
+    // mobilefx_host.c on Android
+    private static double keyboardShown0() {
+        return 0;
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
@@ -441,6 +451,10 @@ final class HostBridgeAndroid {
     @Substitute
     @CFunction("mobilefx_host_keyboard_released")
     private static native void keyboardReleased0(double dpPerSecond);
+
+    @Substitute
+    @CFunction("mobilefx_host_keyboard_shown")
+    private static native double keyboardShown0();
 
 }
 

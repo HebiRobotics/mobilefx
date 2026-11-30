@@ -393,7 +393,7 @@ public class SamplerPagesTest {
         });
     }
 
-    // The camera's level outlined as a box over its tilted horizon (carbon15): a turned surface's outline turns with it,
+    // The camera's level outlined as a box over its tilted horizon: a turned surface's outline turns with it,
     // along the line
     @Test
     public void aTurnedSurfacesOutlineTurnsWithIt() throws Exception {
@@ -510,7 +510,7 @@ public class SamplerPagesTest {
     }
 
     // UIKit's plain list puts the first header's cap 39.0 pt below the bar's controls, ours sat 6.3 pt below on the
-    // Lists and Dialogs pages (iPhone r258): the band 32 px below the bar on iOS, the header after rows as before
+    // Lists and Dialogs pages (on the iPhone): the band 32 px below the bar on iOS, the header after rows as before
     @Test
     public void firstHeaderSitsBelowTheBar() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));

@@ -117,13 +117,13 @@ public final class AlertsPage extends Page {
 
     // a row read under Unread leaves the list as a done one does
     private void swipedRead(AlertRow row) {
-        if (!row.matches(Filter.values()[Math.max(0, filters.getSelectedIndex())], "")) {
+        if (!row.matches(Filter.values()[filters.getSelectedIndex()], "")) {
             row.dismiss(this::filter);
         }
     }
 
     private void filter() {
-        var filter = Filter.values()[Math.max(0, filters.getSelectedIndex())];
+        var filter = Filter.values()[filters.getSelectedIndex()];
         String query = search.getText() == null ? "" : search.getText().strip().toLowerCase(Locale.ROOT);
         group.getRows().setAll(rows.stream().filter(row -> row.matches(filter, query)).toList());
         Node list = group;

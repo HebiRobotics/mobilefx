@@ -2,7 +2,7 @@
 
 The JavaFX apps `example-services` and `example-sampler` take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself, as that of `example-hellofx` does.
 
-<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
+<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. The Android container reads its own volume and does not see them, so they go into it as well, from the checkout: docker run --rm -v "${PWD}:/src:ro" -v mobilefx-m2:/root/.m2 mobilefx-android sh -c "cp -r /src /tmp/src && cd /tmp/src && mvn install -DskipTests" -->
 
 On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 

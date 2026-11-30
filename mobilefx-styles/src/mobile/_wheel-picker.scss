@@ -49,7 +49,7 @@ $selection-radius: shape.$radius-small !default;
   }
 } @else {
   // a disabled wheel at alpha 0.4 as UIPickerColumnView, the rows in their own color over the disabled label's,
-  // measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels")
+  // measured on the iPhone, iOS 27
   .wheel-picker:disabled {
     -fx-opacity: 0.4;
 

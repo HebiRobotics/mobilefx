@@ -34,7 +34,7 @@ public class PersistAppearanceTest {
         }
         assertTrue(started.await(10, TimeUnit.SECONDS));
         Platform.setImplicitExit(false);
-        FxTester.runAndWait(MobileFx::darkProperty);
+        FxTester.runAndWait(MobileFx::systemDarkProperty);
     }
 
     @AfterEach

@@ -227,16 +227,14 @@ public final class TeleopPage extends Page {
      * Current speed scaling mode
      */
     public SpeedMode getSpeedMode() {
-        int idx = Math.max(0, Math.min(SpeedMode.values().length - 1, speedMode.getSelectedIndex()));
-        return SpeedMode.values()[idx];
+        return SpeedMode.values()[speedMode.getSelectedIndex()];
     }
 
     /**
      * Current viewport underlay mode
      */
     public ViewMode getViewMode() {
-        int idx = Math.max(0, Math.min(ViewMode.values().length - 1, viewMode.getSelectedIndex()));
-        return ViewMode.values()[idx];
+        return ViewMode.values()[viewMode.getSelectedIndex()];
     }
 
     /**

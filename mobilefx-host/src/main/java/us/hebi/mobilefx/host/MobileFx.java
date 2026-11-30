@@ -123,7 +123,7 @@ public final class MobileFx {
     /**
      * Whether the system is set to its dark appearance
      */
-    public static ReadOnlyBooleanProperty darkProperty() {
+    public static ReadOnlyBooleanProperty systemDarkProperty() {
         start();
         return dark.getReadOnlyProperty();
     }

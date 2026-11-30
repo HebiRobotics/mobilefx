@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -63,6 +64,11 @@ final class SettingsPage extends Page {
         };
         bars.navigationBarVisibleProperty().addListener(drawn);
         drawn.invalidated(null);
+        var aboutGroup = new ListGroup("About", version(), about(), licenses(),
+                export(showcase, components, slowPaths, bars, dev));
+        if (Boolean.getBoolean("mobilefx.kiosk")) {
+            aboutGroup.getRows().add(ListItem.disclosure("Quit", Platform::exit));
+        }
         rows = new VBox(
                 appearance,
                 new ListGroup("Motion",
@@ -71,8 +77,7 @@ final class SettingsPage extends Page {
                         choices("Material motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses(),
-                        export(showcase, components, slowPaths, bars, dev)));
+                aboutGroup);
         setContent(Page.groupedScrollPane(rows));
     }
 

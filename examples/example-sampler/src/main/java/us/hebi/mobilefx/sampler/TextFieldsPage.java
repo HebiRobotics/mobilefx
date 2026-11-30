@@ -105,10 +105,10 @@ final class TextFieldsPage {
                 section("Text areas", "TextArea"), area,
                 section("Search bars", "SearchBar"), new SearchBar(), query,
                 section("Read only", "TextField · TextArea"), readOnly, readOnlyArea,
-                section("Field slots", "FormField"), search, clearable, price, weight, description, secret,
+                section("Icons, prefix and suffix", "FormField"), search, clearable, price, weight, description, secret,
                 section("One-time code, 000000 is wrong", "OneTimeCodeField"), code,
                 section("Input masks", "InputMasks"), serial, phone,
-                section("Return keys: Next, Next, Done", "FormField"), formName, formEmail, formPassword,
+                section("Return keys: Next, Next, Done", "InputTraits"), formName, formEmail, formPassword,
                 section("Growing text area", "TextArea"), composer);
     }
 
@@ -123,7 +123,7 @@ final class TextFieldsPage {
         return column(section("Card, IBAN and phone", "InputMasks"), card, iban, phone);
     }
 
-    // MotionRef's NestedText with its tall text view: a field at the page's top, where the edit menu has no room above
+    // A tall text view in a scrolling page: a field at the page's top, where the edit menu has no room above
     // it, and a 600 pt area, whose Select All with the keyboard up has room neither above nor below
     static Region editMenu() {
         var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
@@ -179,7 +179,7 @@ final class TextFieldsPage {
         });
         return column(section("Form fields", "FormField"), new FormField("Name", "Alex"), field,
                 section("Filled fields", "TextField"), filledName, filledEmail, filledPassword,
-                section("Example text", "FormField"), address, name,
+                section("Placeholders", "FormField"), address, name,
                 section("Multiline", "FormField"), notes, steps, comment);
     }
 

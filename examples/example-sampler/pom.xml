@@ -39,6 +39,12 @@
     </properties>
 
     <dependencies>
+        <!-- HEBI's photos, clip, model and pictures, under their own license -->
+        <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>example-sampler-assets</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>us.hebi.mobilefx</groupId>
             <artifactId>mobilefx-host</artifactId>

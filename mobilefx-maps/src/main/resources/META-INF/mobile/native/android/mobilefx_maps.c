@@ -87,10 +87,10 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
             text);
 }
 
-// markers: MapView.addMarker0 in the image calls this directly
-void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
-    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDD)V", (jint) viewId, (jint) marker,
-            (jdouble) latitude, (jdouble) longitude);
+// markers: MapView.addMarker0 in the image calls this directly, at the index of the map's markers, the first lowest
+void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
+    mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDDI)V", (jint) viewId, (jint) marker,
+            (jdouble) latitude, (jdouble) longitude, (jint) index);
 }
 
 // MapView.removeMarker0 in the image calls this directly

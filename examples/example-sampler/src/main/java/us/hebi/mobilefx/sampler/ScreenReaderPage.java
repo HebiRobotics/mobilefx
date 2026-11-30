@@ -44,8 +44,8 @@ final class ScreenReaderPage {
         var list = new ListView<>(FXCollections.observableArrayList("Arm", "Gripper", "Module", "Base"));
         list.setPrefHeight(176);
         list.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> Sampler.log("sampler: reader row " + item));
-        return column(section("Buttons"), flow(tap, refresh), count, section("Switch"), wifi,
-                section("TextField"), name, section("ListView"), list);
+        return column(section("Buttons", "Button · IconButton"), flow(tap, refresh), count, section("Switch in a row", "ListItem · Switch"), wifi,
+                section("Text field", "TextField"), name, section("List", "ListView"), list);
     }
 
     private ScreenReaderPage() {

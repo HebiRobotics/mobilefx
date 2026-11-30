@@ -335,7 +335,6 @@ public class MobileRoot extends Region {
             blurOnKeyboardHide();
         }
         keyboardUp = overlap > 0;
-        keyboardShown = duration.greaterThan(Duration.ZERO) && overlap > 0 ? overlap : Math.max(keyboardShown, overlap);
         if (keyboardMotion != null) {
             keyboardMotion.stop();
             keyboardMotion = null;
@@ -378,11 +377,6 @@ public class MobileRoot extends Region {
     // what applyKeyboard was given, in its animation: the keyboard's overlap of the scene
     double getHostKeyboardOverlap() {
         return keyboard.get();
-    }
-
-    // what applyKeyboard was given at the end of the keyboard's last show, the most since then without one, 0 before
-    double getHostKeyboardShown() {
-        return keyboardShown;
     }
 
     // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
@@ -1090,7 +1084,6 @@ public class MobileRoot extends Region {
     private Scene hookedScene;
     private Animation keyboardMotion;
     private boolean keyboardUp;
-    private double keyboardShown;
     // the last node that the system's keyboard was up for, see blurOnKeyboardHide
     private Node keyboardFor;
     private final ChangeListener<Node> keyboardOwner = (obs, old, owner) -> {

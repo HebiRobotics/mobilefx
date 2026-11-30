@@ -4,13 +4,19 @@
 #   VERSION_CODE       GITHUB_RUN_NUMBER plus VERSION_CODE_OFFSET, 1 outside of GitHub (versionCode)
 #   MARKETING_VERSION  VERSION_NAME up to its first -, at most three numbers (CFBundleShortVersionString)
 #   BUILD_NUMBER       VERSION_CODE (CFBundleVersion)
-# VERSION_NAME and VERSION_CODE that are already set are kept.
+# A v* tag has to be the root pom's version. VERSION_NAME and VERSION_CODE that are already set are kept.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
 if [ -z "${VERSION_NAME:-}" ]; then
     case "${GITHUB_REF_TYPE:-}:${GITHUB_REF_NAME:-}" in
-        tag:v*) VERSION_NAME=${GITHUB_REF_NAME#v} ;;
+        tag:v*)
+            VERSION_NAME=${GITHUB_REF_NAME#v}
+            pom_version=$(sed -n 's|^    <version>\(.*\)</version>.*$|\1|p' "$root/pom.xml" | head -n 1)
+            if [ "$VERSION_NAME" != "$pom_version" ]; then
+                echo "version.sh: tag $GITHUB_REF_NAME is not the root pom's version $pom_version" >&2
+                exit 1
+            fi ;;
         *) VERSION_NAME=$(sed -n 's|^    <version>\(.*\)</version>.*$|\1|p' "$root/pom.xml" | head -n 1) ;;
     esac
 fi

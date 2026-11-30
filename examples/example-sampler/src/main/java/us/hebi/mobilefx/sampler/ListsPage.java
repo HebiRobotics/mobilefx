@@ -41,9 +41,12 @@ import static us.hebi.mobilefx.sampler.SamplerPages.sticky;
 final class ListsPage {
 
     static Region create() {
-        return refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
-                connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Messages"), messageRows(),
-                sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()));
+        return refreshing(joined(sticky("Rows with tags", "ListItem · Tag"), statusRows(),
+                sticky("Disclosure and switch", "ListItem"), connectionRows(),
+                sticky("Checkmarks", "ListItem"), unitRows(),
+                sticky("Messages", "ListItem"), messageRows(),
+                sticky("Swipe and reorder", "SwipeRow · ListReorder"), swipeAndReorder(),
+                sticky("Index", "SectionIndex"), sectionIndex()));
     }
 
     // an inbox: the sender with the time, the subject and a two-line preview, the first one unread

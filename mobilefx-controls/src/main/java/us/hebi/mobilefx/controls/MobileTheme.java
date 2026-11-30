@@ -654,7 +654,7 @@ public final class MobileTheme {
         /**
          * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
          * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
-         * platform's dark property here (MobileFx.darkProperty() of mobilefx-host). Takes effect at once.
+         * platform's dark property here (MobileFx.systemDarkProperty() of mobilefx-host). Takes effect at once.
          *
          * @param dark null for JavaFX's own preferences, as on the desktop
          */
@@ -882,6 +882,11 @@ public final class MobileTheme {
              *                        where it is nearer
              */
             void released(double pixelsPerSecond);
+
+            /**
+             * The keyboard's overlap once shown, as the host has it also after a rotation, 0 before it knows
+             */
+            double shown();
 
         }
 

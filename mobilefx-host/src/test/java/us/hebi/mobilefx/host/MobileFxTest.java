@@ -126,7 +126,7 @@ public class MobileFxTest {
 
     @Test
     public void throwsOffTheFxThread() {
-        onFx(MobileFx::darkProperty);
+        onFx(MobileFx::systemDarkProperty);
         var error = assertThrows(IllegalStateException.class, MobileFx::checkReady);
         assertTrue(error.getMessage().endsWith(Thread.currentThread().getName()), error.getMessage());
         onFx(() -> {
@@ -140,7 +140,7 @@ public class MobileFxTest {
     public void usableAfterAUseOffTheFxThread() throws Exception {
         try (var loader = new FreshPackage()) {
             MethodHandle dark = MethodHandles.publicLookup().findStatic(loader.loadClass(MobileFx.class.getName()),
-                    "darkProperty", MethodType.methodType(ReadOnlyBooleanProperty.class));
+                    "systemDarkProperty", MethodType.methodType(ReadOnlyBooleanProperty.class));
             Throwable offThread = assertThrows(Throwable.class, () -> dark.invoke());
             assertNotNull(onFx(() -> {
                 try {

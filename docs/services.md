@@ -27,7 +27,7 @@ A module is one Maven dependency of the group `us.hebi.mobile`. Its jar brings t
 
 ## What all of them share
 
-**Threads.** A service calls its listeners and completes its futures on the platform's thread, which is the main thread of the system and not JavaFX's. An FX app passes an executor to get them on the FX thread:
+**Threads.** Every listener takes the executor that runs it, `Platform::runLater` for the FX thread or `Runnable::run` for the platform's thread, which is the main thread of the system and not JavaFX's. Futures complete on the platform's thread, and an FX app passes `Platform::runLater` to their async methods:
 
 ```java
 MobilePlatform.addPowerListener(this::showBattery, Platform::runLater);

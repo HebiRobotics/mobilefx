@@ -22,7 +22,6 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -196,7 +195,7 @@ final class TopAppBarsPage {
     }
 
     private static Region section(String header, Node body) {
-        return new VBox(new ListSection(header), body);
+        return new VBox(SamplerPages.group(header, "TopAppBar"), body);
     }
 
     private TopAppBarsPage() {

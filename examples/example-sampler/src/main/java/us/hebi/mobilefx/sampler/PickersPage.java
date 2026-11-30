@@ -43,7 +43,7 @@ final class PickersPage {
                 ListItem.control("Tall list", tall), ListItem.control("Editable", editable),
                 section("Choice boxes", "ChoiceBox"), ListItem.control("ChoiceBox", choice),
                 section("Spinners", "Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
-                section("Wheels", "WheelPicker"), wheels(),
+                section("Wheel pickers", "WheelPicker"), wheels(),
                 section("Color grid", "ColorGrid"), colors());
     }
 
@@ -55,7 +55,7 @@ final class PickersPage {
         var editableSpinner = new Spinner<Integer>(0, 10, 7);
         editableSpinner.setEditable(true);
         return column(
-                section("Prompt text", "ComboBox"), editable,
+                section("Editable with a prompt", "ComboBox"), editable,
                 section("Spinner limits", "Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
                 new Spinner<Integer>(0, 10, 3));
     }

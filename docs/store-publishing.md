@@ -4,7 +4,7 @@ This page is the sampler's own release process, how this repository builds `exam
 
 The sampler is built for the stores by two scripts and uploaded by two reusable GitHub workflows. `scripts/ci/android-release.sh` builds the Android image with Maven and the release bundle with Gradle and checks it for 16 KB pages. `scripts/ci/ios-release.sh` builds the iOS framework with Maven, archives the app with Xcode and hands it to App Store Connect.
 
-`.github/workflows/publish-android.yml` and `publish-ios.yml` run them on GitHub's runners and upload the results, and `publish-sampler.yml` calls both for `examples/example-sampler` on every `v*` tag. The same scripts run on a workstation, so a release build looks the same wherever it was made.
+`.github/workflows/publish-android.yml` and `publish-ios.yml` run them on GitHub's runners and upload the results, and `publish-sampler.yml` calls both for `examples/example-sampler` when it is run by hand. The pipeline has not shipped a build yet, and the `v*` tag trigger returns after a first green manual run. The same scripts run on a workstation, so a release build looks the same wherever it was made.
 
 Some of the setup happens once by hand in Play Console and App Store Connect, since neither store lets a new app be created from CI. This guide walks through it in order: the ids, Google Play, App Store Connect, GitHub, and cutting a release.
 
@@ -74,7 +74,7 @@ gcloud iam service-accounts add-iam-policy-binding play-publisher@PROJECT.iam.gs
 
 The provider's full name, `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/mobilefx`, goes into the variable `GCP_WORKLOAD_IDENTITY_PROVIDER` and the service account's email into `GCP_SERVICE_ACCOUNT`. The simpler way is a JSON key of the service account, created under its Keys tab, whose content goes into the secret `PLAY_SERVICE_ACCOUNT_JSON`. The workflow uses workload identity when `GCP_WORKLOAD_IDENTITY_PROVIDER` is set and the JSON key otherwise.
 
-Play has the tracks internal, alpha (closed testing), beta (open testing) and production. A tag uploads to internal, and a manual run of `publish-sampler.yml` uploads to the track it is given. As long as the app has never been published, Play only accepts releases as drafts, so set the variable `ANDROID_RELEASE_STATUS` to `draft` until then and roll the drafts out by hand. When the production upload fails with "Precondition check failed", the app still lacks a release on an earlier track or a part of its store listing.
+Play has the tracks internal, alpha (closed testing), beta (open testing) and production. A manual run of `publish-sampler.yml` uploads to the track it is given, internal by default. As long as the app has never been published, Play only accepts releases as drafts, so set the variable `ANDROID_RELEASE_STATUS` to `draft` until then and roll the drafts out by hand. When the production upload fails with "Precondition check failed", the app still lacks a release on an earlier track or a part of its store listing.
 
 ## App Store Connect
 
@@ -90,7 +90,7 @@ An uploaded build appears in TestFlight once App Store Connect has processed it.
 
 App Store Connect asks for the export compliance of every build until the app's `Info.plist` answers it with `ITSAppUsesNonExemptEncryption`. The image holds the JDK's own TLS and cryptography, so the answer is the app owner's to make. The sampler answers `false`, as it opens no connection and encrypts nothing itself.
 
-Tags and testing runs send the sampler to TestFlight testers. A production run also submits its build to App Store Connect for an App Store release, which App Review may hold to the minimum functionality guideline (4.2), since the sampler is a reference app for developers.
+Testing runs send the sampler to TestFlight testers. A production run also submits its build to App Store Connect for an App Store release, which App Review may hold to the minimum functionality guideline (4.2), since the sampler is a reference app for developers.
 
 ## GitHub
 
@@ -98,7 +98,7 @@ The workflows keep the store credentials in four environments, which a repositor
 
 - `android-internal`, for uploads to the internal, alpha and beta tracks.
 - `android-production`, for uploads to production, with required reviewers.
-- `testflight`, for the iOS uploads of tags and testing runs.
+- `testflight`, for the iOS uploads of testing runs.
 - `app-store`, for the iOS uploads of production runs, with required reviewers.
 
 Required reviewers are set per environment under Deployment protection rules. A run that reaches one of the two production environments waits until a reviewer approves it, and only then are the environment's secrets handed to the job. Limit all four environments to the default branch and the tags `v*` under Deployment branches and tags, so that other branches cannot reach the credentials.
@@ -131,7 +131,7 @@ The organization has to allow the repository to use its larger runners, under th
 
 ## Cutting a release
 
-A release starts from a tag of the repository's version, the root pom's without `-SNAPSHOT`. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix, so a tag has one to three numbers, such as `v0.1.0` or `v0.1.0-rc1`. A run without a tag takes the root pom's version as it is, `0.1.0-SNAPSHOT` today, which `scripts/ci/version.sh` reduces to `0.1.0` for iOS.
+A release starts from a tag on a commit whose root pom carries the release version, and the tag is `v` followed by exactly that version. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix, so a tag has one to three numbers, such as `v0.1.0` or `v0.1.0-rc1`. A tag that is not the root pom's version fails the run. A run without a tag takes the root pom's version as it is, `0.1.0-SNAPSHOT` today, which `scripts/ci/version.sh` reduces to `0.1.0` for iOS.
 
 The version code on Android and the build number on iOS are the workflow's run number plus `VERSION_CODE_OFFSET`. Both stores refuse a number they have seen, so raise the offset past the highest uploaded one when the workflow is recreated or the numbers collide otherwise.
 
@@ -140,7 +140,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The tag's run uploads to Play's internal track and to TestFlight. A manual run of `publish-sampler.yml` from the Actions tab or the command line uploads to another track, and to one platform when asked:
+A manual run of `publish-sampler.yml` from the Actions tab or the command line uploads to Play's internal track and to TestFlight by default, or to another track, and to one platform when asked:
 
 ```
 gh workflow run publish-sampler.yml --ref v0.1.0 -f track=production

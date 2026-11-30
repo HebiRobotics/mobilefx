@@ -23,7 +23,7 @@ class MobileCameraTest {
     void desktopRecordingTellsTheFailureListener() {
         List<Failure> failures = new ArrayList<>();
         Consumer<Failure> listener = failures::add;
-        MobileCamera.addFailureListener(listener);
+        MobileCamera.addFailureListener(listener, Runnable::run);
         try {
             assertFalse(MobileCamera.isAvailable());
             MobileCamera.startRecording(Path.of("recording.mp4"), 30, false, new RecordingListener() {

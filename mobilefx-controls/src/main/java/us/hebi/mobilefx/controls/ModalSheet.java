@@ -83,8 +83,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         sheet.focusReturn.capture(host, focusBefore);
         MobileRoot.inheritStyle(sheet, from);
         host.show(sheet);
-        // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
-        // comes in, and its padding
+        // styled as it joins, since the next lines read its styled values: its motion style decides what it is, where
+        // and how it comes in, and its padding
         sheet.applyCss();
         sheet.appear();
         sheet.shownChanged();

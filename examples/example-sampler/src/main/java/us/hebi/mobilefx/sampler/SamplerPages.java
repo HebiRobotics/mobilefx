@@ -346,7 +346,7 @@ public class SamplerPages {
                         .layers("top-app-bar"),
                 demo(DEMOS, "Adaptive Navigation", "Phone tabs, tablet rail, sidebar & drawer",
                         AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
-                demo(DEMOS, "Live Charts", "48 kHz audio, 1M walk & PID", ChartsPage::create),
+                demo(DEMOS, "Live Charts", "Audio, RNG, PID & IMU", ChartsPage::create),
                 demo(DEMOS, "3D Viewer", "Orbit, pan & tilt a T8 actuator", Viewer3dApp::create),
                 demo(DEMOS, "Native Maps", "Search & toolbar over live maps", MapsApp::create)
                         .layers("search-bar", "floating-toolbar"),
@@ -411,6 +411,22 @@ public class SamplerPages {
     static ListSection sticky(String text) {
         var header = new ListSection(text);
         header.setSticky(true);
+        return header;
+    }
+
+    static ListSection sticky(String text, String api) {
+        var header = group(text, api);
+        header.setSticky(true);
+        return header;
+    }
+
+    /** A group's header of a joined page, and at its end the classes it shows in the section's monospace tag */
+    static ListSection group(String text, String api) {
+        var tag = TextRole.FOOTNOTE.label(api);
+        tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
+        tag.getStylesheets().add(STYLESHEET);
+        var header = new ListSection(text);
+        header.setTrailing(tag);
         return header;
     }
 

@@ -28,7 +28,9 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 ## Building an image
 
-**"... images need the OpenJFX jars of ..., build them on ...".** An Android image builds only on Linux x86_64 and an iOS image only on an Apple Silicon Mac, because JavaFX's jars from Maven Central are per host. From Windows or an Intel Mac, build Android in a Linux container or on a Linux machine.
+**"... images need the OpenJFX jars of ..., build them on ...".** An Android image builds only on Linux x86_64 and an iOS image only on an Apple Silicon Mac, because JavaFX's jars from Maven Central are per host. From Windows or a Mac, build Android in the Linux container of `docker/android`, which a Mac with Apple Silicon emulates, or on a Linux machine.
+
+**"there is no POM in this directory (/app)" in the Android container.** Docker does not share the project's folder with its virtual machine, so the mount is empty. Docker Desktop shares `/Users` on a Mac, Colima only the home directory unless its `mounts` list names others. Move the project into a shared folder or share its folder.
 
 **"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `openjfx.version` and `jfx.static.version` differ. The versions in the table of [Your own project](your-own-project.md) move together.
 

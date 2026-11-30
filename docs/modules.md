@@ -32,9 +32,9 @@ On Android the natives read the NDK's sensor queue. On iOS CoreMotion's handlers
 
 `mobilefx-controls` is a JavaFX library with the look and motion of both platforms, which also runs on the desktop JVM. `MobileTheme.install()` makes the iOS or Android stylesheet the user-agent stylesheet of the whole application, so plain JavaFX controls follow it without app code, and its appearance (system, light or dark) becomes each scene's color scheme, its animations (system, full, reduced, cross-fade or off) the scene's reduced motion.
 
-On the phones `MobileFxLauncher` of `mobilefx-host` passes `MobileFx.darkProperty()` to `MobileTheme.Host.setSystemDark` and `MobileFx.reducedMotionProperty()` to `MobileTheme.Host.setSystemReducedMotion` for the app, since glass reports no preferences there.
+On the phones `MobileFxLauncher` of `mobilefx-host` passes `MobileFx.systemDarkProperty()` to `MobileTheme.Host.setSystemDark` and `MobileFx.reducedMotionProperty()` to `MobileTheme.Host.setSystemReducedMotion` for the app, since glass reports no preferences there.
 
-Its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and the motion engine come from Scope Mobile. Classes whose names end in `Skin` are public only because the stylesheets name them in `-fx-skin`: they are not API and may change in any release, as may the `internal` packages. Its [README](../mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use.
+It has its own controls (shell with tabs, pages and sheets, top bar, rows, switch, pull to refresh, ...) and a motion engine. Classes whose names end in `Skin` are public only because the stylesheets name them in `-fx-skin`: they are not API and may change in any release, as may the `internal` packages. Its [README](../mobilefx-controls/README.md) lists every control with what differs between the two platforms and a few lines of its use.
 
 `mobilefx-styles` holds the SCSS of the two stylesheets on top of AtlantaFX, and `examples/example-sampler` shows every control in both themes, the same app on the phones and in a phone-sized window on the desktop.
 

@@ -2,6 +2,7 @@
    page's joystick area and the slow paths overlay's rule over each outline */
 .api-tag {
   -fx-font-family: monospace;
+  -fx-font-weight: normal;
 }
 
 .joystick-area {

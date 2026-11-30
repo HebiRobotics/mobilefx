@@ -640,7 +640,7 @@ public class RootOverlaysTest {
             shows.put("the shell's drawer", shell::showDrawer);
             shows.put("dialog", () -> new SceneDialog("Delete?", null, ButtonType.OK).show(host, result -> {
             }));
-            shows.put("an app's Alert", () -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null));
+            shows.put("an app's Alert", () -> SceneDialog.show(shell, new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), null));
             shows.put("popover", () -> new Popover(new Label("Content")).show(button));
             shows.put("snackbar", () -> new Snackbar("Deleted").show(button));
             shows.forEach((kind, show) -> {

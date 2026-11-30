@@ -1347,7 +1347,7 @@ class Chrome {
     static final double SCREEN_OFFSET = 16;
     static final double IOS_TOOLBAR_INTO_SAFE_AREA = 6;
     // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
-    // MotionRef), for the top bar's fade and taken for the bottom one
+    // iOS 27), for the top bar's fade and taken for the bottom one
     static final double EDGE_FADE_REACH = 40;
     // [px] the row of the tab bar at the top, the library's iOS bar row ($bar-height), where UIKit's is 54 pt (T 86 below
     // a safe area of 32 on the iPad)

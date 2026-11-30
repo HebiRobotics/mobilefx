@@ -2,7 +2,7 @@
 
 An app that shows every control of mobilefx-controls and the stock JavaFX controls a phone app commonly uses in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Showcase tab, the first one, switches between the iOS and the Material look and opens the demo apps: Live Charts, 3D Viewer, Robot Teleop, Native Maps and Native Camera as cards, followed by App Screens (starting with Onboarding) and Platform & Navigation. Its Components tab lists the pages by group, Controls, Lists and content, Navigation and overlays and Styles, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter, and the app's version and what it is.
 
-The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobilefx.sampler.Sampler`, and takes its build from `examples/pom.xml` like the other JavaFX example apps. It is not installed into the local Maven repository.
+The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobilefx.sampler.Sampler`, and takes its build from `examples/pom.xml` like the other JavaFX example apps. It is not installed into the local Maven repository. HEBI's photos, clip, model and pictures that it shows are in the `assets` module, under their own [LICENSE](assets/LICENSE).
 
 ## On the desktop
 

@@ -47,9 +47,9 @@ $elevation: none !default;
     -fx-border-color: -color-fab-fg;
   }
 
-  // a disabled filled UIButton.Configuration's fill and label (native-reference.md), no opacity; on Android the
-  // filled button's disabled colors, as the fab's own colors beat .button:disabled's there (Compose's FAB has no
-  // disabled state, a disabled one looked enabled)
+  // a disabled filled UIButton.Configuration's fill and label, no opacity; on Android the filled button's disabled
+  // colors, as the fab's own colors beat .button:disabled's there (Compose's FAB has no disabled state, a disabled one
+  // looked enabled)
   &:disabled {
     -color-fab-bg: -color-button-disabled;
     -color-fab-fg: -color-button-fg-disabled;

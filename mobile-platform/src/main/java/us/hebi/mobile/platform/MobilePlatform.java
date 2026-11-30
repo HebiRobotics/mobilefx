@@ -195,17 +195,11 @@ public final class MobilePlatform {
 
     /**
      * @param listener called with the new state
-     * @param executor runs the listener
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
+     *                 platform's thread
      */
     public static void addAppStateListener(Consumer<AppState> listener, Executor executor) {
         appStateListeners.add(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called with the new state on the platform's thread
-     */
-    public static void addAppStateListener(Consumer<AppState> listener) {
-        appStateListeners.add(listener, null);
     }
 
     public static void removeAppStateListener(Consumer<AppState> listener) {
@@ -378,17 +372,11 @@ public final class MobilePlatform {
      * @param listener called after the screen size, the density, the text size, the orientation, the display
      *                 rotation, the dark appearance, reduced motion, cross-fade or show passwords changed, with the
      *                 getters already updated
-     * @param executor runs the listener
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
+     *                 platform's thread
      */
     public static void addDisplayListener(Runnable listener, Executor executor) {
         displayListeners.add(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called on the platform's thread, as for addDisplayListener(listener, executor)
-     */
-    public static void addDisplayListener(Runnable listener) {
-        displayListeners.add(listener, null);
     }
 
     public static void removeDisplayListener(Runnable listener) {
@@ -419,17 +407,11 @@ public final class MobilePlatform {
     /**
      * @param listener called after the battery or the thermal state changed, with the getters
      *                 already updated
-     * @param executor runs the listener
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
+     *                 platform's thread
      */
     public static void addPowerListener(Runnable listener, Executor executor) {
         powerListeners.add(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called on the platform's thread, as for addPowerListener(listener, executor)
-     */
-    public static void addPowerListener(Runnable listener) {
-        powerListeners.add(listener, null);
     }
 
     public static void removePowerListener(Runnable listener) {
@@ -649,17 +631,11 @@ public final class MobilePlatform {
      *
      * @param listener called with the copy. Files that arrived before the first listener, as the
      *                 one the app was started with, go to that one right here
-     * @param executor runs the listener, also for the files that arrived before
+     * @param executor runs the listener, also for the files that arrived before. Platform::runLater for the
+     *                 JavaFX thread or Runnable::run for the platform's thread
      */
     public static void addFileOpenListener(Consumer<Path> listener, Executor executor) {
         addOpenListener(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called on the platform's thread, as for addFileOpenListener(listener, executor)
-     */
-    public static void addFileOpenListener(Consumer<Path> listener) {
-        addOpenListener(listener, null);
     }
 
     private static void addOpenListener(Consumer<Path> listener, Executor executor) {
@@ -670,7 +646,7 @@ public final class MobilePlatform {
             openedBefore.clear();
         }
         for (Path file : waiting) {
-            run(executor, () -> listener.accept(file));
+            executor.execute(() -> listener.accept(file));
         }
     }
 
@@ -686,17 +662,11 @@ public final class MobilePlatform {
      *
      * @param listener called with the URL as the system gave it. URLs that arrived before the first
      *                 listener, as the one the app was started with, go to that one right here
-     * @param executor runs the listener, also for the URLs that arrived before
+     * @param executor runs the listener, also for the URLs that arrived before. Platform::runLater for the
+     *                 JavaFX thread or Runnable::run for the platform's thread
      */
     public static void addUrlOpenListener(Consumer<String> listener, Executor executor) {
         addUrlListener(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener called on the platform's thread, as for addUrlOpenListener(listener, executor)
-     */
-    public static void addUrlOpenListener(Consumer<String> listener) {
-        addUrlListener(listener, null);
     }
 
     private static void addUrlListener(Consumer<String> listener, Executor executor) {
@@ -707,20 +677,12 @@ public final class MobilePlatform {
             urlsBefore.clear();
         }
         for (String url : waiting) {
-            run(executor, () -> listener.accept(url));
+            executor.execute(() -> listener.accept(url));
         }
     }
 
     public static void removeUrlOpenListener(Consumer<String> listener) {
         urlListeners.remove(listener);
-    }
-
-    private static void run(Executor executor, Runnable call) {
-        if (executor == null) {
-            call.run();
-        } else {
-            executor.execute(call);
-        }
     }
 
 

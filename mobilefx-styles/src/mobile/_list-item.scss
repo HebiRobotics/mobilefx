@@ -547,9 +547,8 @@ $index-padding-y: 1px !default;
     -color-list-item-bg-selected: $group-row-bg;
   }
 } @else {
-  // a disabled UITableViewCell, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors"): the
-  // title and the image in tertiaryLabel, the secondary text in quaternaryLabel, the chevron and the background as they
-  // are. A tag in it as a disabled label.
+  // a disabled UITableViewCell, measured on the iPhone, iOS 27: the title and the image in tertiaryLabel, the secondary
+  // text in quaternaryLabel, the chevron and the background as they are. A tag in it as a disabled label.
   .list-item:disabled {
     .title {
       -fx-text-fill: -color-content-disabled;
@@ -589,7 +588,7 @@ $index-padding-y: 1px !default;
   }
 }
 
-// the letters as a disabled list cell's text, tertiaryLabel on iOS (measured on the iPhone, iOS 27, MotionRef) and
+// the letters as a disabled list cell's text, tertiaryLabel on iOS (measured on the iPhone, iOS 27) and
 // onSurface at 0.38 on Android (ColorScheme.kt:1544)
 .section-index:disabled > .title {
   -fx-text-fill: -color-content-disabled;

@@ -17,11 +17,11 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ListenersTest {
 
     @Test
-    public void executorsRunTheirListenersAndNullRunsDirectly() {
+    public void executorsRunTheirListeners() {
         Listeners<Consumer<String>> listeners = new Listeners<>();
         List<String> calls = new ArrayList<>();
         List<Runnable> queued = new ArrayList<>();
-        listeners.add(value -> calls.add("direct " + value), null);
+        listeners.add(value -> calls.add("direct " + value), Runnable::run);
         listeners.add(value -> calls.add("queued " + value), queued::add);
         listeners.deliver(listener -> listener.accept("a"));
         assertEquals(List.of("direct a"), calls);
@@ -35,8 +35,8 @@ public class ListenersTest {
         Listeners<Runnable> listeners = new Listeners<>();
         List<String> calls = new ArrayList<>();
         Runnable listener = () -> calls.add("listener");
-        listeners.add(listener, null);
-        listeners.add(listener, null);
+        listeners.add(listener, Runnable::run);
+        listeners.add(listener, Runnable::run);
         listeners.remove(listener);
         listeners.deliver(Runnable::run);
         assertEquals(List.of("listener"), calls);
@@ -50,13 +50,13 @@ public class ListenersTest {
         List<String> calls = new ArrayList<>();
         listeners.add(() -> {
             throw new IllegalStateException("expected by the test");
-        }, null);
+        }, Runnable::run);
         listeners.add(() -> {
             throw new IllegalStateException("never runs");
         }, call -> {
             throw new IllegalStateException("expected by the test, the executor refuses");
         });
-        listeners.add(() -> calls.add("last"), null);
+        listeners.add(() -> calls.add("last"), Runnable::run);
         listeners.deliver(Runnable::run);
         assertEquals(List.of("last"), calls);
     }

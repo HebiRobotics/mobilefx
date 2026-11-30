@@ -534,13 +534,13 @@ public class ShellNavigationTest {
         for (double scale : new double[]{1, 2}) {
             FxTester.runAndWait(() -> {
                 var shell = new Shell();
-                for (String name : new String[]{"Modules", "Scope", "Settings"}) {
+                for (String name : new String[]{"Modules", "Charts", "Settings"}) {
                     shell.addTab(name, Icons.CHECK, page(name));
                 }
                 new Scene(new MobileRoot(shell), 840, 700).setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, scale));
                 layOut(shell, 840);
                 var rail = Nodes.sceneBounds(shell.lookup(".rail"));
-                for (String name : new String[]{"Modules", "Scope", "Settings"}) {
+                for (String name : new String[]{"Modules", "Charts", "Settings"}) {
                     var label = shell.lookup("#tab-" + name.toLowerCase() + " .label");
                     assertEquals(name, ((Text) label.lookup(".text")).getText(), scale + " whole");
                     assertTrue(rail.contains(Nodes.sceneBounds(label)), scale + " in the rail: " + name);

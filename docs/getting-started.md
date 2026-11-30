@@ -23,14 +23,14 @@ A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX
 
 The exact versions that belong together are in the table of [Your own project](your-own-project.md).
 
-<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
+<!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. The Android container reads its own volume and does not see them, so they go into it as well, from the checkout: docker run --rm -v "${PWD}:/src:ro" -v mobilefx-m2:/root/.m2 mobilefx-android sh -c "cp -r /src /tmp/src && cd /tmp/src && mvn install -DskipTests" -->
 
 ## 1. Create the project
 
 Clone this repository, copy its `examples/example-hellofx` to a `myapp/` outside of the checkout and make it yours:
 
 - Delete `android/`, `ios/`, `target/` and `README.md`. The first Android and iOS builds write `android/` and `ios/` again under the app's names.
-- In `pom.xml`, change `groupId`, `artifactId`, `name` and `description`, `app.name` to `MyApp` and `app.mainClass` to `com.example.myapp.MyApp`.
+- In `pom.xml`, change the project's own `groupId` and `artifactId` at the top, for example to `com.example` and `myapp`, and leave those of the dependencies such as `mobilefx-host` as they are. Change `name` and `description` too, `app.name` to `MyApp` and `app.mainClass` to `com.example.myapp.MyApp`.
 - Move `HelloFx.java` to `src/main/java/com/example/myapp/MyApp.java` and `HelloFxTest.java` to `src/test/java/com/example/myapp/MyAppTest.java`, and change their packages and `HelloFx` to `MyApp` in both.
 
 That leaves:
@@ -142,7 +142,7 @@ adb install android/app/build/outputs/apk/debug/app-debug.apk
 
 The image is about 6 GB, and building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the Android SDK's licenses. The volumes `mobilefx-m2` and `mobilefx-gradle` keep the downloads between runs. Building the image and the app's first build may each take several minutes.
 
-A container sees no phone, so it builds the apk and `adb` on the host installs it. On a Mac with Apple silicon Docker runs the x86_64 image emulated, which is slower. Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set.
+A container sees no phone, so it builds the apk and `adb` on the host installs it. The image is x86_64 on every host, which an Intel Mac runs natively and a Mac with Apple silicon emulates, which is slower, with a warning from Docker that the platform does not match the host. Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set. The container sees only folders that Docker shares with its virtual machine: Docker Desktop shares `/Users` on a Mac and every drive on Windows, Colima only the home directory unless its `mounts` list names others. A folder outside them is empty in the container.
 
 ### What the build writes
 
@@ -181,7 +181,7 @@ Open `ios/App.xcodeproj`, select your team under Signing & Capabilities and run 
 
 ### From the command line
 
-With a simulator booted and after `mvn -Pios-simulator package`, Xcode's command line tools build, install and start the app without opening Xcode:
+`xcrun simctl list devices available` lists the simulators with their ids, `xcrun simctl boot <udid>` boots one of them and `open -a Simulator` shows it. With a simulator booted and after `mvn -Pios-simulator package`, Xcode's command line tools build, install and start the app without opening Xcode:
 
 ```
 xcodebuild -project ios/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build build
@@ -191,7 +191,7 @@ xcrun simctl launch booted com.example.myapp
 
 ## Where to go from here
 
-- [Components](components.md) and the [controls README](../mobilefx-controls/README.md) for what to build screens from, and the sampler (`examples/example-sampler`) to see each control move.
+- [Components](components.md) and the [controls reference](../mobilefx-controls/README.md#controls) for what to build screens from, and the sampler (`examples/example-sampler`) to see each control move.
 - [Theming](theming.md) for the brand color and the app's own styles.
 - [Testing](testing.md) for tests that tap and type on the desktop JVM.
 - [Services](services.md) for sensors, the camera, location, files and settings.

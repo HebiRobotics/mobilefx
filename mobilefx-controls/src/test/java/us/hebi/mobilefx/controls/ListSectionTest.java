@@ -1,0 +1,66 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A header's trailing node sits at its end inside the padding on the title's baseline, a long title wraps or
+ * truncates before it, and the header is at rest after one pulse
+ *
+ * @author Florian Enner
+ * @since 30 Nov 2026
+ */
+public class ListSectionTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxTester.startOrAttach();
+    }
+
+    @FxTest
+    public void trailing() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var title = "A title long enough to run past the tag at the end of a narrow header";
+                var tag = new Label("ListView");
+                var header = new ListSection(title);
+                header.setTrailing(tag);
+                var root = new VBox(header);
+                var scene = new Scene(root, 240, 200);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.layout();
+
+                var end = tag.getBoundsInParent();
+                assertSame(header, tag.getParent(), platform.name());
+                assertEquals(header.getWidth() - header.snappedRightInset(), end.getMaxX(), 0.5, platform.name());
+                var text = (Text) header.lookup(".text");
+                assertTrue(text.getBoundsInParent().getMaxX() <= end.getMinX(), platform + " title before the tag");
+                assertTrue(text.getBoundsInParent().getMaxY() <= header.getHeight() - header.snappedBottomInset() + 0.5,
+                        platform + " wrapped title inside the header");
+                assertEquals(text.getLayoutY() + text.getLayoutBounds().getMinY() + text.getBaselineOffset(),
+                        tag.getLayoutY() + tag.getBaselineOffset(), 0.5, platform + " baseline");
+
+                header.setText("Short");
+                root.layout();
+                assertEquals(root.getWidth() - header.snappedRightInset(), tag.getBoundsInParent().getMaxX(), 0.5,
+                        platform + " a short title's tag at the row's end");
+
+                FxTester.layoutPulse(scene);
+                assertFalse(header.isNeedsLayout(), platform + " after a pulse");
+
+                header.setTrailing(null);
+                assertNull(tag.getParent(), platform.name());
+                assertFalse(header.getChildrenUnmodifiable().contains(tag), platform.name());
+            });
+        }
+    }
+
+}

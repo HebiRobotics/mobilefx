@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * HEBI's robots and actuators for the photo, carousel and avatar pages, the robots as photos and square avatars and
- * the actuators as avatars (sources in photos/README.md). Loaded once, on the FX thread.
+ * the actuators as avatars (sources in assets/README.md). Loaded once, on the FX thread.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -52,7 +52,7 @@ public final class SamplePhotos {
         return robot.toLowerCase() + suffix + (PHOTOGRAPHED.contains(robot) ? ".jpg" : ".png");
     }
 
-    // its -small copy where the picture is larger than drawn (photos/README.md)
+    // its -small copy where the picture is larger than drawn (assets/README.md)
     private static String small(String file) {
         int dot = file.lastIndexOf('.');
         String small = file.substring(0, dot) + "-small" + file.substring(dot);

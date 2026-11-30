@@ -126,7 +126,7 @@ public class SamplerBackTest {
         FxTester.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             opener.requestFocus();
-            SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), opener, results::add);
+            SceneDialog.show(opener, new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), results::add);
             assertNotSame(opener, area.getScene().getFocusOwner(), "in the alert");
             assertTrue(new Sampler().back(area));
             assertEquals(List.of(ButtonType.CANCEL), results);

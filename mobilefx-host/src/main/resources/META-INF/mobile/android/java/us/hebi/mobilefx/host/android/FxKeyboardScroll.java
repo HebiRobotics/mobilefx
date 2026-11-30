@@ -166,6 +166,7 @@ final class FxKeyboardScroll implements WindowInsetsAnimationControlListener, Ch
     public void onReady(WindowInsetsAnimationController controller, int types) {
         this.controller = controller;
         requested = false;
+        activity.keyboardShown = activity.overlap(controller.getShownStateInsets().bottom);
         if (released) {
             settle();
         }

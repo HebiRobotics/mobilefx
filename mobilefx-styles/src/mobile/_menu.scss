@@ -138,9 +138,8 @@ $list-max-width: null !default;
       -fx-border-color: -color-error;
     }
 
-    // UIMenu's disabled row, measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars,
-    // wheels"): the title, a destructive one too, the image and the checkmark in tertiaryLabel, not faded; before the
-    // section title below, which is a disabled item in its own color
+    // UIMenu's disabled row, measured on the iPhone, iOS 27: the title, a destructive one too, the image and the
+    // checkmark in tertiaryLabel, not faded; before the section title below, which is a disabled item in its own color
     @if $ios {
       &:disabled > .label, &.destructive:disabled > .label {
         -fx-text-fill: -color-content-disabled;
@@ -154,7 +153,7 @@ $list-max-width: null !default;
         -fx-background-color: -color-content-disabled;
       }
 
-      // UIKit has no disabled submenu row (an all-disabled UIMenu keeps label colors, round 3), so its chevron as
+      // UIKit has no disabled submenu row (an all-disabled UIMenu keeps label colors), so its chevron as
       // the row's image
       &:disabled > .right-container > .arrow {
         -fx-background-color: -color-content-disabled;

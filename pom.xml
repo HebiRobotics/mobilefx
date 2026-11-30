@@ -68,6 +68,8 @@
     </modules>
 
     <properties>
+        <!-- the deploy stops validated and is published by hand in the Portal, -DautoPublish=true publishes -->
+        <autoPublish>false</autoPublish>
         <!-- where the jars take their LICENSE from -->
         <license.directory>${project.basedir}/..</license.directory>
         <!-- README.md "Your own project" repeats these versions in its table, examples/example-hellofx/pom.xml pins them -->
@@ -465,8 +467,8 @@
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
-                            <autoPublish>true</autoPublish>
-                            <waitUntil>published</waitUntil>
+                            <autoPublish>${autoPublish}</autoPublish>
+                            <waitUntil>validated</waitUntil>
                             <skipPublishing>${maven.deploy.skip}</skipPublishing>
                         </configuration>
                     </plugin>

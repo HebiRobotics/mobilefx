@@ -1,6 +1,6 @@
 # Architecture
 
-How MobileFX works, from the stylesheet that picks a skin down to the frame that reaches the screen, and the considerations behind each part. It is written for people who build on the library or change it. The use of a single control is in the [controls README](../mobilefx-controls/README.md), and the build is in [Building](building.md).
+How MobileFX works, from the stylesheet that picks a skin down to the frame that reaches the screen, and the considerations behind each part. It is written for people who build on the library or change it. The use of a single control is on its family's page in the [controls reference](../mobilefx-controls/README.md#controls), and the build is in [Building](building.md).
 
 ## The parts
 

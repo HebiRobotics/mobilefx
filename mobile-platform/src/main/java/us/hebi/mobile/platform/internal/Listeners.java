@@ -44,11 +44,7 @@ public final class Listeners<T> {
     public void deliver(Consumer<? super T> call) {
         for (Registration<T> registration : registrations) {
             try {
-                if (registration.executor == null) {
-                    call.accept(registration.listener);
-                } else {
-                    registration.executor.execute(() -> call.accept(registration.listener));
-                }
+                registration.executor.execute(() -> call.accept(registration.listener));
             } catch (Throwable t) {
                 System.getLogger("mobile-platform").log(System.Logger.Level.ERROR, "a listener threw", t);
             }
@@ -63,7 +59,7 @@ public final class Listeners<T> {
         }
 
         final T listener;
-        final Executor executor; // null runs it directly
+        final Executor executor;
 
     }
 

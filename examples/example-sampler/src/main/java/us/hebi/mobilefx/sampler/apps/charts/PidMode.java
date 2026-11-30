@@ -9,33 +9,28 @@ import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.sensors.MobileSensors;
-import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.SegmentedControl;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 
 import static us.hebi.mobilefx.controls.Nodes.setShown;
 
 /**
- * The Live Charts' PID mode: the position loop's response with its gains, target and plant, or the phone's gyroscope
+ * The Live Charts' PID mode: the position loop's response with its gains, target and plant
  *
  * @author Florian Enner
  * @since 27 Nov 2026
  */
 final class PidMode extends ChartMode {
 
-    PidMode(BooleanSupplier wanted, Runnable update) {
-        this.wanted = wanted;
-        this.update = update;
-
+    PidMode() {
         var y = new DefaultNumericAxis();
         y.setAutoRangePadding(0.1);
+        var renderer = new DotLegendRenderer(data.getTarget(), data.getState());
         renderer.setDrawMarker(false);
         chart = new XYChart(new DefaultNumericAxis(), y);
         chart.getRenderers().setAll(renderer);
@@ -78,21 +73,12 @@ final class PidMode extends ChartMode {
                 slider("Damping", 0, 5, 1, simulation::setDamping),
                 slider("Stiffness", 0, 20, 0, simulation::setStiffness));
         groups = new ListGroup[]{gains, target, system};
-        source.setMaxWidth(Double.MAX_VALUE);
-        source.setSelectedIndex(SOURCE_LOOP);
-        source.selectedIndexProperty().addListener((obs, old, index) -> setImu(index.intValue() == SOURCE_IMU));
         segments.setMaxWidth(Double.MAX_VALUE);
         segments.setSelectedIndex(0);
         setControls(groups[0]);
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
-            if (index.intValue() >= 0) {
-                setControls(groups[index.intValue()]);
-            }
+            setControls(groups[index.intValue()]);
         });
-        if (MobileSensors.isAvailable(Sensor.GYROSCOPE)) {
-            showPidSource();
-        }
-        updateTabs();
         // a finished run in the chart from the start, which Start replaces
         loadPreview();
     }
@@ -104,13 +90,12 @@ final class PidMode extends ChartMode {
 
     @Override
     List<Node> getTabs() {
-        return List.of(source, segments);
+        return List.of(segments);
     }
 
     @Override
     void setSelected(boolean selected) {
-        this.selected = selected;
-        updateTabs();
+        setShown(segments, selected);
     }
 
     @Override
@@ -125,91 +110,6 @@ final class PidMode extends ChartMode {
 
     @Override
     void start() {
-        if (isImu()) {
-            startImu();
-        } else {
-            startPid();
-        }
-    }
-
-    @Override
-    void stop() {
-        MobileSensors.stop(Sensor.GYROSCOPE);
-        if (timer != null) {
-            timer.stop();
-            timer = null;
-        }
-    }
-
-    XYChart getPidChart() {
-        return chart;
-    }
-
-    SegmentedControl getPidSegments() {
-        return segments;
-    }
-
-    SegmentedControl getPidSource() {
-        return source;
-    }
-
-    Slider getSetpoint() {
-        return setpoint;
-    }
-
-    ListItem getPidHeader() {
-        return header;
-    }
-
-    PidData getPidData() {
-        return data;
-    }
-
-    // PID | Phone IMU above the PID mode's controls, where the phone has a gyroscope
-    void showPidSource() {
-        sourceShown = true;
-        updateTabs();
-    }
-
-    // in the PID mode its source where there is a gyroscope and its groups for the loop
-    private void updateTabs() {
-        setShown(source, selected && sourceShown);
-        setShown(segments, selected && !isImu());
-    }
-
-    // the gyroscope's traces in place of the loop's, the loop's controls hidden, the new source running if the old one was
-    private void setImu(boolean on) {
-        if (timer != null) {
-            stop();
-        }
-        renderer.getDatasets().setAll(on
-                ? List.of(data.getImuX(), data.getImuY(), data.getImuZ())
-                : List.of(data.getTarget(), data.getState()));
-        header.setSubtitle(on ? IMU_SUBTITLE : PID_SUBTITLE);
-        updateTabs();
-        for (var group : groups) {
-            setShown(group, !on);
-        }
-        if (!on && !wanted.getAsBoolean()) {
-            loadPreview();
-        }
-        update.run();
-    }
-
-    private boolean isImu() {
-        return source.getSelectedIndex() == SOURCE_IMU;
-    }
-
-    // a finished run of the settings in the chart while stopped
-    private void loadPreview() {
-        if (timer != null || isImu()) {
-            return;
-        }
-        data.loadPreview();
-    }
-
-    // a fresh run at 200 Hz, the setpoint following a flip
-    private void startPid() {
         data.reset();
         timer = new AnimationTimer() {
 
@@ -228,19 +128,32 @@ final class PidMode extends ChartMode {
         timer.start();
     }
 
-    // the gyroscope's samples published once per frame
-    private void startImu() {
-        data.resetImu();
-        timer = new AnimationTimer() {
+    @Override
+    void stop() {
+        if (timer != null) {
+            timer.stop();
+            timer = null;
+        }
+    }
 
-            @Override
-            public void handle(long now) {
-                data.drainImu();
-            }
+    XYChart getPidChart() {
+        return chart;
+    }
 
-        };
-        timer.start();
-        MobileSensors.start(Sensor.GYROSCOPE, PidData.HZ, (nanos, x, y, z, unused) -> data.onImuSample(nanos, x, y, z));
+    SegmentedControl getPidSegments() {
+        return segments;
+    }
+
+    Slider getSetpoint() {
+        return setpoint;
+    }
+
+    // a finished run of the settings in the chart while stopped
+    private void loadPreview() {
+        if (timer != null) {
+            return;
+        }
+        data.loadPreview();
     }
 
     // a settings row whose slider sets the simulation's value, from the start, and redraws its run while stopped
@@ -262,28 +175,17 @@ final class PidMode extends ChartMode {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 
-    private static final int SOURCE_LOOP = 0;
-    private static final int SOURCE_IMU = 1;
-    private static final String PID_SUBTITLE = "200 Hz mass-spring-damper";
-    private static final String IMU_SUBTITLE = "Gyroscope x, y, z at 200 Hz (rad/s)";
-
-    private final BooleanSupplier wanted;
-    private final Runnable update;
     private final PidData data = new PidData();
-    private final DotLegendRenderer renderer = new DotLegendRenderer(data.getTarget(), data.getState());
     private final XYChart chart;
-    private final ListItem header = new ListItem("Position loop", PID_SUBTITLE);
+    private final ListItem header = new ListItem("Position loop", "200 Hz mass-spring-damper");
     private final ListItem response = new ListItem();
     private final ListGroup card;
-    private final SegmentedControl source = new SegmentedControl("PID", "Phone IMU");
     private final SegmentedControl segments = new SegmentedControl("Gains", "Target", "System");
     private final ListGroup[] groups;
     private final Slider setpoint = new Slider(-5, 5, 1);
     private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
     private final BooleanProperty iClamp = new SimpleBooleanProperty(true);
 
-    private boolean sourceShown;
-    private boolean selected;
     private AnimationTimer timer;
 
 }

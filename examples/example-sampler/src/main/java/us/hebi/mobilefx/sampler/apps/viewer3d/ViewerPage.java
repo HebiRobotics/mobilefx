@@ -68,7 +68,7 @@ final class ViewerPage extends Page {
                 (bounds.getMinZ() + bounds.getMaxZ()) / 2);
         orbit = new OrbitCamera(center, HOME_AZIMUTH, HOME_ELEVATION, HOME_DISTANCE);
 
-        // no lights, so that JavaFX's default light at the camera shades it as in Scope
+        // no lights, so that JavaFX's default light at the camera shades it
         var world = new Group(model, grid(center));
         view = new ViewerScene(world);
         view.setFill(Color.TRANSPARENT);
@@ -319,8 +319,7 @@ final class ViewerPage extends Page {
         }
     }
 
-    // Robot Builder's T-Series catalog (catalog.json, variantSkus.ts) for the variants, HEBI-Java's Actuator for the
-    // mass, the size of the model as it stands
+    // HEBI's T-Series catalog for the variants and the mass, the size of the model as it stands
     private static BottomSheet specs(Bounds bounds) {
         var size = String.format(Locale.ROOT, "%.0f × %.0f × %.0f mm", bounds.getWidth(), bounds.getDepth(), bounds.getHeight());
         var actuator = new ListGroup(null,

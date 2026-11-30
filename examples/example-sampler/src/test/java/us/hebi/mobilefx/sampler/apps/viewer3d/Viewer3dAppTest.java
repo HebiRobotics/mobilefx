@@ -396,7 +396,7 @@ public class Viewer3dAppTest {
         });
     }
 
-    // a zero or NaN sample, first or later, is skipped and the next one still turns the view (review of carbon16)
+    // a zero or NaN sample, first or later, is skipped and the next one still turns the view
     @Test
     public void aBrokenSampleIsSkipped() throws Exception {
         var page = show();

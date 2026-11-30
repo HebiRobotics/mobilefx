@@ -23,7 +23,7 @@ import java.util.List;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
- * Text at MotionRef's sizes and weights, SF's face candidates, scripts and emoji
+ * Text at iOS's 13, 17 and 34 pt in three weights, SF's face candidates, scripts and emoji
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -31,7 +31,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 @Reachable(resources = "text-rendering.css")
 final class TextRenderingPage {
 
-    // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
+    // Rows of "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
     // semibold or medium and bold, black on white in light and white on black in dark. A 34 row runs past the S20's
     // screen. Below them, for a device check, the candidate names of SF's Medium and Semibold faces, scripts and emoji.
     static Region create() {

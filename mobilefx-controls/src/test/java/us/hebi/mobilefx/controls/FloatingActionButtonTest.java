@@ -490,7 +490,7 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // a bar item with a title as UIKit shows one, e.g. Scope's running recording time, in the toolbar
+    // a bar item with a title as UIKit shows one, e.g. a running recording time, in the toolbar
     @FxTest
     public void textAsTheTitleOnIos() {
         FxTester.runAndWait(() -> {

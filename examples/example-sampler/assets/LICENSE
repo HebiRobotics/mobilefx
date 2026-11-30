@@ -1,0 +1,6 @@
+Copyright HEBI Robotics. All rights reserved.
+
+The files in this directory are not under the Apache License of the repository they are in.
+
+Anyone may build and run the MobileFX sampler (examples/example-sampler) with these files. They may not be used
+in any other way or anywhere else.

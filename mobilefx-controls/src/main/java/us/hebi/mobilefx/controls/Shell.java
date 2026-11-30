@@ -2466,7 +2466,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * A tab of the shell, from {@link #addTab}
+     * A tab of the shell, from {@link #addTab}. It is no {@link javafx.scene.control.Tab}, as the shell is no TabPane.
      */
     public static final class Tab {
 

@@ -620,7 +620,7 @@ public class Scrolling {
         if (mode == KeyboardDismissMode.INTERACTIVE && MobileTheme.keyboardScroll() != null && root != null) {
             keyboardScroll = MobileTheme.keyboardScroll();
             keyboardAt = root.getHostKeyboardOverlap();
-            keyboardShown = Math.max(keyboardAt, root.getHostKeyboardShown());
+            keyboardShown = Math.max(keyboardAt, keyboardScroll.shown());
             keyboardMoved = false;
         } else if (MobileTheme.hasKeyboard(owner) && (mode != KeyboardDismissMode.INTERACTIVE || !MobileTheme.keyboardFollowsFinger())) {
             scene.getRoot().requestFocus();

@@ -79,7 +79,7 @@ $tick-minor-size: 3px;
   }
 
   // Android's disabled colors are in _controls.scss. UISlider fades its visual element to 0.5, measured on the iPhone,
-  // iOS 27 (native-reference.md, "Disabled, whole-control alpha")
+  // iOS 27
   @if platform.$ios {
     &:disabled {
       -fx-opacity: 0.5;

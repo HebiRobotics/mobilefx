@@ -106,8 +106,8 @@ public class Sampler implements MobileApplication {
         }
 
         var shell = new Shell();
-        var showcase = shell.addTab("Showcase", SHOWCASE, tab -> showcase(shell));
-        var components = shell.addTab("Components", COMPONENTS, tab -> components(shell));
+        var showcase = shell.addTab("Showcase", SHOWCASE, tab -> showcase());
+        var components = shell.addTab("Components", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
@@ -139,35 +139,34 @@ public class Sampler implements MobileApplication {
 
     // the demos' cards and the patterns beside the first of them, Onboarding, until one is picked, or alone with the
     // pattern pushed above them
-    private static Page showcase(Shell shell) {
+    private static Page showcase() {
         var demos = SamplerPages.all().stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList();
         var placeholder = detail(demos.stream().filter(page -> page.getName().equals("Onboarding")).findFirst().orElseThrow());
         var showcase = new Showcase(demos);
         var split = new ListDetailPage(showcase, placeholder);
-        showcase.getTopAppBar().getActions().add(listLookMenu(shell, split, placeholder));
+        showcase.getTopAppBar().getActions().add(listLookMenu(split, placeholder));
         showcase.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
     }
 
     // the catalog of the pages that are neither demos nor checks beside a placeholder, or alone with the page pushed above it
-    private static Page components(Shell shell) {
+    private static Page components() {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
         var catalog = new Catalog("Components", SamplerPages.all().stream()
                 .filter(page -> !page.getGroup().equals(SamplerPages.DEMOS) && !page.getGroup().equals(SamplerPages.CHECKS)).toList());
         var split = new ListDetailPage(catalog, placeholder);
-        catalog.getTopAppBar().getActions().add(listLookMenu(shell, split, placeholder));
+        catalog.getTopAppBar().getActions().add(listLookMenu(split, placeholder));
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
     }
 
     // the list's palette button, gone while the detail or the placeholder beside it has its own
-    private static IconButton listLookMenu(Shell shell, ListDetailPage split, Page placeholder) {
+    private static IconButton listLookMenu(ListDetailPage split, Page placeholder) {
         var look = LookMenu.create();
-        look.visibleProperty().bind(Bindings.createBooleanBinding(() -> split.getTiledFrom() == null
-                        || shell.getWidthClass().compareTo(split.getTiledFrom()) < 0
+        look.visibleProperty().bind(Bindings.createBooleanBinding(() -> !split.isTiled()
                         || (split.getDetail() == null ? placeholder : split.getDetail()).getTopAppBar().getActions().stream()
                         .noneMatch(action -> action.getStyleClass().contains(LookMenu.STYLE_CLASS)),
-                split.detailProperty(), split.tiledFromProperty(), shell.widthClassProperty()));
+                split.detailProperty(), split.tiledProperty()));
         look.managedProperty().bind(look.visibleProperty());
         return look;
     }

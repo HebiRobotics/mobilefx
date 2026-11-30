@@ -1,11 +1,8 @@
-# Publishes example-sampler: a v* tag uploads to Play's internal track and to TestFlight, a manual run picks the Play
-# track and the platforms. production runs in the environments android-production and app-store, which wait for a
-# reviewer. docs/store-publishing.md has the setup.
+# Publishes example-sampler by a manual run, which picks the Play track and the platforms. production runs in the
+# environments android-production and app-store, which wait for a reviewer. docs/store-publishing.md has the setup.
 name: publish-sampler
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       track:

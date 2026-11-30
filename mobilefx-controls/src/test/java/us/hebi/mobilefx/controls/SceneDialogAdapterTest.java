@@ -61,7 +61,7 @@ public class SceneDialogAdapterTest {
             dialog.setResultConverter(type -> type == ButtonType.OK ? "renamed" : null);
             dialog.setOnHidden(hidden::add);
 
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             assertNotNull(shown.getParent());
             assertSame(dialog.getDialogPane(), shown.getDialogPane());
             assertSame(shown, dialog.getDialogPane().getParent());
@@ -73,7 +73,7 @@ public class SceneDialogAdapterTest {
             assertNull(shown.getParent());
 
             // the same Dialog again
-            var again = SceneDialog.show(dialog, shell, results::add);
+            var again = SceneDialog.show(shell, dialog, results::add);
             assertSame(again, dialog.getDialogPane().getParent());
             fire(dialog, ButtonType.CANCEL);
             assertEquals(Arrays.asList("renamed", null), results);
@@ -90,13 +90,13 @@ public class SceneDialogAdapterTest {
                 var results = new ArrayList<ButtonType>();
                 var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
 
-                var shown = SceneDialog.show(dialog, shell, results::add);
+                var shown = SceneDialog.show(shell, dialog, results::add);
                 assertTrue(shell.back());
                 assertEquals(List.of(ButtonType.CANCEL), results);
                 assertEquals(ButtonType.CANCEL, dialog.getResult());
                 assertNull(shown.getParent());
 
-                shown = SceneDialog.show(dialog, shell, results::add);
+                shown = SceneDialog.show(shell, dialog, results::add);
                 tapScrim(shell, shown);
                 assertEquals(platform == MobileOs.ANDROID, shown.getParent() == null, platform.name());
                 assertEquals(platform == MobileOs.ANDROID ? 2 : 1, results.size(), platform.name());
@@ -107,7 +107,7 @@ public class SceneDialogAdapterTest {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             // JavaFX counts No as a cancel button
-            SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Save?", ButtonType.YES, ButtonType.NO), shell, results::add);
+            SceneDialog.show(shell, new Alert(Alert.AlertType.CONFIRMATION, "Save?", ButtonType.YES, ButtonType.NO), results::add);
             assertTrue(shell.back());
             assertEquals(List.of(ButtonType.NO), results);
         });
@@ -119,17 +119,17 @@ public class SceneDialogAdapterTest {
             var shell = shell(MobileOs.ANDROID);
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
-            SceneDialog.show(dialog, shell, results::add);
+            SceneDialog.show(shell, dialog, results::add);
             fire(dialog, ButtonType.OK);
-            SceneDialog.show(dialog, shell, results::add);
+            SceneDialog.show(shell, dialog, results::add);
             assertTrue(shell.back());
             assertEquals(List.of(ButtonType.OK, ButtonType.CANCEL), results, "not the result of before");
 
             // and one without a cancel button still stays
             var apply = dialog(ButtonType.YES, ButtonType.APPLY);
-            SceneDialog.show(apply, shell, results::add);
+            SceneDialog.show(shell, apply, results::add);
             fire(apply, ButtonType.APPLY);
-            var shown = SceneDialog.show(apply, shell, results::add);
+            var shown = SceneDialog.show(shell, apply, results::add);
             assertTrue(shell.back(), "consumed");
             assertNotNull(shown.getParent(), "stays");
             fire(apply, ButtonType.YES);
@@ -144,7 +144,7 @@ public class SceneDialogAdapterTest {
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.YES, ButtonType.APPLY);
 
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             assertTrue(shell.back(), "consumed");
             tapScrim(shell, shown);
             shown.hide();
@@ -157,7 +157,7 @@ public class SceneDialogAdapterTest {
 
             // one that could cancel, kept by the app
             var kept = dialog(ButtonType.OK, ButtonType.CANCEL);
-            shown = SceneDialog.show(kept, shell, results::add);
+            shown = SceneDialog.show(shell, kept, results::add);
             shown.setCancelable(false);
             assertTrue(shell.back(), "consumed");
             tapScrim(shell, shown);
@@ -168,7 +168,7 @@ public class SceneDialogAdapterTest {
 
             // a single button closes without a result, as its window does
             var single = dialog(ButtonType.OK);
-            shown = SceneDialog.show(single, shell, results::add);
+            shown = SceneDialog.show(shell, single, results::add);
             assertTrue(shell.back());
             assertNull(shown.getParent());
             assertEquals(Arrays.asList(ButtonType.APPLY, ButtonType.OK, null), results);
@@ -191,7 +191,7 @@ public class SceneDialogAdapterTest {
                 }
             });
 
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             fire(dialog, ButtonType.OK);
             assertNotNull(shown.getParent(), "stays");
             assertNull(dialog.getResult());
@@ -225,7 +225,7 @@ public class SceneDialogAdapterTest {
             var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
             var own = pane.getScene();
 
-            SceneDialog.show(dialog, shell, results::add);
+            SceneDialog.show(shell, dialog, results::add);
             assertNotSame(pane, own.getRoot(), "out of the Dialog's scene");
             assertSame(shell.getScene(), pane.getScene());
             assertFalse(cancel.isCancelButton(), "Escape comes through back");
@@ -245,7 +245,7 @@ public class SceneDialogAdapterTest {
             assertEquals(List.of(ButtonType.OK), results, "the window's result is the Dialog's");
 
             // and in the scene after the window
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             assertSame(shown, pane.getParent());
             fire(dialog, ButtonType.OK);
             assertEquals(List.of(ButtonType.OK, ButtonType.OK), results);
@@ -266,7 +266,7 @@ public class SceneDialogAdapterTest {
         var pane = FxTester.runAndWait(dialog::getDialogPane);
         FxTester.runAndWait(() -> {
             assertTrue(Motion.isOn(shell));
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             fire(dialog, ButtonType.OK);
             assertNotNull(shown.getParent(), "fades out");
             assertSame(shown, pane.getParent());
@@ -289,7 +289,7 @@ public class SceneDialogAdapterTest {
             var results = new ArrayList<ButtonType>();
             var dialog = dialog(ButtonType.OK, ButtonType.CANCEL);
             var pane = dialog.getDialogPane();
-            var shown = SceneDialog.show(dialog, new Shell(), results::add);
+            var shown = SceneDialog.show(new Shell(), dialog, results::add);
             assertNull(shown.getParent());
             assertNull(pane.getParent());
             assertEquals(Arrays.asList((ButtonType) null), results);
@@ -306,7 +306,7 @@ public class SceneDialogAdapterTest {
             dialog.setOnHidden(hidden::add);
             var pane = dialog.getDialogPane();
 
-            var shown = SceneDialog.show(dialog, shell, results::add);
+            var shown = SceneDialog.show(shell, dialog, results::add);
             new SceneDialog(null, "Saved", ButtonType.OK).show(shell, result -> {
             });
             assertNull(shown.getParent());

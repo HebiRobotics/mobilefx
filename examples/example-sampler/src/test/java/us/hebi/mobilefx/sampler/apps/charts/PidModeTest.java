@@ -114,74 +114,6 @@ public class PidModeTest {
         assertTrue(FxTester.isAtRest(scene), "nothing redraws once drawn");
     }
 
-    // Phone IMU charts the gyroscope's x, y and z in place of the loop, its samples once per frame, until Stop
-    @FxTest
-    public void phoneImuChartsTheGyroscope() throws Exception {
-        var page = pid(show());
-        var scene = page.getPidChart().getScene();
-        assertFalse(shown(page.getPidSource()), "no gyroscope on the desktop");
-        page.showPidSource();
-        assertTrue(shown(page.getPidSource()));
-        page.getPidSource().setSelectedIndex(1);
-        var series = page.getPidChart().getRenderers().get(0).getDatasets();
-        assertEquals(List.of("X", "Y", "Z"), series.stream().map(DataSet::getName).toList());
-        var axes = List.of("x", "y", "z");
-        assertEquals(axes, page.getPidChart().getRenderers().get(0).getDatasetNodes().stream()
-                .flatMap(node -> node.getStyleClass().stream()).filter(axes::contains).toList(), "red, green and blue in charts.css");
-        assertEquals("Gyroscope x, y, z at 200 Hz (rad/s)", page.getPidHeader().getSubtitle());
-        assertFalse(page.getPidSegments().isVisible(), "no groups");
-        assertFalse(shown(slider(page.getContent(), "Kp")), "no gains");
-
-        page.getRun().fire();
-        assertTrue(page.isRunning());
-        for (int i = 0; i < 3; i++) {
-            page.getPidData().onImuSample(1_000_000_000L + i * 5_000_000L, 0.1 * i, 1.5, -0.2);
-        }
-        FxTester.advance(Duration.millis(50));
-        assertEquals(List.of(3, 3, 3), series.stream().map(DataSet::getDataCount).toList());
-        assertEquals(0.01, series.get(0).get(DataSet.DIM_X, 2), 1e-9, "[s] since the first sample");
-        assertEquals(1.5, series.get(1).get(DataSet.DIM_Y, 2));
-        page.getRun().fire();
-        assertFalse(page.isRunning());
-        FxTester.settle(scene);
-        FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(scene), "nothing redraws after Stop");
-
-        page.getPidSource().setSelectedIndex(0);
-        assertFalse(page.isRunning(), "stopped on PID as on Phone IMU");
-        assertEquals(List.of("Setpoint", "State"), series.stream().map(DataSet::getName).toList());
-        assertEquals(List.of(1000, 1000), series.stream().map(DataSet::getDataCount).toList(), "the loop's run again");
-        assertTrue(page.getPidSegments().isVisible());
-        assertTrue(shown(slider(page.getContent(), "Kp")));
-        page.getPidSource().setSelectedIndex(1);
-        assertFalse(page.isRunning(), "stopped on Phone IMU as on PID");
-        assertEquals("Start", page.getRun().getText());
-    }
-
-    // a running source hands Start to the other, PID to Phone IMU and back
-    @FxTest
-    public void theSourceSwitchKeepsRunning() throws Exception {
-        var page = pid(show());
-        page.showPidSource();
-        var series = page.getPidChart().getRenderers().get(0).getDatasets();
-        page.getRun().fire();
-        page.getPidSource().setSelectedIndex(1);
-        assertTrue(page.isRunning(), "running on Phone IMU as on PID");
-        assertEquals("Stop", page.getRun().getText());
-        page.getPidData().onImuSample(1_000_000_000L, 0.1, 0.2, 0.3);
-        FxTester.advance(Duration.millis(50));
-        assertEquals(List.of(1, 1, 1), series.stream().map(DataSet::getDataCount).toList(), "the gyroscope's sample");
-
-        page.getPidSource().setSelectedIndex(0);
-        assertTrue(page.isRunning(), "running on PID as on Phone IMU");
-        assertEquals("Stop", page.getRun().getText());
-        FxTester.advance(Duration.seconds(1));
-        int steps = series.get(1).getDataCount();
-        assertTrue(steps > 0 && steps <= 200, steps + " steps, a fresh run of the loop");
-        page.getRun().fire();
-        assertFalse(page.isRunning());
-    }
-
     private static boolean shown(Node node) {
         for (; node != null; node = node.getParent()) {
             if (!node.isVisible()) {
@@ -231,7 +163,7 @@ public class PidModeTest {
         page.getRun().fire();
         assertTrue(page.isRunning());
         page.getMode().setSelectedIndex(1);
-        assertFalse(page.isRunning(), "stopped on 1M Walk");
+        assertFalse(page.isRunning(), "stopped on RNG");
         assertEquals("Start", page.getRun().getText());
         page.getMode().setSelectedIndex(2);
         assertFalse(page.isRunning(), "still stopped back on PID");
@@ -347,24 +279,6 @@ public class PidModeTest {
         }
     }
 
-    // 3 s of a 1 Hz turn about each axis, a third of a period apart, 10 samples a frame
-    private static void snapshotImu(String name, SnapshotWriter snapshots) throws Exception {
-        var page = pid(show());
-        page.showPidSource();
-        page.getPidSource().setSelectedIndex(1);
-        page.getRun().fire();
-        for (int i = 0; i < 600; i++) {
-            double t = i * 0.005;
-            page.getPidData().onImuSample(i * 5_000_000L, Math.sin(2 * Math.PI * t), Math.sin(2 * Math.PI * (t - 1 / 3.0)),
-                    Math.sin(2 * Math.PI * (t - 2 / 3.0)));
-            if (i % 10 == 9) {
-                FxTester.advance(Duration.millis(50));
-            }
-        }
-        snapshots.write(name, page.getPidChart().getScene().getRoot());
-        page.getRun().fire();
-    }
-
     @FxTest
     public void snapshotsWhileRunning() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
@@ -381,9 +295,6 @@ public class PidModeTest {
                         String name = "pid-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
                         snapshots.write(name + ".png", page.getPidChart().getScene().getRoot());
                         page.getRun().fire();
-                        if (scale == 1) {
-                            snapshotImu("pid-imu-" + MobileTheme.getName() + ".png", snapshots);
-                        }
                     }
                 }
             }
@@ -483,7 +394,7 @@ public class PidModeTest {
         }
     }
 
-    // on an iPad in landscape the chart stayed at its 280 px in the middle of the card (polish8)
+    // on an iPad in landscape the chart stayed at its 280 px in the middle of the card
     @FxTest
     public void onATabletInLandscapeTheChartTakesTheCardsHeight() throws Exception {
         var safeArea = new Insets(24, 0, 20, 0);

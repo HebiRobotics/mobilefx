@@ -2974,6 +2974,8 @@ Text {
 .text-input:disabled {
   -color-input-border: -color-text-field-border-disabled;
   -color-input-bg: -color-text-field-disabled;
+  -fx-text-fill: -color-content-disabled;
+  -fx-prompt-text-fill: -color-content-disabled;
 }
 
 .combo-box:editable:disabled, .spinner:editable > .text-field:disabled {

@@ -44,7 +44,6 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
@@ -93,7 +92,7 @@ public final class MapsPage extends Page {
             map.getMarkers().add(marker);
         }
         map.getMarkers().getFirst().setSnippet("3577 Bigelow Blvd");
-        // first under the pins, where the platform draws later ones on top
+        // first under the pins, as the map draws its markers in order, the first lowest
         label.setAnchor(new Point2D(0.5, 0));
         showLabel();
         outputScale.addListener((obs, old, scale) -> showLabel());
@@ -193,9 +192,9 @@ public final class MapsPage extends Page {
 
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
-        if (MobileOs.current() == MobileOs.DESKTOP) {
+        if (!MapView.isAvailable()) {
             var empty = new EmptyState(PLACE, "Runs on the phone",
-                    "MapKit on iOS and Google Maps on Android draw the map under these JavaFX controls.");
+                    "MapKit on iOS and Google Maps on Android, with its API key, draw the map under these JavaFX controls.");
             empty.setMouseTransparent(true);
             content.getChildren().setAll(map, empty, overlay);
         } else {
@@ -540,7 +539,7 @@ public final class MapsPage extends Page {
     private static final Icon COMPASS = Icon.ofPath("compass", "Compass", "M12 3l4 9H8zM9.5 12L12 20l2.5-8");
     // HEBI's Field Orange
     private static final Color FIELD_ORANGE = Color.web("#E96E38");
-    // the halo of the label's white text, for light and dark maps alike as MapView does not tell which it shows
+    // the halo of the label's white text, which reads on light, dark and satellite maps alike
     private static final Color HALO = Color.rgb(0, 0, 0, 0.7);
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(

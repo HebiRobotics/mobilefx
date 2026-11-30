@@ -74,7 +74,7 @@ $action-padding-x: 24px !default;
     }
 
     // the alert's action capsules, a black or white label, and lighter while held with a fade in and out (measured on
-    // the iPhone, iOS 27, MotionRef)
+    // the iPhone, iOS 27)
     .action, .cancel {
       -fx-alignment: center;
       -fx-text-alignment: center;
@@ -92,8 +92,7 @@ $action-padding-x: 24px !default;
       -fx-text-fill: -color-alert-destructive-fg;
     }
 
-    // a disabled action as a disabled alert action, the gray label on its capsule (measured on the iPhone, iOS 27,
-    // MotionRef)
+    // a disabled action as a disabled alert action, the gray label on its capsule (measured on the iPhone, iOS 27)
     .action:disabled, .cancel:disabled {
       -fx-text-fill: -color-alert-action-fg-disabled;
     }

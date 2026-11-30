@@ -47,7 +47,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
 final class ListVariantsPage {
 
     static Region create() {
-        return joined(sticky("ListView"), listView(), sticky("ListView in sections"), sectionedList(),
+        return joined(sticky("List", "ListView"), listView(),
+                sticky("List in sections", "ListView · ListSection"), sectionedList(),
                 sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
                 sticky("Chat list"), chatList(), sticky("Index"), indexFixture());
     }

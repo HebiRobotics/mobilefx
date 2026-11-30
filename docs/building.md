@@ -13,7 +13,7 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
 ```
 
-On Windows or a Mac, `docker/android` is a Linux container with this toolchain, and [Getting started](getting-started.md#3-run-it-on-an-android-phone) shows how to run Maven in it.
+On Windows or a Mac, `docker/android` is a Linux x86_64 container with this toolchain, emulated on a Mac with Apple Silicon, and [Getting started](getting-started.md#3-run-it-on-an-android-phone) shows how to run Maven in it.
 
 The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom. Next to it is `examples/example-hello/target/android`, a Gradle library module that contains:
 

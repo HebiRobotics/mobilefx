@@ -138,7 +138,7 @@ $tab-float-width:           150px;
         &:disabled {
           -fx-background-color: $color-border, $color-bg;
 
-          // a single disabled segment's label on iOS (measured on the iPhone, iOS 27, MotionRef), Android's disabled
+          // a single disabled segment's label on iOS (measured on the iPhone, iOS 27), Android's disabled
           // look is in _tab-pane.scss. A wholly disabled TabPane grays every tab the same way instead of fading to 0.5
           // as a disabled UISegmentedControl: CSS cannot tell a tab's own disable from its pane's
           @if platform.$ios {
@@ -217,7 +217,7 @@ $tab-float-width:           150px;
       >.tab-down-button {
         -fx-padding: 1em;
 
-        // a disabled UIButton's image (measured on the iPhone, iOS 27, MotionRef)
+        // a disabled UIButton's image (measured on the iPhone, iOS 27)
         @if platform.$ios {
           &:disabled > .arrow {
             -fx-background-color: -color-content-disabled;

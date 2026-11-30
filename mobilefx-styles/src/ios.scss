@@ -89,10 +89,9 @@
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
-  // UIKit's sheet at the large detent, native-reference.md
+  // UIKit's sheet at the large detent
   $bottom-sheet-radius: 39px,
   // UIKit's card below large() at its bottom, ~45-48 pt, concentric with its 8 pt inset on the display's ~55 pt corner
-  // (native-reference.md "Sheets and popovers", p17)
   $bottom-sheet-card-radius: 47px,
   // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
   $alert-button-height: 48px,
@@ -161,7 +160,7 @@
   $spacing: 12px,
   $title-font-weight: normal,
   // valueCell() never ellipsizes: when the title and the value do not fit side by side the value moves under the
-  // title, both wrapping, 2026-11-12 rulings
+  // title, both wrapping
   $value-stacks: true,
   // Settings flips a switch only on a tap on the switch, E41
   $row-toggles: false,
@@ -173,7 +172,7 @@
   // a plain UITableView's header after rows, its cap 30.3 pt below the last row (iOS 27): the band has 8 pt above
   // SF's 17 pt cap, the rest is air above the band
   $header-spacing: 22px,
-  // the first header of a page, its cap 39.0 pt below the bar's controls (iOS 27, MotionRef RowsPlain, r258)
+  // the first header of a page, its cap 39.0 pt below the bar's controls (measured on the iPhone, iOS 27)
   $header-first-spacing: 32px,
   $header-pinned-bg: -color-list-grouped-background,
   // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
@@ -330,7 +329,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   // the smooth corner reaches its straight edge after about 36 pt, drawn as a circular one
   $radius: 36px,
   // the title's baseline 34.7 pt below the card's top and the capsule 16 pt above its bottom, no image column. The
-  // stack is fit from the simulator render vs native-reference.md "Vertical stack" (measured)
+  // stack is fit from the simulator render vs the measured vertical stack
   $padding: 18px 16px 16px 16px,
   $title-role: headline,
   $action-role: headline,
@@ -388,7 +387,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $content-padding-x: 30px,
   $buttons-padding: 20.33px 16px 16px 16px,
   // UIAlertController's fields of iOS 27, 48 pt each and stacked without a gap, filled with 23 pt outer corners (a
-  // circle fitted to the edge), a 1 pt line between them 14.67 pt in from the sides, Body (MotionRef AlertFields, r258)
+  // circle fitted to the edge), a 1 pt line between them 14.67 pt in from the sides, Body (measured on the iPhone)
   $field-height: 48px,
   $field-radius: shape.$radius-small,
   $field-border-width: math.div(1px, 3),
@@ -468,14 +467,14 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
-// The floating controls of Apple Maps on iOS 27: one capsule of 48 pt items, no gap and no divider between them, a
-// lone item its own 48 pt circle (native-reference.md). Glass there; here the bottom app bar's discs, the surface
-// container with a rim of two pixels at 3x and no shadow, as one capsule, the FAB a disc of the same. UIToolbar's
+// The floating controls of Apple Maps on iOS 27: one capsule of 48 pt items, no gap and no divider between them, a lone
+// item its own 48 pt circle. Glass there; here the bottom app bar's discs, the surface container with a rim of two
+// pixels at 3x and no shadow, as one capsule, the FAB a disc of the same. UIToolbar's
 // segmented control sits 5 pt inside the ends of its capsule, 48 pt high with a full radius (174 x 48, radius 24), its
 // segments edge to edge, each the widest label in 15 pt Regular, also when selected, plus 9 pt on each side, the
-// selection 4 pt inside its segment (MotionRef ToolbarSeg, -FTI, -DWM, -FL trees, 2026-11-20).
-// Spacers split the items into a capsule per group across the width, 28 pt inside the screen's edges (MotionRef,
-// iPhone 14 Pro, iOS 27).
+// selection 4 pt inside its segment (read off UIKit's view trees, iOS 27).
+// Spacers split the items into a capsule per group across the width, 28 pt inside the screen's edges (measured on
+// the iPhone 14 Pro, iOS 27).
 @use "mobile/floating-toolbar" with (
   $padding: 0,
   $control-inset: 5px,

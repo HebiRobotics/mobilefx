@@ -1,5 +1,5 @@
-/* The Live Charts demo (ChartsPage): the microphone waveform, the 1M-point random walk and the PID chart in a row under
-   a slim header, and the Wakeup latency check (LatencyPage): its scope and HdrHistogram percentiles. The styles use only
+/* The Live Charts demo (ChartsPage): the microphone waveform, the 1M-point random walk, the PID chart and the gyroscope's chart
+   in a row under a slim header, and the Wakeup latency check (LatencyPage): its scope and HdrHistogram percentiles. The styles use only
    what Prism draws on its fast path (no dashed CSS borders, no opacity < 1, uniform radii). */
 .charts-demo .chart {
   -fx-pref-width: 0;
@@ -62,13 +62,15 @@
 
 /* taller with larger text, in em of the chart's Caption 1, so the y axis keeps its ticks (chart-fx fits a label per
    twice its font size) */
-.charts-demo .chart.pid-chart {
+.charts-demo .chart.pid-chart,
+.charts-demo .chart.imu-chart {
   -fx-pref-height: 280px;
   -fx-min-height: 14em;
 }
 
-/* the PID card's header names the chart, its axes stay unnamed as chart-fx.css leaves them */
-.charts-demo .chart.pid-chart .axis .axis-label {
+/* the PID and IMU cards' headers name the chart, its axes stay unnamed as chart-fx.css leaves them */
+.charts-demo .chart.pid-chart .axis .axis-label,
+.charts-demo .chart.imu-chart .axis .axis-label {
   visibility: hidden;
 }
 
@@ -76,7 +78,8 @@
 .charts-demo:landscape .chart.walk-chart,
 .charts-demo:landscape .chart.audio-chart,
 .charts-demo:landscape .chart.spectrogram-chart,
-.charts-demo:landscape .chart.pid-chart {
+.charts-demo:landscape .chart.pid-chart,
+.charts-demo:landscape .chart.imu-chart {
   -fx-min-height: 0;
 }
 
@@ -96,14 +99,14 @@
   visibility: hidden;
 }
 
-/* the PID card is a grouped list's own, inset as one */
-.charts-demo .charts-pane:pid,
-.root:android .charts-demo .charts-pane:pid {
+/* the PID and IMU cards are a grouped list's own, inset as one */
+.charts-demo .charts-pane:list-card,
+.root:android .charts-demo .charts-pane:list-card {
   -fx-padding: 0;
 }
 
 /* level with the segmented control at the top of the controls */
-.charts-demo:landscape .charts-pane:pid > .list-group {
+.charts-demo:landscape .charts-pane:list-card > .list-group {
   -fx-padding: 8px 16px;
 }
 
@@ -112,7 +115,8 @@
 .charts-demo .chart.walk-chart .axis:vertical,
 .charts-demo .chart.audio-chart .axis:vertical,
 .charts-demo .chart.spectrogram-chart .axis:vertical,
-.charts-demo .chart.pid-chart .axis:vertical {
+.charts-demo .chart.pid-chart .axis:vertical,
+.charts-demo .chart.imu-chart .axis:vertical {
   -fx-side: left;
 }
 

@@ -13,6 +13,7 @@ import us.hebi.mobilefx.controls.OnScreenKeyboard;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
@@ -43,10 +44,22 @@ final class OnScreenKeyboardPage {
             keyboard.setOnReturn(() -> typed.setText("Typed: " + text.delete(0, text.length())));
             // the page's whole width, as at the bottom of a phone
             VBox.setMargin(keyboard, new Insets(0, -16, 0, -16));
-            nodes.add(section(keys.name(), "OnScreenKeyboard"));
+            nodes.add(section(title(keys), "Keys." + keys.name()));
             nodes.add(keyboard);
         }
         return column(nodes.toArray(Node[]::new));
+    }
+
+    // the keys in plain words
+    private static String title(Keys keys) {
+        return switch (keys) {
+            case URL -> "URL";
+            case ONE_TIME_CODE -> "One-time code";
+            default -> {
+                String words = keys.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+                yield Character.toUpperCase(words.charAt(0)) + words.substring(1);
+            }
+        };
     }
 
 }

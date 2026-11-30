@@ -10,7 +10,6 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
@@ -267,8 +266,15 @@ public class ListItem extends HBox {
             }
         });
         var row = slider(title, slider);
-        row.sliderSync = (obs, old, now) -> slider.setValue(now.intValue());
-        value.addListener(new WeakChangeListener<>(row.sliderSync));
+        // on the app's property only while in a scene, so the property keeps no row
+        ChangeListener<Number> follow = (obs, old, now) -> slider.setValue(now.intValue());
+        row.sceneProperty().addListener((obs, old, scene) -> {
+            value.removeListener(follow);
+            if (scene != null) {
+                slider.setValue(value.get());
+                value.addListener(follow);
+            }
+        });
         row.valueProperty().bind(Bindings.createStringBinding(() -> valueText.apply(value.get()), value));
         return row;
     }
@@ -973,7 +979,6 @@ public class ListItem extends HBox {
     private Gestures gestures;
     private boolean gesturesUsed;
     private EventHandler<ActionEvent> flip; // a toggle row's tap
-    private ChangeListener<Number> sliderSync; // an int slider row's, weak on the app's property
     private final EventHandler<Event> rippleCancel = event -> ripple.cancel();
     private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
         @Override

@@ -28,7 +28,7 @@ $color-border-selected: transparent;
   -color-segment-border-selected: $color-border-selected;
 
   // Android's disabled colors are in _segmented-control.scss. A disabled UISegmentedControl fades as a whole to 0.5,
-  // measured on the iPhone, iOS 27 (native-reference.md, "Disabled, whole-control alpha")
+  // measured on the iPhone, iOS 27
   @if platform.$ios {
     &:disabled {
       -fx-opacity: 0.5;

@@ -324,7 +324,7 @@ public class ChartsDemoTest {
         var scene = page.getContent().getScene();
         assertFalse(page.isRunning(), "stopped on open");
         assertFalse(page.isWorkerRunning(), "no worker thread on open");
-        assertEquals(List.of("Audio", "1M Walk", "PID"), page.getMode().getSegments().stream().map(ToggleButton::getText).toList(), "the modes");
+        assertEquals(List.of("Audio", "RNG", "PID"), page.getMode().getSegments().stream().map(ToggleButton::getText).toList(), "the modes");
         assertEquals(0, page.getMode().getSelectedIndex(), "Audio mode default");
         assertEquals("Start", page.getRun().getText());
 
@@ -344,7 +344,7 @@ public class ChartsDemoTest {
         assertTrue(page.getRun().isDisable(), "no Start in Audio");
         assertTrue(SamplerTests.row(page.getContent(), "Reset waveform").isDisable(), "no reset");
         page.getMode().setSelectedIndex(1);
-        assertFalse(page.getRun().isDisable(), "Start in 1M Walk");
+        assertFalse(page.getRun().isDisable(), "Start in RNG");
         page.getMode().setSelectedIndex(0);
         assertTrue(page.getRun().isDisable(), "no Start back in Audio");
         assertFalse(page.isWorkerRunning(), "no capture");
@@ -490,10 +490,10 @@ public class ChartsDemoTest {
         var shell = show();
         var page = walk(shell);
 
-        // Start 1M Walk and verify its background worker starts
+        // Start RNG and verify its background worker starts
         page.getRun().fire();
         assertTrue(page.isRunning(), "running after Start");
-        assertTrue(page.getWalkData().isWorkerRunning(), "1M Walk starts its own background producer");
+        assertTrue(page.getWalkData().isWorkerRunning(), "RNG starts its own background producer");
         assertEquals("Stop", page.getRun().getText());
 
         // Switching to PID pauses automatically
@@ -1085,7 +1085,7 @@ public class ChartsDemoTest {
         assertTrue(values.stream().anyMatch(value -> value < 0), "a negative label at " + when + ": " + values);
     }
 
-    // the Live Charts on their 1M Walk mode
+    // the Live Charts on their RNG mode
     private static ChartsPage walk(Shell shell) {
         var page = (ChartsPage) shell.getCurrentPage();
         page.getMode().setSelectedIndex(1);

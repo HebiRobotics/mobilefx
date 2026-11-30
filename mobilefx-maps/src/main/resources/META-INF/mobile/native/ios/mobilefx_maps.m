@@ -14,10 +14,11 @@ void mobilefx_maps_on_query(void *thread, void *handle, int64_t request, const d
 void mobilefx_maps_on_snapshot(void *thread, void *handle, int64_t request, const void *pixels, int width, int height);
 void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, double latitude, double longitude);
 
-// A marker of the map: its id, the icon of the id or 0 for MapKit's pin, the anchor in fractions of the icon, and
-// whether it drags and is hidden, which takes it off the map
+// A marker of the map: its id, its index in the markers, the first lowest, the icon of the id or 0 for MapKit's pin,
+// the anchor in fractions of the icon, and whether it drags and is hidden, which takes it off the map
 @interface MobilefxMarker : MKPointAnnotation
 @property (nonatomic) int marker;
+@property (nonatomic) int order;
 @property (nonatomic) int icon;
 @property (nonatomic) CGPoint anchor;
 @property (nonatomic) BOOL draggable;
@@ -58,8 +59,9 @@ void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, d
 - (void)sendPointOf:(CLLocationCoordinate2D)position request:(int64_t)request;
 - (void)sendPositionAt:(CGPoint)point request:(int64_t)request;
 - (void)sendSnapshot:(int64_t)request;
-// the markers and their icons, whose clicks and drags go through mobilefx_maps_on_marker until the close
-- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position;
+// the markers in their order, the first lowest, and their icons, whose clicks and drags go through
+// mobilefx_maps_on_marker until the close
+- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position index:(int)index;
 - (void)removeMarker:(int)marker;
 - (void)selectMarker:(int)marker;
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b;
@@ -168,6 +170,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     double _minZoom; // NaN for MapKit's own
     double _maxZoom;
     NSMutableDictionary<NSNumber *, MobilefxMarker *> *_markers;
+    NSMutableArray<NSNumber *> *_markerOrder; // the markers' ids, the first lowest
     NSMutableDictionary<NSNumber *, UIImage *> *_icons;
     NSMutableArray<NSNumber *> *_shapeOrder; // the shapes' ids, the first lowest
     NSMutableDictionary<NSNumber *, MobilefxShape *> *_shapes;
@@ -180,6 +183,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         _minZoom = NAN;
         _maxZoom = NAN;
         _markers = [NSMutableDictionary dictionary];
+        _markerOrder = [NSMutableArray array];
         _icons = [NSMutableDictionary dictionary];
         _shapeOrder = [NSMutableArray array];
         _shapes = [NSMutableDictionary dictionary];
@@ -572,14 +576,17 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // ================== MARKERS ==================
 
-// A new marker at the position [deg] as Google's default: MapKit's pin anchored at its bottom center, shown
-- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position {
+// A new marker at the position [deg] and the index of the markers as Google's default: MapKit's pin anchored at its
+// bottom center, shown
+- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position index:(int)index {
     [self removeMarker:marker];
     MobilefxMarker *annotation = [[MobilefxMarker alloc] init];
     annotation.marker = marker;
     annotation.coordinate = position;
     annotation.anchor = CGPointMake(0.5, 1.0);
     _markers[@(marker)] = annotation;
+    [_markerOrder insertObject:@(marker) atIndex:MIN((NSUInteger) MAX(index, 0), _markerOrder.count)];
+    [self orderMarkers];
     [self addAnnotation:annotation];
 }
 
@@ -588,7 +595,18 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     if (annotation != nil) {
         [self endDragOf:annotation left:YES];
         [_markers removeObjectForKey:@(marker)];
+        [_markerOrder removeObject:@(marker)];
         [self removeAnnotation:annotation];
+        [self orderMarkers];
+    }
+}
+
+// The z-priority of each marker's view as its position, after an add or remove
+- (void)orderMarkers {
+    for (NSUInteger i = 0; i < _markerOrder.count; i++) {
+        MobilefxMarker *annotation = _markers[_markerOrder[i]];
+        annotation.order = (int) i;
+        [self viewForAnnotation:annotation].zPriority = i;
     }
 }
 
@@ -691,6 +709,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 - (void)dress:(MKAnnotationView *)view as:(MobilefxMarker *)annotation {
     view.canShowCallout = YES;
     view.draggable = annotation.draggable;
+    view.zPriority = annotation.order;
     view.accessibilityLabel = annotation.title;
     if (![view isKindOfClass:[MKMarkerAnnotationView class]]) {
         CGSize size = view.image.size;
@@ -1149,12 +1168,12 @@ void mobilefx_maps_snapshot(int viewId, int64_t request) {
 
 // ================== MARKERS ==================
 
-// MapView.addMarker0 in the image calls this from any thread: the marker of the id at the position [deg], nothing
-// once closed
-void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
+// MapView.addMarker0 in the image calls this from any thread: the marker of the id at the position [deg] and the index
+// of the markers, the first lowest, nothing once closed
+void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
-        [map addMarker:marker at:CLLocationCoordinate2DMake(latitude, longitude)];
+        [map addMarker:marker at:CLLocationCoordinate2DMake(latitude, longitude) index:index];
     });
 }
 

@@ -20,6 +20,17 @@ On Android, emoji and the characters that the app's font lacks, such as Chinese 
 
 `TableView` and `TreeView` are styled but keep JavaFX's own skins, and `TreeTableView` is not styled. On a phone they move with the stock pan of a touch screen, without the fling, the bounce and the stretch that lists and scroll panes have.
 
+## On the desktop
+
+The desktop JVM and the desktop images run the controls and the app's own code in full, but the modules that reach for the operating system have nothing behind them there. Every call exists, so an app runs unchanged, and `isAvailable()` tells which services work. [Services](services.md) has the detail per service.
+
+- `mobile-platform` works: settings and secure storage are files, the directories are the system's, `openUrl` opens the desktop's browser, and the device and screen getters are empty or zero.
+- `mobile-sensors`, `mobile-location`, `mobile-camera`, `mobile-files`, `mobile-pictures` and `mobile-browser` are not available: `isAvailable()` is false, a permission where there is one is `DENIED`, and a start returns false or a future completes at once, empty or with null. `MobileCamera.takeStill` fails with an `IllegalStateException`.
+- `mobile-network` goes through the JDK: the multicast switch does nothing and the receive buffer is set on the socket.
+- `mobilefx-camera`, `mobilefx-web`, `mobilefx-media` and `mobilefx-maps` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED` and its scripts and web data complete exceptionally, and a `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
+
+An app guards a feature with `isAvailable()` or uses JavaFX's own `FileChooser` or `MobilePlatform.openUrl` on the desktop. Fallbacks for some of these may come in later releases.
+
 ## Screen reader deviations from native
 
 The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`) reads the controls of the scene as UIKit does on iOS and as Compose Material 3 does on Android. Where one behavior for both platforms was simpler, or the Views-era Android one was, it reads them differently:

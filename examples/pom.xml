@@ -20,6 +20,7 @@
         <module>example-hello</module>
         <module>example-hellofx</module>
         <module>example-services</module>
+        <module>example-sampler/assets</module>
         <module>example-sampler</module>
     </modules>
 

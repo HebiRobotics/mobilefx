@@ -206,18 +206,12 @@ public final class MobileCamera {
      * @param listener hears that the camera stopped delivering or that a start or a recording
      *                 failed. A running recording still needs stopRecording() to finish its
      *                 file
-     * @param executor runs the listener
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
+     *                 thread that reports it, a thread of the OS or the caller of startRecording, so it
+     *                 must not block
      */
     public static void addFailureListener(Consumer<Failure> listener, Executor executor) {
         failureListeners.add(listener, Objects.requireNonNull(executor, "executor"));
-    }
-
-    /**
-     * @param listener like the other's, called on whichever thread reports it, a thread of the OS
-     *                 or the caller of startRecording, so it must not block
-     */
-    public static void addFailureListener(Consumer<Failure> listener) {
-        failureListeners.add(listener, null);
     }
 
     public static void removeFailureListener(Consumer<Failure> listener) {

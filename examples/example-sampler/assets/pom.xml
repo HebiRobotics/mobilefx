@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.mobile</groupId>
+        <artifactId>mobile-examples</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../..</relativePath>
+    </parent>
+
+    <groupId>us.hebi.mobilefx</groupId>
+    <artifactId>example-sampler-assets</artifactId>
+    <name>example-sampler-assets</name>
+    <description>HEBI's photos, clip, actuator model, map previews and shop pictures that the sampler shows, under their own LICENSE and never published</description>
+
+    <properties>
+        <!-- installed for the sampler's exec:java without -am, never deployed -->
+        <maven.install.skip>false</maven.install.skip>
+        <!-- the jar takes this module's LICENSE, not the repository's -->
+        <license.directory>${project.basedir}</license.directory>
+        <!-- files only, no image or Gradle step under the target profiles -->
+        <skipNativeBuild>true</skipNativeBuild>
+        <android.gradle.skip>true</android.gradle.skip>
+    </properties>
+
+</project>

@@ -33,7 +33,8 @@ final class OnScreenKeyboardLooksPage {
             }
             var keyboard = keyboard(Keys.TEXT);
             keyboard.setReturnKey(returnKey);
-            nodes.add(section(returnKey.name(), "OnScreenKeyboard"));
+            String name = returnKey.name();
+            nodes.add(section(name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT), "ReturnKey." + name));
             nodes.add(keyboard);
         }
         nodes.addAll(looks());

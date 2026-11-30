@@ -337,8 +337,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         }
         var root = MobileRoot.of(host);
         setKeyboard(root == null ? 0 : root.getKeyboardOverlap());
-        // styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion and how the focus
-        // goes back, also for a sheet that closes before the next pulse
+        // styled as it joins, since the next lines read its styled values: its motion style decides its motion and how
+        // the focus goes back, also for a sheet that closes before the next pulse
         applyCss();
         return true;
     }

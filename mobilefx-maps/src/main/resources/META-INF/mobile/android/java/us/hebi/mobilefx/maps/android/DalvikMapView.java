@@ -282,12 +282,15 @@ public final class DalvikMapView {
 
     // ================== MARKERS ==================
 
-    // Adds a marker of the id at the point [deg] with Google's defaults to the map of the id, on any thread, kept with
-    // its options for a view created again. Nothing for a surface or once closed
-    static void addMarker(int id, int marker, double latitude, double longitude) {
+    // Adds a marker of the id at the point [deg] and the index of the markers, the first lowest, with Google's defaults
+    // to the map of the id, on any thread, kept with its options for a view created again. Nothing for a surface or
+    // once closed
+    static void addMarker(int id, int marker, double latitude, double longitude, int index) {
         onState(id, state -> {
             MarkerOptions options = new MarkerOptions().position(new LatLng(latitude, longitude));
             state.markerOptions.put(marker, options);
+            state.markerOrder.add(Math.max(0, Math.min(index, state.markerOrder.size())), marker);
+            state.orderMarkers();
             state.addMarker(marker, options);
         });
     }
@@ -297,6 +300,7 @@ public final class DalvikMapView {
         onState(id, state -> {
             state.markerOptions.remove(marker);
             state.markerIcons.remove(marker);
+            state.markerOrder.remove(Integer.valueOf(marker));
             if (state.selected == marker) {
                 state.selected = 0;
             }
@@ -304,6 +308,7 @@ public final class DalvikMapView {
             if (removed != null) {
                 removed.remove();
             }
+            state.orderMarkers();
         });
     }
 
@@ -1019,6 +1024,17 @@ public final class DalvikMapView {
             return descriptor;
         }
 
+        // the z-index of each marker's options and marker as its position, after an add or remove
+        void orderMarkers() {
+            for (int i = 0; i < markerOrder.size(); i++) {
+                markerOptions.get(markerOrder.get(i)).zIndex(i);
+                Marker marker = markers.get(markerOrder.get(i));
+                if (marker != null) {
+                    marker.setZIndex(i);
+                }
+            }
+        }
+
         // the view's markers went with it, the next one adds them from the options
         void markersLost() {
             markerMap = null;
@@ -1093,6 +1109,7 @@ public final class DalvikMapView {
         private final Map<Integer, MarkerOptions> markerOptions = new LinkedHashMap<>(); // by marker id, kept current
         private final Map<Integer, Integer> markerIcons = new HashMap<>(); // icon ids by marker id, none for the pin
         private final Map<Integer, Marker> markers = new HashMap<>(); // markerMap's, by marker id
+        private final List<Integer> markerOrder = new ArrayList<>(); // marker ids, the lowest first
         private int selected; // the marker whose info window is open, 0 for none
         private final Map<Integer, Bitmap> icons = new HashMap<>(); // by icon id
         private final Map<Integer, BitmapDescriptor> descriptors = new HashMap<>(); // markerMap's, by icon id

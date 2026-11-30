@@ -79,11 +79,7 @@ public final class LatencyPage extends Page {
 
         targetPicker.setMaxWidth(Double.MAX_VALUE);
         targetPicker.setSelectedIndex(1); // 1 ms
-        targetPicker.selectedIndexProperty().addListener((obs, old, idx) -> {
-            if (idx != null && idx.intValue() >= 0) {
-                applyTargetInterval(TARGET_NANOS[idx.intValue()]);
-            }
-        });
+        targetPicker.selectedIndexProperty().addListener((obs, old, idx) -> applyTargetInterval(TARGET_NANOS[idx.intValue()]));
 
         spinToggle.addListener((obs, old, on) -> {
             latencyData.setSpinEnabled(on);

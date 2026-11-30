@@ -599,7 +599,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $color-fg: -color-on-primary-container
 );
 // Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, 44 dp wide so six fit a 360 dp
-// phone (S20 round 93edc7a08), not measured
+// phone (the S20), not measured
 @use "mobile/one-time-code-field" with (
   $box-height: 56px,
   $radius: 4px,

@@ -252,7 +252,7 @@ public class ActionSheetTest {
         }, 393, 700);
         var source = FxTester.runAndWait(() -> source(shell, 300, 120));
         FxTester.runAndWait(() -> {
-            var shown = ActionSheet.confirm(source, "Delete?", "The arm", "Delete", runs::incrementAndGet,
+            var shown = (ActionSheet) ActionSheet.confirm(source, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
             var sheet = (ActionSheet) popover(shell).getContent();
@@ -291,7 +291,7 @@ public class ActionSheetTest {
             return created;
         }, 393, 700);
         FxTester.runAndWait(() -> {
-            var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
+            var shown = (SceneDialog) ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
             assertNull(scene.getRoot().lookup(".action-sheet"));

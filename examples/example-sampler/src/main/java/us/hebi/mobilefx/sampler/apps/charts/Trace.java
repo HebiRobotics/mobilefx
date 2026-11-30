@@ -6,7 +6,7 @@ import io.fair_acc.dataset.spi.AbstractDataSet;
 import io.fair_acc.dataset.utils.DoubleCircularBuffer;
 
 /**
- * The last samples of one series, as Scope's ChartTrace: points go in without a notification and the chart hears of
+ * The last samples of one series: points go in without a notification and the chart hears of
  * them once per frame through publish
  *
  * @author Florian Enner

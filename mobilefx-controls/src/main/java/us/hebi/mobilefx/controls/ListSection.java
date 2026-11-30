@@ -2,12 +2,18 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Skin;
+import javafx.scene.control.skin.LabelSkin;
 import javafx.scene.layout.Pane;
+import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -74,6 +80,96 @@ public class ListSection extends Label {
     }
 
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
+
+    /**
+     * The node at the end of the header on the title's baseline, e.g. a tag, null for none. The title wraps or truncates before it
+     */
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailing;
+    }
+
+    public final Node getTrailing() {
+        return trailing.get();
+    }
+
+    public final void setTrailing(Node node) {
+        trailing.set(node);
+    }
+
+    private final ObjectProperty<Node> trailing = new SimpleObjectProperty<>(this, "trailing");
+
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new TrailingSkin(this);
+    }
+
+    // Label's own skin with the trailing node after the title, which it lays out in the width left of it
+    private static class TrailingSkin extends LabelSkin {
+
+        TrailingSkin(ListSection control) {
+            super(control);
+            registerChangeListener(control.trailingProperty(), obs -> {
+                updateChildren();
+                control.requestLayout();
+            });
+        }
+
+        // the stock skin sets its text and graphic as the only children whenever one changes
+        @Override
+        protected void updateChildren() {
+            super.updateChildren();
+            if (trailing() != null) {
+                getChildren().add(trailing());
+            }
+        }
+
+        @Override
+        protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+            double width = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+            return trailing() == null ? width : width + gap() + snapSizeX(trailing().prefWidth(-1));
+        }
+
+        // a header with a trailing node spans its row, so the node sits at the row's end
+        @Override
+        protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+            return trailing() == null ? super.computeMaxWidth(height, topInset, rightInset, bottomInset, leftInset) : Double.MAX_VALUE;
+        }
+
+        // a title that wraps does so in the width left of the trailing node
+        @Override
+        protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+            double left = trailing() == null || width == -1 ? width : width - gap() - snapSizeX(trailing().prefWidth(-1));
+            return super.computePrefHeight(left, topInset, rightInset, bottomInset, leftInset);
+        }
+
+        @Override
+        protected void layoutChildren(double x, double y, double w, double h) {
+            Node node = trailing();
+            if (node == null) {
+                super.layoutChildren(x, y, w, h);
+                return;
+            }
+            double width = snapSizeX(node.prefWidth(-1));
+            layoutLabelInArea(x, y, w - width - gap(), h);
+            node.resize(width, snapSizeY(node.prefHeight(width)));
+            double baseline = y + h;
+            for (Node child : getChildren()) {
+                if (child != node && child instanceof Text text) {
+                    baseline = text.getLayoutY() + text.getLayoutBounds().getMinY() + text.getBaselineOffset();
+                }
+            }
+            node.relocate(x + w - width, snapPositionY(baseline - node.getBaselineOffset()));
+        }
+
+        private Node trailing() {
+            return ((ListSection) getSkinnable()).getTrailing();
+        }
+
+        private double gap() {
+            return snapSpaceX(getSkinnable().getGraphicTextGap());
+        }
+
+    }
 
     private void place() {
         int index = getParent() instanceof Pane pane ? pane.getChildren().indexOf(this) : -1;
