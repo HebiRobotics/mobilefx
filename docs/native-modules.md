@@ -1,6 +1,6 @@
 # Writing a module with native code
 
-How a jar brings native code, Android classes, permissions and `Info.plist` entries into the app that depends on it. The service modules of this repository, `mobile-network` for example, are built this way.
+How a jar brings native code, Android classes, permissions and `Info.plist` entries into the app that depends on it. The jars of this repository, `mobilefx-platform` with its services for example, are built this way.
 
 ## Native code in a module
 
@@ -8,7 +8,7 @@ A jar brings its natives as sources under `META-INF/mobile/native/`: `common/` f
 
 When an app builds its image, MobileLinkFeature compiles the `.c` and `.m` files in `common/` and in the target's directory of every jar on the class path with the image's own compiler and target: the NDK's clang on Android, Xcode's clang with the SDK of the iPhone or the simulator on iOS. So a library needs no toolchain of its own and works for whichever target the app builds.
 
-The `include/` directories of all jars are on the include path, and each jar's own `common/`. The natives of one jar become an archive that is linked whole, and one that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobile-platform/src/main/resources/META-INF/mobile/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.
+The `include/` directories of all jars are on the include path, and each jar's own `common/`. The natives of one jar become an archive that is linked whole, and one that defines `JNI_OnLoad_<name>` becomes a built-in JNI library that Java loads with `System.loadLibrary("<name>")`. On Android the functions in `mobilefx-platform/src/main/resources/META-INF/mobile/native/include/mobile_platform.h` lead from there to Dalvik and the application Context. The same header has `mobile_platform_thread`, which gives any thread its handle for calls to the image's entry points.
 
 ## A native view in the scene
 
@@ -57,3 +57,31 @@ An app's own pom sets its main class and one CamelCase name, `app.name`, which n
 Android takes the name in snake_case, the convention of its library names: a word starts at an upper-case letter after a lower-case letter or digit, and at the last capital of a run of them, so `HTTPServer` becomes `http_server` and `Mp3Player` `mp3_player`, while a lower-case name stays as it is.
 
 The generated module is the source of a library, not a built one: its `build.gradle.kts` applies `com.android.library` without a version, so the app's Gradle build needs the Android Gradle Plugin, 9.4.1 as in the examples or newer, and compiles the module along with the app, which includes it as `:mobile`. The module lives in `target/`, so after `mvn clean` the Gradle project fails at sync until the Android image is built again.
+
+## Parts that only a used module adds
+
+A jar can tie parts under `META-INF/mobile/` to the use of its classes with `META-INF/mobile/mobile-metadata.json`, so that an app that does not call them gets none of their permissions, usage descriptions, natives or libraries. `mobilefx-platform` and `mobilefx-host` do this for their services and views, and their files are fuller examples than this one:
+
+```json
+{
+  "mobile": [
+    {
+      "name": "location",
+      "condition": { "typeReached": "us.hebi.mobile.location.MobileLocation" },
+      "android": {
+        "permissions": [ "android.permission.ACCESS_FINE_LOCATION" ],
+        "sources": [ "android/java/us/hebi/mobile/location/android/DalvikLocation.java" ],
+        "natives": [ "native/android/mobile_location.c" ]
+      },
+      "ios": {
+        "usageDescriptions": { "NSLocationWhenInUseUsageDescription": "Reads the location while the app is in use." },
+        "natives": [ "native/ios/mobile_location.m" ]
+      }
+    }
+  ]
+}
+```
+
+An entry has a name, a condition and the parts of each system, and is included when its condition holds after analysis. `typeReached` holds when a method or constructor that the class declares is reachable, `methodReached` when any of its `Class#method` is. An entry without a condition is always included. Under `android` an entry lists `permissions`, the Dalvik `sources`, `natives`, `dependencies` as in `dependencies.txt`, and a `manifest` part of its own. Under `ios` it lists `usageDescriptions` with their texts, `natives`, and a `plist` fragment of its own.
+
+Paths are relative to `META-INF/mobile/`. A file that no entry names stays included, and so do the fixed `android/manifest.xml`, `ios/Partial-Info.plist` and `android/dependencies.txt`, which an entry must not name. The build fails on a path the jar does not contain, a class or method in a condition that does not exist, and two entries that give one usage key different texts. [Services](services.md#what-a-build-declares) describes the report that every build writes.

@@ -11,7 +11,6 @@
         <relativePath>..</relativePath>
     </parent>
 
-    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>example-sampler</artifactId>
     <name>example-sampler</name>
     <description>Every stock JavaFX control and every control of mobilefx-controls on the iOS and Android themes, an app for the phones and the desktop</description>
@@ -41,61 +40,21 @@
     <dependencies>
         <!-- HEBI's photos, clip, model and pictures, under their own license -->
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>example-sampler-assets</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-host</artifactId>
         </dependency>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-controls</artifactId>
         </dependency>
-        <!-- the share of Export pages -->
         <dependency>
             <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-files</artifactId>
-        </dependency>
-        <!-- the Maps app's my location -->
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-location</artifactId>
-        </dependency>
-        <!-- the Native Camera app's live camera -->
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-camera</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
-            <artifactId>mobilefx-camera</artifactId>
-        </dependency>
-        <!-- the Native Camera level, the Live Charts IMU and the 3D Viewer tilt -->
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-sensors</artifactId>
-        </dependency>
-        <!-- the Hybrid Web View demo and the Web browse check -->
-        <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
-            <artifactId>mobilefx-web</artifactId>
-        </dependency>
-        <!-- Browse's Open in browser -->
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-browser</artifactId>
-        </dependency>
-        <!-- the video of the Photos &amp; Video demo -->
-        <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
-            <artifactId>mobilefx-media</artifactId>
-        </dependency>
-        <!-- the Native Maps demo -->
-        <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
-            <artifactId>mobilefx-maps</artifactId>
+            <artifactId>mobilefx-platform</artifactId>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -148,7 +107,7 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-controls</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>

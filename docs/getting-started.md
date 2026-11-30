@@ -45,7 +45,7 @@ myapp/
     .github/workflows/build.yml
 ```
 
-[Your own project](your-own-project.md) explains every line of the pom. An app that uses the network adds `mobile-network`, as that page says. `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app on GitHub with the commands of the next steps, once `android/` and `ios/` are committed.
+[Your own project](your-own-project.md) explains every line of the pom. `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app on GitHub with the commands of the next steps, once `android/` and `ios/` are committed.
 
 `MyApp.java` is a counter on a page of a `Shell`, with a reset in the menu of the page's app bar:
 

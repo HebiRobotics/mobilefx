@@ -6,14 +6,13 @@
 
     <parent>
         <groupId>us.hebi.mobile</groupId>
-        <artifactId>mobile-platform-parent</artifactId>
+        <artifactId>mobilefx-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
-    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>mobilefx-host</artifactId>
     <name>mobilefx-host</name>
-    <description>What a JavaFX app needs on top of mobile-platform: the launch entry point and the host's surface and touch glue</description>
+    <description>What a JavaFX app needs on top of mobilefx-platform: the launch entry point and the host's surface and touch glue</description>
 
     <licenses>
         <license>
@@ -36,11 +35,16 @@
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-platform</artifactId>
+            <artifactId>mobilefx-platform</artifactId>
         </dependency>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-controls</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>us.hebi.graalvm</groupId>
+            <artifactId>reachability-annotations</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -114,6 +118,12 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
+                        <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions>
                     <!-- MobileTheme.install cannot be undone in a JVM, the classes that install it run in a JVM of their own -->
                     <execution>

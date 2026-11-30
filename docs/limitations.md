@@ -12,7 +12,7 @@ The bridge to the screen reader is not complete. VoiceOver and TalkBack read the
 
 The app runs while it is on the screen. There is no background service or background fetch. iOS suspends the app soon after the user left it, and Android may stop it.
 
-JavaFX's web module is not built for the phones. `mobilefx-web` has a `WebView` on the platform's own, WKWebView on iOS and Android's WebView, and `MobilePlatform.openUrl` opens a page in the browser. A web page's alert, confirm and prompt show an alert titled with its host, on Android as "<host> says" in English, unless the app answers them through `WebView.setOnDialog`. On Android the question before a page is left stays WebView's own, which follows the system's light or dark, not the app's.
+JavaFX's web module is not built for the phones. `mobilefx-host` has a `WebView` on the platform's own, WKWebView on iOS and Android's WebView, and `MobilePlatform.openUrl` opens a page in the browser. A web page's alert, confirm and prompt show an alert titled with its host, on Android as "<host> says" in English, unless the app answers them through `WebView.setOnDialog`. On Android the question before a page is left stays WebView's own, which follows the system's light or dark, not the app's.
 
 The text follows the system's text size, Dynamic Type on iOS and the font scale on Android, as far as it takes a `TextRole`. The layouts are checked up to iOS's xxxLarge and Android's largest setting, where they make room for the text as Compose's do: the top app bar's title takes up to two lines, the navigation rail widens and a dialog's buttons stack; at iOS's larger accessibility sizes the text grows, but not every layout follows yet.
 
@@ -24,10 +24,10 @@ On Android, emoji and the characters that the app's font lacks, such as Chinese 
 
 The desktop JVM and the desktop images run the controls and the app's own code in full, but the modules that reach for the operating system have nothing behind them there. Every call exists, so an app runs unchanged, and `isAvailable()` tells which services work. [Services](services.md) has the detail per service.
 
-- `mobile-platform` works: settings and secure storage are files, the directories are the system's, `openUrl` opens the desktop's browser, and the device and screen getters are empty or zero.
-- `mobile-sensors`, `mobile-location`, `mobile-camera`, `mobile-files`, `mobile-pictures` and `mobile-browser` are not available: `isAvailable()` is false, a permission where there is one is `DENIED`, and a start returns false or a future completes at once, empty or with null. `MobileCamera.takeStill` fails with an `IllegalStateException`.
-- `mobile-network` goes through the JDK: the multicast switch does nothing and the receive buffer is set on the socket.
-- `mobilefx-camera`, `mobilefx-web`, `mobilefx-media` and `mobilefx-maps` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED` and its scripts and web data complete exceptionally, and a `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
+- The base of `mobilefx-platform` works: settings and secure storage are files, the directories are the system's, `openUrl` opens the desktop's browser, and the device and screen getters are empty or zero.
+- `MobileSensors`, `MobileLocation`, `MobileCamera`, `MobileFiles`, `MobilePictures` and `MobileBrowser` are not available: `isAvailable()` is false, a permission where there is one is `DENIED`, and a start returns false or a future completes at once, empty or with null. `MobileCamera.takeStill` fails with an `IllegalStateException`.
+- `MobileNetwork` goes through the JDK: the multicast switch does nothing and the receive buffer is set on the socket.
+- `CameraView`, `WebView`, `MediaView` and `MapView` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED` and its scripts and web data complete exceptionally, and a `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
 
 An app guards a feature with `isAvailable()` or uses JavaFX's own `FileChooser` or `MobilePlatform.openUrl` on the desktop. Fallbacks for some of these may come in later releases.
 

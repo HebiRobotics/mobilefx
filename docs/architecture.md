@@ -19,7 +19,7 @@ flowchart TB
         input["touch samples, keyboard, screen reader"]
         fixes["fixes of JavaFX for the phones"]
     end
-    subgraph platform["mobile-platform, no JavaFX"]
+    subgraph platform["mobilefx-platform, no JavaFX"]
         state["app state, directories, permissions, logging"]
         features["build features: link and package"]
     end
@@ -35,7 +35,7 @@ flowchart TB
 Two rules keep the parts apart:
 
 - `mobilefx-controls` never imports the host or the platform layer. Whatever it needs from the system (the dark appearance, the safe area, the keyboard, haptics, the touch samples) it asks through the small set of hooks in `MobileTheme.Host`, which the host fills at launch. On the desktop JVM and in tests nobody fills them and the controls use JavaFX's own values, so the whole library runs and is tested without a phone.
-- `mobile-platform` and the service modules never import JavaFX. A library without a user interface can use them alone, and the caller decides how a result reaches its thread.
+- `mobilefx-platform` and its services never import JavaFX. A library without a user interface can use them alone, and the caller decides how a result reaches its thread.
 
 ## Themes and skins
 
@@ -211,4 +211,4 @@ The last four live in the sampler today and are not library API. Tests in `mobil
 - JavaFX is pinned. The fixes above and the host's hooks into glass are written against one JavaFX version, and an upgrade means going through them.
 - The controls must keep working without a host: every call into `MobileTheme.Host` has a fallback for the desktop.
 - A new control gets a skin per platform only where the platforms differ. Check its styles against [Performance](performance.md) and add it to the sampler, whose tests then cover its drawing cost and its look at larger text.
-- A new platform call belongs in `mobile-platform` or a service module, without JavaFX, with a Java fallback for the JVM.
+- A new platform call belongs in `mobilefx-platform`, without JavaFX, with a Java fallback for the JVM.

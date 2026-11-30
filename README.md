@@ -73,7 +73,7 @@ It depends on one artifact, which brings the controls and the platform layer alo
 
 ```xml
 <dependency>
-    <groupId>us.hebi.mobilefx</groupId>
+    <groupId>us.hebi.mobile</groupId>
     <artifactId>mobilefx-host</artifactId>
     <version>0.1.0</version>
 </dependency>
@@ -129,13 +129,9 @@ A control without a native twin on one platform takes the nearest native-feeling
 
 ```mermaid
 flowchart TB
-    app["Your app"] --> host["mobilefx-host<br/>launch, surface, touch, keyboard, screen reader"]
+    app["Your app"] --> host["mobilefx-host<br/>launch, surface, touch, keyboard, screen reader<br/>camera preview, web, media, maps (experimental)"]
     host --> controls["mobilefx-controls<br/>controls, skins, themes, motion"]
-    host --> platform["mobile-platform<br/>app state, directories, permissions, packaging"]
-    app -.-> services["mobile-network, mobile-sensors, mobile-camera<br/>mobile-location, mobile-files, mobile-pictures, mobile-browser"]
-    services --> platform
-    app -.-> views["mobilefx-camera<br/>mobilefx-web, -media, -maps (experimental)"]
-    views -->|"NativeView"| controls
+    host --> platform["mobilefx-platform<br/>app state, directories, permissions, packaging<br/>network, sensors, camera, location, files, pictures, browser"]
     controls --> javafx["JavaFX 27 from Maven Central"]
     host --> javafx
 ```
@@ -144,11 +140,8 @@ flowchart TB
 |---|---|
 | `mobilefx-controls` | The controls, their skins and the two themes. Plain JavaFX without native code, so it also runs on the desktop JVM |
 | `mobilefx-styles` | The SCSS that the two stylesheets are generated from, on top of AtlantaFX |
-| `mobilefx-host` | What a JavaFX app needs on a phone: `MobileApplication`, the Android activity and the iOS Swift package that start it, the keyboard, the safe area, the screen reader |
-| `mobile-platform` | The base without JavaFX: the app's state and directories, permissions, settings, and the build steps that package an image for Android and iOS |
-| `mobile-network`, `-sensors`, `-camera`, `-location`, `-files`, `-pictures`, `-browser` | One operating system service each, optional, also without JavaFX |
-| `mobilefx-camera` | The camera's live preview as a node, over `mobile-camera` |
-| `mobilefx-web`, `-media`, `-maps` | The platform's web view, video player and map as nodes. Experimental in 0.1 |
+| `mobilefx-host` | What a JavaFX app needs on a phone: `MobileApplication`, the Android activity and the iOS Swift package that start it, the keyboard, the safe area, the screen reader, and the camera's live preview, web view, video player and map of the platform as nodes, the last three experimental in 0.1 |
+| `mobilefx-platform` | The base without JavaFX: the app's state and directories, permissions, settings, the operating system services (network, sensors, camera, location, files, pictures, browser), and the build steps that package an image for Android and iOS |
 | `examples` | `example-hello` (no JavaFX), `example-hellofx` (the smallest JavaFX app), `example-services` (a page per service) and `example-sampler` (the controls in both themes) |
 
 [docs/modules.md](docs/modules.md) describes each module, [docs/host.md](docs/host.md) what the host does at run time, [docs/native-modules.md](docs/native-modules.md) how a module brings native code and permissions.

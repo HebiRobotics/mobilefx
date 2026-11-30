@@ -5,7 +5,7 @@
 # Catches a source that only fails in the app's build.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
-template=$root/mobile-platform/src/main/resources/us/hebi/mobile/platform/internal/android-project
+template=$root/mobilefx-platform/src/main/resources/us/hebi/mobile/platform/internal/android-project
 
 platform=$(ls -d "${ANDROID_HOME:?ANDROID_HOME is not set}"/platforms/android-* | sort -V | tail -n 1)
 compile_sdk=$(basename "$platform" | sed 's/^android-//; s/\..*//')

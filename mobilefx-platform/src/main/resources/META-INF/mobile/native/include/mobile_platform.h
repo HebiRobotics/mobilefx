@@ -1,0 +1,152 @@
+// What mobilefx-platform's native part offers to the host app and to the other archives linked into
+// the same image.
+#ifndef MOBILE_PLATFORM_H
+#define MOBILE_PLATFORM_H
+
+// As in the image's graal_isolate.h, the first argument of every entry point
+typedef struct __graal_isolatethread_t graal_isolatethread_t;
+
+// The calling thread's handle for calls to the image's entry points, on any thread and never kept
+// for another one. The first call on a thread attaches it to the isolate, and it detaches when the
+// thread exits. On iOS the first call of all starts the isolate. NULL if there is no isolate or the
+// thread could not attach.
+graal_isolatethread_t *mobile_platform_thread(void);
+
+// A start parameter in Java command line form, "-Dname=value", "-Xmx256m" or "-XX:Name=value", one
+// per call and only before the isolate exists. One the image does not know fails the start. The host
+// sets user.timezone, user.language, user.country, user.script and user.extensions.format to the
+// phone's, unless a parameter does.
+void mobile_platform_add_start_param(const char *param);
+
+// A platform view that a module added below the app's, see NativeViewHandle. Ids start at 1 and are
+// never reused, an unknown or closed id does nothing. On any thread, the view changes on the main thread.
+void mobile_platform_native_view_set_frame(int id, double x, double y, double width, double height);
+void mobile_platform_native_view_set_shown(int id, int shown);
+void mobile_platform_native_view_set_interactive(int id, int interactive);
+void mobile_platform_native_view_set_appearance(int id, int appearance);
+void mobile_platform_native_view_close(int id);
+
+#ifdef __APPLE__
+// Creates the image's isolate and tells it the app's directories, which the first
+// mobile_platform_thread() does as well. Android hosts call MobileHost.start. On the main thread the
+// image knows the device and the display when this returns, from any other thread once the main
+// thread gets to it. Returns the calling thread's handle, NULL if there is no isolate.
+graal_isolatethread_t *mobile_platform_start(void);
+
+#ifdef __OBJC__
+#import <Foundation/Foundation.h>
+
+// A copy of a C string, nil for NULL or bytes that are not UTF-8
+static inline NSString *mobile_platform_copy_string(const char *string) {
+    return string == NULL ? nil : [NSString stringWithUTF8String:string];
+}
+
+// The bytes of a string for an upcall, "" for nil, which the image copies before they are released
+static inline const char *mobile_platform_utf8(NSString *string) {
+    return string == nil ? "" : string.UTF8String;
+}
+
+// Hands a file that another app opened this one with to the image's file open listeners, see
+// MobilePlatform.addFileOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
+// connection options after a start by the open, with the context's options.openInPlace. Copies the
+// original under its security scope, or moves the copy the system left in Documents/Inbox, into the
+// temp directory's "opened" and calls the entry point mobile_platform_opened with the result. A URL
+// that is no file, of a custom scheme or a universal link's (an NSUserActivity's webpageURL), goes to
+// the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on any thread.
+void mobile_platform_open_url(NSURL *url, bool inPlace);
+
+@class UIView;
+@class UIWindow;
+
+// A platform view below the app, for a NativeViewHandle. Any thread, returns the id at once, from 1
+// and never reused. create runs once on the main thread, right away when already there, and is then
+// released. The view goes where the host's parent puts it, into the app's window above its views
+// without one, and a frame or shown set before that is kept. close, nil for none, runs once on the main
+// thread with the view when the id is closed, before the view leaves its superview.
+int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIView *view));
+
+// Main thread: from now on insert puts each view in place, views added before are inserted again at
+// once, in the order of their ids.
+void mobile_platform_native_view_set_parent(void (^insert)(UIView *view));
+
+// Any thread, once: from now on set_frame, set_shown and set_interactive are kept, the latest of each
+// per id, until a host takes them. close stays immediate and drops what its id kept.
+void mobile_platform_native_view_defer(void);
+
+// Any thread: what the setters kept since the last take, nil for nothing
+id mobile_platform_native_view_take(void) NS_RETURNS_RETAINED;
+
+// Main thread: applies a take, nil does nothing and ids closed since are skipped. Each view's change nests
+// a transaction, so inside the caller's it shows with that one's commit.
+void mobile_platform_native_view_apply(id taken);
+
+// Any thread: whether a view is shown with a frame that is not empty
+int mobile_platform_native_view_any_shown(void);
+
+// Main thread: the view of an id, nil for none and before its create ran
+UIView *mobile_platform_native_view_get(int id);
+
+// Main thread: the id of the topmost shown interactive view at a point in another view's coordinates, 0 for
+// none
+int mobile_platform_native_view_at(UIView *view, double x, double y);
+
+// The key window of the first window scene, or its first window, nil without one. Main thread only.
+UIWindow *mobile_platform_app_window(void);
+#endif
+#endif
+
+// Android only from here: the image and Dalvik are two VMs in one process, and these are the way
+// from an image thread to Dalvik. Never use one VM's JNIEnv for the other.
+#ifdef __ANDROID__
+#include <jni.h>
+
+JavaVM *mobile_platform_dalvik_vm(void);
+
+// The application Context, a global ref in Dalvik
+jobject mobile_platform_context(void);
+
+// The Activity that was created or resumed last, a global ref in Dalvik that is replaced when the
+// Activity changes. NULL while the app has none.
+jobject mobile_platform_activity(void);
+
+// Dalvik's JNIEnv for the calling thread, NULL if it could not attach. A thread that it attaches stays attached
+// until the thread ends, attached is always 0
+JNIEnv *mobile_platform_attach_dalvik(int *attached);
+
+// Logs and clears a pending Dalvik exception, detaches if the attach call attached
+void mobile_platform_detach_dalvik(JNIEnv *env, int attached);
+
+// Loads one of the app's classes by its dotted name through the Context's class loader, since
+// FindClass on a thread that Dalvik did not start only sees the system classes. Returns a global
+// ref or NULL.
+jclass mobile_platform_load_dalvik_class(const char *className);
+
+// Dalvik's JNIEnv for a call of a static method of one of the app's classes, NULL if there is none. The
+// class is loaded once into the caller's cache, which starts out NULL. Pair it with
+// mobile_platform_detach_dalvik.
+JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const char *method, const char *signature,
+        jmethodID *id, int *attached);
+
+// Calls a void static method found as mobile_platform_find_dalvik finds it and detaches, nothing without Dalvik. The
+// arguments go through C's varargs as CallStaticVoidMethod's do, cast to their jint, jlong, jdouble, jboolean or
+// jobject, except a String, which takes a const char * of standard UTF-8, NULL for null. At most 16 parameters.
+void mobile_platform_call_dalvik(const char *className, jclass *cache, const char *method, const char *signature, ...);
+
+// The same for a static method that returns an int, 0 without Dalvik
+jint mobile_platform_call_dalvik_int(const char *className, jclass *cache, const char *method, const char *signature,
+        ...);
+
+// The same for a static method that returns a boolean, false without Dalvik
+jboolean mobile_platform_call_dalvik_boolean(const char *className, jclass *cache, const char *method,
+        const char *signature, ...);
+
+// A Dalvik string as the standard UTF-8 that the image reads, since GetStringUTFChars hands out
+// modified UTF-8. NULL for NULL, the caller frees the result.
+char *mobile_platform_utf8_chars(JNIEnv *env, jstring string);
+
+// A Dalvik string from the image's standard UTF-8, since NewStringUTF takes modified UTF-8. Returns
+// a local ref, NULL for NULL.
+jstring mobile_platform_new_string(JNIEnv *env, const char *utf8);
+#endif
+
+#endif

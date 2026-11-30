@@ -25,7 +25,7 @@ The versions an app pins move together with each mobile release, and an app that
 | `maven-surefire-plugin` | version of the plugin | 3.5.6 |
 | JUnit Jupiter, for the app's tests | version of the dependency | 6.1.3 |
 
-This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with its main class `us.hebi.mobilefx.example.hello.HelloFx`, a `MobileApplication`. An app `MyApp` with its main class `com.example.myapp.MyApp` copies it and changes the coordinates, `app.name` and `app.mainClass`, and adds the service modules it uses at `${mobile.version}`, `us.hebi.mobile:mobile-network` for example, which brings Android's `INTERNET` permission and the https URL protocol. The commands and file names below are those of `MyApp`.
+This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with its main class `us.hebi.mobilefx.example.hello.HelloFx`, a `MobileApplication`. An app `MyApp` with its main class `com.example.myapp.MyApp` copies it and changes the coordinates, `app.name` and `app.mainClass`. The services come with `mobilefx-host`, see [Services](services.md). The commands and file names below are those of `MyApp`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -34,7 +34,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>us.hebi.mobilefx</groupId>
+    <groupId>us.hebi.mobile</groupId>
     <artifactId>example-hellofx</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>example-hellofx</name>
@@ -64,7 +64,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
 
     <dependencies>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-host</artifactId>
             <version>${mobile.version}</version>
         </dependency>
@@ -399,6 +399,6 @@ An app that calls C functions of its own through `@CFunction`, like those of `Mo
 
 An app that declares its reflection metadata with `@Reachable` adds `us.hebi.graalvm:reachability-annotations` 1.0.0-RC5 in the provided scope and `reachability-processor` of the same version as an annotation processor of the compiler plugin, as the root `pom.xml` and `mobilefx-controls/pom.xml` set them up.
 
-An app without JavaFX, a library with entry points of its own like `example-hello`, uses the same pom without `mobilefx-host` and `javafx-controls`, without `app.mainClass`, the exec plugin and the `desktop` profile, and with only `jdk-mobile-libs` in its target profiles, as `examples/example-hello/pom.xml` has them. It depends on `mobile-platform` and on `org.graalvm.sdk:nativeimage` for its `@CEntryPoint` functions.
+An app without JavaFX, a library with entry points of its own like `example-hello`, uses the same pom without `mobilefx-host` and `javafx-controls`, without `app.mainClass`, the exec plugin and the `desktop` profile, and with only `jdk-mobile-libs` in its target profiles, as `examples/example-hello/pom.xml` has them. It depends on `mobilefx-platform` and on `org.graalvm.sdk:nativeimage` for its `@CEntryPoint` functions.
 
 Its hosts start the library themselves: the activity calls `MobileHost.start(this)`, as `examples/example-hello/android/app/src/main/java/us/hebi/mobile/example/hello/MainActivity.java` does, and an iOS host `mobile_platform_start()`, as `examples/example-hello/ios/Hello/HelloApp.swift` does.

@@ -1,2 +1,0 @@
-# Google's map behind DalvikMapView
-com.google.android.gms:play-services-maps:20.1.0

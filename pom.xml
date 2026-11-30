@@ -6,12 +6,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>us.hebi.mobile</groupId>
-    <artifactId>mobile-platform-parent</artifactId>
+    <artifactId>mobilefx-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>mobile-platform-parent</name>
-    <description>OS integration for Java shared libraries on Android and iOS, an app built with mvn -Pandroid|ios|ios-simulator package -pl examples/example-hello -am, a JavaFX app also with -Pdesktop for the build host</description>
+    <name>mobilefx-parent</name>
+    <description>MobileFX's parent: OS integration for Java shared libraries on Android and iOS, an app built with mvn -Pandroid|ios|ios-simulator package -pl examples/example-hello -am, a JavaFX app also with -Pdesktop for the build host</description>
 
     <url>https://github.com/HebiRobotics/mobilefx</url>
     <inceptionYear>2026</inceptionYear>
@@ -49,21 +49,10 @@
     </developers>
 
     <modules>
-        <module>mobile-platform</module>
+        <module>mobilefx-platform</module>
         <module>mobilefx-host</module>
-        <module>mobile-network</module>
-        <module>mobile-sensors</module>
-        <module>mobile-location</module>
-        <module>mobile-files</module>
-        <module>mobile-browser</module>
-        <module>mobile-camera</module>
-        <module>mobile-pictures</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
-        <module>mobilefx-web</module>
-        <module>mobilefx-media</module>
-        <module>mobilefx-camera</module>
-        <module>mobilefx-maps</module>
         <module>examples</module>
     </modules>
 
@@ -123,67 +112,12 @@
             </dependency>
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-platform</artifactId>
+                <artifactId>mobilefx-platform</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobilefx-host</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
-                <artifactId>mobilefx-web</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
-                <artifactId>mobilefx-media</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
-                <artifactId>mobilefx-maps</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
-                <artifactId>mobilefx-camera</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-network</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-sensors</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-location</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-files</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-browser</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-camera</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>us.hebi.mobile</groupId>
-                <artifactId>mobile-pictures</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -225,7 +159,7 @@
                 <scope>runtime</scope>
             </dependency>
             <dependency>
-                <groupId>us.hebi.mobilefx</groupId>
+                <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobilefx-controls</artifactId>
                 <version>${project.version}</version>
             </dependency>

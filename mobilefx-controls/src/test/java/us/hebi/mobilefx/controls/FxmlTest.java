@@ -297,7 +297,7 @@ public class FxmlTest {
     @FxTest
     public void registeredForNativeImage() throws Exception {
         String metadata;
-        try (var in = MobileRoot.class.getResourceAsStream("/META-INF/native-image/reachability-generated/us.hebi.mobilefx/mobilefx-controls/reflect-config.json")) {
+        try (var in = MobileRoot.class.getResourceAsStream("/META-INF/native-image/reachability-generated/us.hebi.mobile/mobilefx-controls/reflect-config.json")) {
             metadata = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         var registered = new TreeSet<String>();

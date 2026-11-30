@@ -11,7 +11,6 @@
         <relativePath>..</relativePath>
     </parent>
 
-    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>example-services</artifactId>
     <name>example-services</name>
     <description>A JavaFX app with one page per OS service module, hosted by the apps in android/ and ios/</description>
@@ -22,40 +21,12 @@
 
     <dependencies>
         <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
+            <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-host</artifactId>
         </dependency>
         <dependency>
             <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-network</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-sensors</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-location</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-files</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-camera</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobilefx</groupId>
-            <artifactId>mobilefx-camera</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-pictures</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-browser</artifactId>
+            <artifactId>mobilefx-platform</artifactId>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>

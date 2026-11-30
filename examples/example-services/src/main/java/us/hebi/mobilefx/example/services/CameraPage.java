@@ -18,7 +18,7 @@ import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
- * mobile-camera: asks for the camera and the microphone, runs the camera with its preview on a
+ * MobileCamera: asks for the camera and the microphone, runs the camera with its preview on a
  * gray region of the page and records it into the temp directory's camera.mp4, with or without
  * audio, showing the count of frame times and the gap between the last two. The camera stops,
  * its preview closes and the file goes when the page leaves the scene.

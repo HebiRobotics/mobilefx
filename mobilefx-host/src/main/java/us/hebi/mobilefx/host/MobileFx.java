@@ -57,7 +57,7 @@ public final class MobileFx {
     }
 
     /**
-     * A NativeView of a platform's view that has no node of its own (the camera's is CameraView of mobilefx-camera), light or dark as the app while shown; closing the node closes the handle
+     * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the app while shown; closing the node closes the handle
      */
     public static NativeView nativeView(NativeViewHandle view) {
         return new NativeView(handleOf(view));

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The required-reason APIs in the image: mach_absolute_time of mobile-platform's clock and of the GraalVM runtime,
-     stat and statfs of the JDK's java.io and java.nio natives, NSUserDefaults of mobile-platform's MobileSettings,
+<!-- The required-reason APIs in the image: mach_absolute_time of mobilefx-platform's clock and of the GraalVM runtime,
+     stat and statfs of the JDK's java.io and java.nio natives, NSUserDefaults of mobilefx-platform's MobileSettings,
      see docs/store-publishing.md. Nothing is collected and nothing tracks -->
 <plist version="1.0">
 <dict>

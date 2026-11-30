@@ -1,14 +1,14 @@
 # mobilefx-host
 
-What a JavaFX app needs on a phone on top of `mobile-platform`: the launch of the app's main class inside the image, the surface JavaFX renders into, touches, the software keyboard, the safe area and the bridge to the screen reader. The base modules stay free of JavaFX, so a library without a user interface does not need this one. On the desktop JVM the same app runs in a window with the theme, so it can be tried without a phone.
+What a JavaFX app needs on a phone on top of `mobilefx-platform`: the launch of the app's main class inside the image, the surface JavaFX renders into, touches, the software keyboard, the safe area and the bridge to the screen reader. The platform stays free of JavaFX, so a library without a user interface does not need this one. On the desktop JVM the same app runs in a window with the theme, so it can be tried without a phone.
 
-An app depends on it, which brings `mobile-platform` and `mobilefx-controls` along.
+An app depends on it, which brings `mobilefx-platform` with its services and `mobilefx-controls` along.
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
 ```xml
 <dependency>
-    <groupId>us.hebi.mobilefx</groupId>
+    <groupId>us.hebi.mobile</groupId>
     <artifactId>mobilefx-host</artifactId>
     <version>0.1.0</version>
 </dependency>
@@ -44,7 +44,7 @@ MobileFxHost.run(application: "com.example.myapp.MyApp")
 
 The jar also asks for the scene manifest with the host's scene delegate, `MobileFxHost.SceneDelegate`, which the build writes into `target/mobile/ios/Info.plist.sample` for the app's `Info.plist`.
 
-`MobileFx` has what an app binds to as read-only properties on the FX thread: the app state, the dark appearance, the orientation, the safe area and the software keyboard. `setShowPasswords(true)` lets a password field show the last typed character on the desktop and in kiosk mode, where it is off by default, as the system decides it on the phones. Two developer switches are read as system properties: `-Dmobilefx.frameCounter=true` turns on the frame counter before its first use, and `-Dmobilefx.screenReader=true` keeps the screen reader tree going without a reader. [The JavaFX host](../docs/host.md) and [Building](../docs/building.md) describe the hosts in more detail, and [Your own project](../docs/your-own-project.md) has a complete pom.
+`MobileFx` has what an app binds to as read-only properties on the FX thread: the app state, the dark appearance, the orientation, the safe area and the software keyboard. `setShowPasswords(true)` lets a password field show the last typed character on the desktop and in kiosk mode, where it is off by default, as the system decides it on the phones. Two developer switches are read as system properties: `-Dmobilefx.frameCounter=true` turns on the frame counter before its first use, and `-Dmobilefx.screenReader=true` keeps the screen reader tree going without a reader. [The JavaFX host](../docs/host.md) and [Building](../docs/building.md) describe the hosts in more detail, [Modules](../docs/modules.md) the camera preview, web view, video player and map it has as nodes, and [Your own project](../docs/your-own-project.md) has a complete pom.
 
 ## License
 

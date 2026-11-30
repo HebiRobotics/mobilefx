@@ -33,7 +33,7 @@ import java.util.List;
 public class NativeView extends Region implements AutoCloseable {
 
     /**
-     * The platform's side, e.g. a NativeViewHandle of mobile-platform through MobileFx.handleOf of mobilefx-host
+     * The platform's side, e.g. a NativeViewHandle of mobilefx-platform through MobileFx.handleOf of mobilefx-host
      */
     public interface Handle {
 

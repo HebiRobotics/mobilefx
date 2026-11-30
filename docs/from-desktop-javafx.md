@@ -60,7 +60,7 @@ On a phone the app does not run on a JVM. GraalVM compiles it ahead of time into
 
 - **Reflection, resources and `Class.forName` need metadata.** Controller classes of FXML, a stylesheet or a picture loaded with `getResource`, a class named in a configuration file. The usual way is an annotation, `@Reachable`, on the class that uses them. JavaFX's own metadata and the controls' come with the libraries.
 - **No classes are loaded at run time**: no plugins, no scripting engines, no agents.
-- **What is missing**: AWT and Swing (and with them `SwingFXUtils` and `ImageIO`), JavaFX's `WebView`, and image formats beyond PNG, JPEG, GIF and BMP. `mobilefx-web` has a `WebView` on the platform's own instead, and `MobilePlatform.openUrl` opens a page in the browser.
+- **What is missing**: AWT and Swing (and with them `SwingFXUtils` and `ImageIO`), JavaFX's `WebView`, and image formats beyond PNG, JPEG, GIF and BMP. `mobilefx-host` has a `WebView` on the platform's own instead, and `MobilePlatform.openUrl` opens a page in the browser.
 - **Locales and languages are chosen at build time.** The image has English (US) unless the build names more.
 - **Start and memory are those of a native app**: no warm-up and no JIT, and a serial garbage collector whose pauses fall on the UI thread, so code that runs every frame should not allocate.
 

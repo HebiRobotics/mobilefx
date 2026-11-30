@@ -1,0 +1,137 @@
+package us.hebi.mobile.platform.internal;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.SequencedMap;
+import java.util.Set;
+import java.util.function.Predicate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Which metadata entries an image includes, from reached types and methods
+ *
+ * @author Florian Enner
+ * @since 30 Nov 2026
+ */
+public class MobileMetadataSelectionTest {
+
+    private static final String CAMERA = "us.hebi.mobile.camera.MobileCamera";
+    private static final String DALVIK_CAMERA = "android/java/us/hebi/mobile/camera/android/DalvikCamera.java";
+    private static final String SHARED = "native/android/mobile_camera.c";
+    private static final String OPEN = CAMERA + "#open";
+
+    private static final String METADATA = """
+            {
+              "mobile": [
+                {
+                  "name": "camera",
+                  "condition": { "typeReached": "us.hebi.mobile.camera.MobileCamera" },
+                  "android": {
+                    "permissions": [ "android.permission.CAMERA" ],
+                    "sources": [ "android/java/us/hebi/mobile/camera/android/DalvikCamera.java" ],
+                    "natives": [ "native/android/mobile_camera.c" ]
+                  },
+                  "ios": { "usageDescriptions": { "NSCameraUsageDescription": "Shows the camera." } }
+                },
+                {
+                  "name": "shared",
+                  "android": { "natives": [ "native/android/mobile_camera.c" ] }
+                }
+              ]
+            }
+            """;
+
+    private static SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath(String json, Set<String> files) {
+        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
+        classPath.put("plain.jar", new MobileMetadataSelection.ClassPathEntry(null, Set.of("native/android/plain.c")));
+        classPath.put("camera.jar", new MobileMetadataSelection.ClassPathEntry(MobileMetadata.parse("camera.jar!META-INF/mobile/mobile-metadata.json",
+                json.getBytes(StandardCharsets.UTF_8)), files));
+        return classPath;
+    }
+
+    private static MobileMetadataSelection select(boolean reached) {
+        return new MobileMetadataSelection(classPath(METADATA, Set.of(DALVIK_CAMERA, SHARED, "native/ios/other.m")), CAMERA::equals,
+                method -> true, name -> reached, method -> true);
+    }
+
+    private static MobileMetadataSelection selectByMethod(Predicate<String> methodExists, boolean reached) {
+        String json = METADATA.replace("{ \"typeReached\": \"us.hebi.mobile.camera.MobileCamera\" }", "{ \"methodReached\": [ \"" + OPEN + "\" ] }");
+        return new MobileMetadataSelection(classPath(json, Set.of(DALVIK_CAMERA, SHARED)), CAMERA::equals, methodExists, name -> true,
+                method -> reached && method.equals(OPEN));
+    }
+
+    @Test
+    public void aReachedTypeIncludesItsEntry() {
+        MobileMetadataSelection selection = select(true);
+        assertEquals(Set.of(), selection.excludedFiles("camera.jar"));
+        assertEquals(Set.of("android.permission.CAMERA"), selection.androidPermissions());
+        assertEquals("Shows the camera.", selection.iosUsageDescriptions().get("NSCameraUsageDescription"));
+        assertEquals("camera.jar's camera", selection.iosUsageEntries().get("NSCameraUsageDescription"));
+        assertEquals(List.of("camera.jar's camera (" + CAMERA + " reached)", "camera.jar's shared (no condition)"), selection.includedEntries());
+        assertEquals(List.of(), selection.excludedEntries());
+    }
+
+    @Test
+    public void anUnreachedTypeLeavesOutWhatOnlyItsEntryNames() {
+        MobileMetadataSelection selection = select(false);
+        assertEquals(Set.of(DALVIK_CAMERA), selection.excludedFiles("camera.jar"));
+        assertEquals(Set.of(), selection.excludedFiles("plain.jar"));
+        assertEquals(Set.of(), selection.androidPermissions());
+        assertTrue(selection.iosUsageDescriptions().isEmpty());
+        assertEquals(List.of("camera.jar's camera (" + CAMERA + " not reached)"), selection.excludedEntries());
+    }
+
+    @Test
+    public void aReachedMethodIncludesItsEntry() {
+        MobileMetadataSelection selection = selectByMethod(OPEN::equals, true);
+        assertEquals(Set.of(), selection.excludedFiles("camera.jar"));
+        assertEquals(List.of("camera.jar's camera (" + OPEN + " reached)", "camera.jar's shared (no condition)"), selection.includedEntries());
+        assertTrue(selection.report().contains("\"methodReached\""));
+    }
+
+    @Test
+    public void anUnreachedMethodLeavesOutItsEntry() {
+        MobileMetadataSelection selection = selectByMethod(OPEN::equals, false);
+        assertEquals(Set.of(DALVIK_CAMERA), selection.excludedFiles("camera.jar"));
+        assertEquals(List.of("camera.jar's camera (" + OPEN + " not reached)"), selection.excludedEntries());
+    }
+
+    @Test
+    public void anUnknownMethodIsAnError() {
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> selectByMethod(method -> false, true));
+        assertEquals("camera.jar!META-INF/mobile/mobile-metadata.json: entry camera has the unknown method " + OPEN + " in its condition", error.getMessage());
+    }
+
+    @Test
+    public void aMissingPathIsAnError() {
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> new MobileMetadataSelection(classPath(METADATA, Set.of(SHARED)),
+                CAMERA::equals, method -> true, name -> true, method -> true));
+        assertEquals("camera.jar!META-INF/mobile/mobile-metadata.json: entry camera names " + DALVIK_CAMERA + ", which camera.jar does not contain", error.getMessage());
+    }
+
+    @Test
+    public void anUnknownClassIsAnError() {
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> new MobileMetadataSelection(classPath(METADATA, Set.of(DALVIK_CAMERA, SHARED)),
+                name -> false, method -> true, name -> true, method -> true));
+        assertEquals("camera.jar!META-INF/mobile/mobile-metadata.json: entry camera has the unknown class " + CAMERA + " in its condition", error.getMessage());
+    }
+
+    @Test
+    public void theReportIsDeterministic() {
+        String report = select(false).report();
+        assertEquals(report, select(false).report());
+        List<String> order = List.of("\"source\": \"camera.jar\"", "\"name\": \"camera\"", "\"held\": false", "\"included\": false", "\"name\": \"shared\"", "\"held\": true");
+        int last = -1;
+        for (String part : order) {
+            int index = report.indexOf(part, last + 1);
+            assertTrue(index > last, () -> part + " is missing or out of order in\n" + report);
+            last = index;
+        }
+        assertFalse(report.contains("plain.jar"));
+    }
+
+}

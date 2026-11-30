@@ -11,7 +11,7 @@ import java.net.DatagramSocket;
 import java.nio.channels.DatagramChannel;
 
 /**
- * mobile-network: takes and releases the multicast lock, and asks for a receive buffer on a
+ * MobileNetwork: takes and releases the multicast lock, and asks for a receive buffer on a
  * socket and on a channel's socket.
  *
  * @author Florian Enner

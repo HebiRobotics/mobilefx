@@ -9,8 +9,6 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - `mobilefx-controls`: the controls, their skins and the Android and iOS themes
-- `mobilefx-host`: `MobileApplication`, the Android activity and iOS Swift package that start the app, the keyboard, the safe area and the screen reader
-- `mobile-platform`: the app's state and directories, permissions, settings, and the build steps that package an image
-- `mobile-network`, `mobile-sensors`, `mobile-camera`, `mobile-location`, `mobile-files`, `mobile-pictures` and `mobile-browser`: one operating system service each
-- `mobilefx-camera`: the camera's live preview as a node
-- `mobilefx-web`, `mobilefx-media` and `mobilefx-maps`: the platform's web view, video player and map as nodes, experimental
+- `mobilefx-host`: `MobileApplication`, the Android activity and iOS Swift package that start the app, the keyboard, the safe area, the screen reader, and the camera's live preview, web view, video player and map of the platform as nodes, the last three experimental
+- `mobilefx-platform`: the app's state and directories, permissions, settings, the build steps that package an image, and the operating system services network, sensors, camera, location, files, pictures and browser
+- `META-INF/mobile/mobile-metadata.json`: a jar's permissions, usage descriptions, natives and Android libraries go into an app only when the app uses the classes they belong to

@@ -1,6 +1,6 @@
 # example-services
 
-A JavaFX app with a page per service module and one for `mobilefx-host`, each with a button per call and a label for what the call did. Its Host page checks what needs a phone: touches, a permission, the keyboard, the safe area, the dark bars, the landscape lock, keeping the screen on, the battery, haptics and the files other apps open with it. [Services](../../docs/services.md) describes the modules.
+A JavaFX app with a page per service and one for `mobilefx-host`, each with a button per call and a label for what the call did. Its Host page checks what needs a phone: touches, a permission, the keyboard, the safe area, the dark bars, the landscape lock, keeping the screen on, the battery, haptics and the files other apps open with it. [Services](../../docs/services.md) describes them.
 
 It is built and hosted like `example-hellofx`, with `us.hebi.mobilefx.example.services.ServicesApp` as its main class:
 

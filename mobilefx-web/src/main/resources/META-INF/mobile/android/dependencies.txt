@@ -1,2 +1,0 @@
-# The page functions of WebView.addFunction, which DalvikWebView exposes through a message channel
-androidx.webkit:webkit:1.18.0

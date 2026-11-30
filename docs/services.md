@@ -1,26 +1,26 @@
 # Services
 
-What an app can ask of the phone beyond its user interface: the base that every app has, and one optional module per service. None of them uses JavaFX, so a library without a user interface can use them too. `examples/example-services` has a page for each, and the javadoc of each entry class is the full reference.
+What an app can ask of the phone beyond its user interface: the base that every app has, and one package per service. None of them uses JavaFX, so a library without a user interface can use them too. `examples/example-services` has a page for each, and the javadoc of each entry class is the full reference.
 
-| Need | Module | Entry class |
-|---|---|---|
-| directories, app state, device, battery, haptics, links, files opened by other apps | `mobile-platform` (comes with `mobilefx-host`) | `us.hebi.mobile.platform.MobilePlatform` |
-| small settings that stay | `mobile-platform` | `us.hebi.mobile.settings.MobileSettings` |
-| tokens and other secrets | `mobile-platform` | `us.hebi.mobile.securestorage.MobileSecureStorage` |
-| accelerometer, gyroscope, magnetometer, orientation, pressure | `mobile-sensors` | `us.hebi.mobile.sensors.MobileSensors` |
-| camera preview and video recording | `mobile-camera` | `us.hebi.mobile.camera.MobileCamera` |
-| one picture from the system's camera | `mobile-pictures` | `us.hebi.mobile.pictures.MobilePictures` |
-| location | `mobile-location` | `us.hebi.mobile.location.MobileLocation` |
-| share sheet, document and photo pickers | `mobile-files` | `us.hebi.mobile.files.MobileFiles` |
-| web pages over the app | `mobile-browser` | `us.hebi.mobile.browser.MobileBrowser` |
-| UDP on the local network, https for `HttpURLConnection` | `mobile-network` | `us.hebi.mobile.network.MobileNetwork` |
+| Need | Entry class |
+|---|---|
+| directories, app state, device, battery, haptics, links, files opened by other apps | `us.hebi.mobile.platform.MobilePlatform` |
+| small settings that stay | `us.hebi.mobile.settings.MobileSettings` |
+| tokens and other secrets | `us.hebi.mobile.securestorage.MobileSecureStorage` |
+| accelerometer, gyroscope, magnetometer, orientation, pressure | `us.hebi.mobile.sensors.MobileSensors` |
+| camera preview and video recording | `us.hebi.mobile.camera.MobileCamera` |
+| one picture from the system's camera | `us.hebi.mobile.pictures.MobilePictures` |
+| location | `us.hebi.mobile.location.MobileLocation` |
+| share sheet, document and photo pickers | `us.hebi.mobile.files.MobileFiles` |
+| web pages over the app | `us.hebi.mobile.browser.MobileBrowser` |
+| UDP on the local network, http and https for `URL.openConnection` | `us.hebi.mobile.network.MobileNetwork` |
 
-A module is one Maven dependency of the group `us.hebi.mobile`. Its jar brings the native code, the Android permissions and the `Info.plist` entries it needs, which the app's build compiles and collects, see [Writing a module with native code](native-modules.md).
+All of them are in `mobilefx-platform`, which comes with `mobilefx-host`. Its jar brings the native code, the Android permissions and the `Info.plist` entries of each service, which the app's build compiles and collects for the services the app uses, see [What a build declares](#what-a-build-declares). A library without JavaFX depends on it alone:
 
 ```xml
 <dependency>
     <groupId>us.hebi.mobile</groupId>
-    <artifactId>mobile-location</artifactId>
+    <artifactId>mobilefx-platform</artifactId>
     <version>${mobile.version}</version>
 </dependency>
 ```
@@ -34,7 +34,7 @@ MobilePlatform.addPowerListener(this::showBattery, Platform::runLater);
 MobileLocation.requestPermission().thenAcceptAsync(this::showStatus, Platform::runLater);
 ```
 
-Listeners that come at a high rate are the exception and say so in their javadoc: sensor samples arrive on a thread of the sensors module, camera frames on the system's camera thread. Neither may block.
+Listeners that come at a high rate are the exception and say so in their javadoc: sensor samples arrive on a thread of `MobileSensors`, camera frames on the system's camera thread. Neither may block.
 
 **Permissions.** A check answers a `PermissionStatus`: `GRANTED`, `DENIED` (a request will ask the user) or `BLOCKED` (the system asks no more, only the app's page of the system's settings changes it, which `MobilePlatform.openAppSettings()` opens). On iOS a denied permission is blocked at once, since iOS asks only once. A request returns a future with the status after the question. Ask when the user uses the feature, not at launch.
 
@@ -43,6 +43,12 @@ Listeners that come at a high rate are the exception and say so in their javadoc
 **Cancel.** A system screen that the user closes without a result completes its future normally, by one rule: a list result comes back empty and a single result null, as from the pickers of `MobileFiles`, `MobilePictures.takePicture` and `MobileBrowser.authenticate`. Failures are exceptions. `MobileCamera.takeStill` shows no screen and has nothing to cancel, it only fails.
 
 **Time.** Sensor samples, locations and camera frames carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. It is not `System.nanoTime()` on a phone.
+
+## What a build declares
+
+The build adds a service's Android permissions, its `Info.plist` usage descriptions, its native code and the Android libraries it needs only when the app uses the service, which it decides from what the image reaches after analysis. An app that never calls `MobileLocation` asks for no location permission and needs no `NSLocationWhenInUseUsageDescription`. Any call into the entry class counts, so an app that only calls `MobileCamera.isAvailable()` declares the camera. The microphone is declared only for `MobileCamera.startRecording` and `requestMicrophonePermission`. `INTERNET` is declared for every app. The http and https URL handlers come only with `MobileNetwork.enableUrlProtocols()`.
+
+Every build writes `target/mobile/mobile-metadata-report.json` with each entry of the jars, its condition, whether it held and what it added. An iOS build warns when the app's `ios/Info.plist` lacks a usage description that a used service needs, and `target/mobile/ios/Info.plist.sample` has the texts of the jars. There are no build switches for this: a permission or key that the build missed goes into the app's own manifest or `Info.plist`. [Writing a module with native code](native-modules.md#parts-that-only-a-used-module-adds) describes the file behind it.
 
 ## MobilePlatform
 
@@ -109,7 +115,7 @@ while (running) {
 
 Only the pressure needs a permission, Motion and Fitness on iOS: `checkPermission()` and `requestPermission()`.
 
-Good to know: the system picks the nearest rate it has. Android gives at most 200 Hz unless the app's manifest has the `HIGH_SAMPLING_RATE_SENSORS` permission, which the module does not bring. On iOS the accelerometer, linear acceleration, gyroscope and orientation come from one update and share the highest rate asked of the four, and the pressure comes about once a second whatever the rate.
+Good to know: the system picks the nearest rate it has. Android gives at most 200 Hz unless the app's manifest has the `HIGH_SAMPLING_RATE_SENSORS` permission, which `mobilefx-platform` does not bring. On iOS the accelerometer, linear acceleration, gyroscope and orientation come from one update and share the highest rate asked of the four, and the pressure comes about once a second whatever the rate.
 
 On the desktop `isAvailable(sensor)` is false for every sensor, a start does nothing and `read` returns 0 at once.
 
@@ -117,7 +123,7 @@ On the desktop `isAvailable(sensor)` is false for every sensor, a start does not
 
 The back camera with a live preview and recordings into H.264 mp4 files (1920 by 1080), with sound from the microphone when asked for. For a single picture use `MobilePictures`.
 
-The preview is a view of the platform below the app's scene, not a JavaFX node. `CameraView` of `mobilefx-camera` is the node for it, a `NativeView` that keeps the preview at its place in the layout and shows it through a hole in the scene, so the app's sheets, dialogs and menus draw over it. Taps go to the nodes over it:
+The preview is a view of the platform below the app's scene, not a JavaFX node. `CameraView` of `mobilefx-host` is the node for it, a `NativeView` that keeps the preview at its place in the layout and shows it through a hole in the scene, so the app's sheets, dialogs and menus draw over it. Taps go to the nodes over it:
 
 ```java
 MobileCamera.requestPermission().thenAcceptAsync(status -> {
@@ -133,7 +139,7 @@ The preview shows the whole frame letterboxed, `setPreviewFill(true)` covers the
 
 `takeStill(file)` writes a JPEG of the running camera, upright for the display's rotation at the call, and completes with the file once it is complete, on the system's camera thread. It fails with an `IllegalStateException` while the preview is not running and with an `IOException` when the capture failed.
 
-The module brings Android's `CAMERA` and `RECORD_AUDIO` permissions and the two usage descriptions of iOS, whose wording the app sets in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
+It brings Android's `CAMERA` permission and the camera's usage description of iOS, and `RECORD_AUDIO` with the microphone's usage description when the app records or asks for the microphone. The app sets their wording in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
 
 On the desktop `isAvailable()` is false, the permission is `DENIED`, `startPreview()` returns false, `startRecording` throws an `IllegalStateException` and `takeStill` fails with one.
 
@@ -149,7 +155,7 @@ MobilePictures.requestPermission().thenCompose(status -> MobilePictures.takePict
 }, Platform::runLater);
 ```
 
-The future completes with null when the user took none. On iOS the app's `Info.plist` needs an `NSCameraUsageDescription`. `requestPermission()` asks for the camera where it is needed: on iOS, and on Android when the app's manifest has the camera permission, as with `mobile-camera`. Without that permission Android needs none and it answers GRANTED. On the desktop `isAvailable()` is false and the future completes with null at once.
+The future completes with null when the user took none. On iOS the app's `Info.plist` needs an `NSCameraUsageDescription`. `requestPermission()` asks for the camera where it is needed: on iOS, and on Android when the app's manifest has the camera permission, as when it also uses `MobileCamera`. Without that permission Android needs none and it answers GRANTED. On the desktop `isAvailable()` is false and the future completes with null at once.
 
 ## MobileLocation
 
@@ -211,13 +217,13 @@ On the desktop `isAvailable()` is false and `open` does nothing. A desktop build
 
 ## MobileNetwork
 
-What UDP on the local network needs from the system, and the https handlers.
+What UDP on the local network needs from the system, and the http and https URL handlers.
 
 - `setMulticastEnabled(true)` lets multicast and broadcast packets through Android's WiFi filter, which some phones drop otherwise. It costs battery while on.
 - `setReceiveBufferSize(socket, bytes)` sets a UDP socket's receive buffer, which the JDK caps at 64 KB on iOS.
-- Having the module on the class path enables the `http` and `https` URL protocols in the image, without which `HttpURLConnection` and JavaFX's `new Image(url)` fail on https. `java.net.http.HttpClient` works without it.
+- `enableUrlProtocols()` puts the `http` and `https` URL handlers into the image. A native image needs it before `URL.openConnection`, `openStream` or JavaFX's `new Image(url)` open an http or https address, and it adds the TLS code, about 8 MB. `java.net.http.HttpClient` works without it, and on the desktop it does nothing.
 
-It brings Android's `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and the local network usage description of iOS. On the desktop the two calls go through the JDK.
+Its two calls bring Android's `CHANGE_WIFI_MULTICAST_STATE` permission and the local network usage description of iOS, and every app has `INTERNET`. An app that talks to the local network only through the JDK's sockets adds `NSLocalNetworkUsageDescription` to its own `Info.plist`. On the desktop the two calls go through the JDK.
 
 ## Not there
 

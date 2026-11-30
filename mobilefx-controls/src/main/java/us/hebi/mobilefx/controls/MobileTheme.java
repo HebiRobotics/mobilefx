@@ -589,7 +589,7 @@ public final class MobileTheme {
 
     /**
      * What the controls tell by touch where the platform's own controls do, e.g. a tick for each row of a
-     * wheel picker on iOS. The names are those of MobilePlatform.Haptic of mobile-platform
+     * wheel picker on iOS. The names are those of MobilePlatform.Haptic of mobilefx-platform
      */
     public enum Haptic {
         SELECTION,
@@ -675,7 +675,7 @@ public final class MobileTheme {
          * The appearance for what the system draws over and next to the scene: the icons of Android's status and
          * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
          * window, which its status bar, the keyboard and the system's sheets follow (MobilePlatform.setAppearance of
-         * mobile-platform). Takes effect at once and follows every change of the appearance.
+         * mobilefx-platform). Takes effect at once and follows every change of the appearance.
          *
          * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
          *                   none, as on the desktop
@@ -894,7 +894,7 @@ public final class MobileTheme {
          * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
          * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
          * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
-         * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobile-platform). Read when a
+         * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobilefx-platform). Read when a
          * skin is made, so set it before {@link MobileTheme#install} and the first scene.
          *
          * @param patterns gets the style of the date and of the time, either null for none, and gives a pattern of
@@ -905,7 +905,7 @@ public final class MobileTheme {
         }
 
         /**
-         * The haptic feedback of the controls (MobilePlatform.haptic of mobile-platform). Takes effect at once.
+         * The haptic feedback of the controls (MobilePlatform.haptic of mobilefx-platform). Takes effect at once.
          *
          * @param haptics plays the feedback, asked on the FX thread. Null for none, as on the desktop
          */
@@ -915,7 +915,7 @@ public final class MobileTheme {
 
         /**
          * Locks the phone to the {@link Page#orientationLockProperty() orientations} of the page that shows
-         * (MobilePlatform.setOrientationLock of mobile-platform). Takes effect at once and gets the current lock when set.
+         * (MobilePlatform.setOrientationLock of mobilefx-platform). Takes effect at once and gets the current lock when set.
          *
          * @param lock gets the lock on the FX thread. Null for none, as on the desktop
          */
@@ -928,7 +928,7 @@ public final class MobileTheme {
 
         /**
          * Keeps the screen on while the page that shows or its {@link Shell#keepScreenOnProperty() shell} asks for it
-         * (MobilePlatform.setKeepScreenOn of mobile-platform). Takes effect at once and gets the current state when set.
+         * (MobilePlatform.setKeepScreenOn of mobilefx-platform). Takes effect at once and gets the current state when set.
          *
          * @param on gets true to keep it on and false to let it dim again, on the FX thread. Null for none, as on the
          *           desktop

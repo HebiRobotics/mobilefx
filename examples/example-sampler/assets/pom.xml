@@ -11,7 +11,6 @@
         <relativePath>../..</relativePath>
     </parent>
 
-    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>example-sampler-assets</artifactId>
     <name>example-sampler-assets</name>
     <description>HEBI's photos, clip, actuator model, map previews and shop pictures that the sampler shows, under their own LICENSE and never published</description>

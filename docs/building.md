@@ -62,7 +62,7 @@ From then on the project is yours to commit and change, and a build writes only 
 
 A `-P` option overrides one without another image build, `./gradlew installDebug -PapplicationId=com.example.test` for example. The launcher icon is Android's default until the app's manifest names one, as `examples/example-services/android` does. The hello example has no JavaFX, so its own activity under `app/src` is the launcher, which calls `MobileHost.start(this)` and so finds the library name in the manifest of the library.
 
-A module's manifest can take an image build property too: `-Dmobile.browser.callbackScheme` gives mobile-browser's redirect activity the intent filter for a sign-in's lower-case callback scheme, and without it the build leaves the filter out, see [MobileBrowser](services.md#mobilebrowser).
+A module's manifest can take an image build property too: `-Dmobile.browser.callbackScheme` gives MobileBrowser's redirect activity the intent filter for a sign-in's lower-case callback scheme, and without it the build leaves the filter out, see [MobileBrowser](services.md#mobilebrowser).
 
 Open `examples/example-hello/android` in Android Studio, or build it from the command line. Each example's `android/` is what the build writes, with the example's own id, label, activities, icons and build types:
 

@@ -72,7 +72,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 ## While it runs
 
-**"URL protocol https is supported but not enabled" from `HttpURLConnection` or `new Image(url)`.** Add `mobile-network`, which enables the `http` and `https` protocols in the image, or register the two handlers in the app's own metadata. `java.net.http.HttpClient` works without.
+**"URL protocol https is supported but not enabled" from `HttpURLConnection` or `new Image(url)`.** Call `MobileNetwork.enableUrlProtocols()` once before, which puts the `http` and `https` handlers into the image, or register the two handlers in the app's own metadata. `java.net.http.HttpClient` works without.
 
 **An https connection fails for a certificate that the phone trusts.** The image carries the trust store of the JDK that built it. The system's store, with certificates the user or a device management profile installed, is not consulted.
 

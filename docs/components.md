@@ -212,7 +212,7 @@ Not components of a native toolkit, but what the controls are made of, public fo
 
 ## Recipes
 
-SwiftUI's `ShareLink` and Compose's share intent are a button that opens the system's share sheet. In MobileFX that is an `IconButton` or a `Button` whose action calls `MobileFiles.shareText(text, subject)` of `mobile-files`, or `shareFiles(files, subject)` for files, as [Services](services.md#mobilefiles) describes:
+SwiftUI's `ShareLink` and Compose's share intent are a button that opens the system's share sheet. In MobileFX that is an `IconButton` or a `Button` whose action calls `MobileFiles.shareText(text, subject)`, or `shareFiles(files, subject)` for files, as [Services](services.md#mobilefiles) describes:
 
 ```java
 var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://example.com/item/42", "Item 42"));

@@ -186,7 +186,7 @@ The image links with 16 KB pages through `-H:NativeLinkerOption=-Wl,-z,max-page-
 The Xcode project needs an `ios/ExportOptions.plist` like the sampler's, where `ios-release.sh` fills in the team, and a `PrivacyInfo.xcprivacy` in the app target's resources. Apple rejects uploads that use an API from its list of required-reason APIs without declaring a reason for it. These are the ones the modules and the image bring:
 
 - The JDK's file natives in every image call `stat` and `statfs`: `NSPrivacyAccessedAPICategoryFileTimestamp` with reason `C617.1` and `NSPrivacyAccessedAPICategoryDiskSpace` with reason `E174.1`.
-- `mobile-platform` and the GraalVM runtime read `mach_absolute_time`, and `mobile-location` the system uptime: `NSPrivacyAccessedAPICategorySystemBootTime` with reason `35F9.1`.
-- `MobileSettings` in `mobile-platform` keeps its values in `NSUserDefaults`, and the base's natives are linked whole, so every app declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
+- `mobilefx-platform` and the GraalVM runtime read `mach_absolute_time`, and `MobileLocation` the system uptime: `NSPrivacyAccessedAPICategorySystemBootTime` with reason `35F9.1`.
+- `MobileSettings` in `mobilefx-platform` keeps its values in `NSUserDefaults`, and the base's natives are linked whole, so every app declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
 
 An app's own code may add more. `ios-release.sh` lists the required-reason C functions and classes it finds in the archived app and its frameworks, which shows the file and disk space APIs, `mach_absolute_time` and `NSUserDefaults`. Methods such as the system uptime do not appear there.
