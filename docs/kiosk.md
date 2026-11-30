@@ -18,7 +18,7 @@ On the Pi, Raspberry Pi OS has what native-image needs apart from the developmen
 sudo apt-get install -y libgtk-3-dev libxtst-dev libxxf86vm-dev
 ```
 
-Then, with Oracle GraalVM 25.5 for Linux aarch64 in `JAVA_HOME`, in the app's directory:
+Then, with Oracle GraalVM 25.6 for Linux aarch64 in `JAVA_HOME`, in the app's directory:
 
 ```
 mvn -Pdesktop package

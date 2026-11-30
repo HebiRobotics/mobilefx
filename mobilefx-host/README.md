@@ -48,4 +48,4 @@ The jar also asks for the scene manifest with the host's scene delegate, `Mobile
 
 ## License
 
-This module is under the GNU General Public License, version 2, with the Classpath Exception, the license of JavaFX itself (`LICENSE` here), because its `bugfixes` package and the render counters carry code copied from JavaFX's own sources. Apps link it under any license, as they link JavaFX. The other modules of this repository are under the Apache License 2.0.
+This module is under the [Apache License 2.0](../LICENSE), as the other modules of this repository, except `internal/bugfixes/AndroidColorGlyphScale.java`, which is derived from JavaFX and stays under its GPL 2 with the Classpath Exception ([LICENSE-GPL](LICENSE-GPL)). The fixes of JavaFX's own code that it builds on, and the render hooks that feed its counters, come with `jfx-static-feature` under JavaFX's license.

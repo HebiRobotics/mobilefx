@@ -1,7 +1,5 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 /**
- * Counting hooks for render benchmarks, active only in images built with -Dmobilefx.renderCounters=true.
+ * Counts for render benchmarks, reported only in images built with
+ * -Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters.
  */
 package us.hebi.mobilefx.host.internal.diagnostics;

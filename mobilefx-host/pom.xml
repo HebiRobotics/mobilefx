@@ -15,18 +15,22 @@
     <name>mobilefx-host</name>
     <description>What a JavaFX app needs on top of mobile-platform: the launch entry point and the host's surface and touch glue</description>
 
-    <!-- JavaFX's license, as the module carries fixes copied from JavaFX's own sources -->
     <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
         <license>
             <name>GNU General Public License, version 2, with the Classpath Exception</name>
             <url>https://openjdk.org/legal/gplv2+ce.html</url>
             <distribution>repo</distribution>
+            <comments>AndroidColorGlyphScale, derived from JavaFX (LICENSE-GPL)</comments>
         </license>
     </licenses>
 
     <properties>
         <maven.deploy.skip>false</maven.deploy.skip>
-        <license.directory>${project.basedir}</license.directory>
     </properties>
 
     <dependencies>
@@ -69,6 +73,21 @@
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
+            </resource>
+            <!-- the parent's LICENSE, which this list replaces, and LICENSE-GPL -->
+            <resource>
+                <directory>${license.directory}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE-GPL</include>
+                </includes>
             </resource>
             <!-- the Swift package, which the app's Xcode project refers to in target/mobile/ios -->
             <resource>

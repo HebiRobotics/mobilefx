@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.host.diagnostics;
 
 import com.sun.javafx.scene.NodeHelper;
+import com.sun.javafx.sg.prism.NGNode;
 import javafx.application.Platform;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Region;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -127,6 +130,24 @@ public class RenderCountersTest {
         assertEquals(List.of(
                 "render-counters page summary frames=2 root-passes=1 zero-area=3",
                 "render-counters page summary frames=2 root-passes=0 zero-area=0"), summaries);
+    }
+
+    @Test
+    public void declaresTheCallbackMethods() throws Exception {
+        // jfx-static-feature RenderHooks.Target_RenderCallback
+        Method[] methods = {
+                RenderCounters.class.getDeclaredMethod("isEnabled"),
+                RenderCounters.class.getDeclaredMethod("enter", NGNode.class),
+                RenderCounters.class.getDeclaredMethod("exit"),
+                RenderCounters.class.getDeclaredMethod("mask", boolean.class, boolean.class, int.class, int.class),
+                RenderCounters.class.getDeclaredMethod("offscreen", int.class, int.class),
+                RenderCounters.class.getDeclaredMethod("nodeOffscreen", int.class, int.class),
+                RenderCounters.class.getDeclaredMethod("cacheRebuild", NGNode.class, boolean.class, int.class, int.class)
+        };
+        for (Method method : methods) {
+            assertTrue(Modifier.isStatic(method.getModifiers()), method.getName());
+        }
+        assertEquals(boolean.class, methods[0].getReturnType());
     }
 
     private static <T> T onFx(Supplier<T> work) {

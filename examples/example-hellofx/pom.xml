@@ -16,10 +16,10 @@
         <app.name>HelloFx</app.name> <!-- names the image (lib<app.name in snake case>.so in target/android, <app.name>.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
-        <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
+        <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
-        <jfx.static.feature.version>1.1.1</jfx.static.feature.version>
+        <jfx.static.feature.version>1.2</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>

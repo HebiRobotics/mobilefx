@@ -1,6 +1,3 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 // iOS window side of mobilefx-host, linked into the image: reports the safe area, the keyboard
 // and the touches of the window glass created, is the editor that the keyboard works on
 // and gives VoiceOver the elements of the scene, and presents JavaFX's frames through Metal. Everything runs on the

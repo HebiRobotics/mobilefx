@@ -161,7 +161,7 @@ MobileFX has no build plugin of its own. An app is a plain Maven project that Gr
 flowchart TB
     project["Maven project<br/>the app, MobileFX, JavaFX from Maven Central"]
     project --> preview["mvn compile exec:java<br/>the JVM preview in a desktop window, on any OS"]
-    project --> image["native-image of Oracle GraalVM 25.5<br/>run by the profile of a target"]
+    project --> image["native-image of Oracle GraalVM 25.6<br/>run by the profile of a target"]
 
     image --> android["mvn -Pandroid package<br/>on Linux x86_64 with the Android NDK"]
     android --> module["target/android<br/>a Gradle library module with the image, the Android sources, the permissions, FxActivity"]
@@ -249,7 +249,7 @@ There is no background execution and no image cache, right-to-left layouts are u
 
 ## License
 
-MobileFX is licensed under the [Apache License 2.0](LICENSE), except `mobilefx-host`, which carries fixes copied from JavaFX's own sources and is under JavaFX's license, the GPL 2 with the Classpath Exception ([its LICENSE](mobilefx-host/LICENSE)); apps link it under any license, as they link JavaFX. An app built with it contains third-party code under its own licenses, all of which a `LicensesPage` in the app lists for its users:
+MobileFX is licensed under the [Apache License 2.0](LICENSE), except `internal/bugfixes/AndroidColorGlyphScale.java` in `mobilefx-host`, which is derived from JavaFX and stays under its GPL 2 with the Classpath Exception ([its license](mobilefx-host/LICENSE-GPL)). An app built with it contains third-party code under its own licenses, all of which a `LicensesPage` in the app lists for its users:
 
 - OpenJFX, the jars from Maven Central and the static archives of `jfx-mobile-libs`, under the GPL 2 with the Classpath Exception.
 - The JDK, the classes and the static archives of `jdk-mobile-libs`, under the GPL 2 with the Classpath Exception.

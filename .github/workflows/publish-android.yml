@@ -60,7 +60,7 @@ jobs:
       - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
         with:
           distribution: graalvm
-          version: '25.5' # scripts/ci/check-graalvm.sh fails unless it is graalvm.version of the root pom
+          version: '25.6' # scripts/ci/check-graalvm.sh fails unless it is graalvm.version of the root pom
           cache: maven
           native-image-job-reports: 'true'
 

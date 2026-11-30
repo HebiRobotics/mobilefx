@@ -10,7 +10,7 @@ Some of the setup happens once by hand in Play Console and App Store Connect, si
 
 ## What a build needs
 
-The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.5), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as [Building](building.md#android) describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS.
+The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.6), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as [Building](building.md#android) describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS.
 
 The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs` and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the pom names, since jdk-mobile-libs only fits the one it was built for.
 
@@ -19,7 +19,7 @@ The workflows use the HebiRobotics organization's larger runners: `ubuntu-22.04-
 Locally the scripts take the same environment variables as in CI:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.5
+export JAVA_HOME=/path/to/graalvm-25.6
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 scripts/ci/android-release.sh examples/example-sampler

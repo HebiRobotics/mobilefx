@@ -1,7 +1,7 @@
-mobilefx-host is licensed under the GNU General Public License, version 2,
-with the "Classpath" exception printed at the end of this file. The exception
-applies to every source file of this module whose header says so, in Oracle's
-name for the parts taken from OpenJFX and in HEBI Robotics' name for the rest.
+src/main/java/us/hebi/mobilefx/host/internal/bugfixes/AndroidColorGlyphScale.java is
+derived from JavaFX and licensed, as JavaFX, under the GNU General Public License,
+version 2, with the "Classpath" exception printed at the end of this file. The
+rest of mobilefx-host is under the Apache License 2.0 (../LICENSE).
 
 
 The GNU General Public License (GPL)

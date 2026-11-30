@@ -1,6 +1,3 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 package us.hebi.mobilefx.host;
 
 import javafx.event.Event;

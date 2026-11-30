@@ -11,13 +11,13 @@ The steps start from a copy of the smallest app of this repository under your ow
 | To | You need | On |
 |---|---|---|
 | run on the desktop | a JDK 25 or later as `JAVA_HOME` and Maven | Windows, macOS or Linux |
-| build for Android | Oracle GraalVM 25.5 as `JAVA_HOME`, the Android NDK r29 as `ANDROID_NDK_HOME`, an Android SDK with a platform as `ANDROID_HOME` | Linux x86_64, also in WSL |
+| build for Android | Oracle GraalVM 25.6 as `JAVA_HOME`, the Android NDK r29 as `ANDROID_NDK_HOME`, an Android SDK with a platform as `ANDROID_HOME` | Linux x86_64, also in WSL |
 | build for Android in a container | Docker | Windows or macOS |
 | install on an Android phone | Android Studio or the Gradle wrapper, `adb`, a phone with arm64 and Android 9 or later | any |
-| build for iOS | Oracle GraalVM 25.5 as `JAVA_HOME`, Xcode 26 or later | a Mac with Apple Silicon |
+| build for iOS | Oracle GraalVM 25.6 as `JAVA_HOME`, Xcode 26 or later | a Mac with Apple Silicon |
 | install on an iPhone | an Apple developer team in Xcode, iOS 15 or later | the same Mac |
 
-Oracle GraalVM 25.5 is the release `25.5.5.0.3`, whose archives are named `graalvm-jdk-25i5-25.0.5.0.3`. The phone images need exactly this release, since the JDK parts they link were built for it. The archives are [Linux x86_64](https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_linux-x64_bin.tar.gz) and [macOS on Apple Silicon](https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_macos-aarch64_bin.tar.gz), under the GraalVM Free Terms and Conditions. Windows needs none, since its Android build runs in the container, which downloads its own. The NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
+Oracle GraalVM 25.6 is the release `25.6.5.1`, whose archives are named `graalvm-jdk-25i6-25.0.5.1`. The phone images need exactly this release, since the JDK parts they link were built for it. The archives are [Linux x86_64](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_linux-x64_bin.tar.gz) and [macOS on Apple Silicon](https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_macos-aarch64_bin.tar.gz), under the GraalVM Free Terms and Conditions. Windows needs none, since its Android build runs in the container, which downloads its own. The NDK comes from the SDK manager with `sdkmanager "ndk;29.0.14206865"`.
 
 A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX ahead of the app's, and the app then logs CSS errors and its tests fail.
 
@@ -115,7 +115,7 @@ The app's image builds on Linux x86_64. Windows and Macs build it in a container
 In `myapp/`, with a phone connected and USB debugging on:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.5
+export JAVA_HOME=/path/to/graalvm-25.6
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 mvn -Pandroid package
@@ -164,7 +164,7 @@ After a change to the Java code, the Maven build and the install run again. The 
 On the Mac, in `myapp/`:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.5/Contents/Home
+export JAVA_HOME=/path/to/graalvm-25.6/Contents/Home
 mvn -Pios package              # target/iphoneos/MyApp.framework, for a phone
 mvn -Pios-simulator package    # target/iphonesimulator/MyApp.framework, for the simulator
 ```

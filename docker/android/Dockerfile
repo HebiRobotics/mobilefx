@@ -1,11 +1,11 @@
-# The Android toolchain of Building in a Linux container, for Windows and Mac hosts: Oracle GraalVM 25.5, the NDK r29,
+# The Android toolchain of Building in a Linux container, for Windows and Mac hosts: Oracle GraalVM 25.6, the NDK r29,
 # an Android SDK with platform 36, its build tools and Maven. Run Maven in it with the app mounted at /app, see docs/building.md.
 FROM ubuntu:24.04
 
 # graalvm.version of the root pom, the GraalVM that jdk-mobile-libs was built for (scripts/ci/check-docker-graalvm.sh)
-ARG GRAALVM_VERSION=25.5.5.0.3
-ARG GRAALVM_URL=https://gds.oracle.com/download/graal/25i5/archive/graalvm-jdk-25i5-25.0.5.0.3_linux-x64_bin.tar.gz
-ARG GRAALVM_SHA256=90582f405cb89a825a43297cdacc7f427ce04039a249f5f0fc75c95b50600b08
+ARG GRAALVM_VERSION=25.6.5.1
+ARG GRAALVM_URL=https://gds.oracle.com/download/graal/25i6/archive/graalvm-jdk-25i6-25.0.5.1_linux-x64_bin.tar.gz
+ARG GRAALVM_SHA256=c258365739c022ee2189bc83dac72c3627f34cb0b02668e4bd3969380ed54b69
 ARG MAVEN_VERSION=3.9.11
 ARG MAVEN_SHA512=bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
 ARG ANDROID_TOOLS=commandlinetools-linux-13114758_latest.zip

@@ -1,6 +1,3 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 package us.hebi.mobilefx.host.diagnostics;
 
 import com.sun.javafx.scene.NodeHelper;
@@ -34,7 +31,7 @@ import java.util.StringJoiner;
  */
 public final class RenderCounters {
 
-    /** True only in images built with -Dmobilefx.renderCounters=true */
+    /** True only in images built with -Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters */
     public static boolean isEnabled() {
         return false;
     }
@@ -85,6 +82,31 @@ public final class RenderCounters {
     }
 
     private record Line(Kind kind, double count, double kpx, String path, String flags) {
+    }
+
+    // Called by jfx-static-feature's render hooks, which find them by name
+    private static void enter(NGNode node) {
+        RenderCounts.enter(node);
+    }
+
+    private static void exit() {
+        RenderCounts.exit();
+    }
+
+    private static void mask(boolean stroke, boolean dashed, int w, int h) {
+        RenderCounts.mask(stroke, dashed, w, h);
+    }
+
+    private static void offscreen(int w, int h) {
+        RenderCounts.offscreen(w, h);
+    }
+
+    private static void nodeOffscreen(int w, int h) {
+        RenderCounts.nodeOffscreen(w, h);
+    }
+
+    private static void cacheRebuild(NGNode node, boolean full, int w, int h) {
+        RenderCounts.cacheRebuild(node, full, w, h);
     }
 
     private static void collectPeers(Node node, Map<NGNode, Node> nodes) {

@@ -159,13 +159,13 @@ The host reaches into JavaFX in a few places that are not public API: it interpo
 
 ## Fixes of JavaFX
 
-JavaFX's mobile ports have bugs and slow paths that a desktop never shows. Where a fix belongs into JavaFX itself, the host carries it until then as a GraalVM substitution: a replacement of one JavaFX method that applies only inside a native image. The package `us.hebi.mobilefx.host.internal.bugfixes` has them, each with the bug, the line of the JavaFX source it replaces and when it can go. They fall into three groups:
+JavaFX's mobile ports have bugs and slow paths that a desktop never shows. Where a fix belongs into JavaFX itself, it is carried until then as a GraalVM substitution: a replacement of one JavaFX method that applies only inside a native image. The fixes of JavaFX's own code are in `jfx-static-feature`, the package `us.hebi.graalvm.jfx.bugfixes`, each with the bug, the line of the JavaFX source it replaces and when it can go. The host keeps the part that calls into Android, its fonts, its shaper and the drawing of their color glyphs, in `us.hebi.mobilefx.host.internal.bugfixes`. They fall into three groups:
 
 - **Text:** emoji and characters the app's font lacks on Android, complex scripts and emoji sequences on both, weights and kerning of the system font on iOS.
 - **Drawing cost:** nodes far outside the clip are skipped, a cached scroll viewport no longer draws the whole page, fills with unequal corner radii and shaped regions under a scale stay on the fast path, fully transparent fills are skipped.
 - **Image size:** the image loader no longer pulls AWT into the image.
 
-A consequence worth knowing: these fixes exist on the phones only. The desktop JVM still has the bugs, so a test on the JVM counts drawing cost the way the phones draw, not the way the JVM does. Each substitution is tied to the JavaFX version it was written against and is checked again when JavaFX is upgraded.
+A consequence worth knowing: these fixes exist in the native images only. The desktop JVM still has the bugs, so a test on the JVM counts drawing cost the way the phones draw, not the way the JVM does. Each substitution is tied to the JavaFX version it was written against and is checked again when JavaFX is upgraded.
 
 ## Performance
 
@@ -196,7 +196,7 @@ Most problems are found on the desktop, where the app is a normal Java program.
 | `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, `find` lists the nodes and rules |
 | `SnapshotWriter` | any app's tests | writes nodes as PNG files without AWT, into a directory or a zip. `-Dmobilefx.snapshotWriter.timing=true` prints each write's times |
 | Frame counter | any app, phones | presented frames and pulses per second in a native label, with `-Dmobilefx.frameCounter=true` or `MobileFx.frameCounterProperty()`. A still page shows 0 |
-| Render counters | any app, phones | `RenderCounters` reports Prism's slow paths per node, in an image built with `-Dmobilefx.renderCounters=true`. Experimental |
+| Render counters | any app, phones | `RenderCounters` reports Prism's slow paths per node, in an image built with `-Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters`. Experimental |
 | Screen reader tree | any app | `-Dmobilefx.screenReader=true` keeps the tree going without a reader, to check the elements |
 | Logging | any app, phones | `System.Logger` goes to logcat and to the system log of iOS. On Android `System.out` and `System.err` go to logcat as well, under the tags `stdout` and `stderr` |
 | Snapshots of every page | sampler | its tests render each page in both themes, light and dark, and at three text sizes |

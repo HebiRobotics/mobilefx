@@ -1,6 +1,3 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 package us.hebi.mobilefx.host.internal.bugfixes;
 
 import com.sun.javafx.font.PGFont;
@@ -20,7 +17,7 @@ import java.util.List;
  * joiners, selectors and keycaps in the text's runs, so no shaper sees a sequence.
  * <p>
  * This makes each grapheme of several code points with an emoji, a regional indicator or a keycap a complex run of its
- * own, for the Android and iOS layouts. Not reported upstream yet. This only fixes native images, JVM runs keep the bug.
+ * own, for the Android layout. Not reported upstream yet. This only fixes native images, JVM runs keep the bug.
  * TODO: delete once jfx keeps an emoji grapheme in one run upstream
  *
  * @author Florian Enner

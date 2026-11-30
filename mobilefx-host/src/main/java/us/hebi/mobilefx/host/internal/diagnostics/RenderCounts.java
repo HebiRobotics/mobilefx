@@ -1,6 +1,3 @@
-/*
- * Copyright (c) 2026 HEBI Robotics. GPL 2 with the Classpath Exception, see mobilefx-host/LICENSE.
- */
 package us.hebi.mobilefx.host.internal.diagnostics;
 
 import com.sun.javafx.sg.prism.NGNode;
@@ -10,9 +7,10 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Prism slow paths per peer, recorded on the render thread by {@link RenderCountersHooks} and taken by the
- * public RenderCounters report. Events are charged to the innermost node that is rendering. A root pass is one
- * render of a tree from outside any node, i.e., once per dirty region, overlay or snapshot, so it is not a frame.
+ * Prism slow paths per peer, recorded on the render thread by jfx-static-feature's render hooks through the public
+ * RenderCounters in images built with -Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters, and
+ * taken by its report. Events are charged to the innermost node that is rendering. A root pass is one render of a
+ * tree from outside any node, i.e., once per dirty region, overlay or snapshot, so it is not a frame.
  *
  * @author Florian Enner
  * @since 15 Nov 2026

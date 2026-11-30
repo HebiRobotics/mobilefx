@@ -4,10 +4,10 @@ How the examples of this repository are built and run on a phone. [Your own proj
 
 ## Android
 
-The library builds on a Linux x86_64 host with Oracle GraalVM 25.5 and the Android NDK r29. `ANDROID_HOME` is an Android SDK with at least one platform, and the modules' Android classes compile against the `android.jar` of its newest one when the image is built. Run Maven from the repository root:
+The library builds on a Linux x86_64 host with Oracle GraalVM 25.6 and the Android NDK r29. `ANDROID_HOME` is an Android SDK with at least one platform, and the modules' Android classes compile against the `android.jar` of its newest one when the image is built. Run Maven from the repository root:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.5
+export JAVA_HOME=/path/to/graalvm-25.6
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
@@ -91,10 +91,10 @@ cd examples/example-hellofx/android
 
 ## iOS
 
-The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.5. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK, for iOS 15.0 and later, `ios.min.version` of the root pom, which the Xcode projects repeat as their deployment target:
+The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.6. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK, for iOS 15.0 and later, `ios.min.version` of the root pom, which the Xcode projects repeat as their deployment target:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.5/Contents/Home
+export JAVA_HOME=/path/to/graalvm-25.6/Contents/Home
 mvn -Pios package -pl examples/example-hello -am
 mvn -Pios-simulator package -pl examples/example-hello -am
 ```

@@ -6,15 +6,15 @@ The JavaFX apps `example-services` and `example-sampler` take their build from `
 
 On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
-The versions an app pins move together with each mobile release, and an app that drifted, for example to an older GraalVM or feature version, updates all of them from this table. The libraries' jars are built for Java 25, so an app compiles with release 25 as well.
+The versions an app pins move together with each mobile release, and an app that drifted, for example to an older GraalVM or feature version, updates all of them from this table. The JavaFX fixes that mobilefx needs on the phones and in its desktop images are part of `jfx-static-feature` since 1.2, so an older feature builds an app without them. The libraries' jars are built for Java 25, so an app compiles with release 25 as well.
 
 | What | Property in the pom | This release |
 |---|---|---|
 | Mobile libraries | `mobile.version` | 0.1.0-SNAPSHOT |
-| GraalVM, also of `jdk-mobile-libs` | `graalvm.version` | 25.5.5.0.3 |
+| GraalVM, also of `jdk-mobile-libs` | `graalvm.version` | 25.6.5.1 |
 | OpenJFX from Maven Central | `openjfx.version` | 27.0.1 |
 | `jfx-mobile-libs` and `jfx-static-libs` | `jfx.static.version` | 27.0.1 |
-| `jfx-static-feature` | `jfx.static.feature.version` | 1.1.1 |
+| `jfx-static-feature` | `jfx.static.feature.version` | 1.2 |
 | `reachability-annotations` and `reachability-processor`, for an app with `@Reachable` | version of the dependency | 1.0.0-RC5 |
 | Java | `maven.compiler.release` | 25 |
 | Android API level, the minSdk | `android.api` | 28 |
@@ -46,10 +46,10 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
         <app.name>HelloFx</app.name> <!-- names the image (lib<app.name in snake case>.so in target/android, <app.name>.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
-        <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
+        <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
-        <jfx.static.feature.version>1.1.1</jfx.static.feature.version>
+        <jfx.static.feature.version>1.2</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
