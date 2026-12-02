@@ -156,7 +156,7 @@ Each target is a Maven profile that adds `jdk-mobile-libs`, `jfx-mobile-libs`, a
 |----------|--------------------------------|--------------------|----------------------------------|-------------------------------------------------|
 | 0.1.0    | 27.0.1                         | 1.2                | 25.6  (25.6.5.1)                 | Java 25, Android NDK r29 and API 28+, iOS 15.0+ |
 
-GraalVM does not support full cross-compilation, so Android images can only be built on Linux x86_64, and iOS images require Apple Silicon:
+GraalVM does not support full cross-compilation, so Android images can only be built on Linux x86_64 or a Docker container, and iOS images require Apple Silicon.
 
 <div align="center">
 
@@ -165,7 +165,7 @@ GraalVM does not support full cross-compilation, so Android images can only be b
   <tr><th>Host</th><th>Android<br><code>-Pandroid</code></th><th>iOS<br><code>-Pios</code></th><th>Desktop<br><code>-Pdesktop</code></th></tr>
   <tr><td>Windows</td><td align="center">✔️ Docker</td><td align="center">❌</td><td align="center">✔️</td></tr>
   <tr><td>Linux</td><td align="center">✔️ x86_64</td><td align="center">❌</td><td align="center">✔️</td></tr>
-  <tr><td>macOS</td><td align="center">❌</td><td align="center">✔️ Apple Silicon</td><td align="center">✔️</td></tr>
+  <tr><td>macOS</td><td align="center">✔️ Docker (Rosetta)</td><td align="center">✔️ Apple Silicon</td><td align="center">✔️</td></tr>
   <tr><td><b>Output</b></td><td align="center"><code>android/…/lib&lt;app&gt;.so</code><br><code>.aab</code> via Gradle</td><td align="center"><code>iphoneos/&lt;App&gt;.framework</code><br><code>.ipa</code> via Xcode</td><td align="center"><code>&lt;App&gt;</code> or <code>&lt;App&gt;.exe</code></td></tr>
 </table>
 

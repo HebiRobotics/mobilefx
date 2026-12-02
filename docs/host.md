@@ -1,104 +1,104 @@
 # The JavaFX host
 
-What `mobilefx-host` does for a JavaFX app on a phone: the launch, the system's bars and back, links and files, the software keyboard. [Building](building.md) has the build commands, [Architecture](architecture.md) how the pieces fit.
+This page describes what `mobilefx-host` does for a JavaFX app on a phone. It covers the launch, the system bars and the back action, links and files, and the software keyboard. [Building](building.md) has the build commands, and [Architecture](architecture.md) explains how the pieces fit together.
 
-A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, with no entry points and no registration. A plain `Application` is not supported: it starts, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back and safe area. The Android host is the launcher activity `FxActivity`, which the manifest of the generated library module declares with the image's main class in a meta-data entry: it starts the library and runs that `main` on a thread of its own, so the app's own manifest has no activity.
+A JavaFX app depends on `mobilefx-host` and implements a _MobileApplication_ whose `main` calls `MobileFxLauncher.launch`. There are no other entry points and nothing to register. A plain _Application_ is not supported. It does start, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back action, and safe area. On Android the host is the launcher activity `FxActivity`. The manifest of the generated library module declares it and names the image's main class in a meta-data entry. The activity starts the library and runs that `main` on a thread of its own, so the app's own manifest has no activity.
 
-Other hosts call `mobilefx_host_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application and returns nonzero when the application could not be launched, which `FxActivity` and `MobileFxHost` turn into a crash naming the class.
+Other hosts call `mobilefx_host_launch` with the class name after the start, again on a thread of their own. The call blocks for the lifetime of the application. It returns nonzero when the application could not be launched, and `FxActivity` and `MobileFxHost` turn that into a crash that names the class.
 
-JavaFX comes from Maven Central as on the desktop, and the images add `jfx-mobile-libs` and `jfx-static-feature` from the jfx-static-feature repository: the static JavaFX archives and the `javafx.graphics` classes that only the mobile builds contain. They complete the Linux jars of OpenJFX for Android and the macOS jars for iOS, so Android images are built on Linux and iOS images on a Mac.
+JavaFX comes from Maven Central, as it does on the desktop. The images also add `jfx-mobile-libs` and `jfx-static-feature` from the jfx-static-feature repository. These contain the static JavaFX archives and the `javafx.graphics` classes that only the mobile builds have. They complete the Linux jars of OpenJFX for Android and the macOS jars for iOS, which is why Android images are built on Linux and iOS images on a Mac.
 
-`MobileFx` has what a JavaFX app binds to, as read-only properties that change on the FX thread: the app state, the dark appearance and the orientation from the base, the safe area insets and the software keyboard with the duration and curve the system moves it with. Whether a password field shows the last typed character is Android's Show passwords and always on iOS. On the desktop and in kiosk mode, which have no such setting, it is off unless the app turns it on with `setShowPasswords(true)`.
+_MobileFx_ has what a JavaFX app binds to. Its read-only properties change on the FX thread and cover the app state, the dark appearance, and the orientation (all three come from the base), as well as the safe area insets and the software keyboard, including the duration and curve with which the system moves it. Whether a password field shows the last typed character follows the Show passwords setting on Android, and on iOS it always does. The desktop and kiosk mode have no such setting, so there it is off unless the app turns it on with `setShowPasswords(true)`.
 
-`ServicesApp` pads its page with the safe area. `FxActivity` draws below the system bars and a display cutout on every Android version, as Android does by itself since 15, so the scene has the whole screen on both systems and the insets say where the bars are. The bars are transparent and their icons are dark unless the system is set to its dark appearance.
+`FxActivity` draws below the system bars and any display cutout on every Android version, which Android does by itself since version 15. So the scene has the whole screen on both systems, and the insets say where the bars are. For example, _ServicesApp_ in `examples/example-services` adds the safe area to the padding of its page. The bars are transparent, and their icons are dark unless the system is set to its dark appearance.
 
-`setBackHandler` takes Android's system back on the FX thread, over `MobilePlatform.setBackHandler` of the base, which takes it on the platform's thread. The handler says whether the app went back itself, and otherwise the app goes to the background. `MobileApplication` sets its `back(root)` as the handler, and on the desktop Escape calls it unless a focused control took the key's press.
+`setBackHandler` receives Android's system back on the FX thread. It is built on the base's `MobilePlatform.setBackHandler`, which receives it on the platform's thread. The handler returns whether the app went back by itself, and if it did not, the app goes to the background. _MobileApplication_ installs its `back(root)` as the handler. On the desktop, Escape calls it unless a focused control consumed the key press.
 
-The base's `MobilePlatform.setOrientationLock`, `setKeepScreenOn` and `setAppearance` do what they say on both systems. The orientation lock keeps the app to portrait, a landscape side, both sides or every orientation, and `setAppearance` is for an app with its own light or dark setting.
+The base also has `MobilePlatform.setOrientationLock`, `setKeepScreenOn`, and `setAppearance`, and they do what their names say on both systems. The orientation lock can keep the app in portrait, on one landscape side, on both landscape sides, or allow every orientation. `setAppearance` is meant for an app that has its own light or dark setting.
 
-The host also keeps the finger behind each mouse event as the system sampled it: when it went down and when it lifted, and every sample of its last tenth of a second with its own time and its place in scene px. JavaFX's events have no time, whole px on Android and one place where the system took several. So the speed of a release comes from these samples, which `MobileApplication` hands to `MobileTheme.Host.setSystemTouch` of `mobilefx-controls`.
+The host also keeps the finger data behind each mouse event as the system sampled it. That includes when the finger went down and when it lifted, plus every sample of its last tenth of a second with its own time and its position in scene pixels. We need this because JavaFX's events have no time, carry whole pixels on Android, and report one position where the system took several samples. So the speed of a release is computed from these samples, which _MobileApplication_ hands to `MobileTheme.Host.setSystemTouch` in `mobilefx-controls`.
 
-On Android `FxActivity` covers the window with the window background of its theme until JavaFX rendered its first frame, so the launch does not pass through the black of an empty surface.
+On Android, `FxActivity` covers the window with its theme's window background until JavaFX has rendered its first frame. That way the launch does not pass through the black of an empty surface.
 
-`FxActivity` has a DayNight theme of its own, so the launch screen and that cover follow the system's light or dark, and are light before Android 10. An app's own light or dark setting reaches them only once the app runs: a cold start shows the system's.
+`FxActivity` has a DayNight theme of its own, so the launch screen and that cover follow the system's light or dark mode. Before Android 10 they are always light. An app's own light or dark setting only reaches them once the app runs, so a cold start shows the system's mode.
 
-An activity's theme wins over the application's, so a brand theme on the app's `<application>` does not reach the launch screen. To bring it there from Android 10 on, the app repeats `FxActivity` in its own manifest with `android:theme` and `tools:replace="android:theme"` (with `xmlns:tools` on the manifest), and that theme brings its own night variant. Before Android 10 the activity sets the light theme itself, so the cover is light whatever the manifest says.
+An activity's theme takes precedence over the application's theme, so a brand theme on the app's `<application>` does not reach the launch screen. To bring it there on Android 10 and later, the app repeats `FxActivity` in its own manifest with `android:theme` and `tools:replace="android:theme"` (and `xmlns:tools` on the manifest). That theme has to bring its own night variant. Before Android 10 the activity sets the light theme itself, so the cover is light regardless of the manifest.
 
-Both hosts pass on what opens the app. `MobilePlatform.addFileOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlOpenListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with.
+Both hosts pass on whatever opens the app. `MobilePlatform.addFileOpenListener` receives the files that another app hands over. `MobilePlatform.addUrlOpenListener` receives the URLs of the app's custom schemes and of its universal links or App Links, including the one the app was started with.
 
-Declaring them stays the app's. A scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`.
+The app still declares these itself. A scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest. That filter has the action VIEW, the categories DEFAULT and BROWSABLE, and a data element with the scheme. A web domain needs the associated domains entitlement on iOS. On Android it needs an intent filter with `autoVerify` plus the site's `assetlinks.json`. `example-services` declares the scheme `hebiservices` both ways, with the iOS one in a `Partial-Info.plist`.
 
-The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
+In the other direction, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has registered for it.
 
-Android 13 and later confirms a copy to the clipboard itself, a toast "Copied to clipboard." on a Samsung S20, and iOS shows nothing, so an app shows its own "Copied" message only on older Android versions and on iOS.
+Android 13 and later confirm a copy to the clipboard by themselves, for example with a "Copied to clipboard." toast on a Samsung S20. iOS shows nothing. So an app should show its own "Copied" message only on older Android versions and on iOS.
 
-The software keyboard works on the node that takes text and has the focus the way it works on a native text field. The host gives it an editor with the node's text, selection and composed text (`FxActivity`'s input connection on Android, a `UITextInput` view in the image's natives on iOS), and every state the keyboard brings the editor to is applied to the node as input method events, as a desktop input method's are. So predictions, corrections of words that were there before and compositions work, composed text is underlined, and a caret that the user moves in JavaFX moves for the keyboard.
+The software keyboard works on the focused node that takes text, the same way it works on a native text field. The host gives the keyboard an editor with the node's text, selection, and composed text. On Android that editor is `FxActivity`'s input connection, and on iOS it is a `UITextInput` view in the natives of the image. Every state the keyboard brings the editor to is applied to the node as input method events, just as a desktop input method does. As a result, predictions, corrections of earlier words, and compositions all work. Composed text is underlined, and when the user moves the caret in JavaFX, it moves for the keyboard as well.
 
-JavaFX's text controls take part by themselves, also as the editor of an editable combo box, date picker or spinner. A node with its own text model takes part with an `EditableText` in its properties under `EditableText.class`, which tells the node's text and selection, applies the keyboard's edits and says when something else changed them. `EditableText.of` makes one from a text control that the node shows. Any other node with input method requests gets what is typed, without the keyboard knowing the text around it.
+JavaFX's text controls take part on their own, including when they act as the editor of an editable combo box, date picker, or spinner. A node with its own text model takes part by putting an `EditableText` into its properties under the key `EditableText.class`. That object reports the node's text and selection, applies the keyboard's edits, and says when something else changed them. `EditableText.of` creates one from a text control that the node shows. Any other node with input method requests receives what is typed, but the keyboard does not know the surrounding text.
 
-A password field gets the keyboard's password mode. `InputTraits.setKeyboard` of `mobilefx-controls` gives a node another of the system's keyboards, as the digits for the spinner of the Host page of `example-services`, or none for a node that the app has its own keys for.
+A password field gets the keyboard's password mode. `InputTraits.setKeyboard` in `mobilefx-controls` gives a node one of the system's other keyboards. For example, the spinner on the Host page of `example-services` gets the digits keyboard. It can also set no keyboard at all for a node whose keys the app draws itself.
 
-The keyboard comes up only for a tap on the node or a tap that moved the focus to it, for the Next return key's move to the next field and for `InputTraits.showKeyboard`, as on both platforms. A focus alone, the app's `requestFocus` or JavaFX's move to the first control once the focus owner left the scene leaves it down. `MobileApplication` passes the host's show and hide of the keyboard and the node it is up for to `MobileTheme`.
+As on both platforms, the keyboard comes up only for a tap on the node, for a tap that moved the focus to it, for the Next return key's move to the next field, and for `InputTraits.showKeyboard`. Focus alone leaves it down. That includes the app's `requestFocus` and JavaFX moving the focus to the first control after the focus owner left the scene. _MobileApplication_ passes the host's keyboard show and hide events, along with the node the keyboard is up for, to _MobileTheme_.
 
-This replaces the key by key input of JavaFX's own mobile ports, which on iOS limits the keyboard to ASCII. On iOS the editor takes the place of glass's window, which never becomes the first responder. The JavaFX window keeps its focus when the keyboard goes down, so a menu that a tap opened while the keyboard was up stays open.
+This replaces the key-by-key input of JavaFX's own mobile ports, which limits the keyboard to ASCII on iOS. On iOS, glass would make its own window the first responder for a text control. The host prevents that, and its editor becomes the first responder instead. The JavaFX window keeps its focus when the keyboard goes down, so a menu that a tap opened while the keyboard was up stays open.
 
-A phone redraws a scrolled page every frame, and a few things in CSS and controls leave JavaFX's fast drawing path: corners with different radii, shapes and clips, effects and opacity among them. [performance.md](performance.md) lists them with what to use instead, and the sampler's `SlowPathsTest` fails when a page starts drawing one of them.
+A phone redraws a scrolled page every frame, and a few things in CSS and controls leave JavaFX's fast drawing path. Among them are corners with different radii, shapes and clips, effects, and opacity. [performance.md](performance.md) lists them together with what to use instead, and the sampler's `SlowPathsTest` fails when a page starts drawing one of them.
 
 ## Calling the library
 
-The library has one isolate, which the start creates, and every entry point takes the calling thread's handle as its first argument. `mobile_platform_thread()` returns that handle on any thread. The first call on a thread attaches it, and it detaches when the thread exits. A handle belongs to its thread, so callers ask for it at each call instead of keeping it, which matters most in Swift, where a function may continue on another thread after an `await`.
+The library has one isolate, which the start creates. Every entry point takes the calling thread's handle as its first argument, and `mobile_platform_thread()` returns that handle on any thread. The first call on a thread attaches it, and the thread detaches when it exits. A handle belongs to its thread, so callers should ask for it at each call instead of keeping it. This matters most in Swift, where a function may continue on another thread after an `await`.
 
 ```
 let text = hello_string(mobile_platform_thread())
 ```
 
-Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `examples/example-hello/src/main/resources/META-INF/mobile/native/android/hello_host.c` does. Both example apps call the library from four more threads and show how many it counted.
+Swift gets the function from the framework's module, whose headers include `mobile_platform.h`. An Android app calls it from its JNI glue, as `examples/example-hello/src/main/resources/META-INF/mobile/native/android/hello_host.c` does. The iOS app and the Android app of that example each call the library from four more threads and show how many threads the library counted.
 
-On iOS the first `mobile_platform_thread()` starts the isolate if `mobile_platform_start()` has not run. A start from another thread than the main one does not wait for it, so the device and the display arrive once the main thread is free. Android has no such start, because the directories come from the Context that `MobileHost.start` takes.
+On iOS the first `mobile_platform_thread()` starts the isolate if `mobile_platform_start()` has not run yet. A start from a thread other than the main thread does not wait for the main thread, so the device and display information arrives once the main thread is free. Android has no such start, because the directories come from the Context that `MobileHost.start` takes.
 
-A host passes start parameters in Java command line form before the start, one per call, with `mobile_platform_add_start_param` or `MobileHost.addStartParam` on Android. System properties, `-Xmx` and `-XX:` options are taken, and the start fails on an option the image does not know.
+Before the start, a host can pass start parameters in Java command line form, one per call. It uses `mobile_platform_add_start_param`, or `MobileHost.addStartParam` on Android. System properties, `-Xmx`, and `-XX:` options are accepted, and the start fails on an option the image does not know.
 
 ```
 mobile_platform_add_start_param("-Xmx256m")
 mobile_platform_add_start_param("-Dhello.host=HelloApp")
 ```
 
-The host passes the phone's time zone and language the same way, as `user.timezone`, `user.language`, `user.country` and `user.script`, all of the phone's languages in order as `mobile.user.languages`, and the phone's regional preferences as `user.extensions.format`, so `Locale.getDefault()` stays the plain language and the format locale carries them, as `en-US-u-hc-h23` on a phone set to the 24 hour clock. A parameter the app adds for one of them takes its place, `user.extensions` for the format one too. The JDK's own formats do not follow the hour cycle, the `TimePicker` of `mobilefx-controls` does.
+The host passes the phone's time zone and language the same way, as `user.timezone`, `user.language`, `user.country`, and `user.script`. It passes all of the phone's languages in order as `mobile.user.languages`, and the phone's regional preferences as `user.extensions.format`. That way `Locale.getDefault()` stays the plain language, and the format locale carries the preferences, for example `en-US-u-hc-h23` on a phone set to the 24-hour clock. A parameter that the app adds for one of these properties replaces the host's value, and `user.extensions` also replaces the format one. The JDK's own formats do not follow the hour cycle, but the _TimePicker_ of `mobilefx-controls` does.
 
-`MobileFxLauncher` then sets the default locale to the first of the phone's languages that the app declares in `mobile.app.languages`, English when it declares none, and keeps the format locale, as the [`mobilefx-controls` README](../mobilefx-controls/README.md) describes. The app keeps the language it started with: a language change on the phone reaches it at the next start, and on Android the activity stays.
+`MobileFxLauncher` then sets the default locale to the first of the phone's languages that the app declares in `mobile.app.languages`, or to English when it declares none. It keeps the format locale, as the [`mobilefx-controls` README](../mobilefx-controls/README.md) describes. The app keeps the language it started with. A language change on the phone reaches it at the next start, and on Android the activity is not recreated.
 
-Which locales the image has is the app's choice at build time, for formats and for the words of resource bundles alike. It has English (US) unless the build names more with `-H:IncludeLocales`, as `examples/example-sampler/pom.xml` does. A locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not. So the list names the app's languages besides the locales it formats for.
+Which locales the image contains is the app's choice at build time, both for formats and for the words of resource bundles. The image has English (US) unless the build names more with `-H:IncludeLocales`, as `examples/example-sampler/pom.xml` does. A locale outside that list formats as its language if the language is included, and with plain patterns such as 2026-10-14 if not. So the list should name the app's languages in addition to the locales it formats for.
 
 ## Start parameters
 
-MobileFX reads these system properties. On the desktop they go on the command line, on a phone the host adds them as above.
+MobileFX reads the following system properties. On the desktop they go on the command line, and on a phone the host adds them as described above.
 
 | Property | Where | What it does |
 |---|---|---|
-| `mobilefx.style=ios` | desktop | the iOS look instead of the default Android one; a phone always takes its own |
-| `mobilefx.kiosk=true` | desktop | the window takes the whole screen and the cursor hides, see [Kiosk mode](kiosk.md) |
-| `mobilefx.keyboard=true` | desktop | the theme's software keyboard for a tap on a text field; on in kiosk mode unless `false` |
-| `mobilefx.keyboard.locale=de-CH,en` | desktop | the language of the software keyboard's keys, several switched by its globe key |
+| `mobilefx.style=ios` | desktop | uses the iOS look instead of the default Android one. A phone always uses its own |
+| `mobilefx.kiosk=true` | desktop | the window takes the whole screen and the cursor is hidden, see [Kiosk mode](kiosk.md) |
+| `mobilefx.keyboard=true` | desktop | shows the theme's software keyboard for a tap on a text field. It is on in kiosk mode unless set to `false` |
+| `mobilefx.keyboard.locale=de-CH,en` | desktop | sets the language of the software keyboard's keys. With several, the globe key switches between them |
 | `mobilefx.safeArea=iphone` | desktop | pads the content like a phone's bars: `iphone`, `android-tall`, or `top,right,bottom,left` in scene pixels |
 | `mobilefx.frameCounter=true` | phone | shows the frames per second, as `MobileFx.frameCounterProperty()` does |
-| `mobilefx.screenReader=true` | phone | keeps the screen reader tree going without a reader, to check the elements with XCUITest, Accessibility Inspector or uiautomator |
+| `mobilefx.screenReader=true` | phone | keeps the screen reader tree running without a reader, so the elements can be checked with XCUITest, Accessibility Inspector, or uiautomator |
 | `mobilefx.snapshotWriter.timing=true` | any | prints the times of each `SnapshotWriter` write |
 
-The tests' own switches are in [Testing](testing.md).
+The tests have their own switches, which are listed in [Testing](testing.md).
 
 ## Hooks into glass
 
-The host changes JavaFX's glass in a few places that are not public API, so each JavaFX update needs a check on both phones. All of them are in the natives of `mobilefx-host`, under `src/main/resources/META-INF/mobile/native/`.
+The host changes JavaFX's glass in a few places that are not public API, so each JavaFX update needs a check on both phones. All of these changes are in the natives of `mobilefx-host`, under `src/main/resources/META-INF/mobile/native/`.
 
-- Android, `android/mobilefx_host.c`: an `eglSwapBuffers` of its own, which glass's `EGL.c` links before libEGL's. It counts the presents for the frame counter and takes `FxActivity`'s cover off the window at the first one.
-- iOS, `ios/mobilefx_host.m`, the present through Metal: Prism still draws with OpenGL ES, into an IOSurface in place of the renderbuffer, and the host replaces `presentRenderbuffer:` and `GlassViewGL`'s `layoutSubviews` and `didMoveToSuperview` to blit it into a `CAMetalLayer`. `MOBILEFX_EAGL=1` in the environment, set in the Xcode scheme, keeps glass's own present for a comparison.
-- iOS, the same file: `GlassViewGL`'s `begin` back on the renderer's thread, which avoids a deadlock with a popup's resize since JDK-8377706, and on `GlassViewController` the safe area change, the stages' bounds after an iPad window resize and `prefersStatusBarHidden`, and `UIScreen`'s `applicationFrame`, whose height is NaN in an app with a scene.
+- Android, `android/mobilefx_host.c`: the host has its own `eglSwapBuffers`, which glass's `EGL.c` links before the one in libEGL. It counts the presented frames for the frame counter and removes `FxActivity`'s cover from the window at the first one.
+- iOS, `ios/mobilefx_host.m`, presenting through Metal: Prism still draws with OpenGL ES, but into an IOSurface instead of the renderbuffer. The host replaces `presentRenderbuffer:` and `GlassViewGL`'s `layoutSubviews` and `didMoveToSuperview` so that it can blit the surface into a `CAMetalLayer`. Setting `MOBILEFX_EAGL=1` in the environment, which the Xcode scheme does, keeps glass's own present for comparison.
+- iOS, the same file: `GlassViewGL`'s `begin` moves back onto the renderer's thread, which avoids a deadlock with a popup's resize since JDK-8377706. On `GlassViewController` the host handles the safe area change, the stages' bounds after an iPad window resize, and `prefersStatusBarHidden`. It also replaces `UIScreen`'s `applicationFrame`, whose height is NaN in an app with a scene.
 
-After a JavaFX update, on an Android phone and an iPhone:
+After a JavaFX update, check the following on an Android phone and on an iPhone:
 
-- The app starts and its cover goes with the first frame, without a black or a stuck frame.
-- With the frame counter on, a scrolling list shows the screen's rate, 120 on an iPhone 14 Pro, and a still page 0.
-- A popup window of JavaFX, a `ChoiceBox` outside a `MobileRoot`, opens below its control and out of the status bar, and closes again.
-- Turning the phone moves the content clear of the cutout and the home indicator.
-- The `PhotoViewer` hides the iOS status bar with its own bars.
-- On an iPad, a window resized in Stage Manager takes the app with it.
+- The app starts and its cover goes away with the first frame, without a black or stuck frame.
+- With the frame counter on, a scrolling list shows the screen's refresh rate (120 on an iPhone 14 Pro), and a still page shows 0.
+- A JavaFX popup window, such as a _ChoiceBox_ outside a _MobileRoot_, opens below its control and clear of the status bar, and closes again.
+- Rotating the phone moves the content clear of the cutout and the home indicator.
+- The _PhotoViewer_ hides the iOS status bar along with its own bars.
+- On an iPad, the app follows a window that is resized in Stage Manager.

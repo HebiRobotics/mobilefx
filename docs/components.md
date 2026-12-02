@@ -1,17 +1,17 @@
 # Components
 
-Every MobileFX control with its closest counterpart in UIKit, SwiftUI, Compose Material 3 and Flutter. Use it to find the control for a native component you know, or to see what a control turns into on the other platform.
+This page lists every MobileFX control with its closest counterpart in UIKit, SwiftUI, Compose Material 3, and Flutter. Use it to find the control for a native component you know, or to see what a control turns into on the other platform.
 
 How to read the tables:
 
-- One control covers one concept on both platforms. Where a platform has the component, the control takes that platform's form. Where it has none, the control takes the nearest native-feeling form, and the Notes column says which platform the idea was borrowed from.
-- **Stock** marks a plain JavaFX control (`javafx.scene.control`) that the theme restyles. All other names are classes of `us.hebi.mobilefx.controls`.
-- `-` means the toolkit ships no such component, `~` marks the closest match where there is no equal.
+- Each control covers one concept on both platforms. Where a platform has a matching component, the control takes that platform's form. Where it has none, the control takes the nearest form that still feels native, and the Notes column says which platform the idea was borrowed from.
+- **Stock** marks a plain JavaFX control from `javafx.scene.control` that the theme restyles. All other names are classes in `us.hebi.mobilefx.controls`.
+- A `-` means that the toolkit has no such component, and `~` marks the closest match where there is no exact equivalent.
 - The Flutter column names the Material widget first and the Cupertino widget after the slash.
 
-The pictures show the sampler's page for each group, iOS on the left and Android on the right. All of them were exported by the sampler on an iPhone 14 Pro, so the Android pictures have an iPhone's screen size and status bar. Each control's own picture is in the [controls reference](../mobilefx-controls/README.md).
+The pictures show the sampler's page for each group, with iOS on the left and Android on the right. The sampler exported all of them on an iPhone 14 Pro, so the Android pictures have an iPhone's screen size and status bar. Each control's own picture is in the [controls reference](../mobilefx-controls/README.md).
 
-Usage notes and code for each control are on its family's page in the [controls reference](../mobilefx-controls/README.md#controls), the tokens and CSS properties in the [CSS reference](../mobilefx-controls/docs/css-reference.md).
+Usage notes and code for each control are on its family's page in the [controls reference](../mobilefx-controls/README.md#controls), and the tokens and CSS properties are in the [CSS reference](../mobilefx-controls/docs/css-reference.md).
 
 ## Contents
 
@@ -75,7 +75,7 @@ Usage notes and code for each control are on its family's page in the [controls 
 | `InputTraits` | `UITextInputTraits` | `keyboardType`, `textContentType` | `KeyboardOptions` | `TextInputType`, `TextInputAction` | which keyboard a field gets, its return key, autofill |
 | `InputMasks` | - | - | ~ `VisualTransformation` | ~ `TextInputFormatter` | an extra: formats for phone numbers, cards, dates and the like |
 
-The caret, the selection handles, the magnifier and the edit menu come with the text skins on both platforms, as the system's do for a native field.
+The caret, the selection handles, the magnifier, and the edit menu come with the text skins on both platforms, just like the system provides them for a native field.
 
 ## Pickers and menus
 
@@ -172,7 +172,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
-| `MobileApplication` | `UIApplicationDelegate` | `App` | the `Activity` that calls `setContent` | `runApp` | in `us.hebi.mobilefx.host`. `start(MobileRoot)` fills the root once; the host wires the theme to the phone's settings, keyboard, back and app state |
+| `MobileApplication` | `UIApplicationDelegate` | `App` | the `Activity` that calls `setContent` | `runApp` | in `us.hebi.mobilefx.host`. `start(MobileRoot)` fills the root once. The host wires the theme to the phone's settings, keyboard, back and app state |
 | `MobileRoot` | the window's root view controller | the root of a `WindowGroup` | the content of `setContent` | `MaterialApp` / `CupertinoApp` | the root of the scene, with the layers that sheets, dialogs and menus show on |
 | `Shell` | `UITabBarController` with a `UINavigationController` per tab | `TabView` with a `NavigationStack` per tab | `NavigationBar` over a `NavHost` | `NavigationBar` with a `Navigator` / `CupertinoTabScaffold` | tabs, a stack of pages per tab, the transitions and the back gesture. A rail on wide screens |
 | `Page` | `UIViewController` | a view with `navigationTitle` and `toolbar` | `Scaffold` | `Scaffold` / `CupertinoPageScaffold` | one screen: top bar, content, bottom bar, floating action button. Built once and shown many times |
@@ -194,11 +194,11 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 | `Popover` | `UIPopoverPresentationController` | `popover` | ~ a menu's surface | - | iOS's. At a phone's width it shows as a bottom sheet, as UIKit adapts its own |
 | `Snackbar` | - | - | `Snackbar`, `SnackbarHost` | `SnackBar` / - | Material's. On iOS a banner that slides down from the top |
 
-All of these show inside the app's scene, on the layers of `MobileRoot`, and follow `show`, `hide` and `isShowing` of JavaFX's `PopupWindow`. [Architecture](architecture.md#one-scene-many-layers) says why.
+All of these show inside the app's scene, on the layers of _MobileRoot_, and follow the `show`, `hide`, and `isShowing` methods of JavaFX's `PopupWindow`. [Architecture](architecture.md#one-scene-many-layers) explains why.
 
 ## Building blocks
 
-Not components of a native toolkit, but what the controls are made of, public for an app's own controls:
+These are not components of a native toolkit but the parts that the controls are made of. They are public so that an app can build its own controls from them:
 
 | MobileFX | Closest native idea | What it is |
 |---|---|---|
@@ -214,17 +214,17 @@ Not components of a native toolkit, but what the controls are made of, public fo
 
 ## Recipes
 
-SwiftUI's `ShareLink` and Compose's share intent are a button that opens the system's share sheet. In MobileFX that is an `IconButton` or a `Button` whose action calls `MobileFiles.shareText(text, subject)`, or `shareFiles(files, subject)` for files, as [Services](services.md#mobilefiles) describes:
+SwiftUI's `ShareLink` and Compose's share intent are buttons that open the system's share sheet. In MobileFX, this is an `IconButton` or a `Button` whose action calls `MobileFiles.shareText(text, subject)`, or `shareFiles(files, subject)` for files, as described in [Services](services.md#mobilefiles):
 
 ```java
 var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://example.com/item/42", "Item 42"));
 ```
 
-`Icons.IOS_SHARE` is the square with the arrow of SF Symbols, `Icons.SHARE` Material's three dots.
+`Icons.IOS_SHARE` is the SF Symbols square with an arrow, and `Icons.SHARE` is Material's three dots.
 
 ## Which skin a stock control gets
 
-The two stylesheets pick the skin of every control with `-fx-skin`. A stock control that is not listed keeps JavaFX's own skin and is restyled by CSS alone, as `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu` and `Tooltip` are.
+The two stylesheets pick the skin of every control with `-fx-skin`. A stock control that is not listed below keeps JavaFX's own skin and is restyled by CSS alone. This is the case for `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu`, and `Tooltip`.
 
 | Control | iOS | Android |
 |---|---|---|
@@ -248,21 +248,21 @@ The two stylesheets pick the skin of every control with `-fx-skin`. A stock cont
 | `ScrollPane` | `ScrollingScrollPaneSkin` | `ScrollingScrollPaneSkin` |
 | `DialogPane` | `CupertinoButtonBarSkin` for its buttons | `MaterialButtonBarSkin` |
 
-`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView` and `MenuBar` are not styled: `TopAppBar` and `BottomAppBar`, `ListDetailPage` and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's, so they show in the theme's colors with Modena's shapes.
+`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView`, and `MenuBar` are not styled, because `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's. They then show in the theme's colors with Modena's shapes.
 
 ## Not covered yet
 
-The controls cover what a phone app is commonly made of in both toolkits, not every component of either. Known gaps, the ones an app is most likely to miss first:
+The controls cover what a phone app is commonly made of in both toolkits, but not every component of either. These are the known gaps that an app is most likely to miss first:
 
-- Chrome for tablets and foldables: the wide navigation rail, the permanent and dismissible drawers, a side sheet that is not modal. The rail itself is there, the `Shell` shows it from the medium width on.
-- A step indicator for wizards. `Spinner` is the stepper of `UIStepper`, not Material's.
-- A date range picker, a combined date and time picker and a countdown timer.
+- Chrome for tablets and foldables, such as the wide navigation rail, the permanent and dismissible drawers, and a side sheet that is not modal. The regular rail does exist, and the _Shell_ shows it from the medium width on.
+- A step indicator for wizards, which Material calls a stepper. _Spinner_ is a different control, the minus and plus buttons of UIStepper.
+- A date range picker, a combined date and time picker, and a countdown timer.
 - A data table. `TableView` is styled but keeps JavaFX's skin, and `TreeTableView` is not styled.
-- Material 3 Expressive: wavy progress, the loading indicator, button groups, split button layouts.
+- Material 3 Expressive, with its wavy progress, the loading indicator, button groups, and split button layouts.
 - SwiftUI's `PasteButton`, which pastes without the system's prompt to allow the paste.
-- UIKit's menu palettes, the title menu and the back history menu of a navigation bar, search tokens.
+- UIKit's menu palettes, the title menu and the back history menu of a navigation bar, and search tokens.
 - A grid that recycles its cells, as `UICollectionView` and `LazyVerticalGrid` do.
-- The translucent materials of iOS. Shapes and sizes of the current iOS are followed, the glass is not.
+- The translucent materials of iOS. We follow the shapes and sizes of the current iOS, but not the glass.
 - Android's predictive back animation. The back gesture itself works.
 
-[Limitations](limitations.md) lists what lies outside the controls: an image cache, form validation, right-to-left layouts.
+[Limitations](limitations.md) lists what lies outside the controls, such as an image cache, form validation, and right-to-left layouts.

@@ -1,16 +1,16 @@
 # mobilefx-controls
 
-JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobilefx-styles`, whose README describes the color tokens and how to brand them.
+This module has JavaFX controls that look and move like the controls of iOS and Android, both on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. That call makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application. So the stock JavaFX controls, dialogs, and popups get the platform's look without any app code. Many of them get it through skins of this library that the stylesheets name. Where JavaFX has no control, the library brings its own, for example a shell with tabs and a page stack, sheets, pickers, rows, and a few more. The stylesheets are compiled from `mobilefx-styles`, whose README describes the color tokens and how to brand them.
 
-The platform is `MobileOs.family()`: the system on a phone, and on the desktop Android unless `-Dmobilefx.style=ios`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. What follows the phone and not the switch is read once at the start: the shell's swipe back from the left edge, which only an iPhone has, and the keyboard's motion, UIKit's spring or Android's curve.
+The platform comes from `MobileOs.family()`. On a phone it is the phone's system. On the desktop it is Android unless `-Dmobilefx.style=ios` is set. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, for example to preview the other platform. Two things follow the phone and not the switch, and they are read once at the start. One is the shell's swipe back from the left edge, which only an iPhone has. The other is the keyboard's motion, which is UIKit's spring or Android's curve.
 
-`MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's color scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows:
+`MobileTheme.appearanceProperty()` (system, light, or dark) becomes the color scheme of each scene. `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade, or off) becomes its reduced motion, and every animation of the library follows it:
 
-- Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not. The knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom.
-- Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them.
-- Off is Android's Remove animations, everything changes at once.
+- Reduced is iOS's Reduce Motion as measured on iOS 27. Pages, sheets, and the rest still slide, and only what stretches, zooms, or overshoots stops doing so. The knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment, and an alert fades in without its zoom.
+- Cross-fade adds iOS's Prefer Cross-Fade Transitions. Pages and sheets fade instead of sliding, but a finger can still drag them.
+- Off is Android's Remove animations, so everything changes at once.
 
-With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither the appearance nor the reduced motion, so the properties of `MobileFx` from `mobilefx-host` go to the `MobileTheme.Host.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard, back and the app state, and on the desktop installs the theme only:
+With the system setting, both properties follow the OS. The system's reduced motion then means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade`, and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither the appearance nor the reduced motion. So the properties of _MobileFx_ from `mobilefx-host` have to go to the `MobileTheme.Host.setSystem...` methods before `install()` and before the first scene. _MobileApplication_ in `mobilefx-host` does that, along with the keyboard, the back action, and the app state. On the desktop it only installs the theme:
 
 ```java
 public class HelloApp implements MobileApplication {
@@ -40,47 +40,47 @@ public class HelloApp implements MobileApplication {
 }
 ```
 
-`setSystemAppearance` hands the app's appearance on to the system, so the icons of Android's status and navigation bar stay dark on a light app under a dark system. On iOS, whose status bar follows the app by itself, it also turns the keyboard and the system's sheets. `MobileApplication` of `mobilefx-host` wires it to `MobilePlatform.setAppearance` on both. The safe area given to `setSystemSafeArea` keeps a `Shell` without one of its own and the menus on a `MobileRoot` clear of the status bar, a cutout and the home indicator or navigation bar.
+`setSystemAppearance` passes the app's appearance on to the system. That way the icons of Android's status and navigation bars stay dark on a light app, even when the system is dark. The status bar on iOS follows the app by itself, and there the call also switches the keyboard and the system's sheets. _MobileApplication_ in `mobilefx-host` wires it to `MobilePlatform.setAppearance` on both systems. The safe area given to `setSystemSafeArea` keeps two things clear of the status bar, a cutout, and the home indicator or navigation bar. These are a _Shell_ that has no safe area of its own and the menus on a _MobileRoot_.
 
-`setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded place of every sample, which JavaFX's mouse events do not have. A `WheelPicker`, a scrolling page or list, a `Carousel`, the swipe between tabs, a drawer or side sheet, a `SwipeRow` and the swipe back take the speed of a release from them the way the platform does, and without them from the times their handlers run at, which come in bunches while the FX thread is busy.
+`setSystemTouch` gives the controls the finger as the system sampled it, with the time and the unrounded position of every sample. JavaFX's mouse events do not have these. A _WheelPicker_, a scrolling page or list, a _Carousel_, the swipe between tabs, a drawer or side sheet, a _SwipeRow_, and the swipe back use these samples to compute the speed of a release the way the platform does. Without them they fall back to the times at which their handlers run, and those come in bunches while the FX thread is busy.
 
-An editable `Spinner` and a `DatePicker` set the keys their text is typed with, an `InputTraits.Keys`, through `InputTraits.setKeyboard`, which the host of `mobilefx-host` reads when the node gets the focus: digits for a spinner of integers, with the decimal separator for one of doubles and with a sign for a negative minimum, and the digits and separators of a date. An app sets them the same way for its own fields, and sets the rest of a field's keyboard through `InputTraits` as well:
+An editable _Spinner_ and a _DatePicker_ choose the keys for typing their text. They set an `InputTraits.Keys` through `InputTraits.setKeyboard`, and the host in `mobilefx-host` reads it when the node gets the focus. A spinner of integers gets digits, a spinner of doubles adds the decimal separator, and a negative minimum adds a sign. A date gets its digits and separators. An app sets the keys the same way for its own fields, and it sets the rest of a field's keyboard through `InputTraits` as well:
 
 - `setKeyboardAccessory` adds or takes away iOS's bar with Done over the keyboard.
-- `setReturnKey` sets the return key, which always fires the field's action and with `NEXT` moves the focus on to the next field with the keyboard up.
-- `setAutocorrect` and `setCapitalization` set the corrections and the upper case.
-- `setContentType` sets what the system fills in from the user's passwords, contact card and messages.
+- `setReturnKey` sets the return key. The key always fires the field's action, and with `NEXT` it also moves the focus to the next field with the keyboard up.
+- `setAutocorrect` and `setCapitalization` set the corrections and the capitalization.
+- `setContentType` sets what the system fills in from the user's passwords, contact card, and messages.
 
-On Android the fields with a content type on one page, sheet or dialog are one form for the autofill service, which fills a saved username and password in together and offers to save them after the return key of the last field or when the form goes. iOS offers saved passwords only to an app with the associated domains entitlement of its website, which is the app's to set up.
+On Android the fields with a content type on one page, sheet, or dialog make up a single form for the autofill service. The service fills in a saved username and password together. It offers to save them after the return key of the last field, or when the form goes away. iOS offers saved passwords only to an app that has the associated domains entitlement of its website, and the app has to set that up itself.
 
-A date gets the text keyboard on Android, whose date keypad on Samsung's phones has digits only, without the separator, and on iOS, which has no date pad, the numbers page of the full keyboard. A keyboard only offers its keys. The editor of a spinner of integers or doubles takes no other characters either, from a hardware keyboard or a paste, with or without a host. A date picker's field takes any text as before.
+On Android a date gets the text keyboard, because the date keypad on Samsung's phones has only digits and no separator. iOS has no date pad, so there a date gets the numbers page of the full keyboard. A keyboard only offers its keys. Beyond that, the editor of a spinner of integers or doubles also rejects other characters from a hardware keyboard or a paste, with or without a host. The field of a date picker still takes any text, as before.
 
-The keyboard comes up for a tap on a field, the Next key and `InputTraits.showKeyboard`, never for a focus alone. On iOS a drag that starts to scroll a `ScrollPane` or a `ListView` puts it down, the field giving its focus to the scene's root and keeping its text, as SwiftUI's default since iOS 16 where UIKit's keeps it. On Android it stays, as Compose's scrolling leaves it. `InputTraits.setKeyboardDismissMode` sets it per container, after UIKit's keyboardDismissMode: `NONE`, `ON_DRAG` or `INTERACTIVE`. With `INTERACTIVE`:
+The keyboard comes up for a tap on a field, for the Next key, and for `InputTraits.showKeyboard`, but never for focus alone. On iOS a drag that starts to scroll a _ScrollPane_ or a _ListView_ puts the keyboard down. The field gives its focus to the root of the scene and keeps its text. That is SwiftUI's default since iOS 16, while UIKit's default keeps the keyboard up. On Android the keyboard stays, as Compose's scrolling leaves it. `InputTraits.setKeyboardDismissMode` sets this per container, modeled on UIKit's keyboardDismissMode, with `NONE`, `ON_DRAG`, or `INTERACTIVE`. With `INTERACTIVE`:
 
-- On iOS the keyboard follows a finger that drags into it and goes down or back up on release, as in a messenger, through `MobileTheme.Host.setSystemKeyboardFollowsFinger`.
-- On Android a drag down closes it before the content scrolls and a drag up at the content's end opens it again, as Compose's imeNestedScroll, through `MobileTheme.Host.setSystemKeyboardScroll`. Before Android 11 it goes down as with `ON_DRAG`.
+- On iOS the keyboard follows a finger that drags into it, and on release it goes down or back up, as in a messenger. This goes through `MobileTheme.Host.setSystemKeyboardFollowsFinger`.
+- On Android a drag down closes the keyboard before the content scrolls, and a drag up at the end of the content opens it again, as with Compose's imeNestedScroll. This goes through `MobileTheme.Host.setSystemKeyboardScroll`. Before Android 11 the keyboard goes down as with `ON_DRAG`.
 
-A sheet, a side sheet and a dialog hand the focus back when they close, in the Android theme with the keyboard left down, which a tap on the field brings up again, as Android leaves it after a dismissed sheet, in the iOS theme with the keyboard the field had before, through `MobileTheme.Host.setSystemShowKeyboard` and `setSystemKeyboardOwner`.
+A sheet, a side sheet, and a dialog hand the focus back when they close. In the Android theme the keyboard stays down, and a tap on the field brings it up again, which is how Android leaves it after a dismissed sheet. In the iOS theme the field gets back the keyboard it had before. Both go through `MobileTheme.Host.setSystemShowKeyboard` and `setSystemKeyboardOwner`.
 
-`setSystemDateTimePatterns` gives the controls the patterns UIKit writes dates and times with. iOS has a table of the styles of its own that differs from the JDK's CLDR in places, the medium date of English in Austria is "14.10.2026" on the iPhone and "14 Oct 2026" in the JDK. An iOS `DatePicker` shows its date in it, and a `WheelDatePicker` and a `TimePicker` order their wheels by it. `MobilePlatform.getDateTimePattern` of `mobilefx-platform` reads it from NSDateFormatter and has none on Android, whose controls format with CLDR as the JDK does.
+`setSystemDateTimePatterns` gives the controls the patterns that UIKit uses to write dates and times. iOS has its own table of styles, and in places it differs from the JDK's CLDR. For example, the medium date of English in Austria is "14.10.2026" on the iPhone and "14 Oct 2026" in the JDK. An iOS _DatePicker_ shows its date in that pattern, and a _WheelDatePicker_ and a _TimePicker_ order their wheels by it. `MobilePlatform.getDateTimePattern` in `mobilefx-platform` reads the pattern from NSDateFormatter. It has none on Android, where the controls format with CLDR as the JDK does.
 
-The root of each scene carries `:ios` or `:android` for the app's own rules, and `:dark` while the theme draws dark, which `MobileTheme.darkProperty()` tells the app's code, for the system setting from the source given to `setSystemDark` or the desktop's platform preferences. An app that sets a theme's stylesheet itself without `install()` calls `MobileTheme.loadFonts()` before its first scene for the Android theme's Roboto, which JavaFX on Android finds as regular only.
+The root of each scene carries `:ios` or `:android` for the app's own rules. It also carries `:dark` while the theme draws dark, and `MobileTheme.darkProperty()` tells the app's code the same. With the system setting, that value comes from the source given to `setSystemDark` or from the desktop's platform preferences. An app that sets a theme's stylesheet itself, without `install()`, calls `MobileTheme.loadFonts()` before its first scene. This loads Roboto for the Android theme, because JavaFX on Android only finds the regular weight.
 
-The icons in the snippets are the `Icons` enum, line icons whose `create()` gives a node in the theme's colors and of the theme's size, 24x24 unless a rule for `.icon` sets another. Every control takes an `Icon`, the interface the enum implements, so an app passes its own icons the same way, usually from an enum of its own with a text for the screen reader and a `create()` that draws in the same box. `Icon.ofPath(name, text, svgPath)` makes one from a path in the 24x24 box and draws it as the enum does, with the style classes `icon` and `icon-<name>`. `example-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
+The icons in the snippets come from the `Icons` enum. These are line icons whose `create()` returns a node in the theme's colors and at the theme's size, which is 24x24 unless a rule for `.icon` sets another. Every control takes an _Icon_, the interface that the enum implements. So an app passes its own icons the same way, usually from an enum of its own with a text for the screen reader and a `create()` that draws in the same box. `Icon.ofPath(name, text, svgPath)` creates an icon from a path in the 24x24 box and draws it as the enum does, with the style classes `icon` and `icon-<name>`. `example-sampler` shows every control below in both themes, and its `SamplerPages` has more examples.
 
-The controls size their text by the role it plays, a `TextRole` such as `BODY`, `SUBHEADLINE`, `TITLE_LARGE` or `LARGE_TITLE`, at the size each platform gives that role and scaled with the system's text size, which mobilefx-host passes on. An app's own text takes a role the same way. Its own px sizes and `setFont` do not follow the system's text size. The role sets the size only, the color and weight of a secondary or a title text come from the app's own rules.
+The controls size their text by the role it plays, using a `TextRole` such as `BODY`, `SUBHEADLINE`, `TITLE_LARGE`, or `LARGE_TITLE`. Each role gets the size that the platform gives it, scaled with the system's text size, which mobilefx-host passes on. An app's own text takes a role the same way. Its own px sizes and `setFont` calls do not follow the system's text size. The role sets only the size. The color and weight of a secondary text or a title come from the app's own rules.
 
 ```java
 TextRole.SUBHEADLINE.apply(subtitle);
 ```
 
-`MobileTheme.setAccent(color)` restyles the accent from one seed color and `null` brings the stock colors back. On Android the seed becomes a Material 3 scheme, the primary and its containers at the seed's own chroma as Material's fidelity scheme keeps a brand color, the neutrals that Material tints as Android's dynamic color derives them. On iOS it is the tint as it is, for text and fills alike, with white labels on its fills, and the system's grays stay. `setAccent(light, dark)` takes another seed for the dark scheme. An app's own stylesheet still wins over it, see the color roles in [mobilefx-styles](../mobilefx-styles/README.md).
+`MobileTheme.setAccent(color)` restyles the accent from one seed color, and `null` brings the stock colors back. On Android the seed becomes a Material 3 scheme. The primary and its containers keep the seed's own chroma, the way Material's fidelity scheme keeps a brand color. The neutrals that Material tints are derived the way Android's dynamic color derives them. On iOS the seed is used unchanged as the tint, for text and fills alike, with white labels on its fills, and the system's grays stay. `setAccent(light, dark)` takes a separate seed for the dark scheme. An app's own stylesheet still wins over the accent. See the color roles in [mobilefx-styles](../mobilefx-styles/README.md).
 
 ```java
 MobileTheme.setAccent(Color.web("#E96E38"));
 ```
 
-The library's CSS properties (`-mobile-...`) and the themes' color tokens (`-color-...`) are listed in the [CSS reference](docs/css-reference.md), which a test regenerates.
+The [CSS reference](docs/css-reference.md) lists the library's CSS properties (`-mobile-...`) and the color tokens of the themes (`-color-...`). A test regenerates it.
 
 ## Contents
 
@@ -100,32 +100,32 @@ The library's CSS properties (`-mobile-...`) and the themes' color tokens (`-col
 A date or a time:
 
 - `DatePicker` for a date in a field. A tap opens a `CalendarView` in a menu on iOS and Material 3's `DatePickerDialog` on Android.
-- `CalendarView` for a month on the page itself, `WheelDatePicker` for UIDatePicker's wheels, the iOS form.
-- `TimePicker` for a time, UIDatePicker's wheels on iOS and a field that opens `TimePickerDialog` with the clock dial on Android.
-- `DatePickerDialog` and `TimePickerDialog` show by themselves too, for a date or a time without a field.
+- `CalendarView` for a month on the page itself, and `WheelDatePicker` for UIDatePicker's wheels in their iOS form.
+- `TimePicker` for a time. It shows UIDatePicker's wheels on iOS, and on Android a field that opens `TimePickerDialog` with the clock dial.
+- `DatePickerDialog` and `TimePickerDialog` also show on their own, for a date or a time without a field.
 
 Something over the page:
 
-- `SceneDialog` for a question that needs an answer before the app goes on: `alert`, `confirm`, `prompt` and `choose`, or an app's own `Dialog` or `Alert` through `show`.
-- `ActionSheet` for a few actions on what the user just did, a popover from its button on iOS and a bottom sheet on Android.
-- `BottomSheet` for more actions, choices with a check, or content that scrolls, also at part of its height with detents.
-- `Popover` for content that points at its control, a bottom sheet at the compact width.
-- `SideSheet` for a panel at the end edge, `NavigationDrawer` for the app's destinations at the start edge.
-- A `MenuButton`, `ChoiceBox`, `ComboBox` or `ContextMenu` for a short list from a control, drawn in the scene, with `Menus` for an app's own.
+- `SceneDialog` for a question that needs an answer before the app goes on. It has `alert`, `confirm`, `prompt`, and `choose`, or it shows an app's own `Dialog` or `Alert` through `show`.
+- `ActionSheet` for a few actions on what the user just did. It is a popover from its button on iOS and a bottom sheet on Android.
+- `BottomSheet` for more actions, choices with a check, or content that scrolls. With detents it can also stop at part of its height.
+- `Popover` for content that points at its control. At the compact width it becomes a bottom sheet.
+- `SideSheet` for a panel at the end edge, and `NavigationDrawer` for the app's destinations at the start edge.
+- A `MenuButton`, `ChoiceBox`, `ComboBox`, or `ContextMenu` for a short list from a control. These are drawn in the scene, and `Menus` does the same for an app's own menus.
 - `Snackbar` for a short message about what just happened, with at most one action and nothing to answer.
 
-The dialogs, sheets, popovers and snackbars show with `show(from)` and go with `hide()`, like JavaFX's popup windows, and `showingProperty()` is false from the moment it starts to leave. `onHidden` is called once it has gone, after its exit motion, e.g. to drop what the sheet edited. A dialog closes with `close(ButtonType)` and reports the button to the callback of `show(from, onResult)`.
+The dialogs, sheets, popovers, and snackbars show with `show(from)` and go away with `hide()`, like JavaFX's popup windows. `showingProperty()` is false from the moment one starts to leave. `onHidden` is called once it is gone, after its exit motion, for example to drop what the sheet edited. A dialog closes with `close(ButtonType)` and reports the button to the callback of `show(from, onResult)`.
 
 Switching what shows:
 
 - `Shell` tabs for the app's top-level destinations, each with its own stack of pages.
-- `TabPane` for sections within one page, Material 3's tabs on Android and the look of a segmented control on iOS, which has no tabs inside a page.
-- `SegmentedControl` for one of a few values that changes what a page shows, e.g. a day, week or month.
-- `Pager` for full-width pages of the same kind that a finger swipes through, e.g. a plot per page, with a `PageIndicator`.
+- `TabPane` for sections within one page. It shows Material 3's tabs on Android. iOS has no tabs inside a page, so there it looks like a segmented control.
+- `SegmentedControl` for one of a few values that changes what a page shows, for example a day, week, or month.
+- `Pager` for full-width pages of the same kind that a finger swipes through, for example one plot per page, with a `PageIndicator`.
 
 ## Controls
 
-Each picture shows iOS and Android, light and dark. They are renders of the sampler on the desktop JVM, where the iOS theme falls back to a desktop font instead of SF.
+Each picture shows iOS and Android, in light and dark. They are renders of the sampler on the desktop JVM, where the iOS theme falls back to a desktop font instead of SF.
 
 ### [Navigation](docs/controls/navigation.md)
 
@@ -177,25 +177,25 @@ The menus of ChoiceBox, ComboBox, MenuButton, SplitMenuButton and ContextMenu.
 
 ## Languages
 
-The words the controls bring along, such as the cancel button of an action sheet, the edit menu of a text field and what a screen reader says for an icon button or a sheet's grabber, come from the resource bundle `us/hebi/mobilefx/controls/Strings.properties` in the language of the default locale, which the launcher sets to the app's language. The library has English and 30 more languages, worded as UIKit and Compose Material 3 word them on each platform, and falls back to English for any other. Right-to-left languages are not among them yet.
+Some controls bring their own words, such as the cancel button of an action sheet, the edit menu of a text field, and what a screen reader says for an icon button or a sheet's grabber. These come from the resource bundle `us/hebi/mobilefx/controls/Strings.properties` in the language of the default locale, and the launcher sets that locale to the app's language. The library has English and 30 more languages, worded the way UIKit and Compose Material 3 word them on each platform. For any other language it falls back to English. Right-to-left languages are not among them yet.
 
-An app changes a single word where the control takes one, as `ActionSheet.setCancelText`, `SearchBar.setPromptText` or `setAccessibleText`. It adds a language with its own `Strings_<language>.properties` in the package `us/hebi/mobilefx/controls` on the class path, with every key of the English file.
+An app can change a single word where the control takes one, for example with `ActionSheet.setCancelText`, `SearchBar.setPromptText`, or `setAccessibleText`. To add a language, the app puts its own `Strings_<language>.properties` in the package `us/hebi/mobilefx/controls` on the class path, with every key of the English file.
 
-An app declares its languages in the system property `mobile.app.languages`, a comma separated list with the fallback first such as `en,de`, as a `-D` of the image build and of the JVM preview, as `examples/pom.xml` passes it. `MobileFxLauncher` takes the first of the phone's languages that the app declares, with the phone's region, and the fallback when there is none. An app that declares nothing is in English, so an English-only app shows English words throughout. Dates, times and numbers follow the format locale instead, which stays the phone's. A native image has words only for the locales in `-H:IncludeLocales`, so that list names the declared languages besides the locales the app formats for.
+An app declares its languages in the system property `mobile.app.languages`. It is a comma-separated list with the fallback first, such as `en,de`, and it is passed as a `-D` to the image build and to the JVM preview, as `examples/pom.xml` does. `MobileFxLauncher` picks the first of the phone's languages that the app declares, combined with the phone's region. If there is none, it uses the fallback. An app that declares nothing is in English, so an English-only app shows English words throughout. Dates, times, and numbers follow the format locale instead, which stays the phone's. A native image only has words for the locales in `-H:IncludeLocales`, so that list has to name the declared languages in addition to the locales the app formats for.
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot. These are the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the content of a `MobileRoot`, a `SideSheet`, a `Popover`, or a `Skeleton`, the row of a `SwipeRow`, and the pane of a `SceneDialog`.
 
-A button's action is `onAction` on the controller, as is a snackbar's with its `actionText`, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`.
+A button's action is `onAction` on the controller, and so is a snackbar's action together with its `actionText`. The close of an input chip is `onClose`, and the completion of a code field is `onComplete`. An icon is an `fx:constant` of `Icons` or of an app's own icon enum, as in `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
-The keyboard of a field is set on the field as GridPane's constraints are, `<TextField InputTraits.keyboard="NUMBER"/>`, and so are a list's reordering (`<ListView ListReorder.reorderable="true"/>`) and a control's menu preview (`Menus.preview`): `FXMLLoader` finds a static `setX(target, value)` on the JVM, and these classes carry the `MobileFxml` metadata it needs in a native image.
+The keyboard of a field is set on the field the same way as GridPane's constraints, as in `<TextField InputTraits.keyboard="NUMBER"/>`. The same goes for a list's reordering (`<ListView ListReorder.reorderable="true"/>`) and a control's menu preview (`Menus.preview`). This works because `FXMLLoader` finds a static `setX(target, value)` on the JVM, and these classes carry the `MobileFxml` metadata that it needs in a native image.
 
-Pages are code and page bodies are FXML: a `Page` loads its file once and sets what `FXMLLoader` built as its content, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods, they never show where the file puts them.
+We write pages as code and page bodies as FXML. A _Page_ loads its file once and sets what `FXMLLoader` built as its content, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any other node, and the controller shows them with their `show` methods. They never show up where the file puts them.
 
-In a native image an app that loads the controls from FXML calls `MobileFxml.enableReflection()` once, e.g. in `main` or `start`. That registers the controls' public constructors and methods for reflection, so they need no metadata of their own, and an app that never calls it carries none of it. The library itself does not depend on `javafx-fxml`, the app brings it.
+In a native image, an app that loads the controls from FXML calls `MobileFxml.enableReflection()` once, for example in `main` or `start`. That call registers the public constructors and methods of the controls for reflection, so they need no metadata of their own. An app that never calls it carries none of this metadata. The library itself does not depend on `javafx-fxml`, so the app brings it.
 
-`MobileFxml` registers only the library's own types. The rest of a file is the app's: its controller with the `@FXML` fields and handler methods, and the stock JavaFX types it sets as values, such as an `Insets` for a padding, a `Pos` for an alignment, a `Color`, a `Duration` or a `Font`. An `@ReachableFxResources("*.fxml")` of the reachability annotations on the app class parses the files in its package at compile time (`**/*.fxml` also takes the subpackages) and registers what they build and their controllers, whose `@FXML` members come along once the controller is reachable. That includes the class of an `fx:constant`, such as the app's icon enum in `<Icons fx:constant="REFRESH"/>`. Without the annotations all of them go into a `reachability-metadata.json` under the app's `META-INF/native-image`.
+`MobileFxml` registers only the library's own types. Everything else in a file is up to the app. That is the controller with its `@FXML` fields and handler methods, and the stock JavaFX types that the file sets as values, such as an `Insets` for a padding, a `Pos` for an alignment, a `Color`, a `Duration`, or a `Font`. The reachability annotations cover this with an `@ReachableFxResources("*.fxml")` on the app class. It parses the files in the class's package at compile time (`**/*.fxml` also includes the subpackages) and registers what they build and their controllers. The `@FXML` members of a controller come along once the controller is reachable. That includes the class of an `fx:constant`, such as the app's icon enum in `<Icons fx:constant="REFRESH"/>`. Without the annotations, all of these go into a `reachability-metadata.json` under the app's `META-INF/native-image`.
 
 ```xml
 <VBox xmlns:fx="http://javafx.com/fxml">
@@ -233,29 +233,29 @@ class DevicesPage extends Page {
 
 ## Known differences
 
-What shows on a `MobileRoot` is not a JavaFX window, which an app that relied on the stock popups can notice:
+What shows on a _MobileRoot_ is not a JavaFX window. An app that relied on the stock popups may notice that:
 
 - A menu, list, calendar or tooltip stays inside its root. It cannot leave the window on the desktop.
-- `isShowing()` of a `ContextMenu` or a `Tooltip` that shows in the scene stays false, and `menu.hide()` does not close it. The four window handlers run, the `Menu.ON_SHOWING` family of events does not.
+- `isShowing()` of a `ContextMenu` or a `Tooltip` that shows in the scene stays false, and `menu.hide()` does not close it. The four window handlers run, but the `Menu.ON_SHOWING` family of events does not.
 - A menu or list in the scene takes no focus, so it has no arrow keys and no Enter, and a menu taller than its room has no scroll arrows. Escape closes it.
 - A submenu replaces the rows of its menu in place and opens no second popup.
 - A tooltip in the scene takes the theme's font, not one set on the `Tooltip` by code.
 
 Against the platforms:
 
-- On iOS a menu closes with its open motion backward, a submenu replaces the rows without motion, and Android's tooltip appears without Material's fade.
-- The long-press tooltip on iOS is the library's. UIKit has none on an iPhone, and `-mobile-tooltips: false` on the root switches it off.
+- On iOS a menu closes with its open motion played backward, and a submenu replaces the rows without motion. On Android the tooltip appears without Material's fade.
+- The long-press tooltip on iOS comes from the library. UIKit has none on an iPhone, and `-mobile-tooltips: false` on the root switches it off.
 - On Android a triple tap selects the paragraph, which the EditText of Android 16 does not do.
-- A `DatePicker`'s calendar opens and closes like a menu on both. Material's date picker is a dialog and UIKit's compact one a popover.
-- A menu's section title on Android is the library's, a caption like a list's section header. Material 3's menu has none.
-- `Icons.MORE` is Material's three dots one above the other on both. On iOS the dots of "more" lie side by side.
+- The calendar of a `DatePicker` opens and closes like a menu on both platforms. Material's date picker is a dialog, and UIKit's compact one is a popover.
+- On Android the section title of a menu comes from the library, as a caption like a list's section header. Material 3's menu has none.
+- `Icons.MORE` is Material's three vertically stacked dots on both platforms. On iOS the dots of "more" lie side by side.
 
 ## Building blocks
 
-The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, a double tap with its point and a pinch of two fingers or a trackpad, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above.
+The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press, and swipe with the `:active` state, a double tap with its point, and a pinch with two fingers or a trackpad. `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling that the skins above use.
 
-`Motion.isOn(node)` says whether the node's scene allows motion, `Motion.isReduced(node)` whether it leaves out stretches and zooms and `Motion.isCrossFade(node)` whether pages and sheets fade in place of their slide, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump.
+`Motion.isOn(node)` says whether the node's scene allows motion. `Motion.isReduced(node)` says whether it leaves out stretches and zooms, and `Motion.isCrossFade(node)` says whether pages and sheets fade instead of sliding. The durations, curves, and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring, and a new target redirects it without a jump.
 
 ## Third-party code
 
-The package-private classes `Hct`, `Cam16`, `HctSolver`, `ViewingConditions`, `TonalPalette`, `ColorUtils` and `MathUtils` are those of Google's [material-color-utilities](https://github.com/material-foundation/material-color-utilities/tree/dd62982dfdefdfc9232ce8d76e122fb1c6d188ae/java) (Apache License 2.0) at commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae, with its license header in each file, the packages and imports changed and an Error Prone suppression left out.
+The package-private classes `Hct`, `Cam16`, `HctSolver`, `ViewingConditions`, `TonalPalette`, `ColorUtils`, and `MathUtils` come from Google's [material-color-utilities](https://github.com/material-foundation/material-color-utilities/tree/dd62982dfdefdfc9232ce8d76e122fb1c6d188ae/java) (Apache License 2.0) at commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae. Each file keeps its license header. We changed the packages and imports and left out an Error Prone suppression.

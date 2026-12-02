@@ -1,18 +1,18 @@
 # Documentation
 
-Start with the [README](../README.md) for what MobileFX is.
+Start with the [README](../README.md) to learn what MobileFX is. The pages below go into more detail.
 
 ## Using it
 
 | Page | For |
 |---|---|
-| [App guidelines](app-guidelines.md) | the rules for app code, building and tests that are easy to get wrong |
-| [Getting started](getting-started.md) | from a checkout of this repository to an app of your own on the desktop, an Android phone and an iPhone |
-| [Components](components.md) | every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered |
+| [App guidelines](app-guidelines.md) | the rules for app code, building, and tests that are easy to get wrong |
+| [Getting started](getting-started.md) | from a checkout of this repository to an app of your own on the desktop, an Android phone, and an iPhone |
+| [Components](components.md) | every control, its counterpart in UIKit, SwiftUI, Compose, and Flutter, and what is not covered |
 | [Controls reference](../mobilefx-controls/README.md) | which control to use, then a page per family of controls with their use and code |
-| [Theming and styling](theming.md) | the accent, light and dark, text roles, color roles, an app's own stylesheet |
-| [Services](services.md) | settings, secure storage, sensors, camera, location, files, network |
-| [Testing an app](testing.md) | headless JUnit tests that tap, swipe and step time |
+| [Theming and styling](theming.md) | the accent, light and dark, text roles, color roles, and an app's own stylesheet |
+| [Services](services.md) | settings, secure storage, sensors, camera, location, files, and network |
+| [Testing an app](testing.md) | headless JUnit tests that tap, swipe, and step time |
 | [Performance](performance.md) | what makes a page slow on a phone and how to find it |
 | [Coming from desktop JavaFX](from-desktop-javafx.md) | what differs on a phone |
 | [Troubleshooting](troubleshooting.md) | messages and symptoms, by where they show |
@@ -24,7 +24,7 @@ Start with the [README](../README.md) for what MobileFX is.
 |---|---|
 | [Your own project](your-own-project.md) | the complete pom of an app, the versions that move together, the build commands |
 | [Building for Android and iOS](building.md) | the toolchains and the host projects |
-| [The JavaFX host](host.md) | what the host does at run time: bars, back, links, the keyboard, start parameters, locales |
+| [The JavaFX host](host.md) | what the host does at run time: bars, back, links, the keyboard, start parameters, and locales |
 | [Store publishing](store-publishing.md) | Google Play and TestFlight |
 | [Kiosk mode](kiosk.md) | an app as the whole screen of a touch panel, such as a Raspberry Pi 5's, with its software keyboard |
 
@@ -32,9 +32,9 @@ Start with the [README](../README.md) for what MobileFX is.
 
 | Page | For |
 |---|---|
-| [Architecture](architecture.md) | the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering |
+| [Architecture](architecture.md) | the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, and rendering |
 | [Modules](modules.md) | what each module of the repository is for, and which packages are API |
-| [Writing a module with native code](native-modules.md) | how a jar brings natives, Android classes, permissions and `Info.plist` entries |
+| [Writing a module with native code](native-modules.md) | how a jar brings natives, Android classes, permissions, and `Info.plist` entries |
 | [CSS reference](../mobilefx-controls/docs/css-reference.md) | the color tokens and the controls' CSS properties |
 | [Styles README](../mobilefx-styles/README.md) | the color roles in full, and building the themes from SCSS |
 | [Pulse notes](../mobilefx-controls/docs/architecture.md), [decisions and measurements](../mobilefx-controls/docs/README.md) | for people who change the controls |
