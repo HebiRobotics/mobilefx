@@ -77,6 +77,12 @@ public final class MobileHost {
     /** Application meta-data with the image's main class, which the generated library's manifest sets */
     public static final String MAIN_CLASS = "us.hebi.mobile.main";
 
+    /** Intent extra with the id of the notification of MobileNotifications that a tap opened the app with */
+    public static final String NOTIFICATION_ID = "us.hebi.mobile.notification.id";
+
+    /** Intent extra with the payload of that notification, none for null */
+    public static final String NOTIFICATION_PAYLOAD = "us.hebi.mobile.notification.payload";
+
     /**
      * Starts the library that the app's manifest names in {@value #LIBRARY}, with System.out and System.err in logcat
      * as the tags stdout and stderr
@@ -296,6 +302,44 @@ public final class MobileHost {
     }
 
     /**
+     * Gets the taps on notifications that opened hands over
+     */
+    public interface NotificationTaps {
+
+        /** Called on the main thread, or on the thread of takeNotificationTaps for the taps before it */
+        void tapped(String id, String payload);
+
+    }
+
+    /**
+     * Hands the taps on notifications to MobileNotifications's Android class from now on, the ones that came before
+     * right here, on any thread. A second call takes the place of the first
+     */
+    public static void takeNotificationTaps(NotificationTaps taps) {
+        List<String[]> waiting;
+        synchronized (tapsBefore) {
+            notificationTaps = taps;
+            waiting = new ArrayList<>(tapsBefore);
+            tapsBefore.clear();
+        }
+        for (String[] tap : waiting) {
+            taps.tapped(tap[0], tap[1]);
+        }
+    }
+
+    private static void notificationTapped(String id, String payload) {
+        NotificationTaps taps;
+        synchronized (tapsBefore) {
+            taps = notificationTaps;
+            if (taps == null) {
+                tapsBefore.add(new String[]{id, payload});
+                return;
+            }
+        }
+        taps.tapped(id, payload);
+    }
+
+    /**
      * The activity in front for a module's Android classes, read inside the call that uses it, on
      * any thread. Null while the app has none
      */
@@ -352,7 +396,9 @@ public final class MobileHost {
      * directory, on a thread of their own. A copy that still runs when the activity finishes
      * fails, as the permission to read the file ends with the activity. A VIEW of a URL that is no
      * file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
-     * URL open listeners of MobilePlatform as it is, on this thread. An intent without either does nothing.
+     * URL open listeners of MobilePlatform as it is, on this thread. The tap on a notification of
+     * MobileNotifications, an intent with {@value #NOTIFICATION_ID}, goes to its tap listeners, or waits
+     * until the image takes the taps. An intent without any of them does nothing.
      */
     public static void opened(Intent intent) {
         if (!started) {
@@ -360,6 +406,11 @@ public final class MobileHost {
         }
         // An activity that comes back from the recents gets the intent of its first start again
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        String notification = intent.getStringExtra(NOTIFICATION_ID);
+        if (notification != null) {
+            notificationTapped(notification, intent.getStringExtra(NOTIFICATION_PAYLOAD));
             return;
         }
         Uri data = intent.getData();
@@ -954,6 +1005,8 @@ public final class MobileHost {
     private static long lastActivityRequest; // guarded by activityResults
     private static final Map<Long, String[]> queuedPermissions = new LinkedHashMap<>();
     private static long askingPermissions; // the request that shows, 0 for none, guarded by queuedPermissions
+    private static final List<String[]> tapsBefore = new ArrayList<>(); // id and payload until the image takes them
+    private static NotificationTaps notificationTaps; // guarded by tapsBefore, for the process
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     // MobilePlatform.OrientationLock in the image

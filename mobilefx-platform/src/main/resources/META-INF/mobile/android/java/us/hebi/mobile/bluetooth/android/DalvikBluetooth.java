@@ -1,0 +1,312 @@
+package us.hebi.mobile.bluetooth.android;
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanRecord;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelUuid;
+import android.util.Log;
+import android.util.SparseArray;
+
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c): the adapter's state
+ * and its broadcast, and BluetoothLeScanner. The image's calls return at once and run on the main thread, where the
+ * scan's and the broadcast's callbacks come as well, so the state below is the main thread's.
+ *
+ * @author Florian Enner
+ * @since 2 Dec 2026
+ */
+public final class DalvikBluetooth {
+
+    static boolean available(Context context) {
+        return adapter(context) != null;
+    }
+
+    // The ordinal of MobileBluetooth.AdapterState, from any thread. Android tells it without the permission
+    static int state(Context context) {
+        BluetoothAdapter adapter = adapter(context);
+        if (adapter == null) {
+            return UNSUPPORTED;
+        }
+        return adapter.getState() == BluetoothAdapter.STATE_ON ? ON : OFF;
+    }
+
+    static int sdk() {
+        return Build.VERSION.SDK_INT;
+    }
+
+    // Reports the current state once registered
+    static void watch(Context context) {
+        main.post(() -> {
+            watching = true;
+            updateReceiver(context);
+            nativeState(state(context));
+        });
+    }
+
+    static void unwatch(Context context) {
+        main.post(() -> {
+            watching = false;
+            updateReceiver(context);
+        });
+    }
+
+    // The comma separated service UUIDs, "" for all. Restarts a running scan
+    static void startScan(Context context, String services) {
+        main.post(() -> {
+            stopScan(context, false);
+            BluetoothAdapter adapter = adapter(context);
+            if (adapter == null) {
+                fail(UNSUPPORTED_SCAN, "no Bluetooth LE");
+                return;
+            }
+            // before Android 12 a scan without the location permission throws nothing, it hears nothing
+            if (!permitted(context)) {
+                fail(UNAUTHORIZED_SCAN, "not permitted");
+                return;
+            }
+            // before Android 12 a scan hears nothing without the location
+            if (Build.VERSION.SDK_INT < 31 && !locationOn(context)) {
+                fail(LOCATION_OFF, "the location is off");
+                return;
+            }
+            BluetoothLeScanner started = adapter.getBluetoothLeScanner();
+            if (started == null) {
+                fail(BLUETOOTH_OFF, "Bluetooth is off");
+                return;
+            }
+            List<ScanFilter> filters = new ArrayList<>();
+            for (String service : services.split(",")) {
+                if (!service.isEmpty()) {
+                    filters.add(new ScanFilter.Builder().setServiceUuid(ParcelUuid.fromString(service)).build());
+                }
+            }
+            ScanSettings settings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
+            try {
+                started.startScan(filters, settings, callback);
+            } catch (SecurityException e) {
+                fail(UNAUTHORIZED_SCAN, e.getMessage());
+                return;
+            } catch (RuntimeException e) {
+                fail(FAILED, e.getMessage());
+                return;
+            }
+            scanner = started;
+            updateReceiver(context);
+        });
+    }
+
+    static void stopScan(Context context) {
+        main.post(() -> stopScan(context, true));
+    }
+
+    /* main thread from here on */
+
+    private static void stopScan(Context context, boolean receiver) {
+        if (scanner != null) {
+            try {
+                scanner.stopScan(callback);
+            } catch (RuntimeException e) {
+                // the adapter is off, and the scan with it
+            }
+            scanner = null;
+        }
+        seen.clear();
+        if (receiver) {
+            updateReceiver(context);
+        }
+    }
+
+    // The scan ended, which the image hears after its calls before
+    private static void fail(int failure, String reason) {
+        Log.w(TAG, "scan failed: " + reason);
+        nativeFailed(failure, reason);
+    }
+
+    // The state's broadcast while watching or scanning, before Android 12 the location's as well
+    private static void updateReceiver(Context context) {
+        boolean wanted = watching || scanner != null;
+        if (wanted == registered) {
+            return;
+        }
+        if (wanted) {
+            IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+            if (Build.VERSION.SDK_INT < 31) {
+                filter.addAction(LocationManager.MODE_CHANGED_ACTION);
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                context.registerReceiver(receiver, filter);
+            }
+        } else {
+            context.unregisterReceiver(receiver);
+        }
+        registered = wanted;
+    }
+
+    private static BluetoothAdapter adapter(Context context) {
+        if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
+            return null;
+        }
+        BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        return manager == null ? null : manager.getAdapter();
+    }
+
+    // As MobileBluetooth.checkPermission
+    private static boolean permitted(Context context) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            return granted(context, Manifest.permission.BLUETOOTH_SCAN) && granted(context, Manifest.permission.BLUETOOTH_CONNECT);
+        }
+        return granted(context, Manifest.permission.ACCESS_FINE_LOCATION);
+    }
+
+    private static boolean granted(Context context, String permission) {
+        return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static boolean locationOn(Context context) {
+        LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        return manager != null && manager.isLocationEnabled();
+    }
+
+    // At most one result per device in MIN_GAP_NS, as the result's own time tells
+    private static void heard(ScanResult result) {
+        String id = result.getDevice().getAddress();
+        long nanos = result.getTimestampNanos();
+        Long before = seen.get(id);
+        if (result.getRssi() == 127 || before != null && nanos - before < MIN_GAP_NS) { // 127: not available
+            return;
+        }
+        // addresses nearby change every few minutes, so an open scan meets ever new ones
+        if (seen.size() >= MAX_SEEN) {
+            seen.values().removeIf(time -> nanos - time >= MIN_GAP_NS);
+        }
+        seen.put(id, nanos);
+        ScanRecord record = result.getScanRecord();
+        String name = record != null ? record.getDeviceName() : null;
+        if (name == null) {
+            try {
+                name = result.getDevice().getName();
+            } catch (SecurityException e) {
+                // no BLUETOOTH_CONNECT
+            }
+        }
+        StringBuilder services = new StringBuilder();
+        ByteArrayOutputStream data = new ByteArrayOutputStream();
+        if (record != null) {
+            List<ParcelUuid> uuids = record.getServiceUuids();
+            if (uuids != null) {
+                for (ParcelUuid uuid : uuids) {
+                    services.append(services.length() == 0 ? "" : ",").append(uuid);
+                }
+            }
+            SparseArray<byte[]> manufacturers = record.getManufacturerSpecificData();
+            for (int i = 0; manufacturers != null && i < manufacturers.size(); i++) {
+                int company = manufacturers.keyAt(i);
+                byte[] bytes = manufacturers.valueAt(i);
+                int length = bytes == null ? 0 : Math.min(bytes.length, 0xFFFF);
+                data.write(company);
+                data.write(company >> 8);
+                data.write(length);
+                data.write(length >> 8);
+                data.write(bytes == null ? new byte[0] : bytes, 0, length);
+            }
+        }
+        nativeResult(id, name, result.getRssi(), services.toString(), data.toByteArray(), nanos);
+    }
+
+    private static final Handler main = new Handler(Looper.getMainLooper());
+
+    // The main thread, as BluetoothLeScanner calls back on it
+    private static final ScanCallback callback = new ScanCallback() {
+
+        @Override
+        public void onScanResult(int callbackType, ScanResult result) {
+            if (scanner != null) {
+                heard(result);
+            }
+        }
+
+        @Override
+        public void onBatchScanResults(List<ScanResult> results) {
+            for (ScanResult result : results) {
+                onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result);
+            }
+        }
+
+        // SCAN_FAILED_SCANNING_TOO_FREQUENTLY is not reported, Android just hears nothing then
+        @Override
+        public void onScanFailed(int errorCode) {
+            if (scanner != null) {
+                scanner = null;
+                seen.clear();
+                fail(FAILED, "BluetoothLeScanner error " + errorCode);
+            }
+        }
+
+    };
+
+    // The main thread, only while registered. A scan stops with the adapter, before Android 12 with the location too
+    private static final BroadcastReceiver receiver = new BroadcastReceiver() {
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (LocationManager.MODE_CHANGED_ACTION.equals(intent.getAction())) {
+                if (scanner != null && !locationOn(context)) {
+                    stopScan(context, false);
+                    fail(LOCATION_OFF, "the location was switched off");
+                }
+                return;
+            }
+            nativeState(state(context));
+        }
+
+    };
+
+    // Call MobileBluetooth.onAdapterState, onScanResult and onScanFailed in the image (mobile_bluetooth.c)
+    private static native void nativeState(int state);
+
+    private static native void nativeResult(String id, String name, int rssi, String services, byte[] data, long nanos);
+
+    private static native void nativeFailed(int failure, String reason);
+
+    private DalvikBluetooth() {
+    }
+
+    private static boolean watching; // a listener of the adapter's state
+    private static boolean registered; // the receiver
+    private static BluetoothLeScanner scanner; // the running scan's, null for none
+    private static final Map<String, Long> seen = new HashMap<>(); // address to the last result's time, see heard
+
+    private static final String TAG = "mobile-bluetooth";
+    private static final long MIN_GAP_NS = 100_000_000L;
+    private static final int MAX_SEEN = 512;
+
+    // MobileBluetooth.AdapterState
+    private static final int UNSUPPORTED = 0, OFF = 2, ON = 3;
+
+    // MobileBluetooth's codes of a failed scan
+    private static final int UNSUPPORTED_SCAN = 0, UNAUTHORIZED_SCAN = 1, BLUETOOTH_OFF = 2, LOCATION_OFF = 3, FAILED = 4;
+
+}

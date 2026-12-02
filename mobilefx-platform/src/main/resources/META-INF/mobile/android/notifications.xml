@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shows the notifications of MobileNotifications at their alarms and schedules the alarms again after a restart, an
+     update of the app, a change of the clock or the time zone and a grant of exact alarms (Android 12, only to an app
+     that declares SCHEDULE_EXACT_ALARM). The system sends these broadcasts also to a receiver that is not exported -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name="us.hebi.mobile.notifications.android.DalvikNotificationReceiver"
+                  android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

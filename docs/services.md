@@ -17,6 +17,8 @@ This page covers what an app can ask of the phone beyond its user interface. The
 | the store's review prompt and the app's store page | `us.hebi.mobile.store.MobileStore` |
 | UDP on the local network, http and https for `URL.openConnection` | `us.hebi.mobile.network.MobileNetwork` |
 | whether the phone is online, on WiFi or cellular, and whether data costs | `us.hebi.mobile.network.MobileConnectivity` |
+| Bluetooth LE devices nearby | `us.hebi.mobile.bluetooth.MobileBluetooth` |
+| notifications at a time, also while the app is not running | `us.hebi.mobile.notifications.MobileNotifications` |
 
 All of them are in `mobilefx-platform`, which comes with `mobilefx-host`. Its jar brings the native code, the Android permissions, and the `Info.plist` entries of each service. The app's build compiles and collects them only for the services that the app uses, as described in [What a build declares](#what-a-build-declares). A library without JavaFX depends on `mobilefx-platform` alone:
 
@@ -294,6 +296,56 @@ The system watches the network from the first listener until the last one is rem
 Good to know: iOS has no VPN type and reports a VPN as `OTHER`, as it does other interfaces. Android's `ACCESS_NETWORK_STATE` is a normal permission, which the build declares and nobody is asked for. The state is the foreground's: while Android blocks the app's traffic in the background, listeners still get the network as connected.
 
 On the desktop `isAvailable()` is false, the state is connected with `OTHER` when any interface other than loopback is up, never metered or constrained, and listeners are never called.
+
+## MobileBluetooth
+
+Bluetooth LE as a central: the adapter's state and scans for the advertisements of devices nearby, through CoreBluetooth on iOS and `BluetoothLeScanner` on Android. Connections to a device come later.
+
+```java
+MobileBluetooth.requestPermission().thenAcceptAsync(status -> {
+    scan = MobileBluetooth.scan(ScanFilter.ALL.withServices(HEART_RATE), new ScanListener() {
+        public void onScanResult(ScanResult result) {
+            show(result.getDeviceId(), result.getName(), result.getRssi());
+        }
+        public void onScanFailed(MobileServiceException failure) {
+            say("no scan: " + failure.getReason());
+        }
+    }, Platform::runLater);
+}, Platform::runLater);
+```
+
+The app keeps the session and closes it when it no longer needs the results, as a page does when it leaves the scene.
+
+`getAdapterState()` is `ON`, `OFF`, `UNSUPPORTED` without Bluetooth LE, and on iOS `UNAUTHORIZED` until the permission is granted and `UNKNOWN` while iOS has not told yet. iOS knows the state only while a listener watches or a scan runs, and answers `UNKNOWN` otherwise. `addAdapterStateListener` watches it from the first listener until the last one is removed, and a listener is told the current state once after it was added, then each state that differs from the one before.
+
+A scan reports each advertisement that passes its filter, the advertised services of which one has to match and a name prefix, with the device's id, name, signal strength, services, manufacturer data by company id and the time on `MobilePlatform.clockNanos()`. The system runs one scan for all open sessions, and `close()` of the last one stops it. A device reports at most about ten times a second, on iOS with what its advertisement and its scan response carry together. A scan that cannot start or stops on its own ends with one `onScanFailed` and reports no more. Its `MobileServiceException` says why: `NOT_PERMITTED` without the permission, `DISABLED` with Bluetooth switched off, and before Android 12 also with the location switched off, when `getAdapterState()` is `ON` and `MobileLocation.isEnabled()` false, `UNAVAILABLE` without Bluetooth LE, and `FAILED` when the system refused the scan. The listener runs on the system's thread unless its executor moves it: the central's queue on iOS, the main thread on Android. A check never asks for the permission and a scan never does, only `requestPermission()`.
+
+Good to know: the device id is opaque, a UUID that iOS makes up per phone and app, and the Bluetooth address on Android, so the same device has another id on another phone. On Android 12 and later the permission is the nearby devices one, `BLUETOOTH_SCAN` declared as never used for the location and `BLUETOOTH_CONNECT`, which leaves out the advertisements of some beacons. Before 12 it is the precise location, and the legacy `BLUETOOTH` and `BLUETOOTH_ADMIN`, all three declared up to Android 11 only. Gradle's manifest merger adds that `maxSdkVersion` to the app's own `ACCESS_FINE_LOCATION`, or a library's such as a maps SDK, so an app that needs the precise location on Android 12 and later adds `tools:remove="android:maxSdkVersion"` to its own declaration. iOS asks for Bluetooth when the app creates its central, which `requestPermission()` does, and the app's `Info.plist` needs an `NSBluetoothAlwaysUsageDescription`: without it iOS would end the app, so the request logs that it is missing and answers `DENIED`. Android allows five scan starts in 30 seconds and then quietly hears nothing, so keep a scan open while it is needed rather than starting it again and again, and a session that adds services restarts the system's scan. Scans are for the foreground: nothing keeps one going in the background.
+
+On the desktop `isAvailable()` is false, the adapter is `UNSUPPORTED`, the permission is `DENIED`, and a scan fails at once with `UNAVAILABLE`.
+
+## MobileNotifications
+
+Local notifications that the system shows at a time, also while the app is not running: AlarmManager and NotificationManager on Android, UNUserNotificationCenter on iOS. A tap opens the app and hands it the notification's payload.
+
+```java
+MobileNotifications.requestPermission().thenAccept(status -> { ... });
+MobileNotifications.schedule(Notification.builder().id("tea").title("Tea").body("It is ready")
+        .time(Instant.now().plus(Duration.ofMinutes(4))).payload("tea").build());
+MobileNotifications.addTapListener((id, payload) -> open(payload), Platform::runLater);
+```
+
+The id names a notification for `cancel(id)` and `getPending()`, and a schedule with an id that is pending replaces that one. A time that passed shows the notification at once. `schedule` never asks for the permission: without it the future fails with `NOT_PERMITTED`, while `isEnabled()` is false with `DISABLED`. Android 13 asks for `POST_NOTIFICATIONS`, below 13 there is nothing to ask and `isEnabled()`, the user's switch for the app, is the only sign that notifications show. iOS asks for alerts and sounds, without badges.
+
+The tap that started the app is the launch payload: `getLaunchPayload()` in `main` returns it once and null after that. Taps that come later go to the tap listeners, and the ones before the first listener wait for it, as the URLs of `addUrlOpenListener` do. A tap reaches the app once, through either of them. On Android the notification opens the app's launch activity directly and `MobileHost.opened` hands the tap over, as it does a URL. It opens it with `CLEAR_TOP` and `SINGLE_TOP`, so a running activity gets the tap in `onNewIntent` instead of starting again, and what the app shows above it closes: an open picker or permission question ends as cancelled or denied. On iOS the platform is the delegate of the notification center from the start in `didFinishLaunching` on, so a host with its own `main.swift` starts the image there, as `MobileFxHost` does. iOS shows a notification also while the app is in front, as a banner.
+
+Android shows a notification within some minutes of its time, also in Doze. One built with `exact(true)` shows on time when `canScheduleExact()` is true at the schedule, the permission `SCHEDULE_EXACT_ALARM`, which the user grants on the page of `openExactAlarmSettings()`. Android 14 denies it to a new install, Android 12 and 13 grant it at the install, and revoking it drops the app's exact alarms. Only an app that calls `exact`, `canScheduleExact` or `openExactAlarmSettings` declares it, and never `USE_EXACT_ALARM`, which Play reserves for alarm clocks and calendars. iOS always shows on time, and keeps only the 64 soonest notifications of an app, so a schedule fails with `FAILED` while 64 others are pending.
+
+On Android a notification goes to a channel, under which the user switches one kind of notification on and off. `createChannel(id, name, importance)` makes one, whose importance Android fixes at the creation, and `Notification.Builder.channel(id)` picks it. Without a channel a notification goes to one named "Notifications", which the first schedule creates, in English as the platform has no localized texts of its own. The app's monochrome drawable `mobile_notification_icon` in `res/drawable` is the small icon, a white shape on transparent. Without it Android draws the app's icon as a white square, and the app logs that once. A release build that shrinks resources keeps it only when the app's `res/raw/keep.xml` names it with `tools:keep="@drawable/mobile_notification_icon"`, since only its name refers to it.
+
+Android keeps the pending notifications in the app's preferences and schedules them again after a restart, an update of the app and a change of the clock or the time zone, through a receiver that the build declares together with `RECEIVE_BOOT_COMPLETED`. Neither that nor showing a notification starts the image. A force stop drops the alarms, and they come back with the next start of the app or of the phone. Repeats, actions, badges, images and grouping are not part of it yet.
+
+On the desktop `isAvailable()` is false, `schedule` fails with `UNAVAILABLE`, `getPending()` is empty and `cancel` does nothing.
 
 ## Not there
 

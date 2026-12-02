@@ -1,7 +1,8 @@
 *.sh text eol=lf
 gradlew text eol=lf
 gradlew.bat text eol=crlf
-mobilefx-controls/**/theme/*.css text eol=lf
+mobilefx-controls/**/theme/**/*.css text eol=lf
+mobilefx-host/src/main/resources/us/hebi/mobilefx/maps/*.css text eol=lf
 examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler/*.css text eol=lf
 examples/example-sampler/src/main/resources/us/hebi/mobilefx/sampler/apps/**/*.css text eol=lf
 mobilefx-host/ios/** text=auto eol=lf

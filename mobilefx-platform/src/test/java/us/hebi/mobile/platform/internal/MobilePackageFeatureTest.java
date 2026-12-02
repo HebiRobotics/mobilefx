@@ -72,7 +72,7 @@ public class MobilePackageFeatureTest {
                     </application>
                 </manifest>
                 """, MobilePackageFeature.androidManifest("hello-fx", null,
-                new TreeSet<>(Set.of("android.permission.INTERNET", "android.permission.CAMERA")), Map.of(),
+                new TreeMap<>(Map.of("android.permission.INTERNET", "", "android.permission.CAMERA", "")), Map.of(),
                 new TreeMap<>(Map.of("mobile-files", files, "mobile-ar", ar))));
     }
 
@@ -86,7 +86,7 @@ public class MobilePackageFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello", null, Set.of(), Map.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello", null, Map.of(), Map.of(), Map.of()));
     }
 
     @Test
@@ -115,7 +115,7 @@ public class MobilePackageFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello", null, Set.of(),
+                """, MobilePackageFeature.androidManifest("hello", null, Map.of(),
                 Map.of("mobile-browser", MobilePackageFeature.queries("module!file", browser)), Map.of()));
     }
 
@@ -230,7 +230,7 @@ public class MobilePackageFeatureTest {
                     <uses-permission android:name="android.permission.RECORD_AUDIO" />
                 </manifest>
                 """);
-        assertEquals(Set.of("android.permission.CAMERA", "android.permission.RECORD_AUDIO"), MobilePackageFeature.permissions(camera));
+        assertEquals(Map.of("android.permission.CAMERA", "", "android.permission.RECORD_AUDIO", ""), MobilePackageFeature.permissions(camera));
         assertEquals("", MobilePackageFeature.applicationChildren("module!file", camera));
     }
 
@@ -244,9 +244,41 @@ public class MobilePackageFeatureTest {
                     </application>
                 </manifest>
                 """);
-        assertEquals(Set.of("android.permission.INTERNET"), MobilePackageFeature.permissions(files));
+        assertEquals(Map.of("android.permission.INTERNET", ""), MobilePackageFeature.permissions(files));
         assertEquals("<provider android:name=\"us.hebi.mobile.files.android.FilesProvider\" android:exported=\"false\" />",
                 MobilePackageFeature.applicationChildren("module!file", files));
+    }
+
+    @Test
+    public void permissionsKeepTheirAndroidAttributesUnlessModulesDiffer() {
+        String bluetooth = MobilePackageFeature.manifestChildren("module!file", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+                                     android:usesPermissionFlags="neverForLocation" />
+                    <uses-permission android:maxSdkVersion="30" android:name="android.permission.ACCESS_FINE_LOCATION" />
+                    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"></uses-permission>
+                    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+                </manifest>
+                """);
+        assertEquals(" android:maxSdkVersion=\"30\" android:usesPermissionFlags=\"neverForLocation\"", MobilePackageFeature.permissions(
+                "<uses-permission android:usesPermissionFlags=\"neverForLocation\" android:name=\"X\" android:maxSdkVersion=\"30\" />").get("X"));
+        Map<String, String> permissions = new TreeMap<>();
+        MobilePackageFeature.permissions(bluetooth).forEach((name, attributes) -> MobilePackageFeature.addPermission(permissions, name, attributes));
+        MobilePackageFeature.addPermission(permissions, "android.permission.ACCESS_FINE_LOCATION", "");
+        MobilePackageFeature.addPermission(permissions, "android.permission.BLUETOOTH", " android:maxSdkVersion=\"30\"");
+        assertEquals("""
+                <?xml version="1.0" encoding="utf-8"?>
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+                    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+                    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+                    <uses-permission android:name="android.permission.CAMERA" />
+                    <application>
+                        <meta-data android:name="us.hebi.mobile.library" android:value="hello" />
+                        <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
+                    </application>
+                </manifest>
+                """, MobilePackageFeature.androidManifest("hello", null, permissions, Map.of(), Map.of()));
     }
 
     @Test
@@ -456,12 +488,12 @@ public class MobilePackageFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello_fx", "us.hebi.mobilefx.example.hello.HelloFx", Set.of(), Map.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello_fx", "us.hebi.mobilefx.example.hello.HelloFx", Map.of(), Map.of(), Map.of()));
     }
 
     @Test
     public void theManifestLeavesTheNamespaceToTheBuildScript() {
-        String manifest = MobilePackageFeature.androidManifest("hello", null, Set.of("android.permission.CAMERA"), Map.of(), Map.of());
+        String manifest = MobilePackageFeature.androidManifest("hello", null, Map.of("android.permission.CAMERA", ""), Map.of(), Map.of());
         assertFalse(manifest.contains("package="), manifest);
         assertFalse(manifest.contains("<uses-sdk"), manifest);
         String script = MobilePackageFeature.buildScript("hello-fx", 36, "29", Map.of());
@@ -557,11 +589,11 @@ public class MobilePackageFeatureTest {
                 "android/scanner.xml", manifestPart("android.permission.VIBRATE", "<service android:name=\"Scanner\" />"),
                 "android/maps.xml", manifestPart("android.permission.ACCESS_FINE_LOCATION", "<service android:name=\"Maps\" />")));
         sources.put("plain.jar", Map.of("android/manifest.xml", manifestPart("android.permission.INTERNET", "<service android:name=\"Plain\" />")));
-        Set<String> permissions = new TreeSet<>();
+        Map<String, String> permissions = new TreeMap<>();
         Map<String, String> queries = new TreeMap<>();
         Map<String, String> components = new TreeMap<>();
         MobilePackageFeature.manifestParts(sources, selectCamera(sources), permissions, queries, components);
-        assertEquals(Set.of("android.permission.CAMERA", "android.permission.VIBRATE", "android.permission.INTERNET"), permissions);
+        assertEquals(Set.of("android.permission.CAMERA", "android.permission.VIBRATE", "android.permission.INTERNET"), permissions.keySet());
         assertEquals(Map.of(), queries);
         assertEquals(Map.of(
                 "mobile.jar/camera", "<service android:name=\"Camera\" />",

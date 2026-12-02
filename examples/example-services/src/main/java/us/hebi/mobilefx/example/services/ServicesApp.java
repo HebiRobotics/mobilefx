@@ -42,6 +42,7 @@ public class ServicesApp implements MobileApplication {
         pages.put("Host", HostPage::new);
         pages.put("Platform", PlatformPage::new);
         pages.put("Network", NetworkPage::new);
+        pages.put("Bluetooth", BluetoothPage::new);
         pages.put("Sensors", SensorsPage::new);
         pages.put("Location", LocationPage::new);
         pages.put("Audio", AudioPage::new);
@@ -52,6 +53,7 @@ public class ServicesApp implements MobileApplication {
         pages.put("Secure storage", SecureStoragePage::new);
         pages.put("Browser", BrowserPage::new);
         pages.put("Store", StorePage::new);
+        pages.put("Notifications", NotificationsPage::new);
 
         pages.forEach((name, create) -> {
             Button open = new Button(name);
@@ -62,6 +64,7 @@ public class ServicesApp implements MobileApplication {
         // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url), Runnable::run);
         HostPage.listen();
+        NotificationsPage.listen();
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {

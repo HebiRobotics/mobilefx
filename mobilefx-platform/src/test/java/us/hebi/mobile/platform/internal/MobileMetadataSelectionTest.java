@@ -155,8 +155,26 @@ public class MobileMetadataSelectionTest {
                 MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), prompt));
     }
 
+    @Test
+    public void onlyExactNotificationsDeclareExactAlarms() throws IOException {
+        String notifications = "us.hebi.mobile.notifications.MobileNotifications";
+        String exactAlarm = "android.permission.SCHEDULE_EXACT_ALARM";
+        MobileMetadataSelection inexact = selectPlatform(notifications,
+                Set.of(notifications + "#schedule", notifications + "#getPending")::contains);
+        assertTrue(inexact.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(inexact.androidPermissions().contains(exactAlarm));
+        assertTrue(inexact.excludedEntries().stream().anyMatch(entry -> entry.contains("notifications-exact") && entry.contains("not reached")));
+
+        MobileMetadataSelection exact = selectPlatform(notifications, "us.hebi.mobile.notifications.Notification$Builder#exact");
+        assertTrue(exact.androidPermissions().contains(exactAlarm));
+    }
+
     // This module's own metadata, with one type and one method reached
     private static MobileMetadataSelection selectPlatform(String type, String method) throws IOException {
+        return selectPlatform(type, method::equals);
+    }
+
+    private static MobileMetadataSelection selectPlatform(String type, Predicate<String> methods) throws IOException {
         Path mobile = Path.of("src", "main", "resources", "META-INF", "mobile");
         Set<String> files;
         try (Stream<Path> walk = Files.walk(mobile)) {
@@ -165,7 +183,7 @@ public class MobileMetadataSelectionTest {
         SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
         classPath.put("platform.jar", new MobileMetadataSelection.ClassPathEntry(MobileMetadata.parse("platform.jar!META-INF/mobile/mobile-metadata.json",
                 Files.readAllBytes(mobile.resolve("mobile-metadata.json"))), files));
-        return new MobileMetadataSelection(classPath, name -> true, name -> true, type::equals, method::equals);
+        return new MobileMetadataSelection(classPath, name -> true, name -> true, type::equals, methods);
     }
 
 }

@@ -103,7 +103,8 @@ public class MobilePackageFeature implements Feature {
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
-    private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
+    private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s([^>]*)>");
+    private static final Pattern ATTRIBUTE = Pattern.compile("([A-Za-z0-9_:.-]+)\\s*=\\s*\"([^\"]*)\"");
     private static final Pattern USES_PERMISSION_ELEMENT = Pattern.compile("<uses-permission\\s[^>]*>(\\s*</uses-permission>)?");
     private static final Pattern INTENT_FILTER = Pattern.compile("[ \\t]*<intent-filter\\b.*?</intent-filter>[ \\t]*\\R?", Pattern.DOTALL);
     private static final Pattern PROPERTY = Pattern.compile("\\$\\{(mobile\\.[A-Za-z0-9_.]+)}");
@@ -276,12 +277,12 @@ public class MobilePackageFeature implements Feature {
                 throw new IllegalStateException("Two class path entries contain the Dalvik source " + path);
             }
         }));
-        Set<String> permissions = new TreeSet<>();
+        Map<String, String> permissions = new TreeMap<>();
         Map<String, String> queries = new TreeMap<>();
         Map<String, String> components = new TreeMap<>();
         manifestParts(sources, selection, permissions, queries, components);
         if (selection != null) {
-            permissions.addAll(selection.androidPermissions());
+            selection.androidPermissions().forEach(permission -> addPermission(permissions, permission, ""));
         }
 
         // The directory itself stays, Gradle keeps its build/ there
@@ -535,7 +536,7 @@ public class MobilePackageFeature implements Feature {
 
     // The permissions, <queries> and <application> children of each class path entry's android/manifest.xml under its name,
     // and of each included metadata entry's manifest part under source/entry
-    static void manifestParts(Map<String, Map<String, byte[]>> sources, MobileMetadataSelection selection, Set<String> permissions,
+    static void manifestParts(Map<String, Map<String, byte[]>> sources, MobileMetadataSelection selection, Map<String, String> permissions,
                               Map<String, String> queries, Map<String, String> components) {
         sources.forEach((source, files) -> {
             manifestPart(source, source + "!" + MOBILE + MANIFEST_PART, files.get(MANIFEST_PART), permissions, queries, components);
@@ -550,13 +551,13 @@ public class MobilePackageFeature implements Feature {
         });
     }
 
-    private static void manifestPart(String module, String file, byte[] part, Set<String> permissions, Map<String, String> queries,
+    private static void manifestPart(String module, String file, byte[] part, Map<String, String> permissions, Map<String, String> queries,
                                      Map<String, String> components) {
         if (part == null) {
             return;
         }
         String manifest = fillProperties(file, manifestChildren(file, new String(part, StandardCharsets.UTF_8)), System::getProperty);
-        permissions.addAll(permissions(manifest));
+        permissions(manifest).forEach((permission, attributes) -> addPermission(permissions, permission, attributes));
         String visible = queries(file, manifest);
         if (!visible.isEmpty()) {
             queries.put(module, visible);
@@ -567,15 +568,14 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // Module name to the children of <queries> and of <application> it brings, in the order of the names. The main class
-    // is -H:Class, null without one
-    static String androidManifest(String name, String mainClass, Set<String> permissions, Map<String, String> queries,
+    // Permission name to its other attributes, module name to the children of <queries> and of <application> it brings, in
+    // the order of the names. The main class is -H:Class, null without one
+    static String androidManifest(String name, String mainClass, Map<String, String> permissions, Map<String, String> queries,
                                   Map<String, String> components) {
         StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
                 .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n");
-        for (String permission : permissions) {
-            manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
-        }
+        permissions.forEach((permission, attributes) -> manifest.append("    <uses-permission android:name=\"").append(permission)
+                .append('"').append(attributes).append(" />\n"));
         if (!queries.isEmpty()) {
             manifest.append("    <queries>\n");
             appendModules(manifest, queries);
@@ -645,14 +645,40 @@ public class MobilePackageFeature implements Feature {
         });
     }
 
-    // The uses-permission names of a manifest
-    static Set<String> permissions(String manifest) {
-        Set<String> names = new TreeSet<>();
+    // The uses-permission names of a manifest to their other android: attributes, such as android:maxSdkVersion, sorted by
+    // name and each after a space, "" for none. Others, such as tools:, are for the app's own manifest and left out
+    static Map<String, String> permissions(String manifest) {
+        Map<String, String> permissions = new TreeMap<>();
         Matcher permission = USES_PERMISSION.matcher(manifest);
         while (permission.find()) {
-            names.add(permission.group(1));
+            Map<String, String> attributes = new TreeMap<>();
+            Matcher attribute = ATTRIBUTE.matcher(permission.group(1));
+            while (attribute.find()) {
+                if (attribute.group(1).startsWith("android:")) {
+                    attributes.put(attribute.group(1), attribute.group(2));
+                }
+            }
+            String name = attributes.remove("android:name");
+            if (name != null) {
+                StringBuilder others = new StringBuilder();
+                attributes.forEach((key, value) -> others.append(' ').append(key).append("=\"").append(value).append('"'));
+                permissions.put(name, others.toString());
+            }
         }
-        return names;
+        return permissions;
+    }
+
+    // A permission that two modules declare differently keeps no attributes, so that one's maxSdkVersion or
+    // usesPermissionFlags does not restrict it for the other
+    static void addPermission(Map<String, String> permissions, String name, String attributes) {
+        permissions.merge(name, attributes, (one, other) -> {
+            if (one.equals(other)) {
+                return one;
+            }
+            System.out.println("MobilePackageFeature: modules declare " + name + " differently, as" + (one.isEmpty() ? " plain" : one)
+                    + " and" + (other.isEmpty() ? " plain" : other) + ", so it goes into the manifest without attributes");
+            return "";
+        });
     }
 
     // What a module's <manifest> has inside its <application>, if it has one. ${applicationId} stays for the app's build

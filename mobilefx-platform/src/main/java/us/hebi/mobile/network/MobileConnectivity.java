@@ -176,7 +176,8 @@ public final class MobileConnectivity {
 
     /**
      * Starts watching the network with the first listener. A listener is told the current state
-     * once after it was added, then each state that differs from the one before. Never called on
+     * once after it was added, then each state that differs from the one before. It ends on the
+     * newest state, which it may hear twice when one arrives while it is added. Never called on
      * the desktop
      *
      * @param listener called with the current state and each new one
@@ -186,7 +187,7 @@ public final class MobileConnectivity {
      */
     public static void addListener(NetworkStateListener listener, Executor executor) {
         Objects.requireNonNull(executor, "executor");
-        NetworkState current;
+        boolean current;
         synchronized (lock) {
             boolean first = listeners.isEmpty();
             listeners.add(listener, executor);
@@ -194,10 +195,17 @@ public final class MobileConnectivity {
                 start0();
             }
             // otherwise the first report reaches it with the others
-            current = monitored ? last : null;
+            current = monitored;
         }
-        if (current != null) {
-            executor.execute(() -> listener.onNetworkState(current));
+        // the state when it runs, so one that came in between is not overtaken by an older one
+        if (current) {
+            executor.execute(() -> {
+                NetworkState state;
+                synchronized (lock) {
+                    state = last;
+                }
+                listener.onNetworkState(state);
+            });
         }
     }
 

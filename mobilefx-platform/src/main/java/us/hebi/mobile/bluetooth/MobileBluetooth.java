@@ -1,0 +1,480 @@
+package us.hebi.mobile.bluetooth;
+
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.MobilePermission;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
+import us.hebi.mobile.platform.MobileServiceException.Reason;
+import us.hebi.mobile.platform.PermissionStatus;
+import us.hebi.mobile.platform.internal.Listeners;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
+
+/**
+ * Bluetooth LE as a central: the adapter's state and scans for the advertisements of devices
+ * nearby, through CoreBluetooth on iOS and BluetoothLeScanner on Android. Foreground only: nothing
+ * keeps a scan going in the background, where iOS and Android throttle or stop it.
+ * <p>
+ * The module brings Android's BLUETOOTH_SCAN, declared as never used for the location, and
+ * BLUETOOTH_CONNECT from Android 12, ACCESS_FINE_LOCATION and the legacy BLUETOOTH and
+ * BLUETOOTH_ADMIN before, and the Bluetooth usage description of iOS. As BLUETOOTH_SCAN is never
+ * used for the location, Android leaves out the advertisements of some beacons.
+ * <p>
+ * Each method names the thread it calls back on.
+ *
+ * @author Florian Enner
+ * @since 2 Dec 2026
+ */
+public final class MobileBluetooth {
+
+    public enum AdapterState {
+        /** no Bluetooth LE on this device, or the desktop */
+        UNSUPPORTED,
+        /** iOS only: the app may not use Bluetooth, which hides whether it is on */
+        UNAUTHORIZED,
+        OFF,
+        ON,
+        /** iOS has not told yet or knows nothing without a listener or a scan, or Bluetooth restarts */
+        UNKNOWN
+    }
+
+    public interface AdapterStateListener {
+
+        void onAdapterState(AdapterState state);
+
+    }
+
+    public interface ScanListener {
+
+        void onScanResult(ScanResult result);
+
+        /** The scan ended and reports no more, MobileBluetooth.scan names the reasons */
+        void onScanFailed(MobileServiceException failure);
+
+    }
+
+    /**
+     * @return whether the device has Bluetooth LE. Says nothing about the permission or about
+     * Bluetooth being switched off. False on the desktop and the iOS simulator
+     */
+    public static boolean isAvailable() {
+        return isAvailable0() != 0;
+    }
+
+    /**
+     * The state now, from any thread. On iOS UNAUTHORIZED until the permission is granted, as iOS
+     * tells more only then, and UNKNOWN unless a listener watches or a scan runs, as only then the
+     * app has a central to ask. UNSUPPORTED on the desktop
+     */
+    public static AdapterState getAdapterState() {
+        return AdapterState.values()[state0()];
+    }
+
+    /**
+     * Starts watching the adapter with the first listener. A listener is told the current state
+     * once after it was added, then each state that differs from the one before. It ends on the
+     * newest state, which it may hear twice when one arrives while it is added. Never called on the
+     * desktop
+     *
+     * @param listener called with the current state and each new one
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
+     *                 the OS's thread, the central's queue on iOS and the main thread on Android, so
+     *                 it must not block
+     */
+    public static void addAdapterStateListener(AdapterStateListener listener, Executor executor) {
+        Objects.requireNonNull(executor, "executor");
+        boolean current;
+        synchronized (lock) {
+            boolean first = listeners.isEmpty();
+            listeners.add(listener, executor);
+            if (first) {
+                watch0();
+            }
+            // otherwise the first report reaches it with the others
+            current = watched;
+        }
+        // the state when it runs, so one that came in between is not overtaken by an older one
+        if (current) {
+            executor.execute(() -> {
+                AdapterState state;
+                synchronized (lock) {
+                    state = last;
+                }
+                listener.onAdapterState(state);
+            });
+        }
+    }
+
+    /**
+     * Stops watching the adapter with the last listener. A state that is on its way may still reach
+     * the listeners that remain
+     */
+    public static void removeAdapterStateListener(AdapterStateListener listener) {
+        synchronized (lock) {
+            if (listeners.isEmpty()) {
+                return;
+            }
+            listeners.remove(listener);
+            if (listeners.isEmpty()) {
+                watched = false;
+                unwatch0();
+            }
+        }
+    }
+
+    /**
+     * Whether scans may start, from any thread, and never asks. On Android 12 and later the nearby
+     * devices permission, BLUETOOTH_SCAN and BLUETOOTH_CONNECT, before that the precise location.
+     * On iOS the Bluetooth permission, BLOCKED once the user denied it, as iOS asks only once.
+     * DENIED on the desktop
+     */
+    public static PermissionStatus checkPermission() {
+        return permission().check();
+    }
+
+    /**
+     * Asks the user for Bluetooth. iOS asks when the app starts its central, which this does, and
+     * only the first time.
+     *
+     * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
+     * already where nobody is asked and on the desktop (DENIED), otherwise on the host's main
+     * thread on Android and the central's queue on iOS
+     */
+    public static CompletableFuture<PermissionStatus> requestPermission() {
+        return permission().request();
+    }
+
+    /**
+     * Starts a scan for the advertisements that pass the filter, at most about ten a second per
+     * device, as the natives drop more. The system runs one scan for all sessions, so one that adds
+     * services restarts it. Android allows five starts in 30 seconds and then quietly hears nothing
+     * for the rest of them, so a scan stays open while it is needed rather than being started again
+     * and again.
+     * <p>
+     * A scan that cannot start or ends on its own fails through the listener with a
+     * MobileServiceException: UNAVAILABLE without Bluetooth LE and on the desktop, NOT_PERMITTED
+     * without the permission, DISABLED with Bluetooth switched off, and before Android 12 also with
+     * the location switched off, as such a scan would hear nothing. getAdapterState() is ON then and
+     * MobileLocation.isEnabled() false. FAILED when the system refused the scan. It never asks for
+     * the permission. The failure comes after scan returned, except on the desktop with
+     * Runnable::run
+     *
+     * @param listener gets the results until the session is closed or fails, then onScanFailed once
+     * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
+     *                 the OS's thread, the central's queue on iOS and the main thread on Android, so
+     *                 it must not block
+     * @return the session, which close() stops
+     */
+    public static ScanSession scan(ScanFilter filter, ScanListener listener, Executor executor) {
+        ScanSession session = new ScanSession(filter, listener, executor);
+        if (MobilePlatform.isMobile()) {
+            start(session);
+        } else {
+            session.fail(failure(SCAN_UNSUPPORTED, null));
+        }
+        return session;
+    }
+
+    static void start(ScanSession session) {
+        synchronized (lock) {
+            sessions.add(session);
+            Set<UUID> wanted = new LinkedHashSet<>();
+            for (ScanSession open : sessions) {
+                if (open.getFilter().getServices().isEmpty()) {
+                    wanted.clear();
+                    break;
+                }
+                wanted.addAll(open.getFilter().getServices());
+            }
+            // a closed session's services stay in the scan, as each restart counts against Android's five
+            if (scanned == null || !scanned.isEmpty() && (wanted.isEmpty() || !scanned.containsAll(wanted))) {
+                scanned = wanted;
+                startScan0(wanted.stream().map(UUID::toString).collect(Collectors.joining(",")));
+            }
+        }
+    }
+
+    static void stop(ScanSession session) {
+        synchronized (lock) {
+            if (sessions.remove(session) && sessions.isEmpty()) {
+                scanned = null;
+                stopScan0();
+            }
+        }
+    }
+
+    // The services the system scans for, empty for all, null while it does not scan
+    static Set<UUID> scannedServices() {
+        synchronized (lock) {
+            return scanned;
+        }
+    }
+
+    static void update(AdapterState state) {
+        int failure = failureOf(state);
+        List<ScanSession> failed = List.of();
+        boolean report;
+        synchronized (lock) {
+            if (failure >= 0 && !sessions.isEmpty()) {
+                failed = new ArrayList<>(sessions);
+                sessions.clear();
+                scanned = null;
+                stopScan0();
+            }
+            // the first report goes out to all, later ones only when they differ
+            report = !listeners.isEmpty() && !(watched && state == last);
+            if (report) {
+                watched = true;
+                last = state;
+            }
+        }
+        for (ScanSession session : failed) {
+            session.fail(failure(failure, null));
+        }
+        if (report) {
+            listeners.deliver(listener -> listener.onAdapterState(state));
+        }
+    }
+
+    static void deliver(ScanResult result) {
+        List<ScanSession> open;
+        synchronized (lock) {
+            open = new ArrayList<>(sessions);
+        }
+        for (ScanSession session : open) {
+            session.deliver(result);
+        }
+    }
+
+    // One of the natives' codes, with the system's text or null
+    static void fail(int code, String reason) {
+        MobileServiceException failure = failure(code, reason);
+        List<ScanSession> failed;
+        synchronized (lock) {
+            failed = new ArrayList<>(sessions);
+            sessions.clear();
+            scanned = null;
+            stopScan0();
+        }
+        for (ScanSession session : failed) {
+            session.fail(failure);
+        }
+    }
+
+    // The natives' code of a state that ends a scan, -1 for none
+    private static int failureOf(AdapterState state) {
+        switch (state) {
+            case UNSUPPORTED:
+                return SCAN_UNSUPPORTED;
+            case UNAUTHORIZED:
+                return SCAN_UNAUTHORIZED;
+            case OFF:
+                return SCAN_BLUETOOTH_OFF;
+            default:
+                return -1;
+        }
+    }
+
+    static MobileServiceException failure(int code, String reason) {
+        switch (code) {
+            case SCAN_UNSUPPORTED:
+                return new MobileServiceException(Reason.UNAVAILABLE, "no Bluetooth LE on this device");
+            case SCAN_UNAUTHORIZED:
+                return new MobileServiceException(Reason.NOT_PERMITTED, "Bluetooth is not permitted");
+            case SCAN_BLUETOOTH_OFF:
+                return new MobileServiceException(Reason.DISABLED, "Bluetooth is switched off");
+            case SCAN_LOCATION_OFF:
+                return new MobileServiceException(Reason.DISABLED, "the location is switched off");
+            case SCAN_FAILED:
+            default:
+                return new MobileServiceException(Reason.FAILED,
+                        "the system refused the scan" + (reason != null ? ": " + reason : ""));
+        }
+    }
+
+    private static MobilePermission permission() {
+        if (!MobilePlatform.isAndroid()) {
+            return IOS_BLUETOOTH;
+        }
+        return sdk0() >= 31
+                ? MobilePermission.android(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
+                : MobilePermission.android(FINE_LOCATION);
+    }
+
+    // Upcalls on the OS's thread, which the natives attach to the image
+
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
+    static void onAdapterState(IsolateThread thread, int state) {
+        update(AdapterState.values()[state]);
+    }
+
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
+    static void onScanResult(IsolateThread thread, CCharPointer deviceId, CCharPointer name, int rssi,
+                             CCharPointer services, CCharPointer data, int length, long nanos) {
+        byte[] packed = new byte[length];
+        for (int i = 0; i < length; i++) {
+            packed[i] = data.read(i);
+        }
+        deliver(new ScanResult(CTypeConversion.toJavaString(deviceId),
+                name.isNull() ? null : CTypeConversion.toJavaString(name), rssi,
+                ScanResult.uuids(CTypeConversion.toJavaString(services)), ScanResult.manufacturerData(packed), nanos));
+    }
+
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
+    static void onScanFailed(IsolateThread thread, int code, CCharPointer reason) {
+        fail(code, reason.isNull() ? null : CTypeConversion.toJavaString(reason));
+    }
+
+    private MobileBluetooth() {
+    }
+
+    private static final String BLUETOOTH_SCAN = "android.permission.BLUETOOTH_SCAN";
+    private static final String BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT";
+    private static final String FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";
+    private static final MobilePermission IOS_BLUETOOTH = MobilePermission.of(() -> permission0(),
+            request -> request0(request));
+
+    // The natives' codes of a failed scan
+    static final int SCAN_UNSUPPORTED = 0;
+    static final int SCAN_UNAUTHORIZED = 1;
+    static final int SCAN_BLUETOOTH_OFF = 2;
+    static final int SCAN_LOCATION_OFF = 3;
+    static final int SCAN_FAILED = 4;
+
+    private static final Object lock = new Object();
+    private static final Listeners<AdapterStateListener> listeners = new Listeners<>();
+    private static AdapterState last; // the one handed out last
+    private static boolean watched; // the OS reported since the first listener
+    private static final List<ScanSession> sessions = new ArrayList<>(); // the open ones
+    private static Set<UUID> scanned; // see scannedServices
+
+    // ================== NATIVE SECTION ==================
+
+    private static int isAvailable0() {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // The ordinal of AdapterState
+    private static int state0() {
+        MobileNatives.missing();
+        return AdapterState.UNSUPPORTED.ordinal();
+    }
+
+    private static void watch0() {
+        MobileNatives.missing();
+    }
+
+    private static void unwatch0() {
+        MobileNatives.missing();
+    }
+
+    // The comma separated UUIDs, "" for all. Restarts a running scan
+    private static void startScan0(String services) {
+        MobileNatives.missing();
+    }
+
+    private static void stopScan0() {
+        MobileNatives.missing();
+    }
+
+    // Android only: Build.VERSION.SDK_INT
+    private static int sdk0() {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // iOS only: the ordinal of PermissionStatus
+    private static int permission0() {
+        MobileNatives.missing();
+        return PermissionStatus.DENIED.ordinal();
+    }
+
+    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
+    private static int request0(long request) {
+        MobileNatives.missing();
+        return 0;
+    }
+
+}
+
+// see META-INF/mobile/native/android/mobile_bluetooth.c and ios/mobile_bluetooth.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(MobileBluetooth.class)
+final class MobileBluetoothSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_bluetooth_is_available")
+    private static native int isAvailable0();
+
+    @Substitute
+    @CFunction("mobile_bluetooth_state")
+    private static native int state0();
+
+    @Substitute
+    private static void watch0() {
+        MobileBluetoothUpcalls.watch();
+    }
+
+    @Substitute
+    @CFunction("mobile_bluetooth_unwatch")
+    private static native void unwatch0();
+
+    @Substitute
+    private static void startScan0(String services) {
+        try (CTypeConversion.CCharPointerHolder chars = CTypeConversion.toCString(services)) {
+            MobileBluetoothUpcalls.startScan(chars.get());
+        }
+    }
+
+    @Substitute
+    @CFunction("mobile_bluetooth_scan_stop")
+    private static native void stopScan0();
+
+}
+
+// see META-INF/mobile/native/android/mobile_bluetooth.c
+@Platforms(Platform.ANDROID.class)
+@TargetClass(MobileBluetooth.class)
+final class MobileBluetoothAndroid {
+
+    @Substitute
+    @CFunction("mobile_bluetooth_sdk")
+    private static native int sdk0();
+
+}
+
+// see META-INF/mobile/native/ios/mobile_bluetooth.m
+@Platforms(Platform.IOS.class)
+@TargetClass(MobileBluetooth.class)
+final class MobileBluetoothIos {
+
+    @Substitute
+    @CFunction("mobile_bluetooth_permission")
+    private static native int permission0();
+
+    @Substitute
+    @CFunction("mobile_bluetooth_request")
+    private static native int request0(long request);
+
+}

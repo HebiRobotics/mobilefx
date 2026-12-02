@@ -510,6 +510,11 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
     });
 }
 
+// mobile_notifications.m replaces it in an image that uses MobileNotifications: the notification center's delegate,
+// which gets the tap that started the app only when it is set before the launch ends
+__attribute__((weak)) void mobile_notifications_observe(void) {
+}
+
 // MobilePlatform.init in the image calls this directly, on the thread that started the isolate
 void mobile_platform_observe(void) {
     if (!NSThread.isMainThread) {
@@ -520,6 +525,8 @@ void mobile_platform_observe(void) {
         return;
     }
     @autoreleasepool {
+        mobile_notifications_observe();
+
         // The ints of MobilePlatform in the image
         observeAppState(UIApplicationDidBecomeActiveNotification, 0);
         observeAppState(UIApplicationWillResignActiveNotification, 1);

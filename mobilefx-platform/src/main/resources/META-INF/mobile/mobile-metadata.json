@@ -28,6 +28,21 @@
       }
     },
     {
+      "name": "bluetooth",
+      "condition": { "typeReached": "us.hebi.mobile.bluetooth.MobileBluetooth" },
+      "android": {
+        "sources": [ "android/java/us/hebi/mobile/bluetooth/android/DalvikBluetooth.java" ],
+        "natives": [ "native/android/mobile_bluetooth.c" ],
+        "manifest": "android/bluetooth.xml"
+      },
+      "ios": {
+        "usageDescriptions": {
+          "NSBluetoothAlwaysUsageDescription": "Finds and talks to Bluetooth devices nearby."
+        },
+        "natives": [ "native/ios/mobile_bluetooth.m" ]
+      }
+    },
+    {
       "name": "sensors",
       "condition": { "typeReached": "us.hebi.mobile.sensors.MobileSensors" },
       "android": {
@@ -180,6 +195,38 @@
       "android": {
         "sources": [ "android/java/us/hebi/mobile/store/android/DalvikStoreReview.java" ],
         "dependencies": [ "com.google.android.play:review:2.0.2" ]
+      }
+    },
+    {
+      "name": "notifications",
+      "condition": { "typeReached": "us.hebi.mobile.notifications.MobileNotifications" },
+      "android": {
+        "permissions": [
+          "android.permission.POST_NOTIFICATIONS",
+          "android.permission.RECEIVE_BOOT_COMPLETED"
+        ],
+        "sources": [
+          "android/java/us/hebi/mobile/notifications/android/DalvikNotifications.java",
+          "android/java/us/hebi/mobile/notifications/android/DalvikNotificationReceiver.java"
+        ],
+        "natives": [ "native/android/mobile_notifications.c" ],
+        "manifest": "android/notifications.xml"
+      },
+      "ios": {
+        "natives": [ "native/ios/mobile_notifications.m" ]
+      }
+    },
+    {
+      "name": "notifications-exact",
+      "condition": {
+        "methodReached": [
+          "us.hebi.mobile.notifications.Notification$Builder#exact",
+          "us.hebi.mobile.notifications.MobileNotifications#canScheduleExact",
+          "us.hebi.mobile.notifications.MobileNotifications#openExactAlarmSettings"
+        ]
+      },
+      "android": {
+        "permissions": [ "android.permission.SCHEDULE_EXACT_ALARM" ]
       }
     }
   ]

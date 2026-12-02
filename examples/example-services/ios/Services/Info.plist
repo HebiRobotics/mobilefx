@@ -14,6 +14,8 @@
     <string>Finds and talks to devices on the local network.</string>
     <key>NSMotionUsageDescription</key>
     <string>Reads the barometric pressure.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Finds and talks to Bluetooth devices nearby.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
