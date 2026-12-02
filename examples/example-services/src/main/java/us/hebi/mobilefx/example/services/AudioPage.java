@@ -6,15 +6,22 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.audio.AudioFormat;
+import us.hebi.mobile.audio.AudioRecording;
+import us.hebi.mobile.audio.AudioRecording.Encoding;
 import us.hebi.mobile.audio.MobileAudio;
 import us.hebi.mobile.audio.MobileAudio.FormatListener;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
 
+import java.io.IOException;
 import java.nio.ShortBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * MobileAudio: asks for the microphone, starts 48 kHz mono on a reader thread and shows the
- * frames, the peak level, the dropped frames and the format. The capture stops when the page
- * leaves the scene.
+ * frames, the peak level, the dropped frames and the format, and records the capture into a WAV
+ * or an AAC file meanwhile. The capture stops when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -30,11 +37,32 @@ class AudioPage extends VBox {
         start.setOnAction(event -> start());
         Button stop = new Button("Stop");
         stop.setOnAction(event -> stop());
+        Button wav = new Button("Record WAV");
+        wav.setOnAction(event -> record(Encoding.WAV, "audio.wav"));
+        Button aac = new Button("Record AAC");
+        aac.setOnAction(event -> record(Encoding.AAC, "audio.m4a"));
+        Button end = new Button("End recording");
+        end.setOnAction(event -> endRecording());
+        Button pause = new Button("Pause recording");
+        pause.setOnAction(event -> {
+            AudioRecording current = recording;
+            if (current == null) {
+                say("not recording");
+            } else if (current.isPaused()) {
+                current.resume();
+                pause.setText("Pause recording");
+                say("resumed");
+            } else {
+                current.pause();
+                pause.setText("Resume recording");
+                say("paused");
+            }
+        });
 
         said.setWrapText(true);
         said.setText((MobileAudio.isAvailable() ? "microphone available" : "microphone not available")
                 + ", permission " + MobileAudio.checkPermission());
-        getChildren().addAll(new FlowPane(12, 12, ask, start, stop), said);
+        getChildren().addAll(new FlowPane(12, 12, ask, start, stop, wav, aac, pause, end), said);
         sceneProperty().addListener((property, old, scene) -> {
             if (scene == null) {
                 stop();
@@ -57,6 +85,7 @@ class AudioPage extends VBox {
     }
 
     private void stop() {
+        endRecording();
         if (reader != null) {
             reader.interrupt();
             reader = null;
@@ -79,12 +108,47 @@ class AudioPage extends VBox {
             }
             frames += count;
             if (System.nanoTime() - shown > 1_000_000_000L) {
+                AudioRecording recorded = recording;
                 String text = frames + " frames, peak " + peak + ", dropped " + MobileAudio.getDroppedFrames()
-                        + ", " + MobileAudio.getFormat();
+                        + ", " + MobileAudio.getFormat() + (recorded == null ? "" : ", " + recorded.getFile().getFileName()
+                        + (recorded.isRecording() ? " " : " ended at ") + recorded.getDurationNanos() / 1_000_000 + " ms");
                 Platform.runLater(() -> say(text));
                 shown = System.nanoTime();
                 peak = 0;
             }
+        }
+    }
+
+    private void record(Encoding encoding, String name) {
+        endRecording();
+        try {
+            recording = MobileAudio.record(MobilePlatform.getTempDirectory().resolve(name), encoding);
+            say("recording " + recording.getFile());
+        } catch (IllegalStateException | MobileServiceException e) {
+            say("not recording: " + e.getMessage());
+        }
+    }
+
+    private void endRecording() {
+        AudioRecording ended = recording;
+        if (ended == null) {
+            return;
+        }
+        recording = null;
+        try {
+            ended.close();
+            say("recorded " + ended.getDurationNanos() / 1_000_000 + " ms, " + size(ended.getFile()) + " bytes, dropped "
+                    + ended.getDroppedFrames() + ", " + ended.getFile());
+        } catch (MobileServiceException e) {
+            say("recording failed: " + e.getMessage());
+        }
+    }
+
+    private static long size(Path file) {
+        try {
+            return Files.size(file);
+        } catch (IOException e) {
+            return -1;
         }
     }
 
@@ -96,5 +160,6 @@ class AudioPage extends VBox {
     private final Label said = new Label();
     private final FormatListener changed = format -> say("the system changed the capture to " + format);
     private Thread reader;
+    private volatile AudioRecording recording;
 
 }

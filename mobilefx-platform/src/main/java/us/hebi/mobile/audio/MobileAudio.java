@@ -12,13 +12,17 @@ import org.graalvm.word.WordFactory;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
+import us.hebi.mobile.platform.MobileServiceException.Reason;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.internal.Listeners;
 
+import java.io.IOException;
 import java.nio.Buffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
 import java.nio.ShortBuffer;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -79,7 +83,7 @@ public final class MobileAudio {
      * with a headset plugged in or out or another route, the next read starts it again in the same
      * format, and the listeners hear when its rate changed or it could not start. An interruption
      * such as a call on iOS usually ends the capture, as the call still holds the microphone at that
-     * read, and the app starts it again later.
+     * read, and the app starts it again later. Ends a recording.
      *
      * @return the format of the samples, whose rate is the one the system gave, null when no
      * microphone, no permission or another app's capture let it start. Never asks for the permission
@@ -98,15 +102,67 @@ public final class MobileAudio {
     }
 
     /**
-     * Stops the capture, does nothing when it is not running. Frames not read are gone
+     * Stops the capture, does nothing when it is not running. Frames not read are gone. A recording
+     * ends with all frames captured until now on the phones, and on the desktop with those its thread
+     * took, up to about 20 ms less
      */
     public static void stop() {
         synchronized (LOCK) {
             if (started != null) {
                 stop0();
+                endRecording();
                 started = null;
             }
             requested = null;
+        }
+    }
+
+    /**
+     * Records the running capture into a file in its format, while reads go on. A restart by the
+     * system at the same rate goes on in the same file, without the gap, another rate or a failed
+     * restart ends the recording, as stop and start do. One at a time.
+     *
+     * @param file replaced when it exists
+     * @return the recording, which the app closes, also after the system ended it
+     * @throws IllegalStateException without a running capture, while another recording is open, also
+     *                               one the system ended and the app did not close yet, or when the
+     *                               capture changed while the file opened
+     * @throws MobileServiceException UNAVAILABLE for AAC on the desktop or at a rate AAC does not
+     *                                have, FAILED when the file or the encoder did not open
+     */
+    public static AudioRecording record(Path file, AudioRecording.Encoding encoding) {
+        Objects.requireNonNull(file, "file");
+        Objects.requireNonNull(encoding, "encoding");
+        AudioFormat format;
+        synchronized (LOCK) {
+            format = recordable();
+        }
+        // an encoder takes tens of ms to open, which reads need not wait for
+        AudioSink sink = open(file, format, encoding);
+        synchronized (LOCK) {
+            try {
+                if (!format.equals(recordable())) {
+                    throw new IllegalStateException("the capture changed to " + started + " while " + file + " opened");
+                }
+                AudioRecording opened = new AudioRecording(file, format, encoding, sink);
+                recordBegin0();
+                recording = opened;
+                try {
+                    opened.start();
+                } catch (RuntimeException | Error e) {
+                    recordEnd0();
+                    recording = null;
+                    throw e;
+                }
+                return opened;
+            } catch (RuntimeException | Error e) {
+                try {
+                    sink.finish();
+                } catch (IOException | RuntimeException ignored) {
+                    // the first failure is the one to report
+                }
+                throw e;
+            }
         }
     }
 
@@ -118,9 +174,10 @@ public final class MobileAudio {
     }
 
     /**
-     * @param listener called with the format when the system changed it, from the read that noticed
+     * @param listener called with the format when the system changed it, from the read or the
+     *                 recording's thread, whichever noticed, outside MobileAudio's lock
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
-     *                 reading thread
+     *                 thread that noticed
      */
     public static void addListener(FormatListener listener, Executor executor) {
         listeners.add(listener, executor);
@@ -150,22 +207,30 @@ public final class MobileAudio {
         }
         long start = System.nanoTime();
         while (true) {
-            int frames;
+            int frames = 0;
+            boolean changed = false;
+            AudioFormat now;
             synchronized (LOCK) {
                 if (started == null) {
                     return 0;
                 }
                 if (interrupted0() != 0) {
-                    reopen();
-                    if (started == null) {
-                        return 0;
+                    changed = reopen();
+                }
+                now = started;
+                if (now != null) {
+                    frames = readFrames(into, into.remaining() / now.getChannels());
+                    into.position(into.position() + frames * now.getChannels());
+                    if (frames > 0) {
+                        readNanos = readNanos0();
                     }
                 }
-                frames = readFrames(into, into.remaining() / started.getChannels());
-                into.position(into.position() + frames * started.getChannels());
-                if (frames > 0) {
-                    readNanos = readNanos0();
-                }
+            }
+            if (changed) {
+                tell(now);
+            }
+            if (now == null) {
+                return 0;
             }
             long left = timeoutNanos - (System.nanoTime() - start);
             if (frames > 0 || left <= 0) {
@@ -193,21 +258,127 @@ public final class MobileAudio {
         }
     }
 
+    // With LOCK: the running capture's format, when nothing else records
+    private static AudioFormat recordable() {
+        if (started == null) {
+            throw new IllegalStateException("no capture running");
+        }
+        if (recording != null) {
+            throw new IllegalStateException("another recording is open: " + recording.getFile());
+        }
+        return started;
+    }
+
+    // The sink of a recording, on the caller's thread
+    private static AudioSink open(Path file, AudioFormat format, AudioRecording.Encoding encoding) {
+        if (encoding == AudioRecording.Encoding.AAC && !MobilePlatform.isMobile()) {
+            throw new MobileServiceException(Reason.UNAVAILABLE, "the desktop has no AAC encoder");
+        }
+        if (encoding == AudioRecording.Encoding.AAC && !AacSink.hasRate(format.getSampleRate())) {
+            throw new MobileServiceException(Reason.UNAVAILABLE, "AAC has no rate of " + format.getSampleRate() + " Hz");
+        }
+        try {
+            return encoding == AudioRecording.Encoding.AAC ? new AacSink(file, format) : new WavSink(file, format);
+        } catch (IOException e) {
+            throw new MobileServiceException(Reason.FAILED, file + ": " + e.getMessage(), e);
+        }
+    }
+
+    // The recording's thread: its frames into the buffer, false once it ended and these were its last
+    static boolean take(AudioRecording taking, ShortBuffer into) {
+        boolean changed = false;
+        AudioFormat now = null;
+        boolean more;
+        synchronized (LOCK) {
+            if (taking == recording && taking.isRecording() && interrupted0() != 0) {
+                changed = reopen();
+                now = started;
+            }
+            taking.kept.flip();
+            into.put(taking.kept);
+            taking.kept.clear();
+            more = taking.isRecording();
+            if (more) {
+                int channels = taking.getFormat().getChannels();
+                int frames = readRecorded(into, into.remaining() / channels, channels);
+                into.position(into.position() + frames * channels);
+                taking.dropped(recordDropped0());
+            }
+            if (taking.isPaused()) {
+                into.clear().limit(0);
+            }
+        }
+        if (changed) {
+            tell(now);
+        }
+        return more;
+    }
+
+    // A recording's close or failed write: it ends with all frames captured until now
+    static void end(AudioRecording ending) {
+        synchronized (LOCK) {
+            if (ending == recording) {
+                endRecording();
+            }
+        }
+    }
+
+    // A recording's close after its thread finished, so another may start
+    static void closed(AudioRecording closing) {
+        synchronized (LOCK) {
+            if (closing == recording) {
+                recording = null;
+            }
+        }
+    }
+
+    // With LOCK: the recording ends after what the file ring holds went into its kept frames
+    private static void endRecording() {
+        if (recording != null && recording.isRecording()) {
+            recordEnd0();
+            keepRecorded();
+            recording.ended();
+        }
+    }
+
+    // With LOCK, the audio thread stopped or no longer filling the file ring: its frames into the recording's
+    // kept ones, before a start empties the ring. What does not fit, with the thread stalled across restarts, is
+    // dropped
+    private static void keepRecorded() {
+        if (recording != null && recording.isRecording()) {
+            ShortBuffer kept = recording.kept;
+            int channels = recording.getFormat().getChannels();
+            int frames = readRecorded(kept, kept.remaining() / channels, channels);
+            kept.position(kept.position() + frames * channels);
+            recording.lost(recordSkip0());
+            recording.dropped(recordDropped0());
+        }
+    }
+
     // With LOCK: the format the system gave, null when it did not start
     private static AudioFormat open(AudioFormat format) {
         int sampleRate = start0(format.getSampleRate(), format.getChannels(), format.getProcessing().ordinal());
         return sampleRate > 0 ? new AudioFormat(sampleRate, format.getChannels(), format.getProcessing()) : null;
     }
 
-    // With LOCK: the capture again after the system ended it, its listeners told when the format changed
-    private static void reopen() {
+    // With LOCK: the capture again after the system ended it, true when the format changed and the listeners are to
+    // hear it outside LOCK. A recording goes on in the same format and ends in another
+    static boolean reopen() {
         AudioFormat before = started;
         stop0();
+        keepRecorded();
         AudioFormat now = open(requested);
         started = now;
-        if (!Objects.equals(before, now)) {
-            listeners.deliver(listener -> listener.onFormat(now));
+        if (recording != null && recording.isRecording() && !recording.getFormat().equals(now)) {
+            recordEnd0();
+            recording.ended();
         }
+        return !Objects.equals(before, now);
+    }
+
+    // Without LOCK, so a listener may call into MobileAudio and close a recording
+    private static void tell(AudioFormat now) {
+        listeners.deliver(listener -> listener.onFormat(now));
     }
 
     // With LOCK: up to frames into the buffer at its position without moving it
@@ -226,16 +397,28 @@ public final class MobileAudio {
         }
     }
 
+    // With LOCK: up to frames of the file ring into a direct buffer at its position without moving it
+    private static int readRecorded(ShortBuffer into, int frames, int channels) {
+        if (frames == 0) {
+            return 0;
+        }
+        if (!MobilePlatform.isMobile()) {
+            return DesktopAudioLine.recordRead(into, frames, channels);
+        }
+        return recordRead0(WordFactory.pointer(address0(into) + (long) into.position() * Short.BYTES), frames);
+    }
+
     private MobileAudio() {
     }
 
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
     private static final long POLL_NANOS = 1_000_000;
     private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.android("android.permission.RECORD_AUDIO");
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(), request -> request0(request));
     private static final Listeners<FormatListener> listeners = new Listeners<>();
     private static AudioFormat requested;
     private static volatile AudioFormat started;
+    private static AudioRecording recording;
     private static volatile long readNanos;
 
     // ================== NATIVE SECTION ==================
@@ -270,11 +453,37 @@ public final class MobileAudio {
 
     // Whether the system ended the capture since the start
     private static int interrupted0() {
+        return DesktopAudioLine.interrupted ? 1 : 0;
+    }
+
+    // Empties the file ring and has the audio thread fill it beside the stream's
+    private static void recordBegin0() {
+        DesktopAudioLine.recordBegin();
+    }
+
+    // The audio thread no longer fills the file ring, which keeps its frames until the next start
+    private static void recordEnd0() {
+        DesktopAudioLine.recordEnd();
+    }
+
+    // Copies up to frames out of the file ring and returns their number
+    private static int recordRead0(VoidPointer samples, int frames) {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // The frames the file ring had no room for since recordBegin0. Always 0 on the desktop
+    private static long recordDropped0() {
+        return 0;
+    }
+
+    // Empties the file ring and returns the frames it held. Always 0 on the desktop, whose line keeps them for read
+    private static long recordSkip0() {
         return 0;
     }
 
     // The memory of a direct buffer, freed with the buffer
-    private static long address0(ShortBuffer direct) {
+    static long address0(ShortBuffer direct) {
         MobileNatives.missing();
         return 0;
     }
@@ -327,7 +536,27 @@ final class MobileAudioSubstitutions {
     private static native int interrupted0();
 
     @Substitute
-    private static long address0(ShortBuffer direct) {
+    @CFunction("mobile_audio_record_begin")
+    private static native void recordBegin0();
+
+    @Substitute
+    @CFunction("mobile_audio_record_end")
+    private static native void recordEnd0();
+
+    @Substitute
+    @CFunction("mobile_audio_record_read")
+    private static native int recordRead0(VoidPointer samples, int frames);
+
+    @Substitute
+    @CFunction("mobile_audio_record_dropped")
+    private static native long recordDropped0();
+
+    @Substitute
+    @CFunction("mobile_audio_record_skip")
+    private static native long recordSkip0();
+
+    @Substitute
+    static long address0(ShortBuffer direct) {
         return ((Target_java_nio_Buffer_Audio) (Object) direct).address;
     }
 

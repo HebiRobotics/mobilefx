@@ -159,7 +159,8 @@
         "natives": [
           "native/common/mobile_audio_ring.h",
           "native/common/mobile_audio_ring.c",
-          "native/android/mobile_audio.c"
+          "native/android/mobile_audio.c",
+          "native/android/mobile_audio_record.c"
         ]
       },
       "ios": {
@@ -169,7 +170,8 @@
         "natives": [
           "native/common/mobile_audio_ring.h",
           "native/common/mobile_audio_ring.c",
-          "native/ios/mobile_audio.m"
+          "native/ios/mobile_audio.m",
+          "native/ios/mobile_audio_record.m"
         ]
       }
     },

@@ -70,6 +70,43 @@ public class MobileAudioTest {
         assertEquals(0, DesktopAudioLine.read(line, new byte[64], into, 3, 2));
     }
 
+    @Test
+    public void aRecordingIsTheLinesOnlyReaderAndReadGetsItsFrames() {
+        FakeLine fake = new FakeLine(48_000);
+        DesktopAudioLine.Lines lines = DesktopAudioLine.lines;
+        DesktopAudioLine.lines = fake.lines();
+        try {
+            assertEquals(48_000, DesktopAudioLine.start(48_000, 1));
+            DesktopAudioLine.recordBegin();
+            fake.queue((short) 1, (short) 2, (short) 3);
+            ShortBuffer read = ShortBuffer.allocate(8);
+            assertEquals(0, DesktopAudioLine.read(read, 8, 1));
+
+            ShortBuffer recorded = ShortBuffer.allocate(8);
+            assertEquals(3, DesktopAudioLine.recordRead(recorded, 8, 1));
+            assertArrayEquals(new short[]{1, 2, 3, 0, 0, 0, 0, 0}, recorded.array());
+            assertEquals(2, DesktopAudioLine.read(read, 2, 1));
+            read.position(2);
+            assertEquals(1, DesktopAudioLine.read(read, 8, 1));
+            assertArrayEquals(new short[]{1, 2, 3, 0, 0, 0, 0, 0}, read.array());
+
+            // the copy first, then the line again
+            fake.queue((short) 4);
+            assertEquals(1, DesktopAudioLine.recordRead(recorded.clear(), 8, 1));
+            DesktopAudioLine.recordEnd();
+            fake.queue((short) 5, (short) 6);
+            read.clear();
+            assertEquals(1, DesktopAudioLine.read(read, 8, 1));
+            read.position(1);
+            assertEquals(2, DesktopAudioLine.read(read, 8, 1));
+            assertArrayEquals(new short[]{4, 5, 6, 0, 0, 0, 0, 0}, read.array());
+        } finally {
+            DesktopAudioLine.recordEnd();
+            DesktopAudioLine.stop();
+            DesktopAudioLine.lines = lines;
+        }
+    }
+
     // A line whose bytes are queued already
     private static TargetDataLine line(byte[] queued) {
         int[] next = {0};
