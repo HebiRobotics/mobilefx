@@ -1,11 +1,13 @@
-// iOS natives of MobileBluetooth, linked into the image: a CBCentralManager on a queue of its own, whose delegate calls
-// back into the image. The central exists while a listener watches, a scan runs or a permission request waits, and
-// creating it is what asks for the permission.
+// iOS natives of MobileBluetooth and BleConnection, linked into the image: a CBCentralManager on a queue of its own,
+// whose delegate, also the connected peripherals', calls back into the image. The central exists while a listener
+// watches, a scan runs, a connection is open or under way or a permission request waits, and creating it is what asks
+// for the permission.
 
 #import <CoreBluetooth/CoreBluetooth.h>
 #import <Foundation/Foundation.h>
 #include <TargetConditionals.h>
 #include "mobile_platform.h"
+#include "mobile_bluetooth_ring.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
@@ -17,11 +19,19 @@ typedef void (*OnScanResult)(void *thread, const char *deviceId, const char *nam
         const char *data, int length, long long nanos);
 typedef void (*OnScanFailed)(void *thread, int failure, const char *reason);
 
+// Entry points of the image, which mobile_bluetooth_connect hands over
+typedef void (*OnConnection)(void *thread, int connection, int code, const char *reason);
+typedef void (*OnResult)(void *thread, int connection, long long request, int code, const char *bytes, int length,
+        const char *reason);
+
 // MobileBluetooth.AdapterState
 enum { UNSUPPORTED, UNAUTHORIZED, OFF, ON, UNKNOWN };
 
-// MobileBluetooth's codes of a failed scan
-enum { SCAN_UNAUTHORIZED = 1 };
+// BleConnection.DONE and MobileBluetooth's failure codes of a scan or a connection
+enum { DONE = -1, CODE_UNSUPPORTED = 0, CODE_UNAUTHORIZED = 1, CODE_BLUETOOTH_OFF = 2, CODE_FAILED = 4 };
+
+// A connection's request kinds
+enum { DISCOVER, READ, WRITE, WRITE_WITHOUT_RESPONSE, SUBSCRIBE };
 
 // At most one result per device in this time, except one that brings what the device's results lacked
 static const long long MIN_GAP_NS = 100000000LL;
@@ -33,8 +43,37 @@ static const NSUInteger MAX_SEEN = 512;
 static OnAdapterState onAdapterState;
 static OnScanResult onScanResult;
 static OnScanFailed onScanFailed;
+static OnConnection onConnection;
+static OnResult onResult;
 
-@interface MobileBluetoothDelegate : NSObject <CBCentralManagerDelegate>
+@interface MobileBluetoothDelegate : NSObject <CBCentralManagerDelegate, CBPeripheralDelegate>
+@end
+
+// A request of a connection that waits for iOS's answer
+@interface MobileBluetoothRequest : NSObject
+@property(nonatomic) long long number;
+@property(nonatomic) int kind;
+@property(nonatomic, strong) CBCharacteristic *characteristic; // nil for a discovery
+@property(nonatomic, copy) NSData *value; // a write's
+@end
+
+@implementation MobileBluetoothRequest
+@end
+
+// One of the image's connections, from its connect until it ends or the image disconnects it
+@interface MobileBluetoothConnection : NSObject
+@property(nonatomic) int number;
+@property(nonatomic, strong) NSUUID *identifier;
+@property(nonatomic, strong) CBPeripheral *peripheral; // nil until the central is on
+@property(nonatomic) BOOL connected; // reported to the image
+@property(nonatomic) BOOL discovering;
+@property(nonatomic) int servicesLeft; // whose characteristics a discovery still waits for
+@property(nonatomic, strong) NSMutableArray<MobileBluetoothRequest *> *requests; // iOS answers in order per kind
+@property(nonatomic, strong) NSMutableArray<MobileBluetoothRequest *> *unsent; // writes without response, for room
+@property(nonatomic, strong) NSMapTable<CBCharacteristic *, NSNumber *> *packetIds; // of the subscribed ones
+@end
+
+@implementation MobileBluetoothConnection
 @end
 
 // What a scan heard of one device so far: iOS reports the advertisement and the scan response one after the other, each
@@ -56,6 +95,7 @@ static BOOL scanning; // the image wants a scan, which runs while the central is
 static NSArray<CBUUID *> *scanServices; // nil for all
 static NSMutableDictionary<NSUUID *, MobileBluetoothSeen *> *seen;
 static NSMutableArray<NSNumber *> *pendingRequests;
+static NSMutableDictionary<NSNumber *, MobileBluetoothConnection *> *connections; // by the image's number
 
 static const void *queueKey = &queueKey;
 
@@ -103,7 +143,7 @@ static void createCentral(void) {
 }
 
 static void releaseUnused(void) {
-    if (central != nil && !watching && !scanning && pendingRequests.count == 0) {
+    if (central != nil && !watching && !scanning && pendingRequests.count == 0 && connections.count == 0) {
         central.delegate = nil;
         central = nil;
         delegate = nil;
@@ -142,6 +182,199 @@ static BOOL addServices(NSMutableOrderedSet<NSString *> *services, NSArray<CBUUI
     return services.count > before;
 }
 
+// Connections, on the queue from here on
+
+static void reportConnection(int connection, int code, NSString *reason) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        onConnection(thread, connection, code, reason == nil ? NULL : reason.UTF8String);
+    }
+}
+
+static void answer(int connection, long long request, int code, NSData *value, NSString *reason) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        onResult(thread, connection, request, code, value.length > 0 ? (const char *) value.bytes : "", (int) value.length,
+                reason == nil ? NULL : reason.UTF8String);
+    }
+}
+
+// The failure code of a central's state other than on
+static int codeOf(CBManagerState state) {
+    switch (state) {
+        case CBManagerStateUnsupported:
+            return CODE_UNSUPPORTED;
+        case CBManagerStateUnauthorized:
+            return CODE_UNAUTHORIZED;
+        case CBManagerStatePoweredOff:
+            return CODE_BLUETOOTH_OFF;
+        default:
+            return CODE_FAILED;
+    }
+}
+
+// Without a report, frees the peripheral and with the last connection the central
+static void forget(MobileBluetoothConnection *connection) {
+    [connections removeObjectForKey:@(connection.number)];
+    CBPeripheral *peripheral = connection.peripheral;
+    if (peripheral != nil) {
+        if (central.state == CBManagerStatePoweredOn && peripheral.state != CBPeripheralStateDisconnected) {
+            [central cancelPeripheralConnection:peripheral];
+        }
+        peripheral.delegate = nil;
+        connection.peripheral = nil;
+    }
+    releaseUnused();
+}
+
+// With a report, after which the image fails the connection's requests
+static void endConnection(MobileBluetoothConnection *connection, int code, NSString *reason) {
+    forget(connection);
+    reportConnection(connection.number, code, reason);
+}
+
+static MobileBluetoothConnection *connectionOf(CBPeripheral *peripheral) {
+    for (MobileBluetoothConnection *connection in connections.objectEnumerator) {
+        if (connection.peripheral == peripheral) {
+            return connection;
+        }
+    }
+    return nil;
+}
+
+// The peripheral that iOS knows by the id, once the central is on
+static void startConnect(MobileBluetoothConnection *connection) {
+    NSArray<CBPeripheral *> *known = [central retrievePeripheralsWithIdentifiers:@[connection.identifier]];
+    if (known.count == 0) {
+        endConnection(connection, CODE_FAILED, @"iOS does not know the device, a scan has to hear it first");
+        return;
+    }
+    connection.peripheral = known.firstObject;
+    connection.peripheral.delegate = delegate;
+    [central connectPeripheral:connection.peripheral options:nil];
+}
+
+// iOS tells the peripherals nothing when Bluetooth goes off or restarts, they are gone
+static void updateConnections(CBManagerState state) {
+    for (MobileBluetoothConnection *connection in connections.allValues) {
+        if (state == CBManagerStatePoweredOn) {
+            if (connection.peripheral == nil) {
+                startConnect(connection);
+            }
+        } else if (state != CBManagerStateUnknown && (state != CBManagerStateResetting || connection.peripheral != nil)) {
+            endConnection(connection, codeOf(state), state == CBManagerStateResetting ? @"Bluetooth restarted" : nil);
+        }
+    }
+}
+
+// 16 and 32 bit UUIDs on Bluetooth's base, as the image names them
+static NSString *fullUuid(CBUUID *uuid) {
+    NSString *text = uuid.UUIDString;
+    if (text.length == 4) {
+        return [NSString stringWithFormat:@"0000%@-0000-1000-8000-00805F9B34FB", text];
+    }
+    if (text.length == 8) {
+        return [NSString stringWithFormat:@"%@-0000-1000-8000-00805F9B34FB", text];
+    }
+    return text;
+}
+
+static BOOL sameUuid(CBUUID *uuid, NSString *text) {
+    return [fullUuid(uuid) caseInsensitiveCompare:text] == NSOrderedSame;
+}
+
+// The connected connection of a request, otherwise nil and the request failed
+static MobileBluetoothConnection *connectedFor(int connection, long long request) {
+    MobileBluetoothConnection *open = connections[@(connection)];
+    if (open == nil || !open.connected) {
+        answer(connection, request, CODE_FAILED, nil, @"not connected");
+        return nil;
+    }
+    return open;
+}
+
+// The first characteristic of the UUID in the first service of the UUID, otherwise nil and the request failed
+static CBCharacteristic *characteristicFor(MobileBluetoothConnection *connection, long long request, NSString *service,
+        NSString *characteristic) {
+    for (CBService *found in connection.peripheral.services) {
+        if (sameUuid(found.UUID, service)) {
+            for (CBCharacteristic *candidate in found.characteristics) {
+                if (sameUuid(candidate.UUID, characteristic)) {
+                    return candidate;
+                }
+            }
+            break;
+        }
+    }
+    answer(connection.number, request, CODE_FAILED, nil,
+            [NSString stringWithFormat:@"no characteristic %@ in service %@, none such or not discovered",
+                    characteristic, service]);
+    return nil;
+}
+
+static MobileBluetoothRequest *newRequest(long long number, int kind, CBCharacteristic *characteristic, NSData *value) {
+    MobileBluetoothRequest *request = [[MobileBluetoothRequest alloc] init];
+    request.number = number;
+    request.kind = kind;
+    request.characteristic = characteristic;
+    request.value = value;
+    return request;
+}
+
+// The oldest waiting request of the kind for the characteristic, removed, nil for none
+static MobileBluetoothRequest *takeRequest(MobileBluetoothConnection *connection, int kind,
+        CBCharacteristic *characteristic) {
+    for (MobileBluetoothRequest *request in connection.requests) {
+        if (request.kind == kind && request.characteristic == characteristic) {
+            [connection.requests removeObject:request];
+            return request;
+        }
+    }
+    return nil;
+}
+
+// "service:characteristic/bits,...;..." with BleCharacteristic's bits
+static NSData *servicesOf(CBPeripheral *peripheral) {
+    NSMutableString *text = [NSMutableString string];
+    for (CBService *service in peripheral.services) {
+        [text appendFormat:@"%@%@:", text.length == 0 ? @"" : @";", service.UUID.UUIDString];
+        NSString *separator = @"";
+        for (CBCharacteristic *characteristic in service.characteristics) {
+            CBCharacteristicProperties properties = characteristic.properties;
+            int bits = ((properties & CBCharacteristicPropertyRead) != 0 ? 1 : 0)
+                    | ((properties & CBCharacteristicPropertyWrite) != 0 ? 2 : 0)
+                    | ((properties & CBCharacteristicPropertyWriteWithoutResponse) != 0 ? 4 : 0)
+                    | ((properties & CBCharacteristicPropertyNotify) != 0 ? 8 : 0)
+                    | ((properties & CBCharacteristicPropertyIndicate) != 0 ? 16 : 0);
+            [text appendFormat:@"%@%@/%d", separator, characteristic.UUID.UUIDString, bits];
+            separator = @",";
+        }
+    }
+    return [text dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+// Every waiting discovery
+static void discovered(MobileBluetoothConnection *connection, NSError *error) {
+    connection.discovering = NO;
+    NSData *services = error == nil ? servicesOf(connection.peripheral) : nil;
+    MobileBluetoothRequest *request;
+    while ((request = takeRequest(connection, DISCOVER, nil)) != nil) {
+        answer(connection.number, request.number, error == nil ? DONE : CODE_FAILED, services,
+                error == nil ? nil : error.localizedDescription);
+    }
+}
+
+// The writes without response that the system has room for, each done once it took it
+static void sendUnsent(MobileBluetoothConnection *connection) {
+    while (connection.unsent.count > 0 && connection.peripheral.canSendWriteWithoutResponse) {
+        MobileBluetoothRequest *write = connection.unsent.firstObject;
+        [connection.unsent removeObjectAtIndex:0];
+        [connection.peripheral writeValue:write.value forCharacteristic:write.characteristic
+                                     type:CBCharacteristicWriteWithoutResponse];
+        answer(connection.number, write.number, DONE, nil, nil);
+    }
+}
+
 @implementation MobileBluetoothDelegate
 
 // Also when the user answered the question that creating the central asked
@@ -154,7 +387,105 @@ static BOOL addServices(NSMutableOrderedSet<NSString *> *services, NSArray<CBUUI
     }
     reportState(stateOf(manager.state));
     updateScan();
+    updateConnections(manager.state);
     releaseUnused();
+}
+
+- (void)centralManager:(CBCentralManager *)manager didConnectPeripheral:(CBPeripheral *)peripheral {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection != nil) {
+        connection.connected = YES;
+        reportConnection(connection.number, DONE, nil);
+    }
+}
+
+- (void)centralManager:(CBCentralManager *)manager didFailToConnectPeripheral:(CBPeripheral *)peripheral
+                 error:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection != nil) {
+        endConnection(connection, CODE_FAILED, [NSString stringWithFormat:@"not connected: %@",
+                error.localizedDescription ?: @"no reason"]);
+    }
+}
+
+// Not for a connection that the image disconnected, which is forgotten already
+- (void)centralManager:(CBCentralManager *)manager didDisconnectPeripheral:(CBPeripheral *)peripheral
+                 error:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection != nil) {
+        endConnection(connection, CODE_FAILED, [NSString stringWithFormat:@"disconnected: %@",
+                error.localizedDescription ?: @"no reason"]);
+    }
+}
+
+// Then the characteristics of every service, which the discovery reports together
+- (void)peripheral:(CBPeripheral *)peripheral didDiscoverServices:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection == nil) {
+        return;
+    }
+    connection.servicesLeft = error != nil ? 0 : (int) peripheral.services.count;
+    if (connection.servicesLeft == 0) {
+        discovered(connection, error);
+        return;
+    }
+    for (CBService *service in peripheral.services) {
+        [peripheral discoverCharacteristics:nil forService:service];
+    }
+}
+
+// A service whose characteristics failed is reported without them
+- (void)peripheral:(CBPeripheral *)peripheral didDiscoverCharacteristicsForService:(CBService *)service
+             error:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection != nil && connection.servicesLeft > 0 && --connection.servicesLeft == 0) {
+        discovered(connection, nil);
+    }
+}
+
+// A notification or a read's answer, which iOS reports the same way. Every update of a subscribed characteristic goes
+// into the ring, with the time taken first, so a read of it gets its next value and the stream loses nothing
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
+             error:(NSError *)error {
+    long long nanos = mobile_platform_clock_nanos();
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection == nil) {
+        return;
+    }
+    NSNumber *packetId = [connection.packetIds objectForKey:characteristic];
+    NSData *value = characteristic.value;
+    if (packetId != nil && error == nil && value != nil) {
+        mobile_bluetooth_ring_write(connection.number, packetId.intValue, nanos, value.bytes, (int) value.length);
+    }
+    MobileBluetoothRequest *read = takeRequest(connection, READ, characteristic);
+    if (read != nil) {
+        answer(connection.number, read.number, error == nil ? DONE : CODE_FAILED, value, error.localizedDescription);
+    }
+}
+
+- (void)peripheral:(CBPeripheral *)peripheral didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
+             error:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    MobileBluetoothRequest *write = connection == nil ? nil : takeRequest(connection, WRITE, characteristic);
+    if (write != nil) {
+        answer(connection.number, write.number, error == nil ? DONE : CODE_FAILED, nil, error.localizedDescription);
+    }
+}
+
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateNotificationStateForCharacteristic:(CBCharacteristic *)characteristic
+             error:(NSError *)error {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    MobileBluetoothRequest *subscribe = connection == nil ? nil : takeRequest(connection, SUBSCRIBE, characteristic);
+    if (subscribe != nil) {
+        answer(connection.number, subscribe.number, error == nil ? DONE : CODE_FAILED, nil, error.localizedDescription);
+    }
+}
+
+- (void)peripheralIsReadyToSendWriteWithoutResponse:(CBPeripheral *)peripheral {
+    MobileBluetoothConnection *connection = connectionOf(peripheral);
+    if (connection != nil) {
+        sendUnsent(connection);
+    }
 }
 
 // The manufacturer data is the company's 16 bit id, little endian, then its data, packed as MobileBluetooth unpacks it
@@ -311,7 +642,7 @@ void mobile_bluetooth_scan_start(OnAdapterState stateUpcall, OnScanResult result
         if (!authorized()) {
             void *thread = mobile_platform_thread();
             if (thread != NULL) {
-                onScanFailed(thread, SCAN_UNAUTHORIZED, NULL);
+                onScanFailed(thread, CODE_UNAUTHORIZED, NULL);
             }
             return;
         }
@@ -338,4 +669,148 @@ void mobile_bluetooth_scan_stop(void) {
         seen = nil;
         releaseUnused();
     });
+}
+
+// Connects to the peripheral of the id, a UUID string copied inside the call, once the central is on. The image hears
+// through onConnection that it connected or did not, later that it disconnected
+void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpcall, int connection,
+        const char *deviceId) {
+    NSString *text = mobile_platform_copy_string(deviceId);
+    NSUUID *identifier = text == nil ? nil : [[NSUUID alloc] initWithUUIDString:text];
+    dispatch_async(queue(), ^{
+        onConnection = connectionUpcall;
+        onResult = resultUpcall;
+        if (!authorized()) {
+            reportConnection(connection, CODE_UNAUTHORIZED, nil);
+            return;
+        }
+        if (identifier == nil) {
+            reportConnection(connection, CODE_FAILED, [NSString stringWithFormat:@"not a device id of iOS: %@", text]);
+            return;
+        }
+        MobileBluetoothConnection *opened = [[MobileBluetoothConnection alloc] init];
+        opened.number = connection;
+        opened.identifier = identifier;
+        opened.requests = [NSMutableArray array];
+        opened.unsent = [NSMutableArray array];
+        opened.packetIds = [NSMapTable strongToStrongObjectsMapTable];
+        if (connections == nil) {
+            connections = [NSMutableDictionary dictionary];
+        }
+        connections[@(connection)] = opened;
+        createCentral();
+        // a new central's first state starts it, as one that restarts does
+        CBManagerState state = central.state;
+        if (state == CBManagerStatePoweredOn) {
+            startConnect(opened);
+        } else if (state != CBManagerStateUnknown && state != CBManagerStateResetting) {
+            endConnection(opened, codeOf(state), nil);
+        }
+    });
+}
+
+// Without a report, the image forgot the connection already
+void mobile_bluetooth_disconnect(int connection) {
+    dispatch_async(queue(), ^{
+        MobileBluetoothConnection *closed = connections[@(connection)];
+        if (closed != nil) {
+            forget(closed);
+        }
+    });
+}
+
+// One discovery at a time, which answers every request that waits for it
+void mobile_bluetooth_discover(int connection, long long request) {
+    dispatch_async(queue(), ^{
+        MobileBluetoothConnection *open = connectedFor(connection, request);
+        if (open == nil) {
+            return;
+        }
+        [open.requests addObject:newRequest(request, DISCOVER, nil, nil)];
+        if (!open.discovering) {
+            open.discovering = YES;
+            [open.peripheral discoverServices:nil];
+        }
+    });
+}
+
+// The UUIDs as the image writes them, copied inside the call as the value is
+void mobile_bluetooth_read(int connection, long long request, const char *service, const char *characteristic) {
+    NSString *serviceUuid = mobile_platform_copy_string(service);
+    NSString *characteristicUuid = mobile_platform_copy_string(characteristic);
+    dispatch_async(queue(), ^{
+        MobileBluetoothConnection *open = connectedFor(connection, request);
+        CBCharacteristic *found = open == nil ? nil : characteristicFor(open, request, serviceUuid, characteristicUuid);
+        if (found != nil) {
+            [open.requests addObject:newRequest(request, READ, found, nil)];
+            [open.peripheral readValueForCharacteristic:found];
+        }
+    });
+}
+
+// A write without response is done once the system took it, which waits while it has no room
+void mobile_bluetooth_write(int connection, long long request, const char *service, const char *characteristic,
+        const char *bytes, int length, int withResponse) {
+    NSString *serviceUuid = mobile_platform_copy_string(service);
+    NSString *characteristicUuid = mobile_platform_copy_string(characteristic);
+    NSData *value = [NSData dataWithBytes:bytes length:(NSUInteger) length];
+    dispatch_async(queue(), ^{
+        MobileBluetoothConnection *open = connectedFor(connection, request);
+        CBCharacteristic *found = open == nil ? nil : characteristicFor(open, request, serviceUuid, characteristicUuid);
+        if (found == nil) {
+            return;
+        }
+        if (withResponse) {
+            [open.requests addObject:newRequest(request, WRITE, found, nil)];
+            [open.peripheral writeValue:value forCharacteristic:found type:CBCharacteristicWriteWithResponse];
+        } else {
+            [open.unsent addObject:newRequest(request, WRITE_WITHOUT_RESPONSE, found, value)];
+            sendUnsent(open);
+        }
+    });
+}
+
+// Notifications, or indications where the characteristic has no notifications, as iOS picks, marked with the caller's id
+void mobile_bluetooth_subscribe(int connection, long long request, const char *service, const char *characteristic,
+        int packetId, int on) {
+    NSString *serviceUuid = mobile_platform_copy_string(service);
+    NSString *characteristicUuid = mobile_platform_copy_string(characteristic);
+    dispatch_async(queue(), ^{
+        MobileBluetoothConnection *open = connectedFor(connection, request);
+        CBCharacteristic *found = open == nil ? nil : characteristicFor(open, request, serviceUuid, characteristicUuid);
+        if (found == nil) {
+            return;
+        }
+        if ((found.properties & (CBCharacteristicPropertyNotify | CBCharacteristicPropertyIndicate)) == 0) {
+            answer(connection, request, CODE_FAILED, nil,
+                    [NSString stringWithFormat:@"characteristic %@ neither notifies nor indicates", characteristicUuid]);
+            return;
+        }
+        // notifications that come before the answer are kept
+        if (on) {
+            [open.packetIds setObject:@(packetId) forKey:found];
+        } else {
+            [open.packetIds removeObjectForKey:found];
+        }
+        [open.requests addObject:newRequest(request, SUBSCRIBE, found, nil)];
+        [open.peripheral setNotifyValue:on != 0 forCharacteristic:found];
+    });
+}
+
+// From any thread, 0 for a connection that is not connected
+int mobile_bluetooth_max_write_length(int connection, int withResponse) {
+    __block int length = 0;
+    void (^ask)(void) = ^{
+        MobileBluetoothConnection *open = connections[@(connection)];
+        if (open.connected) {
+            length = (int) [open.peripheral maximumWriteValueLengthForType:withResponse
+                    ? CBCharacteristicWriteWithResponse : CBCharacteristicWriteWithoutResponse];
+        }
+    };
+    if (onQueue()) {
+        ask();
+    } else {
+        dispatch_sync(queue(), ask);
+    }
+    return length;
 }

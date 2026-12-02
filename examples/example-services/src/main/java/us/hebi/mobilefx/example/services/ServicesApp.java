@@ -54,6 +54,7 @@ public class ServicesApp implements MobileApplication {
         pages.put("Browser", BrowserPage::new);
         pages.put("Store", StorePage::new);
         pages.put("Notifications", NotificationsPage::new);
+        pages.put("Push", PushPage::new);
 
         pages.forEach((name, create) -> {
             Button open = new Button(name);
@@ -65,6 +66,7 @@ public class ServicesApp implements MobileApplication {
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url), Runnable::run);
         HostPage.listen();
         NotificationsPage.listen();
+        PushPage.listen();
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {

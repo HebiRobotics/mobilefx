@@ -510,9 +510,40 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
     });
 }
 
-// mobile_notifications.m replaces it in an image that uses MobileNotifications: the notification center's delegate,
-// which gets the tap that started the app only when it is set before the launch ends
+// mobile_notification_center.m replaces it in an image that uses MobileNotifications or MobilePush: the notification
+// center's delegate, which gets the tap that started the app only when it is set before the launch ends
 __attribute__((weak)) void mobile_notifications_observe(void) {
+}
+
+// mobile_notification_center.m's from its mobile_notifications_observe on, NULL in an image without it. Main thread
+static void (*remoteRegistered)(NSData *deviceToken);
+static void (*remoteFailed)(NSError *error);
+static void (*remoteReceived)(NSDictionary *userInfo);
+
+// Main thread, before the launch ends
+void mobile_platform_set_remote_notification_handlers(void (*registered)(NSData *), void (*failed)(NSError *),
+        void (*received)(NSDictionary *)) {
+    remoteRegistered = registered;
+    remoteFailed = failed;
+    remoteReceived = received;
+}
+
+void mobile_platform_did_register_for_remote_notifications(NSData *deviceToken) {
+    if (remoteRegistered != NULL) {
+        remoteRegistered(deviceToken);
+    }
+}
+
+void mobile_platform_did_fail_to_register_for_remote_notifications(NSError *error) {
+    if (remoteFailed != NULL) {
+        remoteFailed(error);
+    }
+}
+
+void mobile_platform_did_receive_remote_notification(NSDictionary *userInfo) {
+    if (remoteReceived != NULL) {
+        remoteReceived(userInfo);
+    }
 }
 
 // MobilePlatform.init in the image calls this directly, on the thread that started the isolate

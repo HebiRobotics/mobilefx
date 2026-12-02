@@ -17,8 +17,9 @@ This page covers what an app can ask of the phone beyond its user interface. The
 | the store's review prompt and the app's store page | `us.hebi.mobile.store.MobileStore` |
 | UDP on the local network, http and https for `URL.openConnection` | `us.hebi.mobile.network.MobileNetwork` |
 | whether the phone is online, on WiFi or cellular, and whether data costs | `us.hebi.mobile.network.MobileConnectivity` |
-| Bluetooth LE devices nearby | `us.hebi.mobile.bluetooth.MobileBluetooth` |
+| Bluetooth LE devices nearby and connections to them | `us.hebi.mobile.bluetooth.MobileBluetooth` |
 | notifications at a time, also while the app is not running | `us.hebi.mobile.notifications.MobileNotifications` |
+| push messages from the app's server | `us.hebi.mobile.notifications.MobilePush` |
 
 All of them are in `mobilefx-platform`, which comes with `mobilefx-host`. Its jar brings the native code, the Android permissions, and the `Info.plist` entries of each service. The app's build compiles and collects them only for the services that the app uses, as described in [What a build declares](#what-a-build-declares). A library without JavaFX depends on `mobilefx-platform` alone:
 
@@ -299,7 +300,7 @@ On the desktop `isAvailable()` is false, the state is connected with `OTHER` whe
 
 ## MobileBluetooth
 
-Bluetooth LE as a central: the adapter's state and scans for the advertisements of devices nearby, through CoreBluetooth on iOS and `BluetoothLeScanner` on Android. Connections to a device come later.
+Bluetooth LE as a central: the adapter's state and scans for the advertisements of devices nearby, and connections to them, through CoreBluetooth on iOS and `BluetoothLeScanner` and `BluetoothGatt` on Android.
 
 ```java
 MobileBluetooth.requestPermission().thenAcceptAsync(status -> {
@@ -322,7 +323,30 @@ A scan reports each advertisement that passes its filter, the advertised service
 
 Good to know: the device id is opaque, a UUID that iOS makes up per phone and app, and the Bluetooth address on Android, so the same device has another id on another phone. On Android 12 and later the permission is the nearby devices one, `BLUETOOTH_SCAN` declared as never used for the location and `BLUETOOTH_CONNECT`, which leaves out the advertisements of some beacons. Before 12 it is the precise location, and the legacy `BLUETOOTH` and `BLUETOOTH_ADMIN`, all three declared up to Android 11 only. Gradle's manifest merger adds that `maxSdkVersion` to the app's own `ACCESS_FINE_LOCATION`, or a library's such as a maps SDK, so an app that needs the precise location on Android 12 and later adds `tools:remove="android:maxSdkVersion"` to its own declaration. iOS asks for Bluetooth when the app creates its central, which `requestPermission()` does, and the app's `Info.plist` needs an `NSBluetoothAlwaysUsageDescription`: without it iOS would end the app, so the request logs that it is missing and answers `DENIED`. Android allows five scan starts in 30 seconds and then quietly hears nothing, so keep a scan open while it is needed rather than starting it again and again, and a session that adds services restarts the system's scan. Scans are for the foreground: nothing keeps one going in the background.
 
-On the desktop `isAvailable()` is false, the adapter is `UNSUPPORTED`, the permission is `DENIED`, and a scan fails at once with `UNAVAILABLE`.
+`connect(deviceId)` connects to a device that a scan reported and completes with a `BleConnection`, which finds the device's services, reads and writes their characteristics and subscribes to their notifications:
+
+```java
+MobileBluetooth.connect(result.getDeviceId())
+        .thenCompose(opened -> (connection = opened).discoverServices())
+        .thenCompose(services -> connection.subscribe(SERVICE, DATA, IMU))
+        .thenAcceptAsync(none -> say("subscribed"), Platform::runLater);
+
+// later, from a reading thread or a timer, into ByteBuffer.allocateDirect(16 * 1024).order(ByteOrder.LITTLE_ENDIAN)
+int count = connection.readNotifications(packets.clear(), 0);
+packets.flip();
+for (int i = 0; i < count; i++) {
+    long nanos = packets.getLong();
+    int id = packets.getShort() & 0xFFFF;
+    byte[] value = new byte[packets.getShort() & 0xFFFF];
+    packets.get(value);
+}
+```
+
+A connect fails with `NOT_PERMITTED`, `DISABLED` or `UNAVAILABLE` as a scan does, and with `FAILED` when the system does not know the device or it did not connect within about 10 seconds; `cancel()` on its future ends the attempt. iOS knows only devices that a scan heard or that the system is connected to. Each request is a future that completes on the system's thread and fails with `FAILED` when the device refused or the connection ended: `discoverServices()` lists the services with their characteristics and what each allows, `read` gives a value, `write` sends one with or without response, and `getMaxWriteLength(withResponse)` says how many bytes one write takes. Android runs one operation at a time, so requests wait for the ones before; it also asks for the largest MTU when it connects. A write without response completes when the system took it, so a sender that waits for each future does not overrun the system's buffer. No request times out on its own: a device that does not answer stalls the requests behind it until the system ends the connection after about 30 seconds; an app that wants less uses `orTimeout` and `close()`.
+
+Notifications are polled, as a device may send hundreds a second. `subscribe` turns on a characteristic's notifications, or its indications when it has none, and marks its packets with the app's own id from 0 to 65535. The packets wait in a native ring of 64 KiB per connection, without entering the app's threads one by one, until `readNotifications` moves the whole ones that fit into the app's buffer, a direct one or one with an array in little endian order: per packet the time on `MobilePlatform.clockNanos()` when the phone heard it, the id and the value's length as a long and two unsigned shorts, then the value. On iOS a read of a subscribed characteristic is answered by its next value, which also goes to the packets. A packet that finds the ring full is dropped and counted in `getDroppedNotifications()`. `addDisconnectListener` hears once when the device or the system ends the connection, and `close()` disconnects and frees what the system holds, on Android the GATT client, of which a phone has only a few. Pairing and bonding are not supported yet, and connections are for the foreground, as scans are.
+
+On the desktop `isAvailable()` is false, the adapter is `UNSUPPORTED`, the permission is `DENIED`, and a scan and a connect fail at once with `UNAVAILABLE`.
 
 ## MobileNotifications
 
@@ -346,6 +370,23 @@ On Android a notification goes to a channel, under which the user switches one k
 Android keeps the pending notifications in the app's preferences and schedules them again after a restart, an update of the app and a change of the clock or the time zone, through a receiver that the build declares together with `RECEIVE_BOOT_COMPLETED`. Neither that nor showing a notification starts the image. A force stop drops the alarms, and they come back with the next start of the app or of the phone. Repeats, actions, badges, images and grouping are not part of it yet.
 
 On the desktop `isAvailable()` is false, `schedule` fails with `UNAVAILABLE`, `getPending()` is empty and `cancel` does nothing.
+
+## MobilePush
+
+Push messages that the app's server sends: Firebase Cloud Messaging on Android, the Apple Push Notification service directly on iOS, so the server talks to both. Neither the token nor a data message needs a permission. A notification that the system shows for a message needs the one of `MobileNotifications`, which an app asks for when it wants them.
+
+```java
+MobilePush.register().thenAccept(token -> sendToServer(token.getProvider(), token.getToken()));
+MobilePush.addMessageListener(message -> show(message.getData()), Platform::runLater);
+```
+
+`register()` hands out a `PushToken`, the provider `fcm` or `apns` and the token the server sends to. Call it at every start, since the token can change while the app is not running, and a new one that comes later goes to the token listeners. It fails with `UNAVAILABLE` on the desktop and on an Android phone without Google Play services, and with `FAILED` when the system could not register. `unregister()` deletes the token. On iOS the future stays open while the phone cannot reach APNs, until it can, and in a host whose app delegate does not hand over its calls.
+
+Servers send data messages, which Android hands to the app also in the background. One that arrives while the image is not running, with the app killed but not force stopped, is kept and goes to the first message listener at the next start of the app. On iOS a data message is a background push, `content-available` 1 with the `apns-push-type` background, which reaches the app while it runs, in the background only with `remote-notification` in the app's `UIBackgroundModes`, and iOS throttles them. A message with a notification is shown by the system while the app is not in front and reaches the app only when the user taps it, as a `PushMessage` with `isTapped()`; in front it goes to the listeners and shows nothing. The tapped message that started the app is the launch message, which `getLaunchMessage()` returns once, by the rule of `getLaunchPayload()`. On Android the tap opens the launch activity and `MobileHost.opened` hands it over, and a link that the notification carries goes on to the URL open listeners; on iOS the notification center's delegate, which `MobileNotifications` shares, hands it over. Firebase opens the launch activity with `FLAG_ACTIVITY_CLEAR_TOP`, which the library cannot change: an app with push needs `android:launchMode="singleTask"` or `singleTop` on its launch activity, as the services example has, otherwise a tap while the app runs creates the activity again and restarts JavaFX in it. A tapped message has a title and a body only on iOS, Firebase hands over only the data on Android.
+
+Android needs the app's Firebase project, without the google-services plugin or its JSON: the four values `mobilesdk_app_id`, `current_key`, `project_id` and `project_number` of the project's `google-services.json` go into the image build arguments as `-Dmobile.push.firebase.applicationId`, `apiKey`, `projectId` and `senderId`, and `register` fails with `FAILED` without them. Firebase starts with them at the first `register`, which also turns on the token's refresh, and only an app that calls `register` gets `firebase-messaging` and its service. iOS needs the `aps-environment` entitlement, the Push Notifications capability of the app's Xcode project, which the build does not write; without it `register` fails with `FAILED`. `MobileFxHost` hands the app delegate's remote notification calls to the platform, and a host with an app delegate of its own calls the three `mobile_platform_did_*` functions of `mobile_platform.h` from the delegate methods of the same names.
+
+Topics, iOS notification service extensions and running Java for a message while the app is not running are not part of it yet. On the desktop `isAvailable()` is false and `register` fails with `UNAVAILABLE`.
 
 ## Not there
 

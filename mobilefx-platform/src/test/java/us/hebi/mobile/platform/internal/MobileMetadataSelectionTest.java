@@ -169,6 +169,41 @@ public class MobileMetadataSelectionTest {
         assertTrue(exact.androidPermissions().contains(exactAlarm));
     }
 
+    @Test
+    public void onlyRegisteringForPushBringsFirebase() throws IOException {
+        String push = "us.hebi.mobile.notifications.MobilePush";
+        String dalvikPush = "android/java/us/hebi/mobile/notifications/android/DalvikPush.java";
+        String service = "android/java/us/hebi/mobile/notifications/android/DalvikPushService.java";
+        MobileMetadataSelection listening = selectPlatform(push, push + "#addMessageListener");
+        assertTrue(listening.excludedFiles("platform.jar").containsAll(List.of(dalvikPush, service, "android/push.xml")));
+        assertFalse(listening.excludedFiles("platform.jar").contains("native/android/mobile_push.c"));
+        assertFalse(listening.excludedFiles("platform.jar").contains("native/ios/mobile_notification_center.m"));
+        assertEquals(Map.of(), MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), listening));
+
+        MobileMetadataSelection registering = selectPlatform(push, push + "#register");
+        assertFalse(registering.excludedFiles("platform.jar").contains(dalvikPush));
+        assertFalse(registering.excludedFiles("platform.jar").contains(service));
+        assertFalse(registering.excludedFiles("platform.jar").contains("android/push.xml"));
+        assertEquals(Map.of("platform.jar", List.of("com.google.firebase:firebase-messaging:26.0.2")),
+                MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), registering));
+        assertFalse(registering.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(registering.androidPermissions().contains("android.permission.RECEIVE_BOOT_COMPLETED"));
+    }
+
+    @Test
+    public void onlySchedulingDeclaresTheBootReceiver() throws IOException {
+        String notifications = "us.hebi.mobile.notifications.MobileNotifications";
+        String boot = "android.permission.RECEIVE_BOOT_COMPLETED";
+        MobileMetadataSelection asking = selectPlatform(notifications, notifications + "#requestPermission");
+        assertTrue(asking.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(asking.androidPermissions().contains(boot));
+        assertTrue(asking.excludedFiles("platform.jar").contains("android/notifications.xml"));
+
+        MobileMetadataSelection scheduling = selectPlatform(notifications, notifications + "#schedule");
+        assertTrue(scheduling.androidPermissions().contains(boot));
+        assertFalse(scheduling.excludedFiles("platform.jar").contains("android/notifications.xml"));
+    }
+
     // This module's own metadata, with one type and one method reached
     private static MobileMetadataSelection selectPlatform(String type, String method) throws IOException {
         return selectPlatform(type, method::equals);

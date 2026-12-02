@@ -1,0 +1,521 @@
+package us.hebi.mobile.bluetooth.android;
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothStatusCodes;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.util.SparseIntArray;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The Android API calls of BleConnection, called by the image through JNI (mobile_bluetooth.c): one BluetoothGatt per
+ * connection, which runs one operation at a time, so the requests queue and each completes from the callback of its
+ * operation. The image's calls return at once and run on the main thread, where the GATT callbacks come as well, so
+ * the state below is the main thread's, except the MTU. A connection asks for the largest MTU before it reports itself
+ * connected, and reports itself with the default when the device does not answer within MTU_WAIT_MS, but starts no
+ * operation before the answer. An MTU request unanswered for MTU_ANSWER_MS or an operation unanswered for
+ * ANSWER_WAIT_MS ends the connection.
+ *
+ * @author Florian Enner
+ * @since 2 Dec 2026
+ */
+public final class DalvikBleConnection {
+
+    static void connect(Context context, int connection, String address) {
+        main.post(() -> {
+            BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter adapter = manager == null
+                    || !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
+                    ? null : manager.getAdapter();
+            if (adapter == null) {
+                nativeConnection(connection, UNSUPPORTED, "no Bluetooth LE");
+                return;
+            }
+            // before Android 12 the legacy BLUETOOTH permission is granted with the install
+            if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED) {
+                nativeConnection(connection, UNAUTHORIZED, "not permitted");
+                return;
+            }
+            if (!adapter.isEnabled()) {
+                nativeConnection(connection, BLUETOOTH_OFF, "Bluetooth is off");
+                return;
+            }
+            if (!BluetoothAdapter.checkBluetoothAddress(address)) {
+                nativeConnection(connection, FAILED, "not a Bluetooth address: " + address);
+                return;
+            }
+            DalvikBleConnection opened = new DalvikBleConnection(connection, context, adapter);
+            try {
+                opened.gatt = adapter.getRemoteDevice(address).connectGatt(context, false, opened.callback,
+                        BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, main);
+            } catch (SecurityException e) {
+                nativeConnection(connection, UNAUTHORIZED, e.getMessage());
+                return;
+            }
+            if (opened.gatt == null) {
+                nativeConnection(connection, FAILED, "no GATT client");
+                return;
+            }
+            connections.put(connection, opened);
+            DalvikBluetooth.updateReceiver(context);
+        });
+    }
+
+    // Without a report, the image forgot the connection already
+    static void disconnect(int connection) {
+        main.post(() -> {
+            DalvikBleConnection closed = connections.remove(connection);
+            if (closed != null) {
+                closed.release();
+            }
+        });
+    }
+
+    static void discover(int connection, long request) {
+        queue(connection, new Operation(request, DISCOVER, null, null));
+    }
+
+    static void read(int connection, long request, String service, String characteristic) {
+        queue(connection, new Operation(request, READ, service, characteristic));
+    }
+
+    static void write(int connection, long request, String service, String characteristic, byte[] value,
+                      boolean withResponse) {
+        Operation write = new Operation(request, withResponse ? WRITE : WRITE_WITHOUT_RESPONSE, service, characteristic);
+        write.value = value;
+        queue(connection, write);
+    }
+
+    // The packets of the characteristic's notifications get the caller's id
+    static void subscribe(int connection, long request, String service, String characteristic, int packetId,
+                          boolean on) {
+        Operation subscribe = new Operation(request, SUBSCRIBE, service, characteristic);
+        subscribe.packetId = packetId;
+        subscribe.on = on;
+        queue(connection, subscribe);
+    }
+
+    // From any thread: 512 with response, which Android splits into a long write, without it what the MTU allows, at
+    // most the 512 that an attribute holds
+    static int maxWriteLength(int connection, boolean withResponse) {
+        DalvikBleConnection open = connections.get(connection);
+        return open == null ? 0 : withResponse ? MAX_VALUE : Math.min(MAX_VALUE, open.mtu - ATT_HEADER);
+    }
+
+    // Android drops its clients without a callback when the adapter goes off, so DalvikBluetooth's receiver ends them
+    static void adapterOff() {
+        for (DalvikBleConnection open : new ArrayList<>(connections.values())) {
+            open.ended("Bluetooth was switched off");
+        }
+    }
+
+    static boolean any() {
+        return !connections.isEmpty();
+    }
+
+    private static void queue(int connection, Operation operation) {
+        main.post(() -> {
+            DalvikBleConnection open = connections.get(connection);
+            if (open == null || !open.connected) {
+                nativeResult(connection, operation.request, FAILED, null, "not connected");
+                return;
+            }
+            open.operations.add(operation);
+            open.next();
+        });
+    }
+
+    /* main thread from here on */
+
+    private DalvikBleConnection(int id, Context context, BluetoothAdapter adapter) {
+        this.id = id;
+        this.context = context;
+        this.adapter = adapter;
+    }
+
+    // Starts the next operation while none runs and the MTU is settled, answering those that cannot start
+    private void next() {
+        while (running == null && !mtuAsked && !operations.isEmpty()) {
+            Operation operation = operations.poll();
+            String refused;
+            try {
+                refused = start(operation);
+            } catch (RuntimeException e) {
+                refused = e.toString(); // Android 13 on throws for some values it refuses
+            }
+            if (refused == null) {
+                running = operation;
+                main.postDelayed(unanswered, ANSWER_WAIT_MS);
+            } else {
+                nativeResult(id, operation.request, FAILED, null, refused);
+            }
+        }
+    }
+
+    // Null when started, otherwise why not
+    @SuppressWarnings("deprecation")
+    private String start(Operation operation) {
+        if (operation.kind == DISCOVER) {
+            return gatt.discoverServices() ? null : "discovery not started";
+        }
+        BluetoothGattService service = gatt.getService(UUID.fromString(operation.service));
+        BluetoothGattCharacteristic characteristic = service == null ? null
+                : service.getCharacteristic(UUID.fromString(operation.characteristic));
+        if (characteristic == null) {
+            return "no characteristic " + operation.characteristic + " in service " + operation.service
+                    + (service == null ? ", none such or not discovered" : "");
+        }
+        switch (operation.kind) {
+            case READ:
+                return gatt.readCharacteristic(characteristic) ? null : "read not started";
+            case WRITE:
+            case WRITE_WITHOUT_RESPONSE: {
+                int type = operation.kind == WRITE ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                        : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    int status = gatt.writeCharacteristic(characteristic, operation.value, type);
+                    return status == BluetoothStatusCodes.SUCCESS ? null : "write not started, status " + status;
+                }
+                characteristic.setWriteType(type);
+                characteristic.setValue(operation.value);
+                return gatt.writeCharacteristic(characteristic) ? null : "write not started";
+            }
+            default: {
+                int properties = characteristic.getProperties();
+                boolean notify = (properties & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0;
+                if (!notify && (properties & BluetoothGattCharacteristic.PROPERTY_INDICATE) == 0) {
+                    return "characteristic " + operation.characteristic + " neither notifies nor indicates";
+                }
+                BluetoothGattDescriptor cccd = characteristic.getDescriptor(CCCD);
+                if (cccd == null) {
+                    return "characteristic " + operation.characteristic + " has no CCCD";
+                }
+                if (!gatt.setCharacteristicNotification(characteristic, operation.on)) {
+                    return "notifications not changed";
+                }
+                // notifications that come before the descriptor's answer are kept
+                if (operation.on) {
+                    packetIds.put(characteristic.getInstanceId(), operation.packetId);
+                } else {
+                    packetIds.delete(characteristic.getInstanceId());
+                }
+                byte[] value = !operation.on ? BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                        : notify ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    int status = gatt.writeDescriptor(cccd, value);
+                    return status == BluetoothStatusCodes.SUCCESS ? null : "descriptor not written, status " + status;
+                }
+                cccd.setValue(value);
+                return gatt.writeDescriptor(cccd) ? null : "descriptor not written";
+            }
+        }
+    }
+
+    // The running operation of the kind is done
+    private void done(int kind, int status, byte[] value) {
+        Operation operation = running;
+        if (operation == null || operation.kind != kind && !(kind == WRITE && operation.kind == WRITE_WITHOUT_RESPONSE)) {
+            return;
+        }
+        running = null;
+        main.removeCallbacks(unanswered);
+        if (status == BluetoothGatt.GATT_SUCCESS) {
+            nativeResult(id, operation.request, DONE, value, null);
+        } else {
+            nativeResult(id, operation.request, FAILED, null, "GATT status " + status);
+        }
+        next();
+    }
+
+    // Frees the client slot, which Android does not do on a disconnect
+    private void release() {
+        main.removeCallbacks(mtuUnanswered);
+        main.removeCallbacks(mtuNeverAnswered);
+        main.removeCallbacks(unanswered);
+        gatt.disconnect();
+        gatt.close();
+        operations.clear();
+        running = null;
+        packetIds.clear();
+        DalvikBluetooth.updateReceiver(context);
+    }
+
+    // The device, the system or the adapter ended the connection, which the image hears once
+    private void ended(String reason) {
+        boolean was = connected;
+        connections.remove(id);
+        release();
+        Log.i(TAG, (was ? "disconnected" : "not connected") + ", " + reason);
+        if (!adapter.isEnabled()) {
+            nativeConnection(id, BLUETOOTH_OFF, "Bluetooth is off");
+        } else {
+            nativeConnection(id, FAILED, (was ? "disconnected" : "not connected") + ", " + reason);
+        }
+    }
+
+    // "service:characteristic/bits,...;..." with BleCharacteristic's bits
+    private static byte[] services(BluetoothGatt gatt) {
+        StringBuilder text = new StringBuilder();
+        for (BluetoothGattService service : gatt.getServices()) {
+            text.append(text.length() == 0 ? "" : ";").append(service.getUuid()).append(':');
+            String separator = "";
+            for (BluetoothGattCharacteristic characteristic : service.getCharacteristics()) {
+                int properties = characteristic.getProperties();
+                int bits = ((properties & BluetoothGattCharacteristic.PROPERTY_READ) != 0 ? 1 : 0)
+                        | ((properties & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0 ? 2 : 0)
+                        | ((properties & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0 ? 4 : 0)
+                        | ((properties & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0 ? 8 : 0)
+                        | ((properties & BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0 ? 16 : 0);
+                text.append(separator).append(characteristic.getUuid()).append('/').append(bits);
+                separator = ",";
+            }
+        }
+        return text.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    // The time first, then the packet into the ring
+    private void notified(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value) {
+        long nanos = SystemClock.elapsedRealtimeNanos();
+        int index = packetIds.indexOfKey(characteristic.getInstanceId());
+        if (from == gatt && index >= 0 && value != null) {
+            nativeNotification(id, packetIds.valueAt(index), nanos, value);
+        }
+    }
+
+    // The main thread, through the handler that connectGatt got
+    private final BluetoothGattCallback callback = new BluetoothGattCallback() {
+
+        @Override
+        public void onConnectionStateChange(BluetoothGatt from, int status, int newState) {
+            if (from != gatt || connections.get(id) != DalvikBleConnection.this) {
+                return;
+            }
+            if (newState == BluetoothGatt.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                if (from.requestMtu(MTU)) {
+                    mtuAsked = true;
+                    main.postDelayed(mtuUnanswered, MTU_WAIT_MS);
+                    main.postDelayed(mtuNeverAnswered, MTU_ANSWER_MS);
+                } else {
+                    reportConnected();
+                }
+                return;
+            }
+            if (newState != BluetoothGatt.STATE_DISCONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                return;
+            }
+            ended("GATT status " + status);
+        }
+
+        // Also when the device asks for another MTU later
+        @Override
+        public void onMtuChanged(BluetoothGatt from, int negotiated, int status) {
+            if (from != gatt || connections.get(id) != DalvikBleConnection.this) {
+                return;
+            }
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                mtu = negotiated;
+            }
+            mtuAsked = false;
+            main.removeCallbacks(mtuNeverAnswered);
+            if (!connected) {
+                main.removeCallbacks(mtuUnanswered);
+                reportConnected();
+            }
+            next();
+        }
+
+        @Override
+        public void onServicesDiscovered(BluetoothGatt from, int status) {
+            if (from == gatt) {
+                done(DISCOVER, status, status == BluetoothGatt.GATT_SUCCESS ? services(from) : null);
+            }
+        }
+
+        // Android 13 on, with the value read
+        @Override
+        public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value,
+                                         int status) {
+            if (from == gatt) {
+                done(READ, status, value);
+            }
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic characteristic, int status) {
+            if (from == gatt) {
+                done(READ, status, characteristic.getValue());
+            }
+        }
+
+        // Also for a write without response, once the system took it
+        @Override
+        public void onCharacteristicWrite(BluetoothGatt from, BluetoothGattCharacteristic characteristic, int status) {
+            if (from == gatt) {
+                done(WRITE, status, new byte[0]);
+            }
+        }
+
+        @Override
+        public void onDescriptorWrite(BluetoothGatt from, BluetoothGattDescriptor descriptor, int status) {
+            if (from == gatt) {
+                done(SUBSCRIBE, status, new byte[0]);
+            }
+        }
+
+        // Android 13 on, with the value of this notification
+        @Override
+        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic,
+                                            byte[] value) {
+            notified(from, characteristic, value);
+        }
+
+        // before Android 13, the characteristic's value may already be the next one's
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic) {
+            notified(from, characteristic, characteristic.getValue());
+        }
+
+    };
+
+    // Some devices answer the MTU request late (a Philips Hue light 6 s after the link came up), and the image's
+    // connect timeout would end the connection. The late answer still sets the MTU. The S20 gave a discovery started
+    // before it no callback, and one started after it completed in 12 ms, so the operations wait for it
+    private final Runnable mtuUnanswered = new Runnable() {
+
+        @Override
+        public void run() {
+            if (!connected && connections.get(id) == DalvikBleConnection.this) {
+                Log.i(TAG, "no MTU answer within " + MTU_WAIT_MS + " ms, keeping " + DEFAULT_MTU);
+                reportConnected();
+            }
+        }
+
+    };
+
+    // The operations would wait for the MTU answer forever
+    private final Runnable mtuNeverAnswered = new Runnable() {
+
+        @Override
+        public void run() {
+            if (mtuAsked && connections.get(id) == DalvikBleConnection.this) {
+                ended("the device did not answer the MTU request");
+            }
+        }
+
+    };
+
+    // The running operation got no callback, which Android never gives for a request it dropped
+    private final Runnable unanswered = new Runnable() {
+
+        @Override
+        public void run() {
+            if (running != null && connections.get(id) == DalvikBleConnection.this) {
+                ended("the device did not answer " + describe(running));
+            }
+        }
+
+    };
+
+    private static String describe(Operation operation) {
+        switch (operation.kind) {
+            case DISCOVER:
+                return "the service discovery";
+            case READ:
+                return "the read of " + operation.characteristic;
+            case WRITE:
+            case WRITE_WITHOUT_RESPONSE:
+                return "the write to " + operation.characteristic;
+            default:
+                return (operation.on ? "the subscription to " : "the end of the subscription to ")
+                        + operation.characteristic;
+        }
+    }
+
+    private void reportConnected() {
+        connected = true;
+        nativeConnection(id, DONE, null);
+    }
+
+    // Call BleConnection.onConnection and onResult in the image (mobile_bluetooth.c)
+    private static native void nativeConnection(int connection, int code, String reason);
+
+    private static native void nativeResult(int connection, long request, int code, byte[] value, String reason);
+
+    // Into the connection's ring without entering the image, the time [ns] on elapsedRealtimeNanos's clock
+    private static native void nativeNotification(int connection, int packetId, long nanos, byte[] value);
+
+    private static final class Operation {
+
+        Operation(long request, int kind, String service, String characteristic) {
+            this.request = request;
+            this.kind = kind;
+            this.service = service;
+            this.characteristic = characteristic;
+        }
+
+        final long request;
+        final int kind;
+        final String service;
+        final String characteristic;
+        byte[] value;
+        int packetId;
+        boolean on;
+
+    }
+
+    private static final Handler main = new Handler(Looper.getMainLooper());
+
+    // The image's connections that have a GATT client, read by maxWriteLength from any thread
+    private static final Map<Integer, DalvikBleConnection> connections = new ConcurrentHashMap<>();
+
+    private final int id;
+    private final Context context;
+    private final BluetoothAdapter adapter;
+    private BluetoothGatt gatt;
+    private boolean connected; // reported to the image
+    private boolean mtuAsked; // until the answer, which the operations wait for
+    private volatile int mtu = DEFAULT_MTU;
+    private final ArrayDeque<Operation> operations = new ArrayDeque<>(); // behind the running one
+    private Operation running;
+    // By the characteristic's instance id, which the stack keeps across a discovery that makes new objects
+    private final SparseIntArray packetIds = new SparseIntArray();
+
+    private static final String TAG = "mobile-bluetooth";
+    private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final int MTU = 517, DEFAULT_MTU = 23, ATT_HEADER = 3, MAX_VALUE = 512;
+    private static final long MTU_WAIT_MS = 2000; // an answer takes a few connection intervals, well below a second
+    // An operation's callback that has not come by then never comes, short of the stack's 30 s ATT timeout
+    private static final long ANSWER_WAIT_MS = 10_000;
+    // The stack's own ATT bound, as the weak Hue light answered the MTU request only after 6.3 s
+    private static final long MTU_ANSWER_MS = 30_000;
+
+    // Operation kinds
+    private static final int DISCOVER = 0, READ = 1, WRITE = 2, WRITE_WITHOUT_RESPONSE = 3, SUBSCRIBE = 4;
+
+    // BleConnection.DONE and MobileBluetooth's failure codes
+    private static final int DONE = -1, UNSUPPORTED = 0, UNAUTHORIZED = 1, BLUETOOTH_OFF = 2, FAILED = 4;
+
+}

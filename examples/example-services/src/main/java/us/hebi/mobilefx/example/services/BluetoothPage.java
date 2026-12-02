@@ -1,10 +1,18 @@
 package us.hebi.mobilefx.example.services;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import us.hebi.mobile.bluetooth.BleCharacteristic;
+import us.hebi.mobile.bluetooth.BleConnection;
+import us.hebi.mobile.bluetooth.BleService;
 import us.hebi.mobile.bluetooth.MobileBluetooth;
 import us.hebi.mobile.bluetooth.MobileBluetooth.AdapterStateListener;
 import us.hebi.mobile.bluetooth.MobileBluetooth.ScanListener;
@@ -13,15 +21,24 @@ import us.hebi.mobile.bluetooth.ScanResult;
 import us.hebi.mobile.bluetooth.ScanSession;
 import us.hebi.mobile.platform.MobileServiceException;
 
-import java.util.Comparator;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.UUID;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * MobileBluetooth: asks for the permission, shows and watches the adapter's state, and scans for
- * all devices nearby, listing the strongest ones. The scan and the watch stop when the page leaves
- * the scene.
+ * all devices nearby, listing the first twenty heard. A tap on one connects to it and shows its
+ * services; Read reads the first readable characteristic, Subscribe counts the packets of the first
+ * one that notifies or indicates and takes the subscription, Service Changed left out, polled ten
+ * times a second. Everything stops when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -50,24 +67,45 @@ class BluetoothPage extends VBox {
         scan.setOnAction(event -> {
             if (session == null || !session.isOpen()) {
                 heard.clear();
+                devices.getChildren().clear();
                 session = MobileBluetooth.scan(ScanFilter.ALL, listener, Platform::runLater);
                 scan.setText("Stop scan");
-                say("scanning");
+                say("scanning, tap a device to connect");
             } else {
                 stopScan();
-                scan.setText("Scan");
                 say("scan stopped after " + heard.size() + " devices");
             }
         });
+        read.setOnAction(event -> connection.read(readable[0], readable[1]).whenCompleteAsync((value, failure) -> say(
+                failure == null ? "read " + HexFormat.of().formatHex(value) : "read failed: " + describe(failure)),
+                Platform::runLater));
+        subscribe.setOnAction(event -> {
+            if (polling.getStatus() == Animation.Status.RUNNING) {
+                polling.stop();
+                connection.unsubscribe(notifying[0], notifying[1]);
+                subscribe.setText("Subscribe");
+                return;
+            }
+            subscribe.setDisable(true);
+            subscribe(0);
+        });
+        disconnect.setOnAction(event -> {
+            disconnect();
+            say("disconnected");
+        });
+        polling.setCycleCount(Animation.INDEFINITE);
+        disconnected();
 
         said.setWrapText(true);
-        getChildren().addAll(new FlowPane(12, 12, ask, state, watch, scan), said);
+        services.setWrapText(true);
+        getChildren().addAll(new FlowPane(12, 12, ask, state, watch, scan), said, devices,
+                new FlowPane(12, 12, read, subscribe, disconnect), services);
         sceneProperty().addListener((property, old, scene) -> {
             if (scene == null) {
                 stopWatching();
                 stopScan();
+                disconnect();
                 watch.setText("Watch adapter");
-                scan.setText("Scan");
             }
         });
     }
@@ -84,19 +122,152 @@ class BluetoothPage extends VBox {
             session.close();
             session = null;
         }
+        scan.setText("Scan");
     }
 
-    // The FX thread: the ten strongest of the devices heard since the start
+    // The FX thread: a button per device in the order heard, which stays where it is so that a tap reaches it, and
+    // only its text follows the results
     private void onResult(ScanResult result) {
-        heard.put(result.getDeviceId(), result);
-        String list = heard.values().stream()
-                .sorted(Comparator.comparingInt(ScanResult::getRssi).reversed())
-                .limit(10)
-                .map(device -> device.getRssi() + " dBm " + (device.getName() != null ? device.getName() : device.getDeviceId())
-                        + (device.getServices().isEmpty() ? "" : " " + device.getServices())
-                        + (device.getManufacturerData().isEmpty() ? "" : " companies " + device.getManufacturerData().keySet()))
-                .collect(Collectors.joining("\n"));
-        said.setText(heard.size() + " devices, thread " + Thread.currentThread().getName() + "\n" + list);
+        String id = result.getDeviceId();
+        if (heard.put(id, result) == null && devices.getChildren().size() < 20) {
+            Button connect = new Button();
+            connect.setUserData(id);
+            connect.setOnAction(event -> connect(heard.get(id)));
+            devices.getChildren().add(connect);
+        }
+        for (Node node : devices.getChildren()) {
+            if (id.equals(node.getUserData())) {
+                ((Button) node).setText(result.getRssi() + " dBm " + name(result)
+                        + (result.getServices().isEmpty() ? "" : " " + result.getServices())
+                        + (result.getManufacturerData().isEmpty() ? ""
+                        : " companies " + result.getManufacturerData().keySet()));
+            }
+        }
+        said.setText(heard.size() + " devices, thread " + Thread.currentThread().getName() + ", tap one to connect");
+    }
+
+    private void connect(ScanResult device) {
+        stopScan();
+        disconnect();
+        devices.getChildren().clear();
+        say("connecting to " + name(device));
+        connecting = MobileBluetooth.connect(device.getDeviceId());
+        connecting.whenCompleteAsync((opened, failure) -> {
+            if (failure instanceof CancellationException) {
+                return; // the page disconnected meanwhile
+            }
+            connecting = null;
+            if (failure != null) {
+                say("connect failed: " + describe(failure));
+                return;
+            }
+            connection = opened;
+            connection.addDisconnectListener(reason -> {
+                disconnect();
+                say("disconnected: " + reason.getReason() + ", " + reason.getMessage());
+            }, Platform::runLater);
+            disconnect.setDisable(false);
+            say("connected to " + name(device) + ", write up to " + connection.getMaxWriteLength(false)
+                    + " bytes without response, discovering");
+            connection.discoverServices().whenCompleteAsync((found, failed) -> showServices(opened, found, failed),
+                    Platform::runLater);
+        }, Platform::runLater);
+    }
+
+    // Tries the candidates from the index on until one takes the subscription
+    private void subscribe(int index) {
+        BleConnection subscribing = connection;
+        UUID[] candidate = notifiable.get(index);
+        subscribing.subscribe(candidate[0], candidate[1], PACKET_ID).whenCompleteAsync((none, failure) -> {
+            if (connection != subscribing) {
+                return;
+            }
+            if (failure != null) {
+                say("subscribe to " + candidate[1] + " failed: " + describe(failure));
+                if (index + 1 < notifiable.size()) {
+                    subscribe(index + 1);
+                } else {
+                    subscribe.setDisable(false);
+                    if (notifiable.size() > 1) {
+                        say("subscribe failed for all " + notifiable.size() + ", the last: " + describe(failure));
+                    }
+                }
+                return;
+            }
+            say("subscribed to " + candidate[1]);
+            subscribe.setDisable(false);
+            notifying = candidate;
+            packets = 0;
+            polling.play();
+            subscribe.setText("Unsubscribe");
+        }, Platform::runLater);
+    }
+
+    // Of the current connection only, as an earlier one's result may still be on its way
+    private void showServices(BleConnection discovered, List<BleService> found, Throwable failure) {
+        if (discovered != connection) {
+            return;
+        }
+        if (failure != null) {
+            say("discovery failed: " + describe(failure));
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        for (BleService service : found) {
+            text.append(service.getUuid()).append('\n');
+            for (BleCharacteristic characteristic : service.getCharacteristics()) {
+                text.append("    ").append(characteristic).append('\n');
+                if (readable == null && characteristic.canRead()) {
+                    readable = new UUID[]{service.getUuid(), characteristic.getUuid()};
+                }
+                // Service Changed indicates, but its CCCD belongs to the system's stack
+                if ((characteristic.canNotify() || characteristic.canIndicate())
+                        && !characteristic.getUuid().equals(SERVICE_CHANGED)) {
+                    notifiable.add(new UUID[]{service.getUuid(), characteristic.getUuid()});
+                }
+            }
+        }
+        services.setText(text.toString());
+        read.setDisable(readable == null);
+        subscribe.setDisable(notifiable.isEmpty());
+        say(found.size() + " services " + found.stream().map(BleService::getUuid).toList()
+                + (readable == null ? ", none readable" : "") + (notifiable.isEmpty() ? ", none notifies" : ""));
+    }
+
+    // The FX thread, every 100 ms while subscribed: drains what came since
+    private void poll() {
+        int read;
+        while (connection != null && (read = connection.readNotifications(buffer.clear(), 0)) > 0) {
+            packets += read;
+        }
+        if (connection != null) {
+            said.setText(packets + " packets, " + connection.getDroppedNotifications() + " dropped");
+        }
+    }
+
+    // Closes the connection or ends the attempt, without a word
+    private void disconnect() {
+        if (connecting != null) {
+            connecting.cancel(false);
+            connecting = null;
+        }
+        if (connection != null) {
+            connection.close();
+            connection = null;
+        }
+        disconnected();
+    }
+
+    private void disconnected() {
+        polling.stop();
+        readable = null;
+        notifiable.clear();
+        notifying = null;
+        services.setText("");
+        subscribe.setText("Subscribe");
+        read.setDisable(true);
+        subscribe.setDisable(true);
+        disconnect.setDisable(true);
     }
 
     private void say(String text) {
@@ -104,8 +275,26 @@ class BluetoothPage extends VBox {
         said.setText(text);
     }
 
+    private static String name(ScanResult device) {
+        return device.getName() != null ? device.getName() : device.getDeviceId();
+    }
+
+    private static String describe(Throwable failure) {
+        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
+        return cause instanceof MobileServiceException
+                ? ((MobileServiceException) cause).getReason() + ", " + cause.getMessage()
+                : cause.toString();
+    }
+
     private final Label said = new Label();
+    private final Label services = new Label();
+    private final VBox devices = new VBox(8);
     private final Button scan = new Button("Scan");
+    private final Button read = new Button("Read");
+    private final Button subscribe = new Button("Subscribe");
+    private final Button disconnect = new Button("Disconnect");
+    private final Timeline polling = new Timeline(new KeyFrame(Duration.millis(100), event -> poll()));
+    private final ByteBuffer buffer = ByteBuffer.allocateDirect(16 * 1024).order(ByteOrder.LITTLE_ENDIAN);
     private final Map<String, ScanResult> heard = new HashMap<>();
     private final ScanListener listener = new ScanListener() {
 
@@ -117,12 +306,20 @@ class BluetoothPage extends VBox {
         @Override
         public void onScanFailed(MobileServiceException failure) {
             stopScan();
-            scan.setText("Scan");
             say("scan failed: " + failure.getReason() + ", " + failure.getMessage());
         }
 
     };
     private AdapterStateListener watching;
     private ScanSession session;
+    private CompletableFuture<BleConnection> connecting;
+    private BleConnection connection;
+    private UUID[] readable; // service and characteristic, null for none
+    private final List<UUID[]> notifiable = new ArrayList<>(); // in the order discovered
+    private UUID[] notifying; // the subscribed one
+    private long packets;
+
+    private static final int PACKET_ID = 1;
+    private static final UUID SERVICE_CHANGED = UUID.fromString("00002a05-0000-1000-8000-00805f9b34fb");
 
 }

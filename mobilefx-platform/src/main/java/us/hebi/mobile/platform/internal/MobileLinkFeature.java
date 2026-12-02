@@ -177,7 +177,9 @@ public class MobileLinkFeature implements Feature {
         } else {
             linked.forEach(archive -> options.add("-Wl,-force_load," + archive));
             // ld64 fails on a listed name without a wildcard that no archive defines
-            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n_mobile_platform_open_url\n");
+            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n_mobile_platform_open_url\n"
+                    + "_mobile_platform_did_register_for_remote_notifications\n_mobile_platform_did_fail_to_register_for_remote_notifications\n"
+                    + "_mobile_platform_did_receive_remote_notification\n");
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         prebuiltArchives.forEach(archive -> options.add(archive.toString()));

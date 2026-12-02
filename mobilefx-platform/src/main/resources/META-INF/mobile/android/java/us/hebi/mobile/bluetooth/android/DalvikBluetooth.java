@@ -30,8 +30,9 @@ import java.util.Map;
 
 /**
  * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c): the adapter's state
- * and its broadcast, and BluetoothLeScanner. The image's calls return at once and run on the main thread, where the
- * scan's and the broadcast's callbacks come as well, so the state below is the main thread's.
+ * and its broadcast, which DalvikBleConnection's connections hear as well, and BluetoothLeScanner. The image's calls
+ * return at once and run on the main thread, where the scan's and the broadcast's callbacks come as well, so the state
+ * below is the main thread's.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -143,9 +144,9 @@ public final class DalvikBluetooth {
         nativeFailed(failure, reason);
     }
 
-    // The state's broadcast while watching or scanning, before Android 12 the location's as well
-    private static void updateReceiver(Context context) {
-        boolean wanted = watching || scanner != null;
+    // The state's broadcast while watching, scanning or connected, before Android 12 the location's as well
+    static void updateReceiver(Context context) {
+        boolean wanted = watching || scanner != null || DalvikBleConnection.any();
         if (wanted == registered) {
             return;
         }
@@ -267,7 +268,8 @@ public final class DalvikBluetooth {
 
     };
 
-    // The main thread, only while registered. A scan stops with the adapter, before Android 12 with the location too
+    // The main thread, only while registered. A scan stops with the adapter, before Android 12 with the location too,
+    // and the connections end as it turns off
     private static final BroadcastReceiver receiver = new BroadcastReceiver() {
 
         @Override
@@ -278,6 +280,10 @@ public final class DalvikBluetooth {
                     fail(LOCATION_OFF, "the location was switched off");
                 }
                 return;
+            }
+            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (state == BluetoothAdapter.STATE_TURNING_OFF || state == BluetoothAdapter.STATE_OFF) {
+                DalvikBleConnection.adapterOff();
             }
             nativeState(state(context));
         }

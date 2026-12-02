@@ -1,10 +1,10 @@
-// iOS natives of MobileNotifications, linked into the image: UNUserNotificationCenter, whose delegate
-// mobile_platform_observe sets before the launch ends, so the tap that started the app reaches the image as well.
+// iOS natives of MobileNotifications, linked into the image: UNUserNotificationCenter, whose delegate in
+// mobile_notification_center.m hands over the taps, also the one that started the app.
 
 #import <Foundation/Foundation.h>
 #import <UserNotifications/UserNotifications.h>
-#include <os/lock.h>
 #include "mobile_platform.h"
+#include "mobile_notification_center.h"
 
 // An entry point of the image, whose header does not exist yet when this compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
@@ -26,11 +26,6 @@ static NSString *const RECORD = @"us.hebi.mobile.notification";
 #define BODY 2
 #define TIME 3
 #define PAYLOAD 4
-
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
-static OnTap onTap;
-static NSMutableArray<NSArray *> *tapsBefore; // id and payload, NSNull for none, until the image listens
-static os_unfair_lock tapsLock = OS_UNFAIR_LOCK_INIT; // guards both
 
 // The fields of the one notification of a record, NSNull for null, nil for a record that is not one. Lengths count
 // UTF-16 units, as Java's do
@@ -59,58 +54,6 @@ static NSArray *fieldsOf(NSString *record) {
 static NSString *recordOf(UNNotificationRequest *request) {
     id record = request.content.userInfo[RECORD];
     return [record isKindOfClass:NSString.class] ? record : nil;
-}
-
-// Any thread
-static void tapped(NSString *identifier, NSString *payload) {
-    os_unfair_lock_lock(&tapsLock);
-    OnTap upcall = onTap;
-    if (upcall == NULL) {
-        if (tapsBefore == nil) {
-            tapsBefore = [NSMutableArray array];
-        }
-        [tapsBefore addObject:@[identifier, payload ?: NSNull.null]];
-    }
-    os_unfair_lock_unlock(&tapsLock);
-    void *thread = mobile_platform_thread();
-    if (upcall != NULL && thread != NULL) {
-        upcall(thread, (char *) identifier.UTF8String, payload == nil ? NULL : (char *) payload.UTF8String);
-    }
-}
-
-// Main thread, the notification center holds it weakly
-@interface MobileNotificationsDelegate : NSObject <UNUserNotificationCenterDelegate>
-@end
-
-static MobileNotificationsDelegate *centerDelegate; // kept for the process, as the center calls it until the app ends
-
-@implementation MobileNotificationsDelegate
-
-// iOS shows nothing over the app in front unless asked to
-- (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification
-         withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
-    completionHandler(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList | UNNotificationPresentationOptionSound);
-}
-
-- (void)userNotificationCenter:(UNUserNotificationCenter *)center didReceiveNotificationResponse:(UNNotificationResponse *)response
-         withCompletionHandler:(void (^)(void))completionHandler {
-    UNNotificationRequest *request = response.notification.request;
-    NSString *record = recordOf(request);
-    NSArray *fields = record == nil ? nil : fieldsOf(record);
-    if (fields != nil && [response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
-        id payload = fields[PAYLOAD];
-        tapped(request.identifier, payload == NSNull.null ? nil : payload);
-    }
-    completionHandler();
-}
-
-@end
-
-// mobile_platform_observe on the main thread, before the launch ends when the host starts the image in
-// didFinishLaunching. An app that sets a delegate of its own after it takes the taps and the banners in front
-void mobile_notifications_observe(void) {
-    centerDelegate = [MobileNotificationsDelegate new];
-    UNUserNotificationCenter.currentNotificationCenter.delegate = centerDelegate;
 }
 
 // The completion handler runs on a queue of the center, never the calling thread. The wait is bounded since the
@@ -273,21 +216,17 @@ void mobile_notifications_cancel_all(void) {
     }];
 }
 
-// The taps that came before go to the upcall on the calling thread before this returns
+// The taps that came before go to the upcall on the calling thread before this returns, the later ones on the main
+// thread. A code address in the image, valid for the process, so keeping it in the handler is no pointer the caller owns
 void mobile_notifications_listen_for_taps(OnTap tapUpcall) {
-    os_unfair_lock_lock(&tapsLock);
-    onTap = tapUpcall;
-    NSArray<NSArray *> *waiting = tapsBefore;
-    tapsBefore = nil;
-    os_unfair_lock_unlock(&tapsLock);
-    void *thread = mobile_platform_thread();
-    if (thread == NULL) {
-        return;
-    }
-    @autoreleasepool {
-        for (NSArray *tap in waiting) {
-            NSString *payload = tap[1] == NSNull.null ? nil : tap[1];
-            tapUpcall(thread, (char *) [tap[0] UTF8String], payload == nil ? NULL : (char *) payload.UTF8String);
+    mobile_notification_center_listen(MOBILE_CENTER_LOCAL_TAP, ^(NSString *identifier, NSDictionary *userInfo, BOOL visible) {
+        id record = userInfo[RECORD];
+        NSArray *fields = [record isKindOfClass:NSString.class] ? fieldsOf(record) : nil;
+        void *thread = mobile_platform_thread();
+        if (fields == nil || thread == NULL) {
+            return;
         }
-    }
+        id payload = fields[PAYLOAD];
+        tapUpcall(thread, (char *) identifier.UTF8String, payload == NSNull.null ? NULL : (char *) [payload UTF8String]);
+    });
 }

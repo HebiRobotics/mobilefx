@@ -28,7 +28,7 @@ import java.util.concurrent.Executor;
 /**
  * Local notifications that the system shows at a time, also while the app is not running: AlarmManager and
  * NotificationManager on Android, UNUserNotificationCenter on iOS. A tap opens the app and hands it the
- * notification's payload, see getLaunchPayload and addTapListener. Push messages are not part of it.
+ * notification's payload, see getLaunchPayload and addTapListener. Push messages are MobilePush's.
  * <p>
  * Android shows a notification with the app's monochrome drawable mobile_notification_icon as its small icon,
  * which the app puts into its res/drawable. Without one it takes the app's icon, which Android draws as a white
@@ -289,17 +289,17 @@ public final class MobileNotifications {
     }
 
     // The notifications as the natives keep them: per notification its id, title, body, epoch milliseconds,
-    // payload, channel and 1 or 0 for exact, each as its length in chars, a colon and the chars, null as -1:
+    // payload, channel and 1 or 0 for exact, each a field of Records
     static String encode(List<Notification> notifications) {
         StringBuilder records = new StringBuilder();
         for (Notification notification : notifications) {
-            field(records, notification.getId());
-            field(records, notification.getTitle());
-            field(records, notification.getBody());
-            field(records, Long.toString(notification.getTime().toEpochMilli()));
-            field(records, notification.getPayload());
-            field(records, notification.getChannel());
-            field(records, notification.isExact() ? "1" : "0");
+            Records.field(records, notification.getId());
+            Records.field(records, notification.getTitle());
+            Records.field(records, notification.getBody());
+            Records.field(records, Long.toString(notification.getTime().toEpochMilli()));
+            Records.field(records, notification.getPayload());
+            Records.field(records, notification.getChannel());
+            Records.field(records, notification.isExact() ? "1" : "0");
         }
         return records.toString();
     }
@@ -309,38 +309,16 @@ public final class MobileNotifications {
         List<Notification> notifications = new ArrayList<>();
         int[] at = {0};
         while (at[0] < records.length()) {
-            String id = field(records, at);
-            String title = field(records, at);
-            String body = field(records, at);
-            Instant time = Instant.ofEpochMilli(Long.parseLong(field(records, at)));
-            String payload = field(records, at);
-            String channel = field(records, at);
-            notifications.add(new Notification(id, title, body, time, payload, channel, "1".equals(field(records, at))));
+            String id = Records.field(records, at);
+            String title = Records.field(records, at);
+            String body = Records.field(records, at);
+            Instant time = Instant.ofEpochMilli(Long.parseLong(Records.field(records, at)));
+            String payload = Records.field(records, at);
+            String channel = Records.field(records, at);
+            notifications.add(new Notification(id, title, body, time, payload, channel, "1".equals(Records.field(records, at))));
         }
         notifications.sort(Comparator.comparing(Notification::getTime));
         return notifications;
-    }
-
-    private static void field(StringBuilder records, String value) {
-        if (value == null) {
-            records.append("-1:");
-        } else {
-            records.append(value.length()).append(':').append(value);
-        }
-    }
-
-    private static String field(String records, int[] at) {
-        int colon = records.indexOf(':', at[0]);
-        if (colon < 0) {
-            throw new IllegalArgumentException("not a notification record at " + at[0]);
-        }
-        int length = Integer.parseInt(records.substring(at[0], colon));
-        if (length < 0) {
-            at[0] = colon + 1;
-            return null;
-        }
-        at[0] = colon + 1 + length;
-        return records.substring(colon + 1, at[0]);
     }
 
     private static <T> CompletableFuture<T> failed(MobileServiceException.Reason reason, String message) {

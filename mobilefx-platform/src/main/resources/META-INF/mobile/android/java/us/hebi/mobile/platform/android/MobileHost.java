@@ -84,6 +84,12 @@ public final class MobileHost {
     public static final String NOTIFICATION_PAYLOAD = "us.hebi.mobile.notification.payload";
 
     /**
+     * Intent extra with the message id of a push message of MobilePush whose notification Firebase showed and a tap
+     * opened the app with, the message's data in the other extras
+     */
+    public static final String PUSH_MESSAGE_ID = "google.message_id";
+
+    /**
      * Starts the library that the app's manifest names in {@value #LIBRARY}, with System.out and System.err in logcat
      * as the tags stdout and stderr
      */
@@ -282,7 +288,7 @@ public final class MobileHost {
             nativeActivity(current);
         } else {
             // A start from a service or a receiver has no activity in front, until one resumes
-            nativeAppState(2);
+            appState(2);
         }
     }
 
@@ -312,31 +318,86 @@ public final class MobileHost {
     }
 
     /**
+     * Gets the taps on notifications of push messages that opened hands over
+     */
+    public interface PushTaps {
+
+        /**
+         * Called on the main thread, or on the thread of takePushTaps for the taps before it
+         *
+         * @param extras the intent's, with {@value #PUSH_MESSAGE_ID} and the message's data
+         */
+        void tapped(Bundle extras);
+
+    }
+
+    /**
      * Hands the taps on notifications to MobileNotifications's Android class from now on, the ones that came before
      * right here, on any thread. A second call takes the place of the first
      */
     public static void takeNotificationTaps(NotificationTaps taps) {
-        List<String[]> waiting;
+        List<Bundle> waiting;
         synchronized (tapsBefore) {
             notificationTaps = taps;
-            waiting = new ArrayList<>(tapsBefore);
-            tapsBefore.clear();
+            waiting = takeTaps(false);
         }
-        for (String[] tap : waiting) {
-            taps.tapped(tap[0], tap[1]);
+        for (Bundle tap : waiting) {
+            taps.tapped(tap.getString(NOTIFICATION_ID), tap.getString(NOTIFICATION_PAYLOAD));
         }
     }
 
-    private static void notificationTapped(String id, String payload) {
-        NotificationTaps taps;
+    /**
+     * Hands the taps on notifications of push messages to MobilePush's Android class from now on, the ones that came
+     * before right here, on any thread. A second call takes the place of the first
+     */
+    public static void takePushTaps(PushTaps taps) {
+        List<Bundle> waiting;
         synchronized (tapsBefore) {
-            taps = notificationTaps;
-            if (taps == null) {
-                tapsBefore.add(new String[]{id, payload});
+            pushTaps = taps;
+            waiting = takeTaps(true);
+        }
+        for (Bundle tap : waiting) {
+            taps.tapped(tap);
+        }
+    }
+
+    // The kept taps of one kind, under the lock
+    private static List<Bundle> takeTaps(boolean push) {
+        List<Bundle> taken = new ArrayList<>();
+        for (Iterator<Bundle> waiting = tapsBefore.iterator(); waiting.hasNext(); ) {
+            Bundle tap = waiting.next();
+            if (tap.containsKey(PUSH_MESSAGE_ID) == push) {
+                taken.add(tap);
+                waiting.remove();
+            }
+        }
+        return taken;
+    }
+
+    // An intent's extras with NOTIFICATION_ID or PUSH_MESSAGE_ID
+    private static void tapped(Bundle extras) {
+        boolean push = extras.containsKey(PUSH_MESSAGE_ID);
+        NotificationTaps notification;
+        PushTaps pushed;
+        synchronized (tapsBefore) {
+            notification = notificationTaps;
+            pushed = pushTaps;
+            if (push ? pushed == null : notification == null) {
+                // An app that has no MobilePush and gets Firebase's taps itself never takes them
+                if (tapsBefore.size() >= TAPS_KEPT) {
+                    tapsBefore.remove(0);
+                    Log.w(TAG, "dropped the oldest notification tap that the image did not take, the host keeps "
+                            + TAPS_KEPT);
+                }
+                tapsBefore.add(extras);
                 return;
             }
         }
-        taps.tapped(id, payload);
+        if (push) {
+            pushed.tapped(extras);
+        } else {
+            notification.tapped(extras.getString(NOTIFICATION_ID), extras.getString(NOTIFICATION_PAYLOAD));
+        }
     }
 
     /**
@@ -345,6 +406,14 @@ public final class MobileHost {
      */
     public static Activity current() {
         return current;
+    }
+
+    /**
+     * Whether an activity of the app is visible, resumed or paused, as MobilePlatform.getAppState() in the image is
+     * not BACKGROUND. On any thread
+     */
+    public static boolean isVisible() {
+        return appState != 2;
     }
 
     /**
@@ -398,7 +467,9 @@ public final class MobileHost {
      * file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
      * URL open listeners of MobilePlatform as it is, on this thread. The tap on a notification of
      * MobileNotifications, an intent with {@value #NOTIFICATION_ID}, goes to its tap listeners, or waits
-     * until the image takes the taps. An intent without any of them does nothing.
+     * until the image takes the taps, and so does the tap on a push message's notification of MobilePush, an intent
+     * with {@value #PUSH_MESSAGE_ID}, whose link, when it has one, goes on to the URL open listeners. An intent without
+     * any of them does nothing.
      */
     public static void opened(Intent intent) {
         if (!started) {
@@ -408,10 +479,16 @@ public final class MobileHost {
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
             return;
         }
-        String notification = intent.getStringExtra(NOTIFICATION_ID);
-        if (notification != null) {
-            notificationTapped(notification, intent.getStringExtra(NOTIFICATION_PAYLOAD));
+        Bundle extras = intent.getExtras();
+        if (extras != null && extras.getString(NOTIFICATION_ID) != null) {
+            tapped(extras);
             return;
+        }
+        if (extras != null && extras.getString(PUSH_MESSAGE_ID) != null) {
+            tapped(extras);
+            if (intent.getData() == null) {
+                return;
+            }
         }
         Uri data = intent.getData();
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && data != null && !"content".equals(data.getScheme())
@@ -841,7 +918,7 @@ public final class MobileHost {
             }
             setCurrent(activity);
             MobileNativeViews.activityResumed();
-            nativeAppState(0);
+            appState(0);
         }
 
         @Override
@@ -849,7 +926,7 @@ public final class MobileHost {
             if (activity instanceof RequestActivity) {
                 return;
             }
-            nativeAppState(1);
+            appState(1);
         }
 
         @Override
@@ -858,7 +935,7 @@ public final class MobileHost {
                 return;
             }
             held.disable();
-            nativeAppState(2);
+            appState(2);
         }
 
         // A recreated activity keeps the lock
@@ -966,6 +1043,11 @@ public final class MobileHost {
     private static native boolean nativeStart(Context context, String tmp, String files, String cache, String documents, String nativeLibDir,
                                               boolean logOutput);
 
+    private static void appState(int state) {
+        appState = state;
+        nativeAppState(state);
+    }
+
     private static native void nativeAppState(int state);
 
     private static native void nativeActivity(Activity activity);
@@ -996,6 +1078,7 @@ public final class MobileHost {
     private static Context app;
     private static final List<String> startParams = new ArrayList<>();
     private static volatile Activity current;
+    private static volatile int appState = 2; // the code of MobilePlatform.AppState that the image got last
     private static double batteryPercent = Double.NaN; // these four on the main thread
     private static double batteryCelsius = Double.NaN;
     private static int batteryState;
@@ -1005,8 +1088,10 @@ public final class MobileHost {
     private static long lastActivityRequest; // guarded by activityResults
     private static final Map<Long, String[]> queuedPermissions = new LinkedHashMap<>();
     private static long askingPermissions; // the request that shows, 0 for none, guarded by queuedPermissions
-    private static final List<String[]> tapsBefore = new ArrayList<>(); // id and payload until the image takes them
+    private static final List<Bundle> tapsBefore = new ArrayList<>(); // intent extras until the image takes them
     private static NotificationTaps notificationTaps; // guarded by tapsBefore, for the process
+    private static PushTaps pushTaps; // guarded by tapsBefore, for the process
+    private static final int TAPS_KEPT = 100; // MobilePush.KEPT
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     // MobilePlatform.OrientationLock in the image

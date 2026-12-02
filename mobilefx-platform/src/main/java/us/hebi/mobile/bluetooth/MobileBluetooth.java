@@ -28,9 +28,10 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 /**
- * Bluetooth LE as a central: the adapter's state and scans for the advertisements of devices
- * nearby, through CoreBluetooth on iOS and BluetoothLeScanner on Android. Foreground only: nothing
- * keeps a scan going in the background, where iOS and Android throttle or stop it.
+ * Bluetooth LE as a central: the adapter's state, scans for the advertisements of devices nearby
+ * and connections to them, through CoreBluetooth on iOS and BluetoothLeScanner and BluetoothGatt on
+ * Android. Foreground only: nothing keeps a scan or a connection going in the background, where iOS
+ * and Android throttle or stop them.
  * <p>
  * The module brings Android's BLUETOOTH_SCAN, declared as never used for the location, and
  * BLUETOOTH_CONNECT from Android 12, ACCESS_FINE_LOCATION and the legacy BLUETOOTH and
@@ -140,8 +141,9 @@ public final class MobileBluetooth {
     }
 
     /**
-     * Whether scans may start, from any thread, and never asks. On Android 12 and later the nearby
-     * devices permission, BLUETOOTH_SCAN and BLUETOOTH_CONNECT, before that the precise location.
+     * Whether scans and connections may start, from any thread, and never asks. On Android 12 and
+     * later the nearby devices permission, BLUETOOTH_SCAN and BLUETOOTH_CONNECT, before that the
+     * precise location, which only a scan needs there.
      * On iOS the Bluetooth permission, BLOCKED once the user denied it, as iOS asks only once.
      * DENIED on the desktop
      */
@@ -187,9 +189,30 @@ public final class MobileBluetooth {
         if (MobilePlatform.isMobile()) {
             start(session);
         } else {
-            session.fail(failure(SCAN_UNSUPPORTED, null));
+            session.fail(failure(FAILURE_UNSUPPORTED, null));
         }
         return session;
+    }
+
+    /**
+     * Connects to a device by the id that a scan reported, which on iOS has to be a device that a
+     * scan heard or the system is connected to already. Pairing and bonding are not supported yet,
+     * and the connection is for the foreground, as scans are.
+     * <p>
+     * The future fails with a MobileServiceException: UNAVAILABLE without Bluetooth LE and on the
+     * desktop, NOT_PERMITTED without the permission, DISABLED with Bluetooth switched off, and FAILED
+     * when the system does not know the device or it did not connect within about 10 seconds. It
+     * never asks for the permission. cancel() ends the attempt.
+     *
+     * @return completes on the OS's thread, the central's queue on iOS and the main thread on Android
+     * @throws IllegalStateException while a connection to the device is open or under way
+     */
+    public static CompletableFuture<BleConnection> connect(String deviceId) {
+        Objects.requireNonNull(deviceId, "deviceId");
+        if (!MobilePlatform.isMobile()) {
+            return CompletableFuture.failedFuture(failure(FAILURE_UNSUPPORTED, null));
+        }
+        return BleConnection.open(deviceId);
     }
 
     static void start(ScanSession session) {
@@ -265,7 +288,8 @@ public final class MobileBluetooth {
 
     // One of the natives' codes, with the system's text or null
     static void fail(int code, String reason) {
-        MobileServiceException failure = failure(code, reason);
+        MobileServiceException failure = failure(code,
+                "the system refused the scan" + (reason != null ? ": " + reason : ""));
         List<ScanSession> failed;
         synchronized (lock) {
             failed = new ArrayList<>(sessions);
@@ -282,30 +306,30 @@ public final class MobileBluetooth {
     private static int failureOf(AdapterState state) {
         switch (state) {
             case UNSUPPORTED:
-                return SCAN_UNSUPPORTED;
+                return FAILURE_UNSUPPORTED;
             case UNAUTHORIZED:
-                return SCAN_UNAUTHORIZED;
+                return FAILURE_UNAUTHORIZED;
             case OFF:
-                return SCAN_BLUETOOTH_OFF;
+                return FAILURE_BLUETOOTH_OFF;
             default:
                 return -1;
         }
     }
 
-    static MobileServiceException failure(int code, String reason) {
+    // One of the natives' codes, failed the text of a FAILURE_FAILED
+    static MobileServiceException failure(int code, String failed) {
         switch (code) {
-            case SCAN_UNSUPPORTED:
+            case FAILURE_UNSUPPORTED:
                 return new MobileServiceException(Reason.UNAVAILABLE, "no Bluetooth LE on this device");
-            case SCAN_UNAUTHORIZED:
+            case FAILURE_UNAUTHORIZED:
                 return new MobileServiceException(Reason.NOT_PERMITTED, "Bluetooth is not permitted");
-            case SCAN_BLUETOOTH_OFF:
+            case FAILURE_BLUETOOTH_OFF:
                 return new MobileServiceException(Reason.DISABLED, "Bluetooth is switched off");
-            case SCAN_LOCATION_OFF:
+            case FAILURE_LOCATION_OFF:
                 return new MobileServiceException(Reason.DISABLED, "the location is switched off");
-            case SCAN_FAILED:
+            case FAILURE_FAILED:
             default:
-                return new MobileServiceException(Reason.FAILED,
-                        "the system refused the scan" + (reason != null ? ": " + reason : ""));
+                return new MobileServiceException(Reason.FAILED, failed);
         }
     }
 
@@ -354,12 +378,12 @@ public final class MobileBluetooth {
     private static final MobilePermission IOS_BLUETOOTH = MobilePermission.of(() -> permission0(),
             request -> request0(request));
 
-    // The natives' codes of a failed scan
-    static final int SCAN_UNSUPPORTED = 0;
-    static final int SCAN_UNAUTHORIZED = 1;
-    static final int SCAN_BLUETOOTH_OFF = 2;
-    static final int SCAN_LOCATION_OFF = 3;
-    static final int SCAN_FAILED = 4;
+    // The natives' codes of a failed scan, and of a connection's, which has no LOCATION_OFF
+    static final int FAILURE_UNSUPPORTED = 0;
+    static final int FAILURE_UNAUTHORIZED = 1;
+    static final int FAILURE_BLUETOOTH_OFF = 2;
+    static final int FAILURE_LOCATION_OFF = 3;
+    static final int FAILURE_FAILED = 4;
 
     private static final Object lock = new Object();
     private static final Listeners<AdapterStateListener> listeners = new Listeners<>();

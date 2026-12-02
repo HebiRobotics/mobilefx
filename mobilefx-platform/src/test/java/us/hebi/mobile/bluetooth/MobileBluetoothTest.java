@@ -90,15 +90,15 @@ public class MobileBluetoothTest {
 
     @Test
     public void theNativesCodesBecomeReasons() {
-        assertEquals(Reason.UNAVAILABLE, MobileBluetooth.failure(MobileBluetooth.SCAN_UNSUPPORTED, null).getReason());
-        assertEquals(Reason.NOT_PERMITTED, MobileBluetooth.failure(MobileBluetooth.SCAN_UNAUTHORIZED, null).getReason());
-        assertEquals(Reason.DISABLED, MobileBluetooth.failure(MobileBluetooth.SCAN_BLUETOOTH_OFF, null).getReason());
-        MobileServiceException location = MobileBluetooth.failure(MobileBluetooth.SCAN_LOCATION_OFF, null);
+        assertEquals(Reason.UNAVAILABLE, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNSUPPORTED, null).getReason());
+        assertEquals(Reason.NOT_PERMITTED, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNAUTHORIZED, null).getReason());
+        assertEquals(Reason.DISABLED, MobileBluetooth.failure(MobileBluetooth.FAILURE_BLUETOOTH_OFF, null).getReason());
+        MobileServiceException location = MobileBluetooth.failure(MobileBluetooth.FAILURE_LOCATION_OFF, null);
         assertEquals(Reason.DISABLED, location.getReason());
         assertEquals("the location is switched off", location.getMessage());
-        MobileServiceException failed = MobileBluetooth.failure(MobileBluetooth.SCAN_FAILED, "BluetoothLeScanner error 2");
+        MobileServiceException failed = MobileBluetooth.failure(MobileBluetooth.FAILURE_FAILED, "GATT status 3");
         assertEquals(Reason.FAILED, failed.getReason());
-        assertEquals("the system refused the scan: BluetoothLeScanner error 2", failed.getMessage());
+        assertEquals("GATT status 3", failed.getMessage());
         assertEquals(Reason.FAILED, MobileBluetooth.failure(99, null).getReason());
     }
 
@@ -159,7 +159,7 @@ public class MobileBluetoothTest {
         ScanSession second = new ScanSession(ScanFilter.ALL, two, queued::add);
         MobileBluetooth.start(second);
 
-        MobileBluetooth.fail(MobileBluetooth.SCAN_LOCATION_OFF, null);
+        MobileBluetooth.fail(MobileBluetooth.FAILURE_LOCATION_OFF, null);
         assertFalse(first.isOpen());
         assertFalse(second.isOpen());
         assertNull(MobileBluetooth.scannedServices());
@@ -167,7 +167,7 @@ public class MobileBluetoothTest {
         queued.forEach(Runnable::run);
         assertEquals(List.of(Reason.DISABLED), two.failures);
 
-        MobileBluetooth.fail(MobileBluetooth.SCAN_FAILED, "error 2");
+        MobileBluetooth.fail(MobileBluetooth.FAILURE_FAILED, "error 2");
         MobileBluetooth.deliver(result("a", null));
         first.close();
         assertEquals(List.of(Reason.DISABLED), one.failures);

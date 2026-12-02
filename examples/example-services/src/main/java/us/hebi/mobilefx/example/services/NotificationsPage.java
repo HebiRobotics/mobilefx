@@ -13,7 +13,7 @@ import java.time.Instant;
 /**
  * MobileNotifications: asks for the permission, schedules a notification in ten seconds, inexact or exact and on a
  * channel of its own, lists and cancels the pending ones and opens Android's page for exact alarms. A tap on one
- * prints its payload, also the one that started the app.
+ * prints its payload, also the one that started the app, and the page shows them when it opens.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -47,14 +47,18 @@ class NotificationsPage extends VBox {
 
         said.setWrapText(true);
         said.setText("available " + MobileNotifications.isAvailable() + ", permission " + MobileNotifications.checkPermission()
-                + ", exact " + MobileNotifications.canScheduleExact());
+                + ", exact " + MobileNotifications.canScheduleExact() + ", " + taps);
         getChildren().addAll(new FlowPane(12, 12, permission, later, exact, alert, pending, cancel, settings), said);
     }
 
     // The payload of the tap that started the app, then each tap
     static void listen() {
-        System.out.println("services: launch payload " + MobileNotifications.getLaunchPayload());
-        MobileNotifications.addTapListener((id, payload) -> System.out.println("services: tapped " + id + " " + payload), Runnable::run);
+        taps = "launch payload " + MobileNotifications.getLaunchPayload();
+        System.out.println("services: " + taps);
+        MobileNotifications.addTapListener((id, payload) -> {
+            taps += ", tapped " + id + " " + payload;
+            System.out.println("services: tapped " + id + " " + payload);
+        }, Runnable::run);
     }
 
     private static Notification.Builder builder(String id) {
@@ -76,6 +80,7 @@ class NotificationsPage extends VBox {
     }
 
     private static final String ALERTS = "alerts";
+    private static volatile String taps = "";
     private final Label said = new Label();
 
 }

@@ -1,0 +1,82 @@
+package us.hebi.mobilefx.example.services;
+
+import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
+import us.hebi.mobile.notifications.MobileNotifications;
+import us.hebi.mobile.notifications.MobilePush;
+import us.hebi.mobile.notifications.PushMessage;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * MobilePush: registers for push messages and shows the token, unregisters, and lists the messages that reached the
+ * app, also the one whose notification started it. The permission is the Notifications page's.
+ *
+ * @author Florian Enner
+ * @since 2 Dec 2026
+ */
+class PushPage extends VBox {
+
+    PushPage() {
+        super(24);
+        Button permission = new Button("Permission");
+        permission.setOnAction(event -> MobileNotifications.requestPermission()
+                .thenAccept(status -> Platform.runLater(() -> say("permission " + status))));
+        Button register = new Button("Register");
+        register.setOnAction(event -> MobilePush.register().whenComplete((token, error) -> {
+            if (error == null) {
+                System.out.println("services: push token " + token.getProvider() + " " + token.getToken());
+            }
+            Platform.runLater(() -> say(error == null ? token.getProvider() + " " + token.getToken() : "register " + error.getMessage()));
+        }));
+        Button unregister = new Button("Unregister");
+        unregister.setOnAction(event -> {
+            MobilePush.unregister();
+            say("unregistered");
+        });
+
+        said.setWrapText(true);
+        said.setText("available " + MobilePush.isAvailable() + ", permission " + MobileNotifications.checkPermission());
+        messages.setEditable(false);
+        messages.setWrapText(true);
+        messages.setPrefRowCount(12);
+        messages.setText(String.join("\n", log));
+        getChildren().addAll(new FlowPane(12, 12, permission, register, unregister), said, messages);
+        shown = this;
+    }
+
+    // The message whose notification started the app, then each message and token, kept for the page
+    static void listen() {
+        PushMessage launch = MobilePush.getLaunchMessage();
+        if (launch != null) {
+            logged("launch " + launch);
+        }
+        MobilePush.addMessageListener(message -> logged("message " + message), Platform::runLater);
+        MobilePush.addTokenListener(token -> logged("new token " + token.getProvider() + " " + token.getToken()), Platform::runLater);
+    }
+
+    // FX thread
+    private static void logged(String text) {
+        System.out.println("services: push " + text);
+        log.add(text);
+        if (shown != null) {
+            shown.messages.appendText((shown.messages.getText().isEmpty() ? "" : "\n") + text);
+        }
+    }
+
+    private void say(String text) {
+        System.out.println("services: " + text);
+        said.setText(text);
+    }
+
+    private static final List<String> log = new ArrayList<>(); // FX thread
+    private static PushPage shown; // the latest page, FX thread
+    private final Label said = new Label();
+    private final TextArea messages = new TextArea();
+
+}

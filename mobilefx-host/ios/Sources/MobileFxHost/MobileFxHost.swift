@@ -9,7 +9,8 @@ import UIKit
 /// MobileFxHost.SceneDelegate (without INFOPLIST_KEY_UIApplicationSceneManifest_Generation, which would replace it).
 /// UIKit restores a scene from that entry, not from the app delegate. The host refuses a second window.
 /// Files of the document types that the Info.plist lists go to the file open listeners of MobilePlatform,
-/// URLs of its custom schemes and universal links of its associated domains to the URL open listeners.
+/// URLs of its custom schemes and universal links of its associated domains to the URL open listeners,
+/// the app delegate's remote notifications to MobilePush.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
 /// that contains mobilefx-host.
 public enum MobileFxHost {
@@ -86,6 +87,22 @@ public enum MobileFxHost {
         openUrl(url as NSURL, false)
     }
 
+    // The app delegate's remote notifications, which MobilePush gets
+    fileprivate static func registeredForRemoteNotifications(_ deviceToken: Data) {
+        let registered: RemoteToken = symbol("mobile_platform_did_register_for_remote_notifications")
+        registered(deviceToken as NSData)
+    }
+
+    fileprivate static func failedToRegisterForRemoteNotifications(_ error: Error) {
+        let failed: RemoteError = symbol("mobile_platform_did_fail_to_register_for_remote_notifications")
+        failed(error as NSError)
+    }
+
+    fileprivate static func receivedRemoteNotification(_ userInfo: [AnyHashable: Any]) {
+        let received: RemoteMessage = symbol("mobile_platform_did_receive_remote_notification")
+        received(userInfo as NSDictionary)
+    }
+
     // An entry point of the image, which is loaded with the app
     private static func symbol<T>(_ name: String) -> T {
         let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
@@ -98,6 +115,9 @@ public enum MobileFxHost {
     private typealias IsolateThread = @convention(c) () -> OpaquePointer?
     private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Int32
     private typealias OpenUrl = @convention(c) (NSURL, Bool) -> Void
+    private typealias RemoteToken = @convention(c) (NSData) -> Void
+    private typealias RemoteError = @convention(c) (NSError) -> Void
+    private typealias RemoteMessage = @convention(c) (NSDictionary) -> Void
 
 }
 
@@ -107,6 +127,21 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         NSLog("mobilefx-host: didFinishLaunching applicationState %ld", application.applicationState.rawValue)
         MobileFxHost.start()
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        MobileFxHost.registeredForRemoteNotifications(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        MobileFxHost.failedToRegisterForRemoteNotifications(error)
+    }
+
+    // The image runs nothing in the background for a push message yet
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        MobileFxHost.receivedRemoteNotification(userInfo)
+        completionHandler(.noData)
     }
 
 }

@@ -123,20 +123,29 @@ public final class ScanResult {
     // The natives' comma separated UUIDs, iOS's 16 and 32 bit ones in their short form. Leaves out what is none
     static List<UUID> uuids(String joined) {
         List<UUID> uuids = new ArrayList<>();
-        for (String uuid : joined.split(",")) {
-            try {
-                if (uuid.length() == 4) {
-                    uuids.add(UUID.fromString("0000" + uuid + BASE_UUID));
-                } else if (uuid.length() == 8) {
-                    uuids.add(UUID.fromString(uuid + BASE_UUID));
-                } else if (!uuid.isEmpty()) {
-                    uuids.add(UUID.fromString(uuid));
-                }
-            } catch (IllegalArgumentException e) {
-                // not a UUID
+        for (String text : joined.split(",")) {
+            UUID uuid = uuid(text);
+            if (uuid != null) {
+                uuids.add(uuid);
             }
         }
         return uuids;
+    }
+
+    // One of the natives' UUIDs, also iOS's short form. Null for none
+    static UUID uuid(String text) {
+        try {
+            if (text.length() == 4) {
+                return UUID.fromString("0000" + text + BASE_UUID);
+            } else if (text.length() == 8) {
+                return UUID.fromString(text + BASE_UUID);
+            } else if (!text.isEmpty()) {
+                return UUID.fromString(text);
+            }
+        } catch (IllegalArgumentException e) {
+            // not a UUID
+        }
+        return null;
     }
 
     // The natives' packing: per company its id and the data's length as two little endian 16 bit numbers, then the data

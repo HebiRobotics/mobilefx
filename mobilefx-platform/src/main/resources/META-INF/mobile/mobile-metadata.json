@@ -31,15 +31,26 @@
       "name": "bluetooth",
       "condition": { "typeReached": "us.hebi.mobile.bluetooth.MobileBluetooth" },
       "android": {
-        "sources": [ "android/java/us/hebi/mobile/bluetooth/android/DalvikBluetooth.java" ],
-        "natives": [ "native/android/mobile_bluetooth.c" ],
+        "sources": [
+          "android/java/us/hebi/mobile/bluetooth/android/DalvikBluetooth.java",
+          "android/java/us/hebi/mobile/bluetooth/android/DalvikBleConnection.java"
+        ],
+        "natives": [
+          "native/common/mobile_bluetooth_ring.h",
+          "native/common/mobile_bluetooth_ring.c",
+          "native/android/mobile_bluetooth.c"
+        ],
         "manifest": "android/bluetooth.xml"
       },
       "ios": {
         "usageDescriptions": {
           "NSBluetoothAlwaysUsageDescription": "Finds and talks to Bluetooth devices nearby."
         },
-        "natives": [ "native/ios/mobile_bluetooth.m" ]
+        "natives": [
+          "native/common/mobile_bluetooth_ring.h",
+          "native/common/mobile_bluetooth_ring.c",
+          "native/ios/mobile_bluetooth.m"
+        ]
       }
     },
     {
@@ -201,19 +212,27 @@
       "name": "notifications",
       "condition": { "typeReached": "us.hebi.mobile.notifications.MobileNotifications" },
       "android": {
-        "permissions": [
-          "android.permission.POST_NOTIFICATIONS",
-          "android.permission.RECEIVE_BOOT_COMPLETED"
-        ],
+        "permissions": [ "android.permission.POST_NOTIFICATIONS" ],
         "sources": [
           "android/java/us/hebi/mobile/notifications/android/DalvikNotifications.java",
           "android/java/us/hebi/mobile/notifications/android/DalvikNotificationReceiver.java"
         ],
-        "natives": [ "native/android/mobile_notifications.c" ],
-        "manifest": "android/notifications.xml"
+        "natives": [ "native/android/mobile_notifications.c" ]
       },
       "ios": {
-        "natives": [ "native/ios/mobile_notifications.m" ]
+        "natives": [
+          "native/ios/mobile_notification_center.h",
+          "native/ios/mobile_notification_center.m",
+          "native/ios/mobile_notifications.m"
+        ]
+      }
+    },
+    {
+      "name": "notifications-schedule",
+      "condition": { "methodReached": [ "us.hebi.mobile.notifications.MobileNotifications#schedule" ] },
+      "android": {
+        "permissions": [ "android.permission.RECEIVE_BOOT_COMPLETED" ],
+        "manifest": "android/notifications.xml"
       }
     },
     {
@@ -227,6 +246,32 @@
       },
       "android": {
         "permissions": [ "android.permission.SCHEDULE_EXACT_ALARM" ]
+      }
+    },
+    {
+      "name": "push",
+      "condition": { "typeReached": "us.hebi.mobile.notifications.MobilePush" },
+      "android": {
+        "natives": [ "native/android/mobile_push.c" ]
+      },
+      "ios": {
+        "natives": [
+          "native/ios/mobile_notification_center.h",
+          "native/ios/mobile_notification_center.m",
+          "native/ios/mobile_push.m"
+        ]
+      }
+    },
+    {
+      "name": "push-firebase",
+      "condition": { "methodReached": [ "us.hebi.mobile.notifications.MobilePush#register" ] },
+      "android": {
+        "sources": [
+          "android/java/us/hebi/mobile/notifications/android/DalvikPush.java",
+          "android/java/us/hebi/mobile/notifications/android/DalvikPushService.java"
+        ],
+        "dependencies": [ "com.google.firebase:firebase-messaging:26.0.2" ],
+        "manifest": "android/push.xml"
       }
     }
   ]

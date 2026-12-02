@@ -17,6 +17,12 @@
 
     <properties>
         <app.name>Services</app.name>
+        <!-- The Push page's Firebase project on Android, from the project's google-services.json: mobilesdk_app_id,
+             current_key, project_id and project_number. Without them the page's Register fails -->
+        <push.firebase.applicationId/>
+        <push.firebase.apiKey/>
+        <push.firebase.projectId/>
+        <push.firebase.senderId/>
     </properties>
 
     <dependencies>
@@ -44,6 +50,10 @@
                     <!-- the Browser page's sign-in on Android browsers without an Auth Tab -->
                     <buildArgs combine.children="append">
                         <buildArg>-Dmobile.browser.callbackScheme=us.hebi.services.signin</buildArg>
+                        <buildArg>-Dmobile.push.firebase.applicationId=${push.firebase.applicationId}</buildArg>
+                        <buildArg>-Dmobile.push.firebase.apiKey=${push.firebase.apiKey}</buildArg>
+                        <buildArg>-Dmobile.push.firebase.projectId=${push.firebase.projectId}</buildArg>
+                        <buildArg>-Dmobile.push.firebase.senderId=${push.firebase.senderId}</buildArg>
                     </buildArgs>
                 </configuration>
             </plugin>
