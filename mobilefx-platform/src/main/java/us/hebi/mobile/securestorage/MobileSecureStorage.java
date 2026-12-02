@@ -10,6 +10,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -60,7 +61,7 @@ public final class MobileSecureStorage {
     /**
      * Keeps the value as UTF-8
      *
-     * @throws IllegalStateException if the system did not keep it
+     * @throws MobileServiceException of reason FAILED if the system did not keep it
      */
     public static void putString(String key, String value) {
         Objects.requireNonNull(value, "value");
@@ -70,7 +71,7 @@ public final class MobileSecureStorage {
     /**
      * Keeps a copy of the value
      *
-     * @throws IllegalStateException if the system did not keep it
+     * @throws MobileServiceException of reason FAILED if the system did not keep it
      */
     public static void putBytes(String key, byte[] value) {
         Objects.requireNonNull(key, "key");
@@ -85,7 +86,7 @@ public final class MobileSecureStorage {
             kept = put0(keyChars.get(), pinned.addressOfArrayElement(0), value.length);
         }
         if (kept == 0) {
-            throw new IllegalStateException("secure storage did not keep " + key);
+            throw new MobileServiceException(MobileServiceException.Reason.FAILED, "secure storage did not keep " + key);
         }
     }
 

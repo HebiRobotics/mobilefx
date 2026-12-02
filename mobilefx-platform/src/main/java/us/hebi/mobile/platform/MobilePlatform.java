@@ -11,6 +11,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.internal.AppLanguages;
 import us.hebi.mobile.platform.internal.Listeners;
 
 import java.awt.Desktop;
@@ -712,6 +713,8 @@ public final class MobilePlatform {
         // System.setProperty does not change
         SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tempDirectory.toString());
         SystemPropertiesSupport.singleton().initializeProperty("user.home", supportDirectory.toString());
+        // The app's language for a background handler as well, which runs before main
+        AppLanguages.setDefaultLocale();
         observe0();
     }
 

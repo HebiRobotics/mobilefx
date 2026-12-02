@@ -389,6 +389,7 @@ public final class MobileFx {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
         // a report between the fields' first read and the listener
+        appState.set(MobilePlatform.getAppState());
         readDisplay();
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
             Window.getWindows().addListener((ListChangeListener<Window>) change -> followWindow(change.getList()));

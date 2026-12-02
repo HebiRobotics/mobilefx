@@ -14,6 +14,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.mobile.audio.AudioFormat;
+import us.hebi.mobile.audio.MobileAudio;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobile.platform.PermissionStatus;
@@ -24,6 +26,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.apps.charts.AudioDataSet.AudioWaveRenderer;
 
+import java.nio.ShortBuffer;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
@@ -39,6 +42,9 @@ import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.card;
  * @since 27 Nov 2026
  */
 final class AudioMode extends ChartMode {
+
+    static final int TARGET_SAMPLE_RATE = 48_000;
+    static final int MAX_DRAIN = 16_384;
 
     /** The microphone's platform support, permission and capture start, which the tests replace */
     interface Microphone {
@@ -137,7 +143,7 @@ final class AudioMode extends ChartMode {
     @Override
     void stop() {
         permissionPending = false;
-        NativeAudioInput.stop();
+        MobileAudio.stop();
         audioData.stop();
         spectrogram.stop();
         if (timer != null) {
@@ -194,7 +200,7 @@ final class AudioMode extends ChartMode {
     }
 
     private void startCapture() {
-        int rate = microphone.start(NativeAudioInput.TARGET_SAMPLE_RATE);
+        int rate = microphone.start(TARGET_SAMPLE_RATE);
         if (rate <= 0) {
             pause.run();
             Snackbar.show(audioChart, "Audio input is not available");
@@ -206,7 +212,11 @@ final class AudioMode extends ChartMode {
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                int n = NativeAudioInput.drain(drainScratch);
+                drainSamples.clear();
+                int n = MobileAudio.read(drainSamples, 0);
+                for (int i = 0; i < n; i++) {
+                    drainScratch[i] = drainSamples.get(i) / 32768f;
+                }
                 if (n > 0) {
                     audioData.append(drainScratch, n);
                     spectrogram.append(drainScratch, n);
@@ -219,7 +229,7 @@ final class AudioMode extends ChartMode {
     }
 
     private void updateSource() {
-        sourceRow.setValue(NativeAudioInput.isRunning() ? "Microphone" : isAvailable() ? "Preview" : "None");
+        sourceRow.setValue(MobileAudio.getFormat() != null ? "Microphone" : isAvailable() ? "Preview" : "None");
     }
 
     private boolean isAvailable() {
@@ -318,22 +328,24 @@ final class AudioMode extends ChartMode {
 
         @Override
         public boolean isSupported() {
-            return NativeAudioInput.isSupported();
+            // a phone's, the chart leaves the desktop's line unused
+            return MobilePlatform.isMobile();
         }
 
         @Override
         public PermissionStatus checkPermission() {
-            return NativeAudioInput.checkPermission();
+            return MobileAudio.checkPermission();
         }
 
         @Override
         public CompletableFuture<PermissionStatus> requestPermission() {
-            return NativeAudioInput.requestPermission();
+            return MobileAudio.requestPermission();
         }
 
         @Override
         public int start(int sampleRate) {
-            return NativeAudioInput.start(sampleRate);
+            AudioFormat format = MobileAudio.start(new AudioFormat(sampleRate, 1));
+            return format == null ? 0 : format.getSampleRate();
         }
 
     };
@@ -348,7 +360,8 @@ final class AudioMode extends ChartMode {
             updateAvailable();
         }
     };
-    private final float[] drainScratch = new float[NativeAudioInput.MAX_DRAIN];
+    private final ShortBuffer drainSamples = ShortBuffer.allocate(MAX_DRAIN);
+    private final float[] drainScratch = new float[MAX_DRAIN];
     private final SpectrogramView spectrogram = new SpectrogramView();
 
     private final XYChart audioChart;

@@ -1,0 +1,97 @@
+// iOS natives of MobileConnectivity, linked into the image: an NWPathMonitor on a queue of its own, whose
+// updates call back into the image.
+
+#import <Foundation/Foundation.h>
+#import <Network/Network.h>
+#include "mobile_platform.h"
+
+// Entry point of the image, which mobile_connectivity_start hands over
+typedef void (*OnState)(void *thread, int flags);
+
+// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+static OnState onState;
+
+// The bits of MobileConnectivity.NetworkState.of
+#define CONNECTED (1 << 0)
+#define METERED (1 << 1)
+#define CONSTRAINED (1 << 2)
+#define WIFI (1 << 3)
+#define CELLULAR (1 << 4)
+#define ETHERNET (1 << 5)
+#define OTHER (1 << 7)
+
+// The listeners' monitor, nil while there are none. MobileConnectivity calls start and stop one at a time
+static nw_path_monitor_t monitor;
+
+// A VPN is an interface of type other
+static int flagsOf(nw_path_t path) {
+    int flags = 0;
+    if (nw_path_get_status(path) == nw_path_status_satisfied) {
+        flags |= CONNECTED;
+    }
+    if (nw_path_is_expensive(path)) {
+        flags |= METERED;
+    }
+    if (nw_path_is_constrained(path)) {
+        flags |= CONSTRAINED;
+    }
+    if (nw_path_uses_interface_type(path, nw_interface_type_wifi)) {
+        flags |= WIFI;
+    }
+    if (nw_path_uses_interface_type(path, nw_interface_type_cellular)) {
+        flags |= CELLULAR;
+    }
+    if (nw_path_uses_interface_type(path, nw_interface_type_wired)) {
+        flags |= ETHERNET;
+    }
+    if (nw_path_uses_interface_type(path, nw_interface_type_other)) {
+        flags |= OTHER;
+    }
+    return flags;
+}
+
+// The current path through a monitor and queue of its own, which reports it right after its start. Waits at most a
+// second, -1 without a path by then
+int mobile_connectivity_state(void) {
+    __block int flags = -1;
+    dispatch_queue_t queue = dispatch_queue_create("mobile-connectivity-state", DISPATCH_QUEUE_SERIAL);
+    dispatch_semaphore_t reported = dispatch_semaphore_create(0);
+    nw_path_monitor_t once = nw_path_monitor_create();
+    nw_path_monitor_set_queue(once, queue);
+    nw_path_monitor_set_update_handler(once, ^(nw_path_t path) {
+        flags = flagsOf(path);
+        dispatch_semaphore_signal(reported);
+    });
+    nw_path_monitor_start(once);
+    dispatch_semaphore_wait(reported, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC));
+    nw_path_monitor_cancel(once);
+    // after an update that was on its way
+    __block int state;
+    dispatch_sync(queue, ^{
+        state = flags;
+    });
+    return state;
+}
+
+void mobile_connectivity_start(OnState stateUpcall) {
+    onState = stateUpcall;
+    if (monitor != nil) {
+        return;
+    }
+    monitor = nw_path_monitor_create();
+    nw_path_monitor_set_queue(monitor, dispatch_queue_create("mobile-connectivity", DISPATCH_QUEUE_SERIAL));
+    nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
+        void *thread = mobile_platform_thread();
+        if (thread != NULL) {
+            onState(thread, flagsOf(path));
+        }
+    });
+    nw_path_monitor_start(monitor);
+}
+
+void mobile_connectivity_stop(void) {
+    if (monitor != nil) {
+        nw_path_monitor_cancel(monitor);
+        monitor = nil;
+    }
+}

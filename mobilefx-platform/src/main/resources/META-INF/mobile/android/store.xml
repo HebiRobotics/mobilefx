@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Since Android 11 the app only sees the Play Store, which MobileStore.isAvailable looks for, when it declares the query -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.android.vending" />
+    </queries>
+</manifest>

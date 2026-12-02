@@ -11,6 +11,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
 import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.net.URI;
@@ -99,10 +100,10 @@ public final class MobileBrowser {
      * @param callbackScheme the bare scheme of the redirect, "com.example.app" for com.example.app://callback
      * @return the full redirect URI, completed on the host's main thread. Null when the user closed the
      * sheet, and completed already on the desktop. Fails with an IllegalStateException at once while
-     * another sign-in is showing or the phone cannot show one, and later with the system's message
-     * when the sheet fails. Cancelling it closes the sheet, ASWebAuthenticationSession.cancel on iOS and
-     * the app's activity brought back as close does on Android, there only while the app is in front.
-     * It stays cancelled, and the next sign-in can start once the sheet is gone
+     * another sign-in is showing, with a MobileServiceException of reason UNAVAILABLE when the phone
+     * cannot show one, and later with reason FAILED and the system's message when the sheet fails.
+     * Cancelling it closes the sheet, ASWebAuthenticationSession.cancel on iOS and the app's activity
+     * brought back as close does on Android, there only while the app is in front. It stays cancelled, and the next sign-in can start once the sheet is gone
      * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
      *                                  that is not a bare lower-case scheme or is http or https. Android
      *                                  matches the scheme by case and browsers send it in lower case
@@ -132,7 +133,8 @@ public final class MobileBrowser {
             throw t;
         }
         if (shown == 0) {
-            authenticationDone(request, null, MobilePlatform.isMobile() ? "the sign-in is not available" : null);
+            authenticationDone(request, null, MobilePlatform.isMobile()
+                    ? new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, "the sign-in is not available") : null);
         } else {
             result.whenComplete((redirect, error) -> {
                 if (result.isCancelled()) {
@@ -278,14 +280,14 @@ public final class MobileBrowser {
     }
 
     // A redirect the system hands over that java.net.URI rejects fails the sign-in
-    private static void authenticationDone(long request, String redirect, String error) {
+    private static void authenticationDone(long request, String redirect, MobileServiceException error) {
         CompletableFuture<URI> result = requests.remove(request);
         if (result == null) {
             return;
         }
         signingIn.set(false);
         if (error != null) {
-            result.completeExceptionally(new IllegalStateException(error));
+            result.completeExceptionally(error);
             return;
         }
         if (redirect == null) {
@@ -295,7 +297,7 @@ public final class MobileBrowser {
         try {
             result.complete(URI.create(redirect));
         } catch (IllegalArgumentException e) {
-            result.completeExceptionally(new IllegalStateException("not a URI: " + redirect, e));
+            result.completeExceptionally(new MobileServiceException(MobileServiceException.Reason.FAILED, "not a URI: " + redirect, e));
         }
     }
 
@@ -304,7 +306,7 @@ public final class MobileBrowser {
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void authenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
         authenticationDone(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
-                error.isNull() ? null : CTypeConversion.toJavaString(error));
+                error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
     }
 
     private MobileBrowser() {

@@ -524,6 +524,10 @@ void mobile_platform_observe(void) {
         observeAppState(UIApplicationDidBecomeActiveNotification, 0);
         observeAppState(UIApplicationWillResignActiveNotification, 1);
         observeAppState(UIApplicationDidEnterBackgroundNotification, 2);
+        // MobilePlatform takes ACTIVE until told, which a start in a launch to the background is not
+        UIApplicationState state = UIApplication.sharedApplication.applicationState;
+        mobile_platform_app_state(mobile_platform_thread(),
+                state == UIApplicationStateActive ? 0 : state == UIApplicationStateInactive ? 1 : 2);
 
         // "iPhone", "iPhone15,2", "iOS", "26.0", "1.2.0", "42". The simulator's machine is the Mac's, "arm64"
         char machine[64] = {0};
@@ -550,6 +554,12 @@ void mobile_platform_observe(void) {
 
         // Before iOS 16 and 17 the only moment that tells: a changed setting is seen when the app comes back
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            observeWindowScene();
+            sendDisplay();
+        }];
+        // A start in didFinishLaunching comes before the scene, whose orientation the display then has from its connect
+        [NSNotificationCenter.defaultCenter addObserverForName:UISceneWillConnectNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             observeWindowScene();
             sendDisplay();

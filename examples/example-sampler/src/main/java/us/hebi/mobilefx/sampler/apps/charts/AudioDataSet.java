@@ -19,7 +19,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     static final int BLOCK_SIZE = 64;
     static final double MIN_HALF_RANGE = 0.02; // -34 dBFS, above a phone's room noise
     // samples kept behind the window for at most a chunk of lag, two maximum drains
-    private static final int SLACK = 2 * NativeAudioInput.MAX_DRAIN;
+    private static final int SLACK = 2 * AudioMode.MAX_DRAIN;
     private static final int RING = CAPACITY + SLACK;
     private static final int BLOCK_COUNT = RING / BLOCK_SIZE;
     private static final long STALL_NANOS = 50_000_000;
@@ -58,7 +58,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
 
     /** Fills a fixed 48 kHz preview waveform, two voice-like bursts a second. */
     void loadPreview() {
-        sampleRate = NativeAudioInput.TARGET_SAMPLE_RATE;
+        sampleRate = AudioMode.TARGET_SAMPLE_RATE;
         running = false;
         for (int b = 0; b < BLOCK_COUNT; b++) {
             int start = b * BLOCK_SIZE;
@@ -83,7 +83,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     static float[] preview(int count) {
         float[] samples = new float[count];
         for (int i = 0; i < count; i++) {
-            samples[i] = previewSample((i - count) / (double) NativeAudioInput.TARGET_SAMPLE_RATE);
+            samples[i] = previewSample((i - count) / (double) AudioMode.TARGET_SAMPLE_RATE);
         }
         return samples;
     }
@@ -138,7 +138,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     void advance(long nanos) {
         boolean steady = lastNanos != 0 && nanos - lastNanos < STALL_NANOS;
         if (steady && batch > chunk) {
-            chunk = Math.min(batch, NativeAudioInput.MAX_DRAIN);
+            chunk = Math.min(batch, AudioMode.MAX_DRAIN);
             Sampler.log("charts: waveform chunk " + chunk + " samples, "
                     + Math.round(1000.0 * chunk / sampleRate) + " ms");
         }
@@ -385,7 +385,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     private int head;
     private long written;
     private double now = -1;
-    private int sampleRate = NativeAudioInput.TARGET_SAMPLE_RATE;
+    private int sampleRate = AudioMode.TARGET_SAMPLE_RATE;
     private boolean running;
     private long lastNanos;
     private int batch;

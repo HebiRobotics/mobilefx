@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -43,12 +44,14 @@ public class ServicesApp implements MobileApplication {
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
         pages.put("Location", LocationPage::new);
+        pages.put("Audio", AudioPage::new);
         pages.put("Files", FilesPage::new);
         pages.put("Camera", CameraPage::new);
         pages.put("Pictures", PicturesPage::new);
         pages.put("Settings", SettingsPage::new);
         pages.put("Secure storage", SecureStoragePage::new);
         pages.put("Browser", BrowserPage::new);
+        pages.put("Store", StorePage::new);
 
         pages.forEach((name, create) -> {
             Button open = new Button(name);
@@ -65,7 +68,9 @@ public class ServicesApp implements MobileApplication {
             Insets safeArea = MobileFx.safeAreaProperty().get();
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
         }, MobileFx.safeAreaProperty()));
-        root.setContent(page);
+        ScrollPane scroll = new ScrollPane(page);
+        scroll.setFitToWidth(true);
+        root.setContent(scroll);
 
         // Where a test cannot tap: SERVICES_PRESS=Power,Vibrate in the environment opens the Host page and presses those once
         String press = System.getenv("SERVICES_PRESS");

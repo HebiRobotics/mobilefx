@@ -24,7 +24,10 @@ public final class MobileFxLauncher {
      * becomes the app's language of -Dmobile.app.languages for the phone's, English when it declares none
      */
     public static void launch(MobileApplication app, String[] args) {
-        AppLanguages.setDefaultLocale();
+        // A phone's mobile_platform_init sets it, before a background handler runs
+        if (!MobilePlatform.isMobile()) {
+            AppLanguages.setDefaultLocale();
+        }
         HostApplication.app = app;
         HostApplication.systemSettings = HostBridge::setSystemSettings;
         GtkTouch.prepare();

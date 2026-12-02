@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.audio.MobileAudio;
 import us.hebi.mobile.sensors.MobileSensors;
 import us.hebi.mobile.sensors.MobileSensors.Sensor;
 import us.hebi.mobilefx.controls.FloatingActionButton;
@@ -226,7 +227,7 @@ public final class ChartsPage extends Page {
     }
 
     boolean isWorkerRunning() {
-        return walk.getWalkData().isWorkerRunning() || NativeAudioInput.isRunning() || audio.getSpectrogram().isRunning();
+        return walk.getWalkData().isWorkerRunning() || MobileAudio.getFormat() != null || audio.getSpectrogram().isRunning();
     }
 
     SpectrogramView getSpectrogram() {

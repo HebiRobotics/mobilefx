@@ -7,7 +7,7 @@
     <key>NSCameraUsageDescription</key>
     <string>Takes pictures with the camera.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Records the sound of a video.</string>
+    <string>Records sound with the microphone.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Reads the location while the app is in use.</string>
     <key>NSLocalNetworkUsageDescription</key>

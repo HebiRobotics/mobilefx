@@ -21,22 +21,31 @@ public enum MobileFxHost {
     }
 
     fileprivate static var applicationClass = ""
-    fileprivate static var started = false
-    fileprivate static weak var scene: UIScene? // the one JavaFX started in
+    fileprivate static var launched = false
+    fileprivate static weak var scene: UIScene? // the one JavaFX runs in
 
-    // Glass creates its window in the first connected scene, so JavaFX starts once that exists
-    fileprivate static func start(in connected: UIScene) {
-        if started {
-            return
-        }
-        started = true
-        scene = connected
-
+    // The image starts with the app, also in a launch to the background, which connects no scene or one in the background
+    fileprivate static func start() {
         let startPlatform: IsolateThread = symbol("mobile_platform_start")
-        guard startPlatform() != nil else {
-            NSLog("MobileFxHost: mobile_platform_start failed")
+        if startPlatform() == nil {
+            fatalError("MobileFxHost: could not start the image, the log has why")
+        }
+    }
+
+    // Glass creates its window in the first connected scene, so JavaFX runs in that one, or in the next while it has not launched
+    fileprivate static func connect(_ connecting: UIScene) {
+        if scene != nil || launched {
             return
         }
+        scene = connecting
+    }
+
+    // JavaFX draws from its launch on, which iOS allows only in the foreground
+    fileprivate static func launch() {
+        if launched {
+            return
+        }
+        launched = true
 
         // Application.launch blocks until the application exits, and JavaFX runs its code on the main thread
         let currentThread: IsolateThread = symbol("mobile_platform_thread")
@@ -93,6 +102,13 @@ public enum MobileFxHost {
 }
 
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        NSLog("mobilefx-host: didFinishLaunching applicationState %ld", application.applicationState.rawValue)
+        MobileFxHost.start()
+        return true
+    }
+
 }
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -100,6 +116,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        NSLog("mobilefx-host: willConnectTo applicationState %ld", UIApplication.shared.applicationState.rawValue)
         // Glass puts its window into the scene of the first window it finds, without one it makes a window no scene shows
         if MobileFxHost.scene == nil, let windowScene = scene as? UIWindowScene {
             let window = UIWindow(windowScene: windowScene)
@@ -107,14 +124,24 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window.makeKeyAndVisible()
             self.window = window
         }
-        MobileFxHost.start(in: scene)
+        MobileFxHost.connect(scene)
         // Glass makes one window, another scene (an iPad's New Window, or one after the first is gone) would stay black
         if MobileFxHost.scene !== scene {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
             return
         }
+        // A scene connected in a launch to the background launches JavaFX once it comes to the foreground
+        if UIApplication.shared.applicationState != .background {
+            MobileFxHost.launch()
+        }
         MobileFxHost.opened(options.urlContexts)
         options.userActivities.forEach(MobileFxHost.continued)
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        if MobileFxHost.scene === scene {
+            MobileFxHost.launch()
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {

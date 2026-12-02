@@ -60,7 +60,7 @@
     <key>NSCameraUsageDescription</key>
     <string>Shows the camera in the Native Camera demo, for photos and videos.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Records sound with videos in the Native Camera demo, and lets web pages in the Hybrid Web View demo record sound when you allow it.</string>
+    <string>Shows the microphone's waveform in Live Charts, records sound with videos in the Native Camera demo, and lets web pages in the Hybrid Web View demo record sound when you allow it.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Shows where you are on the map.</string>
     <!-- Export compliance: the sampler opens no connection and encrypts nothing, so uploads skip the question -->

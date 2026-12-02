@@ -275,7 +275,7 @@ final class SpectrogramView {
     private DefaultNumericAxis xAxis;
     private DefaultNumericAxis yAxis;
     // 5 s rather than the image's 469 hops, 2.7 ms longer, whose range rounded the tick unit to 2.5 s
-    private double window = (double) WINDOW / NativeAudioInput.TARGET_SAMPLE_RATE;
+    private double window = (double) WINDOW / AudioMode.TARGET_SAMPLE_RATE;
     private SpectrogramAnalysis analysis;
     private int head;
 

@@ -1,0 +1,55 @@
+package us.hebi.mobilefx.example.services;
+
+import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
+import us.hebi.mobile.store.MobileStore;
+
+/**
+ * MobileStore: asks for the system's review prompt and opens the app's store page. The label shows whether the
+ * request was handled or why not, and the thread the answer came on.
+ *
+ * @author Florian Enner
+ * @since 02 Dec 2026
+ */
+class StorePage extends VBox {
+
+    StorePage() {
+        super(24);
+        Button review = new Button("Request review");
+        review.setOnAction(event -> requestReview());
+        Button listing = new Button("Open store page");
+        listing.setOnAction(event -> openStoreListing());
+
+        said.setWrapText(true);
+        said.setText(MobileStore.isAvailable() ? "can ask for a review" : "cannot ask for a review");
+        getChildren().addAll(new FlowPane(12, 12, review, listing), said);
+    }
+
+    private void requestReview() {
+        say("review asked");
+        MobileStore.requestReview().whenComplete((done, error) -> {
+            String text = (error == null ? "review handled" : "review " + error.getMessage()) + ", thread " + Thread.currentThread().getName();
+            Platform.runLater(() -> say(text));
+        });
+    }
+
+    private void openStoreListing() {
+        try {
+            MobileStore.openStoreListing();
+            say("store page asked");
+        } catch (IllegalStateException e) {
+            say("store page " + e.getMessage());
+        }
+    }
+
+    private void say(String text) {
+        System.out.println("services: " + text);
+        said.setText(text);
+    }
+
+    private final Label said = new Label();
+
+}

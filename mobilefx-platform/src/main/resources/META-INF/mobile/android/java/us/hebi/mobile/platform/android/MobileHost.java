@@ -56,6 +56,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
@@ -96,6 +99,45 @@ public final class MobileHost {
     }
 
     /**
+     * Starts the library as {@link #start(Context)} does from any thread, for a service, a job or a receiver: on the
+     * main thread, which this waits for. True when this call started it, false when it was running. Waits without a
+     * timeout, so never call it while the main thread waits for the calling thread
+     */
+    public static boolean startInBackground(final Context context) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            boolean starting = !started;
+            start(context);
+            return starting;
+        }
+        FutureTask<Boolean> start = new FutureTask<>(new Callable<Boolean>() {
+            @Override
+            public Boolean call() {
+                boolean starting = !started;
+                start(context);
+                return starting;
+            }
+        });
+        new Handler(Looper.getMainLooper()).post(start);
+        // The posted start runs anyway, so an interrupt waits it out and stays set for the caller
+        boolean interrupted = false;
+        try {
+            while (true) {
+                try {
+                    return start.get();
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+        } catch (ExecutionException e) {
+            throw e.getCause() instanceof RuntimeException ? (RuntimeException) e.getCause() : new IllegalStateException(e.getCause());
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /**
      * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m" or
      * "-XX:Name=value". Call before start, one the library does not know fails the start.
      * The start sets user.timezone, user.language, user.country, user.script and
@@ -112,7 +154,8 @@ public final class MobileHost {
      * Loads lib&lt;libraryName&gt;.so, creates its isolate and hands over the app's directories.
      * Call on the main thread, later calls do nothing. Native code then calls into the library
      * from any thread with mobile_platform_thread() of mobile_platform.h. Throws when the isolate
-     * does not start.
+     * does not start. A start without an activity reports BACKGROUND until one resumes, so a host with
+     * its own activity starts with it: one whose activity is already resumed reads BACKGROUND until its next resume.
      *
      * @param logOutput sends the library's System.out and System.err to logcat as the tags stdout and stderr, Android drops them otherwise
      */
@@ -231,6 +274,9 @@ public final class MobileHost {
         if (context instanceof Activity) {
             current = (Activity) context;
             nativeActivity(current);
+        } else {
+            // A start from a service or a receiver has no activity in front, until one resumes
+            nativeAppState(2);
         }
     }
 

@@ -1,0 +1,177 @@
+package us.hebi.mobile.network.android;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+/**
+ * The Android API calls of MobileConnectivity, called by the image through JNI (mobile_connectivity.c):
+ * ConnectivityManager's default network and its callback, and the Data Saver switch.
+ *
+ * @author Florian Enner
+ * @since 2 Dec 2026
+ */
+public final class DalvikConnectivity {
+
+    // The bits of MobileConnectivity.NetworkState.of
+    static int state(Context context) {
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        Network network = manager == null ? null : manager.getActiveNetwork();
+        return network == null ? 0 : flagsOf(manager, manager.getNetworkCapabilities(network));
+    }
+
+    // Android refuses the same callback twice, so a second start does nothing. Without a default network Android
+    // calls nothing, so that is reported as 0 unless a callback came first
+    static synchronized void start(Context context) {
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        if (manager == null || registered) {
+            return;
+        }
+        DalvikConnectivity.manager = manager;
+        capabilities = null;
+        reported = false;
+        try {
+            manager.registerDefaultNetworkCallback(callback, main);
+        } catch (RuntimeException e) {
+            Log.w("mobile-connectivity", "no default network callback", e);
+            return;
+        }
+        try {
+            IntentFilter filter = new IntentFilter(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED);
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(dataSaver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                context.registerReceiver(dataSaver, filter);
+            }
+        } catch (RuntimeException e) {
+            manager.unregisterNetworkCallback(callback);
+            Log.w("mobile-connectivity", "no Data Saver receiver", e);
+            return;
+        }
+        registered = true;
+        if (manager.getActiveNetwork() == null) {
+            main.post(() -> {
+                if (!reported) {
+                    report(null);
+                }
+            });
+        }
+    }
+
+    static synchronized void stop(Context context) {
+        if (registered) {
+            manager.unregisterNetworkCallback(callback);
+            context.unregisterReceiver(dataSaver);
+            registered = false;
+        }
+    }
+
+    // The main thread
+    private static void report(NetworkCapabilities current) {
+        capabilities = current;
+        reported = true;
+        nativeState(flagsOf(manager, current));
+    }
+
+    private static int flagsOf(ConnectivityManager manager, NetworkCapabilities capabilities) {
+        if (capabilities == null) {
+            return 0;
+        }
+        int flags = 0;
+        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            flags |= CONNECTED;
+        }
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            flags |= METERED;
+        }
+        // Data Saver holds back only metered networks, and not for an app the user exempted
+        boolean saving = (flags & METERED) != 0
+                && manager.getRestrictBackgroundStatus() == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED;
+        if (saving || Build.VERSION.SDK_INT >= 35
+                && !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED)) {
+            flags |= CONSTRAINED;
+        }
+        // hasTransport is false for numbers a version does not know, so later ones count as other
+        for (int transport = 0; transport < 32; transport++) {
+            if (capabilities.hasTransport(transport)) {
+                flags |= transportBit(transport);
+            }
+        }
+        return flags;
+    }
+
+    private static int transportBit(int transport) {
+        switch (transport) {
+            case NetworkCapabilities.TRANSPORT_WIFI:
+                return WIFI;
+            case NetworkCapabilities.TRANSPORT_CELLULAR:
+                return CELLULAR;
+            case NetworkCapabilities.TRANSPORT_ETHERNET:
+                return ETHERNET;
+            case NetworkCapabilities.TRANSPORT_VPN:
+                return VPN;
+            default:
+                return OTHER;
+        }
+    }
+
+    private static final Handler main = new Handler(Looper.getMainLooper());
+
+    // The main thread, through the handler. Since Android 8 every onAvailable is followed by onCapabilitiesChanged
+    private static final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
+
+        @Override
+        public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+            report(capabilities);
+        }
+
+        @Override
+        public void onLost(Network network) {
+            report(null);
+        }
+
+    };
+
+    // The main thread, only while registered. The network's capabilities stay the same when the switch changes, so
+    // the callback's last ones are read again
+    private static final BroadcastReceiver dataSaver = new BroadcastReceiver() {
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (reported) {
+                report(capabilities);
+            }
+        }
+
+    };
+
+    // Calls MobileConnectivity.onState in the image (mobile_connectivity.c)
+    private static native void nativeState(int flags);
+
+    private DalvikConnectivity() {
+    }
+
+    private static volatile ConnectivityManager manager; // the callback's
+    private static boolean registered;
+    private static volatile NetworkCapabilities capabilities; // the callback's last, null without a network
+    private static volatile boolean reported; // since the start
+
+    private static final int CONNECTED = 1;
+    private static final int METERED = 1 << 1;
+    private static final int CONSTRAINED = 1 << 2;
+    private static final int WIFI = 1 << 3;
+    private static final int CELLULAR = 1 << 4;
+    private static final int ETHERNET = 1 << 5;
+    private static final int VPN = 1 << 6;
+    private static final int OTHER = 1 << 7;
+
+}

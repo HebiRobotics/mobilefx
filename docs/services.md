@@ -11,9 +11,12 @@ This page covers what an app can ask of the phone beyond its user interface. The
 | camera preview and video recording | `us.hebi.mobile.camera.MobileCamera` |
 | one picture from the system's camera | `us.hebi.mobile.pictures.MobilePictures` |
 | location | `us.hebi.mobile.location.MobileLocation` |
+| microphone as 16-bit PCM | `us.hebi.mobile.audio.MobileAudio` |
 | share sheet, document and photo pickers | `us.hebi.mobile.files.MobileFiles` |
 | web pages over the app | `us.hebi.mobile.browser.MobileBrowser` |
+| the store's review prompt and the app's store page | `us.hebi.mobile.store.MobileStore` |
 | UDP on the local network, http and https for `URL.openConnection` | `us.hebi.mobile.network.MobileNetwork` |
+| whether the phone is online, on WiFi or cellular, and whether data costs | `us.hebi.mobile.network.MobileConnectivity` |
 
 All of them are in `mobilefx-platform`, which comes with `mobilefx-host`. Its jar brings the native code, the Android permissions, and the `Info.plist` entries of each service. The app's build compiles and collects them only for the services that the app uses, as described in [What a build declares](#what-a-build-declares). A library without JavaFX depends on `mobilefx-platform` alone:
 
@@ -176,6 +179,40 @@ Good to know: on Android the user may allow only the approximate location. That 
 
 On the desktop, `isAvailable()` and `isEnabled()` are false, the permission is `DENIED`, and `start()` returns false.
 
+## MobileAudio
+
+The microphone as 16-bit PCM, mono or stereo, at the rate the system gives. The system's audio thread writes into a native ring, and the app's own thread drains it into a buffer it owns, as with the batches of `MobileSensors`:
+
+```java
+MobileAudio.requestPermission().thenAccept(status -> {
+    AudioFormat format = MobileAudio.start(new AudioFormat(48_000, 1));
+    if (format == null) {
+        return;   // no microphone, no permission or another app has it
+    }
+    Thread.ofPlatform().start(() -> {
+        var samples = ShortBuffer.allocate(4800);
+        while (running && MobileAudio.getFormat() != null) {   // null once the system ended it
+            samples.clear();
+            int frames = MobileAudio.read(samples, 100_000_000L);   // waits up to 100 ms
+            consume(samples.flip(), MobileAudio.getReadNanos());
+        }
+        MobileAudio.stop();
+    });
+});
+```
+
+`start` never asks for the permission, it returns null without it. The reading loop runs on a thread of its own, since the future may complete on the FX thread or the system's main thread.
+
+`start` returns the format the system gave, whose rate may differ from the one asked. *Processing* picks what the system does to the sound first: `RAW` by default, for measuring, or `VOICE` with echo cancellation and noise suppression for a call. `getReadNanos()` is the capture time of the first frame of the last read on `MobilePlatform.clockNanos()`, and `getDroppedFrames()` counts the frames the ring had no room for because reads came too seldom.
+
+When the system ends the capture, as with a headset plugged in or out or another audio route, the next read starts it again in the same format. A listener from `addListener` hears when the rate changed, or null when it could not start again. An interruption such as a call on iOS usually ends the capture, since the call still holds the microphone at that read, and the app starts it again later.
+
+It brings Android's `RECORD_AUDIO` permission and the microphone's usage description of iOS. On iOS the app's audio session has the microphone's category, mode and rate only while a capture runs, and the stop lets other apps' audio resume.
+
+Good to know: capture is for the foreground only. Android gives silence in the background and while the user's microphone switch is off, without an error.
+
+On the desktop a `TargetDataLine` of `javax.sound` captures, `RAW` and `VOICE` are the same there, the permission is `GRANTED` and no frames are counted as dropped.
+
 ## MobileFiles
 
 _MobileFiles_ opens the system's share sheet and its document and photo pickers. None of them needs a permission, not even for the photo library.
@@ -215,6 +252,20 @@ For a sign-in, `authenticate(uri, callbackScheme)` shows the page on the system'
 
 On the desktop, `isAvailable()` is false and `open` does nothing. A desktop build of the app uses `MobilePlatform.openUrl` there.
 
+## MobileStore
+
+The system's review prompt, SKStoreReviewController on iOS and Play In-App Review on Android, and the app's page in the store:
+
+```java
+MobileStore.requestReview().whenCompleteAsync((done, error) -> continueWork(), Platform::runLater);
+```
+
+The system decides whether the prompt shows, iOS at most three times a year and Play by its own quota, and neither tells the app whether it did or the user wrote a review, so the future completes the same either way. It fails with a `MobileServiceException` of reason `UNAVAILABLE` at once on the desktop, and of reason `FAILED` when the app has nothing in front to show it over or Play's review service fails. On the desktop `isAvailable()` is false. On Android `isAvailable()` is true with the Play Store installed, and only an app that calls `requestReview` gets Play's review library.
+
+On Android the prompt shows only in a build installed from Play, through a testing track or internal app sharing, so a debug or sideloaded build completes normally and shows nothing. On iOS a build run from Xcode shows it on every call and a TestFlight build never. Both stores ask apps to call it at a natural pause, such as after a finished task, and not from a button, since the prompt may not show.
+
+`openStoreListing()` opens the Play Store's page of the app on Android, its web page when the phone has no Play Store, and the App Store's review page on iOS. iOS needs the app's App Store id, the number in its App Store URL, as `-Dmobile.app.appStoreId` in the image build arguments, and throws an `IllegalStateException` without it. On the desktop it opens the App Store's page in the browser when the id is set. A page that does not open is logged.
+
 ## MobileNetwork
 
 _MobileNetwork_ covers what UDP on the local network needs from the system, as well as the http and https URL handlers.
@@ -224,6 +275,25 @@ _MobileNetwork_ covers what UDP on the local network needs from the system, as w
 - `enableUrlProtocols()` puts the `http` and `https` URL handlers into the image. A native image needs this before `URL.openConnection`, `openStream`, or JavaFX's `new Image(url)` can open an http or https address. It adds the TLS code, which is about 8 MB. `java.net.http.HttpClient` works without it, and on the desktop the call does nothing.
 
 An app that calls `setMulticastEnabled` or `setReceiveBufferSize` gets Android's `CHANGE_WIFI_MULTICAST_STATE` permission and iOS's local network usage description. Every app has `INTERNET`. An app that talks to the local network only through the JDK's sockets adds `NSLocalNetworkUsageDescription` to its own `Info.plist`. On the desktop, `setMulticastEnabled` does nothing, and `setReceiveBufferSize` goes through the JDK.
+
+## MobileConnectivity
+
+The state of the phone's default network: whether it is connected, metered or constrained, and which kinds of interface it uses. It comes from NWPathMonitor on iOS and from the default network callback of Android's `ConnectivityManager`.
+
+```java
+MobileConnectivity.addListener(state -> showOffline(!state.isConnected()), Platform::runLater);
+if (MobileConnectivity.getState().isMetered()) {
+    say("large downloads wait for WiFi");
+}
+```
+
+Connected means that the system has a usable path to the internet, on Android a network that the system validated. It does not mean that a given server answers, so a request can still fail and the app handles that as before. Metered is cellular or a hotspot, and constrained is the user's wish to save data: Low Data Mode on iOS, Data Saver on a metered network on Android, and from Android 15 also a bandwidth constrained network. WiFi says nothing about iOS's local network permission. The transports are `WIFI`, `CELLULAR`, `ETHERNET`, `VPN` and `OTHER`, those of the default network also while it is not connected, so a WiFi without internet reads as not connected on `WIFI`.
+
+The system watches the network from the first listener until the last one is removed. A listener is told the current state once after it was added, then each state that differs from the one before, on the system's thread unless its executor moves it: a queue of its own on iOS, the main thread on Android. `getState()` returns the listeners' latest state once the system reported to them, and otherwise asks the system. On iOS that waits for the first path of a monitor of its own, at most a second.
+
+Good to know: iOS has no VPN type and reports a VPN as `OTHER`, as it does other interfaces. Android's `ACCESS_NETWORK_STATE` is a normal permission, which the build declares and nobody is asked for. The state is the foreground's: while Android blocks the app's traffic in the background, listeners still get the network as connected.
+
+On the desktop `isAvailable()` is false, the state is connected with `OTHER` when any interface other than loopback is up, never metered or constrained, and listeners are never called.
 
 ## Not there
 

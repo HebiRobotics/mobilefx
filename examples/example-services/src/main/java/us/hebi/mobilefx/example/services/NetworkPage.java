@@ -1,9 +1,12 @@
 package us.hebi.mobilefx.example.services;
 
+import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import us.hebi.mobile.network.MobileConnectivity;
+import us.hebi.mobile.network.MobileConnectivity.NetworkStateListener;
 import us.hebi.mobile.network.MobileNetwork;
 
 import java.io.IOException;
@@ -12,7 +15,7 @@ import java.nio.channels.DatagramChannel;
 
 /**
  * MobileNetwork: takes and releases the multicast lock, and asks for a receive buffer on a
- * socket and on a channel's socket.
+ * socket and on a channel's socket. MobileConnectivity: shows the network's state and watches it.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -49,8 +52,35 @@ class NetworkPage extends VBox {
             }
         });
 
+        Button state = new Button("Network state");
+        state.setOnAction(event -> say("available " + MobileConnectivity.isAvailable() + ", " + MobileConnectivity.getState()));
+        Button watch = new Button("Watch network");
+        watch.setOnAction(event -> {
+            if (watching == null) {
+                watching = current -> say("network " + current);
+                MobileConnectivity.addListener(watching, Platform::runLater);
+                watch.setText("Stop watching");
+            } else {
+                stopWatching();
+                watch.setText("Watch network");
+            }
+        });
+
         said.setWrapText(true);
-        getChildren().addAll(new FlowPane(12, 12, acquire, release, socket, channel), said);
+        getChildren().addAll(new FlowPane(12, 12, acquire, release, socket, channel, state, watch), said);
+        sceneProperty().addListener((property, old, scene) -> {
+            if (scene == null) {
+                stopWatching();
+                watch.setText("Watch network");
+            }
+        });
+    }
+
+    private void stopWatching() {
+        if (watching != null) {
+            MobileConnectivity.removeListener(watching);
+            watching = null;
+        }
     }
 
     // The JDK's own call first, which is what the module is measured against
@@ -70,6 +100,7 @@ class NetworkPage extends VBox {
     }
 
     private final Label said = new Label();
+    private NetworkStateListener watching;
 
     private static final int BUFFER_BYTES = 2 * 1024 * 1024;
 
