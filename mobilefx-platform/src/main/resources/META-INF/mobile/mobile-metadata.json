@@ -28,32 +28,6 @@
       }
     },
     {
-      "name": "bluetooth",
-      "condition": { "typeReached": "us.hebi.mobile.bluetooth.MobileBluetooth" },
-      "android": {
-        "sources": [
-          "android/java/us/hebi/mobile/bluetooth/android/DalvikBluetooth.java",
-          "android/java/us/hebi/mobile/bluetooth/android/DalvikBleConnection.java"
-        ],
-        "natives": [
-          "native/common/mobile_bluetooth_ring.h",
-          "native/common/mobile_bluetooth_ring.c",
-          "native/android/mobile_bluetooth.c"
-        ],
-        "manifest": "android/bluetooth.xml"
-      },
-      "ios": {
-        "usageDescriptions": {
-          "NSBluetoothAlwaysUsageDescription": "Finds and talks to Bluetooth devices nearby."
-        },
-        "natives": [
-          "native/common/mobile_bluetooth_ring.h",
-          "native/common/mobile_bluetooth_ring.c",
-          "native/ios/mobile_bluetooth.m"
-        ]
-      }
-    },
-    {
       "name": "sensors",
       "condition": { "typeReached": "us.hebi.mobile.sensors.MobileSensors" },
       "android": {
@@ -152,30 +126,6 @@
       }
     },
     {
-      "name": "audio",
-      "condition": { "typeReached": "us.hebi.mobile.audio.MobileAudio" },
-      "android": {
-        "permissions": [ "android.permission.RECORD_AUDIO" ],
-        "natives": [
-          "native/common/mobile_audio_ring.h",
-          "native/common/mobile_audio_ring.c",
-          "native/android/mobile_audio.c",
-          "native/android/mobile_audio_record.c"
-        ]
-      },
-      "ios": {
-        "usageDescriptions": {
-          "NSMicrophoneUsageDescription": "Records sound with the microphone."
-        },
-        "natives": [
-          "native/common/mobile_audio_ring.h",
-          "native/common/mobile_audio_ring.c",
-          "native/ios/mobile_audio.m",
-          "native/ios/mobile_audio_record.m"
-        ]
-      }
-    },
-    {
       "name": "pictures",
       "condition": { "typeReached": "us.hebi.mobile.pictures.MobilePictures" },
       "android": {
@@ -188,92 +138,6 @@
           "NSCameraUsageDescription": "Takes pictures and records videos with the camera."
         },
         "natives": [ "native/ios/mobile_pictures.m" ]
-      }
-    },
-    {
-      "name": "store",
-      "condition": { "typeReached": "us.hebi.mobile.store.MobileStore" },
-      "android": {
-        "sources": [ "android/java/us/hebi/mobile/store/android/DalvikStore.java" ],
-        "natives": [ "native/android/mobile_store.c" ],
-        "manifest": "android/store.xml"
-      },
-      "ios": {
-        "natives": [ "native/ios/mobile_store.m" ]
-      }
-    },
-    {
-      "name": "store-review",
-      "condition": { "methodReached": [ "us.hebi.mobile.store.MobileStore#requestReview" ] },
-      "android": {
-        "sources": [ "android/java/us/hebi/mobile/store/android/DalvikStoreReview.java" ],
-        "dependencies": [ "com.google.android.play:review:2.0.2" ]
-      }
-    },
-    {
-      "name": "notifications",
-      "condition": { "typeReached": "us.hebi.mobile.notifications.MobileNotifications" },
-      "android": {
-        "permissions": [ "android.permission.POST_NOTIFICATIONS" ],
-        "sources": [
-          "android/java/us/hebi/mobile/notifications/android/DalvikNotifications.java",
-          "android/java/us/hebi/mobile/notifications/android/DalvikNotificationReceiver.java"
-        ],
-        "natives": [ "native/android/mobile_notifications.c" ]
-      },
-      "ios": {
-        "natives": [
-          "native/ios/mobile_notification_center.h",
-          "native/ios/mobile_notification_center.m",
-          "native/ios/mobile_notifications.m"
-        ]
-      }
-    },
-    {
-      "name": "notifications-schedule",
-      "condition": { "methodReached": [ "us.hebi.mobile.notifications.MobileNotifications#schedule" ] },
-      "android": {
-        "permissions": [ "android.permission.RECEIVE_BOOT_COMPLETED" ],
-        "manifest": "android/notifications.xml"
-      }
-    },
-    {
-      "name": "notifications-exact",
-      "condition": {
-        "methodReached": [
-          "us.hebi.mobile.notifications.Notification$Builder#exact",
-          "us.hebi.mobile.notifications.MobileNotifications#canScheduleExact",
-          "us.hebi.mobile.notifications.MobileNotifications#openExactAlarmSettings"
-        ]
-      },
-      "android": {
-        "permissions": [ "android.permission.SCHEDULE_EXACT_ALARM" ]
-      }
-    },
-    {
-      "name": "push",
-      "condition": { "typeReached": "us.hebi.mobile.notifications.MobilePush" },
-      "android": {
-        "natives": [ "native/android/mobile_push.c" ]
-      },
-      "ios": {
-        "natives": [
-          "native/ios/mobile_notification_center.h",
-          "native/ios/mobile_notification_center.m",
-          "native/ios/mobile_push.m"
-        ]
-      }
-    },
-    {
-      "name": "push-firebase",
-      "condition": { "methodReached": [ "us.hebi.mobile.notifications.MobilePush#register" ] },
-      "android": {
-        "sources": [
-          "android/java/us/hebi/mobile/notifications/android/DalvikPush.java",
-          "android/java/us/hebi/mobile/notifications/android/DalvikPushService.java"
-        ],
-        "dependencies": [ "com.google.firebase:firebase-messaging:26.0.2" ],
-        "manifest": "android/push.xml"
       }
     }
   ]

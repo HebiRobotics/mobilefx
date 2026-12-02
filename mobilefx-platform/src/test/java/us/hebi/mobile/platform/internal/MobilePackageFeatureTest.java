@@ -710,7 +710,7 @@ public class MobilePackageFeatureTest {
                 compileSdk=36
                 # The API level the app targets, which Google Play raises every year
                 targetSdk=36
-                # :mobile compiles at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
+                # The app and :mobile compile at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
                 android.javaCompile.suppressSourceTargetDeprecationWarning=true
                 """, MobilePackageFeature.gradleProperties("us.hebi.mobilefx.example.hello", "Café \\ Bar", "28", 36));
     }

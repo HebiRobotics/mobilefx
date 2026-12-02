@@ -15,19 +15,25 @@ static OnState onState;
 #define CONNECTED (1 << 0)
 #define METERED (1 << 1)
 #define CONSTRAINED (1 << 2)
-#define WIFI (1 << 3)
-#define CELLULAR (1 << 4)
-#define ETHERNET (1 << 5)
-#define OTHER (1 << 7)
+#define BLOCKED (1 << 3)
+#define WIFI (1 << 4)
+#define CELLULAR (1 << 5)
+#define ETHERNET (1 << 6)
+#define OTHER (1 << 8)
 
 // The listeners' monitor, nil while there are none. MobileConnectivity calls start and stop one at a time
 static nw_path_monitor_t monitor;
 
-// A VPN is an interface of type other
+// A VPN is an interface of type other. Blocked when the user switched off cellular data or WiFi for the app
 static int flagsOf(nw_path_t path) {
     int flags = 0;
     if (nw_path_get_status(path) == nw_path_status_satisfied) {
         flags |= CONNECTED;
+    } else {
+        nw_path_unsatisfied_reason_t reason = nw_path_get_unsatisfied_reason(path);
+        if (reason == nw_path_unsatisfied_reason_cellular_denied || reason == nw_path_unsatisfied_reason_wifi_denied) {
+            flags |= BLOCKED;
+        }
     }
     if (nw_path_is_expensive(path)) {
         flags |= METERED;

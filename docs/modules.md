@@ -2,7 +2,7 @@
 
 This page describes what each module of this repository is for. [Architecture](architecture.md) explains how they work together, and [Building](building.md) explains how an app is built with them.
 
-The repository publishes three artifacts in the group `us.hebi.mobile`. `mobilefx-platform` is the base without JavaFX and provides the operating system services. `mobilefx-controls` has the controls and their themes. `mobilefx-host` runs a JavaFX app on the phones and provides the platform's views as nodes. An app depends on `mobilefx-host`, which brings the other two along. `mobilefx-styles` is only used by the build.
+The repository publishes four artifacts in the group `us.hebi.mobile`. `mobilefx-platform` is the base without JavaFX and provides the operating system services. `mobilefx-controls` has the controls and their themes. `mobilefx-host` runs a JavaFX app on the phones and provides the platform's views as nodes. An app depends on `mobilefx-host`, which brings the platform and the controls along. `mobilefx-incubator` adds experimental services on top of `mobilefx-platform`, and an app adds it only when it uses one of them. `mobilefx-styles` is only used by the build.
 
 Below the JavaFX modules sits an OS integration layer for Java code, which GraalVM native-image builds into a shared library for Android and iOS. The library itself comes from jdk-mobile-libs, which supplies the JDK parts for both targets. This repository adds what an app needs on top of that. It provides a host that starts the library and tells it where it may write, and a way for optional modules to bring native code that talks to the operating system.
 
@@ -61,10 +61,10 @@ The API that an app builds on consists of the public classes of these packages:
 - `us.hebi.mobilefx.controls`: the controls, `MobileRoot`, `Shell`, `MobileTheme`, `MobileOs`, the overlays, and building blocks such as `Gestures`, `Drag`, `Scrolling`, `Motion`, `Icons`, `Styles`, `TextRole`, and `InputTraits`. The classes whose names end in `Skin` are not included.
 - `us.hebi.mobilefx.controls.motion`: `Spring`, `SpringTransition`, and `Fling`.
 - `us.hebi.mobilefx.host`: `MobileApplication`, `MobileFxLauncher`, `MobileFx`, and `EditableText`, plus `RenderCounters` in `us.hebi.mobilefx.host.diagnostics` for measurements.
-- `us.hebi.mobile.platform`: `MobilePlatform`, `MobilePermission`, and `PermissionStatus`, plus `MobileNatives` for a module with natives of its own.
-- `us.hebi.mobile.settings` and `us.hebi.mobile.securestorage` in `mobilefx-platform`, and the one class of each service package: `MobileBrowser`, `MobileCamera`, `MobileFiles`, `MobileLocation`, `MobileNetwork`, `MobilePictures`, and `MobileSensors` with `SensorSamples`.
+- `us.hebi.mobile.platform`: `MobilePlatform`, `MobilePermission`, `PermissionStatus`, and `MobileServiceException`, plus `MobileNatives` for a module with natives of its own.
+- `us.hebi.mobile.settings` and `us.hebi.mobile.securestorage` in `mobilefx-platform`, and the entry classes of each service package: `MobileBrowser`, `MobileCamera`, `MobileFiles`, `MobileLocation`, `MobileNetwork`, `MobileConnectivity`, `MobilePictures`, and `MobileSensors` with `SensorSamples`.
 - `us.hebi.mobilefx.camera`: `CameraView`.
 
-The following are experimental and may change in any release: `us.hebi.mobilefx.web`, `us.hebi.mobilefx.media`, and `us.hebi.mobilefx.maps`, the test support in `us.hebi.mobilefx.testing` (`FxTester`, `FxTest`, `Touch`, `Find`, `FakeHost`, `SlowPaths`), and `SnapshotWriter`.
+The following are experimental and may change in any release: `us.hebi.mobilefx.web`, `us.hebi.mobilefx.media`, and `us.hebi.mobilefx.maps`, the services of `mobilefx-incubator` in `us.hebi.mobile.incubator.store`, `us.hebi.mobile.incubator.bluetooth`, `us.hebi.mobile.incubator.notifications`, and `us.hebi.mobile.incubator.audio`, the test support in `us.hebi.mobilefx.testing` (`FxTester`, `FxTest`, `Touch`, `Find`, `FakeHost`, `SlowPaths`), and `SnapshotWriter`.
 
 Not API are the `Skin` classes, which are public only because the stylesheets name them in `-fx-skin`, and the `internal` packages. These are `us.hebi.mobile.platform.internal` and `us.hebi.mobilefx.host.internal` with the fixes of JavaFX, which the build and the hosts use.

@@ -77,7 +77,7 @@ Maven can also run the Gradle build as its last step. The `android` profiles of 
 mvn package -Pandroid -pl examples/example-hello -am "-Dandroid.gradle=assembleDebug"
 ```
 
-The generated module carries only its namespace, `compileSdk`, `minSdk`, Java 8, and the dependency list. Its `compileSdk` comes from the `compileSdk` property in the app's `gradle.properties` when there is one, and otherwise from the newest platform installed in the SDK. The app's project owns `targetSdk`, the version, signing, and the build types. A release is `mvn package -Pandroid` followed by `./gradlew bundleRelease` in `android/`, which is what `scripts/ci/android-release.sh` does.
+The generated module carries only its namespace, `compileSdk`, `minSdk`, Java 8, and the dependency list. The app module compiles at Java 8 too, since Gradle on GraalVM cannot build the JDK image of a higher level. Its `compileSdk` comes from the `compileSdk` property in the app's `gradle.properties` when there is one, and otherwise from the newest platform installed in the SDK. The app's project owns `targetSdk`, the version, signing, and the build types. A release is `mvn package -Pandroid` followed by `./gradlew bundleRelease` in `android/`, which is what `scripts/ci/android-release.sh` does.
 
 ## A JavaFX app
 

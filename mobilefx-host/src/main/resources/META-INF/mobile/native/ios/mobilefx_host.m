@@ -542,6 +542,7 @@ static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, i
 static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger renderBuffer) {
     MobileFxSurface *target = drawing;
     drawing = nil;
+    BOOL attaching = NO;
     // under Prism's render lock, which the native views' changes are made under too
     id taken = mobile_platform_native_view_take();
     if (target == nil || target->failed) {
@@ -574,6 +575,7 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
             return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
         }
         attach(target);
+        attaching = YES;
     }
     BOOL synced = taken != nil || mobile_platform_native_view_any_shown();
     GLsync fence = glFenceSyncAPPLE(GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE, 0);
@@ -584,6 +586,17 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
     dispatch_async(presenter, ^{
         blit(target, fence, shared, width, height, taken, synced);
     });
+    // The simulator's copy leaves the surface empty, and a still scene draws no next frame, so the window stayed
+    // black until the first input. One more frame draws straight into the surface. It is asked for after this one
+    // is out, since a repaint asked for while the scene still paints was seen to get lost
+    if (attaching) {
+        UIView *view = target->view;
+        dispatch_async(presenter, ^{
+            dispatch_async(dispatch_get_main_queue(), ^{
+                repaintGlassViews(view);
+            });
+        });
+    }
     return YES;
 }
 

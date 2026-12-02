@@ -41,6 +41,12 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-controls</artifactId>
         </dependency>
+        <!-- AndroidCheckProjectTest's every project compiles the incubator's Dalvik sources too -->
+        <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobilefx-incubator</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>us.hebi.graalvm</groupId>
             <artifactId>reachability-annotations</artifactId>

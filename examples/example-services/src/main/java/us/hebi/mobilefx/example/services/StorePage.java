@@ -5,7 +5,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.store.MobileStore;
+import us.hebi.mobile.incubator.store.MobileStore;
 
 /**
  * MobileStore: asks for the system's review prompt and opens the app's store page. The label shows whether the

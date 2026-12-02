@@ -189,8 +189,6 @@ xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/MyApp
 xcrun simctl launch booted com.example.myapp
 ```
 
-In the iOS 27 simulator the app can stay black after it starts, also on a fresh install. It draws once it has been in the background: open another app and switch back. It has not been seen on an iPhone.
-
 ## Where to go from here
 
 - [Components](components.md) and the [controls reference](../mobilefx-controls/README.md#controls) for what to build screens from, and the sampler (`examples/example-sampler`) to see each control move.

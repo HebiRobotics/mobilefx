@@ -994,6 +994,21 @@ public class ChartsDemoTest {
         assertEquals("Start", page.getRun().getText());
     }
 
+    // the fake starts no capture, so the first read answers -1 as after a capture the system ended
+    @FxTest
+    public void anEndedCapturePausesTheRun() throws Exception {
+        var microphone = new FakeMicrophone(PermissionStatus.GRANTED);
+        microphone.rate = 48_000;
+        var page = (ChartsPage) show(microphone).getCurrentPage();
+        FxTester.settle(page.getContent().getScene());
+        page.getRun().fire();
+        assertTrue(page.isRunning(), "running");
+
+        FxTester.waitForEvents();
+        assertFalse(page.isRunning(), "paused");
+        assertEquals("Start", page.getRun().getText());
+    }
+
     @FxTest
     public void writesSnapshots() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {

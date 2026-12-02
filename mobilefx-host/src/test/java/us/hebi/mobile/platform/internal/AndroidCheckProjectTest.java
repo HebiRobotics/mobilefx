@@ -33,6 +33,7 @@ public class AndroidCheckProjectTest {
         Path main = writeProject("every", true).resolve("src").resolve("main");
         assertTrue(Files.isRegularFile(main.resolve("java/us/hebi/mobile/camera/android/DalvikCamera.java")));
         assertTrue(Files.isRegularFile(main.resolve("java/us/hebi/mobilefx/web/android/DalvikWebView.java")));
+        assertTrue(Files.isRegularFile(main.resolve("java/us/hebi/mobile/bluetooth/android/DalvikBluetooth.java")));
     }
 
     @Test
@@ -40,6 +41,7 @@ public class AndroidCheckProjectTest {
         Path main = writeProject("none", false).resolve("src").resolve("main");
         assertFalse(Files.exists(main.resolve("java/us/hebi/mobile/camera/android")));
         assertFalse(Files.exists(main.resolve("java/us/hebi/mobilefx/web/android")));
+        assertFalse(Files.exists(main.resolve("java/us/hebi/mobile/bluetooth/android")));
     }
 
     // The app project in target/android-check/<name>/android and its library module in target/android, which it returns,
@@ -87,7 +89,7 @@ public class AndroidCheckProjectTest {
                 entries.add(Path.of(url.toURI()).getParent().getParent().getParent());
             }
         }
-        assertTrue(entries.size() >= 2, "mobilefx-platform and mobilefx-host, not " + entries);
+        assertTrue(entries.size() >= 3, "mobilefx-platform, mobilefx-incubator and mobilefx-host, not " + entries);
         return entries;
     }
 

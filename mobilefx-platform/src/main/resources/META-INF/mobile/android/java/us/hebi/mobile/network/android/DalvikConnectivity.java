@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,15 +22,26 @@ import android.util.Log;
  */
 public final class DalvikConnectivity {
 
-    // The bits of MobileConnectivity.NetworkState.of
+    // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app it blocks, so only
+    // the deprecated NetworkInfo tells that apart, then without the network's capabilities
     static int state(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
-        return network == null ? 0 : flagsOf(manager, manager.getNetworkCapabilities(network));
+        if (network == null) {
+            return manager != null && Build.VERSION.SDK_INT >= 29 && isBlocked(manager) ? BLOCKED : 0;
+        }
+        return flagsOf(manager, manager.getNetworkCapabilities(network), false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isBlocked(ConnectivityManager manager) {
+        NetworkInfo info = manager.getActiveNetworkInfo();
+        return info != null && info.getDetailedState() == NetworkInfo.DetailedState.BLOCKED;
     }
 
     // Android refuses the same callback twice, so a second start does nothing. Without a default network Android
-    // calls nothing, so that is reported as 0 unless a callback came first
+    // calls nothing, so that is reported as 0 unless a callback came first. Since Android 10 a blocked one is called
+    // back like any other
     static synchronized void start(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         if (manager == null || registered) {
@@ -37,7 +49,9 @@ public final class DalvikConnectivity {
         }
         DalvikConnectivity.manager = manager;
         capabilities = null;
+        blocked = false;
         reported = false;
+        pending = false;
         try {
             manager.registerDefaultNetworkCallback(callback, main);
         } catch (RuntimeException e) {
@@ -57,7 +71,7 @@ public final class DalvikConnectivity {
             return;
         }
         registered = true;
-        if (manager.getActiveNetwork() == null) {
+        if (state(context) == 0) {
             main.post(() -> {
                 if (!reported) {
                     report(null);
@@ -78,18 +92,14 @@ public final class DalvikConnectivity {
     private static void report(NetworkCapabilities current) {
         capabilities = current;
         reported = true;
-        nativeState(flagsOf(manager, current));
+        nativeState(flagsOf(manager, current, blocked));
     }
 
-    private static int flagsOf(ConnectivityManager manager, NetworkCapabilities capabilities) {
+    private static int flagsOf(ConnectivityManager manager, NetworkCapabilities capabilities, boolean blocked) {
         if (capabilities == null) {
             return 0;
         }
-        int flags = 0;
-        if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
-            flags |= CONNECTED;
-        }
+        int flags = blocked ? BLOCKED : CONNECTED;
         if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
             flags |= METERED;
         }
@@ -126,16 +136,37 @@ public final class DalvikConnectivity {
 
     private static final Handler main = new Handler(Looper.getMainLooper());
 
-    // The main thread, through the handler. Since Android 8 every onAvailable is followed by onCapabilitiesChanged
+    // The main thread, through the handler. Since Android 8 every onAvailable is followed by onCapabilitiesChanged, and
+    // since Android 10 then by onBlockedStatusChanged, so there the report waits for the latter
     private static final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
 
         @Override
+        public void onAvailable(Network network) {
+            blocked = false;
+            pending = Build.VERSION.SDK_INT >= 29;
+        }
+
+        @Override
         public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
-            report(capabilities);
+            if (pending) {
+                DalvikConnectivity.capabilities = capabilities;
+            } else {
+                report(capabilities);
+            }
+        }
+
+        @Override
+        public void onBlockedStatusChanged(Network network, boolean blocked) {
+            DalvikConnectivity.blocked = blocked;
+            if (pending || reported) {
+                pending = false;
+                report(capabilities);
+            }
         }
 
         @Override
         public void onLost(Network network) {
+            blocked = false;
             report(null);
         }
 
@@ -163,15 +194,18 @@ public final class DalvikConnectivity {
     private static volatile ConnectivityManager manager; // the callback's
     private static boolean registered;
     private static volatile NetworkCapabilities capabilities; // the callback's last, null without a network
+    private static volatile boolean blocked; // the callback's last for the default network
     private static volatile boolean reported; // since the start
+    private static volatile boolean pending; // from onAvailable to onBlockedStatusChanged
 
     private static final int CONNECTED = 1;
     private static final int METERED = 1 << 1;
     private static final int CONSTRAINED = 1 << 2;
-    private static final int WIFI = 1 << 3;
-    private static final int CELLULAR = 1 << 4;
-    private static final int ETHERNET = 1 << 5;
-    private static final int VPN = 1 << 6;
-    private static final int OTHER = 1 << 7;
+    private static final int BLOCKED = 1 << 3;
+    private static final int WIFI = 1 << 4;
+    private static final int CELLULAR = 1 << 5;
+    private static final int ETHERNET = 1 << 6;
+    private static final int VPN = 1 << 7;
+    private static final int OTHER = 1 << 8;
 
 }

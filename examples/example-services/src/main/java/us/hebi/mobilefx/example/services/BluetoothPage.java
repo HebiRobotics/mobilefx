@@ -10,15 +10,16 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import us.hebi.mobile.bluetooth.BleCharacteristic;
-import us.hebi.mobile.bluetooth.BleConnection;
-import us.hebi.mobile.bluetooth.BleService;
-import us.hebi.mobile.bluetooth.MobileBluetooth;
-import us.hebi.mobile.bluetooth.MobileBluetooth.AdapterStateListener;
-import us.hebi.mobile.bluetooth.MobileBluetooth.ScanListener;
-import us.hebi.mobile.bluetooth.ScanFilter;
-import us.hebi.mobile.bluetooth.ScanResult;
-import us.hebi.mobile.bluetooth.ScanSession;
+import us.hebi.mobile.incubator.bluetooth.BleCharacteristic;
+import us.hebi.mobile.incubator.bluetooth.BleConnection;
+import us.hebi.mobile.incubator.bluetooth.BleService;
+import us.hebi.mobile.incubator.bluetooth.MobileBluetooth;
+import us.hebi.mobile.incubator.bluetooth.MobileBluetooth.AdapterStateListener;
+import us.hebi.mobile.incubator.bluetooth.MobileBluetooth.ScanListener;
+import us.hebi.mobile.incubator.bluetooth.ScanFilter;
+import us.hebi.mobile.incubator.bluetooth.ScanResult;
+import us.hebi.mobile.incubator.bluetooth.ScanSession;
+import us.hebi.mobile.incubator.bluetooth.WriteType;
 import us.hebi.mobile.platform.MobileServiceException;
 
 import java.nio.ByteBuffer;
@@ -167,7 +168,7 @@ class BluetoothPage extends VBox {
                 say("disconnected: " + reason.getReason() + ", " + reason.getMessage());
             }, Platform::runLater);
             disconnect.setDisable(false);
-            say("connected to " + name(device) + ", write up to " + connection.getMaxWriteLength(false)
+            say("connected to " + name(device) + ", write up to " + connection.getMaxWriteLength(WriteType.WITHOUT_RESPONSE)
                     + " bytes without response, discovering");
             connection.discoverServices().whenCompleteAsync((found, failed) -> showServices(opened, found, failed),
                     Platform::runLater);

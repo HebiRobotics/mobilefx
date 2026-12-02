@@ -124,7 +124,6 @@ public enum MobileFxHost {
 final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        NSLog("mobilefx-host: didFinishLaunching applicationState %ld", application.applicationState.rawValue)
         MobileFxHost.start()
         return true
     }
@@ -151,7 +150,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        NSLog("mobilefx-host: willConnectTo applicationState %ld", UIApplication.shared.applicationState.rawValue)
         // Glass puts its window into the scene of the first window it finds, without one it makes a window no scene shows
         if MobileFxHost.scene == nil, let windowScene = scene as? UIWindowScene {
             let window = UIWindow(windowScene: windowScene)
@@ -164,10 +162,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if MobileFxHost.scene !== scene {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
             return
-        }
-        // A scene connected in a launch to the background launches JavaFX once it comes to the foreground
-        if UIApplication.shared.applicationState != .background {
-            MobileFxHost.launch()
         }
         MobileFxHost.opened(options.urlContexts)
         options.userActivities.forEach(MobileFxHost.continued)

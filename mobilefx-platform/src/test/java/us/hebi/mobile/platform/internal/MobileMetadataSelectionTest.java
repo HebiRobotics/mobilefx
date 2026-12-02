@@ -2,18 +2,12 @@ package us.hebi.mobile.platform.internal;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -138,87 +132,6 @@ public class MobileMetadataSelectionTest {
             last = index;
         }
         assertFalse(report.contains("plain.jar"));
-    }
-
-    @Test
-    public void onlyTheReviewPromptBringsPlaysLibrary() throws IOException {
-        String store = "us.hebi.mobile.store.MobileStore";
-        String review = "android/java/us/hebi/mobile/store/android/DalvikStoreReview.java";
-        MobileMetadataSelection listing = selectPlatform(store, store + "#openStoreListing");
-        assertTrue(listing.excludedFiles("platform.jar").contains(review));
-        assertFalse(listing.excludedFiles("platform.jar").contains("android/java/us/hebi/mobile/store/android/DalvikStore.java"));
-        assertEquals(Map.of(), MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), listing));
-
-        MobileMetadataSelection prompt = selectPlatform(store, store + "#requestReview");
-        assertFalse(prompt.excludedFiles("platform.jar").contains(review));
-        assertEquals(Map.of("platform.jar", List.of("com.google.android.play:review:2.0.2")),
-                MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), prompt));
-    }
-
-    @Test
-    public void onlyExactNotificationsDeclareExactAlarms() throws IOException {
-        String notifications = "us.hebi.mobile.notifications.MobileNotifications";
-        String exactAlarm = "android.permission.SCHEDULE_EXACT_ALARM";
-        MobileMetadataSelection inexact = selectPlatform(notifications,
-                Set.of(notifications + "#schedule", notifications + "#getPending")::contains);
-        assertTrue(inexact.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(inexact.androidPermissions().contains(exactAlarm));
-        assertTrue(inexact.excludedEntries().stream().anyMatch(entry -> entry.contains("notifications-exact") && entry.contains("not reached")));
-
-        MobileMetadataSelection exact = selectPlatform(notifications, "us.hebi.mobile.notifications.Notification$Builder#exact");
-        assertTrue(exact.androidPermissions().contains(exactAlarm));
-    }
-
-    @Test
-    public void onlyRegisteringForPushBringsFirebase() throws IOException {
-        String push = "us.hebi.mobile.notifications.MobilePush";
-        String dalvikPush = "android/java/us/hebi/mobile/notifications/android/DalvikPush.java";
-        String service = "android/java/us/hebi/mobile/notifications/android/DalvikPushService.java";
-        MobileMetadataSelection listening = selectPlatform(push, push + "#addMessageListener");
-        assertTrue(listening.excludedFiles("platform.jar").containsAll(List.of(dalvikPush, service, "android/push.xml")));
-        assertFalse(listening.excludedFiles("platform.jar").contains("native/android/mobile_push.c"));
-        assertFalse(listening.excludedFiles("platform.jar").contains("native/ios/mobile_notification_center.m"));
-        assertEquals(Map.of(), MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), listening));
-
-        MobileMetadataSelection registering = selectPlatform(push, push + "#register");
-        assertFalse(registering.excludedFiles("platform.jar").contains(dalvikPush));
-        assertFalse(registering.excludedFiles("platform.jar").contains(service));
-        assertFalse(registering.excludedFiles("platform.jar").contains("android/push.xml"));
-        assertEquals(Map.of("platform.jar", List.of("com.google.firebase:firebase-messaging:26.0.2")),
-                MobilePackageFeature.androidLibraries(List.of("platform.jar"), Map.of(), registering));
-        assertFalse(registering.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(registering.androidPermissions().contains("android.permission.RECEIVE_BOOT_COMPLETED"));
-    }
-
-    @Test
-    public void onlySchedulingDeclaresTheBootReceiver() throws IOException {
-        String notifications = "us.hebi.mobile.notifications.MobileNotifications";
-        String boot = "android.permission.RECEIVE_BOOT_COMPLETED";
-        MobileMetadataSelection asking = selectPlatform(notifications, notifications + "#requestPermission");
-        assertTrue(asking.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(asking.androidPermissions().contains(boot));
-        assertTrue(asking.excludedFiles("platform.jar").contains("android/notifications.xml"));
-
-        MobileMetadataSelection scheduling = selectPlatform(notifications, notifications + "#schedule");
-        assertTrue(scheduling.androidPermissions().contains(boot));
-        assertFalse(scheduling.excludedFiles("platform.jar").contains("android/notifications.xml"));
-    }
-
-    // This module's own metadata, with one type and one method reached
-    private static MobileMetadataSelection selectPlatform(String type, String method) throws IOException {
-        return selectPlatform(type, method::equals);
-    }
-
-    private static MobileMetadataSelection selectPlatform(String type, Predicate<String> methods) throws IOException {
-        Path mobile = Path.of("src", "main", "resources", "META-INF", "mobile");
-        Set<String> files;
-        try (Stream<Path> walk = Files.walk(mobile)) {
-            files = walk.filter(Files::isRegularFile).map(file -> mobile.relativize(file).toString().replace('\\', '/')).collect(Collectors.toSet());
-        }
-        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
-        classPath.put("platform.jar", new MobileMetadataSelection.ClassPathEntry(MobileMetadata.parse("platform.jar!META-INF/mobile/mobile-metadata.json",
-                Files.readAllBytes(mobile.resolve("mobile-metadata.json"))), files));
-        return new MobileMetadataSelection(classPath, name -> true, name -> true, type::equals, methods);
     }
 
 }

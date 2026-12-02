@@ -50,6 +50,7 @@
 
     <modules>
         <module>mobilefx-platform</module>
+        <module>mobilefx-incubator</module>
         <module>mobilefx-host</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
@@ -113,6 +114,11 @@
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobilefx-platform</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobile</groupId>
+                <artifactId>mobilefx-incubator</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -109,7 +109,7 @@ The only exception is a _NativeView_ used for showing native content. During ren
 
 ## Getting started
 
-Each app depends on `mobilefx-host`, which adds the controls and native code for platform integration.
+Each app depends on `mobilefx-host`, which adds the controls and native code for platform integration. The experimental services, such as Bluetooth, notifications, and the microphone, come with `mobilefx-incubator` ([its README](mobilefx-incubator/README.md)).
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 

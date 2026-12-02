@@ -11,12 +11,13 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobileServiceException;
+import us.hebi.mobile.platform.MobileServiceException.Reason;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.Listeners;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
@@ -257,7 +258,7 @@ public final class MobileCamera {
      * @param file replaced if it exists
      * @return file once it is complete, on the OS's thread for the camera. Fails with an
      * IllegalStateException while the preview is not running and on the desktop, where
-     * isAvailable() is false, and with an IOException when the capture failed
+     * isAvailable() is false, and with a MobileServiceException of reason FAILED when the capture failed
      */
     public static CompletableFuture<Path> takeStill(Path file) {
         if (!isAvailable()) {
@@ -337,7 +338,7 @@ public final class MobileCamera {
         } else if (error.equals(NOT_RUNNING)) {
             still.future.completeExceptionally(new IllegalStateException(NOT_RUNNING));
         } else {
-            still.future.completeExceptionally(new IOException("no still for " + still.file + ": " + error));
+            still.future.completeExceptionally(new MobileServiceException(Reason.FAILED, "no still for " + still.file + ": " + error));
         }
     }
 

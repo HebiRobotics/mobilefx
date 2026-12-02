@@ -368,7 +368,7 @@ mvn -Pdesktop package          # target/MyApp, an executable for the build host
 
 The Android build stops at the library module. `./gradlew installDebug` or `./gradlew bundleRelease` in `android/` then builds the app from it, which is what `scripts/ci/android-release.sh` does for a release.
 
-The module carries only its namespace, `compileSdk`, `minSdk`, Java 8, and the dependency list, so `targetSdk`, the version, signing, and the build types stay in the app's project. Its `compileSdk` comes from the `compileSdk` property in `android/gradle.properties` when the project sets it. Otherwise it is the newest platform installed in the SDK.
+The module carries only its namespace, `compileSdk`, `minSdk`, Java 8, and the dependency list, so `targetSdk`, the version, signing, and the build types stay in the app's project. The app module compiles at Java 8 too, since Gradle on GraalVM cannot build the JDK image of a higher level. Its `compileSdk` comes from the `compileSdk` property in `android/gradle.properties` when the project sets it. Otherwise it is the newest platform installed in the SDK.
 
 The pom's `gradle` execution in the `android` profile and its `android-gradle` profile form an optional last step. This step runs the Gradle tasks in `android.gradle` from Maven, for example `mvn -Pandroid package "-Dandroid.gradle=installDebug"`.
 

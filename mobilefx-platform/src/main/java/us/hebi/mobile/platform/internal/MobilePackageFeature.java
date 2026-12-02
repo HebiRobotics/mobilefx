@@ -428,7 +428,7 @@ public class MobilePackageFeature implements Feature {
                 compileSdk=%d
                 # The API level the app targets, which Google Play raises every year
                 targetSdk=%d
-                # :mobile compiles at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
+                # The app and :mobile compile at Java 8, as Gradle on GraalVM cannot build the JDK image of a higher level
                 android.javaCompile.suppressSourceTargetDeprecationWarning=true
                 """.formatted(propertyValue(applicationId), propertyValue(label), minSdk, compileSdk, compileSdk);
     }

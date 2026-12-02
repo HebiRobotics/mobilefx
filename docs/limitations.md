@@ -27,6 +27,9 @@ The desktop JVM and the desktop images run the controls and the app's own code i
 - The base of `mobilefx-platform` works. Settings and secure storage are kept in files, the directories are the system's, `openUrl` opens the desktop's browser, and the device and screen getters are empty or zero.
 - `MobileSensors`, `MobileLocation`, `MobileCamera`, `MobileFiles`, `MobilePictures`, and `MobileBrowser` are not available. Their `isAvailable()` is false, and their permissions, where they have one, are `DENIED`. A start returns false, or a future completes right away, empty or with null. `MobileCamera.takeStill` fails with an `IllegalStateException`.
 - `MobileNetwork` goes through the JDK. The multicast switch does nothing, and the receive buffer is set on the socket.
+- `MobileBluetooth`, in `mobilefx-incubator`, is not available. The adapter is `UNSUPPORTED`, and the permission is `DENIED`. A scan and a connect fail right away with `UNAVAILABLE`.
+- `MobileConnectivity` reads the network interfaces. Its `isAvailable()` is false, and the status is `CONNECTED` when any interface other than loopback is up, otherwise `DISCONNECTED`. Listeners are never called.
+- `MobileNotifications`, in `mobilefx-incubator`, shows nothing. Its `isAvailable()` is false, a schedule fails with `UNAVAILABLE`, and nothing is pending.
 - `CameraView`, `WebView`, `MediaView`, and `MapView` show a transparent placeholder. A `WebView` fails every load with `LOAD_FAILED`, and its scripts and web data calls complete exceptionally. A `MediaPlayer` fails with `OPERATION_UNSUPPORTED` right after it is created.
 
 On the desktop, an app guards a feature with `isAvailable()`, or it uses JavaFX's own `FileChooser` or `MobilePlatform.openUrl`. Fallbacks for some of these may come in later releases.

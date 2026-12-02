@@ -25,7 +25,7 @@ public interface MobileApplication {
     void start(MobileRoot root);
 
     /**
-     * Left the background, once per return. On iOS before the app is active again
+     * Left the background, once per return, not before the app was active once. On iOS before the app is active again
      */
     default void foreground() {
     }
@@ -37,13 +37,15 @@ public interface MobileApplication {
     }
 
     /**
-     * Stopped taking input while visible: a call, Control Center, and on the way to the background
+     * Stopped taking input while visible: a call, Control Center, and on the way to the background. Not before the
+     * app was active once
      */
     default void inactive() {
     }
 
     /**
-     * Went to the background, the place to save the app's state. The system may end the app from there without stop()
+     * Went to the background, the place to save the app's state. The system may end the app from there without stop().
+     * Not before the app was active once, so an app sent home before that gets none
      */
     default void background() {
     }

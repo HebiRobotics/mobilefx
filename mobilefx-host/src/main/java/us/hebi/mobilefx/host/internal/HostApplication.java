@@ -74,10 +74,11 @@ public final class HostApplication extends Application {
         app.stop();
     }
 
-    private static void forward(MobileRoot root) {
+    static void forward(MobileRoot root) {
         MobileFx.keyboardOverlapProperty().addListener((obs, old, keyboard) ->
                 root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
         MobileFx.setBackHandler(() -> app.back(root));
+        wasActive = MobileFx.appStateProperty().get() == AppState.ACTIVE;
         MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));
     }
 
@@ -150,8 +151,11 @@ public final class HostApplication extends Application {
         return new IllegalArgumentException("mobilefx.safeArea takes iphone, android-tall or top,right,bottom,left in scene px, not '" + value + "'");
     }
 
-    private static void changed(AppState old, AppState state) {
-        if (state == AppState.BACKGROUND) {
+    // the start passes BACKGROUND and INACTIVE on iOS, the app hears of changes once it was active
+    static void changed(AppState old, AppState state) {
+        if (!wasActive) {
+            wasActive = state == AppState.ACTIVE;
+        } else if (state == AppState.BACKGROUND) {
             app.background();
         } else if (old == AppState.BACKGROUND) {
             app.foreground();
@@ -170,6 +174,7 @@ public final class HostApplication extends Application {
 
     // MobileFxLauncher's, before Application.launch makes this
     public static MobileApplication app;
+    static boolean wasActive;
     public static Runnable systemSettings;
 
 }

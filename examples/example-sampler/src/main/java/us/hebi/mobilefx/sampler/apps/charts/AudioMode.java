@@ -14,8 +14,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.audio.AudioFormat;
-import us.hebi.mobile.audio.MobileAudio;
+import us.hebi.mobile.incubator.audio.AudioFormat;
+import us.hebi.mobile.incubator.audio.MobileAudio;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobile.platform.PermissionStatus;
@@ -214,6 +214,10 @@ final class AudioMode extends ChartMode {
             public void handle(long now) {
                 drainSamples.clear();
                 int n = MobileAudio.read(drainSamples, 0);
+                if (n < 0) {
+                    pause.run();
+                    return;
+                }
                 for (int i = 0; i < n; i++) {
                     drainScratch[i] = drainSamples.get(i) / 32768f;
                 }

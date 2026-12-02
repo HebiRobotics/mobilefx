@@ -17,8 +17,10 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.host.MobileApplication;
+import us.hebi.mobilefx.host.MobileFx;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
  * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges.
  * The Android stage covers the screen from its first layout, not first at the scene's preferred size. Kiosk mode
- * stays full screen without a cursor
+ * stays full screen without a cursor. The app hears of state changes only once it was active, from the start when it
+ * starts active
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -56,6 +59,7 @@ public class HostApplicationTest {
     @AfterEach
     public void hide() {
         HostApplication.app = null;
+        HostApplication.wasActive = false;
         onFx(() -> {
             if (stage != null) {
                 stage.hide();
@@ -150,6 +154,74 @@ public class HostApplicationTest {
             assertEquals(Cursor.NONE, stage.getScene().getCursor());
             return null;
         });
+    }
+
+    @Test
+    public void statesReachTheAppOnceItWasActive() {
+        var calls = new ArrayList<String>();
+        HostApplication.app = new MobileApplication() {
+            @Override
+            public void start(MobileRoot root) {
+            }
+
+            @Override
+            public void foreground() {
+                calls.add("foreground");
+            }
+
+            @Override
+            public void active() {
+                calls.add("active");
+            }
+
+            @Override
+            public void inactive() {
+                calls.add("inactive");
+            }
+
+            @Override
+            public void background() {
+                calls.add("background");
+            }
+        };
+        // iOS starts in the background and launches JavaFX once the scene comes to the foreground
+        HostApplication.changed(AppState.BACKGROUND, AppState.INACTIVE);
+        HostApplication.changed(AppState.INACTIVE, AppState.ACTIVE);
+        assertEquals(List.of(), calls, "the start");
+
+        HostApplication.changed(AppState.ACTIVE, AppState.INACTIVE);
+        HostApplication.changed(AppState.INACTIVE, AppState.BACKGROUND);
+        HostApplication.changed(AppState.BACKGROUND, AppState.ACTIVE);
+        assertEquals(List.of("inactive", "background", "foreground", "active"), calls);
+    }
+
+    @Test
+    public void appThatStartsActiveHearsTheFirstChange() {
+        var calls = new ArrayList<String>();
+        HostApplication.app = new MobileApplication() {
+            @Override
+            public void start(MobileRoot root) {
+            }
+
+            @Override
+            public void inactive() {
+                calls.add("inactive");
+            }
+        };
+        // the desktop starts active, without a change to it
+        try {
+            onFx(() -> {
+                HostApplication.forward(new MobileRoot());
+                return null;
+            });
+            HostApplication.changed(AppState.ACTIVE, AppState.INACTIVE);
+            assertEquals(List.of("inactive"), calls);
+        } finally {
+            onFx(() -> {
+                MobileFx.setBackHandler(null);
+                return null;
+            });
+        }
     }
 
     // the app's Escape on the stage for tests of the host's package, HostApplication.app goes back to null after

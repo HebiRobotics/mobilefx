@@ -14,6 +14,17 @@ android {
         versionName = providers.gradleProperty("versionName").getOrElse("1.0")
         manifestPlaceholders["label"] = providers.gradleProperty("label").get()
     }
+
+    // Java 8 like :mobile, as Gradle on GraalVM cannot build the JDK image of a higher level
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+// Without javac's warning that Java 8 is obsolete
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Xlint:-options")
 }
 
 dependencies {

@@ -5,11 +5,11 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.audio.AudioFormat;
-import us.hebi.mobile.audio.AudioRecording;
-import us.hebi.mobile.audio.AudioRecording.Encoding;
-import us.hebi.mobile.audio.MobileAudio;
-import us.hebi.mobile.audio.MobileAudio.FormatListener;
+import us.hebi.mobile.incubator.audio.AudioFormat;
+import us.hebi.mobile.incubator.audio.AudioRecording;
+import us.hebi.mobile.incubator.audio.AudioRecording.Encoding;
+import us.hebi.mobile.incubator.audio.MobileAudio;
+import us.hebi.mobile.incubator.audio.MobileAudio.FormatListener;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobileServiceException;
 
@@ -37,9 +37,7 @@ class AudioPage extends VBox {
         start.setOnAction(event -> start());
         Button stop = new Button("Stop");
         stop.setOnAction(event -> stop());
-        Button wav = new Button("Record WAV");
         wav.setOnAction(event -> record(Encoding.WAV, "audio.wav"));
-        Button aac = new Button("Record AAC");
         aac.setOnAction(event -> record(Encoding.AAC, "audio.m4a"));
         Button end = new Button("End recording");
         end.setOnAction(event -> endRecording());
@@ -59,6 +57,7 @@ class AudioPage extends VBox {
             }
         });
 
+        showCapture();
         said.setWrapText(true);
         said.setText((MobileAudio.isAvailable() ? "microphone available" : "microphone not available")
                 + ", permission " + MobileAudio.checkPermission());
@@ -78,6 +77,7 @@ class AudioPage extends VBox {
             return;
         }
         say("started " + format);
+        showCapture();
         MobileAudio.addListener(changed, Platform::runLater);
         reader = new Thread(this::read, "services-audio");
         reader.setDaemon(true);
@@ -92,6 +92,14 @@ class AudioPage extends VBox {
         }
         MobileAudio.removeListener(changed);
         MobileAudio.stop();
+        showCapture();
+    }
+
+    // Record needs a running capture
+    private void showCapture() {
+        boolean stopped = MobileAudio.getFormat() == null;
+        wav.setDisable(stopped);
+        aac.setDisable(stopped);
     }
 
     // The reader thread, which shows about every second what came, until the capture stops
@@ -100,9 +108,12 @@ class AudioPage extends VBox {
         long frames = 0;
         int peak = 0;
         long shown = System.nanoTime();
-        while (!Thread.currentThread().isInterrupted() && MobileAudio.getFormat() != null) {
+        while (!Thread.currentThread().isInterrupted()) {
             samples.clear();
             int count = MobileAudio.read(samples, 100_000_000L);
+            if (count < 0) {
+                return;
+            }
             for (int i = 0; i < count; i++) {
                 peak = Math.max(peak, Math.abs(samples.get(i)));
             }
@@ -158,7 +169,12 @@ class AudioPage extends VBox {
     }
 
     private final Label said = new Label();
-    private final FormatListener changed = format -> say("the system changed the capture to " + format);
+    private final Button wav = new Button("Record WAV");
+    private final Button aac = new Button("Record AAC");
+    private final FormatListener changed = format -> {
+        say("the system changed the capture to " + format);
+        showCapture();
+    };
     private Thread reader;
     private volatile AudioRecording recording;
 

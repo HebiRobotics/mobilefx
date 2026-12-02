@@ -18,16 +18,16 @@ import java.util.Enumeration;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * The state of the default network as NWPathMonitor on iOS and ConnectivityManager's default
- * network callback on Android report it. Connected means the OS has a usable path to the internet,
- * not that a given host answers. The module brings Android's ACCESS_NETWORK_STATE permission, a
- * normal one that needs no request.
+ * network callback on Android report it. Connected means the OS has a network the app may use,
+ * not that the internet or a given host answers. The module brings Android's ACCESS_NETWORK_STATE
+ * permission, a normal one that needs no request.
  * <p>
- * The state is the foreground's: while Android blocks the app's traffic in the background, as Data
- * Saver and Doze do, listeners still get the network as connected and getState() without a listener
- * reads it as not connected.
+ * Android reports a network the app is kept off as blocked from Android 10, which includes Data
+ * Saver and battery restrictions while the app is in the background.
  * <p>
  * Each method names the thread it calls back on.
  *
@@ -36,12 +36,9 @@ import java.util.concurrent.Executor;
  */
 public final class MobileConnectivity {
 
-    public interface NetworkStateListener {
-
-        void onNetworkState(NetworkState state);
-
-    }
-
+    /**
+     * Later releases may name more kinds of interface, which read OTHER until then
+     */
     public enum Transport {
         WIFI,
         CELLULAR,
@@ -50,18 +47,39 @@ public final class MobileConnectivity {
         OTHER
     }
 
+    public enum Status {
+
+        /**
+         * There is a default network the app may use: a satisfied path on iOS, one that is not
+         * blocked on Android, an interface other than loopback that is up on the desktop. Not that
+         * the internet is reachable, so a captive portal or a WiFi without uplink is connected
+         */
+        CONNECTED,
+
+        /**
+         * A network exists but the OS keeps this app off it: on Android 10 and later an always-on
+         * VPN in lockdown while the VPN is down, data restricted for the app, or Data Saver and
+         * battery restrictions in the background; on iOS data switched off for the app in Settings
+         */
+        BLOCKED,
+
+        /**
+         * No network the app could use
+         */
+        DISCONNECTED
+    }
+
     /**
      * The default network at one point in time
      */
     public static final class NetworkState {
 
         /**
-         * @return whether the OS reports a usable path: a satisfied path on iOS, a network with
-         * internet that Android validated, so not behind a captive portal. Not whether a given host
-         * is reachable, nor on iOS whether the app may talk to the local network
+         * @return the status of the app's use of the default network. Not whether a given host is
+         * reachable, nor on iOS whether the app may talk to the local network
          */
-        public boolean isConnected() {
-            return connected;
+        public Status getStatus() {
+            return status;
         }
 
         /**
@@ -81,9 +99,9 @@ public final class MobileConnectivity {
         }
 
         /**
-         * @return the kinds of interface of the default network, also while it is not connected,
-         * as on a WiFi without internet, and empty without one. iOS has no VPN type and reports one
-         * as OTHER, which other interfaces are as well
+         * @return the kinds of interface of the default network, also while it is blocked except
+         * from getState() without a listener on Android, and empty without one. iOS has no VPN
+         * type and reports one as OTHER, which other interfaces are as well
          */
         public Set<Transport> getTransports() {
             return transports;
@@ -98,22 +116,22 @@ public final class MobileConnectivity {
                 return false;
             }
             NetworkState other = (NetworkState) obj;
-            return connected == other.connected && metered == other.metered && constrained == other.constrained
+            return status == other.status && metered == other.metered && constrained == other.constrained
                     && transports.equals(other.transports);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(connected, metered, constrained, transports);
+            return Objects.hash(status, metered, constrained, transports);
         }
 
         @Override
         public String toString() {
-            return "NetworkState{connected=" + connected + ", metered=" + metered + ", constrained=" + constrained
+            return "NetworkState{status=" + status + ", metered=" + metered + ", constrained=" + constrained
                     + ", transports=" + transports + "}";
         }
 
-        // The natives' bits: connected, metered, constrained, then one per Transport in its order
+        // The natives' bits: connected, metered, constrained, blocked, then one per Transport in its order
         static NetworkState of(int flags) {
             EnumSet<Transport> transports = EnumSet.noneOf(Transport.class);
             for (Transport transport : Transport.values()) {
@@ -121,18 +139,20 @@ public final class MobileConnectivity {
                     transports.add(transport);
                 }
             }
-            return new NetworkState((flags & CONNECTED) != 0, (flags & METERED) != 0, (flags & CONSTRAINED) != 0,
+            Status status = (flags & CONNECTED) != 0 ? Status.CONNECTED
+                    : (flags & BLOCKED) != 0 ? Status.BLOCKED : Status.DISCONNECTED;
+            return new NetworkState(status, (flags & METERED) != 0, (flags & CONSTRAINED) != 0,
                     Collections.unmodifiableSet(transports));
         }
 
-        private NetworkState(boolean connected, boolean metered, boolean constrained, Set<Transport> transports) {
-            this.connected = connected;
+        private NetworkState(Status status, boolean metered, boolean constrained, Set<Transport> transports) {
+            this.status = status;
             this.metered = metered;
             this.constrained = constrained;
             this.transports = transports;
         }
 
-        private final boolean connected;
+        private final Status status;
         private final boolean metered;
         private final boolean constrained;
         private final Set<Transport> transports;
@@ -150,7 +170,7 @@ public final class MobileConnectivity {
     /**
      * The current state, from any thread. Once the OS reported to the listeners it is the one they
      * got last, otherwise the OS is asked. On iOS that waits for the first path of a monitor of its
-     * own, at most a second, and after that the state read before or else not connected. On the
+     * own, at most a second, and after that the state read before or else disconnected. On the
      * desktop connected when any interface other than loopback is up, then with the transport
      * OTHER, never metered or constrained
      */
@@ -185,7 +205,7 @@ public final class MobileConnectivity {
      *                 the OS's thread, a queue of the monitor's own on iOS and the main thread on
      *                 Android, so it must not block
      */
-    public static void addListener(NetworkStateListener listener, Executor executor) {
+    public static void addStateListener(Consumer<NetworkState> listener, Executor executor) {
         Objects.requireNonNull(executor, "executor");
         boolean current;
         synchronized (lock) {
@@ -204,7 +224,7 @@ public final class MobileConnectivity {
                 synchronized (lock) {
                     state = last;
                 }
-                listener.onNetworkState(state);
+                listener.accept(state);
             });
         }
     }
@@ -213,7 +233,7 @@ public final class MobileConnectivity {
      * Stops watching the network with the last listener. A state that is on its way may still
      * reach the listeners that remain
      */
-    public static void removeListener(NetworkStateListener listener) {
+    public static void removeStateListener(Consumer<NetworkState> listener) {
         synchronized (lock) {
             if (listeners.isEmpty()) {
                 return;
@@ -246,7 +266,7 @@ public final class MobileConnectivity {
             monitored = true;
             last = state;
         }
-        listeners.deliver(listener -> listener.onNetworkState(state));
+        listeners.deliver(listener -> listener.accept(state));
     }
 
     private MobileConnectivity() {
@@ -255,10 +275,11 @@ public final class MobileConnectivity {
     private static final int CONNECTED = 1;
     private static final int METERED = 1 << 1;
     private static final int CONSTRAINED = 1 << 2;
-    private static final int TRANSPORT_BIT = 1 << 3;
+    private static final int BLOCKED = 1 << 3;
+    private static final int TRANSPORT_BIT = 1 << 4;
 
     private static final Object lock = new Object();
-    private static final Listeners<NetworkStateListener> listeners = new Listeners<>();
+    private static final Listeners<Consumer<NetworkState>> listeners = new Listeners<>();
     private static NetworkState last; // the one handed out last
     private static boolean monitored; // the OS reported since the first listener
 

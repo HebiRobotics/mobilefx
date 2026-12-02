@@ -6,9 +6,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.notifications.MobileNotifications;
-import us.hebi.mobile.notifications.MobilePush;
-import us.hebi.mobile.notifications.PushMessage;
+import us.hebi.mobile.incubator.notifications.MobileNotifications;
+import us.hebi.mobile.incubator.notifications.MobilePush;
+import us.hebi.mobile.incubator.notifications.PushMessage;
 
 import java.util.ArrayList;
 import java.util.List;

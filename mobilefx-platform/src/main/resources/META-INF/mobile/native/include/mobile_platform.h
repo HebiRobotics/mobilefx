@@ -55,9 +55,10 @@ static inline const char *mobile_platform_utf8(NSString *string) {
 // the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on any thread.
 void mobile_platform_open_url(NSURL *url, bool inPlace);
 
-// The app delegate's calls about remote notifications for MobilePush, which MobileFxHost's app delegate makes. A host
-// with an app delegate of its own calls each from the delegate method of the same name, on the main thread. They do
-// nothing in an image without MobilePush or MobileNotifications, and the app needs the aps-environment entitlement.
+// The app delegate's calls about remote notifications for MobilePush of mobilefx-incubator, which MobileFxHost's app
+// delegate makes. A host with an app delegate of its own calls each from the delegate method of the same name, on the
+// main thread. They do nothing in an image without MobilePush or MobileNotifications, and the app needs the
+// aps-environment entitlement.
 // application:didRegisterForRemoteNotificationsWithDeviceToken:
 void mobile_platform_did_register_for_remote_notifications(NSData *deviceToken);
 // application:didFailToRegisterForRemoteNotificationsWithError:
@@ -65,6 +66,16 @@ void mobile_platform_did_fail_to_register_for_remote_notifications(NSError *erro
 // application:didReceiveRemoteNotification:fetchCompletionHandler:, a background push that reached the running app.
 // The host calls the completion handler with UIBackgroundFetchResultNoData right after, the image runs nothing for it
 void mobile_platform_did_receive_remote_notification(NSDictionary *userInfo);
+
+// Sets the notification center's delegate, which mobile_platform.m calls on the main thread before the launch ends.
+// mobile_platform.m defines it weak and empty, mobilefx-incubator's mobile_notification_center.m in an image with
+// MobileNotifications or MobilePush replaces it
+void mobile_platform_observe_notifications(void);
+
+// mobile_platform.m's, which mobile_notification_center.m calls from mobile_platform_observe_notifications on the main
+// thread: the calls above go to these from then on
+void mobile_platform_set_remote_notification_handlers(void (*registered)(NSData *), void (*failed)(NSError *),
+        void (*received)(NSDictionary *));
 
 @class UIView;
 @class UIWindow;

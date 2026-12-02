@@ -512,10 +512,11 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
 
 // mobile_notification_center.m replaces it in an image that uses MobileNotifications or MobilePush: the notification
 // center's delegate, which gets the tap that started the app only when it is set before the launch ends
-__attribute__((weak)) void mobile_notifications_observe(void) {
+__attribute__((weak)) void mobile_platform_observe_notifications(void) {
 }
 
-// mobile_notification_center.m's from its mobile_notifications_observe on, NULL in an image without it. Main thread
+// mobile_notification_center.m's from its mobile_platform_observe_notifications on, NULL in an image without it. Main
+// thread
 static void (*remoteRegistered)(NSData *deviceToken);
 static void (*remoteFailed)(NSError *error);
 static void (*remoteReceived)(NSDictionary *userInfo);
@@ -556,7 +557,7 @@ void mobile_platform_observe(void) {
         return;
     }
     @autoreleasepool {
-        mobile_notifications_observe();
+        mobile_platform_observe_notifications();
 
         // The ints of MobilePlatform in the image
         observeAppState(UIApplicationDidBecomeActiveNotification, 0);

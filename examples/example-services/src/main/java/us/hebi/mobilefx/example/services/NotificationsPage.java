@@ -5,8 +5,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import us.hebi.mobile.notifications.MobileNotifications;
-import us.hebi.mobile.notifications.Notification;
+import us.hebi.mobile.incubator.notifications.MobileNotifications;
+import us.hebi.mobile.incubator.notifications.LocalNotification;
 
 import java.time.Instant;
 
@@ -51,9 +51,9 @@ class NotificationsPage extends VBox {
         getChildren().addAll(new FlowPane(12, 12, permission, later, exact, alert, pending, cancel, settings), said);
     }
 
-    // The payload of the tap that started the app, then each tap
+    // The tap that started the app, then each tap
     static void listen() {
-        taps = "launch payload " + MobileNotifications.getLaunchPayload();
+        taps = "launch tap " + MobileNotifications.getLaunchTap();
         System.out.println("services: " + taps);
         MobileNotifications.addTapListener((id, payload) -> {
             taps += ", tapped " + id + " " + payload;
@@ -61,12 +61,12 @@ class NotificationsPage extends VBox {
         }, Runnable::run);
     }
 
-    private static Notification.Builder builder(String id) {
-        return Notification.builder().id(id).title("Services").body("The " + id + " notification")
+    private static LocalNotification.Builder builder(String id) {
+        return LocalNotification.builder().id(id).title("Services").body("The " + id + " notification")
                 .time(Instant.now().plusSeconds(10)).payload(id + " payload");
     }
 
-    private void schedule(Notification notification) {
+    private void schedule(LocalNotification notification) {
         MobileNotifications.schedule(notification).whenComplete((done, error) -> {
             String text = (error == null ? "scheduled " + notification.getId() : "schedule " + error.getMessage())
                     + ", thread " + Thread.currentThread().getName();

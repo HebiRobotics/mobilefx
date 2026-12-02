@@ -6,12 +6,13 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.network.MobileConnectivity;
-import us.hebi.mobile.network.MobileConnectivity.NetworkStateListener;
+import us.hebi.mobile.network.MobileConnectivity.NetworkState;
 import us.hebi.mobile.network.MobileNetwork;
 
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.nio.channels.DatagramChannel;
+import java.util.function.Consumer;
 
 /**
  * MobileNetwork: takes and releases the multicast lock, and asks for a receive buffer on a
@@ -58,7 +59,7 @@ class NetworkPage extends VBox {
         watch.setOnAction(event -> {
             if (watching == null) {
                 watching = current -> say("network " + current);
-                MobileConnectivity.addListener(watching, Platform::runLater);
+                MobileConnectivity.addStateListener(watching, Platform::runLater);
                 watch.setText("Stop watching");
             } else {
                 stopWatching();
@@ -78,7 +79,7 @@ class NetworkPage extends VBox {
 
     private void stopWatching() {
         if (watching != null) {
-            MobileConnectivity.removeListener(watching);
+            MobileConnectivity.removeStateListener(watching);
             watching = null;
         }
     }
@@ -100,7 +101,7 @@ class NetworkPage extends VBox {
     }
 
     private final Label said = new Label();
-    private NetworkStateListener watching;
+    private Consumer<NetworkState> watching;
 
     private static final int BUFFER_BYTES = 2 * 1024 * 1024;
 

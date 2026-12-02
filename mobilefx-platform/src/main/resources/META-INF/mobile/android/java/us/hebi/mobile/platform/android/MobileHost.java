@@ -312,8 +312,12 @@ public final class MobileHost {
      */
     public interface NotificationTaps {
 
-        /** Called on the main thread, or on the thread of takeNotificationTaps for the taps before it */
-        void tapped(String id, String payload);
+        /**
+         * Called on the main thread, or on the thread of takeNotificationTaps for the taps before it
+         *
+         * @param extras the intent's, with {@value #NOTIFICATION_ID} and {@value #NOTIFICATION_PAYLOAD} if it has one
+         */
+        void tapped(Bundle extras);
 
     }
 
@@ -332,8 +336,8 @@ public final class MobileHost {
     }
 
     /**
-     * Hands the taps on notifications to MobileNotifications's Android class from now on, the ones that came before
-     * right here, on any thread. A second call takes the place of the first
+     * Hands the taps on notifications to the Android class of MobileNotifications (mobilefx-incubator) from now on, the
+     * ones that came before right here, on any thread. A second call takes the place of the first
      */
     public static void takeNotificationTaps(NotificationTaps taps) {
         List<Bundle> waiting;
@@ -342,13 +346,13 @@ public final class MobileHost {
             waiting = takeTaps(false);
         }
         for (Bundle tap : waiting) {
-            taps.tapped(tap.getString(NOTIFICATION_ID), tap.getString(NOTIFICATION_PAYLOAD));
+            taps.tapped(tap);
         }
     }
 
     /**
-     * Hands the taps on notifications of push messages to MobilePush's Android class from now on, the ones that came
-     * before right here, on any thread. A second call takes the place of the first
+     * Hands the taps on notifications of push messages to the Android class of MobilePush (mobilefx-incubator) from now
+     * on, the ones that came before right here, on any thread. A second call takes the place of the first
      */
     public static void takePushTaps(PushTaps taps) {
         List<Bundle> waiting;
@@ -396,7 +400,7 @@ public final class MobileHost {
         if (push) {
             pushed.tapped(extras);
         } else {
-            notification.tapped(extras.getString(NOTIFICATION_ID), extras.getString(NOTIFICATION_PAYLOAD));
+            notification.tapped(extras);
         }
     }
 
