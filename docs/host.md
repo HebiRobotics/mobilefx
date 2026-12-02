@@ -69,6 +69,23 @@ The host passes the phone's time zone and language the same way, as `user.timezo
 
 Which locales the image has is the app's choice at build time, for formats and for the words of resource bundles alike. It has English (US) unless the build names more with `-H:IncludeLocales`, as `examples/example-sampler/pom.xml` does. A locale outside of them formats as its language if that is in, with plain patterns such as 2026-10-14 if not. So the list names the app's languages besides the locales it formats for.
 
+## Start parameters
+
+MobileFX reads these system properties. On the desktop they go on the command line, on a phone the host adds them as above.
+
+| Property | Where | What it does |
+|---|---|---|
+| `mobilefx.style=ios` | desktop | the iOS look instead of the default Android one; a phone always takes its own |
+| `mobilefx.kiosk=true` | desktop | the window takes the whole screen and the cursor hides, see [Kiosk mode](kiosk.md) |
+| `mobilefx.keyboard=true` | desktop | the theme's software keyboard for a tap on a text field; on in kiosk mode unless `false` |
+| `mobilefx.keyboard.locale=de-CH,en` | desktop | the language of the software keyboard's keys, several switched by its globe key |
+| `mobilefx.safeArea=iphone` | desktop | pads the content like a phone's bars: `iphone`, `android-tall`, or `top,right,bottom,left` in scene pixels |
+| `mobilefx.frameCounter=true` | phone | shows the frames per second, as `MobileFx.frameCounterProperty()` does |
+| `mobilefx.screenReader=true` | phone | keeps the screen reader tree going without a reader, to check the elements with XCUITest, Accessibility Inspector or uiautomator |
+| `mobilefx.snapshotWriter.timing=true` | any | prints the times of each `SnapshotWriter` write |
+
+The tests' own switches are in [Testing](testing.md).
+
 ## Hooks into glass
 
 The host changes JavaFX's glass in a few places that are not public API, so each JavaFX update needs a check on both phones. All of them are in the natives of `mobilefx-host`, under `src/main/resources/META-INF/mobile/native/`.

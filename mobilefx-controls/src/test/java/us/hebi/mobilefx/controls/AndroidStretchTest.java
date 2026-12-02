@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Android's stretch on a large-title page, with the content cached while stretched: a pull past either
  * end grows the rows apart from the pulled edge, along the scroll axis only, and they recede to rest
- * without a jump. Runs in a JVM of its own with -Dmobilefx.controls.platform=android, see the pom.
+ * without a jump. Runs in a JVM of its own with -Dmobilefx.style=android, see the pom.
  * <p>
  * The JVM's JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, only
  * native images get jfx-static-feature's bugfixes.CacheFilterScale. So this checks the scene graph and
@@ -40,7 +40,7 @@ public class AndroidStretchTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        assumeTrue(Motion.ANDROID, "Android's motion only, -Dmobilefx.controls.platform=android");
+        assumeTrue(Motion.ANDROID, "Android's motion only, -Dmobilefx.style=android");
         FxTester.startOrAttach();
     }
 

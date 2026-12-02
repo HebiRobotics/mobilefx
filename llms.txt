@@ -3,6 +3,7 @@
 > A JavaFX library for Android and iOS: self-rendered controls with the look and motion of Compose Material 3 and UIKit, built into a native library with GraalVM native-image.
 
 - [README](README.md): what MobileFX is, a first app, how it works
+- [App guidelines](docs/app-guidelines.md): the rules for app code, building and tests that are easy to get wrong
 - [Controls README](mobilefx-controls/README.md): which control to use, the differences between iOS and Android, languages and FXML. How each control is used, with code, is on its family's page:
   - [Navigation](mobilefx-controls/docs/controls/navigation.md): the root of the scene, the shell with its tabs and pages, and the bars and buttons that move between them
   - [Buttons and cards](mobilefx-controls/docs/controls/buttons-and-cards.md): buttons, icon buttons and the cards that group content
@@ -26,6 +27,7 @@
 - [Building for Android and iOS](docs/building.md): the toolchains and the host projects
 - [The JavaFX host](docs/host.md): what the host does at run time, and its hooks into glass
 - [Store publishing](docs/store-publishing.md): Google Play and TestFlight
+- [Kiosk mode](docs/kiosk.md): a desktop app full screen on a touch panel, with the software keyboard
 - [Architecture](docs/architecture.md): the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering
 - [Modules](docs/modules.md): what each module is for, and which packages are API
 - [Writing a module with native code](docs/native-modules.md): how a jar brings natives, Android classes, permissions and Info.plist entries

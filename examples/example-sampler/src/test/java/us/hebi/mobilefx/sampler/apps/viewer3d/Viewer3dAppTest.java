@@ -97,8 +97,8 @@ public class Viewer3dAppTest {
             var pivot = orbit.getPivot();
             distance = orbit.getDistance();
             double azimuth = orbit.getAzimuth();
-            pinch(page, 40, 80);
-            assertEquals(distance / 2, orbit.getDistance(), 1e-6, "twice the spread, half the distance");
+            pinch(page, 40, 60);
+            assertEquals(distance / 1.5, orbit.getDistance(), 1e-6, "1.5 times the spread, 1/1.5 the distance");
             assertNotEquals(pivot, orbit.getPivot(), "the fingers' middle moved");
             assertEquals(azimuth, orbit.getAzimuth(), "the first finger did not turn it");
             pinch(page, 10, 400);

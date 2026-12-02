@@ -12,7 +12,7 @@ flowchart LR
 
 ## 1. The stock look
 
-A `MobileApplication` installs the theme by itself: the iOS stylesheet on an iPhone, the Android one on an Android phone, light or dark as the system is set, with the stock colors (systemBlue, Material 3's baseline purple), the system's text size and its reduced motion setting. On the desktop it is the Android theme unless `-Dmobilefx.controls.platform=ios` is set.
+A `MobileApplication` installs the theme by itself: the iOS stylesheet on an iPhone, the Android one on an Android phone, light or dark as the system is set, with the stock colors (systemBlue, Material 3's baseline purple), the system's text size and its reduced motion setting. On the desktop it is the Android theme unless `-Dmobilefx.style=ios` is set.
 
 ## 2. Settings of the theme
 

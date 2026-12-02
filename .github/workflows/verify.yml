@@ -1,5 +1,6 @@
 # Builds the JVM modules and runs their tests, and checks what the tests do not: the committed CSS, the JavaFX code
-# under the substitutions, the README's pom and the Dalvik sources. The tests run JavaFX on its Headless platform.
+# under the substitutions and the README's pom, and it compiles the Dalvik sources of the Android projects that
+# AndroidCheckProjectTest writes. The tests run JavaFX on its Headless platform.
 name: verify
 
 on:
@@ -47,14 +48,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: sh scripts/ci/check-docker-graalvm.sh
 
-      # The runner image's Android SDK, the newest platform as in an app's Android image build
-      - name: Dalvik sources
-        if: ${{ !cancelled() }}
-        run: sh scripts/ci/check-dalvik.sh
-
       - name: Build and test
+        id: build
         if: ${{ !cancelled() }}
         run: mvn -B -pl mobilefx-styles,examples/example-sampler,examples/example-services -am verify
+
+      # Against the newest platform of the runner image's Android SDK, as in an app's Android image build
+      - name: Dalvik sources of an app with every metadata entry
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: mobilefx-host/target/android-check/every/android
+        run: ./gradlew --no-daemon -q :mobile:compileReleaseJavaWithJavac
+
+      - name: Dalvik sources of an app with no conditional metadata entry
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: mobilefx-host/target/android-check/none/android
+        run: ./gradlew --no-daemon -q :mobile:compileReleaseJavaWithJavac
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

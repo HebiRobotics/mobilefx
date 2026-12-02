@@ -32,7 +32,7 @@ Usage notes and code for each control are on its family's page in the [controls 
 
 ## Buttons
 
-<img src="images/components/buttons-ios.png" width="240" alt="Buttons page, iOS theme"> <img src="images/components/buttons-android.png" width="240" alt="Buttons page, Android theme">
+<img src="graphics/screens/buttons-ios-light.png" width="240" alt="Buttons page, iOS theme"> <img src="graphics/screens/buttons-android-light.png" width="240" alt="Buttons page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ Usage notes and code for each control are on its family's page in the [controls 
 
 ## Selection
 
-<img src="images/selection-ios-light.png" width="240" alt="Selection page, iOS theme"> <img src="images/selection-android-light.png" width="240" alt="Selection page, Android theme">
+<img src="graphics/screens/selection-ios-light.png" width="240" alt="Selection page, iOS theme"> <img src="graphics/screens/selection-android-light.png" width="240" alt="Selection page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ Usage notes and code for each control are on its family's page in the [controls 
 
 ## Text fields
 
-<img src="images/components/text-fields-ios.png" width="240" alt="Text fields page, iOS theme"> <img src="images/components/text-fields-android.png" width="240" alt="Text fields page, Android theme">
+<img src="graphics/screens/text-fields-ios-light.png" width="240" alt="Text fields page, iOS theme"> <img src="graphics/screens/text-fields-android-light.png" width="240" alt="Text fields page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Pickers and menus
 
-<img src="images/components/pickers-ios.png" width="240" alt="Pickers page, iOS theme"> <img src="images/components/pickers-android.png" width="240" alt="Pickers page, Android theme">
+<img src="graphics/screens/pickers-ios-light.png" width="240" alt="Pickers page, iOS theme"> <img src="graphics/screens/pickers-android-light.png" width="240" alt="Pickers page, Android theme">
 
 <img src="images/components/menus-ios.png" width="240" alt="Menus, iOS theme"> <img src="images/components/menus-android.png" width="240" alt="Menus, Android theme">
 
@@ -94,7 +94,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Date and time
 
-<img src="images/date-and-time-ios-light.png" width="240" alt="Date and time page, iOS theme"> <img src="images/date-and-time-android-light.png" width="240" alt="Date and time page, Android theme">
+<img src="graphics/screens/date-and-time-ios-light.png" width="240" alt="Date and time page, iOS theme"> <img src="graphics/screens/date-and-time-android-light.png" width="240" alt="Date and time page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -107,9 +107,9 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Sliders and progress
 
-<img src="images/components/sliders-and-joysticks-ios.png" width="240" alt="Sliders and joysticks page, iOS theme"> <img src="images/components/sliders-and-joysticks-android.png" width="240" alt="Sliders and joysticks page, Android theme">
+<img src="graphics/screens/sliders-and-joysticks-ios-light.png" width="240" alt="Sliders and joysticks page, iOS theme"> <img src="graphics/screens/sliders-and-joysticks-android-light.png" width="240" alt="Sliders and joysticks page, Android theme">
 
-<img src="images/components/progress-and-empty-states-ios.png" width="240" alt="Progress and empty states page, iOS theme"> <img src="images/components/progress-and-empty-states-android.png" width="240" alt="Progress and empty states page, Android theme">
+<img src="graphics/screens/progress-and-empty-states-ios-light.png" width="240" alt="Progress and empty states page, iOS theme"> <img src="graphics/screens/progress-and-empty-states-android-light.png" width="240" alt="Progress and empty states page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -124,7 +124,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Lists
 
-<img src="images/lists-ios-light.png" width="240" alt="Lists page, iOS theme"> <img src="images/lists-android-light.png" width="240" alt="Lists page, Android theme">
+<img src="graphics/screens/lists-ios-light.png" width="240" alt="Lists page, iOS theme"> <img src="graphics/screens/lists-android-light.png" width="240" alt="Lists page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -139,11 +139,11 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Content
 
-<img src="images/carousels-ios-light.png" width="240" alt="Carousels page, iOS theme"> <img src="images/carousels-android-light.png" width="240" alt="Carousels page, Android theme">
+<img src="graphics/screens/carousels-ios-light.png" width="240" alt="Carousels page, iOS theme"> <img src="graphics/screens/carousels-android-light.png" width="240" alt="Carousels page, Android theme">
 
-<img src="images/components/cards-and-sections-ios.png" width="240" alt="Cards and sections page, iOS theme"> <img src="images/components/cards-and-sections-android.png" width="240" alt="Cards and sections page, Android theme">
+<img src="graphics/screens/cards-and-sections-ios-light.png" width="240" alt="Cards and sections page, iOS theme"> <img src="graphics/screens/cards-and-sections-android-light.png" width="240" alt="Cards and sections page, Android theme">
 
-<img src="images/components/avatars-and-tags-ios.png" width="240" alt="Avatars and tags page, iOS theme"> <img src="images/components/avatars-and-tags-android.png" width="240" alt="Avatars and tags page, Android theme">
+<img src="graphics/screens/avatars-and-tags-ios-light.png" width="240" alt="Avatars and tags page, iOS theme"> <img src="graphics/screens/avatars-and-tags-android-light.png" width="240" alt="Avatars and tags page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
@@ -160,20 +160,22 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 | `Tag` | - | - | ~ `Badge` | ~ `Chip` / - | an extra: a small tinted status label |
 | `LicensesPage` | the Acknowledgements page of iOS apps | - | Android's open source licenses screen | `LicensePage` / - | after Flutter's |
 | `Tooltip` (stock) | - | `help` | `PlainTooltip` in a `TooltipBox` | `Tooltip` / - | Material's plain tooltip on a long press. An iPhone has none, so iOS borrows it |
+| `NativeView` | - | `UIViewRepresentable` | `AndroidView`, and `UIKitView` in Compose Multiplatform | `AndroidView` / `UiKitView` | a view of the platform below the scene, which shows through a hole at the node's place, such as `MapView`, `WebView`, `CameraView` and `MediaView` of `mobilefx-host` |
 
 ## Navigation
 
-<img src="images/components-ios-light.png" width="240" alt="A large title, a search bar and the tab bar, iOS theme"> <img src="images/components-android-dark.png" width="240" alt="A search bar and the navigation bar, Android theme">
+<img src="graphics/screens/components-ios-light.png" width="240" alt="A large title, a search bar and the tab bar, iOS theme"> <img src="graphics/screens/components-android-dark.png" width="240" alt="A search bar and the navigation bar, Android theme">
 
-<img src="images/components/top-app-bars-ios.png" width="240" alt="Top app bars page, iOS theme"> <img src="images/components/top-app-bars-android.png" width="240" alt="Top app bars page, Android theme">
+<img src="graphics/screens/top-app-bars-ios-light.png" width="240" alt="Top app bars page, iOS theme"> <img src="graphics/screens/top-app-bars-android-light.png" width="240" alt="Top app bars page, Android theme">
 
-<img src="images/drawer-and-rail-demo-ios-light.png" width="240" alt="Drawer demo, iOS theme"> <img src="images/drawer-and-rail-demo-android-light.png" width="240" alt="Drawer demo, Android theme">
+<img src="graphics/screens/adaptive-navigation-demo-ios-light.png" width="240" alt="Drawer demo, iOS theme"> <img src="graphics/screens/adaptive-navigation-demo-android-light.png" width="240" alt="Drawer demo, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
+| `MobileApplication` | `UIApplicationDelegate` | `App` | the `Activity` that calls `setContent` | `runApp` | in `us.hebi.mobilefx.host`. `start(MobileRoot)` fills the root once; the host wires the theme to the phone's settings, keyboard, back and app state |
 | `MobileRoot` | the window's root view controller | the root of a `WindowGroup` | the content of `setContent` | `MaterialApp` / `CupertinoApp` | the root of the scene, with the layers that sheets, dialogs and menus show on |
 | `Shell` | `UITabBarController` with a `UINavigationController` per tab | `TabView` with a `NavigationStack` per tab | `NavigationBar` over a `NavHost` | `NavigationBar` with a `Navigator` / `CupertinoTabScaffold` | tabs, a stack of pages per tab, the transitions and the back gesture. A rail on wide screens |
-| `Page` | `UIViewController` | a view with `navigationTitle` and `toolbar` | `Scaffold` | `Scaffold` / `CupertinoPageScaffold` | one screen: top bar, content, bottom bar, floating action button |
+| `Page` | `UIViewController` | a view with `navigationTitle` and `toolbar` | `Scaffold` | `Scaffold` / `CupertinoPageScaffold` | one screen: top bar, content, bottom bar, floating action button. Built once and shown many times |
 | `TopAppBar` | `UINavigationBar` | `toolbar`, `navigationTitle` | `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar` | `AppBar`, `SliverAppBar` / `CupertinoNavigationBar`, `CupertinoSliverNavigationBar` | large title that collapses, subtitle, actions with overflow, selection mode |
 | `BottomAppBar` | `UIToolbar` | `ToolbarItemGroup` at the bottom bar | `BottomAppBar` | `BottomAppBar` / - | |
 | `NavigationDrawer` | ~ the sidebar of `UISplitViewController` | ~ `NavigationSplitView` | `ModalNavigationDrawer`, `NavigationDrawerItem` | `NavigationDrawer` / - | Material's. iOS borrows it |
@@ -181,7 +183,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 ## Dialogs, sheets and messages
 
-<img src="images/dialogs-and-snackbars-ios-light.png" width="240" alt="Dialogs and snackbars page, iOS theme"> <img src="images/dialogs-and-snackbars-android-light.png" width="240" alt="Dialogs and snackbars page, Android theme">
+<img src="graphics/screens/dialogs-and-snackbars-ios-light.png" width="240" alt="Dialogs and snackbars page, iOS theme"> <img src="graphics/screens/dialogs-and-snackbars-android-light.png" width="240" alt="Dialogs and snackbars page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|

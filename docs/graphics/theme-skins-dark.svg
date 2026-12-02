@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 184" width="800" height="184" role="img" aria-labelledby="title desc">
+  <title id="title">One component tree, a skin per platform</title>
+  <desc id="desc">The app's scene flows through MobileTheme, which selects ios.css and Cupertino skins on an iPhone or android.css and Material skins on an Android phone.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #e6edf3; }
+      .card-body { font-size: 12px; fill: #9198a1; }
+      .edge-label { font-size: 11.5px; font-weight: 600; }
+      .pill { font-size: 11.5px; font-weight: 600; fill: #ffffff; }
+    </style>
+    <filter id="s-dark" x="-5%" y="-10%" width="110%" height="126%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#E96E38"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4A6FA5"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3E8E5E"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="800" height="184" fill="#0d1117"/>
+
+  <!-- Column 1: App's scene -->
+  <g transform="translate(16, 52)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="174" height="80" rx="10" fill="#241712" stroke="#E96E38" stroke-width="1.6"/>
+    <text x="14" y="27" class="font card-title">The app's scene</text>
+    <text x="14" y="48" class="font card-body">Button, ListItem,</text>
+    <text x="14" y="65" class="font card-body">Shell, BottomSheet</text>
+  </g>
+
+  <!-- Arrow scene -> MobileTheme -->
+  <line x1="190" y1="92" x2="218" y2="92" stroke="#E96E38" stroke-width="1.7" marker-end="url(#arr-orange)"/>
+
+  <!-- Column 2: MobileTheme -->
+  <g transform="translate(222, 62)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="124" height="60" rx="10" fill="#E96E38"/>
+    <text x="62" y="27" text-anchor="middle" class="font pill" font-size="13">MobileTheme</text>
+    <text x="62" y="45" text-anchor="middle" class="font pill" font-size="11" fill-opacity="0.9">CSS user-agent</text>
+  </g>
+
+  <!-- Branches -->
+  <path d="M 346,82 C 378,82 378,48 418,48" fill="none" stroke="#4A6FA5" stroke-width="1.7" marker-end="url(#arr-blue)"/>
+  <text x="382" y="42" text-anchor="middle" class="font edge-label" fill="#8bb0e6">iPhone</text>
+
+  <path d="M 346,102 C 378,102 378,136 418,136" fill="none" stroke="#3E8E5E" stroke-width="1.7" marker-end="url(#arr-green)"/>
+  <text x="382" y="154" text-anchor="middle" class="font edge-label" fill="#74c694">Android</text>
+
+  <!-- Column 3: stylesheets -->
+  <g transform="translate(422, 24)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="106" height="48" rx="9" fill="#131c28" stroke="#4A6FA5" stroke-width="1.6"/>
+    <text x="53" y="28.5" text-anchor="middle" class="mono" fill="#8bb0e6">ios.css</text>
+  </g>
+
+  <g transform="translate(422, 112)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="106" height="48" rx="9" fill="#112018" stroke="#3E8E5E" stroke-width="1.6"/>
+    <text x="53" y="28.5" text-anchor="middle" class="mono" fill="#74c694">android.css</text>
+  </g>
+
+  <!-- Arrows -->
+  <line x1="528" y1="48" x2="556" y2="48" stroke="#4A6FA5" stroke-width="1.7" marker-end="url(#arr-blue)"/>
+  <line x1="528" y1="136" x2="556" y2="136" stroke="#3E8E5E" stroke-width="1.7" marker-end="url(#arr-green)"/>
+
+  <!-- Column 4: skins -->
+  <g transform="translate(560, 16)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="224" height="64" rx="10" fill="#131c28" stroke="#4A6FA5" stroke-width="1.6"/>
+    <text x="14" y="26" class="font card-title">Cupertino skins</text>
+    <text x="14" y="47" class="font card-body">springs, rubber band, SF</text>
+  </g>
+
+  <g transform="translate(560, 104)" filter="url(#s-dark)">
+    <rect x="0" y="0" width="224" height="64" rx="10" fill="#112018" stroke="#3E8E5E" stroke-width="1.6"/>
+    <text x="14" y="26" class="font card-title">Material skins</text>
+    <text x="14" y="47" class="font card-body">ripples, Material curves, Roboto</text>
+  </g>
+</svg>

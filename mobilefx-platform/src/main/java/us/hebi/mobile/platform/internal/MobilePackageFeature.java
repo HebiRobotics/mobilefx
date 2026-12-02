@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -141,11 +142,11 @@ public class MobilePackageFeature implements Feature {
     @Override
     public void duringSetup(DuringSetupAccess access) {
         for (Path entry : access.getApplicationClassPath()) {
-            read(entry);
+            read(entry, sources, metadata, dependencies);
         }
         if (Platform.includedIn(Platform.ANDROID.class)) {
             try {
-                compileSdk = compileSdk();
+                compileSdk = compileSdk(System.getProperty("mobile.android.sdk"));
             } catch (IOException ioe) {
                 throw new UncheckedIOException("Could not list the platforms of the Android SDK", ioe);
             }
@@ -166,8 +167,7 @@ public class MobilePackageFeature implements Feature {
     }
 
     // The major API level of the newest platform in the SDK that -Dmobile.android.sdk names
-    private static int compileSdk() throws IOException {
-        String sdk = System.getProperty("mobile.android.sdk");
+    static int compileSdk(String sdk) throws IOException {
         Path platforms = Path.of(sdk == null ? "" : sdk, "platforms");
         if (sdk == null || !Files.isDirectory(platforms)) {
             throw new IllegalStateException("The compileSdk of the Android library needs -Dmobile.android.sdk=<an Android SDK>"
@@ -197,17 +197,25 @@ public class MobilePackageFeature implements Feature {
         if (metadata.isEmpty()) {
             return;
         }
-        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
-        sources.forEach((source, files) -> classPath.put(source, new MobileMetadataSelection.ClassPathEntry(metadata.get(source), Set.copyOf(files.keySet()))));
-        MobileMetadataSelection selected = new MobileMetadataSelection(classPath, name -> access.findClassByName(name) != null,
+        MobileMetadataSelection selected = select(sources, metadata, name -> access.findClassByName(name) != null,
                 method -> declaredMethods(access, method).findAny().isPresent(), name -> isUsed(access, access.findClassByName(name)),
                 method -> declaredMethods(access, method).anyMatch(access::isReachable));
-        sources.forEach((source, files) -> files.keySet().removeAll(selected.excludedFiles(source)));
         selected.includedEntries().forEach(entry -> System.out.println("MobilePackageFeature: includes " + entry));
         if (!selected.excludedEntries().isEmpty()) {
             System.out.println("MobilePackageFeature: leaves out " + String.join(", ", selected.excludedEntries()));
         }
         selection = selected;
+    }
+
+    // The selection of the class path's metadata entries, with the files of the left out ones removed from sources
+    static MobileMetadataSelection select(Map<String, Map<String, byte[]>> sources, Map<String, MobileMetadata> metadata,
+                                          Predicate<String> classExists, Predicate<String> methodExists,
+                                          Predicate<String> isTypeReached, Predicate<String> isMethodReached) {
+        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
+        sources.forEach((source, files) -> classPath.put(source, new MobileMetadataSelection.ClassPathEntry(metadata.get(source), Set.copyOf(files.keySet()))));
+        MobileMetadataSelection selected = new MobileMetadataSelection(classPath, classExists, methodExists, isTypeReached, isMethodReached);
+        sources.forEach((source, files) -> files.keySet().removeAll(selected.excludedFiles(source)));
+        return selected;
     }
 
     @Override
@@ -218,7 +226,8 @@ public class MobilePackageFeature implements Feature {
                 write(image.resolveSibling("mobile").resolve("mobile-metadata-report.json"), selection.report().getBytes(StandardCharsets.UTF_8));
             }
             if (Platform.includedIn(Platform.ANDROID.class)) {
-                writeAndroid(image);
+                writeAndroid(image, bundle.resolve("android"), sources, dependencies, selection,
+                        (String) MobileLinkFeature.optionValue("Class"), compileSdk, androidMinSdk());
             } else {
                 writeIos(image);
             }
@@ -253,9 +262,13 @@ public class MobilePackageFeature implements Feature {
         return snake.toString();
     }
 
-    private void writeAndroid(Path image) throws IOException {
-        String name = snakeCase(baseName(image));
-        String fileName = androidLibrary(image);
+    // The library module next to the image and the missing files of the app project
+    static void writeAndroid(Path image, Path project, Map<String, Map<String, byte[]>> sources,
+                             Map<String, List<String>> dependencies, MobileMetadataSelection selection, String mainClass,
+                             int compileSdk, String minSdk) throws IOException {
+        String baseName = baseName(image);
+        String name = snakeCase(baseName);
+        Path module = image.resolveSibling("android");
 
         Map<String, byte[]> javaSources = new TreeMap<>();
         sources.forEach((source, files) -> files.forEach((path, content) -> {
@@ -271,28 +284,24 @@ public class MobilePackageFeature implements Feature {
             permissions.addAll(selection.androidPermissions());
         }
 
-        String mainClass = (String) MobileLinkFeature.optionValue("Class");
-
         // The directory itself stays, Gradle keeps its build/ there
-        Path module = image.resolveSibling("android");
         Path main = module.resolve("src").resolve("main");
         clear(main);
         for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
             write(main.resolve("java").resolve(source.getKey()), source.getValue());
         }
         Path jniLibs = Files.createDirectories(main.resolve("jniLibs").resolve("arm64-v8a"));
-        Files.copy(image, jniLibs.resolve(fileName));
+        Files.copy(image, jniLibs.resolve(androidLibrary(image)));
         Files.writeString(main.resolve("AndroidManifest.xml"), androidManifest(name, mainClass, permissions, queries, components));
-        Files.writeString(module.resolve("build.gradle.kts"), buildScript(name, compileSdk, androidMinSdk(), androidLibraries(sources.keySet(), dependencies, selection)));
+        Files.writeString(module.resolve("build.gradle.kts"), buildScript(name, compileSdk, minSdk, androidLibraries(sources.keySet(), dependencies, selection)));
         Files.writeString(module.resolve("consumer-rules.pro"), keepRules(javaSources.keySet()));
 
-        Path project = bundle.resolve("android");
         Map<String, byte[]> files = new LinkedHashMap<>();
-        files.put("settings.gradle.kts", settingsScript(baseName(image), relativePath(project, module)).getBytes(StandardCharsets.UTF_8));
+        files.put("settings.gradle.kts", settingsScript(baseName, relativePath(project, module)).getBytes(StandardCharsets.UTF_8));
         // An app without a main class needs -Dmobile.app.id only for its first build
         if (!Files.exists(project.resolve("gradle.properties"))) {
             files.put("gradle.properties", gradleProperties(applicationId(System.getProperty("mobile.app.id"), mainClass),
-                    System.getProperty("mobile.app.label", baseName(image)), androidMinSdk(), compileSdk).getBytes(StandardCharsets.UTF_8));
+                    System.getProperty("mobile.app.label", baseName), minSdk, compileSdk).getBytes(StandardCharsets.UTF_8));
         }
         for (String file : PROJECT_FILES) {
             try (InputStream input = MobilePackageFeature.class.getResourceAsStream(PROJECT + file.replaceFirst("^\\.", ""))) {
@@ -1027,7 +1036,8 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    private void read(Path classPathEntry) {
+    static void read(Path classPathEntry, Map<String, Map<String, byte[]>> sources, Map<String, MobileMetadata> metadata,
+                     Map<String, List<String>> dependencies) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         try {
             if (Files.isDirectory(classPathEntry)) {

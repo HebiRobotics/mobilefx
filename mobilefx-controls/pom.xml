@@ -130,7 +130,7 @@
                         <configuration>
                             <test>AndroidStretchTest,SafeAreaPaddingTest#floatingTabBarClearsAndroidsNavigationBar</test>
                             <systemPropertyVariables>
-                                <mobilefx.controls.platform>android</mobilefx.controls.platform>
+                                <mobilefx.style>android</mobilefx.style>
                             </systemPropertyVariables>
                         </configuration>
                     </execution>

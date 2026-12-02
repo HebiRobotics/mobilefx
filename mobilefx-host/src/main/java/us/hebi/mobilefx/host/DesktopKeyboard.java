@@ -22,11 +22,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The desktop's software keyboard with -Dmobilefx.enableKeyboard=true, or in kiosk mode unless that is false,
+ * The desktop's software keyboard with -Dmobilefx.keyboard=true, or in kiosk mode unless that is false,
  * TextInput's native section in Java: it keeps a copy of the node's text and selection as the phones' editors do, edits
  * it with the keys of its view and sends the states and Enter back as they do, and reports its overlap with the
  * duration and curve of the theme's phone, so that the root, sheets and the scroll to the field move as there. A
- * hardware keyboard still types into the node. Its keys take the app's language, or -Dmobilefx.keyboardLocale's, whose
+ * hardware keyboard still types into the node. Its keys take the app's language, or -Dmobilefx.keyboard.locale's, whose
  * list the globe key cycles.
  *
  * @author Florian Enner
@@ -40,7 +40,7 @@ final class DesktopKeyboard {
                 && (enabled == null ? HostApplication.kiosk() : Boolean.parseBoolean(enabled));
     }
 
-    // -Dmobilefx.keyboardLocale's language tags, e.g. de-CH for a kiosk or de,en for the globe, also as LANG's de_CH,
+    // -Dmobilefx.keyboard.locale's language tags, e.g. de-CH for a kiosk or de,en for the globe, also as LANG's de_CH,
     // or none for the app's
     static List<Locale> locales() {
         String tags = System.getProperty(LOCALE_PROPERTY, "");
@@ -255,8 +255,8 @@ final class DesktopKeyboard {
     private DesktopKeyboard() {
     }
 
-    static final String ENABLE_PROPERTY = "mobilefx.enableKeyboard";
-    static final String LOCALE_PROPERTY = "mobilefx.keyboardLocale";
+    static final String ENABLE_PROPERTY = "mobilefx.keyboard";
+    static final String LOCALE_PROPERTY = "mobilefx.keyboard.locale";
     // [s] measured: the iPhone's and iPad's notification; Gboard's ime inset on the S20, show and hide fitted with its curve
     private static final double IOS_SECONDS = 0.3833;
     private static final double ANDROID_SECONDS = 0.285;

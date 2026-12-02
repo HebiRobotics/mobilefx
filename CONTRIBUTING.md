@@ -17,7 +17,7 @@ mvn install -DskipTests -pl examples/example-sampler -am
 mvn compile exec:java -pl examples/example-sampler
 ```
 
-`ios.css` and `android.css` in `mobilefx-controls` are generated from the SCSS in `mobilefx-styles`, so change the SCSS, regenerate, and commit both. Tests step time and never sleep; [docs/testing.md](docs/testing.md) has the tools.
+`ios.css` and `android.css` in `mobilefx-controls` are generated from the SCSS in `mobilefx-styles`, so change the SCSS, regenerate, and commit both. `mobilefx-controls` must not import `mobilefx-host` or `mobilefx-platform`, and `mobilefx-platform` must not import JavaFX. [mobilefx-controls/docs/architecture.md](mobilefx-controls/docs/architecture.md) has the rules for where work happens within a frame. Tests step time and never sleep; [docs/testing.md](docs/testing.md) has the tools.
 
 ## What is in scope
 

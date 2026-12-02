@@ -5,7 +5,7 @@ import java.util.Locale;
 /**
  * The system the app runs on, from the javafx.platform property that the mobile ports of JavaFX
  * set before the toolkit starts. The desktop plays one of the phones, Android unless
- * -Dmobilefx.controls.platform=ios, so tests and the sampler can run either on the JVM.
+ * -Dmobilefx.style=ios, so tests and the sampler can run either on the JVM.
  * <p>
  * Code that asks which phone it is has four calls for four questions. {@code MobileTheme.getPlatform()} is the theme,
  * for words, icons and which native behavior the look follows, and changes with a live switch. {@code -mobile-motion}
@@ -32,16 +32,16 @@ public enum MobileOs {
 
     /**
      * The phone whose look and motion the controls follow, IOS or ANDROID. On the desktop it is Android unless
-     * -Dmobilefx.controls.platform=ios, so an app's CSS for .root:android applies there too.
+     * -Dmobilefx.style=ios, so an app's CSS for .root:android applies there too.
      */
     public static MobileOs family() {
         var os = current();
         if (os != DESKTOP) {
             return os;
         }
-        return "ios".equalsIgnoreCase(System.getProperty(PLATFORM_PROPERTY)) ? IOS : ANDROID;
+        return "ios".equalsIgnoreCase(System.getProperty(STYLE_PROPERTY)) ? IOS : ANDROID;
     }
 
-    public static final String PLATFORM_PROPERTY = "mobilefx.controls.platform";
+    public static final String STYLE_PROPERTY = "mobilefx.style";
 
 }

@@ -26,14 +26,14 @@ public class MobileOsTest {
 
     private static void withProperties(String javafxPlatform, String override, Runnable check) {
         String previousPlatform = System.getProperty("javafx.platform");
-        String previousOverride = System.getProperty(MobileOs.PLATFORM_PROPERTY);
+        String previousOverride = System.getProperty(MobileOs.STYLE_PROPERTY);
         set("javafx.platform", javafxPlatform);
-        set(MobileOs.PLATFORM_PROPERTY, override);
+        set(MobileOs.STYLE_PROPERTY, override);
         try {
             check.run();
         } finally {
             set("javafx.platform", previousPlatform);
-            set(MobileOs.PLATFORM_PROPERTY, previousOverride);
+            set(MobileOs.STYLE_PROPERTY, previousOverride);
         }
     }
 

@@ -53,13 +53,13 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * With -Dmobilefx.enableKeyboard the desktop's keyboard comes up for a tap on a field as the phone's does, not for a
+ * With -Dmobilefx.keyboard the desktop's keyboard comes up for a tap on a field as the phone's does, not for a
  * focus alone, and reports its overlap. Its keys edit the field and fire its action, Next moves on with the keyboard
  * up, Done and hideKeyboard put it down. Over a MobileRoot its keys are an OnScreenKeyboard that types without taking
  * the focus and moves with the root's overlap, on iOS with the accessory's strip over a pad, whose Done puts it down.
  * Its shift follows the capitalization both ways and keeps one the user set, and its held delete stops at the start.
  * Gboard's keys span the safe area across.
- * -Dmobilefx.keyboardLocale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
+ * -Dmobilefx.keyboard.locale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
  * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
  * field keeping the focus and a tap on it bringing the docked keys on their numbers page until the focus left, the pad
  * after Escape. Escape and a tap beside the

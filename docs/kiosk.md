@@ -42,16 +42,21 @@ Started over ssh, the app needs the session's display first:
 export DISPLAY=:0
 ```
 
-The app gets the Android look unless `-Dmobilefx.controls.platform=ios` asks for the iOS one. In a Linux image the host hands the panel's touches to JavaFX as touches, with the first finger also as the mouse, so scrolling, pinching and the controls' gestures work as on a phone. The JVM preview gets the touchscreen as a mouse.
+The app gets the Android look unless `-Dmobilefx.style=ios` asks for the iOS one. In a Linux image the host hands the panel's touches to JavaFX as touches, with the first finger also as the mouse, so scrolling, pinching and the controls' gestures work as on a phone. The JVM preview gets the touchscreen as a mouse.
 
 ## The software keyboard
 
-In kiosk mode the theme's keyboard is on, unless `-Dmobilefx.enableKeyboard=false` turns it off for a panel that has a hardware keyboard. `-Dmobilefx.enableKeyboard=true` turns it on outside kiosk mode, for a preview in a window. A hardware keyboard always types into the field as well.
+In kiosk mode the theme's keyboard is on, unless `-Dmobilefx.keyboard=false` turns it off for a panel that has a hardware keyboard. `-Dmobilefx.keyboard=true` turns it on outside kiosk mode, for a preview in a window. A hardware keyboard always types into the field as well.
 
-The keys take the app's language. `-Dmobilefx.keyboardLocale` gives them another, as a language tag such as `de-CH` or the `de_CH` of `LANG`, or several separated by commas, `de,en` for example, which the globe key cycles:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="graphics/kiosk-dark.png">
+  <img src="graphics/kiosk-light.png" width="800" alt="The sampler's Text fields page in kiosk mode on a Raspberry Pi 5 touch panel, with the software keyboard up">
+</picture>
+
+The keys take the app's language. `-Dmobilefx.keyboard.locale` gives them another, as a language tag such as `de-CH` or the `de_CH` of `LANG`, or several separated by commas, `de,en` for example, which the globe key cycles:
 
 ```
-./target/MyApp -Dmobilefx.kiosk=true -Dmobilefx.keyboardLocale=de-CH,fr-CH,en
+./target/MyApp -Dmobilefx.kiosk=true -Dmobilefx.keyboard.locale=de-CH,fr-CH,en
 ```
 
 The letters are laid out as the theme's phone keyboard has them for the language, such as German's QWERTZ, French's AZERTY or the extra letters of the Nordic languages, Spanish and Turkish, with QWERTY for the others.

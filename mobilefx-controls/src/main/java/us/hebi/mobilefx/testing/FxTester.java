@@ -652,6 +652,6 @@ public class FxTester {
     static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
 
     // read by ProgressLoop
-    private static final String STILL_PROGRESS = "mobilefx.controls.stillProgress";
+    private static final String STILL_PROGRESS = "mobilefx.testing.stillProgress";
 
 }

@@ -186,6 +186,6 @@ final class ProgressLoop {
     }
 
     // still frames for snapshots
-    static final String STILL_PROPERTY = "mobilefx.controls.stillProgress";
+    static final String STILL_PROPERTY = "mobilefx.testing.stillProgress";
 
 }

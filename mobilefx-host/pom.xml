@@ -119,9 +119,13 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- MobileMetadata reads with the image builder's JSON parser, as native-image.properties exports it -->
+                    <argLine>--add-exports=jdk.graal.compiler/jdk.graal.compiler.util.json=ALL-UNNAMED</argLine>
                     <systemPropertyVariables>
                         <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
                         <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
+                        <!-- the Android check projects' minSdk, also their compileSdk without an ANDROID_HOME -->
+                        <mobile.check.minSdk>${android.api}</mobile.check.minSdk>
                     </systemPropertyVariables>
                 </configuration>
                 <executions>

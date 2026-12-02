@@ -249,7 +249,7 @@
                     <configuration>
                         <systemPropertyVariables>
                             <!-- the tests were written against iOS, the desktop's default is Android -->
-                            <mobilefx.controls.platform>ios</mobilefx.controls.platform>
+                            <mobilefx.style>ios</mobilefx.style>
                         </systemPropertyVariables>
                     </configuration>
                 </plugin>

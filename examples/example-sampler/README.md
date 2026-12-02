@@ -6,7 +6,7 @@ The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobilefx.sampl
 
 ## On the desktop
 
-The main class runs from the IDE, or from the repository's root with `mvn compile exec:java -pl examples/example-sampler` once `mvn install -DskipTests -pl examples/example-sampler -am` has installed the libraries it uses. Since it is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. The desktop gets the Android theme unless `-Dmobilefx.controls.platform=ios` asks for the iOS one, `-Dmobilefx.sampler.mode=dev` starts it in dev mode, and in dev mode `-Dmobilefx.sampler.fonts` points at a directory with Apple's SF Pro fonts for the iOS look on a desktop without them, as [Modules](../../docs/modules.md) describes.
+The main class runs from the IDE, or from the repository's root with `mvn compile exec:java -pl examples/example-sampler` once `mvn install -DskipTests -pl examples/example-sampler -am` has installed the libraries it uses. Since it is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. The desktop gets the Android theme unless `-Dmobilefx.style=ios` asks for the iOS one, `-Dmobilefx.sampler.mode=dev` starts it in dev mode, and in dev mode `-Dmobilefx.sampler.fonts` points at a directory with Apple's SF Pro fonts for the iOS look on a desktop without them, as [Modules](../../docs/modules.md) describes.
 
 The `desktop` profile builds it into an executable for the build host, `target/Sampler`, with JavaFX linked in by `jfx-static-feature`:
 

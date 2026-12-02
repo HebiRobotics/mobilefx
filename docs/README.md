@@ -6,6 +6,7 @@ Start with the [README](../README.md) for what MobileFX is.
 
 | Page | For |
 |---|---|
+| [App guidelines](app-guidelines.md) | the rules for app code, building and tests that are easy to get wrong |
 | [Getting started](getting-started.md) | from a checkout of this repository to an app of your own on the desktop, an Android phone and an iPhone |
 | [Components](components.md) | every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered |
 | [Controls reference](../mobilefx-controls/README.md) | which control to use, then a page per family of controls with their use and code |

@@ -98,7 +98,7 @@ public class MyApp implements MobileApplication {
 mvn compile exec:java
 ```
 
-A window of a phone's size opens with the Android look. `mvn compile exec:java -Dmobilefx.controls.platform=ios` shows the iOS look, and Escape is Android's back. JavaFX logs "Unsupported JavaFX configuration" at launch, which is expected.
+A window of a phone's size opens with the Android look. `mvn compile exec:java -Dmobilefx.style=ios` shows the iOS look, and Escape is Android's back. JavaFX logs "Unsupported JavaFX configuration" at launch, which is expected.
 
 This is where an app is developed. Run the main class from the IDE the same way, with its debugger.
 

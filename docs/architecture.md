@@ -39,16 +39,39 @@ Two rules keep the parts apart:
 
 ## Themes and skins
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="graphics/theme-skins-dark.svg">
+  <img src="graphics/theme-skins-light.svg" width="800" alt="The app's scene flows through MobileTheme, which selects ios.css and Cupertino skins on an iPhone or android.css and Material skins on an Android phone">
+</picture>
+
 `MobileTheme.install()` runs once. It sets the user-agent stylesheet of the application to `theme/ios.css` or `theme/android.css` and from then on follows every window: it marks the scene's root with the pseudo-classes `:ios` or `:android`, `:dark` and the motion level, and sets the scene's color scheme.
 
 Which platform a control looks like is decided by CSS alone. Both stylesheets style the same selectors and name a skin class with `-fx-skin`, a different one where the platforms differ (`CupertinoSliderSkin` and `MaterialSliderSkin`) and the same where one skin serves both with different parameters (`SwitchSkin`, `ScrollingListViewSkin`). A test checks that both themes name a skin for the same selectors. [Components](components.md#which-skin-a-stock-control-gets) has the table.
 
-- **The platform** is the system on a phone. On the desktop it is Android unless `-Dmobilefx.controls.platform=ios` is set, and `MobileTheme.setPlatform` swaps the stylesheet while the app runs.
+- **The platform** is the system on a phone. On the desktop it is Android unless `-Dmobilefx.style=ios` is set, and `MobileTheme.setPlatform` swaps the stylesheet while the app runs.
 - **Light and dark** are color tokens (`-color-surface`, `-color-primary` and so on, named after Material 3's roles) that the stylesheets define twice, the dark values inside `@media (prefers-color-scheme: dark)`. JavaFX resolves them from the scene's color scheme. The style classes `dark-scheme` and `light-scheme` redefine them for one container, and an overlay shown from a node inside takes that node's scheme.
 - **The accent** is a small generated stylesheet with the tokens that derive from one color. On Android it is a Material 3 tonal palette, computed with a port of Google's material-color-utilities. It goes in front of the app's own stylesheets, so those still win.
 - **Text sizes** belong to `TextRole`, the text styles of both platforms. When the system's text size changes, the theme is rewritten with each role's size from a table per platform (Dynamic Type's sizes on iOS, the font scale's on Android) and installed again.
 
 The stylesheets are generated from the SCSS in `mobilefx-styles`, which builds on AtlantaFX and replaces its palettes with the tokens. The generated `ios.css` and `android.css` are committed inside `mobilefx-controls`, because the builds that produce a phone image do not run Sass. A change to the SCSS is committed together with the regenerated CSS.
+
+### How things are chosen
+
+Nothing in an app's code asks which system it runs on. These are the places where that is decided instead:
+
+| What | When | Decided by |
+|---|---|---|
+| Target system and CPU | image build | the Maven profile: `android`, `ios`, `ios-simulator` or `desktop` |
+| JavaFX's native side | image build | StaticFX links the archives of the target: Monocle with OpenGL ES on Android, the iOS glass with OpenGL ES on iOS, the desktop's own pipelines on the desktop |
+| Native code of a service | image build | each service is Java with a fallback for the JVM, and the image swaps in the C or Objective-C of its target |
+| Skins, sizes and motion | launch, or `MobileTheme.setPlatform` | the system the app runs on. On the desktop Android unless `-Dmobilefx.style=ios` |
+| Light or dark | while it runs | the system's appearance, or `MobileTheme.setAppearance` |
+| Accent color | while it runs | the platform's stock color, or `MobileTheme.setAccent` |
+| Text size | while it runs | Dynamic Type on iOS and the font scale on Android, for all text with a `TextRole` |
+| Animations | while it runs | the system's reduced motion setting, or `MobileTheme.setAnimations` |
+| Language | launch | the first of the phone's languages that the app declares, else English |
+
+A control without a native twin on one platform takes the nearest native-feeling form there: a floating action button becomes the last button of the iOS top bar, a snackbar an iOS banner, and Android borrows the wheel picker.
 
 ## One scene, many layers
 
@@ -190,7 +213,7 @@ Most problems are found on the desktop, where the app is a normal Java program.
 
 | Tool | Where | What it is for |
 |---|---|---|
-| JVM preview | any app, desktop | the app in a phone-sized window, with the IDE's debugger. `-Dmobilefx.controls.platform=ios` or `android` picks the theme, `-Dmobilefx.safeArea=iphone`, `android-tall` or `top,right,bottom,left` adds a phone's insets, `-Dmobilefx.enableKeyboard=true` draws the theme's software keyboard for a tap on a field, `-Dmobilefx.keyboardLocale=de-CH` gives its keys a language and `de,en` several that its globe key cycles, `-Dmobilefx.kiosk=true` makes the window full screen for good and hides the cursor, for a touch panel as [Kiosk mode](kiosk.md) describes, with the keyboard on unless `mobilefx.enableKeyboard` is false, Escape is back |
+| JVM preview | any app, desktop | the app in a phone-sized window, with the IDE's debugger. `-Dmobilefx.style=ios` or `android` picks the theme, `-Dmobilefx.safeArea=iphone`, `android-tall` or `top,right,bottom,left` adds a phone's insets, `-Dmobilefx.keyboard=true` draws the theme's software keyboard for a tap on a field, `-Dmobilefx.keyboard.locale=de-CH` gives its keys a language and `de,en` several that its globe key cycles, `-Dmobilefx.kiosk=true` makes the window full screen for good and hides the cursor, for a touch panel as [Kiosk mode](kiosk.md) describes, with the keyboard on unless `mobilefx.keyboard` is false, Escape is back |
 | `MobileTheme` setters | any app | switch platform, appearance, accent, animations and Android's motion scheme while the app runs |
 | `us.hebi.mobilefx.testing` | any app's tests | `@FxTest` runs a test on the FX thread on stepped time, `FxTester` steps frames, `Find` looks nodes up, `Touch` taps and drags, `FakeHost` stands in for the phone |
 | `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, `find` lists the nodes and rules |

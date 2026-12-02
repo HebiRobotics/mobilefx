@@ -49,6 +49,6 @@ public class FxTesterFreezeMotionTest {
         }
     }
 
-    private static final String STILL_PROGRESS = "mobilefx.controls.stillProgress";
+    private static final String STILL_PROGRESS = "mobilefx.testing.stillProgress";
 
 }

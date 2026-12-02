@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicReference;
 final class ViewerPage extends Page {
 
     ViewerPage() {
-        super("T8 actuator");
+        super("3D Viewer");
         // the file is z up in metres, the scene y down in millimetres
         var model = new Group(parts.toArray(MeshView[]::new));
         model.getTransforms().addAll(new Rotate(90, Rotate.X_AXIS), new Scale(MM, MM, MM));
@@ -401,9 +401,9 @@ final class ViewerPage extends Page {
     private static final double CELL = 20;
     private static final double LINE = 0.6;
     private static final float FLOOR = 0.1f;
-    private static final double HOME_AZIMUTH = -30;
-    private static final double HOME_ELEVATION = 25;
-    private static final double HOME_DISTANCE = 320;
+    private static final double HOME_AZIMUTH = 115;
+    private static final double HOME_ELEVATION = 55;
+    private static final double HOME_DISTANCE = 200;
     private static final double ZOOM_PER_PIXEL = 0.004;
     private static final double TAP_SLOP = 8;
     // [deg, deg] Top as high as a finger turns it, Iso the home view

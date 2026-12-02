@@ -20,7 +20,6 @@ case "$tool" in
 esac
 
 eval "$(sh "$here/version.sh")"
-sh "$here/check-graalvm.sh"
 
 ios="$root/$app/ios"
 project=$(ls -d "$ios"/*.xcodeproj | head -n 1)

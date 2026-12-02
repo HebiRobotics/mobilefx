@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 344" width="800" height="344" role="img" aria-labelledby="title desc">
+  <title id="title">From Maven to the phone</title>
+  <desc id="desc">Unified build pipeline showing a plain Maven project running either as a desktop JVM preview via mvn compile exec:java, or compiled ahead of time by GraalVM native-image with StaticFX, MobileLinkFeature, and MobilePackageFeature into Android, iOS, and desktop deliverables.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #1f2328; }
+      .card-body { font-size: 12px; fill: #59636e; }
+      .pill { font-size: 11.5px; font-weight: 600; fill: #ffffff; }
+      .badge { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; }
+    </style>
+
+    <filter id="card-shadow" x="-6%" y="-8%" width="114%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.06"/>
+    </filter>
+
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#8c959f"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#E96E38"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3E8E5E"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4A6FA5"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="800" height="344" fill="#ffffff"/>
+
+  <!-- ==================== COLUMN 1: MAVEN PROJECT (x=16, w=186) ==================== -->
+  <g transform="translate(16, 70)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="186" height="204" rx="12" fill="#fef6f2" stroke="#E96E38" stroke-width="1.6"/>
+    <rect x="12" y="13" width="112" height="23" rx="11.5" fill="#E96E38"/>
+    <text x="68" y="28.5" text-anchor="middle" class="font pill">Maven project</text>
+
+    <text x="14" y="54" class="font card-body" font-weight="600" fill="#9a441e">On the class path:</text>
+    <g transform="translate(12, 65)">
+      <rect x="0" y="0" width="162" height="27" rx="6" fill="#ffffff" stroke="#f6cbb7"/>
+      <text x="9" y="17.5" class="font card-body">App &amp; MobileFX jars</text>
+    </g>
+    <g transform="translate(12, 98)">
+      <rect x="0" y="0" width="162" height="27" rx="6" fill="#ffffff" stroke="#f6cbb7"/>
+      <text x="9" y="17.5" class="font card-body">JavaFX &amp; JDK libs</text>
+    </g>
+    <g transform="translate(12, 131)">
+      <rect x="0" y="0" width="162" height="27" rx="6" fill="#ffffff" stroke="#f6cbb7"/>
+      <text x="9" y="17.5" class="font card-body">C &amp; Obj-C sources</text>
+    </g>
+    <text x="14" y="182" class="font card-body">No build plugin</text>
+  </g>
+
+  <!-- ==================== TOP FAST TRACK: DESKTOP JVM PREVIEW (x=242, w=542) ==================== -->
+  <path d="M 202,118 C 222,118 220,50 236,50" fill="none" stroke="#E96E38" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-orange)"/>
+  <g transform="translate(242, 14)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="542" height="72" rx="11" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.4"/>
+    <rect x="14" y="12" width="174" height="23" rx="6" fill="#eaeef2"/>
+    <text x="101" y="27.5" text-anchor="middle" class="mono" fill="#1f2328">mvn compile exec:java</text>
+    <text x="200" y="28" class="font card-title">Desktop JVM preview (daily dev)</text>
+    <text x="14" y="54" class="font card-body">Phone-sized window on any OS · IDE debugger · switch themes live · headless tests</text>
+  </g>
+
+  <!-- ==================== MIDDLE: GRAALVM NATIVE-IMAGE (x=242, w=276) ==================== -->
+  <path d="M 202,214 L 236,214" fill="none" stroke="#4A6FA5" stroke-width="1.7" marker-end="url(#arrow-blue)"/>
+
+  <g transform="translate(242, 106)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="276" height="224" rx="12" fill="#f3f6fb" stroke="#4A6FA5" stroke-width="1.6"/>
+    <text x="14" y="24" class="font badge" fill="#2f4f7f">Oracle GraalVM 25.6</text>
+    <text x="14" y="43" class="font card-title">native-image + 3 features</text>
+
+    <g transform="translate(12, 56)">
+      <rect x="0" y="0" width="252" height="45" rx="8" fill="#ffffff" stroke="#c5d4ea"/>
+      <text x="10" y="18" class="mono" fill="#2f4f7f">StaticFX</text>
+      <text x="10" y="35" class="font card-body">Picks target archives, links JavaFX</text>
+    </g>
+
+    <g transform="translate(12, 108)">
+      <rect x="0" y="0" width="252" height="45" rx="8" fill="#ffffff" stroke="#c5d4ea"/>
+      <text x="10" y="18" class="mono" fill="#2f4f7f">MobileLinkFeature</text>
+      <text x="10" y="35" class="font card-body">Compiles C &amp; Obj-C for the target</text>
+    </g>
+
+    <g transform="translate(12, 160)">
+      <rect x="0" y="0" width="252" height="45" rx="8" fill="#ffffff" stroke="#c5d4ea"/>
+      <text x="10" y="18" class="mono" fill="#2f4f7f">MobilePackageFeature</text>
+      <text x="10" y="35" class="font card-body">Writes Gradle module or .framework</text>
+    </g>
+  </g>
+
+  <!-- ==================== COLUMN 3: TARGET OUTPUTS (x=558, w=226) ==================== -->
+  <!-- Android -->
+  <path d="M 518,164 C 538,164 536,140 552,140" fill="none" stroke="#3E8E5E" stroke-width="1.7" marker-end="url(#arrow-green)"/>
+  <g transform="translate(558, 106)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="226" height="68" rx="10" fill="#f2faf5" stroke="#3E8E5E" stroke-width="1.6"/>
+    <rect x="10" y="11" width="76" height="21" rx="10.5" fill="#3E8E5E"/>
+    <text x="48" y="25.5" text-anchor="middle" class="mono" fill="#ffffff">-Pandroid</text>
+    <text x="95" y="26" class="font card-title">APK or AAB</text>
+    <text x="10" y="51" class="font card-body">target/android → Gradle project</text>
+  </g>
+
+  <!-- iOS -->
+  <path d="M 518,218 L 552,218" fill="none" stroke="#4A6FA5" stroke-width="1.7" marker-end="url(#arrow-blue)"/>
+  <g transform="translate(558, 184)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="226" height="68" rx="10" fill="#f3f6fb" stroke="#4A6FA5" stroke-width="1.6"/>
+    <rect x="10" y="11" width="54" height="21" rx="10.5" fill="#4A6FA5"/>
+    <text x="37" y="25.5" text-anchor="middle" class="mono" fill="#ffffff">-Pios</text>
+    <text x="73" y="26" class="font card-title">iPhone, TestFlight</text>
+    <text x="10" y="51" class="font card-body">MyApp.framework → Xcode</text>
+  </g>
+
+  <!-- Desktop -->
+  <path d="M 518,272 C 538,272 536,296 552,296" fill="none" stroke="#8c959f" stroke-width="1.7" marker-end="url(#arrow-slate)"/>
+  <g transform="translate(558, 262)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="226" height="68" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+    <rect x="10" y="11" width="76" height="21" rx="10.5" fill="#59636e"/>
+    <text x="48" y="25.5" text-anchor="middle" class="mono" fill="#ffffff">-Pdesktop</text>
+    <text x="95" y="26" class="font card-title">Native binary</text>
+    <text x="10" y="51" class="font card-body">Executable with JavaFX linked in</text>
+  </g>
+</svg>

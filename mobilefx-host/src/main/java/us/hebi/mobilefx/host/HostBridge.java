@@ -169,7 +169,7 @@ final class HostBridge {
         if (MobilePlatform.isAndroid() && isAndroid11()) {
             MobileTheme.Host.setSystemKeyboardScroll(KEYBOARD_SCROLL);
         }
-        // the launcher sets the desktop's keyboard up with -Dmobilefx.enableKeyboard, only the phones have native views
+        // the launcher sets the desktop's keyboard up with -Dmobilefx.keyboard, only the phones have native views
         // below the stage
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
             setSystemKeyboard();

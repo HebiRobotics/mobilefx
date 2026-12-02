@@ -13,7 +13,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
 eval "$(sh "$here/version.sh")"
-sh "$here/check-graalvm.sh"
 echo "Building $app $VERSION_NAME ($VERSION_CODE)"
 
 cd "$root"

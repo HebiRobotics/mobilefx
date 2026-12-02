@@ -28,7 +28,7 @@ And two system properties for the tests:
             <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
             <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
             <!-- the platform whose motion the controls default to, android when left out -->
-            <mobilefx.controls.platform>ios</mobilefx.controls.platform>
+            <mobilefx.style>ios</mobilefx.style>
         </systemPropertyVariables>
     </configuration>
 </plugin>
@@ -151,7 +151,7 @@ scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
 scene.getPreferences().setReducedMotion(true);
 ```
 
-One thing does not switch within a JVM: which platform's motion the controls default to is read once, from the property `mobilefx.controls.platform`. `MobileOs.family()` is Android on the desktop unless the property says `ios`, so an app's tests run on Android's motion by default, while this repository's own tests set `ios` in the root pom's surefire configuration. A test of Android's own motion, such as the stretch at the end of a list, runs in a test JVM started with `-Dmobilefx.controls.platform=android`, e.g. a second execution of the surefire plugin.
+One thing does not switch within a JVM: which platform's motion the controls default to is read once, from the property `mobilefx.style`. `MobileOs.family()` is Android on the desktop unless the property says `ios`, so an app's tests run on Android's motion by default, while this repository's own tests set `ios` in the root pom's surefire configuration. A test of Android's own motion, such as the stretch at the end of a list, runs in a test JVM started with `-Dmobilefx.style=android`, e.g. a second execution of the surefire plugin.
 
 ## The phone in a test
 
@@ -197,7 +197,7 @@ The failure names each node and its rule, e.g. "clip | #avatar Region#clip (clip
 
 ## Pictures
 
-`SnapshotWriter` writes nodes as PNG files, without AWT, so the same code works on a phone. With `FxTester.freezeMotion()` every frame is an end state: no animations, and progress indicators stand still. For the progress indicators it sets `-Dmobilefx.controls.stillProgress=true`, a test hook that a snapshot outside `FxTester` may set as well.
+`SnapshotWriter` writes nodes as PNG files, without AWT, so the same code works on a phone. With `FxTester.freezeMotion()` every frame is an end state: no animations, and progress indicators stand still. For the progress indicators it sets `-Dmobilefx.testing.stillProgress=true`, a test hook that a snapshot outside `FxTester` may set as well.
 
 ```java
 @FxTest

@@ -52,7 +52,7 @@ final class DateAndTimePage {
             closeWithPage(pick, dialog);
         });
         return column(
-                section("The locale's clock", "TimePicker"), new TimePicker(LocalTime.of(9, 40)),
+                section("The locale's clock", "TimePicker"), new TimePicker(LocalTime.of(9, 41)),
                 section("Date wheels", "WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
                 section("Date picker", "DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)),
                 section("Date dialog", "DatePickerDialog"), pick, picked);
