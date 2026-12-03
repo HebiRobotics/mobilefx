@@ -316,20 +316,24 @@ static void followView(MobileFxSurface *target) {
     [CATransaction commit];
 }
 
+// On the main thread: GlassViewGL.m:80 makes the first view's layer opaque in any window, a transparent stage's is
+// not, also where EAGL keeps presenting
+static void followOpacity(UIView *view) {
+    for (UIView *window = view.superview; window != nil; window = window.superview) {
+        if ([window isKindOfClass:objc_getClass("GlassWindow")]) {
+            if (!window.opaque) {
+                view.layer.opaque = NO;
+            }
+            break;
+        }
+    }
+}
+
 static void placeLayer(MobileFxSurface *target) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *view = target->view;
         if (view == nil) {
             return;
-        }
-        // GlassViewGL.m:80 makes the first view's layer opaque in any window, a transparent stage's is not
-        for (UIView *window = view.superview; window != nil; window = window.superview) {
-            if ([window isKindOfClass:objc_getClass("GlassWindow")]) {
-                if (!window.opaque) {
-                    view.layer.opaque = NO;
-                }
-                break;
-            }
         }
         CAMetalLayer *layer = [CAMetalLayer layer];
         layer.device = metalDevice;
@@ -406,9 +410,6 @@ static BOOL makeSurface(MobileFxSurface *target, EAGLContext *context, int width
 
 // After glass's begin, which bound the view's framebuffer and sized its renderbuffer to the layer
 static void metalBegin(UIView *view) {
-    if (eaglOnly) {
-        return;
-    }
     MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
     if (target == nil) {
         target = [[MobileFxSurface alloc] init];
@@ -416,6 +417,9 @@ static void metalBegin(UIView *view) {
         target->blitted = dispatch_semaphore_create(1);
         glGetIntegerv(GL_RENDERBUFFER_BINDING, &target->renderBuffer);
         objc_setAssociatedObject(view, &surfaceKey, target, OBJC_ASSOCIATION_RETAIN);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            followOpacity(view);
+        });
     }
     drawing = target;
     // with a time limit, in case a present never came
@@ -731,6 +735,39 @@ static BOOL openedByScene(id delegate, SEL _cmd, UIApplication *application, NSU
 
 __attribute__((constructor)) static void openUrlWithScene(void) {
     class_addMethod(objc_getClass("GlassApplication"), @selector(application:openURL:options:), (IMP) openedByScene, "B@:@@@");
+}
+
+/* Remote notifications */
+
+// Glass makes itself the app delegate, so from the JavaFX launch on UIKit hands the remote notifications to it, which
+// dropped them: MobilePush.register never completed. Only in an image with MobilePush, as UIKit warns at every launch
+// about a missing remote-notification background mode in a delegate with these methods
+static void registeredForRemoteNotifications(id delegate, SEL _cmd, UIApplication *application, NSData *deviceToken) {
+    mobile_platform_did_register_for_remote_notifications(deviceToken);
+}
+
+static void failedToRegisterForRemoteNotifications(id delegate, SEL _cmd, UIApplication *application, NSError *error) {
+    mobile_platform_did_fail_to_register_for_remote_notifications(error);
+}
+
+// The image runs nothing in the background for a push message yet
+static void receivedRemoteNotification(id delegate, SEL _cmd, UIApplication *application, NSDictionary *userInfo,
+        void (^completionHandler)(UIBackgroundFetchResult)) {
+    mobile_platform_did_receive_remote_notification(userInfo);
+    completionHandler(UIBackgroundFetchResultNoData);
+}
+
+__attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
+    if (!mobile_platform_handles_remote_notifications()) {
+        return;
+    }
+    Class glass = objc_getClass("GlassApplication");
+    class_addMethod(glass, @selector(application:didRegisterForRemoteNotificationsWithDeviceToken:),
+            (IMP) registeredForRemoteNotifications, "v@:@@");
+    class_addMethod(glass, @selector(application:didFailToRegisterForRemoteNotificationsWithError:),
+            (IMP) failedToRegisterForRemoteNotifications, "v@:@@");
+    class_addMethod(glass, @selector(application:didReceiveRemoteNotification:fetchCompletionHandler:),
+            (IMP) receivedRemoteNotification, "v@:@@@?");
 }
 
 /* Touches */

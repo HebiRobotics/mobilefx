@@ -146,7 +146,7 @@ Once an app is ready to be deployed, we use GraalVM's `native-image` to compile 
 
 We are using stock Oracle GraalVM tools with three build-time plugins ([Features](https://www.graalvm.org/sdk/javadoc/org/graalvm/nativeimage/hosted/Feature.html)) for additional customization:
 
-* [StaticFX](https://github.com/HebiRobotics/jfx-static-feature) adds static archives for JavaFX and the GraalVM jdk libs
+* [StaticFX](https://github.com/HebiRobotics/staticfx) adds static archives for JavaFX and the GraalVM jdk libs
 * `MobileLinkFeature` adds native sources from the classpath into the native-image
 * `MobilePackageFeature` handles permissions, native integration, and creates platform-bundles
 
@@ -212,7 +212,7 @@ MobileFX takes the same closed-world approach as Gluon's [legacy stack](https://
 
 While we agree with their assessment, we think that these issues can be mitigated by leaving more to the user, and by leveraging advancements that GraalVM has made since then. Instead of being limited to a custom fork of the Community Edition (CE), we are now able to use a stock Oracle GraalVM (free under the GFTC license since 2023), with only the JDK's static libraries rebuilt from a small patch set. We also managed to implement all build system extensions as [GraalVM Features](https://www.graalvm.org/sdk/javadoc/org/graalvm/nativeimage/hosted/Feature.html), so we can run the build using the stock `native-maven-plugin` and further reduce the number of parts we'd have to maintain ourselves.
 
-The main hurdle remains the closed-world assumption, especially for reflection-heavy third-party libraries. However, when combining the exhaustive metadata for JavaFX supplied by [StaticFX](https://github.com/HebiRobotics/jfx-static-feature) with [Reachability Annotations](https://github.com/HebiRobotics/reachability-annotations) that automatically generate metadata for FXML/CSS and user apps at compile time, we expect that most JavaFX applications will no longer need to rely on the tracing agent for metadata.
+The main hurdle remains the closed-world assumption, especially for reflection-heavy third-party libraries. However, when combining the exhaustive metadata for JavaFX supplied by [StaticFX](https://github.com/HebiRobotics/staticfx) with [Reachability Annotations](https://github.com/HebiRobotics/reachability-annotations) that automatically generate metadata for FXML/CSS and user apps at compile time, we expect that most JavaFX applications will no longer need to rely on the tracing agent for metadata.
 
 Additionally, GraalVM's recently introduced [Project Crema](https://github.com/oracle/graal/issues/11327) adds an interpreter to the native image for an open-world model, and we have already successfully experimented with hot-reload of class files on Android.
 

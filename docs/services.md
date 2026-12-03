@@ -142,7 +142,7 @@ MobileCamera.requestPermission().thenAcceptAsync(status -> {
 }, Platform::runLater);
 ```
 
-The preview shows the whole frame letterboxed, and `setPreviewFill(true)` makes it cover the view edge to edge instead. The platform's preview is a single view for the app's whole life, so only one `CameraView` shows at a time. Close it once the preview is no longer shown, and the next `CameraView` gets a new one. Without JavaFX, the app places the handle of `getPreview()` itself with `setFrame` in scene px and `setShown`, and closes it when done.
+The preview shows the whole frame letterboxed, and `setPreviewFill(true)` makes it cover the view edge to edge instead. The platform's preview is a single view for the app's whole life, so only one `CameraView` shows at a time. Close it once the preview is no longer shown, and the next `CameraView` gets a new one. Without JavaFX, the app places the handle of `getPreview()` itself with `setFrame` in scene px and `setShown`, and closes it when done. On iOS 15, the preview stays upside down after the phone turns from one landscape directly to the other.
 
 `startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener receives every frame that goes into the file, together with its capture time. It is called on the system's camera thread, so it may not block. `addFailureListener` reports when the camera stops delivering, for example because another app took it, the permission was taken away, or the app went to the background.
 

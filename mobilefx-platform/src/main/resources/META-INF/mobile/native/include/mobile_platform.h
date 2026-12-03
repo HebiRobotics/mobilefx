@@ -56,7 +56,7 @@ static inline const char *mobile_platform_utf8(NSString *string) {
 void mobile_platform_open_url(NSURL *url, bool inPlace);
 
 // The app delegate's calls about remote notifications for MobilePush of mobilefx-incubator, which MobileFxHost's app
-// delegate makes. A host with an app delegate of its own calls each from the delegate method of the same name, on the
+// delegate makes, and glass's from the JavaFX launch on through mobilefx_host.m. A host with an app delegate of its own calls each from the delegate method of the same name, on the
 // main thread. They do nothing in an image without MobilePush or MobileNotifications, and the app needs the
 // aps-environment entitlement.
 // application:didRegisterForRemoteNotificationsWithDeviceToken:
@@ -67,7 +67,7 @@ void mobile_platform_did_fail_to_register_for_remote_notifications(NSError *erro
 // The host calls the completion handler with UIBackgroundFetchResultNoData right after, the image runs nothing for it
 void mobile_platform_did_receive_remote_notification(NSDictionary *userInfo);
 // Whether the image has MobilePush, known at link time and callable before the image starts. MobileFxHost picks an app
-// delegate with the methods above only then, UIKit warns about a missing remote-notification background mode otherwise.
+// delegate with the methods above and mobilefx_host.m adds them to glass's only then, UIKit warns about a missing remote-notification background mode otherwise.
 // mobile_platform.m defines it weak and false, mobilefx-incubator's mobile_push.m replaces it
 bool mobile_platform_handles_remote_notifications(void);
 

@@ -41,6 +41,7 @@ static dispatch_queue_t captureQueue; // frames and the writer
 static dispatch_queue_t sessionQueue; // starting and stopping, AVCaptureSession throws when stopped from the frame queue
 static AVCaptureSession *session;
 static AVCaptureDevice *camera;
+static AVCaptureDeviceInput *cameraInput; // session queue
 static AVCaptureVideoDataOutput *output;
 static AVCapturePhotoOutput *photoOutput; // session queue
 static NSMutableSet *stillDelegates; // the captures in flight, as the photo output holds its delegates weakly
@@ -49,12 +50,15 @@ static AVCaptureAudioDataOutput *audioOutput;
 static id frameDelegate;
 static id errorObserver;
 static id interruptionObserver;
-static UIView *previewView;
-static AVCaptureVideoPreviewLayer *previewLayer;
-static AVCaptureSession *previewSession; // main thread, the running session for a preview made later
+static UIView *previewView; // main thread
+static atomic_bool previewOpen; // whether a preview view is open
+static AVCaptureVideoPreviewLayer *sessionLayer; // session queue, the session's preview once one was open
+static AVCaptureVideoPreviewLayer *previewLayer; // main thread, the running session's, also for a preview made later
 static BOOL previewFill; // main thread, setPreviewFill
+static UIWindowScene *observedScene; // main thread, with its observer while the camera runs
+static id geometryObserver;
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
-// one more per start and stop asked, so a start that a stop followed neither runs nor attaches its session
+// one more per start and stop asked, so a start that a stop followed neither runs nor shows its layer
 static atomic_int requests;
 
 // capture queue only
@@ -229,6 +233,22 @@ static void configureFrameRate(int fps) {
     }
 }
 
+// Session queue, between beginConfiguration and commitConfiguration. Connecting a layer on the main thread while the
+// session records can block it for seconds
+static void connectPreviewLayer(void) {
+    AVCaptureVideoPreviewLayer *layer = [AVCaptureVideoPreviewLayer layerWithSessionWithNoConnection:session];
+    AVCaptureInputPort *port = [cameraInput portsWithMediaType:AVMediaTypeVideo sourceDeviceType:nil
+                                    sourceDevicePosition:AVCaptureDevicePositionUnspecified].firstObject;
+    AVCaptureConnection *connection = port == nil ? nil : [AVCaptureConnection connectionWithInputPort:port videoPreviewLayer:layer];
+    if (connection == nil || ![session canAddConnection:connection]) {
+        NSLog(@"mobile-camera: the session takes no preview");
+        layer.session = nil;
+        return;
+    }
+    [session addConnection:connection];
+    sessionLayer = layer;
+}
+
 // Session queue. Returns NO and reports when there is no usable camera.
 static BOOL createSession(void) {
     camera = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
@@ -244,6 +264,7 @@ static BOOL createSession(void) {
     [session beginConfiguration];
     session.sessionPreset = AVCaptureSessionPreset1920x1080;
     [session addInput:input];
+    cameraInput = input;
     output = [[AVCaptureVideoDataOutput alloc] init];
     output.alwaysDiscardsLateVideoFrames = NO;
     frameDelegate = [[MobileCameraFrameDelegate alloc] init];
@@ -255,6 +276,9 @@ static BOOL createSession(void) {
     } else {
         NSLog(@"mobile-camera: the session takes no photo output");
         photoOutput = nil;
+    }
+    if (atomic_load(&previewOpen)) {
+        connectPreviewLayer();
     }
     [session commitConfiguration];
     configureFrameRate(30);
@@ -301,9 +325,14 @@ static void removeAudio(void) {
 }
 
 static void updateInterfaceOrientation(void) {
-    UIWindow *window = mobile_platform_app_window();
-    if (window != nil && window.windowScene != nil) {
-        interfaceOrientation = window.windowScene.interfaceOrientation;
+    UIWindowScene *scene = mobile_platform_app_window().windowScene;
+    if (scene == nil) {
+        return;
+    }
+    if (@available(iOS 16.0, *)) {
+        interfaceOrientation = scene.effectiveGeometry.interfaceOrientation;
+    } else {
+        interfaceOrientation = scene.interfaceOrientation;
     }
 }
 
@@ -317,7 +346,9 @@ static void updateInterfaceOrientation(void) {
     [super layoutSubviews];
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    previewLayer.frame = self.bounds;
+    if (previewLayer.superlayer == self.layer) { // a later preview may have taken it
+        previewLayer.frame = self.bounds;
+    }
     updateInterfaceOrientation();
     if (previewLayer.connection.isVideoOrientationSupported) {
         previewLayer.connection.videoOrientation = videoOrientationOf(interfaceOrientation);
@@ -326,6 +357,54 @@ static void updateInterfaceOrientation(void) {
 }
 
 @end
+
+@interface MobileCameraGeometryObserver : NSObject
+@end
+
+@implementation MobileCameraGeometryObserver
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    updateInterfaceOrientation();
+    [previewView setNeedsLayout];
+}
+
+@end
+
+// Main thread, while the camera runs. A turn from one landscape to the other keeps the preview's size, so there is no
+// layout. iOS 16+ only, below it the preview stays turned
+static void observeGeometry(void) {
+    UIWindowScene *scene = mobile_platform_app_window().windowScene;
+    if (observedScene != nil || scene == nil) {
+        return;
+    }
+    if (@available(iOS 16.0, *)) {
+        geometryObserver = [[MobileCameraGeometryObserver alloc] init];
+        [scene addObserver:geometryObserver forKeyPath:@"effectiveGeometry" options:0 context:NULL];
+        observedScene = scene;
+    }
+}
+
+static void unobserveGeometry(void) {
+    if (observedScene != nil) {
+        [observedScene removeObserver:geometryObserver forKeyPath:@"effectiveGeometry"];
+        observedScene = nil;
+        geometryObserver = nil;
+    }
+}
+
+static AVLayerVideoGravity previewGravity(void) {
+    return previewFill ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResizeAspect;
+}
+
+// Main thread. The running session's layer moves to the last preview
+static void showPreviewLayer(void) {
+    if (previewView == nil || previewLayer == nil) {
+        return;
+    }
+    previewLayer.videoGravity = previewGravity(); // the whole frame letterboxed, or cropped to fill
+    [previewView.layer addSublayer:previewLayer];
+    [previewView setNeedsLayout];
+}
 
 int mobile_camera_is_available(void) {
     @autoreleasepool { // a thread of the image has none
@@ -392,16 +471,15 @@ int mobile_camera_start(OnStarted startedUpcall, OnFrame frameUpcall, OnFailed f
         if (!session.running) {
             [session startRunning]; // blocks until running, hence not on the main thread
         }
-        AVCaptureSession *running = session;
+        AVCaptureVideoPreviewLayer *layer = sessionLayer;
         dispatch_async(dispatch_get_main_queue(), ^{
-            // a layer that takes a session the queue is stopping waits for its graph on the main thread for seconds
             if (atomic_load(&requests) != request) {
                 return;
             }
-            previewSession = running;
-            previewLayer.session = running;
+            previewLayer = layer;
             updateInterfaceOrientation();
-            [previewView setNeedsLayout];
+            observeGeometry();
+            showPreviewLayer();
         });
     });
     return 1;
@@ -413,8 +491,8 @@ void mobile_camera_stop(void) {
     }
     atomic_fetch_add(&requests, 1);
     dispatch_async(sessionQueue, ^{
-        // From the session queue after stopRunning (detaching the layer while the session stops likely hung the main
-        // thread), so it reaches the main thread after the preview of a start that ran before
+        // The layer is detached from the session queue after stopRunning, so it reaches the main thread after the preview of a
+        // start that ran before
         if (session != nil) {
             @try {
                 [session stopRunning];
@@ -422,9 +500,13 @@ void mobile_camera_stop(void) {
                 NSLog(@"mobile-camera: stopRunning failed: %@ %@", e.name, e.reason);
             }
         }
+        AVCaptureVideoPreviewLayer *layer = sessionLayer;
+        sessionLayer = nil;
         dispatch_async(dispatch_get_main_queue(), ^{
-            previewSession = nil;
-            previewLayer.session = nil;
+            unobserveGeometry();
+            [layer removeFromSuperlayer];
+            layer.session = nil;
+            previewLayer = nil;
         });
         if (session == nil) {
             return;
@@ -440,6 +522,7 @@ void mobile_camera_stop(void) {
         photoOutput = nil;
         frameDelegate = nil;
         camera = nil;
+        cameraInput = nil;
         // a recording that was not stopped gets its file finished all the same
         dispatch_async(captureQueue, ^{
             VideoState state = videoState;
@@ -463,10 +546,6 @@ void mobile_camera_stop(void) {
     });
 }
 
-static AVLayerVideoGravity previewGravity(void) {
-    return previewFill ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResizeAspect;
-}
-
 // MobileCamera.setPreviewFill in the image calls this from any thread
 void mobile_camera_set_preview_fill(int fill) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -479,18 +558,36 @@ void mobile_camera_set_preview_fill(int fill) {
 }
 
 // MobileCamera.getPreview in the image calls this from any thread: the id of a new preview view,
-// which shows the running session and every later one
+// which shows the running session and every later one. A session without a layer gets one
 int mobile_camera_preview(void) {
     return mobile_platform_native_view_add(^UIView *{
         previewView = [[MobileCameraPreviewView alloc] init];
+        atomic_store(&previewOpen, true);
         previewView.userInteractionEnabled = NO; // touches go through to the app's view
         previewView.clipsToBounds = YES;
-        previewLayer = [AVCaptureVideoPreviewLayer new];
-        previewLayer.videoGravity = previewGravity(); // the whole frame letterboxed, or cropped to fill
-        previewLayer.session = previewSession;
-        [previewView.layer addSublayer:previewLayer];
+        showPreviewLayer();
+        if (sessionQueue != nil) {
+            dispatch_async(sessionQueue, ^{
+                if (session == nil || sessionLayer != nil || !atomic_load(&previewOpen)) {
+                    return;
+                }
+                [session beginConfiguration];
+                connectPreviewLayer();
+                [session commitConfiguration];
+                AVCaptureVideoPreviewLayer *layer = sessionLayer;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    previewLayer = layer;
+                    showPreviewLayer();
+                });
+            });
+        }
         return previewView;
-    }, nil);
+    }, ^(UIView *view) {
+        if (view == previewView) {
+            previewView = nil;
+            atomic_store(&previewOpen, false);
+        }
+    });
 }
 
 // Capture queue

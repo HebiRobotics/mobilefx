@@ -68,7 +68,8 @@ static NSString *hexOf(NSData *token) {
     return hex;
 }
 
-// mobile_platform.m's weak one answers false: MobileFxHost picks the app delegate with the remote notification methods
+// mobile_platform.m's weak one answers false: MobileFxHost picks the app delegate with the remote notification methods,
+// mobilefx_host.m adds them to glass's
 bool mobile_platform_handles_remote_notifications(void) {
     return true;
 }
