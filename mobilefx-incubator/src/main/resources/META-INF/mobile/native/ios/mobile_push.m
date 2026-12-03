@@ -68,6 +68,11 @@ static NSString *hexOf(NSData *token) {
     return hex;
 }
 
+// mobile_platform.m's weak one answers false: MobileFxHost picks the app delegate with the remote notification methods
+bool mobile_platform_handles_remote_notifications(void) {
+    return true;
+}
+
 // MobilePush calls these directly, on any of its threads. The token follows through the upcall of mobile_push_listen,
 // which MobilePush called before
 void mobile_push_register_apns(void) {

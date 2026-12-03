@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Which of the incubator's metadata entries an image includes, from reached types and methods
  *
  * @author Florian Enner
- * @since 02 Dec 2026
+ * @since 2 Dec 2026
  */
 public class IncubatorMetadataSelectionTest {
 
@@ -93,21 +93,62 @@ public class IncubatorMetadataSelectionTest {
         assertDoesNotThrow(() -> selectIncubator("none", name -> false));
     }
 
+    @Test
+    public void nothingReachedIncludesNothing() throws IOException {
+        MobileMetadataSelection none = selectIncubator("none", name -> false);
+        assertEquals(List.of(), none.includedEntries());
+        assertEquals(Set.of(), none.androidPermissions());
+        assertEquals(Map.of(), none.iosUsageDescriptions());
+        assertTrue(none.excludedFiles("incubator.jar").containsAll(List.of("android/bluetooth.xml", "native/ios/mobile_bluetooth.m",
+                "native/ios/mobile_audio.m", "native/ios/mobile_notification_center.m")));
+    }
+
+    @Test
+    public void bluetoothAndAudioComeWithTheirTypes() throws IOException {
+        MobileMetadataSelection bluetooth = selectIncubator("us.hebi.mobile.incubator.bluetooth.MobileBluetooth", name -> false);
+        assertEquals(Set.of("NSBluetoothAlwaysUsageDescription"), bluetooth.iosUsageDescriptions().keySet());
+        assertEquals(Set.of(), bluetooth.androidPermissions());
+        assertFalse(bluetooth.excludedFiles("incubator.jar").contains("android/bluetooth.xml"));
+        assertTrue(bluetooth.excludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
+
+        MobileMetadataSelection audio = selectIncubator("us.hebi.mobile.incubator.audio.MobileAudio", name -> false);
+        assertEquals(Set.of("NSMicrophoneUsageDescription"), audio.iosUsageDescriptions().keySet());
+        assertEquals(Set.of("android.permission.RECORD_AUDIO"), audio.androidPermissions());
+        assertFalse(audio.excludedFiles("incubator.jar").contains("native/android/mobile_audio_record.c"));
+        assertTrue(audio.excludedFiles("incubator.jar").contains("native/ios/mobile_bluetooth.m"));
+    }
+
+    @Test
+    public void recordingAndAudioAskForTheMicrophoneAlike() throws IOException {
+        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
+        classPath.put("platform.jar", classPathEntry("platform.jar", Path.of("..", "mobilefx-platform", "src", "main", "resources", "META-INF", "mobile")));
+        classPath.put("incubator.jar", classPathEntry("incubator.jar", Path.of("src", "main", "resources", "META-INF", "mobile")));
+        MobileMetadataSelection both = new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists,
+                "us.hebi.mobile.incubator.audio.MobileAudio"::equals, "us.hebi.mobile.camera.MobileCamera#startRecording"::equals);
+        assertTrue(both.includedEntries().stream().anyMatch(entry -> entry.startsWith("platform.jar's microphone ")));
+        assertTrue(both.includedEntries().stream().anyMatch(entry -> entry.startsWith("incubator.jar's audio ")));
+        assertTrue(both.iosUsageDescriptions().containsKey("NSMicrophoneUsageDescription"));
+    }
+
     // This module's own metadata, with one type and one method reached
     private static MobileMetadataSelection selectIncubator(String type, String method) throws IOException {
         return selectIncubator(type, method::equals);
     }
 
     private static MobileMetadataSelection selectIncubator(String type, Predicate<String> methods) throws IOException {
-        Path mobile = Path.of("src", "main", "resources", "META-INF", "mobile");
+        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
+        classPath.put("incubator.jar", classPathEntry("incubator.jar", Path.of("src", "main", "resources", "META-INF", "mobile")));
+        return new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists, type::equals, methods);
+    }
+
+    // A module's META-INF/mobile as the jar of that name would carry it
+    private static MobileMetadataSelection.ClassPathEntry classPathEntry(String source, Path mobile) throws IOException {
         Set<String> files;
         try (Stream<Path> walk = Files.walk(mobile)) {
             files = walk.filter(Files::isRegularFile).map(file -> mobile.relativize(file).toString().replace('\\', '/')).collect(Collectors.toSet());
         }
-        SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
-        classPath.put("incubator.jar", new MobileMetadataSelection.ClassPathEntry(MobileMetadata.parse("incubator.jar!META-INF/mobile/mobile-metadata.json",
-                Files.readAllBytes(mobile.resolve("mobile-metadata.json"))), files));
-        return new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists, type::equals, methods);
+        return new MobileMetadataSelection.ClassPathEntry(MobileMetadata.parse(source + "!META-INF/mobile/mobile-metadata.json",
+                Files.readAllBytes(mobile.resolve("mobile-metadata.json"))), files);
     }
 
     // As the image build checks it: a method of that name declared by the class itself

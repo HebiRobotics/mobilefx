@@ -56,9 +56,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
 
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
@@ -108,45 +105,6 @@ public final class MobileHost {
             throw new IllegalStateException("The application has no meta-data " + LIBRARY + " in the manifest");
         }
         start(context, library, true);
-    }
-
-    /**
-     * Starts the library as {@link #start(Context)} does from any thread, for a service, a job or a receiver: on the
-     * main thread, which this waits for. True when this call started it, false when it was running. Waits without a
-     * timeout, so never call it while the main thread waits for the calling thread
-     */
-    public static boolean startInBackground(final Context context) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            boolean starting = !started;
-            start(context);
-            return starting;
-        }
-        FutureTask<Boolean> start = new FutureTask<>(new Callable<Boolean>() {
-            @Override
-            public Boolean call() {
-                boolean starting = !started;
-                start(context);
-                return starting;
-            }
-        });
-        new Handler(Looper.getMainLooper()).post(start);
-        // The posted start runs anyway, so an interrupt waits it out and stays set for the caller
-        boolean interrupted = false;
-        try {
-            while (true) {
-                try {
-                    return start.get();
-                } catch (InterruptedException e) {
-                    interrupted = true;
-                }
-            }
-        } catch (ExecutionException e) {
-            throw e.getCause() instanceof RuntimeException ? (RuntimeException) e.getCause() : new IllegalStateException(e.getCause());
-        } finally {
-            if (interrupted) {
-                Thread.currentThread().interrupt();
-            }
-        }
     }
 
     /**
@@ -284,6 +242,8 @@ public final class MobileHost {
                     });
         }
         if (context instanceof Activity) {
+            // The image starts ACTIVE
+            appState = 0;
             current = (Activity) context;
             nativeActivity(current);
         } else {

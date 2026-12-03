@@ -103,7 +103,8 @@ public final class MobileBrowser {
      * another sign-in is showing, with a MobileServiceException of reason UNAVAILABLE when the phone
      * cannot show one, and later with reason FAILED and the system's message when the sheet fails.
      * Cancelling it closes the sheet, ASWebAuthenticationSession.cancel on iOS and the app's activity
-     * brought back as close does on Android, there only while the app is in front. It stays cancelled, and the next sign-in can start once the sheet is gone
+     * brought back as close does on Android, there only while the app is in front. It stays cancelled,
+     * and the next sign-in can start once the sheet is gone
      * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
      *                                  that is not a bare lower-case scheme or is http or https. Android
      *                                  matches the scheme by case and browsers send it in lower case
@@ -305,15 +306,19 @@ public final class MobileBrowser {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void authenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
-        authenticationDone(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
-                error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
+        authenticated(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
+                error.isNull() ? null : CTypeConversion.toJavaString(error));
+    }
+
+    static void authenticated(long request, String redirect, String error) {
+        authenticationDone(request, redirect, error == null ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, error));
     }
 
     private MobileBrowser() {
     }
 
     private static volatile Runnable onClosed;
-    private static final PendingRequests<URI> requests = new PendingRequests<>();
+    static final PendingRequests<URI> requests = new PendingRequests<>();
     private static final AtomicBoolean signingIn = new AtomicBoolean();
     private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*");
 

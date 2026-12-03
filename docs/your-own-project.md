@@ -13,7 +13,7 @@ The versions that an app pins move together with each mobile release. An app tha
 | Mobile libraries | `mobile.version` | 0.1.0-SNAPSHOT |
 | GraalVM, also of `jdk-mobile-libs` | `graalvm.version` | 25.6.5.1 |
 | OpenJFX from Maven Central | `openjfx.version` | 27.0.1 |
-| `jfx-mobile-libs` and `jfx-static-libs` | `jfx.static.version` | 27.0.1 |
+| `jfx-mobile-libs` and `jfx-static-libs` | `jfx.static.version` | 27.0.1-1 |
 | `jfx-static-feature` | `jfx.static.feature.version` | 1.2 |
 | `reachability-annotations` and `reachability-processor`, for an app with `@Reachable` | version of the dependency | 1.0.0-RC5 |
 | Java | `maven.compiler.release` | 25 |
@@ -48,7 +48,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
         <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
-        <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
+        <jfx.static.version>27.0.1-1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
         <jfx.static.feature.version>1.2</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
@@ -178,6 +178,9 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
                                 <!-- the app project goes to android/ next to the pom -->
@@ -248,6 +251,9 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}</buildArg>
                                 <!-- the app project goes to ios/ next to the pom -->
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
@@ -293,6 +299,9 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
                                 <!-- the app project goes to ios/ next to the pom -->
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>

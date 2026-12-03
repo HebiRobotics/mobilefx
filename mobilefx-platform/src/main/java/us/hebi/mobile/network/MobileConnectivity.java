@@ -47,6 +47,9 @@ public final class MobileConnectivity {
         OTHER
     }
 
+    /**
+     * Whether the app may use the default network
+     */
     public enum Status {
 
         /**

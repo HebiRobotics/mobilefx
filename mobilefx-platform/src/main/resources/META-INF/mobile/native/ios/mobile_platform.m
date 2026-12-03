@@ -529,6 +529,11 @@ void mobile_platform_set_remote_notification_handlers(void (*registered)(NSData 
     remoteReceived = received;
 }
 
+// mobile_push.m replaces it in an image that uses MobilePush, which takes the app delegate's remote notifications
+__attribute__((weak)) bool mobile_platform_handles_remote_notifications(void) {
+    return false;
+}
+
 void mobile_platform_did_register_for_remote_notifications(NSData *deviceToken) {
     if (remoteRegistered != NULL) {
         remoteRegistered(deviceToken);

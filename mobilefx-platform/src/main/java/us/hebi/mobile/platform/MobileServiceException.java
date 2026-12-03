@@ -4,7 +4,7 @@ package us.hebi.mobile.platform;
  * Why a service could not do what was asked, for what the app cannot rule out before the call
  *
  * @author Florian Enner
- * @since 02 Dec 2026
+ * @since 2 Dec 2026
  */
 public class MobileServiceException extends RuntimeException {
 
@@ -19,20 +19,24 @@ public class MobileServiceException extends RuntimeException {
         FAILED
     }
 
+    /** A failure for the reason, with a message for a log */
     public MobileServiceException(Reason reason, String message) {
         super(message);
         this.reason = reason;
     }
 
+    /** A failure for the reason that another exception caused */
     public MobileServiceException(Reason reason, String message, Throwable cause) {
         super(message, cause);
         this.reason = reason;
     }
 
+    /** Why the service did not do what was asked */
     public Reason getReason() {
         return reason;
     }
 
     private final Reason reason;
+    private static final long serialVersionUID = 1L;
 
 }

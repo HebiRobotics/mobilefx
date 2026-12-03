@@ -1,10 +1,13 @@
 package us.hebi.mobile.browser;
 
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.MobileServiceException;
 
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -102,5 +105,25 @@ public class MobileBrowserTest {
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "com.Example.app"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "http"));
         assertThrows(NullPointerException.class, () -> MobileBrowser.authenticate(page, null));
+    }
+
+    @Test
+    public void failedSignInsAreServiceFailures() {
+        CompletableFuture<URI> systemError = new CompletableFuture<>();
+        MobileBrowser.authenticated(MobileBrowser.requests.add(systemError), null, "The operation couldn't be completed");
+        assertFailed(systemError);
+
+        CompletableFuture<URI> noUri = new CompletableFuture<>();
+        MobileBrowser.authenticated(MobileBrowser.requests.add(noUri), "com.example.app://callback?code=a b", null);
+        assertFailed(noUri);
+
+        CompletableFuture<URI> redirect = new CompletableFuture<>();
+        MobileBrowser.authenticated(MobileBrowser.requests.add(redirect), "com.example.app://callback?code=42", null);
+        assertEquals(URI.create("com.example.app://callback?code=42"), redirect.getNow(null));
+    }
+
+    private static void assertFailed(CompletableFuture<URI> result) {
+        CompletionException failure = assertThrows(CompletionException.class, () -> result.getNow(null));
+        assertEquals(MobileServiceException.Reason.FAILED, assertInstanceOf(MobileServiceException.class, failure.getCause()).getReason());
     }
 }

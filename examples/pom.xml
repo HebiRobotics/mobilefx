@@ -100,6 +100,9 @@
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
@@ -165,6 +168,9 @@
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}</buildArg>
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
@@ -205,6 +211,9 @@
                         <configuration>
                             <buildArgs combine.children="append">
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <!-- nothing on mobile needs AWT, a new path into it fails the build -->
+                                <buildArg>-H:AbortOnTypeReachable=java.awt.*</buildArg>
+                                <buildArg>-H:AbortOnTypeReachable=sun.awt.*</buildArg>
                                 <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>

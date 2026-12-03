@@ -115,7 +115,7 @@ Each app depends on `mobilefx-host`, which adds the controls and native code for
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/graphics/modules-dark.svg">
-  <img src="docs/graphics/modules-light.svg" width="800" alt="Module dependencies: Your app depends on mobilefx-host, which depends on mobilefx-controls, mobilefx-platform (without JavaFX), and JavaFX 27 directly, with mobilefx-controls also depending on JavaFX 27">
+  <img src="docs/graphics/modules-light.svg" width="800" alt="Module dependencies: Your app depends on mobilefx-host, and the experimental mobilefx-incubator depends on mobilefx-platform. mobilefx-host depends on mobilefx-controls, mobilefx-platform (without JavaFX), and JavaFX 27 directly, with mobilefx-controls also depending on JavaFX 27">
 </picture>
 
 ```xml
@@ -154,7 +154,7 @@ Each target is a Maven profile that adds `jdk-mobile-libs`, `jfx-mobile-libs`, a
 
 | mobilefx | JavaFX (jfx-static/mobile-libs) | jfx-static-feature | Oracle GraalVM (jdk-mobile-libs) | Notes                                           |
 |----------|--------------------------------|--------------------|----------------------------------|-------------------------------------------------|
-| 0.1.0    | 27.0.1                         | 1.2                | 25.6  (25.6.5.1)                 | Java 25, Android NDK r29 and API 28+, iOS 15.0+ |
+| 0.1.0    | 27.0.1 (27.0.1-1)              | 1.2                | 25.6  (25.6.5.1)                 | Java 25, Android NDK r29 and API 28+, iOS 15.0+ |
 
 GraalVM does not support full cross-compilation, so Android images can only be built on Linux x86_64 or a Docker container, and iOS images require Apple Silicon.
 

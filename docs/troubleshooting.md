@@ -32,7 +32,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err`, a
 
 **"there is no POM in this directory (/app)" in the Android container.** Docker does not share the project's folder with its virtual machine, so the mount is empty. Docker Desktop shares `/Users` on a Mac, while Colima shares only the home directory unless its `mounts` list names others. Move the project into a shared folder, or share its folder.
 
-**"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `openjfx.version` and `jfx.static.version` differ. The versions in the table of [Your own project](your-own-project.md) move together.
+**"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `jfx.static.version` was not built for the `openjfx.version`: it starts with that OpenJFX release, and a suffix such as `-1` counts the rebuilds of the mobile libraries for it. The versions in the table of [Your own project](your-own-project.md) move together.
 
 **The image builds but classes of JavaFX are missing or duplicated.** The image must be built from the class path, not the module path. The phones' JavaFX classes share packages with `javafx.graphics`, which the module system does not allow. Do not add a `module-info.java` to the app, and do not pass `--module-path` to `native-image`.
 

@@ -18,7 +18,8 @@ public enum MobileFxHost {
     /// - Parameter application: dotted name of the app's main class, the image's
     public static func run(application: String) -> Never {
         applicationClass = application
-        exit(UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(AppDelegate.self)))
+        let delegate: AnyClass = handlesRemoteNotifications() ? RemoteNotificationAppDelegate.self : AppDelegate.self
+        exit(UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(delegate)))
     }
 
     fileprivate static var applicationClass = ""
@@ -103,11 +104,18 @@ public enum MobileFxHost {
         received(userInfo as NSDictionary)
     }
 
+    // Only an image with MobilePush takes them, known at link time, so asked before UIApplicationMain
+    private static func handlesRemoteNotifications() -> Bool {
+        let handles: RemoteHandled = symbol("mobile_platform_handles_remote_notifications")
+        return handles()
+    }
+
     // An entry point of the image, which is loaded with the app
     private static func symbol<T>(_ name: String) -> T {
         let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
         guard let address = dlsym(rtldDefault, name) else {
-            fatalError("MobileFxHost: no \(name) in the app, embed the framework of an image that contains mobilefx-host")
+            fatalError("MobileFxHost: no \(name) in the app, which embeds no framework of an image that contains mobilefx-host,"
+                + " or one built with a mobilefx-platform older than this package")
         }
         return unsafeBitCast(address, to: T.self)
     }
@@ -118,15 +126,21 @@ public enum MobileFxHost {
     private typealias RemoteToken = @convention(c) (NSData) -> Void
     private typealias RemoteError = @convention(c) (NSError) -> Void
     private typealias RemoteMessage = @convention(c) (NSDictionary) -> Void
+    private typealias RemoteHandled = @convention(c) () -> Bool
 
 }
 
-final class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         MobileFxHost.start()
         return true
     }
+
+}
+
+// UIKit warns at every launch about a missing remote-notification background mode in a delegate with these methods
+final class RemoteNotificationAppDelegate: AppDelegate {
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         MobileFxHost.registeredForRemoteNotifications(deviceToken)

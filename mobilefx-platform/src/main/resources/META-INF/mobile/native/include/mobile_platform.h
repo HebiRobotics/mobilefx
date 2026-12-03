@@ -66,6 +66,10 @@ void mobile_platform_did_fail_to_register_for_remote_notifications(NSError *erro
 // application:didReceiveRemoteNotification:fetchCompletionHandler:, a background push that reached the running app.
 // The host calls the completion handler with UIBackgroundFetchResultNoData right after, the image runs nothing for it
 void mobile_platform_did_receive_remote_notification(NSDictionary *userInfo);
+// Whether the image has MobilePush, known at link time and callable before the image starts. MobileFxHost picks an app
+// delegate with the methods above only then, UIKit warns about a missing remote-notification background mode otherwise.
+// mobile_platform.m defines it weak and false, mobilefx-incubator's mobile_push.m replaces it
+bool mobile_platform_handles_remote_notifications(void);
 
 // Sets the notification center's delegate, which mobile_platform.m calls on the main thread before the launch ends.
 // mobile_platform.m defines it weak and empty, mobilefx-incubator's mobile_notification_center.m in an image with
