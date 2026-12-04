@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.ShortBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 /**
  * MobileAudio: asks for the microphone and starts 48 kHz mono on a reader thread. It shows the frames, the peak level,
@@ -110,7 +111,7 @@ class AudioPage extends VBox {
         long shown = System.nanoTime();
         while (!Thread.currentThread().isInterrupted()) {
             samples.clear();
-            int count = MobileAudio.read(samples, 100_000_000L);
+            int count = MobileAudio.read(samples, 100, TimeUnit.MILLISECONDS);
             if (count < 0) {
                 return;
             }

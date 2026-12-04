@@ -7,7 +7,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * Listeners of a service's callbacks, each run by its own executor or on the delivering thread
+ * Listeners of a service's callbacks, each run by its own executor
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -15,10 +15,10 @@ import java.util.function.Consumer;
 public final class Listeners<T> {
 
     /**
-     * @param executor runs the listener, null runs it on the delivering thread
+     * @param executor runs the listener. Runnable::run runs it on the delivering thread
      */
     public void add(T listener, Executor executor) {
-        registrations.add(new Registration<>(Objects.requireNonNull(listener, "listener"), executor));
+        registrations.add(new Registration<>(Objects.requireNonNull(listener, "listener"), Objects.requireNonNull(executor, "executor")));
     }
 
     /** Removes the first one that equals the listener */

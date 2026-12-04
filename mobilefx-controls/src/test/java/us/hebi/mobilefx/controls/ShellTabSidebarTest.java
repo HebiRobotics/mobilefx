@@ -216,7 +216,7 @@ public class ShellTabSidebarTest {
             tap(scrim(shell));
             layOut(shell, 834);
             assertFalse(shell.isSidebarExpanded(), "a tap on the scrim closes it");
-            assertEquals("First", shell.getSelectedTab().getName());
+            assertEquals("First", shell.getSelectedTab().getText());
             assertFalse(isShown(rail));
             assertFalse(isShown(scrim(shell)));
             assertTrue(tabBar.isVisible(), "the capsule again");
@@ -227,7 +227,7 @@ public class ShellTabSidebarTest {
             layOut(shell, 834);
             fire(shell.lookup(".rail #tab-second"));
             layOut(shell, 834);
-            assertEquals("Second", shell.getSelectedTab().getName(), "a row selects its tab");
+            assertEquals("Second", shell.getSelectedTab().getText(), "a row selects its tab");
             assertFalse(shell.isSidebarExpanded(), "and closes it");
             assertTrue(tabBar.isVisible());
 
@@ -237,7 +237,7 @@ public class ShellTabSidebarTest {
             layOut(shell, 834);
             assertFalse(shell.isSidebarExpanded());
             assertFalse(isShown(rail));
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
 
             fire(showButton(shell));
             layOut(shell, 834);
@@ -420,7 +420,7 @@ public class ShellTabSidebarTest {
             var second = shell.lookup(".rail #tab-second");
             fire(second);
             layOut(shell, 1100);
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
             assertTrue(second.getPseudoClassStates().contains(SELECTED));
             assertFalse(shell.lookup(".rail #tab-first").getPseudoClassStates().contains(SELECTED));
             assertEquals(Boolean.TRUE, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
@@ -464,7 +464,7 @@ public class ShellTabSidebarTest {
             assertFalse(second.isMouseTransparent(), "takes a tap");
             assertEquals(1, second.lookup(".icon").getOpacity(), "the icon back");
             fire(second);
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
         });
     }
 

@@ -233,16 +233,55 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // a row checked in a selection mode: Android tints it as a selected row, iOS draws no tint, as UITableView's edit
-  // mode is not measured
-  @if not $ios {
-    &:checked {
-      -fx-background-color: -color-list-item-bg-selected;
-    }
+  // a row checked in a selection mode, tinted as a selected row on both platforms, measured on iOS 27
+  &:checked {
+    -fx-background-color: -color-list-item-bg-selected;
+  }
 
-    @if $color-fg-selected {
-      &:checked .title {
-        -fx-text-fill: $color-fg-selected;
+  @if $color-fg-selected {
+    &:checked .title {
+      -fx-text-fill: $color-fg-selected;
+    }
+  }
+
+  // The mark of a checkable row. Android uses the theme's check box, like Compose's leading Checkbox. iOS uses the
+  // 22 pt circle of the edit mode, 17 pt from the edge. Its ring is about systemGray3 and fills with the tint when
+  // checked, with a 10 pt check. The row's content starts 18 pt after the circle. Measured on iOS 27 in light mode,
+  // the dark ring and the motion of the mark are not measured.
+  > .selection-mark {
+    -fx-label-padding: 0;
+
+    @if $ios {
+      -fx-padding: 0 6px 0 1px;
+
+      > .box, > .box:hover {
+        -fx-min-width: 22px;
+        -fx-min-height: 22px;
+        -fx-pref-width: 22px;
+        -fx-pref-height: 22px;
+        -fx-padding: 0;
+        -fx-background-color: transparent;
+        -fx-background-radius: 11px;
+        -fx-border-color: -color-list-item-mark;
+        -fx-border-width: 1.3px;
+        -fx-border-radius: 11px;
+
+        > .mark {
+          -fx-min-width: 10px;
+          -fx-min-height: 10px;
+          -fx-max-width: 10px;
+          -fx-max-height: 10px;
+          visibility: hidden;
+        }
+      }
+
+      &:selected > .box {
+        -fx-background-color: -color-primary;
+        -fx-border-color: -color-primary;
+
+        > .mark {
+          visibility: visible;
+        }
       }
     }
   }
@@ -434,21 +473,13 @@ $index-padding-y: 1px !default;
         -fx-background-color: -color-list-item-bg-selected;
       }
 
-      @if not $ios {
-        &:checked {
-          -fx-background-color: -color-list-item-bg-selected;
-        }
+      &:checked {
+        -fx-background-color: -color-list-item-bg-selected;
       }
 
       @if $group-pressed-radius {
-        &:active, &:selected {
+        &:active, &:selected, &:checked {
           -fx-background-radius: $group-pressed-radius;
-        }
-
-        @if not $ios {
-          &:checked {
-            -fx-background-radius: $group-pressed-radius;
-          }
         }
       }
     }

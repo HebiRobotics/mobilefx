@@ -15,6 +15,7 @@ import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.EventHandler;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -26,10 +27,12 @@ import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -106,7 +109,7 @@ public class SceneDialog extends StackPane implements Overlay {
         });
         scrim = Scrim.create(() -> {
             if (motion.get() == Motion.Scheme.ANDROID) {
-                hide();
+                back();
             }
         });
         getChildren().add(scrim);
@@ -157,6 +160,24 @@ public class SceneDialog extends StackPane implements Overlay {
     public static SceneDialog alert(Node from, String title, String message, Consumer<ButtonType> onResult, ButtonType... buttons) {
         var dialog = new SceneDialog(title, message, buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons);
         dialog.show(from, onResult);
+        return dialog;
+    }
+
+    /**
+     * Shows a spinning indicator beside the text, with no buttons, like Android's deprecated ProgressDialog and
+     * Compose's AlertDialog with a CircularProgressIndicator. UIKit has no such dialog. Back and the scrim leave it
+     * open, and the app closes it with {@link #hide()} when done.
+     */
+    public static SceneDialog progress(Node from, String text) {
+        var message = new Label(text);
+        message.setWrapText(true);
+        var row = new HBox(2 * SPACING, new ProgressIndicator(), message);
+        row.setAlignment(Pos.CENTER_LEFT);
+        var pane = new DialogPane();
+        pane.setContent(row);
+        var dialog = new SceneDialog(pane);
+        dialog.setCancelable(false);
+        dialog.show(from);
         return dialog;
     }
 
@@ -368,7 +389,7 @@ public class SceneDialog extends StackPane implements Overlay {
 
     /**
      * False keeps the dialog open on back and on Android's scrim tap, as Android's setCancelable(false). Then only a
-     * button closes it.
+     * button or the app's {@link #hide()} closes it.
      */
     public final BooleanProperty cancelableProperty() {
         return cancelable;
@@ -485,15 +506,12 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Closes it with the cancel button's type, or with null without one, like Android's back. A Dialog closes by its
-     * own rule, which keeps one that has several buttons and no cancel button. A dialog that is not cancelable, or
-     * that its Dialog keeps, stays.
+     * Closes it as Cancel does, with the cancel button's type, or with null if it has none. This also works when it is
+     * not cancelable, while back and the scrim leave such a dialog open. A Dialog closes by its own rule,
+     * which keeps one that has several buttons and no cancel button.
      */
     @Override
     public void hide() {
-        if (!isCancelable()) {
-            return;
-        }
         if (dialog != null) {
             if (getParent() != null && !closing) {
                 closeDialog();
@@ -501,6 +519,21 @@ public class SceneDialog extends StackPane implements Overlay {
             return;
         }
         close(cancelType(pane));
+    }
+
+    // a new root content: as hide, and a Dialog kept by its own rule closes with a null result
+    void closeForContent() {
+        hide();
+        if (isShowing()) {
+            close(null);
+        }
+    }
+
+    // back and the scrim: as hide, unless it is not cancelable
+    void back() {
+        if (isCancelable()) {
+            hide();
+        }
     }
 
     // Dialog.close's: the first CANCEL_CLOSE, otherwise the last that counts as a cancel button, null without one

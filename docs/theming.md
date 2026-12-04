@@ -28,6 +28,8 @@ MobileTheme.setPlatform(MobileOs.IOS);                      // the other platfor
 
 The accent does different things on the two platforms, because the platforms themselves treat it differently. On Android the seed becomes a whole Material 3 color scheme, including the neutrals, in the same way as Android's dynamic color derives one. On iOS the accent is used as the tint for text and fills exactly as given, and the system's grays stay. A light brand color is hard to read as text on a white iOS page, so pass a darker seed for the light scheme. `setAccent(null)` brings the stock colors back.
 
+An appearance set with `setAppearance` lasts until the app ends. Call `MobileFx.persistAppearance()` once at startup to restore the appearance the user chose last and to save every later change.
+
 `MobileTheme.darkProperty()` tells the app's code whether the theme currently draws dark.
 
 ## 3. The shared vocabulary

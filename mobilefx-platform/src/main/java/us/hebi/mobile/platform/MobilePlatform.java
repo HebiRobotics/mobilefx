@@ -203,6 +203,7 @@ public final class MobilePlatform {
         appStateListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeAppStateListener(Consumer<AppState> listener) {
         appStateListeners.remove(listener);
     }
@@ -381,6 +382,7 @@ public final class MobilePlatform {
         displayListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeDisplayListener(Runnable listener) {
         displayListeners.remove(listener);
     }
@@ -416,6 +418,7 @@ public final class MobilePlatform {
         powerListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removePowerListener(Runnable listener) {
         powerListeners.remove(listener);
     }
@@ -657,6 +660,7 @@ public final class MobilePlatform {
         }
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeFileOpenListener(Consumer<List<Path>> listener) {
         openListeners.remove(listener);
     }
@@ -688,6 +692,7 @@ public final class MobilePlatform {
         }
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeUrlOpenListener(Consumer<String> listener) {
         urlListeners.remove(listener);
     }

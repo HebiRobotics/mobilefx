@@ -8,6 +8,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
 import java.nio.ShortBuffer;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,7 +33,7 @@ public class MobileAudioTest {
     public void aReadWhileStoppedReturnsAtOnce() {
         ShortBuffer buffer = ShortBuffer.allocate(16);
         long start = System.nanoTime();
-        assertEquals(-1, MobileAudio.read(buffer, 5_000_000_000L));
+        assertEquals(-1, MobileAudio.read(buffer, 5, TimeUnit.SECONDS));
         assertTrue(System.nanoTime() - start < 1_000_000_000L);
         assertEquals(0, buffer.position());
         assertNull(MobileAudio.getFormat());
@@ -43,12 +44,12 @@ public class MobileAudioTest {
 
     @Test
     public void aReadNeedsABufferTheNativesCanWrite() {
-        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ShortBuffer.allocate(4), -1));
-        assertThrows(ReadOnlyBufferException.class, () -> MobileAudio.read(ShortBuffer.allocate(4).asReadOnlyBuffer(), 0));
+        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ShortBuffer.allocate(4), -1, TimeUnit.MILLISECONDS));
+        assertThrows(ReadOnlyBufferException.class, () -> MobileAudio.read(ShortBuffer.allocate(4).asReadOnlyBuffer(), 0, TimeUnit.MILLISECONDS));
         ByteOrder other = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN;
-        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ByteBuffer.allocateDirect(8).order(other).asShortBuffer(), 0));
-        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ByteBuffer.allocate(8).asShortBuffer(), 0));
-        assertEquals(-1, MobileAudio.read(ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder()).asShortBuffer(), 0));
+        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ByteBuffer.allocateDirect(8).order(other).asShortBuffer(), 0, TimeUnit.MILLISECONDS));
+        assertThrows(IllegalArgumentException.class, () -> MobileAudio.read(ByteBuffer.allocate(8).asShortBuffer(), 0, TimeUnit.MILLISECONDS));
+        assertEquals(-1, MobileAudio.read(ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder()).asShortBuffer(), 0, TimeUnit.MILLISECONDS));
     }
 
     @Test

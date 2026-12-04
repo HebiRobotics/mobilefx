@@ -238,7 +238,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                 double hidden = material ? scroll.getHeight() : travel();
                 double to = settles(material ? scheme.get() : null, rests(), hidden, down, pixelsPerSecond);
                 if (to >= hidden && !docked) {
-                    hide(pixelsPerSecond);
+                    dismiss(pixelsPerSecond);
                 } else {
                     // snaps to the detent the app selected during the drag, else to the one the release picked. A
                     // docked sheet dragged away returns to its smallest detent
@@ -324,8 +324,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         var rests = rests();
         if (showing && material && scheme.get() != MobileTheme.AndroidMotion.VIEWS && rests.length > 1 && rest() == rests[0]) {
             bottomSheet.setSelectedDetent(detentAt(rests[1]));
-        } else {
-            hide();
+        } else if (!docked) {
+            dismiss(Double.NaN);
         }
     }
 
@@ -337,7 +337,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         } else if (docked) {
             bottomSheet.setSelectedDetent(smallestDetent());
         } else {
-            hide();
+            dismiss(Double.NaN);
         }
     }
 
@@ -521,6 +521,16 @@ class ModalSheet extends StackPane implements LayerEntry {
             progress.set(0);
             spring(1, 0, () -> progress.set(1));
         }
+    }
+
+    // the user's close by a drag, a tap on the scrim, back, or the drag handle's action. The content passes it on to
+    // the app.
+    private void dismiss(double fingerPixelsPerSecond) {
+        var shown = SheetContent.of(content);
+        if (showing && shown != null && !handedOver) {
+            shown.dismissed();
+        }
+        hide(fingerPixelsPerSecond);
     }
 
     /**
@@ -1178,7 +1188,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     // the detents by the height each has here, the smallest first
     private final Comparator<BottomSheet.Detent> byHeight = BottomSheet.Detent.byHeight(detent -> -rest(detent));
     private BottomSheet.Detent at = BottomSheet.Detent.CONTENT;
-    private final Region scrim = Scrim.create(this::hide);
+    private final Region scrim = Scrim.create(() -> dismiss(Double.NaN));
     private final ScrollPane scroll;
     private final Scrolling.Pull pull;
     private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);

@@ -240,7 +240,7 @@ public class Snackbar extends StackPane implements Overlay {
      * @param from a node below the root, such as the shell
      */
     public void show(Node from) {
-        show(from, (Consumer<Result>) null);
+        showAbove(from, null);
     }
 
     /**
@@ -249,9 +249,13 @@ public class Snackbar extends StackPane implements Overlay {
      * waits.
      *
      * @param from     a node below the root, such as the shell
-     * @param onResult receives the result once, null for none
+     * @param onResult receives the result once
      */
     public void show(Node from, Consumer<Result> onResult) {
+        showAbove(from, onResult);
+    }
+
+    private void showAbove(Node from, Consumer<Result> onResult) {
         var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
         if (host == null) {
             if (onResult != null) {

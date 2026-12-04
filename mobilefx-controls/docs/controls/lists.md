@@ -21,6 +21,15 @@ row.setAccessory(ListItem.Accessory.DISCLOSURE);
 row.setOnAction(event -> shell.push(new ArmPage()));
 ```
 
+`setCheckable(true)` puts a row into a selection mode. The platform's mark at the start of the row shows `checked`, and a tap on the row toggles it. On iOS the mark is the circle of a list's edit mode, filled with the accent when checked. On Android it is Compose's leading check box. A checked row gets the tint of a selected row on both platforms. The app itself shows and hides the accessories and trailing buttons of its rows for the mode. A screen reader reads the row as one check box.
+
+```java
+for (var row : rows) {
+    row.setCheckable(selecting);
+}
+var picked = rows.stream().filter(ListItem::isChecked).toList();
+```
+
 ## ListGroup
 
 Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.groupedScrollPane` for the grouped background.
@@ -87,12 +96,14 @@ Pulling a list down past its top shows a refresh indicator. Releasing it past th
 - On iOS it is UIRefreshControl's plain spinner, whose spokes appear one by one as the pull goes on. The list moves down with it, as with a UIRefreshControl.
 - On Android it is Material's disc with an arrow. The list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout.
 
-The refresh returns false when it cannot run right now. The second constructor's `busy` keeps the indicator turning until a longer refresh is done. `PullToRefresh` is a `StackPane` that holds the scroll pane and the indicator, and it replaces the scroll pane in the layout, for example as the page's content. Give the scroll pane its content first. A `ListView` works the same way, with the theme's list skin.
+A `Runnable` refresh sets `refreshing`, and the indicator turns until the app sets it to false, as with UIRefreshControl's endRefreshing and SwipeRefreshLayout's setRefreshing(false). A `BooleanSupplier` refresh returns false when it cannot run right now. Its indicator turns once, or until a longer refresh is done when the constructor also gets `busy`. Setting `refreshing` to false ends those refreshes as well. A lambda with a single boolean expression as its body, such as `() -> items.setAll(load())`, picks the `BooleanSupplier` form, so its indicator turns only once. For the `Runnable` form, put such a body in a block: `() -> { items.setAll(load()); }`. `PullToRefresh` is a `StackPane` that holds the scroll pane and the indicator, and it replaces the scroll pane in the layout, for example as the page's content. Give the scroll pane its content first. A `ListView` works the same way, with the theme's list skin.
 
 ```java
 var scroll = new ScrollPane(rows);
-var pull = new PullToRefresh(scroll, this::refresh);
+var pull = new PullToRefresh(scroll, this::reload);
 setContent(pull);
+// once the reload is done
+pull.setRefreshing(false);
 ```
 
 ## ScrollPane and ListView
@@ -108,6 +119,8 @@ A row with an `onAction`, such as one that opens a page, is not selected by a ta
 `Scrolling.setOnEndReached(scroll, handler)` runs the handler once the scroll comes within one viewport of the end of its content, like React Native's onEndReached, for example to load the next page of a feed. It runs once per approach, and again after the content grew or the scroll moved away and came back. It also runs for a first page shorter than the screen. A `ListView` with the theme's list skin gets the same for its items, with the distance estimated from the visible rows.
 
 `Scrolling.setOnStartReached(scroll, handler)` does the same at the start, for example for a chat that loads older messages above. It runs once the scroll has left the start and comes back within one viewport of it, so a list or page that just starts at its top does not run it. It runs again after more content came in above. In a list, items added above the visible rows leave those rows where they are, as Compose's LazyColumn keeps its first visible item. In a list whose rows stack from the end, as in a chat, rows shorter than the list still count as being at the start. A `ScrollPane` keeps its offset instead, so content added above moves what is visible.
+
+`Scrolling.setStackFromEnd(list, true)` stacks the rows of a list from the end, as in a chat and as Android's stackFromEnd does. Rows shorter than the list sit at its end, and new rows keep the end in view until the user scrolls away. `Scrolling.atEndProperty(list)` tells whether the last row shows, for example to hide a button that jumps to the latest message.
 
 ## Carousel
 

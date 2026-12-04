@@ -18,7 +18,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.ScrollingListViewSkin;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.ChatPage.Delivery;
 import us.hebi.mobilefx.sampler.ChatPage.Kind;
@@ -53,7 +53,7 @@ public class ChatPageTest {
             assertEquals(List.of("Yesterday", "Today"), items.stream().filter(row -> row.kind() == Kind.DAY).skip(1).map(Row::text).toList(), "a header for each of the three days");
             assertTrue(items.getLast().receipt(), "the receipt under the last own message");
             assertEquals(1, items.stream().filter(Row::receipt).count());
-            assertTrue(skin(page).isAtEnd());
+            assertTrue(Scrolling.isAtEnd(page.getList()));
         });
     }
 
@@ -107,7 +107,7 @@ public class ChatPageTest {
             assertFalse(items.getLast().message().own());
             assertEquals("Anything else I can help with?", items.getLast().message().text());
             FxTester.finishTransitions();
-            assertTrue(skin(page).isAtEnd(), "the newest message in view");
+            assertTrue(Scrolling.isAtEnd(page.getList()), "the newest message in view");
         });
     }
 
@@ -324,10 +324,6 @@ public class ChatPageTest {
                 .filter(cell -> cell.isVisible() && cell.getItem() == row)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private static ScrollingListViewSkin<?> skin(ChatPage page) {
-        return (ScrollingListViewSkin<?>) page.getList().getSkin();
     }
 
 }

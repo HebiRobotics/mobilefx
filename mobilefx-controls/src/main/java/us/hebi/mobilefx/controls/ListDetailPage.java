@@ -91,6 +91,8 @@ public class ListDetailPage extends Page {
     /**
      * The narrowest width class at which the list and detail show side by side, as Compose's pane scaffold directive
      * (maxHorizontalPartitions). For example MEDIUM tiles a phone in landscape. EXPANDED by default, null never tiles.
+     * EXPANDED tiles from the platform's two-pane width: 840 on Android, 770 on an iPad, and 896 on an iPhone in
+     * landscape. The iOS widths follow Apple's size classes for UISplitViewController. The iPhone width is not measured.
      */
     public final ObjectProperty<Shell.WidthClass> tiledFromProperty() {
         return tiledFrom;

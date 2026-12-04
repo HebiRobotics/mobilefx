@@ -52,7 +52,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         clip.widthProperty().bind(control.widthProperty());
         clip.heightProperty().bind(control.heightProperty());
         control.setClip(clip);
-        Scrolling.ownsDrags(control, Orientation.HORIZONTAL);
+        Scrolling.ownsDrags(control, Orientation.HORIZONTAL, this::atEdge);
         position = Math.max(0, control.getSelectedIndex());
         rebuild();
         registerListChangeListener(control.getItems(), change -> rebuild());
@@ -292,6 +292,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         }
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             // a press catches a moving carousel where it is
+            caught = isMoving() || position != clamp(position);
             spring.stop();
             glide.stop();
             pressX = event.getSceneX();
@@ -451,6 +452,11 @@ class CarouselSkin extends MotionSkin<Carousel> {
             double millis = Math.ceil(Math.ceil(Math.abs(rest - from) * stride * SNAP_MILLIS_PER_PIXEL) / SNAP_DECELERATION);
             glide.play(millis / 1000, t -> from + (rest - from) * DECELERATE.interpolate(0.0, 1.0, t * 1000 / millis), rest);
         }
+    }
+
+    // at rest and scrolled fully to the end for a drag toward the end, or to the start for a drag toward the start
+    private boolean atEdge(double toward) {
+        return !tracking && !caught && !isMoving() && (toward > 0 ? position >= maxPosition : position <= 0);
     }
 
     private boolean isMoving() {
@@ -673,6 +679,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private double stride = 1;
     private boolean settling;
     private boolean tracking;
+    // the press stopped it while it moved or stood past an end, so the drag stays here even at an edge
+    private boolean caught;
     private boolean resting = true;
     private double pressX = Double.NaN;
     private double pressY;

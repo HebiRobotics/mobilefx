@@ -34,7 +34,8 @@ public interface Overlay {
     void setOnShown(Runnable handler);
 
     /**
-     * Called once it has gone, after its exit motion
+     * Called once it has gone, after its exit motion, whether it was closed by hide(), the user, an action, or a
+     * navigation
      */
     ObjectProperty<Runnable> onHiddenProperty();
 

@@ -33,6 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 
 /**
  * MobileBluetooth: asks for the permission, shows and watches the adapter's state, and scans for all devices nearby. It
@@ -238,7 +239,7 @@ class BluetoothPage extends VBox {
     // The FX thread, every 100 ms while subscribed: drains what came since
     private void poll() {
         int read;
-        while (connection != null && (read = connection.readNotifications(buffer.clear(), 0)) > 0) {
+        while (connection != null && (read = connection.readNotifications(buffer.clear(), 0, TimeUnit.MILLISECONDS)) > 0) {
             packets += read;
         }
         if (connection != null) {

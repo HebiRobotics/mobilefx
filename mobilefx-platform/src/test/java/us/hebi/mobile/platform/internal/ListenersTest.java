@@ -45,6 +45,14 @@ public class ListenersTest {
     }
 
     @Test
+    public void aNullExecutorIsRefused() {
+        Listeners<Runnable> listeners = new Listeners<>();
+        assertThrows(NullPointerException.class, () -> listeners.add(() -> {
+        }, null));
+        assertTrue(listeners.isEmpty());
+    }
+
+    @Test
     public void aThrowingListenerDoesNotStopTheOthers() {
         Listeners<Runnable> listeners = new Listeners<>();
         List<String> calls = new ArrayList<>();

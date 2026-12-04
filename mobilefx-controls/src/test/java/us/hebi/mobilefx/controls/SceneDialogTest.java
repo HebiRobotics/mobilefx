@@ -16,6 +16,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -161,12 +162,14 @@ public class SceneDialogTest {
         });
     }
 
-    // as back: with the cancel button's type, not one that is not cancelable
+    // hide() closes like back, with the cancel button's type. It also closes a dialog that is not cancelable, which
+    // back and the scrim leave open
     @FxTest
     public void hideClosesWithTheCancelButton() throws Exception {
         FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             var results = new ArrayList<ButtonType>();
 
@@ -179,11 +182,51 @@ public class SceneDialogTest {
             var kept = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             kept.setCancelable(false);
             kept.show(shell, results::add);
-            kept.hide();
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertTrue(shell.back(), "consumed");
+            var scrim = kept.lookup(".scrim");
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
+            scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
             assertTrue(kept.isShowing(), "not cancelable");
-
             assertEquals(List.of(ButtonType.CANCEL), results);
+            kept.hide();
+            assertNull(kept.getParent());
+
+            assertEquals(List.of(ButtonType.CANCEL, ButtonType.CANCEL), results);
         });
+    }
+
+    // a spinner beside the text at a dialog's width, as in Android's ProgressDialog. Back and the scrim leave it open
+    @FxTest
+    public void progressStaysUntilTheAppClosesIt() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var shell = new Shell();
+                var scene = new Scene(new MobileRoot(shell), 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+
+                var dialog = SceneDialog.progress(shell, "Updating firmware");
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                var pane = dialog.getDialogPane();
+                assertTrue(pane.getButtonTypes().isEmpty());
+                assertTrue(pane.getWidth() >= 200 && pane.getWidth() <= 560, platform + " at " + pane.getWidth());
+                assertTrue(pane.getHeight() >= 40 && pane.getHeight() <= 300, platform + " at " + pane.getHeight());
+                var indicator = (ProgressIndicator) pane.lookup(".progress-indicator");
+                assertTrue(indicator.isIndeterminate());
+                assertTrue(indicator.getWidth() > 0, platform.name());
+
+                assertTrue(shell.back(), "takes the back");
+                var scrim = dialog.lookup(".scrim");
+                scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_PRESSED));
+                scrim.fireEvent(mouse(scrim, MouseEvent.MOUSE_RELEASED));
+                assertTrue(dialog.isShowing(), platform + " stays");
+                dialog.hide();
+                assertNull(dialog.getParent(), platform.name());
+            });
+        }
     }
 
     // Material's single-choice dialog: the current one checked, a tap on another choice closes the dialog with that

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.animation.Animation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -12,10 +13,12 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The root's overlayShowing: true for a sheet, dialog, popover, an app's own overlay or a menu until it left its
- * layer, false for a snackbar and a tooltip. Each overlay's own showing, onShown and onHidden.
+ * layer, false for a snackbar and a tooltip. Each overlay's own showing, onShown, and onHidden. onDismissed fires only
+ * when the user closes the overlay.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -205,6 +209,103 @@ public class OverlayShowingTest {
                         () -> date.show(content), date::hide);
             });
         }
+    }
+
+    // onDismissed fires when the user closes the overlay with a scrim tap or back, as Compose's onDismissRequest and
+    // UIKit's presentationControllerDidDismiss do. The app's hide() does not fire it
+    @FxTest
+    public void onDismissedOnlyForTheUsersClose() {
+        for (String way : List.of("hide", "scrim", "back")) {
+            FxTester.runAndWait(() -> {
+                var button = new Button("Open");
+                var content = new StackPane(button);
+                var root = root(content);
+                var bottom = new BottomSheet("Sheet");
+                assertDismisses(way + " bottom sheet", root, bottom, () -> bottom.show(content), way);
+                var side = new SideSheet("Filters", new Label("Content"));
+                assertDismisses(way + " side sheet", root, side, () -> side.show(content), way);
+                var popover = new Popover(new Label("Content"));
+                assertDismisses(way + " popover", root, popover, () -> popover.show(button), way);
+            });
+        }
+    }
+
+    // an edge swipe that pulls a side sheet in and releases it closed is no dismissal. Swiping the open sheet closed is
+    @FxTest
+    public void onDismissedOnlyForASideSheetThatHadOpened() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(content);
+            var side = new SideSheet("Filters", new Label("Content"));
+            long[] nanos = {0};
+            side.nanoTime = () -> nanos[0];
+            var events = new ArrayList<String>();
+            side.setOnDismissed(() -> events.add("dismissed"));
+            side.setOnHidden(() -> events.add("hidden"));
+
+            side.showDragged(content, WIDTH, true);
+            root.layout();
+            nanos[0] += 1_000_000_000L;
+            side.dragTo(WIDTH - 40);
+            nanos[0] += 1_000_000_000L;
+            side.dragReleased();
+            assertNull(side.getParent(), "let go");
+            assertEquals(List.of("hidden"), events, "pulled in and let go");
+
+            events.clear();
+            side.show(content);
+            root.layout();
+            side.dragStarted(100, true);
+            nanos[0] += 1_000_000_000L;
+            side.dragTo(WIDTH);
+            nanos[0] += 1_000_000_000L;
+            side.dragReleased();
+            assertNull(side.getParent(), "swiped closed");
+            assertEquals(List.of("dismissed", "hidden"), events, "swiped closed");
+        });
+    }
+
+    // a side sheet shown by the app counts as opened at once, so a scrim tap while it slides in dismisses it
+    @FxTest
+    public void onDismissedForASideSheetClosedOnItsWayIn() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(content);
+            root.getScene().getPreferences().setReducedMotion(false);
+            var side = new SideSheet("Filters", new Label("Content"));
+            var events = new ArrayList<String>();
+            side.setOnDismissed(() -> events.add("dismissed"));
+
+            side.show(content);
+            root.layout();
+            FxTester.advance(Duration.millis(50));
+            assertEquals(Animation.Status.RUNNING, side.current.getStatus(), "on its way in");
+            assertTrue(side.current.getCurrentTime().greaterThan(Duration.ZERO), "on its way in");
+            side.dismiss();
+            assertFalse(side.isShowing());
+            FxTester.finishTransitions();
+            assertEquals(List.of("dismissed"), events);
+        });
+    }
+
+    private static void assertDismisses(String name, MobileRoot root, Overlay overlay, Runnable show, String way) {
+        var events = new ArrayList<String>();
+        switch (overlay) {
+            case BottomSheet sheet -> sheet.setOnDismissed(() -> events.add("dismissed"));
+            case SideSheet sheet -> sheet.setOnDismissed(() -> events.add("dismissed"));
+            case Popover popover -> popover.setOnDismissed(() -> events.add("dismissed"));
+            default -> fail(name);
+        }
+        overlay.setOnHidden(() -> events.add("hidden"));
+        show.run();
+        root.layout();
+        switch (way) {
+            case "hide" -> overlay.hide();
+            case "back" -> assertTrue(root.back(), name);
+            default -> Touch.tap(root.lookup(".scrim"), 5, 5);
+        }
+        assertFalse(overlay.isShowing(), name);
+        assertEquals(way.equals("hide") ? List.of("hidden") : List.of("dismissed", "hidden"), events, name);
     }
 
     private static void assertHides(String name, Overlay overlay, Runnable show, Runnable hide) {

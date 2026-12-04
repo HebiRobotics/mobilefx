@@ -138,6 +138,7 @@ public class Shell extends StackPane {
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
             setSidebarButtons();
+            retile();
             applyChrome();
             styleInLayout();
         });
@@ -147,6 +148,7 @@ public class Shell extends StackPane {
         motion.addListener(obs -> {
             followDrawer();
             setSidebarButtons();
+            retile();
             applyChrome();
             showTabLabels(false);
         });
@@ -246,6 +248,8 @@ public class Shell extends StackPane {
         // the user's choice stays when the width grows across it, as UIKit keeps it through a rotation
         boolean crossed = (width >= SIDEBAR_WIDTH) != (classWidth >= SIDEBAR_WIDTH);
         boolean topCrossed = (width >= TOP_TAB_BAR_WIDTH) != (classWidth >= TOP_TAB_BAR_WIDTH);
+        double splitWidth = splitWidth();
+        boolean splitCrossed = (width >= splitWidth) != (classWidth >= splitWidth);
         // When the width shrinks across it, a shown sidebar hides to the tab bar at the top, as iPadOS does in
         // portrait. The same holds for the first styled width at which the sidebar can show, so an app's open sidebar
         // starts hidden.
@@ -255,6 +259,10 @@ public class Shell extends StackPane {
         widthFollowed |= styled;
         classWidth = width;
         widthClass.set(next);
+        // the iPad's split view also tiles or untiles within a width class
+        if (splitCrossed) {
+            retile();
+        }
         if (hides) {
             setSidebarExpanded(false);
         }
@@ -406,22 +414,25 @@ public class Shell extends StackPane {
     }
 
     /**
-     * A tab whose root page exists already. The first tab added is selected by this call.
+     * A tab whose root page exists already. The first tab added is selected by this call. The text comes before the
+     * icon, as in JavaFX's Tab(text, content) and UITabBarItem. Action, IconButton, and a sheet's actions take the icon
+     * first.
      */
-    public Tab addTab(String name, Icon icon, Page root) {
-        return addTab(name, icon, tab -> root);
+    public Tab addTab(String text, Icon icon, Page root) {
+        return addTab(text, icon, tab -> root);
     }
 
     /**
      * A tab whose root page is created on the tab's first select, as a TabView's tab content and a Compose NavHost's
      * destination. So the page may use the handles of its own tab and of the tabs added after it. The first tab added
-     * is selected and created by this call. The tab bar shows from the second tab on.
+     * is selected and created by this call. The tab bar shows from the second tab on. The text comes before the icon,
+     * as in {@link #addTab(String, Icon, Page)}.
      */
-    public Tab addTab(String name, Icon icon, Function<Tab, Page> root) {
+    public Tab addTab(String text, Icon icon, Function<Tab, Page> root) {
         if (stackOnly) {
             throw new IllegalStateException("a shell of one page stack takes no tabs");
         }
-        var tab = new Tab(name, icon, root);
+        var tab = new Tab(text, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.target(tab.button).onTap(() -> {
             if (tabBarMinimize.expand()) {
@@ -513,6 +524,7 @@ public class Shell extends StackPane {
      * {@link SceneDialog}, the drawer, a {@link SideSheet}, or a sheet. Then it collapses the rail over the pages, ends
      * a contextual top app bar, lets the page handle it, pops, and finally goes to the first tab. A {@link Snackbar}
      * stays, as Android's takes no back. While a full-screen content shows, the root goes back in that instead.
+     * {@link #pop()} leaves the page without asking it.
      *
      * @return false when there was nothing left to go back to
      */
@@ -547,7 +559,7 @@ public class Shell extends StackPane {
             return true;
         }
         if (current.stack.size() > 1) {
-            pop();
+            removeTop();
             show(current.stack.peek(), Move.BACK);
             return true;
         }
@@ -566,12 +578,42 @@ public class Shell extends StackPane {
         closeOverlays();
         var move = current.stack.size() > 1 ? Move.BACK : Move.NONE;
         while (current.stack.size() > 1) {
-            pop();
+            removeTop();
         }
         if (current.stack.peek() instanceof ListDetailPage split && !split.paneStack().isEmpty()) {
             changePane(split, split::popPaneToDetail);
         }
         show(current.stack.peek(), move);
+    }
+
+    /**
+     * Leaves the current page without asking its {@link Page#onBack()}, as popViewController of UINavigationController
+     * and popBackStack of NavController do. Use it for the discard button of a "Discard changes?" dialog, for example.
+     * Beside a list, it first leaves the pages on top in the detail pane, then the detail, since {@link #push} puts
+     * them there.
+     *
+     * @return false when the current tab had only its root page
+     */
+    public boolean pop() {
+        closeOverlays();
+        if (current == null) {
+            return false;
+        }
+        var tiled = tiledDetailOnTop();
+        if (tiled != null) {
+            if (tiled.paneStack().isEmpty()) {
+                tiled.clearDetail();
+            } else {
+                popInPane(tiled);
+            }
+            return true;
+        }
+        if (current.stack.size() <= 1) {
+            return false;
+        }
+        removeTop();
+        show(current.stack.peek(), Move.BACK);
+        return true;
     }
 
     /**
@@ -591,7 +633,7 @@ public class Shell extends StackPane {
     }
 
     // a detail that leaves the stack leaves its list-detail page without one, a detail beside its list leaves with it
-    private void pop() {
+    private void removeTop() {
         var page = current.stack.pop();
         page.setShell(null);
         if (page instanceof ListDetailPage split && split.getDetail() != null) {
@@ -795,8 +837,8 @@ public class Shell extends StackPane {
     private void railDrawer() {
         clearDrawerTabs();
         for (var item : drawer.getItems()) {
-            var tab = new Tab(item.getName(), item.getIcon(), null);
-            tab.button.setId("drawer-" + item.getName().toLowerCase());
+            var tab = new Tab(item.getText(), item.getIcon(), null);
+            tab.button.setId("drawer-" + item.getText().toLowerCase());
             tab.badgeProperty().bind(item.badgeProperty());
             Gestures.target(tab.button).onTap(() -> drawer.activate(item));
             drawerTabs.put(item, tab);
@@ -1213,12 +1255,12 @@ public class Shell extends StackPane {
      */
     public void select(Tab tab) {
         if (!tabs.contains(tab)) {
-            throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.name));
+            throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.text));
         }
         closeOverlays();
         tabBarMinimize.expand();
         if (tab.stack.isEmpty()) {
-            var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.name);
+            var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.text);
             if (drawer != null && !isDrawerTiled()) {
                 root.getTopAppBar().setNavigation(menuButton());
             }
@@ -1508,7 +1550,15 @@ public class Shell extends StackPane {
     }
 
     private boolean tiles(ListDetailPage page) {
+        if (page.getTiledFrom() == WidthClass.EXPANDED && !isMaterial()) {
+            return classWidth >= splitWidth();
+        }
         return page.getTiledFrom() != null && widthClass.get().compareTo(page.getTiledFrom()) >= 0;
+    }
+
+    // a phone in landscape, which has UIKit's compact height
+    private double splitWidth() {
+        return compact.get() ? PHONE_SPLIT_WIDTH : SPLIT_WIDTH;
     }
 
     // From ListDetailPage.showDetail: into the pane beside the list, otherwise pushed above the page, popped, or
@@ -2069,7 +2119,7 @@ public class Shell extends StackPane {
             }
             return;
         }
-        pop();
+        removeTop();
         followPage(current.stack.peek());
         leave(getCurrentPage());
         shownView = under;
@@ -2513,8 +2563,8 @@ public class Shell extends StackPane {
      */
     public static final class Tab {
 
-        private Tab(String name, Icon icon, Function<Tab, Page> root) {
-            this.name = name;
+        private Tab(String text, Icon icon, Function<Tab, Page> root) {
+            this.text = text;
             this.icon = icon;
             this.root = root;
             iconNode = icon == null ? new Region() : icon.create();
@@ -2528,10 +2578,10 @@ public class Shell extends StackPane {
                 }
             };
             pill.getStyleClass().add("pill");
-            label = new Label(name);
+            label = new Label(text);
             label.getStyleClass().add(TextRole.TAB.getStyleClass());
             // the label in the row's style for the row's width, also while the label is in the column's
-            rowLabel = new Label(name);
+            rowLabel = new Label(text);
             rowLabel.getStyleClass().add("row-label");
             rowLabel.setManaged(false);
             rowLabel.setVisible(false);
@@ -2580,9 +2630,9 @@ public class Shell extends StackPane {
                 }
             };
             button.getStyleClass().add("tab");
-            button.setId("tab-" + name.toLowerCase());
+            button.setId("tab-" + text.toLowerCase());
             button.setAccessibleRole(AccessibleRole.TAB_ITEM);
-            button.setAccessibleText(name);
+            button.setAccessibleText(text);
             labelAlpha.addListener(obs -> button.requestLayout());
             labelSize.addListener(obs -> button.requestLayout());
             badgeText.addListener((obs, old, value) -> {
@@ -2590,7 +2640,7 @@ public class Shell extends StackPane {
                 button.getChildren().remove(badge);
                 badge = value == null ? null : IconButton.badge(value);
                 placeBadge();
-                button.setAccessibleText(IconButton.withBadge(name, value));
+                button.setAccessibleText(IconButton.withBadge(text, value));
             });
         }
 
@@ -2616,8 +2666,15 @@ public class Shell extends StackPane {
         /**
          * The tab's label, as given to addTab
          */
-        public String getName() {
-            return name;
+        public String getText() {
+            return text;
+        }
+
+        /**
+         * The tab's icon, as given to addTab, null for none
+         */
+        public Icon getIcon() {
+            return icon;
         }
 
         /**
@@ -2745,7 +2802,7 @@ public class Shell extends StackPane {
             labelMotion.playFromStart();
         }
 
-        final String name;
+        final String text;
         // null for none
         final Icon icon;
         final Function<Tab, Page> root;
@@ -2911,6 +2968,10 @@ public class Shell extends StackPane {
     private static final double EXPANDED_WIDTH = 840;
     // the iPad's tab sidebar shows from 1061 pt
     private static final double SIDEBAR_WIDTH = 1061;
+    // the iPad's split view tiles from 770 pt, measured 2026-10-14
+    private static final double SPLIT_WIDTH = 770;
+    // from Apple's size classes, only a Plus or Max iPhone is regular width in landscape, from 896 pt
+    private static final double PHONE_SPLIT_WIDTH = 896;
     // the iPad's tab bar at the top from the smallest window width measured at the regular size class, 690 pt. 655 pt
     // measured compact, the widths between are not measured.
     private static final double TOP_TAB_BAR_WIDTH = 690;

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
@@ -11,6 +12,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icon;
@@ -206,10 +208,13 @@ public class Sampler implements MobileApplication {
         if (!SamplerPages.refreshes(content)) {
             return scroll;
         }
-        return new PullToRefresh(scroll, () -> {
+        var done = new PauseTransition(Duration.seconds(1));
+        var pull = new PullToRefresh(scroll, () -> {
             log("sampler: refreshed");
-            return true;
+            done.playFromStart();
         });
+        done.setOnFinished(event -> pull.setRefreshing(false));
+        return pull;
     }
 
     // A row of a MenuButton changes nothing on its page, so the log says that it fired

@@ -40,10 +40,10 @@ public final class MobileBrowser {
     }
 
     /**
-     * Opens the URL with the default options, like open(uri, Options.DEFAULT)
+     * Opens the URL with the default options, like open(url, Options.DEFAULT)
      */
-    public static void open(URI uri) {
-        open(uri, Options.DEFAULT);
+    public static void open(String url) {
+        open(url, Options.DEFAULT);
     }
 
     /**
@@ -51,20 +51,21 @@ public final class MobileBrowser {
      * that offers Custom Tabs, the default browser opens it. Does nothing on the desktop, where a
      * desktop build of the app uses MobilePlatform.openUrl
      *
-     * @param uri an http or https URI, the only ones both systems show
-     * @throws IllegalArgumentException for any other scheme
+     * @param url an http or https URL, the only ones both systems show
+     * @throws IllegalArgumentException for any other scheme and for a malformed URL
      */
-    public static void open(URI uri, Options options) {
-        Objects.requireNonNull(uri, "uri");
+    public static void open(String url, Options options) {
+        Objects.requireNonNull(url, "url");
         Objects.requireNonNull(options, "options");
+        URI uri = URI.create(url);
         String scheme = uri.getScheme();
         if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-            throw new IllegalArgumentException("not an http or https URI: " + uri);
+            throw new IllegalArgumentException("not an http or https URL: " + url);
         }
         Integer color = options.getToolbarColor();
         Integer controls = options.getControlsColor();
-        try (CTypeConversion.CCharPointerHolder url = MobileNatives.toCString(uri.toASCIIString())) {
-            open0(url.get(), color != null ? 1 : 0, color != null ? color : 0, options.isShowTitle() ? 1 : 0, options.isReaderMode() ? 1 : 0,
+        try (CTypeConversion.CCharPointerHolder chars = MobileNatives.toCString(uri.toASCIIString())) {
+            open0(chars.get(), color != null ? 1 : 0, color != null ? color : 0, options.isShowTitle() ? 1 : 0, options.isReaderMode() ? 1 : 0,
                     options.isBarCollapsing() ? 1 : 0, controls != null ? 1 : 0, controls != null ? controls : 0,
                     options.getDismissButton().ordinal(), options.isShowShareButton() ? 1 : 0);
         }
@@ -96,25 +97,26 @@ public final class MobileBrowser {
      * once the page redirects to the callback scheme. On Android without an Auth Tab a Custom Tab
      * shows the page, and the app declares the scheme with the build property mobile.browser.callbackScheme
      *
-     * @param uri            an http or https URI, the sign-in page
+     * @param url            an http or https URL, the sign-in page
      * @param callbackScheme the bare scheme of the redirect, "com.example.app" for com.example.app://callback
-     * @return the full redirect URI, completed on the host's main thread. Null when the user closed the
-     * sheet, and already completed on the desktop. Fails at once with an IllegalStateException while
-     * another sign-in is showing, and with a MobileServiceException of reason UNAVAILABLE when the phone
+     * @return the full redirect URL as the system gave it, completed on the host's main thread. Null when the
+     * user closed the sheet, and already completed on the desktop. Fails at once with an IllegalStateException
+     * while another sign-in is showing, and with a MobileServiceException of reason UNAVAILABLE when the phone
      * cannot show one. Fails later with reason FAILED and the system's message when the sheet fails.
      * Cancelling the future closes the sheet. On iOS that is ASWebAuthenticationSession.cancel. On Android
      * the app's activity is brought back as close does, but only while the app is in front. The future
      * stays cancelled, and the next sign-in can start once the sheet is gone
-     * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
+     * @throws IllegalArgumentException for a URL other than http or https, for a malformed one, and for a callback scheme
      *                                  that is not a bare lower-case scheme or is http or https. Android
      *                                  matches the scheme by case, and browsers send it in lower case
      */
-    public static CompletableFuture<URI> authenticate(URI uri, String callbackScheme) {
-        Objects.requireNonNull(uri, "uri");
+    public static CompletableFuture<String> authenticate(String url, String callbackScheme) {
+        Objects.requireNonNull(url, "url");
         Objects.requireNonNull(callbackScheme, "callbackScheme");
+        URI uri = URI.create(url);
         String scheme = uri.getScheme();
         if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-            throw new IllegalArgumentException("not an http or https URI: " + uri);
+            throw new IllegalArgumentException("not an http or https URL: " + url);
         }
         if (!SCHEME.matcher(callbackScheme).matches() || "http".equalsIgnoreCase(callbackScheme) || "https".equalsIgnoreCase(callbackScheme)) {
             throw new IllegalArgumentException("not a lower-case callback scheme: " + callbackScheme);
@@ -122,12 +124,12 @@ public final class MobileBrowser {
         if (!signingIn.compareAndSet(false, true)) {
             return CompletableFuture.failedFuture(new IllegalStateException("another sign-in is showing"));
         }
-        CompletableFuture<URI> result = new CompletableFuture<>();
+        CompletableFuture<String> result = new CompletableFuture<>();
         long request = requests.add(result);
         int shown;
-        try (CTypeConversion.CCharPointerHolder url = MobileNatives.toCString(uri.toASCIIString());
+        try (CTypeConversion.CCharPointerHolder chars = MobileNatives.toCString(uri.toASCIIString());
              CTypeConversion.CCharPointerHolder schemeChars = MobileNatives.toCString(callbackScheme)) {
-            shown = authenticate0(url.get(), schemeChars.get(), request);
+            shown = authenticate0(chars.get(), schemeChars.get(), request);
         } catch (Throwable t) {
             requests.remove(request);
             signingIn.set(false);
@@ -280,9 +282,8 @@ public final class MobileBrowser {
         }
     }
 
-    // A redirect from the system that java.net.URI rejects fails the sign-in
     private static void authenticationDone(long request, String redirect, MobileServiceException error) {
-        CompletableFuture<URI> result = requests.remove(request);
+        CompletableFuture<String> result = requests.remove(request);
         if (result == null) {
             return;
         }
@@ -291,15 +292,7 @@ public final class MobileBrowser {
             result.completeExceptionally(error);
             return;
         }
-        if (redirect == null) {
-            result.complete(null);
-            return;
-        }
-        try {
-            result.complete(URI.create(redirect));
-        } catch (IllegalArgumentException e) {
-            result.completeExceptionally(new MobileServiceException(MobileServiceException.Reason.FAILED, "not a URI: " + redirect, e));
-        }
+        result.complete(redirect);
     }
 
     // Upcall on the host's main thread, once per authenticate0 that returned 1. Null for both means the sheet was
@@ -319,7 +312,7 @@ public final class MobileBrowser {
     }
 
     private static volatile Runnable onClosed;
-    static final PendingRequests<URI> requests = new PendingRequests<>();
+    static final PendingRequests<String> requests = new PendingRequests<>();
     private static final AtomicBoolean signingIn = new AtomicBoolean();
     private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*");
 

@@ -452,6 +452,11 @@ public class SwipeRow extends StackPane {
             if (Math.abs(dx) <= Gestures.TOUCH_SLOP || Math.abs(dx) <= Math.abs(event.getSceneY() - startY)) {
                 return;
             }
+            // in a closed row, a pan or a list that can still scroll that way keeps the drag
+            if (!open && Scrolling.isClaimed(event.getTarget() instanceof Node node ? node : null, this, true, -dx)) {
+                startX = Double.NaN;
+                return;
+            }
             // a control in the row that the finger rested on keeps it, as from a scroller
             if (style.get() == Motion.Scheme.IOS && Gestures.isKeptByControl(event.getTarget(), this, nanoTime.getAsLong() - pressNanos)) {
                 startX = Double.NaN;

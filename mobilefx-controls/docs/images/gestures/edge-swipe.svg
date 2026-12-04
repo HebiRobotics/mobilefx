@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320" viewBox="0 0 600 320" font-family="system-ui, sans-serif" font-size="13" fill="#222">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#222"/>
+    </marker>
+    <clipPath id="c"><rect x="340" y="45" width="220" height="250" rx="18"/></clipPath>
+  </defs>
+  <rect width="600" height="320" fill="#f7f7f5"/>
+
+  <text x="40" y="30" font-size="16" font-weight="600">iOS: a pushed page</text>
+  <rect x="40" y="45" width="220" height="250" rx="18" fill="#fff" stroke="#222" stroke-width="1.5"/>
+  <path d="M41 63a18 18 0 0 1 17 -17V294a18 18 0 0 1 -17 -17z" fill="#E96E38" opacity="0.3"/>
+  <text x="66" y="290" fill="#E96E38">20 px edge</text>
+  <path id="p" d="M50 110C100 108 160 104 230 102" fill="none" stroke="#222" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <circle cx="50" cy="110" r="5"/>
+  <text x="66" y="96" fill="#E96E38" font-weight="600">1  back swipe</text>
+  <path d="M50 160V240" stroke="#222" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <circle cx="50" cy="160" r="5"/>
+  <text x="66" y="200">2  up or down:</text>
+  <text x="84" y="216">the pan's</text>
+  <path d="M130 140H230" stroke="#222" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <circle cx="130" cy="140" r="5"/>
+  <text x="130" y="160">3  outside: the pan's</text>
+
+  <g clip-path="url(#c)">
+    <rect x="340" y="45" width="220" height="250" fill="#d9d9d4"/>
+    <text x="360" y="170" fill="#666">page under</text>
+    <g transform="translate(90 0)">
+      <animateTransform attributeName="transform" type="translate" values="90 0;150 0;20 0;90 0" dur="2.4s" repeatCount="indefinite"/>
+      <rect x="340" y="45" width="220" height="250" fill="#fff" stroke="#888"/>
+      <text x="360" y="140">pushed page</text>
+      <text x="360" y="158">follows the finger</text>
+    </g>
+  </g>
+  <rect x="340" y="45" width="220" height="250" rx="18" fill="none" stroke="#222" stroke-width="1.5"/>
+  <text x="340" y="30" fill="#E96E38" font-weight="600">1: the press under it is canceled</text>
+
+  <circle r="5" fill="#E96E38" opacity="0.8">
+    <animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p"/></animateMotion>
+  </circle>
+</svg>

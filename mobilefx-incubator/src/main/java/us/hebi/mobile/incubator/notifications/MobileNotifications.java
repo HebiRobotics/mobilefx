@@ -262,6 +262,7 @@ public final class MobileNotifications {
         }
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeTapListener(TapListener listener) {
         tapListeners.remove(listener);
     }

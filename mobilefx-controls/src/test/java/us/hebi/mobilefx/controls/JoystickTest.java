@@ -377,6 +377,50 @@ public class JoystickTest {
         fingers.up(1);
     }
 
+    // a finger that stops a flinging page drags the page and never presses the stick, as in UIKit and Compose
+    @FxTest
+    public void leavesAPressThatCatchesAFlingToThePage() throws Exception {
+        var stick = new Joystick();
+        var above = new Region();
+        above.setMinHeight(400);
+        var below = new Region();
+        below.setMinHeight(4000);
+        var scroll = new ScrollPane(new VBox(above, stick, below));
+        scroll.setFitToWidth(true);
+        var scrolling = Scrolling.install(scroll);
+        long[] nanos = {0};
+        // [ns] of a 60 Hz frame
+        long frame = 1_000_000_000L / 60;
+        scrolling.nanoTime = () -> nanos[0];
+        var scene = FxTester.showScene(() -> themed(new MobileRoot(scroll), MobileOs.ANDROID), 393, 600);
+        FxTester.waitForEvents();
+        var fingers = new Fingers(scene);
+        var actives = new ArrayList<Boolean>();
+        stick.activeProperty().addListener((obs, was, is) -> actives.add(is));
+        var from = new Point2D(200, 560);
+        fingers.down(1, from);
+        for (int step = 1; step <= 5; step++) {
+            nanos[0] += frame;
+            fingers.move(1, from.add(0, -40 * step));
+        }
+        fingers.up(1);
+        FxTester.advance(Duration.millis(1000 / 60.0));
+        assertTrue(scrolling.fling.running, "the page flings");
+        var catchAt = sceneCenter(stick);
+        assertTrue(stick.contains(stick.sceneToLocal(catchAt)), "the catch on the stick");
+        assertTrue(scroll.contains(scroll.sceneToLocal(catchAt)), "the catch in the viewport");
+        fingers.down(2, catchAt);
+        double caught = Scrolling.getOffset(scroll);
+        for (int step = 1; step <= 6; step++) {
+            nanos[0] += frame;
+            fingers.move(2, catchAt.add(0, -10 * step));
+        }
+        assertTrue(Scrolling.getOffset(scroll) > caught + 20, "the page follows, at " + Scrolling.getOffset(scroll)
+                + " from " + caught);
+        assertEquals(List.of(), actives, "the stick's active changes");
+        fingers.up(2);
+    }
+
     private static Fingers show(MobileOs platform, boolean reducedMotion, Joystick... sticks) throws Exception {
         var row = FxTester.runAndWait(() -> {
             var box = new HBox(40, sticks);

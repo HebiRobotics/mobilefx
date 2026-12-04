@@ -12,7 +12,10 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -34,6 +37,7 @@ import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -534,6 +538,52 @@ public class MobileRootTest {
             assertEquals(FxTester.runAndWait(() -> drawn(page)), frames.getFirst(), platform + " first frame");
             assertEquals(List.of(), transitions, platform + " transitions");
         }
+    }
+
+    // New content, such as the sign-in page at the end of a session, closes the app's sheets and dialogs, as a new
+    // rootViewController does. A snackbar and the app's own overlay stay
+    @FxTest
+    public void newContentClosesTheOldOnesOverlays() {
+        FxTester.runAndWait(() -> {
+            var app = new VBox();
+            var root = new MobileRoot(app);
+            var scene = new Scene(root, 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var sheet = new BottomSheet("Sheet");
+            sheet.show(app);
+            var results = new ArrayList<ButtonType>();
+            var dialog = new SceneDialog("Syncing", null, ButtonType.OK, ButtonType.CANCEL);
+            dialog.setCancelable(false);
+            dialog.show(app, results::add);
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(app);
+            var overlay = new Region();
+            root.showOverlay(overlay);
+            assertTrue(sheet.isShowing());
+            assertTrue(dialog.isShowing());
+
+            root.setContent(app);
+            assertTrue(dialog.isShowing(), "the same content keeps them");
+            root.setContent(new VBox());
+            assertFalse(sheet.isShowing());
+            assertFalse(dialog.isShowing());
+            assertEquals(List.of(ButtonType.CANCEL), results, "with its cancel result");
+            assertNotNull(snackbar.getParent(), "the snackbar stays");
+            assertSame(root.getLayer(Layer.POPOVER), overlay.getParent(), "the app's overlay stays");
+
+            // an Alert without a cancel button closes too, with no result
+            var next = new VBox();
+            root.setContent(next);
+            var alerted = new ArrayList<ButtonType>();
+            var details = new ButtonType("Details", ButtonBar.ButtonData.HELP_2);
+            var alert = SceneDialog.show(next, new Alert(Alert.AlertType.INFORMATION, "Updated", ButtonType.OK, details),
+                    alerted::add);
+            root.setContent(new VBox());
+            assertFalse(alert.isShowing());
+            assertNull(alert.getParent());
+            assertEquals(Collections.singletonList(null), alerted, "with no result");
+        });
     }
 
     // A focus that left with the old content goes to the root, not to the new content's first field, whose keyboard

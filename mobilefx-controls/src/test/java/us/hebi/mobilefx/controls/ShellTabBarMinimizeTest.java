@@ -81,7 +81,7 @@ public class ShellTabBarMinimizeTest {
             one.executeAccessibleAction(AccessibleAction.FIRE);
             layOut(shell);
             assertEquals(whole, fill(tabBar), "after the tap");
-            assertEquals("One", shell.getSelectedTab().getName());
+            assertEquals("One", shell.getSelectedTab().getText());
 
             // and at the top
             scrollTo(shell, page.scroll, 460);

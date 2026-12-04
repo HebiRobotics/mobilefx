@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
@@ -190,7 +191,7 @@ public class AudioRecordingTest {
             interrupt(44_100);
             assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
                 while (heard.isEmpty()) {
-                    MobileAudio.read(ShortBuffer.allocate(8), 1_000_000);
+                    MobileAudio.read(ShortBuffer.allocate(8), 1, TimeUnit.MILLISECONDS);
                 }
             });
             assertEquals(List.of(new AudioFormat(44_100, 1)), heard);
@@ -230,7 +231,7 @@ public class AudioRecordingTest {
     public void aReadAfterTheStopReturnsMinusOne() {
         start(48_000);
         MobileAudio.stop();
-        assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 0));
+        assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 0, TimeUnit.MILLISECONDS));
     }
 
     @Test
@@ -244,10 +245,10 @@ public class AudioRecordingTest {
                 throw new LineUnavailableException("gone");
             };
             DesktopAudioLine.interrupted = true;
-            assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 1_000_000_000L));
+            assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 1, TimeUnit.SECONDS));
             assertEquals(Collections.singletonList(null), heard);
             assertNull(MobileAudio.getFormat());
-            assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 0));
+            assertEquals(-1, MobileAudio.read(ShortBuffer.allocate(8), 0, TimeUnit.MILLISECONDS));
         } finally {
             MobileAudio.removeListener(listener);
         }

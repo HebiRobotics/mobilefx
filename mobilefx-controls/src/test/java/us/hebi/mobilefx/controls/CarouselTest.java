@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -182,6 +183,55 @@ public class CarouselTest {
             fire(button, MouseEvent.MOUSE_RELEASED, at.getX() - 60, at.getY());
             assertEquals(1, taps.get(), "no tap after a drag");
             assertFalse(button.isArmed());
+        });
+    }
+
+    @FxTest
+    public void panInAnItemKeepsTheDrag() throws Exception {
+        FxTester.runAndWait(() -> {
+            var plot = new Region();
+            plot.setPrefSize(100, 100);
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(plot).onPan(pans::add);
+            var item = new StackPane(plot);
+            var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+            carousel.getItems().set(0, item);
+            layOut(MobileOs.ANDROID, carousel);
+            var before = widths(carousel);
+            var at = plot.localToScene(plot.getWidth() / 2, plot.getHeight() / 2);
+            drag(plot, at);
+            carousel.layout();
+            assertEquals(before, widths(carousel), "the carousel stayed");
+            fire(plot, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
+            assertTrue(pans.getLast().isEnd(), pans.toString());
+
+            drag(item, at);
+            carousel.layout();
+            assertNotEquals(before, widths(carousel), "beside the pan the carousel's");
+            fire(item, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
+        });
+    }
+
+    @FxTest
+    public void pressOnAPanCatchesAMovingCarousel() throws Exception {
+        FxTester.runAndWait(() -> {
+            var plot = new Region();
+            plot.setPrefSize(100, 100);
+            Gestures.area(plot).onPan(pan -> {});
+            var item = new StackPane(plot);
+            var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+            carousel.getItems().set(0, item);
+            layOut(MobileOs.ANDROID, carousel, true);
+            var at = plot.localToScene(plot.getWidth() / 2, plot.getHeight() / 2);
+            drag(item, at);
+            fire(item, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
+            fire(plot, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+            carousel.layout();
+            var caught = widths(carousel);
+            FxTester.advance(Duration.millis(50));
+            carousel.layout();
+            assertEquals(caught, widths(carousel), "held where the press caught it");
+            fire(plot, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
         });
     }
 
@@ -702,6 +752,14 @@ public class CarouselTest {
         Event.fireEvent(carousel, event);
         carousel.getParent().removeEventHandler(ScrollEvent.SCROLL, passed);
         return consumed[0];
+    }
+
+    // a finger 150 px to the left in steps of 10 px, still down
+    private static void drag(Node target, Point2D from) {
+        fire(target, MouseEvent.MOUSE_PRESSED, from.getX(), from.getY());
+        for (double x = from.getX() - 10; x >= from.getX() - 150; x -= 10) {
+            fire(target, MouseEvent.MOUSE_DRAGGED, x, from.getY());
+        }
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {

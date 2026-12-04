@@ -26,7 +26,7 @@ The network service's C and Objective-C sources are in the jar under `META-INF/m
 
 `us.hebi.mobile.sensors` has the motion sensors: accelerometer, linear acceleration, gyroscope, magnetometer, orientation, and pressure, each started with its own rate. The image reads the samples from the OS in batches, so a sample allocates nothing and does not go through Android's Java runtime.
 
-An app that consumes samples at a high rate starts the sensors with `MobileSensors.start(sensor, rateHz)`. It then reads the batches on its own thread with `MobileSensors.read(samples, timeoutNanos)` into a _SensorSamples_ object that it reuses. The call waits up to the timeout for the next samples. Otherwise, with `MobileSensors.start(sensor, rateHz, listener)`, a thread of _MobileSensors_ calls the listener with the values and the OS's timestamp. The native code has only one queue, so the sensors can run in only one of the two ways at a time.
+An app that consumes samples at a high rate starts the sensors with `MobileSensors.start(sensor, rateHz)`. It then reads the batches on its own thread with `MobileSensors.read(samples, timeout, unit)` into a _SensorSamples_ object that it reuses. The call waits up to the timeout for the next samples. Otherwise, with `MobileSensors.start(sensor, rateHz, listener)`, a thread of _MobileSensors_ calls the listener with the values and the OS's timestamp. The native code has only one queue, so the sensors can run in only one of the two ways at a time.
 
 On Android the native code reads the NDK's sensor queue. On iOS, CoreMotion's handlers write into a buffer read by the reading thread, and one device motion update serves the accelerometer, linear acceleration, gyroscope, and orientation, so those four share a rate. The pressure sensor needs the Motion and Fitness permission on iOS. `requestPermission` asks for it.
 
@@ -55,6 +55,21 @@ mvn verify -Ptouch -pl mobilefx-styles,examples/example-sampler -am
 `mobilefx-host` puts four of the platform's views into the scene as a _NativeView_ of `mobilefx-controls`. A _NativeView_ keeps the native view at its place in the layout and shows it through a hole in the scene. `us.hebi.mobilefx.camera` has `CameraView`, the live preview of `MobileCamera`, described in [Services](services.md#mobilecamera). `us.hebi.mobilefx.web` has a `WebView` over WKWebView and Android's WebView. `us.hebi.mobilefx.media` has a `MediaPlayer` over AVPlayer and Media3's ExoPlayer, with a `MediaView` for its video. `us.hebi.mobilefx.maps` has a `MapView` over MKMapView and Google's MapView. These last three are experimental in 0.1.
 
 Cleartext http is up to the app. On Android it goes through `android:usesCleartextTraffic` or a network security config, and on iOS through `NSAppTransportSecurity` in the `Info.plist`. An Android app brings its own Google Maps key as `com.google.android.geo.API_KEY` in its manifest. Without a key, or on a phone without Play services, the map is a blank surface, and `MapView.isAvailable()` returns false.
+
+A map shows the view of its camera and the markers in its list. A marker that can be dragged reports its drags through the map:
+
+```java
+var map = new MapView();
+map.moveCamera(new MapCamera(new LatLng(40.4565, -79.9653), 14, 0, 0)); // zoom, bearing, tilt
+
+var marker = new MapMarker(new LatLng(40.4565, -79.9653));
+marker.setTitle("Office");
+marker.setDraggable(true);
+map.getMarkers().add(marker);
+map.setOnMarkerDragEnded(event -> save(event.getMarker().getCoordinate()));
+```
+
+A page closes the map in `onRemoved`.
 
 ## Public API
 

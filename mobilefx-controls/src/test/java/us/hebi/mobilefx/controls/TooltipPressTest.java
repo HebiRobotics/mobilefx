@@ -363,7 +363,7 @@ public class TooltipPressTest {
             });
             var held = FxTester.runAndWait(() -> {
                 var label = Gestures.buttonLabel("Held");
-                Gestures.target(label).onLongPress(longPresses::incrementAndGet);
+                Gestures.target(label).onLongPress(at -> longPresses.incrementAndGet());
                 Tooltip.install(label, new Tooltip("A tooltip"));
                 return label;
             });

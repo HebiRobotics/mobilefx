@@ -38,6 +38,7 @@ ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
 ios | Dialogs and snackbars + sheet with detents | opened
 ios | Dialogs and snackbars + sheet | opened
+ios | Gesture checks - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
 ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-rows

@@ -149,6 +149,7 @@ public final class MobilePush {
         tokenListeners.add(listener, executor);
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeTokenListener(TokenListener listener) {
         tokenListeners.remove(listener);
     }
@@ -174,6 +175,7 @@ public final class MobilePush {
         }
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeMessageListener(MessageListener listener) {
         messageListeners.remove(listener);
     }

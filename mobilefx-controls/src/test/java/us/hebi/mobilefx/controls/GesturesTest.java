@@ -5,11 +5,13 @@ import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -23,8 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Gestures' double tap at the node's own point, the single tap that waits for it only beside one, a second finger
- * that makes a touch no tap, and the pinch of the fingers' middle and spread in the node's coordinates or of a trackpad
+ * Gestures' double tap at the node's own point, and the single tap that waits for it only beside one. A second finger
+ * makes a touch no tap. The pinch reports the fingers' middle and spread in the node's coordinates, or a trackpad's.
+ * One finger pans once it moves past the touch slop, also in a scroller
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -43,6 +46,21 @@ public class GesturesTest {
             var points = new ArrayList<Point2D>();
             Gestures.area(pad).onDoubleTap(points::add);
             Touch.doubleTap(pad, 20, 30);
+            assertEquals(1, points.size());
+            assertEquals(20, points.getFirst().getX(), 1E-9);
+            assertEquals(30, points.getFirst().getY(), 1E-9);
+        });
+    }
+
+    @FxTest
+    public void longPressInTheNodesCoordinates() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var points = new ArrayList<Point2D>();
+            Gestures.area(pad).onLongPress(points::add);
+            var at = pad.localToScene(20, 30);
+            Touch.press(pad.getScene(), at.getX(), at.getY());
+            FxTester.advance(Gestures.LONG_PRESS.multiply(2));
             assertEquals(1, points.size());
             assertEquals(20, points.getFirst().getX(), 1E-9);
             assertEquals(30, points.getFirst().getY(), 1E-9);
@@ -111,7 +129,7 @@ public class GesturesTest {
         FxTester.runAndWait(() -> {
             var pad = pad();
             var longPresses = new AtomicInteger();
-            Gestures.area(pad).onLongPress(longPresses::incrementAndGet);
+            Gestures.area(pad).onLongPress(at -> longPresses.incrementAndGet());
             Touch.press(pad);
             secondFinger(pad);
             FxTester.advance(Gestures.LONG_PRESS.multiply(2));
@@ -248,6 +266,164 @@ public class GesturesTest {
             Touch.press(pad);
             assertFalse(pad.getPseudoClassStates().contains(Gestures.ACTIVE));
         });
+    }
+
+    @FxTest
+    public void dragWithinTheSlopIsATap() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var taps = new AtomicInteger();
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(pad).onTap(taps::incrementAndGet).onPan(pans::add);
+            Touch.press(pad.getScene(), 150, 150);
+            Touch.drag(pad.getScene(), 155, 150);
+            Touch.release(pad.getScene(), 155, 150);
+            assertEquals(1, taps.get());
+            assertEquals(List.of(), pans);
+        });
+    }
+
+    @FxTest
+    public void panStepsInTheNodesCoordinates() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var taps = new AtomicInteger();
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(pad).onTap(taps::incrementAndGet).onPan(pans::add);
+            var scene = pad.getScene();
+            Touch.press(scene, 150, 150);
+            Touch.drag(scene, 160, 150);
+            Touch.drag(scene, 170, 140);
+            Touch.release(scene, 170, 140);
+            assertEquals(3, pans.size(), pans.toString());
+            var start = pans.get(0);
+            assertTrue(start.isStart() && !start.isEnd());
+            assertEquals(55, start.getX(), 1E-9);
+            assertEquals(50, start.getY(), 1E-9);
+            assertEquals(5, start.getDeltaX(), 1E-9, "from the press, half the scene's");
+            assertEquals(0, start.getDeltaY(), 1E-9);
+            var step = pans.get(1);
+            assertFalse(step.isStart() || step.isEnd());
+            assertEquals(5, step.getDeltaX(), 1E-9);
+            assertEquals(-5, step.getDeltaY(), 1E-9);
+            assertEquals(60, step.getX(), 1E-9);
+            assertEquals(45, step.getY(), 1E-9);
+            assertTrue(pans.get(2).isEnd());
+            assertEquals(0, pans.get(2).getDeltaX(), 1E-9);
+            assertEquals(0, taps.get());
+        });
+    }
+
+    @FxTest
+    public void longPressThatFiredIsNoPan() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var longPresses = new AtomicInteger();
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(pad).onLongPress(at -> longPresses.incrementAndGet()).onPan(pans::add);
+            Touch.press(pad.getScene(), 150, 150);
+            FxTester.advance(Gestures.LONG_PRESS.multiply(2));
+            Touch.drag(pad.getScene(), 190, 150);
+            Touch.release(pad.getScene(), 190, 150);
+            assertEquals(1, longPresses.get());
+            assertEquals(List.of(), pans);
+        });
+    }
+
+    @FxTest
+    public void pinchTakesOverThePan() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var pans = new ArrayList<Gestures.Pan>();
+            var pinches = new ArrayList<Gestures.Pinch>();
+            Gestures.area(pad).onPan(pans::add).onPinch(pinches::add);
+            var scene = pad.getScene();
+            Touch.press(scene, 140, 150);
+            Touch.drag(scene, 120, 150);
+            touches(1, finger(pad, 1, TouchPoint.State.STATIONARY, 120, 150), finger(pad, 2, TouchPoint.State.PRESSED, 160, 150));
+            assertEquals(2, pans.size(), pans.toString());
+            assertTrue(pans.getLast().isEnd());
+            assertEquals(35, pans.getLast().getX(), 1E-9);
+            assertEquals(1, pinches.size());
+            touches(2, finger(pad, 1, TouchPoint.State.STATIONARY, 120, 150), finger(pad, 2, TouchPoint.State.RELEASED, 160, 150));
+            Touch.drag(scene, 100, 150);
+            Touch.release(scene, 100, 150);
+            assertEquals(2, pans.size(), "not again with one finger left: " + pans);
+        });
+    }
+
+    @FxTest
+    public void panWithoutPinchFollowsTheFirstFinger() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(pad).onPan(pans::add);
+            var scene = pad.getScene();
+            Touch.press(scene, 140, 150);
+            Touch.drag(scene, 120, 150);
+            touches(1, finger(pad, 1, TouchPoint.State.STATIONARY, 120, 150), finger(pad, 2, TouchPoint.State.PRESSED, 160, 150));
+            Touch.drag(scene, 110, 150);
+            touches(2, finger(pad, 1, TouchPoint.State.STATIONARY, 110, 150), finger(pad, 2, TouchPoint.State.RELEASED, 160, 150));
+            Touch.drag(scene, 100, 150);
+            Touch.release(scene, 100, 150);
+            assertEquals(4, pans.size(), pans.toString());
+            assertFalse(pans.get(2).isEnd(), "as Compose's detectDragGestures: " + pans);
+            assertEquals(-20, pans.stream().mapToDouble(Gestures.Pan::getDeltaX).sum(), 1E-9, "the first finger's 40 px on a pad scaled by 2");
+            assertTrue(pans.getLast().isEnd());
+        });
+    }
+
+    @FxTest
+    public void secondFingerInTheSlopStillPans() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var pans = new ArrayList<Gestures.Pan>();
+            var taps = new AtomicInteger();
+            Gestures.area(pad).onTap(taps::incrementAndGet).onPan(pans::add);
+            var scene = pad.getScene();
+            Touch.press(scene, 140, 150);
+            secondFinger(pad);
+            Touch.drag(scene, 110, 150);
+            Touch.release(scene, 110, 150);
+            assertEquals(2, pans.size(), pans.toString());
+            assertEquals(0, taps.get());
+        });
+    }
+
+    @FxTest
+    public void panInAScrollerKeepsTheDrag() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var plot = new Region();
+                plot.setPrefSize(300, 200);
+                var rows = new Region();
+                rows.setPrefSize(300, 2000);
+                var scroll = new ScrollPane(new VBox(plot, rows));
+                scroll.setPrefSize(300, 400);
+                var scene = new Scene(new VBox(scroll), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                FxTester.layoutPulse(scene);
+                var pans = new ArrayList<Gestures.Pan>();
+                Gestures.area(plot).onPan(pans::add);
+
+                swipeUp(scene, 150, 180);
+                assertEquals(0, scroll.getVvalue(), platform + " scrolled");
+                assertEquals(-80, pans.stream().mapToDouble(Gestures.Pan::getDeltaY).sum(), 1E-9, platform + " " + pans);
+                assertTrue(pans.getLast().isEnd());
+
+                swipeUp(scene, 150, 380);
+                assertTrue(scroll.getVvalue() > 0, platform + " the rows below scroll");
+            }
+        });
+    }
+
+    // a finger moving 80 up from the scene's point in steps of 10
+    private static void swipeUp(Scene scene, double x, double y) {
+        Touch.press(scene, x, y);
+        for (int dy = 10; dy <= 80; dy += 10) {
+            Touch.drag(scene, x, y - dy);
+        }
+        Touch.release(scene, x, y - 80);
     }
 
     // 100 x 100 at (100, 100), twice the size around its middle

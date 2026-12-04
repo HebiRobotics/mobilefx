@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The phone's motion sensors. The image pulls the samples from the OS, so a sample costs no
@@ -67,10 +68,9 @@ public final class MobileSensors {
     }
 
     /**
-     * Starts a sensor, or changes the rate and listener of a running one. Does nothing for a
-     * sensor that is not available. Some phones derive one sensor from another and then limit the
-     * other's rate (the S20's accelerometer to 100 Hz), unless the derived one registers first.
-     * So sensors started in one go register with the linear acceleration first.
+     * Starts a sensor, or changes the rate and listener of a running one. Some phones derive one sensor
+     * from another and then limit the other's rate (the S20's accelerometer to 100 Hz), unless the derived
+     * one registers first. So sensors started in one go register with the linear acceleration first.
      *
      * @param rateHz   [Hz] the wanted rate. The OS picks the nearest rate it has. Android 12 and
      *                 later give at most 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission.
@@ -78,14 +78,15 @@ public final class MobileSensors {
      *                 manifest. On iOS the accelerometer, linear acceleration, gyroscope, and
      *                 orientation come from one update and share the highest rate requested of the four
      * @param listener called on the module's thread, the same for all sensors
+     * @return false when the sensor is not available, and nothing starts
      * @throws IllegalStateException while sensors are pulled with read, until their queue closed
      *                               after the last stop
      */
-    public static void start(Sensor sensor, double rateHz, SampleListener listener) {
+    public static boolean start(Sensor sensor, double rateHz, SampleListener listener) {
         Objects.requireNonNull(listener, "listener");
         int periodMicros = periodMicros(rateHz);
         if (!isAvailable(sensor)) {
-            return;
+            return false;
         }
         synchronized (LOCK) {
             if (isPulled() || reader != null) {
@@ -99,18 +100,20 @@ public final class MobileSensors {
                 thread.start();
             }
         }
+        return true;
     }
 
     /**
      * Starts a sensor whose samples the app pulls with read, or changes the rate of a running one.
      * Rates and availability are the same as with a listener.
      *
+     * @return false when the sensor is not available, and nothing starts
      * @throws IllegalStateException while sensors run with listeners
      */
-    public static void start(Sensor sensor, double rateHz) {
+    public static boolean start(Sensor sensor, double rateHz) {
         int periodMicros = periodMicros(rateHz);
         if (!isAvailable(sensor)) {
-            return;
+            return false;
         }
         synchronized (LOCK) {
             if (isListening()) {
@@ -119,6 +122,7 @@ public final class MobileSensors {
             pulled[sensor.ordinal()] = true;
             setPeriod0(sensor.ordinal(), periodMicros);
         }
+        return true;
     }
 
     /**
@@ -129,16 +133,17 @@ public final class MobileSensors {
      * read it wakes, or at once when the reading thread stops it, otherwise in that thread's next
      * read. Once it is closed, the next start may read from another thread.
      *
-     * @param timeoutNanos [ns] rounded up to milliseconds
+     * @param timeout rounded up to milliseconds
      * @return the number of samples in the batch, 0 when none came before the timeout or a start or
      * stop woke the wait. Samples of a sensor that stopped since the last read may be among them
      * @throws IllegalStateException while sensors run with listeners, and on another thread while
      *                               the queue is still open on the thread that read before
      */
-    public static int read(SensorSamples into, long timeoutNanos) {
-        if (timeoutNanos < 0) {
-            throw new IllegalArgumentException("timeout " + timeoutNanos + " ns");
+    public static int read(SensorSamples into, long timeout, TimeUnit unit) {
+        if (timeout < 0) {
+            throw new IllegalArgumentException("timeout " + timeout + " " + unit);
         }
+        long timeoutNanos = unit.toNanos(timeout);
         into.size = 0;
         synchronized (LOCK) {
             if (isListening()) {

@@ -59,6 +59,32 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         this(list, refresh, () -> false);
     }
 
+    /**
+     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, as with endRefreshing.
+     *                A lambda with one boolean expression as its body picks the BooleanSupplier constructor. A block
+     *                lambda picks this one.
+     */
+    public PullToRefresh(ScrollPane scroll, Runnable refresh) {
+        this(scroll, () -> {
+            refresh.run();
+            return true;
+        });
+        untilEnded = true;
+    }
+
+    /**
+     * @param refresh starts the refresh. The indicator turns until refreshing is set to false, as with endRefreshing.
+     *                A lambda with one boolean expression as its body picks the BooleanSupplier constructor. A block
+     *                lambda picks this one.
+     */
+    public PullToRefresh(ListView<?> list, Runnable refresh) {
+        this(list, () -> {
+            refresh.run();
+            return true;
+        });
+        untilEnded = true;
+    }
+
     public PullToRefresh(ListView<?> list, BooleanSupplier refresh, BooleanSupplier busy) {
         this(list, null, list, refresh, busy);
         // the theme's list skin puts it on its scrolling, also a skin that comes later
@@ -108,7 +134,8 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     /**
      * Whether it refreshes, as UIRefreshControl's isRefreshing. Set to true, it shows the turning indicator without a
      * pull until set to false, as beginRefreshing and endRefreshing. A pull that refreshes sets it until the refresh is
-     * no longer busy.
+     * no longer busy. With a Runnable refresh, it stays true until the page sets it to false. Set to false, the
+     * indicator goes back at once.
      */
     public final BooleanProperty refreshingProperty() {
         return refreshing;
@@ -152,7 +179,14 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     // back, or to the threshold while a refresh runs
     private void letGo(boolean armed) {
         indicator.pseudoClassStateChanged(ARMED, false);
-        if (busy() || armed && refresh.getAsBoolean()) {
+        if (busy()) {
+            spin();
+        } else if (armed && untilEnded) {
+            // refreshing is set before the refresh runs, as in the native controls, so the refresh can end it at once
+            begun = true;
+            spin();
+            refresh.getAsBoolean();
+        } else if (armed && refresh.getAsBoolean()) {
             spin();
         } else if (!Motion.isOn(this)) {
             motion.stop();
@@ -197,24 +231,32 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
             sceneProperty().addListener(turnWhenBack);
             return;
         }
-        if (busy()) {
-            motion = new Timeline(new KeyFrame(SPIN,
-                    new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
-            motion.setOnFinished(event -> turnOrReturn());
-        } else if (!Motion.isOn(this)) {
-            stopTurning();
-            showRest();
+        if (!busy()) {
+            slideBack();
             return;
-        } else {
-            stopTurning();
-            motion = new Timeline(new KeyFrame(SETTLE,
-                    new KeyValue(follower().translateYProperty(), 0, Motion.EXIT),
-                    new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         }
+        motion = new Timeline(new KeyFrame(SPIN,
+                new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
+        motion.setOnFinished(event -> turnOrReturn());
         motion.play();
     }
 
-    // a refresh started by the page holds the indicator until the page ends it
+    // slides back from wherever it is, also mid-turn when the page ends the refresh, as endRefreshing does
+    private void slideBack() {
+        motion.stop();
+        sceneProperty().removeListener(turnWhenBack);
+        stopTurning();
+        if (!Motion.isOn(this)) {
+            showRest();
+            return;
+        }
+        motion = new Timeline(new KeyFrame(SETTLE,
+                new KeyValue(follower().translateYProperty(), 0, Motion.EXIT),
+                new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
+        motion.play();
+    }
+
+    // a pull's refresh that is still busy, or a refresh held until the page sets refreshing to false
     private boolean busy() {
         return busy.getAsBoolean() || begun;
     }
@@ -281,16 +323,21 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     private final ProgressIndicator spinner = new ProgressIndicator();
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane layer = new StackPane(indicator);
+    private boolean untilEnded;
     private boolean begun;
     private boolean quiet;
     private final BooleanProperty refreshing = new SimpleBooleanProperty(this, "refreshing") {
         @Override
         protected void invalidated() {
-            // set by the page, the turns set it quietly
+            // set by the page, the turns set it quietly. It is read either way, since a property not read since its
+            // last change sends no further invalidations.
+            boolean value = get();
             if (!quiet) {
-                begun = get();
+                begun = value;
                 if (begun) {
                     spin();
+                } else {
+                    slideBack();
                 }
             }
         }

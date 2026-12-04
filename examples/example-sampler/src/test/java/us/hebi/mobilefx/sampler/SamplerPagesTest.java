@@ -761,6 +761,7 @@ public class SamplerPagesTest {
             {"Native Web View", "Hybrid Web View", null},
             {"Native Video", "Photos & Video", "Videos"},
             {"Web checks", "Web checks", null},
+            {"Gesture checks", "Gesture checks", "No gesture yet"},
             {"Web browse", "Web browse", null},
             {"Wakeup latency", "Wakeup latency", null},
             {"Robot Teleop", "Robot Teleop", null},

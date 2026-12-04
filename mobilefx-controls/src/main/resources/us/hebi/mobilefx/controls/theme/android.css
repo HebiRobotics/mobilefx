@@ -4310,6 +4310,9 @@ Text {
 .list-item:checked .title {
   -fx-text-fill: -color-on-secondary-container;
 }
+.list-item > .selection-mark {
+  -fx-label-padding: 0;
+}
 .list-item:preview {
   -fx-alignment: top-left;
 }
@@ -4410,10 +4413,7 @@ Text {
 .list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:checked {
   -fx-background-color: -color-list-item-bg-selected;
 }
-.list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:active, .list-group > .rows > .swipe-row > .list-item:selected {
-  -fx-background-radius: 16px;
-}
-.list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:checked {
+.list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected, .list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:active, .list-group > .rows > .swipe-row > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:checked {
   -fx-background-radius: 16px;
 }
 

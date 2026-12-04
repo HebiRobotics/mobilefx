@@ -176,13 +176,14 @@ public final class BleConnection implements AutoCloseable {
      * disconnected can still be read, at once and without waiting. None can be read after close().
      *
      * @param into         with room for at least MAX_PACKET bytes, so the longest value fits
-     * @param timeoutNanos [ns] 0 reads what is there
+     * @param timeout      0 reads what is there
      * @return the number of packets, 0 when none came before the timeout
      */
-    public int readNotifications(ByteBuffer into, long timeoutNanos) {
-        if (timeoutNanos < 0) {
-            throw new IllegalArgumentException("timeout " + timeoutNanos + " ns");
+    public int readNotifications(ByteBuffer into, long timeout, TimeUnit unit) {
+        if (timeout < 0) {
+            throw new IllegalArgumentException("timeout " + timeout + " " + unit);
         }
+        long timeoutNanos = unit.toNanos(timeout);
         if (into.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
@@ -234,6 +235,7 @@ public final class BleConnection implements AutoCloseable {
         executor.execute(() -> listener.onDisconnected(reason));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public void removeDisconnectListener(DisconnectListener listener) {
         listeners.remove(listener);
     }

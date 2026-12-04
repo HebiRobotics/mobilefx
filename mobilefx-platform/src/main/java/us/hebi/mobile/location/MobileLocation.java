@@ -206,6 +206,7 @@ public final class MobileLocation {
         listeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeListener(LocationListener listener) {
         listeners.remove(listener);
     }

@@ -236,7 +236,7 @@ public final class MobileConnectivity {
 
     /**
      * Stops watching the network with the last listener. A state already on its way may still
-     * reach the remaining listeners
+     * reach the remaining listeners. The listener has to be the same object that was added, also for a method reference
      */
     public static void removeStateListener(Consumer<NetworkState> listener) {
         synchronized (lock) {

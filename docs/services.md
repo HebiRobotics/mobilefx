@@ -33,11 +33,20 @@ The services in `us.hebi.mobile.incubator` come with `mobilefx-incubator`, as de
 
 ## What all of them share
 
-**Threads.** Every listener takes the executor that runs it. Pass `Platform::runLater` for the FX thread, or `Runnable::run` for the platform's thread. The platform's thread is the system's main thread, which is not the FX thread. Futures complete on the platform's thread, so an FX app passes `Platform::runLater` to their async methods:
+**Threads.** Every listener takes the executor that runs it. Pass `Platform::runLater` for the FX thread, or `Runnable::run` for the platform's thread. The platform's thread is the system's main thread, which is not the FX thread. Futures usually complete on the system's main thread. Camera stills, Bluetooth, and notifications can complete on another thread, as their javadoc says. A future that has nothing to wait for completes on the calling thread. So an FX app passes `Platform::runLater` to their async methods:
 
 ```java
 MobilePlatform.addPowerListener(this::showBattery, Platform::runLater);
 MobileLocation.requestPermission().thenAcceptAsync(this::showStatus, Platform::runLater);
+```
+
+To remove a listener, pass the same object that was added. A method reference such as `this::showBattery` usually creates a new object each time it is evaluated, so keep it in a field:
+
+```java
+private final Runnable onPower = this::showBattery;
+
+MobilePlatform.addPowerListener(onPower, Platform::runLater);
+MobilePlatform.removePowerListener(onPower);
 ```
 
 Listeners called at a high rate are the exception, and their javadoc says so. Sensor samples arrive on a thread of `MobileSensors`, and camera frames arrive on the system's camera thread. Neither listener may block.
@@ -54,12 +63,14 @@ When the system could not carry out a call, the call fails with a `MobileService
 
 - `NOT_PERMITTED`: the permission is not granted. `checkPermission()` then says whether a request still asks.
 - `DISABLED`: the user switched the feature off in the system settings.
-- `UNAVAILABLE`: the phone, its OS version, or the desktop does not have the feature.
+- `UNAVAILABLE`: the phone, its OS version, or the desktop does not have the feature. The incubator services (store, push, notifications, and Bluetooth LE) fail with it wherever `isAvailable()` returns false.
 - `FAILED`: the system tried and did not succeed. The message is the system's, for a log.
 
 A wrong argument or a call in the wrong state, such as a second sign-in while one shows, is a bug in the caller and stays an `IllegalArgumentException` or `IllegalStateException`.
 
 **Time.** Sensor samples and locations carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. On a phone this clock is not the same as `System.nanoTime()`. A camera frame carries the system's timestamp and its time source. The source is either the same clock or unknown. Timestamps from an unknown source are only comparable with frames within the same recording.
+
+The JavaFX classes take a `javafx.util.Duration`. The services that do not need JavaFX take a timeout as a `long` and a `TimeUnit`, as `java.util.concurrent` does. Their sample times are `long` nanoseconds on that shared clock. Rates are in Hz or frames per second, as each system defines them.
 
 ## What a build declares
 
@@ -124,7 +135,7 @@ For a high rate, the app's own thread reads batches instead, which allocates not
 var samples = new SensorSamples(256);
 MobileSensors.start(Sensor.ACCELEROMETER, 200);
 while (running) {
-    int count = MobileSensors.read(samples, 100_000_000L);   // waits up to 100 ms
+    int count = MobileSensors.read(samples, 100, TimeUnit.MILLISECONDS);
     for (int i = 0; i < count; i++) {
         consume(samples.sensor(i), samples.nanos(i), samples.value(i, 0), samples.value(i, 1), samples.value(i, 2));
     }
@@ -222,14 +233,14 @@ _MobileBrowser_ is the in-app browser, which is Safari's view controller on iOS 
 
 ```java
 MobileBrowser.setOnClosed(this::refresh, Platform::runLater);
-MobileBrowser.open(URI.create("https://example.com/help"), MobileBrowser.Options.DEFAULT.withToolbarColor(0xFFE96E38));
+MobileBrowser.open("https://example.com/help", MobileBrowser.Options.DEFAULT.withToolbarColor(0xFFE96E38));
 ```
 
-Only http and https URIs open. The options set the toolbar's color and whether the bars collapse while scrolling. On Android they also set whether the page's title and a share button show. On iOS they also set the buttons' color, the label of the dismiss button, and whether the page starts in reader mode.
+Only http and https URLs open. The options set the toolbar's color and whether the bars collapse while scrolling. On Android they also set whether the page's title and a share button show. On iOS they also set the buttons' color, the label of the dismiss button, and whether the page starts in reader mode.
 
 On Android without a browser that supports Custom Tabs, the default browser opens the page and `isAvailable()` is false. `close()` dismisses the browser on both systems. On Android it brings the app's activity back over the Custom Tab, which does not close a page in the default browser.
 
-For a sign-in, `authenticate(uri, callbackScheme)` shows the page on the system's own sheet, which is ASWebAuthenticationSession on iOS and Chrome's Auth Tab on Android. It completes with the URL that the page redirects to on the app's scheme, or with null when the user closed the sheet. Only one sign-in shows at a time. On Android with a browser that has no Auth Tab, a plain Custom Tab shows the page. For that case the app sets its scheme, in lower case, as `-Dmobile.browser.callbackScheme` in the image build arguments, so that the redirect comes back to the app. Without it, the build adds no intent filter for the redirect. On the desktop, `authenticate` completes with null right away.
+For a sign-in, `authenticate(url, callbackScheme)` shows the page on the system's own sheet, which is ASWebAuthenticationSession on iOS and Chrome's Auth Tab on Android. It completes with the URL that the page redirects to on the app's scheme, or with null when the user closed the sheet. Only one sign-in shows at a time. On Android with a browser that has no Auth Tab, a plain Custom Tab shows the page. For that case the app sets its scheme, in lower case, as `-Dmobile.browser.callbackScheme` in the image build arguments, so that the redirect comes back to the app. Without it, the build adds no intent filter for the redirect. On the desktop, `authenticate` completes with null right away.
 
 On the desktop, `isAvailable()` is false and `open` does nothing. A desktop build of the app uses `MobilePlatform.openUrl` instead.
 
@@ -308,7 +319,7 @@ MobileAudio.requestPermission().thenAccept(status -> {
         var samples = ShortBuffer.allocate(4800);
         while (running) {
             samples.clear();
-            int frames = MobileAudio.read(samples, 100_000_000L);   // waits up to 100 ms
+            int frames = MobileAudio.read(samples, 100, TimeUnit.MILLISECONDS);
             if (frames < 0) {
                 break;   // no capture runs any more
             }
@@ -396,7 +407,7 @@ MobileBluetooth.connect(result.getDeviceId())
         .thenAcceptAsync(none -> say("subscribed"), Platform::runLater);
 
 // later, from a reading thread or a timer, into ByteBuffer.allocateDirect(16 * 1024).order(ByteOrder.LITTLE_ENDIAN)
-int count = connection.readNotifications(packets.clear(), 0);
+int count = connection.readNotifications(packets.clear(), 0, TimeUnit.MILLISECONDS);
 packets.flip();
 for (int i = 0; i < count; i++) {
     long nanos = packets.getLong();
@@ -406,7 +417,7 @@ for (int i = 0; i < count; i++) {
 }
 ```
 
-A connect fails with `NOT_PERMITTED`, `DISABLED`, or `UNAVAILABLE` like a scan. It fails with `FAILED` when iOS does not know the device, or when Android gives up early, e.g., for a device out of range. It fails with a `TimeoutException` if the device does not connect within about 10 seconds or the timeout passed to `connect(deviceId, timeout)`. In both cases, scan again and connect to the result. A malformed device id throws an `IllegalArgumentException`. `cancel()` on the future ends the attempt. iOS knows only devices found by a scan or already connected to the system.
+A connect fails with `NOT_PERMITTED`, `DISABLED`, or `UNAVAILABLE` like a scan. It fails with `FAILED` when iOS does not know the device, or when Android gives up early, for example when the device is out of range. It fails with a `TimeoutException` if the device does not connect within about 10 seconds, or within the timeout passed to `connect(deviceId, timeout, unit)`. In both cases, scan again and connect to the result. A malformed device id throws an `IllegalArgumentException`. `cancel()` on the future ends the attempt. iOS knows only devices found by a scan or already connected to the system.
 
 Each request returns a future that completes on the system's thread. It fails with `FAILED` when the device refused or the connection ended.
 

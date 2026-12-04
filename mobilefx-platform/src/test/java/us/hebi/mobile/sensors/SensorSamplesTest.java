@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobile.sensors.MobileSensors.Sensor;
 
 import java.nio.ByteBuffer;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -58,10 +60,16 @@ class SensorSamplesTest {
         samples.size = 2; // of an earlier read
 
         long start = System.nanoTime();
-        assertEquals(0, MobileSensors.read(samples, 5_000_000_000L));
+        assertEquals(0, MobileSensors.read(samples, 5, TimeUnit.SECONDS));
         assertEquals(0, samples.size());
         assertEquals(0, (System.nanoTime() - start) / 1_000_000_000L);
-        assertThrows(IllegalArgumentException.class, () -> MobileSensors.read(samples, -1));
+        assertThrows(IllegalArgumentException.class, () -> MobileSensors.read(samples, -1, TimeUnit.MILLISECONDS));
+    }
+
+    @Test
+    void anUnavailableSensorDoesNotStart() {
+        assertFalse(MobileSensors.start(Sensor.ACCELEROMETER, 100));
+        assertFalse(MobileSensors.start(Sensor.ACCELEROMETER, 100, (nanos, x, y, z, w) -> {}));
     }
 
     // The layout of mobile_sensors_record in mobile_sensors.h

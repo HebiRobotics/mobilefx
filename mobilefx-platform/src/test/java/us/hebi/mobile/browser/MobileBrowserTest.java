@@ -3,7 +3,6 @@ package us.hebi.mobile.browser;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobileServiceException;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -20,16 +19,17 @@ public class MobileBrowserTest {
     @Test
     public void desktopOpensNothing() {
         assertFalse(MobileBrowser.isAvailable());
-        MobileBrowser.open(URI.create("https://example.com/item/42"));
-        MobileBrowser.open(URI.create("HTTP://example.com"), MobileBrowser.Options.DEFAULT.withReaderMode(true));
+        MobileBrowser.open("https://example.com/item/42");
+        MobileBrowser.open("HTTP://example.com", MobileBrowser.Options.DEFAULT.withReaderMode(true));
         MobileBrowser.close();
     }
 
     @Test
     public void onlyWebUris() {
-        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open(URI.create("mailto:someone@example.com")));
-        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open(URI.create("file:///tmp/page.html")));
-        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open(URI.create("/relative/page.html")));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open("mailto:someone@example.com"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open("file:///tmp/page.html"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open("/relative/page.html"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.open("https://example.com/a page"));
     }
 
     @Test
@@ -87,16 +87,16 @@ public class MobileBrowserTest {
 
     @Test
     public void desktopSignsNobodyIn() {
-        URI page = URI.create("https://example.com/authorize?client_id=42");
-        assertNull(MobileBrowser.authenticate(page, "com.example.app").getNow(URI.create("https://pending")));
+        String page = "https://example.com/authorize?client_id=42";
+        assertNull(MobileBrowser.authenticate(page, "com.example.app").getNow("https://pending"));
         // completed at once, so the next one is not refused
-        assertNull(MobileBrowser.authenticate(page, "x-app+v1.beta").getNow(URI.create("https://pending")));
+        assertNull(MobileBrowser.authenticate(page, "x-app+v1.beta").getNow("https://pending"));
     }
 
     @Test
     public void onlyBareCallbackSchemes() {
-        URI page = URI.create("https://example.com/authorize");
-        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(URI.create("myapp://authorize"), "myapp"));
+        String page = "https://example.com/authorize";
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate("myapp://authorize", "myapp"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "myapp://"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "1app"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "my app"));
@@ -109,20 +109,23 @@ public class MobileBrowserTest {
 
     @Test
     public void failedSignInsAreServiceFailures() {
-        CompletableFuture<URI> systemError = new CompletableFuture<>();
+        CompletableFuture<String> systemError = new CompletableFuture<>();
         MobileBrowser.authenticated(MobileBrowser.requests.add(systemError), null, "The operation couldn't be completed");
         assertFailed(systemError);
-
-        CompletableFuture<URI> noUri = new CompletableFuture<>();
-        MobileBrowser.authenticated(MobileBrowser.requests.add(noUri), "com.example.app://callback?code=a b", null);
-        assertFailed(noUri);
-
-        CompletableFuture<URI> redirect = new CompletableFuture<>();
-        MobileBrowser.authenticated(MobileBrowser.requests.add(redirect), "com.example.app://callback?code=42", null);
-        assertEquals(URI.create("com.example.app://callback?code=42"), redirect.getNow(null));
     }
 
-    private static void assertFailed(CompletableFuture<URI> result) {
+    @Test
+    public void redirectsArriveAsTheSystemGaveThem() {
+        CompletableFuture<String> unparsable = new CompletableFuture<>();
+        MobileBrowser.authenticated(MobileBrowser.requests.add(unparsable), "com.example.app://callback?code=a b", null);
+        assertEquals("com.example.app://callback?code=a b", unparsable.getNow(null));
+
+        CompletableFuture<String> redirect = new CompletableFuture<>();
+        MobileBrowser.authenticated(MobileBrowser.requests.add(redirect), "com.example.app://callback?code=42", null);
+        assertEquals("com.example.app://callback?code=42", redirect.getNow(null));
+    }
+
+    private static void assertFailed(CompletableFuture<String> result) {
         CompletionException failure = assertThrows(CompletionException.class, () -> result.getNow(null));
         assertEquals(MobileServiceException.Reason.FAILED, assertInstanceOf(MobileServiceException.class, failure.getCause()).getReason());
     }

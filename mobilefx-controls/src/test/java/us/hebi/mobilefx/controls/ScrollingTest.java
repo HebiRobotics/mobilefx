@@ -878,6 +878,86 @@ public class ScrollingTest {
         });
     }
 
+    // a press on a node that claims its drags also stops a flinging page. UIKit and Compose stop the page on
+    // touch-down, whatever is under the finger. The page then follows that finger, as their scroll views keep the
+    // touch that stopped them
+    @FxTest
+    public void pressOnAPanCatchesAFling() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                int[] pans = new int[1];
+                var plot = new Region();
+                plot.setMinHeight(200);
+                var scroll = longPage(platform, plot);
+                Gestures.area(plot).onPan(pan -> pans[0]++);
+                var scrolling = flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.1);
+                assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
+                double caught = Scrolling.getOffset(scroll);
+                fire(plot, MouseEvent.MOUSE_PRESSED, 200);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                for (int dy = 10; dy <= 80; dy += 10) {
+                    fire(plot, MouseEvent.MOUSE_DRAGGED, 200 - dy);
+                }
+                fire(plot, MouseEvent.MOUSE_RELEASED, 120);
+                assertTrue(Scrolling.getOffset(scroll) > caught + 40, platform + " at " + Scrolling.getOffset(scroll)
+                        + ", caught at " + caught);
+                assertEquals(0, pans[0], platform + " pans");
+
+                scrollTo(scroll, 400);
+                scrolling = flick(scroll, -2000, 16, 1, 0);
+                var fling = scrolling.fling;
+                double seconds = fling.getCycleDuration().toSeconds();
+                for (double t = FRAME_SECONDS; fling.getStatus() == Animation.Status.RUNNING; t += FRAME_SECONDS) {
+                    fling.interpolate(t / seconds);
+                }
+                var bounce = scrolling.bounce;
+                SpringTransitions.interpolate(bounce, 0.1);
+                double past = pastTheEdge(scroll.getContent());
+                assertTrue(past > 0, platform + " past the top");
+                fire(plot, MouseEvent.MOUSE_PRESSED, 200);
+                assertEquals(Animation.Status.STOPPED, bounce.getStatus(), platform + " caught past the top");
+                for (int dy = 10; dy <= 30; dy += 10) {
+                    fire(plot, MouseEvent.MOUSE_DRAGGED, 200 + dy);
+                }
+                assertEquals(Animation.Status.STOPPED, bounce.getStatus(), platform + " held by the finger");
+                assertTrue(scrolling.isDragged(), platform + " dragged");
+                fire(plot, MouseEvent.MOUSE_RELEASED, 230);
+                assertEquals(0, pans[0], platform + " pans");
+            }
+        });
+    }
+
+    // a press on a wheel picker that stops a flinging page drags the page, and the wheel does not turn
+    @FxTest
+    public void pressOnAWheelCatchesAFling() throws Exception {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var wheel = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f", "g"));
+                wheel.setSelectedIndex(3);
+                var scroll = longPage(platform, wheel);
+                var skin = (WheelPickerSkin<?>) wheel.getSkin();
+                double turned = skin.offset.getValue();
+                var scrolling = flick(scroll, 1000, 16, 1, 0);
+                scrolling.fling.interpolate(0.1);
+                assertTrue(scrolling.fling.velocity > 300, platform + " still at " + scrolling.fling.velocity + " px/s");
+                double caught = Scrolling.getOffset(scroll);
+                fire(wheel, MouseEvent.MOUSE_PRESSED, 200);
+                assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
+                for (int dy = 10; dy <= 80; dy += 10) {
+                    fire(wheel, MouseEvent.MOUSE_DRAGGED, 200 - dy);
+                }
+                fire(wheel, MouseEvent.MOUSE_RELEASED, 120);
+                assertTrue(Scrolling.getOffset(scroll) > caught + 40, platform + " at " + Scrolling.getOffset(scroll)
+                        + ", caught at " + caught);
+                assertEquals(turned, skin.offset.getValue(), 0, platform + " wheel");
+                assertEquals(3, wheel.getSelectedIndex(), platform.name());
+            }
+        });
+    }
+
     // the content passes the end with the speed the fling has at the end. UIScrollView's goes out and back on a spring
     // from that speed. EdgeEffect's onAbsorb takes 13 times it for its stretch
     @FxTest

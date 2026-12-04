@@ -7,6 +7,7 @@ import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -719,6 +720,60 @@ public class SwipeRowTest {
         double width = ((Region) swipe.lookup(".swipe-actions")).prefWidth(-1);
         assertTrue(width >= 76, platform + " actions " + width + " px wide");
         return swipe;
+    }
+
+    @FxTest
+    public void panInTheRowKeepsTheDrag() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var swipe = swipeRow(platform, new AtomicInteger());
+                var plot = new Region();
+                plot.setPrefSize(100, 40);
+                var pans = new ArrayList<Gestures.Pan>();
+                Gestures.area(plot).onPan(pans::add);
+                ((ListItem) swipe.getRow()).setTrailing(plot);
+                swipe.getScene().getRoot().applyCss();
+                swipe.getScene().getRoot().layout();
+                var row = swipe.getRow();
+                drag(plot, 300, 140);
+                assertEquals(0, row.getTranslateX(), platform + " the row stayed");
+                fire(plot, MouseEvent.MOUSE_RELEASED, 140);
+                assertTrue(pans.getLast().isEnd(), platform + " " + pans);
+
+                drag(row, 300, 140);
+                assertTrue(row.getTranslateX() < 0, platform + " beside the pan the row's");
+                fire(row, MouseEvent.MOUSE_RELEASED, 140);
+            }
+        });
+    }
+
+    // the list in the row scrolls as far as it goes, then the row moves
+    @FxTest
+    public void listInAShutRowHandsTheDragOnAtItsEnd() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var swipe = swipeRow(platform, new AtomicInteger());
+                var wide = new Region();
+                wide.setMinSize(1200, 40);
+                var list = new ScrollPane(wide);
+                list.setPrefSize(100, 40);
+                Scrolling.installHorizontal(list);
+                ((ListItem) swipe.getRow()).setTrailing(list);
+                swipe.getScene().getRoot().applyCss();
+                swipe.getScene().getRoot().layout();
+                var row = swipe.getRow();
+                drag(wide, 300, 140);
+                assertTrue(list.getHvalue() > 0, platform + " the list scrolled");
+                assertEquals(0, row.getTranslateX(), platform + " the row stayed");
+                fire(wide, MouseEvent.MOUSE_RELEASED, 140);
+
+                list.setHvalue(1);
+                list.layout();
+                drag(wide, 300, 140);
+                assertTrue(row.getTranslateX() < 0, platform + " on from the list's end");
+                fire(wide, MouseEvent.MOUSE_RELEASED, 140);
+            }
+        });
     }
 
     // UIKit's row stays open, Material's runs the action as it goes out and comes back

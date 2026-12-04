@@ -139,6 +139,11 @@ public class BottomSheet extends VBox implements Overlay {
             }
 
             @Override
+            public void dismissed() {
+                overlayState.dismissed();
+            }
+
+            @Override
             public void handedOver() {
                 overlayState.runAfterHidden();
             }
@@ -518,6 +523,23 @@ public class BottomSheet extends VBox implements Overlay {
 
     public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
+    }
+
+    /**
+     * Called when the user closed it by a drag down, a tap on the scrim, or back. It runs once the sheet has gone, just
+     * before onHidden, like Compose's onDismissRequest and UIKit's presentationControllerDidDismiss. It is not called
+     * for hide(), a tapped row, or a navigation that closes the sheet with it.
+     */
+    public final ObjectProperty<Runnable> onDismissedProperty() {
+        return overlayState.onDismissed;
+    }
+
+    public final Runnable getOnDismissed() {
+        return overlayState.onDismissed.get();
+    }
+
+    public final void setOnDismissed(Runnable handler) {
+        overlayState.onDismissed.set(handler);
     }
 
     /**

@@ -511,8 +511,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         swiping = false;
         Node node = event.getTarget() instanceof Node target ? target : null;
         if (event.getButton() != MouseButton.PRIMARY || motion.get() != Motion.Scheme.ANDROID || selectedIndex() < 0
-                || getSkinnable().getTabs().size() < 2 || isInHeaderArea(node) || Drag.isWithin(node)
-                || Scrolling.isClaimed(node, getSkinnable(), true)) {
+                || getSkinnable().getTabs().size() < 2 || isInHeaderArea(node) || Drag.isWithin(node)) {
             return;
         }
         pressX = event.getSceneX();

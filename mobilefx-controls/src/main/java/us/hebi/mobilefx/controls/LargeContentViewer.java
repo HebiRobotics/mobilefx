@@ -54,7 +54,7 @@ final class LargeContentViewer extends Region {
         }
         this.tab = tab;
         card.getChildren().set(0, tab.icon == null ? new Region() : tab.icon.create());
-        label.setText(tab.name);
+        label.setText(tab.text);
     }
 
     void hide() {

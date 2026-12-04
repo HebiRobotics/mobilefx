@@ -115,13 +115,14 @@ public class ThemesTest {
         var androidOnly = new TreeSet<>(declared.get(1));
         androidOnly.removeAll(declared.get(0));
         // UIKit's disabled colors that Material has no role for, a disabled cell's secondary text and text field, and its
-        // highlighted colors, where Material lays its state layer over the control's own
+        // highlighted colors, where Material lays its state layer over the control's own. Also the ring of the selection
+        // mark in a list row, which Material draws as a check box
         assertEquals(Set.of("-color-content-disabled-variant", "-color-text-field-disabled", "-color-text-field-border-disabled",
                 "-color-button-gray-fill-pressed", "-color-button-gray-fg-pressed", "-color-button-primary-pressed",
                 "-color-button-on-primary-pressed", "-color-button-primary-container-pressed",
                 "-color-button-on-primary-container-pressed", "-color-button-success-pressed", "-color-button-on-success-pressed",
                 "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
-                "-color-alert-field-bg-pressed", "-color-segment-fg-pressed"),
+                "-color-alert-field-bg-pressed", "-color-segment-fg-pressed", "-color-list-item-mark"),
                 iosOnly, "only in ios.css");
         // the navigation bar's label and the selected tonal icon toggle in M3's secondary, the chat composer's tertiary roles
         // and Compose's disabled colors that UIKit has no twin for, which iOS does not read

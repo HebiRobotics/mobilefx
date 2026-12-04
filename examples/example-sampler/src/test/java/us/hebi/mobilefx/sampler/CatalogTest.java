@@ -390,7 +390,7 @@ public class CatalogTest {
             assertTrue(new Sampler().back(root));
             assertSame(split, shell.getCurrentPage(), "back at the catalog");
             assertTrue(new Sampler().back(root));
-            assertEquals("Showcase", shell.getSelectedTab().getName(), "then on the first tab");
+            assertEquals("Showcase", shell.getSelectedTab().getText(), "then on the first tab");
             assertFalse(new Sampler().back(root), "the app leaves");
         });
     }
@@ -820,7 +820,7 @@ public class CatalogTest {
 
     private static void select(MobileRoot sampler, String tab) {
         FxTester.runAndWait(() -> {
-            if (!((Shell) sampler.getContent()).getSelectedTab().getName().equals(tab)) {
+            if (!((Shell) sampler.getContent()).getSelectedTab().getText().equals(tab)) {
                 sampler.lookup("#tab-" + tab.toLowerCase(Locale.ROOT)).executeAccessibleAction(AccessibleAction.FIRE);
             }
         });

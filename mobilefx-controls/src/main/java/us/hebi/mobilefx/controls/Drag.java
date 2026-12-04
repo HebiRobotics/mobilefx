@@ -33,7 +33,8 @@ public class Drag {
     }
 
     /**
-     * Makes the node a touch target of at least the platform's minimum size
+     * Follows the finger on the node from the press and gives the node the style class tappable, as
+     * {@link Gestures#target} does
      */
     public static Drag install(Node node, Listener listener) {
         node.getStyleClass().add(Gestures.TAPPABLE);

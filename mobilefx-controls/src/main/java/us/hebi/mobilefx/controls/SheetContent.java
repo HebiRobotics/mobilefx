@@ -27,6 +27,12 @@ interface SheetContent {
     void removed();
 
     /**
+     * The user closed the sheet or popover that holds it, by a drag, a tap beside it or back
+     */
+    default void dismissed() {
+    }
+
+    /**
      * The sheet that held it has gone while a new one shows it again, which is not a hide for the app
      */
     default void handedOver() {

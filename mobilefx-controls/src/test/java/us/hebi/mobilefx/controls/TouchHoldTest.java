@@ -943,7 +943,7 @@ public class TouchHoldTest {
         var finger = FxTester.runAndWait(() -> new Finger(scene));
         FxTester.runAndWait(() -> {
             Gestures.target(row).onTap(taps::incrementAndGet);
-            Gestures.target(held).onTap(taps::incrementAndGet).onLongPress(longPresses::incrementAndGet);
+            Gestures.target(held).onTap(taps::incrementAndGet).onLongPress(at -> longPresses.incrementAndGet());
             finger.down(center(row));
             finger.longPress();
             assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "active while held");

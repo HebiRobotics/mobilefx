@@ -260,6 +260,40 @@ public class ListDetailPageTest {
         });
     }
 
+    // the iPad splits from 770 pt, so an upright iPad mini at 744 pt shows one pane. Android splits from EXPANDED
+    @FxTest
+    public void iosTilesFromTheSplitWidth() {
+        FxTester.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 744);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertFalse(split.isTiled(), "744");
+            assertSame(detail, shell.getCurrentPage(), "pushed");
+            layOut(shell, 800);
+            assertEquals(Shell.WidthClass.MEDIUM, shell.getWidthClass());
+            assertTrue(split.isTiled(), "800 within MEDIUM");
+            assertSame(split, shell.getCurrentPage(), "into its pane");
+            layOut(shell, 744);
+            assertFalse(split.isTiled(), "back across 770");
+            assertSame(detail, shell.getCurrentPage(), "pushed again");
+            layOut(shell, 852, 393);
+            assertFalse(split.isTiled(), "an iPhone in landscape");
+            layOut(shell, 932, 430);
+            assertTrue(split.isTiled(), "an iPhone Pro Max in landscape");
+            layOut(shell, 852, 430);
+            assertFalse(split.isTiled(), "back across 896");
+            layOut(shell, 852, 700);
+            assertTrue(split.isTiled(), "852 not as a phone");
+
+            var other = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var android = shell(MobileOs.ANDROID, other, 800);
+            assertFalse(other.isTiled(), "Android at 800");
+            layOut(android, 852, 393);
+            assertTrue(other.isTiled(), "Android EXPANDED at 852 in landscape");
+        });
+    }
+
     @FxTest
     public void placeholderWithoutContent() {
         FxTester.runAndWait(() -> {
@@ -492,6 +526,38 @@ public class ListDetailPageTest {
             shell.replace(other, true);
             assertSame(other, split.getDetail());
             assertNull(other.getTopAppBar().getNavigation());
+        });
+    }
+
+    // pop removes what push added on the pane, first its top page, then the detail, and only then the list-detail page
+    @FxTest
+    public void tiledPopLeavesThePaneWithoutAsking() {
+        FxTester.runAndWait(() -> {
+            var root = new CountingPage("Root");
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, root);
+            show(shell, MobileOs.IOS, 1000, null);
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            shell.push(split);
+            var detail = new CountingPage("Email");
+            split.showDetail(detail);
+            var edit = new CountingPage("Edit");
+            shell.push(edit);
+            edit.consumeBack = true;
+
+            assertTrue(shell.pop());
+            assertEquals(0, edit.backs, "not asked");
+            assertSame(split, shell.getCurrentPage());
+            assertSame(detail, split.getDetail());
+            assertNull(edit.getShell(), "off the pane");
+            assertNotNull(detail.getTopAppBar().getScene());
+
+            assertTrue(shell.pop());
+            assertSame(split, shell.getCurrentPage());
+            assertNull(split.getDetail(), "the detail beside the list goes");
+
+            assertTrue(shell.pop());
+            assertSame(root, shell.getCurrentPage());
         });
     }
 
@@ -858,8 +924,12 @@ public class ListDetailPageTest {
     }
 
     private static void layOut(Shell shell, double width) {
+        layOut(shell, width, 700);
+    }
+
+    private static void layOut(Shell shell, double width, double height) {
         MobileRoot.of(shell).applyCss();
-        MobileRoot.of(shell).resize(width, 700);
+        MobileRoot.of(shell).resize(width, height);
         MobileRoot.of(shell).layout();
         // the chrome that changed with the width class
         MobileRoot.of(shell).applyCss();

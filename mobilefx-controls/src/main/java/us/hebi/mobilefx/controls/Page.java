@@ -26,10 +26,16 @@ import javafx.scene.layout.StackPane;
  */
 public class Page {
 
+    /**
+     * The title can change later through {@code getTopAppBar().setTitle(...)}
+     */
     public Page(String title) {
         this(title, null);
     }
 
+    /**
+     * The title can change later through {@code getTopAppBar().setTitle(...)}
+     */
     public Page(String title, Node content) {
         topAppBar = new TopAppBar(title);
         setContent(content);
@@ -367,6 +373,8 @@ public class Page {
     }
 
     /**
+     * {@link Shell#pop()} leaves the page without asking it, for example after the user chose to discard changes
+     *
      * @return true if the page consumed back itself, such as to leave selection mode
      */
     public boolean onBack() {

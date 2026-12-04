@@ -314,7 +314,7 @@ public class AccessibilityTest {
             assertEquals("Logs", text(logs));
             assertEquals(true, devices.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             fire(logs);
-            assertEquals("Logs", shell.getSelectedTab().getName());
+            assertEquals("Logs", shell.getSelectedTab().getText());
             assertEquals(true, logs.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(false, devices.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 

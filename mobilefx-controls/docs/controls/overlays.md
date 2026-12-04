@@ -10,6 +10,8 @@ The seven overlays (`BottomSheet`, `ActionSheet`, `SceneDialog`, `Popover`, `Sna
 - An overlay's `onShown` and `onHidden` are `Runnable` properties, set with `() ->` like a builder step's `Runnable`.
 - A result is a `Consumer<T>` passed to `show`.
 
+`onHidden` runs whenever an overlay closes, whatever closed it. `BottomSheet`, `SideSheet`, and `Popover` also have `onDismissed`. It runs just before `onHidden`, and only when the user closed the overlay by a drag, a tap on the scrim, or back. It matches Compose's `onDismissRequest` and UIKit's `presentationControllerDidDismiss`.
+
 ## BottomSheet
 
 A sheet at the bottom of the screen. `show` slides it up over a fading scrim, through the shell above the node if there is one. Dragging it down or back closes it. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `ActionStyle.DESTRUCTIVE` marks an action as destructive and `ActionStyle.DISABLED` grays it out. An action closes the sheet and runs once the sheet is gone. On a docked sheet, which stays open, it runs immediately.
@@ -69,7 +71,7 @@ new ActionSheet("Arm", "3 modules")
 
 ## SceneDialog
 
-A `DialogPane` over a scrim inside the scene, instead of the window opened by `Dialog` and `Alert`. That way it moves like the platform's alert, and on the phones it stays within the app's bounds. On iOS it is UIAlertController's alert of iOS 27, a 320 pt wide card that fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 86 %, and a tap on the scrim also cancels it. A button closes it with its `ButtonType`, back with the cancel button's type or null. With `setCancelable(false)` only the buttons close it.
+A `DialogPane` over a scrim inside the scene, instead of the window opened by `Dialog` and `Alert`. That way it moves like the platform's alert, and on the phones it stays within the app's bounds. On iOS it is UIAlertController's alert of iOS 27, a 320 pt wide card that fades in while it shrinks from 120 %. On Android it is Material 3's basic dialog, which grows from 86 %, and a tap on the scrim also cancels it. A button closes it with its `ButtonType`, back with the cancel button's type or null. With `setCancelable(false)` only the buttons and the app's `hide()` close it.
 
 ![SceneDialog](../images/controls/dialogs-and-snackbars--dialogs.png)
 
@@ -83,6 +85,15 @@ On Android every `DialogPane` ends in text buttons, with the dismissing action b
 
 ```java
 SceneDialog.confirm(shell, "Delete arm?", "Its modules stay connected.", this::delete);
+```
+
+### Blocking progress
+
+`SceneDialog.progress(shell, text)` shows a spinner beside the text, without buttons, for work the user waits for. It matches Android's deprecated ProgressDialog and a Compose AlertDialog with a CircularProgressIndicator. UIKit has no such dialog. Back and a tap on the scrim do not close it. The app closes it with `hide()` when the work is done. For a spinner in the app's own look, for example over the whole page without a card, the app shows its own overlay with `MobileRoot.showOverlay` instead. Back does not close that overlay either, and it stays when the content of the root changes.
+
+```java
+var progress = SceneDialog.progress(shell, "Updating firmware");
+update(() -> progress.hide());
 ```
 
 ## Popover

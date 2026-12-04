@@ -88,6 +88,7 @@ $light: map.merge((
   button-outline-disabled: transparent,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
+  list-item-mark: #c5c5c7, // systemGray3, the ring of an unchecked row's mark in edit mode, measured on iOS 27
   sidebar: #e6eaee, // the iPad's tab sidebar without the content behind its glass, measured, iPadOS 27
   sidebar-selected: #d2d6da, // its selected row, measured, iPadOS 27
   sidebar-button: #f2f5f7, // the disc of its button that hides it, measured, iPadOS 27
@@ -180,6 +181,7 @@ $dark: (
   content-disabled-variant: rgba(235, 235, 245, 0.157),
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
+  list-item-mark: #48484a, // systemGray3's dark value, not measured
   sidebar: #181d20, // measured, iPadOS 27
   sidebar-selected: #2d3235, // measured, iPadOS 27
   sidebar-button: #303437, // measured between #2b3032 and #34383b, iPadOS 27

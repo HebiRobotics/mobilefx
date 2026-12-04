@@ -29,6 +29,7 @@ import us.hebi.mobilefx.sampler.apps.charts.AudioDataSet.AudioWaveRenderer;
 import java.nio.ShortBuffer;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -213,7 +214,7 @@ final class AudioMode extends ChartMode {
             @Override
             public void handle(long now) {
                 drainSamples.clear();
-                int n = MobileAudio.read(drainSamples, 0);
+                int n = MobileAudio.read(drainSamples, 0, TimeUnit.MILLISECONDS);
                 if (n < 0) {
                     pause.run();
                     return;

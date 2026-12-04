@@ -6,10 +6,12 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -175,6 +177,198 @@ public class PagerTest {
     }
 
     @FxTest
+    public void panOnAPageKeepsTheDrag() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var plot = new Region();
+            var pans = new ArrayList<Gestures.Pan>();
+            Gestures.area(plot).onPan(pans::add);
+            var page = new StackPane(plot);
+            pager.getPages().set(0, page);
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, plot, 0.6 * WIDTH, 30, REST_NANOS);
+            FxTester.finishTransitions();
+            assertEquals(0, pager.getSelectedIndex(), platform + " as Compose's HorizontalPager");
+            assertEquals(0, left(pager, 0), platform.name());
+            assertTrue(pans.getLast().isEnd(), platform + " " + pans);
+
+            drag(pager, page, 0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(1, pager.getSelectedIndex(), platform + " beside the pan");
+        }
+    }
+
+    // a press on a pan area stops a pager still on its way, as a press anywhere on a scroller does (see ScrollingTest)
+    @FxTest
+    public void pressOnAPanCatchesASettlingPager() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var plot = new Region();
+            Gestures.area(plot).onPan(pan -> {});
+            pager.getPages().set(1, new StackPane(plot));
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, 0.6 * WIDTH, 30, REST_NANOS);
+            double caught = left(pager, 1);
+            assertTrue(caught > 0, platform + " still on its way");
+            fire(plot, MouseEvent.MOUSE_PRESSED, FINGER);
+            FxTester.advance(Duration.millis(50));
+            assertEquals(caught, left(pager, 1), platform + " held where the press caught it");
+            fire(plot, MouseEvent.MOUSE_RELEASED, FINGER);
+        }
+    }
+
+    // as with Compose's nested scroll, the LazyRow on a page scrolls as far as it goes before the HorizontalPager moves
+    @FxTest
+    public void listOnAPageHandsTheDragOnAtItsEnd() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var wide = new Region();
+            wide.setMinSize(4 * WIDTH, 100);
+            var list = new ScrollPane(wide);
+            Scrolling.installHorizontal(list);
+            pager.getPages().set(0, new StackPane(list));
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, wide, 0.6 * WIDTH, 30, REST_NANOS);
+            FxTester.finishTransitions();
+            assertTrue(list.getHvalue() > 0, platform + " the list scrolled");
+            assertEquals(0, pager.getSelectedIndex(), platform + " the pager stayed");
+            assertEquals(0, left(pager, 0), platform.name());
+
+            list.setHvalue(1);
+            list.layout();
+            drag(pager, wide, 0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(1, pager.getSelectedIndex(), platform + " on from the list's end");
+            assertEquals(1, list.getHvalue(), platform.name());
+        }
+    }
+
+    // the same way back. At its start, the list on page 1 passes a drag toward the start to the pager. Away from its
+    // start, the list scrolls
+    @FxTest
+    public void listOnAPageHandsTheDragBackAtItsStart() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var wide = new Region();
+            wide.setMinSize(4 * WIDTH, 100);
+            var list = new ScrollPane(wide);
+            Scrolling.installHorizontal(list);
+            pager.getPages().set(1, new StackPane(list));
+            pager.setSelectedIndex(1);
+            show(platform, pager, MobileTheme.Animations.FULL);
+            FxTester.finishTransitions();
+            drag(pager, wide, -0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(0, pager.getSelectedIndex(), platform + " back from the list's start");
+            assertEquals(0, list.getHvalue(), platform.name());
+
+            pager.setSelectedIndex(1);
+            FxTester.finishTransitions();
+            list.setHvalue(1);
+            list.layout();
+            drag(pager, wide, -0.6 * WIDTH, 30, REST_NANOS);
+            FxTester.finishTransitions();
+            assertTrue(list.getHvalue() < 1, platform + " the list scrolled");
+            assertEquals(1, pager.getSelectedIndex(), platform + " the pager stayed");
+        }
+    }
+
+    // a photo pager on a tab pager. The inner one moves to its last page before Compose's nested scroll moves the outer
+    // one
+    @FxTest
+    public void pagerOnAPageHandsTheDragOnAtItsLast() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var inner = pager();
+            pager.getPages().set(0, inner);
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, inner.getPages().get(0), 0.6 * WIDTH, 30, REST_NANOS);
+            FxTester.finishTransitions();
+            assertEquals(1, inner.getSelectedIndex(), platform + " the inner pager moved");
+            assertEquals(0, pager.getSelectedIndex(), platform + " the outer pager stayed");
+            assertEquals(0, left(pager, 0), platform.name());
+
+            inner.setSelectedIndex(2);
+            FxTester.finishTransitions();
+            drag(pager, inner.getPages().get(2), 0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(1, pager.getSelectedIndex(), platform + " on from the inner pager's last page");
+            assertEquals(2, inner.getSelectedIndex(), platform.name());
+        }
+    }
+
+    @FxTest
+    public void carouselOnAPageHandsTheDragOnAtItsEnd() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var pager = pager();
+            var carousel = new Carousel();
+            for (int i = 0; i < 4; i++) {
+                var card = new Region();
+                card.setPrefHeight(160);
+                carousel.getItems().add(card);
+            }
+            pager.getPages().set(0, carousel);
+            show(platform, pager, MobileTheme.Animations.FULL);
+            drag(pager, carousel.getItems().get(0), 0.6 * WIDTH, 30, REST_NANOS);
+            FxTester.finishTransitions();
+            assertTrue(carousel.getSelectedIndex() > 0, platform + " the carousel moved");
+            assertEquals(0, pager.getSelectedIndex(), platform + " the pager stayed");
+            assertEquals(0, left(pager, 0), platform.name());
+
+            int last = carousel.getItems().size() - 1;
+            carousel.setSelectedIndex(last);
+            FxTester.finishTransitions();
+            drag(pager, carousel.getItems().get(last), 0.6 * WIDTH, 30, REST_NANOS);
+            assertEquals(1, pager.getSelectedIndex(), platform + " on from the carousel's end");
+        }
+    }
+
+    // a press that stops the inner pager while it moves back from past its last page keeps the drag, even at the edge
+    @FxTest
+    public void pagerCaughtPastItsLastKeepsTheDrag() throws Exception {
+        var pager = pager();
+        var inner = pager();
+        pager.getPages().set(0, inner);
+        show(MobileOs.IOS, pager, MobileTheme.Animations.FULL);
+        inner.setSelectedIndex(1);
+        FxTester.finishTransitions();
+        drag(pager, inner.getPages().get(1), 1.3 * WIDTH, 30, REST_NANOS);
+        FxTester.advance(Duration.millis(50));
+        assertTrue(left(inner, 2) < 0, "still on its way back");
+
+        drag(pager, inner.getPages().get(2), 0.3 * WIDTH, 30, REST_NANOS);
+        assertEquals(0, pager.getSelectedIndex(), "the outer pager stayed");
+        FxTester.finishTransitions();
+        assertEquals(2, inner.getSelectedIndex());
+        assertEquals(0, left(inner, 2), "back on its last page");
+        assertEquals(0, left(pager, 0));
+    }
+
+    @FxTest
+    public void carouselCaughtPastItsEndKeepsTheDrag() throws Exception {
+        var pager = pager();
+        var carousel = new Carousel();
+        for (int i = 0; i < 4; i++) {
+            var card = new Region();
+            card.setPrefHeight(160);
+            carousel.getItems().add(card);
+        }
+        pager.getPages().set(0, carousel);
+        show(MobileOs.IOS, pager, MobileTheme.Animations.FULL);
+        var last = carousel.getItems().get(carousel.getItems().size() - 1);
+        carousel.setSelectedIndex(carousel.getItems().size() - 1);
+        FxTester.finishTransitions();
+        double end = left(last);
+        carousel.setSelectedIndex(0);
+        FxTester.finishTransitions();
+        drag(pager, carousel.getItems().get(0), 3 * WIDTH, 30, REST_NANOS);
+        FxTester.advance(Duration.millis(50));
+        assertTrue(left(last) < end, "still on its way back");
+
+        drag(pager, last, 0.3 * WIDTH, 30, REST_NANOS);
+        assertEquals(0, pager.getSelectedIndex(), "the pager stayed");
+        FxTester.finishTransitions();
+        assertEquals(end, left(last), 1e-6, "back at its end");
+        assertEquals(0, left(pager, 0));
+    }
+
+    @FxTest
     public void pageIndicatorAndScreenReader() throws Exception {
         var pager = pager();
         var indicator = new PageIndicator(pager);
@@ -219,20 +413,30 @@ public class PagerTest {
      * @param restNanos between the last drag and the lift, past 100 ms the finger is still
      */
     private static void drag(Pager pager, double distance, int drags, long restNanos) {
+        drag(pager, pager, distance, drags, restNanos);
+    }
+
+    private static void drag(Pager pager, Node target, double distance, int drags, long restNanos) {
         long[] nanos = {0};
         ((PagerSkin) pager.getSkin()).nanoTime = () -> nanos[0];
-        fire(pager, MouseEvent.MOUSE_PRESSED, FINGER);
+        fire(target, MouseEvent.MOUSE_PRESSED, FINGER);
         for (int i = 1; i <= drags; i++) {
             nanos[0] = i * TOUCH_NANOS;
-            fire(pager, MouseEvent.MOUSE_DRAGGED, FINGER - distance * i / drags);
+            fire(target, MouseEvent.MOUSE_DRAGGED, FINGER - distance * i / drags);
         }
         nanos[0] += restNanos;
-        fire(pager, MouseEvent.MOUSE_RELEASED, FINGER - distance);
+        fire(target, MouseEvent.MOUSE_RELEASED, FINGER - distance);
     }
 
     // [px] of the page from the pager's left edge
     private static double left(Pager pager, int index) {
         return pager.getPages().get(index).getLayoutX();
+    }
+
+    // [px] from the carousel's left edge to the item that holds the card
+    private static double left(Node card) {
+        var item = card.getParent();
+        return item.getLayoutX() + ((Rectangle) item.getClip()).getX();
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX) {

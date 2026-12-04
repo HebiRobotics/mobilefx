@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
 /**
@@ -185,6 +186,7 @@ public final class MobileAudio {
         listeners.add(listener, executor);
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeListener(FormatListener listener) {
         listeners.remove(listener);
     }
@@ -194,14 +196,15 @@ public final class MobileAudio {
      * one thread of the app at a time. The buffer is a direct one in the platform's byte order or one
      * with an array, and its position moves past the frames' samples. Returns at once while stopped.
      *
-     * @param timeoutNanos [ns] 0 reads what is there
-     * @return the number of frames, 0 when none came before the timeout, -1 while no capture runs,
-     * also once the system ended it and it could not start again
+     * @param timeout 0 reads what is there
+     * @return the number of frames, 0 when none came before the timeout, -1 while no capture runs, also
+     * once the system ended it and it could not start again
      */
-    public static int read(ShortBuffer into, long timeoutNanos) {
-        if (timeoutNanos < 0) {
-            throw new IllegalArgumentException("timeout " + timeoutNanos + " ns");
+    public static int read(ShortBuffer into, long timeout, TimeUnit unit) {
+        if (timeout < 0) {
+            throw new IllegalArgumentException("timeout " + timeout + " " + unit);
         }
+        long timeoutNanos = unit.toNanos(timeout);
         if (into.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }

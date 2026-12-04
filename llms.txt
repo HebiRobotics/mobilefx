@@ -13,6 +13,7 @@
   - [Lists](mobilefx-controls/docs/controls/lists.md): rows with their groups and sections, scrolling, carousels, pagers, images and avatars
   - [Feedback](mobilefx-controls/docs/controls/feedback.md): progress, placeholders, tags, empty states, tooltips and the touch ripple
   - [Menus and popups](mobilefx-controls/docs/controls/menus-and-popups.md): the menus and lists that the stock JavaFX controls open
+  - [Gestures](mobilefx-controls/docs/controls/gestures.md): tap, double tap, long press, swipe, pan, and pinch on an app's own nodes, and how they share a touch with the scrollers around them
 - [Documentation index](docs/README.md): the pages below, grouped
 - [Getting started](docs/getting-started.md): from an empty directory to an app on the desktop, an Android phone and an iPhone
 - [Components](docs/components.md): every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered

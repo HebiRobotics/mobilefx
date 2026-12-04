@@ -16,6 +16,17 @@ Without a root, a long press shows no tooltip, and the desktop's hover tooltip i
 
 `showOverlay` puts an app's own overlay on the popover layer, above sheets and dialogs and below menus and tooltips. `hideOverlay` removes it. The overlay gets the root's size and places its content in its `layoutChildren`. A region takes every touch within its bounds unless its `pickOnBounds` is false, which lets touches through to the app where the overlay draws nothing. An overlay that closes on a tap outside needs its own scrim, a region with a background, which may be transparent.
 
+`showFullScreen` shows a separate part of the app over the whole root, such as a `Shell` with its own tabs, as SwiftUI's fullScreenCover and a full-screen Compose Dialog do. `hideFullScreen` removes it. Back first goes back within its shell, then hides it. The full-screen content has no result of its own. It returns one through its own callback, as the view of a fullScreenCover does through a binding or closure.
+
+```java
+var sizes = new SizePage();
+sizes.setOnDone(size -> {
+    apply(size);
+    root.hideFullScreen(sizes);
+});
+root.showFullScreen(sizes);
+```
+
 `showSystemOverlay` and `hideSystemOverlay` do the same for content that imitates the system UI above the app, such as the system bars in a screenshot, on a layer above all others. That layer only takes touches where the overlay picks them, such as the keys of 3-button navigation in a `SystemBarsPreview`, so the overlay needs `pickOnBounds` false. Back, the keyboard and `overlayShowingProperty()` ignore it.
 
 `applyKeyboard` is the single entry point for the software keyboard. It takes the keyboard's overlap of the scene as `MobileFx` reports it. In step with the system's animation it lifts a sheet above the keyboard, shortens a side sheet's body, pushes a popover up and lays out the app's overlays again. `keyboardOverlapProperty()` is how far the keyboard covers the root, also while the root moves. It is the overlap in scene pixels, not the keyboard's height. The iPad's floating keyboard gives 0, and the overlap includes the home indicator or navigation bar.
@@ -93,7 +104,7 @@ A `MobileApplication` from `mobilefx-host` passes the keyboard to its root and s
 
 One screen of the shell: a `TopAppBar` and the content below it. The content is given to `new Page(title, content)` or set with `setContent`, also while the page shows. A page is built once and shown many times. `onShow` and `onHide` report when, and `onRemoved` runs once when the page is gone for good. If one of them throws, the exception is logged and the navigation continues.
 
-`setFab` gives the page a main action, `setBottomBar` a bar of actions instead of the tab bar, and `setBottomSheet` a standard bottom sheet docked at its bottom (see BottomSheet). All of them also work while the page shows. `onBack` returns true when the page handled back itself, for example to leave a selection. `setTabBarVisible(false)` hides the tab bar, and `setChromeVisible(false)` also hides the app bar and FAB, for example for a full screen plot. In a subclass, `column(content)` centers content in a readable column on tablets, `columnWidth` wide. Put the column into the page's `ScrollPane`, created by `Page.scrollPane(content)`.
+`setFab` gives the page a main action, `setBottomBar` a bar of actions instead of the tab bar, and `setBottomSheet` a standard bottom sheet docked at its bottom (see BottomSheet). All of them also work while the page shows. `onBack` returns true when the page handled back itself, for example to leave a selection or to ask about unsaved changes. `shell.pop()` then leaves the page without asking it again, as UIKit's popViewController and Compose's popBackStack do. `setTabBarVisible(false)` hides the tab bar, and `setChromeVisible(false)` also hides the app bar and FAB, for example for a full screen plot. In a subclass, `column(content)` centers content in a readable column on tablets, `columnWidth` wide. Put the column into the page's `ScrollPane`, created by `Page.scrollPane(content)`.
 
 A large title and the inset at the bottom need the page's scroller, which is its content by default. A page that wraps its `ScrollPane`, `ListView` or `PullToRefresh` area, for example under an empty state, sets it with `setScroller`, like UIKit's `contentScrollView`. Pages look the same on both platforms, their bars do not.
 
@@ -109,6 +120,24 @@ class DevicesPage extends Page {
 
     private final VBox rows = new VBox();
 
+}
+```
+
+A page that asks before it leaves with unsaved changes:
+
+```java
+@Override
+public boolean onBack() {
+    if (!edited) {
+        return false;
+    }
+    new SceneDialog("Discard changes?", null, ButtonType.CANCEL, ButtonType.OK)
+            .show(getShell(), result -> {
+                if (result == ButtonType.OK) {
+                    getShell().pop();
+                }
+            });
+    return true;
 }
 ```
 

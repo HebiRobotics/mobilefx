@@ -133,7 +133,7 @@ public class SamplerExportTest {
 
         FxTester.runAndWait(() -> {
             assertEquals(List.of("Showcase", "Components", "Settings", "Showcase", "Components", "Settings"),
-                    tabs.stream().map(Shell.Tab::getName).toList());
+                    tabs.stream().map(Shell.Tab::getText).toList());
             assertInstanceOf(SettingsPage.class, shell.getCurrentPage());
             assertEquals("ios-light", MobileTheme.getName());
             assertEquals(Animations.SYSTEM, MobileTheme.getAnimations());
@@ -568,7 +568,7 @@ public class SamplerExportTest {
             assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "renamed when whole");
             FxTester.runAndWait(() -> {
                 var shell = (Shell) root.getContent();
-                assertEquals("Showcase", shell.getSelectedTab().getName());
+                assertEquals("Showcase", shell.getSelectedTab().getText());
                 assertFalse(shell.getCurrentPage() instanceof SettingsPage);
                 assertEquals(TextSize.LARGE, TextSize.selectedProperty().get());
                 assertEquals("android-dark", MobileTheme.getName());
@@ -602,7 +602,7 @@ public class SamplerExportTest {
             var again = startAndroidDark();
             FxTester.waitOut(javafx.util.Duration.seconds(1));
             assertEquals(written, Files.getLastModifiedTime(zip));
-            FxTester.runAndWait(() -> assertEquals("Showcase", ((Shell) again.getContent()).getSelectedTab().getName()));
+            FxTester.runAndWait(() -> assertEquals("Showcase", ((Shell) again.getContent()).getSelectedTab().getText()));
         } finally {
             System.clearProperty(AUTO_EXPORT);
             FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));

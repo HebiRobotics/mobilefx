@@ -240,6 +240,7 @@ Text {
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-list-item-mark: #c5c5c7;
   -color-sidebar: #e6eaee;
   -color-sidebar-selected: #d2d6da;
   -color-sidebar-button: #f2f5f7;
@@ -372,6 +373,7 @@ Text {
     -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
     -color-menu-separator: #38383a;
     -color-list-cell-selected: #3a3a3c;
+    -color-list-item-mark: #48484a;
     -color-sidebar: #181d20;
     -color-sidebar-selected: #2d3235;
     -color-sidebar-button: #303437;
@@ -467,6 +469,7 @@ Text {
   -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
   -color-menu-separator: #38383a;
   -color-list-cell-selected: #3a3a3c;
+  -color-list-item-mark: #48484a;
   -color-sidebar: #181d20;
   -color-sidebar-selected: #2d3235;
   -color-sidebar-button: #303437;
@@ -579,6 +582,7 @@ Text {
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-list-item-mark: #c5c5c7;
   -color-sidebar: #e6eaee;
   -color-sidebar-selected: #d2d6da;
   -color-sidebar-button: #f2f5f7;
@@ -4363,6 +4367,39 @@ Text {
 .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-item:checked {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-item > .selection-mark {
+  -fx-label-padding: 0;
+  -fx-padding: 0 6px 0 1px;
+}
+.list-item > .selection-mark > .box, .list-item > .selection-mark > .box:hover {
+  -fx-min-width: 22px;
+  -fx-min-height: 22px;
+  -fx-pref-width: 22px;
+  -fx-pref-height: 22px;
+  -fx-padding: 0;
+  -fx-background-color: transparent;
+  -fx-background-radius: 11px;
+  -fx-border-color: -color-list-item-mark;
+  -fx-border-width: 1.3px;
+  -fx-border-radius: 11px;
+}
+.list-item > .selection-mark > .box > .mark, .list-item > .selection-mark > .box:hover > .mark {
+  -fx-min-width: 10px;
+  -fx-min-height: 10px;
+  -fx-max-width: 10px;
+  -fx-max-height: 10px;
+  visibility: hidden;
+}
+.list-item > .selection-mark:selected > .box {
+  -fx-background-color: -color-primary;
+  -fx-border-color: -color-primary;
+}
+.list-item > .selection-mark:selected > .box > .mark {
+  visibility: visible;
+}
 .list-item:preview {
   -fx-alignment: top-left;
 }
@@ -4478,6 +4515,9 @@ Text {
   -fx-background-color: -color-list-item-bg-selected;
 }
 .list-group > .rows > .list-item:selected, .list-group > .rows > .swipe-row > .list-item:selected {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-group > .rows > .list-item:checked, .list-group > .rows > .swipe-row > .list-item:checked {
   -fx-background-color: -color-list-item-bg-selected;
 }
 .list-group > .rows {

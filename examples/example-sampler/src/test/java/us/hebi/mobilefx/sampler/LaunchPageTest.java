@@ -74,7 +74,7 @@ public class LaunchPageTest {
         var root = start("page=product-catalog\n");
         waitForLog("sampler: launch page Product Catalog");
         FxTester.runAndWait(() -> {
-            assertEquals("Showcase", shell(root).getSelectedTab().getName());
+            assertEquals("Showcase", shell(root).getSelectedTab().getText());
             assertEquals("Product Catalog", title(root));
         });
         assertNull(FxTester.runAndWait(() -> root.lookup(".full-screen-cover .shell")), "no demo");
@@ -85,7 +85,7 @@ public class LaunchPageTest {
         var root = start("page=long-list\n");
         waitForLog("sampler: launch page Long list");
         FxTester.runAndWait(() -> {
-            assertEquals("Settings", shell(root).getSelectedTab().getName());
+            assertEquals("Settings", shell(root).getSelectedTab().getText());
             assertEquals("Long list", title(root));
         });
     }

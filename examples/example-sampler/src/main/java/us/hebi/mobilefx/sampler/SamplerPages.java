@@ -376,6 +376,7 @@ public class SamplerPages {
                 demo(CHECKS, "Tab bar list", "List view under the tab bar", ShellNavigationPage::tabBarList),
                 demo(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create),
                 demo(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover", OrientationLockPage::create),
+                demo(CHECKS, "Gesture checks", "Pan, taps and pinch on a plot in a scrolling page, nested pagers", GestureChecksPage::create),
                 demo(CHECKS, "Web checks", "One web view behavior per row, logged", WebChecksPage::create),
                 demo(CHECKS, "Web browse", "A site with history, progress and a failed load", WebApp::browse),
                 demo(CHECKS, "Wakeup latency", "Sleep and spin wakeups with percentiles", LatencyPage::create),

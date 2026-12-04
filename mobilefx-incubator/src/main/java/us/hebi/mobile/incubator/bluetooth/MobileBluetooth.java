@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -126,7 +127,7 @@ public final class MobileBluetooth {
 
     /**
      * Stops watching the adapter with the last listener. A state already on its way may still reach
-     * the remaining listeners
+     * the remaining listeners. The listener has to be the same object that was added, also for a method reference
      */
     public static void removeAdapterStateListener(AdapterStateListener listener) {
         synchronized (lock) {
@@ -219,26 +220,26 @@ public final class MobileBluetooth {
      * @throws IllegalStateException while a connection to the device is open or under way
      */
     public static CompletableFuture<BleConnection> connect(String deviceId) {
-        return connect(deviceId, BleConnection.CONNECT_TIMEOUT);
+        return connect(deviceId, BleConnection.CONNECT_TIMEOUT.toNanos(), TimeUnit.NANOSECONDS);
     }
 
     /**
      * Same as connect(deviceId) with a custom timeout
      *
-     * @throws IllegalArgumentException if the timeout is not positive or exceeds Long.MAX_VALUE
-     * ns
+     * @param timeout capped at Long.MAX_VALUE ns, about 292 years, as TimeUnit.toNanos does
+     * @throws IllegalArgumentException if the timeout is not positive
      */
-    public static CompletableFuture<BleConnection> connect(String deviceId, Duration timeout) {
+    public static CompletableFuture<BleConnection> connect(String deviceId, long timeout, TimeUnit unit) {
         Objects.requireNonNull(deviceId, "deviceId");
-        Objects.requireNonNull(timeout, "timeout");
-        if (timeout.isNegative() || timeout.isZero() || timeout.compareTo(MAX_CONNECT_TIMEOUT) > 0) {
-            throw new IllegalArgumentException("timeout " + timeout);
+        Objects.requireNonNull(unit, "unit");
+        if (timeout <= 0) {
+            throw new IllegalArgumentException("timeout " + timeout + " " + unit);
         }
         if (!MobilePlatform.isMobile()) {
             return CompletableFuture.failedFuture(failure(FAILURE_UNSUPPORTED, null));
         }
         checkDeviceId(deviceId, MobilePlatform.isAndroid());
-        return BleConnection.open(deviceId, timeout);
+        return BleConnection.open(deviceId, Duration.ofNanos(unit.toNanos(timeout)));
     }
 
     // A Bluetooth address on Android, the system's UUID on iOS
@@ -427,7 +428,6 @@ public final class MobileBluetooth {
     private MobileBluetooth() {
     }
 
-    private static final Duration MAX_CONNECT_TIMEOUT = Duration.ofNanos(Long.MAX_VALUE);
     private static final String BLUETOOTH_SCAN = "android.permission.BLUETOOTH_SCAN";
     private static final String BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT";
     private static final String FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION";

@@ -122,11 +122,83 @@ public class Gestures {
 
     }
 
+    /**
+     * A step of a pan, with the finger in the node's coordinates and how far it moved since the last step
+     */
+    public static final class Pan {
+
+        Pan(double x, double y, double deltaX, double deltaY, boolean start, boolean end) {
+            this.x = x;
+            this.y = y;
+            this.deltaX = deltaX;
+            this.deltaY = deltaY;
+            this.start = start;
+            this.end = end;
+        }
+
+        /**
+         * How far the finger is from the node's left edge
+         */
+        public double getX() {
+            return x;
+        }
+
+        /**
+         * How far the finger is from the node's top edge
+         */
+        public double getY() {
+            return y;
+        }
+
+        /**
+         * How far the finger moved to the right since the last step, or since the press for the first step
+         */
+        public double getDeltaX() {
+            return deltaX;
+        }
+
+        /**
+         * How far the finger moved down since the last step, or since the press for the first step
+         */
+        public double getDeltaY() {
+            return deltaY;
+        }
+
+        /**
+         * Whether this is the first step, sent once the finger moved past the touch slop
+         */
+        public boolean isStart() {
+            return start;
+        }
+
+        /**
+         * Whether this is the last step. It comes when the finger lifts, when another gesture such as the edge swipe
+         * back takes over, or, with {@link #onPinch} set, when a second finger goes down
+         */
+        public boolean isEnd() {
+            return end;
+        }
+
+        @Override
+        public String toString() {
+            return "Pan{x=" + x + ", y=" + y + ", deltaX=" + deltaX + ", deltaY=" + deltaY
+                    + (start ? ", start" : "") + (end ? ", end" : "") + "}";
+        }
+
+        private final double x;
+        private final double y;
+        private final double deltaX;
+        private final double deltaY;
+        private final boolean start;
+        private final boolean end;
+
+    }
+
     // see claimHorizontal
     enum Claim {WAIT, YIELD, CLAIMED}
 
     /**
-     * Makes the node a touch target with the style class tappable, for example for a card's pressed state
+     * Makes the node a touch target with the style class tappable, used by the theme for a card's pressed state
      */
     public static Gestures target(Node node) {
         node.getStyleClass().add(TAPPABLE);
@@ -140,6 +212,9 @@ public class Gestures {
         return new Gestures(node);
     }
 
+    /**
+     * Runs the action for a tap, like UITapGestureRecognizer and Compose's detectTapGestures onTap
+     */
     public Gestures onTap(Runnable action) {
         this.onTap = action;
         return this;
@@ -152,15 +227,20 @@ public class Gestures {
     }
 
     /**
-     * Runs the action for two taps in a row, with the point of the second in the node's coordinates. With it set, a
-     * tap for onTap waits out {@link #DOUBLE_TAP} for a second one
+     * Runs the action for two taps in a row, like UITapGestureRecognizer with numberOfTapsRequired 2 and Compose's
+     * detectTapGestures onDoubleTap. The action gets the point of the second tap in the node's coordinates. With it
+     * set, a tap for onTap waits out {@link #DOUBLE_TAP} for a second one
      */
     public Gestures onDoubleTap(Consumer<Point2D> action) {
         this.onDoubleTap = action;
         return this;
     }
 
-    public Gestures onLongPress(Runnable action) {
+    /**
+     * Runs the action after a hold, like UILongPressGestureRecognizer and Compose's detectTapGestures onLongPress. The
+     * action gets the point of the press in the node's coordinates
+     */
+    public Gestures onLongPress(Consumer<Point2D> action) {
         this.onLongPress = action;
         return this;
     }
@@ -170,13 +250,33 @@ public class Gestures {
         return onLongPress != null;
     }
 
+    /**
+     * Runs the action for a swipe at the release, like UISwipeGestureRecognizer. Compose has no swipe detector, so
+     * Android gets UIKit's swipe too
+     */
     public Gestures onSwipe(Consumer<Swipe> action) {
         this.onSwipe = action;
         return this;
     }
 
     /**
-     * Runs the action for each step of a pinch with two or more fingers on the node, or of a trackpad's zoom
+     * Runs the action for each step of a one-finger drag, like UIPanGestureRecognizer and Compose's detectDragGestures.
+     * It starts past {@link #TOUCH_SLOP}, and not after a long press that fired. A scroller, pager, carousel, or swipe
+     * row around the node leaves the drags to it. gestures.md has the rest.
+     */
+    public Gestures onPan(Consumer<Pan> action) {
+        this.onPan = action;
+        return this;
+    }
+
+    // a scroller around the node leaves the drags to a pan, see Scrolling.isClaimed
+    boolean hasPan() {
+        return onPan != null;
+    }
+
+    /**
+     * Runs the action for each step of a pinch with two or more fingers on the node, or of a trackpad's zoom, like
+     * UIPinchGestureRecognizer and Compose's detectTransformGestures
      */
     public Gestures onPinch(Consumer<Pinch> action) {
         this.onPinch = action;
@@ -265,7 +365,8 @@ public class Gestures {
     /**
      * Whether a drag past the touch slop is a horizontal swipe for the owner. The owner then takes the press from the
      * pressed node and from a vertical scroller around it. This drag still goes to them. The next drags and the release
-     * go to the owner.
+     * go to the owner. A pan keeps the drag, and so does a list, pager, or carousel that can still move in the drag's
+     * direction, as in Compose's HorizontalPager.
      *
      * @param checkKept whether a control that the finger rested on keeps the press, see isKeptByControl
      */
@@ -276,7 +377,8 @@ public class Gestures {
             return Claim.WAIT;
         }
         boolean kept = checkKept && isKeptByControl(event.getTarget(), owner, restNanos);
-        if (dx <= dy || kept) {
+        if (dx <= dy || kept || Scrolling.isClaimed(event.getTarget() instanceof Node node ? node : null, owner, true,
+                pressX - event.getSceneX())) {
             return Claim.YIELD;
         }
         cancel(by, event.getTarget());
@@ -309,7 +411,7 @@ public class Gestures {
                 if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
                     MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
                 }
-                onLongPress.run();
+                onLongPress.accept(node.sceneToLocal(start));
             }
         });
         node.addEventHandler(MouseEvent.MOUSE_PRESSED, pressedHandler);
@@ -342,6 +444,7 @@ public class Gestures {
         start = new Point2D(event.getSceneX(), event.getSceneY());
         moved = false;
         longPressed = false;
+        secondFinger = false;
         node.pseudoClassStateChanged(CANCELED_STATE, false);
         setPressed(true);
         if (onLongPress != null) {
@@ -351,14 +454,22 @@ public class Gestures {
 
     private void dragged(MouseEvent event) {
         // no press of its own, such as one consumed by an earlier handler
-        if (start == null || !pressed && !moved) {
+        if (start == null || !pressed && !moved && !secondFinger) {
             return;
         }
-        if (start.distance(event.getSceneX(), event.getSceneY()) > TOUCH_SLOP) {
-            // a finger that moves is scrolling or swiping, not tapping
+        if (!moved && start.distance(event.getSceneX(), event.getSceneY()) > TOUCH_SLOP) {
+            // a finger that moves is scrolling, swiping, or panning, not tapping
             moved = true;
             longPressTimer.stop();
             cancelPressed();
+            if (onPan != null) {
+                panning = true;
+                panX = start.getX();
+                panY = start.getY();
+                panned(event.getSceneX(), event.getSceneY(), true, false);
+            }
+        } else if (panning) {
+            panned(event.getSceneX(), event.getSceneY(), false, false);
         }
     }
 
@@ -370,6 +481,7 @@ public class Gestures {
         boolean tapped = pressed && !moved && !longPressed;
         setPressed(false);
         var delta = new Point2D(event.getSceneX(), event.getSceneY()).subtract(start);
+        endPan(event.getSceneX(), event.getSceneY());
         start = null;
         claimed = null;
         if (tapped && (hasTap() || onDoubleTap != null) && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
@@ -394,9 +506,10 @@ public class Gestures {
         doubleTapWait.start(DOUBLE_TAP);
     }
 
-    // A second finger on the node rules out a tap, double tap, or long press. A pinch follows the fingers' middle and
-    // their summed spread from it at once, as UIScrollView's does, while JavaFX zooms only while the spread changes.
-    // Adding or lifting a finger starts from where they are. A new first finger ends a pinch whose end never came.
+    // A second finger on the node rules out a tap, double tap, or long press. Without onPinch, the first finger keeps
+    // panning, as in Compose's detectDragGestures. A pinch follows the fingers' middle and their summed spread from it
+    // at once, as UIScrollView's does, while JavaFX zooms only while the spread changes. Adding or lifting a finger
+    // starts from where they are. A new first finger ends a pinch whose end never came.
     private void touched(TouchEvent event) {
         int own = 0;
         for (TouchPoint point : event.getTouchPoints()) {
@@ -408,6 +521,11 @@ public class Gestures {
             longPressTimer.stop();
             cancelPressed();
             doubleTapWait.stop();
+            if (onPinch != null) {
+                endPan(panX, panY);
+            } else {
+                secondFinger = onPan != null && !longPressed;
+            }
         }
         if (onPinch == null) {
             return;
@@ -485,9 +603,25 @@ public class Gestures {
         onPinch.accept(new Pinch(at.getX(), at.getY(), at.getX() - last.getX(), at.getY() - last.getY(), zoomFactor, start, end));
     }
 
+    // the step from the last scene point to this one, both converted to the node's coordinates now
+    private void panned(double sceneX, double sceneY, boolean start, boolean end) {
+        var at = node.sceneToLocal(sceneX, sceneY);
+        var last = node.sceneToLocal(panX, panY);
+        panX = sceneX;
+        panY = sceneY;
+        onPan.accept(new Pan(at.getX(), at.getY(), at.getX() - last.getX(), at.getY() - last.getY(), start, end));
+    }
+
+    private void endPan(double sceneX, double sceneY) {
+        if (panning) {
+            panning = false;
+            panned(sceneX, sceneY, false, true);
+        }
+    }
+
     // a node that only pinches has no press, such as a photo with its own drags
     private boolean hasPress() {
-        return hasTap() || onDoubleTap != null || onLongPress != null || onSwipe != null;
+        return hasTap() || onDoubleTap != null || onLongPress != null || onSwipe != null || onPan != null;
     }
 
     private boolean hasTap() {
@@ -510,6 +644,7 @@ public class Gestures {
         }
         longPressTimer.stop();
         cancelPressed();
+        endPan(panX, panY);
         start = null;
         claimed = null;
     }
@@ -574,13 +709,19 @@ public class Gestures {
     private Runnable afterTap;
     private Consumer<Point2D> onDoubleTap;
     private Point2D firstTap;
-    private Runnable onLongPress;
+    private Consumer<Point2D> onLongPress;
     private Consumer<Swipe> onSwipe;
     private Consumer<Pinch> onPinch;
+    private Consumer<Pan> onPan;
     private Point2D start;
     private boolean pressed;
     private boolean moved;
     private boolean longPressed;
+    private boolean secondFinger;
+    // whether the press pans, and the finger's last point in the scene
+    private boolean panning;
+    private double panX;
+    private double panY;
     // a pinch of the fingers or of a trackpad: the middle in the scene, and the fingers' spread and count
     private boolean pinching;
     private boolean zooming;

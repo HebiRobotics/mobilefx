@@ -146,7 +146,7 @@ class PagerSkin extends MotionSkin<Pager> {
 
     private void claimDrags() {
         if (getSkinnable().isPannable()) {
-            Scrolling.ownsDrags(getSkinnable(), Orientation.HORIZONTAL);
+            Scrolling.ownsDrags(getSkinnable(), Orientation.HORIZONTAL, this::atEdge);
         } else {
             getSkinnable().getProperties().remove(Scrolling.class);
         }
@@ -158,6 +158,7 @@ class PagerSkin extends MotionSkin<Pager> {
         }
         if (event.getEventType() == MouseEvent.MOUSE_PRESSED) {
             // a press catches a moving pager where it is
+            caught = isMoving() || position != clamp(position);
             spring.stop();
             finishFade();
             pressX = event.getSceneX();
@@ -350,6 +351,11 @@ class PagerSkin extends MotionSkin<Pager> {
         finishFade();
     }
 
+    // at rest on the last page for a drag toward the end, or on the first page for a drag toward the start
+    private boolean atEdge(double toward) {
+        return !tracking && !caught && !isMoving() && (toward > 0 ? position >= pages().size() - 1 : position <= 0);
+    }
+
     private boolean isMoving() {
         return spring.getStatus() == Animation.Status.RUNNING || fade != null;
     }
@@ -382,6 +388,8 @@ class PagerSkin extends MotionSkin<Pager> {
     private double position;
     private boolean settling;
     private boolean tracking;
+    // the press stopped it while it moved or stood past an end, so the drag stays here even at an edge
+    private boolean caught;
     private double pressX = Double.NaN;
     // [scene px] of the press, which moves on past the slop
     private double downX;

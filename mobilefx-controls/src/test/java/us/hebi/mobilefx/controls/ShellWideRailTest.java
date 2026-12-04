@@ -126,7 +126,7 @@ public class ShellWideRailTest {
 
             // a tab keeps it open as ModalWideNavigationRailSample
             fire(tab(shell, "Second"));
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
             assertTrue(shell.isSidebarExpanded());
 
             tap(scrim);
@@ -142,7 +142,7 @@ public class ShellWideRailTest {
             shell.setSidebarExpanded(true);
             assertTrue(shell.back());
             assertFalse(shell.isSidebarExpanded(), "back");
-            assertEquals("Second", shell.getSelectedTab().getName(), "the back went only to the rail");
+            assertEquals("Second", shell.getSelectedTab().getText(), "the back went only to the rail");
         });
     }
 

@@ -402,7 +402,7 @@ public class ShellNavigationTest {
 
             fire(two);
             MobileRoot.of(shell).applyCss();
-            assertEquals("Two", shell.getSelectedTab().getName());
+            assertEquals("Two", shell.getSelectedTab().getText());
             assertNull(one.getBackground());
             assertEquals(95.67, fill(two).getWidth(), 1);
         });
@@ -735,7 +735,7 @@ public class ShellNavigationTest {
                 FxTester.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
                 assertClosed(shell, drawer);
-                assertEquals("First", shell.getSelectedTab().getName(), "the item under the finger let go");
+                assertEquals("First", shell.getSelectedTab().getText(), "the item under the finger let go");
 
                 // from the start edge of a tab's first page on iOS. Compose's modal rail opens by its button only
                 boolean ios = platform == MobileOs.IOS;
@@ -1641,6 +1641,34 @@ public class ShellNavigationTest {
         });
     }
 
+    // pop leaves a page whose onBack would keep it, as a discard button does, and stops at the root
+    @FxTest
+    public void popLeavesWithoutAskingThePage() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var root = shell.getCurrentPage();
+            var pageBacks = new AtomicInteger();
+            var form = new Page("Form", new StackPane()) {
+                @Override
+                public boolean onBack() {
+                    pageBacks.incrementAndGet();
+                    return true;
+                }
+            };
+            shell.push(form);
+
+            assertTrue(shell.back());
+            assertEquals(1, pageBacks.get(), "back asks the page");
+            assertSame(form, shell.getCurrentPage(), "which keeps it");
+
+            assertTrue(shell.pop());
+            assertEquals(1, pageBacks.get(), "pop does not ask");
+            assertSame(root, shell.getCurrentPage());
+            assertFalse(shell.pop(), "nothing under the root");
+            assertSame(root, shell.getCurrentPage());
+        });
+    }
+
     // the two phases of an app's tabs in one, a root page that moves to a tab added after its own
     @FxTest
     public void rootPageOnTheFirstSelect() {
@@ -1821,10 +1849,10 @@ public class ShellNavigationTest {
             var drawer = drawer(shell);
             var opened = new AtomicInteger();
             var search = drawer.addItem("Search", Icons.SEARCH, opened::incrementAndGet);
-            assertEquals(List.of("First", "Second", "Search"), drawer.getItems().stream().map(NavigationDrawer.Item::getName).toList());
+            assertEquals(List.of("First", "Second", "Search"), drawer.getItems().stream().map(NavigationDrawer.Item::getText).toList());
             assertSame(Icons.SEARCH, search.getIcon());
             assertThrows(UnsupportedOperationException.class, () -> drawer.getItems().remove(search));
-            assertEquals("First", drawer.getSelectedItem().getName());
+            assertEquals("First", drawer.getSelectedItem().getText());
 
             drawer.select(search);
             assertSame(search, drawer.getSelectedItem());
@@ -1834,7 +1862,7 @@ public class ShellNavigationTest {
 
             shell.showDrawer();
             fire(drawer.lookup("#drawer-second"));
-            assertEquals("Second", drawer.getSelectedItem().getName());
+            assertEquals("Second", drawer.getSelectedItem().getText());
             assertFalse(shell.isDrawerShowing(), "closed by the tap");
             shell.showDrawer();
             assertTrue(shell.isDrawerShowing());
@@ -1861,7 +1889,7 @@ public class ShellNavigationTest {
             assertEquals(false, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 
             fire(second);
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
             assertEquals(true, second.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(false, first.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertFalse(drawer.isShowing());

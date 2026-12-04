@@ -19,7 +19,6 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.web.WebErrorEvent;
 import us.hebi.mobilefx.web.WebView;
 
-import java.net.URI;
 
 /**
  * HEBI's site in a web view. The top bar shows the page's title, goes back and forward through the history, and
@@ -38,7 +37,7 @@ public final class BrowsePage extends Page {
         forward.disableProperty().bind(webView.canGoForwardProperty().not());
         bar.getActions().addAll(back, forward, reload);
         var open = new MenuItem("Open in browser");
-        open.setOnAction(event -> MobileBrowser.open(URI.create(webView.getUrl())));
+        open.setOnAction(event -> MobileBrowser.open(webView.getUrl()));
         open.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> webView.getUrl() == null || !webView.getUrl().startsWith("http"), webView.urlProperty()));
         bar.getOverflowItems().addAll(percents("Text size", webView.fontScaleProperty()), open);

@@ -34,6 +34,9 @@
     <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE">
         <trailing><Tag text="Hot"/></trailing>
     </ListItem>
+    <ListItem fx:id="switchRow" title="Theme">
+        <Switch/>
+    </ListItem>
     <ListSection fx:id="listSection" text="Modules" sticky="true"/>
     <ListGroup fx:id="listGroup" header="Arm">
         <ListItem title="Base"/>
@@ -60,7 +63,11 @@
     <Skeleton fx:id="skeleton" loading="true">
         <Label text="Arm"/>
     </Skeleton>
-    <SearchBar fx:id="searchBar" promptText="Search"/>
+    <SearchBar fx:id="searchBar" promptText="Search">
+        <IconButton>
+            <icon><Icons fx:constant="MIC"/></icon>
+        </IconButton>
+    </SearchBar>
     <SegmentedControl fx:id="segmentedControl" selectedIndex="1">
         <ToggleButton text="Day"/>
         <ToggleButton text="Week"/>

@@ -464,7 +464,7 @@ public class ShellContentInsetTest {
             var target = Nodes.sceneBounds(tab);
             assertTrue(isIn(pressed(shell, target.getMinX() + 1, target.getMinY() + 1), tab));
             assertTrue(isIn(pressed(shell, target.getMaxX() - 1, target.getMaxY() - 1), tab));
-            assertEquals("Two", shell.getSelectedTab().getName(), "a tap selects it");
+            assertEquals("Two", shell.getSelectedTab().getText(), "a tap selects it");
         });
     }
 

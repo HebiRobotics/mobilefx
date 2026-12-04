@@ -41,19 +41,19 @@ public class NavigationDrawer extends SideSheet {
      */
     public static final class Item {
 
-        private Item(String name, Icon icon, HBox node, Runnable action) {
-            this.name = name;
+        private Item(String text, Icon icon, HBox node, Runnable action) {
+            this.text = text;
             this.icon = icon;
             this.node = node;
             this.action = action;
             badge.addListener((obs, old, value) -> {
                 placeBadge();
-                node.setAccessibleText(IconButton.withBadge(name, value));
+                node.setAccessibleText(IconButton.withBadge(text, value));
             });
         }
 
-        public String getName() {
-            return name;
+        public String getText() {
+            return text;
         }
 
         public Icon getIcon() {
@@ -105,7 +105,7 @@ public class NavigationDrawer extends SideSheet {
             return count;
         }
 
-        private final String name;
+        private final String text;
         private final Icon icon;
         private final HBox node;
         private final Runnable action;
@@ -141,10 +141,11 @@ public class NavigationDrawer extends SideSheet {
     }
 
     /**
-     * Adds an item after the others, above the content
+     * Adds an item after the others, above the content. The text comes before the icon, as in
+     * {@link Shell#addTab(String, Icon, Page)}.
      */
-    public Item addItem(String name, Icon icon, Runnable action) {
-        var label = new Label(name);
+    public Item addItem(String text, Icon icon, Runnable action) {
+        var label = new Label(text);
         label.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
         label.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(label, Priority.ALWAYS);
@@ -176,10 +177,10 @@ public class NavigationDrawer extends SideSheet {
             }
         };
         item.getStyleClass().add("item");
-        item.setId("drawer-" + name.toLowerCase());
+        item.setId("drawer-" + text.toLowerCase());
         item.setAccessibleRole(AccessibleRole.TAB_ITEM);
-        item.setAccessibleText(name);
-        var handle = new Item(name, icon, item, action);
+        item.setAccessibleText(text);
+        var handle = new Item(text, icon, item, action);
         handle.setMaterial(material);
         Gestures.target(item).onTap(() -> activate(handle));
         items.add(handle);

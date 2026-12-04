@@ -7,6 +7,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -23,6 +25,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.input.TouchEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
@@ -35,6 +38,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.DoubleConsumer;
+import java.util.function.DoublePredicate;
 import java.util.function.DoubleSupplier;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
@@ -236,6 +240,20 @@ public class Scrolling {
     }
 
     /**
+     * Like {@link #ownsDrags(Node, Orientation)}, but a drag toward an edge the node is at passes to a scroller around
+     * it, as in Compose's nested scroll. An example is a pager on its last page inside another pager.
+     *
+     * @param atEdge whether the node is at rest at the end for a positive argument, or at the start for a negative one
+     */
+    static void ownsDrags(Node node, Orientation axis, DoublePredicate atEdge) {
+        uninstallFrom(node);
+        node.getProperties().put(Scrolling.class, new EdgedDrags(axis, atEdge));
+    }
+
+    private record EdgedDrags(Orientation axis, DoublePredicate atEdge) {
+    }
+
+    /**
      * Drags either way that start on the node are the node's own, such as a joystick in a scrolling page. A ScrollPane
      * loses the finger scrolling of {@link ScrollingScrollPaneSkin}, also when its skin installed it already. For
      * example for an app's own drag scrolling.
@@ -302,6 +320,28 @@ public class Scrolling {
 
     public static boolean isStackFromEnd(ListView<?> list) {
         return list.getProperties().get(STACK_FROM_END) == Boolean.TRUE;
+    }
+
+    /**
+     * Whether the last row shows at the end and stays there as rows come in, for example to hide a jump to the latest
+     * message. A chat on iOS checks UIScrollView's contentOffset against its bottom for this, and on Android
+     * LazyListState's canScrollForward turning false. Only with {@link #setStackFromEnd stackFromEnd}, true without it.
+     */
+    public static ReadOnlyBooleanProperty atEndProperty(ListView<?> list) {
+        return atEnd(list).getReadOnlyProperty();
+    }
+
+    public static boolean isAtEnd(ListView<?> list) {
+        return atEnd(list).get();
+    }
+
+    static ReadOnlyBooleanWrapper atEnd(ListView<?> list) {
+        if (list.getProperties().get(AT_END) instanceof ReadOnlyBooleanWrapper atEnd) {
+            return atEnd;
+        }
+        var atEnd = new ReadOnlyBooleanWrapper(list, "atEnd", true);
+        list.getProperties().put(AT_END, atEnd);
+        return atEnd;
     }
 
     /**
@@ -431,6 +471,7 @@ public class Scrolling {
             control.skinProperty().addListener(hideBarNow);
         }
         hideBarNow.invalidated(null);
+        scroll.addEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
         scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -469,6 +510,7 @@ public class Scrolling {
         if (scroll instanceof Control control) {
             control.skinProperty().removeListener(hideBarNow);
         }
+        scroll.removeEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
         scroll.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         scroll.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
         scroll.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
@@ -544,22 +586,36 @@ public class Scrolling {
         return dragging;
     }
 
+    private boolean moving() {
+        return (fling.running && Math.abs(fling.velocity) > TAP_STOPS_FLING)
+                || (bounce.getStatus() == Animation.Status.RUNNING && Math.abs(bounce.getVelocity()) > TAP_STOPS_FLING)
+                // content past an end is on its way back, however slow at its turn
+                || overscroll != 0;
+    }
+
+    // Glass sends a finger's touch before its mouse press, so the touch comes while the content still moves. A control
+    // that reads touches, such as Drag, would take the press that stops the content as its own and light up. No UIKit
+    // or Compose control lights up under a press that stopped its scroller.
+    private void touchPressed(TouchEvent event) {
+        if (event.getTouchCount() == 1 && !leavesDragToOuter() && moving()) {
+            event.consume();
+        }
+    }
+
     private void pressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
         keepTextFocus(event);
         nested = isInsideNested(event);
-        // content on its way goes on under a press on a list inside
-        if (nested && isMoving() || leavesDragToOuter()) {
+        // a press on a list inside, or on a node that claims its drags, stops the content too, as UIKit and Compose
+        // stop it on touch-down. The drag decides whether the content follows.
+        if (leavesDragToOuter()) {
             start = Double.NaN;
             scrolled = false;
             return;
         }
-        boolean wasFlinging = (fling.running && Math.abs(fling.velocity) > TAP_STOPS_FLING)
-                || (bounce.getStatus() == Animation.Status.RUNNING && Math.abs(bounce.getVelocity()) > TAP_STOPS_FLING)
-                // content past an end is on its way back, however slow at its turn
-                || overscroll != 0;
+        boolean wasFlinging = moving();
         fling.stop();
         flingOn.stop();
         // the finger catches a bounce where it is
@@ -718,11 +774,14 @@ public class Scrolling {
             // with UIKit's motion also past its own edge, as on an iPhone (measured). On Android the list keeps the
             // drag also at its end. That follows Compose, where the child that gets the touch owns the gesture and
             // hands the rest on (outer). It does not follow the S20's Views, whose parent takes it. A control that
-            // caught the touch since the press keeps it too, such as a range slider's thumb once it is dragged.
+            // caught the touch since the press keeps it too, such as a range slider's thumb once it is dragged. A press
+            // that stopped a fling never reached them, so the content follows that finger, as UIScrollView and
+            // Compose's scrollable keep following the touch that caught them.
             double toward = start - y;
-            if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
-                    || nested && (!target.overflows() || android)) {
+            if (!scrolled && (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
+                    || nested && (!target.overflows() || android))) {
                 start = Double.NaN;
+                rest();
                 return;
             }
             // the control's from here on, unless the press stopped a fling and never reached it
@@ -865,11 +924,7 @@ public class Scrolling {
         }
         start = Double.NaN;
         if (!dragging) {
-            settleOverscroll(0);
-            // a press that caught it on its way. Compose's top app bar snaps only after a drag.
-            if (!android) {
-                rest(0);
-            }
+            rest();
             return;
         }
         dragging = false;
@@ -992,6 +1047,14 @@ public class Scrolling {
         return android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
     }
 
+    // a press that caught it on its way. Compose's top app bar snaps only after a drag.
+    private void rest() {
+        settleOverscroll(0);
+        if (!android) {
+            rest(0);
+        }
+    }
+
     /**
      * Springs the content to where {@link #onRest} wants it, such as off a half collapsed large title
      *
@@ -1038,7 +1101,8 @@ public class Scrolling {
 
     /**
      * Whether a drag along the axis that starts on the node belongs to it or to a parent below the given one. That is
-     * a list that scrolls that way or a node left alone, such as for a swipe between tabs.
+     * a list that scrolls that way, a node left alone, such as for a swipe between tabs, or a node with a
+     * {@link Gestures#onPan} pan.
      */
     static boolean isClaimed(Node start, Node below, boolean horizontal) {
         return isClaimed(start, below, horizontal, 0);
@@ -1046,24 +1110,21 @@ public class Scrolling {
 
     /**
      * @param toward positive for a drag that scrolls toward the end, negative toward the start, 0 for either. A list at
-     *               that end leaves the drag alone, unless its press caught it on its way.
+     *               that end, or a pager at that edge, leaves the drag alone, unless its press caught it on its way.
      */
-    private static boolean isClaimed(Node start, Node below, boolean horizontal, double toward) {
+    static boolean isClaimed(Node start, Node below, boolean horizontal, double toward) {
         for (var node = start; node != null && node != below; node = node.getParent()) {
             var own = node.getProperties().get(Scrolling.class);
             if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
                     && (toward == 0 || nested.scrolled || !nested.target.atEdge(toward))
-                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal || own == Boolean.TRUE) {
+                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal || own == Boolean.TRUE
+                    || own instanceof EdgedDrags edged && (edged.axis() == Orientation.HORIZONTAL) == horizontal
+                    && (toward == 0 || !edged.atEdge().test(toward))
+                    || node.getProperties().get(Gestures.class) instanceof Gestures gestures && gestures.hasPan()) {
                 return true;
             }
         }
         return false;
-    }
-
-    private boolean isMoving() {
-        return fling.running || bounce.getStatus() == Animation.Status.RUNNING
-                || settle.getStatus() == Animation.Status.RUNNING || toTop.getStatus() == Animation.Status.RUNNING
-                || overscroll != 0;
     }
 
     // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
@@ -2049,6 +2110,7 @@ public class Scrolling {
     private final Region scroll;
     private final boolean horizontal;
     private final Target target;
+    private final EventHandler<TouchEvent> onTouchPressed = this::touchPressed;
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onDragged = this::dragged;
     private final EventHandler<MouseEvent> onReleased = this::released;
@@ -2176,6 +2238,7 @@ public class Scrolling {
     // keys in a ListView's properties, which its ScrollingListViewSkin reads
     static final Object STACK_FROM_END = new Object();
     private static final Object STACK_FROM_END_WARNED = new Object();
+    private static final Object AT_END = new Object();
     private static final Object VISIBLE_ROW_COUNT = new Object();
     static final Object END_REACHED = new Object();
     private static final Object END_REACHED_WARNED = new Object();

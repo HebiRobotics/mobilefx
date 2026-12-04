@@ -142,6 +142,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         if (tiled || !attach(from)) {
             return;
         }
+        // shown by the app, so a close counts as a dismissal. Only an edge swipe let go before it opened does not.
+        opened = true;
         settle(1, Double.NaN);
     }
 
@@ -153,6 +155,14 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         closing = true;
         overlayState.update();
         settle(0, Double.NaN);
+    }
+
+    // the user's close by a tap on the scrim or back
+    void dismiss() {
+        if (isShowing() && opened) {
+            overlayState.dismissed();
+        }
+        hide();
     }
 
     /**
@@ -183,6 +193,24 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
 
     public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
+    }
+
+    /**
+     * Called when the user closed it after it had opened, by a swipe toward its edge, a tap on the scrim, or back. It
+     * runs once the sheet has gone, just before onHidden, like Compose's onDismissRequest and UIKit's
+     * presentationControllerDidDismiss. It is not called for hide(), its close button, a navigation that closes the
+     * sheet with it, or an edge swipe let go before the sheet had opened.
+     */
+    public final ObjectProperty<Runnable> onDismissedProperty() {
+        return overlayState.onDismissed;
+    }
+
+    public final Runnable getOnDismissed() {
+        return overlayState.onDismissed.get();
+    }
+
+    public final void setOnDismissed(Runnable handler) {
+        overlayState.onDismissed.set(handler);
     }
 
     /**
@@ -304,6 +332,9 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
         double fling = isModalRail() ? MODAL_RAIL_MIN_FLING_VELOCITY : MIN_FLING_VELOCITY;
         boolean open = Math.abs(velocity) >= fling ? velocity > 0 : progress.get() > 0.5;
+        if (!open && isShowing() && opened) {
+            overlayState.dismissed();
+        }
         closing = !open;
         overlayState.update();
         settle(open ? 1 : 0, velocity);
@@ -329,6 +360,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             }
             stopMotion();
             progress.set(0);
+            opened = false;
             snapScrim(0);
             host.show(this);
             // a text field under the scrim would keep its keyboard up
@@ -389,8 +421,10 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         stopMotion();
         // the page underneath takes taps while it is on its way out
         setMouseTransparent(target == 0);
-        Runnable end = target == 0 ? this::remove : () -> {
-        };
+        if (target == 0) {
+            opened = false;
+        }
+        Runnable end = target == 0 ? this::remove : () -> opened = true;
         double way = Math.abs(target - progress.get()) * panel.getWidth();
         boolean fades = Motion.isCrossFade(this) && Double.isNaN(pixelsPerSecond);
         // One not laid out by the pulse yet leaves at once. Its way in needs no width.
@@ -552,7 +586,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     private final boolean start;
-    private final Region scrim = Scrim.create(this::hide);
+    private final Region scrim = Scrim.create(this::dismiss);
     private final StackPane panel = new StackPane() {
         @Override
         protected void layoutChildren() {
@@ -578,6 +612,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     Animation current;
     private double motionTarget;
     private boolean closing;
+    // shown by the app, or released open after an edge swipe. Only then does the user's close count as a dismissal.
+    private boolean opened;
     private boolean tiled;
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Point2D pressedAt;

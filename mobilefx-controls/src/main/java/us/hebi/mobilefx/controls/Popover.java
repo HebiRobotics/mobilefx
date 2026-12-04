@@ -124,6 +124,11 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
                     public void removed() {
                         hidden();
                     }
+
+                    @Override
+                    public void dismissed() {
+                        overlayState.dismissed();
+                    }
                 });
             }
             sheet.setPrefHeight(Region.USE_COMPUTED_SIZE);
@@ -222,6 +227,23 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
+     * Called when the user closed it by a tap beside it, back, or, on a compact width, a drag down of its sheet. It
+     * runs once the popover has gone, just before onHidden, like Compose's onDismissRequest and UIKit's
+     * presentationControllerDidDismiss. It is not called for hide() or a navigation that closes the popover with it.
+     */
+    public final ObjectProperty<Runnable> onDismissedProperty() {
+        return overlayState.onDismissed;
+    }
+
+    public final Runnable getOnDismissed() {
+        return overlayState.onDismissed.get();
+    }
+
+    public final void setOnDismissed(Runnable handler) {
+        overlayState.onDismissed.set(handler);
+    }
+
+    /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
@@ -234,6 +256,14 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
 
     public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
+    }
+
+    // the user's close by a tap beside it or back
+    void dismiss() {
+        if (isShowing()) {
+            overlayState.dismissed();
+        }
+        hide();
     }
 
     private void updateShowing() {
@@ -491,7 +521,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     }
 
     private final ObjectProperty<Region> content = new SimpleObjectProperty<>(this, "content");
-    private final Region scrim = Scrim.dismissing(this::hide);
+    private final Region scrim = Scrim.dismissing(this::dismiss);
     private final Region arrow = new Region();
     private final StackPane bubble = new StackPane();
     // a bubble shorter than its content scrolls, such as one the keyboard pushed against the top

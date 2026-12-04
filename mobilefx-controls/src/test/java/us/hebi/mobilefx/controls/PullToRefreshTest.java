@@ -199,6 +199,50 @@ public class PullToRefreshTest {
     }
 
     @FxTest
+    public void runnableRefreshShowsRefreshing() {
+        FxTester.runAndWait(() -> {
+            var refreshes = new AtomicInteger();
+            var pull = new PullToRefresh(new ScrollPane(new VBox(new Label("First"))), () -> {
+                refreshes.incrementAndGet();
+            });
+            var scene = new Scene(pull, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            pull.applyCss();
+            pull.layout();
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertEquals(1, refreshes.get());
+            assertTrue(pull.isRefreshing());
+            pull.motion.stop();
+        });
+    }
+
+    // a void method resolves to the Runnable form and a boolean one to the BooleanSupplier form, without a cast
+    @FxTest
+    public void voidAndBooleanRefreshesResolve() {
+        FxTester.runAndWait(() -> {
+            new PullToRefresh(new ScrollPane(), this::booleanRefresh);
+            new PullToRefresh(new ListView<String>(), this::voidRefresh);
+            var started = new PullToRefresh(new ScrollPane(new VBox()), this::voidRefresh);
+            var declined = new PullToRefresh(new ListView<String>(), this::booleanRefresh);
+            for (var pull : List.of(started, declined)) {
+                pull.pulled(160);
+                pull.released(160, 0);
+                pull.motion.stop();
+            }
+            assertTrue(started.isRefreshing(), "void counts as started");
+            assertFalse(declined.isRefreshing(), "false springs back");
+        });
+    }
+
+    private void voidRefresh() {
+    }
+
+    private boolean booleanRefresh() {
+        return false;
+    }
+
+    @FxTest
     public void listViewKeepsThePullAcrossSkins() {
         FxTester.runAndWait(() -> {
             var list = new ListView<>(FXCollections.observableArrayList("First", "Second"));
@@ -313,8 +357,7 @@ public class PullToRefreshTest {
                 assertTrue(pull.isRefreshing());
             }
             pull.setRefreshing(false);
-            finishTurn(pull);
-            assertEquals(0, rows.getTranslateY(), "back after the turn");
+            assertEquals(0, rows.getTranslateY(), "back at once");
             assertFalse(indicator.isVisible());
 
             pull.pulled(160);
@@ -324,6 +367,93 @@ public class PullToRefreshTest {
             assertFalse(pull.isRefreshing(), "until it is no longer busy");
             assertFalse(indicator.isVisible());
         });
+    }
+
+    // the refresh runs until the app sets refreshing false, as with SwipeRefreshLayout and UIRefreshControl
+    @FxTest
+    public void runnableRefreshTurnsUntilTheAppEndsIt() {
+        FxTester.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var refreshes = new AtomicInteger();
+            var pull = new PullToRefresh(new ScrollPane(rows), () -> {
+                refreshes.incrementAndGet();
+            });
+            var scene = new Scene(pull, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.applyCss();
+            Node indicator = pull.lookup(".pull-indicator");
+
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertEquals(1, refreshes.get());
+            for (int i = 0; i < 3; i++) {
+                finishTurn(pull);
+                assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns until the app ends it");
+                assertTrue(pull.isRefreshing());
+            }
+            pull.setRefreshing(false);
+            assertEquals(0, rows.getTranslateY(), "back at once");
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    @FxTest
+    public void busyRefreshEndedByTheApp() {
+        FxTester.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var pull = new PullToRefresh(new ScrollPane(rows), () -> true, () -> true);
+            var scene = new Scene(pull, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.applyCss();
+            Node indicator = pull.lookup(".pull-indicator");
+
+            pull.pulled(160);
+            pull.released(160, 0);
+            finishTurn(pull);
+            assertTrue(pull.isRefreshing(), "while busy");
+            pull.setRefreshing(false);
+            assertFalse(pull.isRefreshing(), "ended though still busy");
+            assertEquals(0, rows.getTranslateY());
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    // endRefreshing mid-turn starts the indicator back in the same pulse, both for a Runnable refresh started by a pull
+    // and for one started by the page
+    @FxTest
+    public void appEndsTheRefreshMidTurn() {
+        FxTester.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var pull = new PullToRefresh(new ScrollPane(rows), () -> {
+            });
+            var scene = new Scene(pull, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(false);
+            pull.applyCss();
+
+            pull.pulled(160);
+            pull.released(160, 0);
+            endMidTurn(pull, rows);
+
+            pull.setRefreshing(true);
+            endMidTurn(pull, rows);
+        });
+    }
+
+    private static void endMidTurn(PullToRefresh pull, VBox rows) {
+        var turn = pull.motion;
+        turn.jumpTo(turn.getTotalDuration().subtract(Duration.millis(250)));
+        assertEquals(64, rows.getTranslateY(), "at the threshold mid-turn");
+        pull.setRefreshing(false);
+        assertFalse(pull.isRefreshing());
+        assertNotSame(turn, pull.motion, "back without finishing the turn");
+        assertEquals(Animation.Status.STOPPED, turn.getStatus());
+        assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "slides back");
+        pull.motion.jumpTo(pull.motion.getTotalDuration());
+        pull.motion.stop();
+        assertEquals(0, rows.getTranslateY());
     }
 
     private static void finishTurn(PullToRefresh pull) {

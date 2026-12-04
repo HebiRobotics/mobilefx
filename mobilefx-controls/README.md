@@ -93,6 +93,7 @@ The [CSS reference](docs/css-reference.md) lists the library's CSS properties (`
 - [Lists](docs/controls/lists.md): [ListItem](docs/controls/lists.md#listitem), [ListGroup](docs/controls/lists.md#listgroup), [ListSection](docs/controls/lists.md#listsection), [SectionIndex](docs/controls/lists.md#sectionindex), [SwipeRow](docs/controls/lists.md#swiperow), [PullToRefresh](docs/controls/lists.md#pulltorefresh), [ScrollPane and ListView](docs/controls/lists.md#scrollpane-and-listview), [Carousel](docs/controls/lists.md#carousel), [Pager](docs/controls/lists.md#pager), [ImageRegion](docs/controls/lists.md#imageregion), [Avatar](docs/controls/lists.md#avatar)
 - [Feedback](docs/controls/feedback.md): [Progress](docs/controls/feedback.md#progress), [Skeleton](docs/controls/feedback.md#skeleton), [Tag](docs/controls/feedback.md#tag), [EmptyState](docs/controls/feedback.md#emptystate), [Tooltips](docs/controls/feedback.md#tooltips), [Ripple](docs/controls/feedback.md#ripple)
 - [Menus and popups](docs/controls/menus-and-popups.md)
+- [Gestures](docs/controls/gestures.md): [Target or area](docs/controls/gestures.md#target-or-area), [Tap and double tap](docs/controls/gestures.md#tap-and-double-tap), [Long press](docs/controls/gestures.md#long-press), [Swipe](docs/controls/gestures.md#swipe), [Pan](docs/controls/gestures.md#pan), [Pinch](docs/controls/gestures.md#pinch), [Drag](docs/controls/gestures.md#drag), [Constants](docs/controls/gestures.md#constants)
 - [Languages](#languages), [FXML](#fxml), [Known differences](#known-differences), [Building blocks](#building-blocks), [Third-party code](#third-party-code)
 
 ## Which one do I use
@@ -185,7 +186,7 @@ An app declares its languages in the system property `mobile.app.languages`. It 
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its default property. These are the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the content of a `MobileRoot`, a `SideSheet`, a `Popover`, or a `Skeleton`, the row of a `SwipeRow`, and the pane of a `SceneDialog`.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The exception is `PullToRefresh`, which wraps the scroller passed to its constructor. The child elements of a container go to its default property. These are the actions of a `TopAppBar`, a `BottomAppBar`, or a `SearchBar`, the trailing node of a `ListItem`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the content of a `MobileRoot`, a `SideSheet`, a `Popover`, or a `Skeleton`, the row of a `SwipeRow`, and the pane of a `SceneDialog`.
 
 A button's action is `onAction` on the controller, and so is a snackbar's action together with its `actionText`. The close of an input chip is `onClose`, and the completion of a code field is `onComplete`. An icon is an `fx:constant` of `Icons` or of an app's own icon enum, as in `<icon><Icons fx:constant="REFRESH"/></icon>`.
 
@@ -252,7 +253,7 @@ Against the platforms:
 
 ## Building blocks
 
-The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press, and swipe with the `:active` state, a double tap with its point, and a pinch with two fingers or a trackpad. `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling used by the skins above.
+The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press, and swipe with the `:active` state, a double tap with its point, a pan with one finger, and a pinch with two fingers or a trackpad. `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling used by the skins above.
 
 `Motion.isOn(node)` says whether the node's scene allows motion. `Motion.isReduced(node)` says whether it leaves out stretches and zooms, and `Motion.isCrossFade(node)` says whether pages and sheets fade instead of sliding. The durations, curves, and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring, and a new target redirects it without a jump.
 

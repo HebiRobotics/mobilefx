@@ -1,8 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
@@ -66,35 +64,22 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         });
         watchItems(control.getItems());
         flow().setOnUserScroll(this::userScrolled);
-        flow().setOnAtEnd(() -> atEnd.set(flow().isAtEnd()));
-    }
-
-    /**
-     * Whether the last row shows at the end and stays there as rows come in. A chat checks UIScrollView's
-     * contentOffset against its bottom, or LazyListState's canScrollForward turning false, for this. For example to
-     * hide a jump to the latest message. Only with {@link Scrolling#setStackFromEnd stackFromEnd}, true without it.
-     */
-    public final ReadOnlyBooleanProperty atEndProperty() {
-        return atEnd.getReadOnlyProperty();
-    }
-
-    public final boolean isAtEnd() {
-        return atEnd.get();
+        flow().setOnAtEnd(() -> Scrolling.atEnd(control).set(flow().isAtEnd()));
     }
 
     /**
      * Called after the user moved the rows by a finger, its fling, or a wheel, as UIScrollViewDelegate's
      * scrollViewDidScroll while isDragging or isDecelerating. Not after the app or the list's own layout moved them.
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onUserScrollProperty() {
+    final ObjectProperty<EventHandler<ActionEvent>> onUserScrollProperty() {
         return onUserScroll;
     }
 
-    public final EventHandler<ActionEvent> getOnUserScroll() {
+    final EventHandler<ActionEvent> getOnUserScroll() {
         return onUserScroll.get();
     }
 
-    public final void setOnUserScroll(EventHandler<ActionEvent> value) {
+    final void setOnUserScroll(EventHandler<ActionEvent> value) {
         onUserScroll.set(value);
     }
 
@@ -103,6 +88,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     public void install() {
         super.install();
         stackFromEndChanged();
+        Scrolling.atEnd(getSkinnable()).set(flow().isAtEnd());
     }
 
     @Override
@@ -363,7 +349,6 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private final EventHandler<MouseEvent> onTextPress = this::keepTextFocus;
     private final ListChangeListener<T> onItems = this::itemsChanged;
     private final MapChangeListener<Object, Object> onProperties = this::propertyChanged;
-    private final ReadOnlyBooleanWrapper atEnd = new ReadOnlyBooleanWrapper(this, "atEnd", true);
     private final ObjectProperty<EventHandler<ActionEvent>> onUserScroll = new SimpleObjectProperty<>(this, "onUserScroll");
     private ObservableList<T> watched;
     private Scrolling scrolling;

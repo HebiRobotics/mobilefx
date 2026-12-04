@@ -12,6 +12,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
@@ -690,6 +691,44 @@ public class IndicatorTabPaneSkinTest {
         double start = samples.get(0)[1];
         double end = samples.get(samples.size() - 1)[1];
         return samples.stream().anyMatch(sample -> Math.abs(sample[1] - start) > 1 && Math.abs(sample[1] - end) > 1);
+    }
+
+    // as on Android, a list in the tab scrolls as far as it goes before the tab swipe takes over
+    @FxTest
+    public void androidListInATabHandsTheSwipeOnAtItsEnd() throws Exception {
+        var tabs = tabPane();
+        var wide = new Region();
+        var list = FxTester.runAndWait(() -> {
+            wide.setMinSize(1200, 40);
+            var created = new ScrollPane(wide);
+            created.setPrefSize(300, 40);
+            Scrolling.installHorizontal(created);
+            tabs.getTabs().get(0).setContent(new VBox(created));
+            return created;
+        });
+        show(MobileOs.ANDROID, true, tabs);
+        FxTester.runAndWait(() -> {
+            swipeLeft(wide);
+            assertTrue(list.getHvalue() > 0, "the list scrolled");
+            assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "the tab stayed");
+            FxTester.finishTransitions();
+
+            list.setHvalue(1);
+            list.layout();
+            swipeLeft(wide);
+            assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "on from the list's end");
+        });
+    }
+
+    private static void swipeLeft(Node node) {
+        var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+        fire(node, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
+        FxTester.advance(Duration.millis(16));
+        fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
+        FxTester.advance(Duration.millis(16));
+        fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY());
+        FxTester.advance(Duration.millis(16));
+        fire(node, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
     }
 
     private static TabPane tabPane() {

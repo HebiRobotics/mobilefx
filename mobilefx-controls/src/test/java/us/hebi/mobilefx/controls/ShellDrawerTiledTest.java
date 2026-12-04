@@ -92,8 +92,8 @@ public class ShellDrawerTiledTest {
 
                 var second = (android ? shell.lookup(".rail") : drawer).lookup("#drawer-second");
                 fire(second);
-                assertEquals("Second", shell.getSelectedTab().getName(), platform + " the item's action");
-                assertEquals("Second", drawer.getSelectedItem().getName(), platform.toString());
+                assertEquals("Second", shell.getSelectedTab().getText(), platform + " the item's action");
+                assertEquals("Second", drawer.getSelectedItem().getText(), platform.toString());
                 assertTrue(second.getPseudoClassStates().contains(SELECTED), platform + " marks it");
                 assertSame(place, drawer.getParent(), platform + " after the tap");
                 shell.hideDrawer();
@@ -297,7 +297,7 @@ public class ShellDrawerTiledTest {
             assertTrue(scrim.isVisible());
 
             fire(rail.lookup("#drawer-second"));
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
             assertSame(drawer.getItems().get(1), drawer.getSelectedItem());
             assertTrue(shell.isSidebarExpanded(), "a tap keeps it open as ModalWideNavigationRailSample");
             assertTrue(shell.back());
@@ -338,7 +338,7 @@ public class ShellDrawerTiledTest {
             assertEquals(Nodes.sceneBounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
 
             fire(second);
-            assertEquals("Second", shell.getSelectedTab().getName());
+            assertEquals("Second", shell.getSelectedTab().getText());
             FxTester.finishTransitions();
             assertNull(drawer.getParent(), "a tap collapses it");
 

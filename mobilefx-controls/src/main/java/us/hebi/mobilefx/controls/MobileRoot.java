@@ -89,6 +89,7 @@ public class MobileRoot extends Region {
         layers.get(Layer.FULL_SCREEN).children().addListener((InvalidationListener) obs -> cover());
         content.addListener((obs, old, node) -> {
             if (old != null) {
+                closeForContent();
                 // a focus that left with the content would go to the scene's first control, such as the new content's
                 // field
                 if (getScene() != null && isIn(old, getScene().getFocusOwner())) {
@@ -184,6 +185,10 @@ public class MobileRoot extends Region {
         return content.get();
     }
 
+    /**
+     * Sets the content. A new content closes the menus, popovers, sheets, dialogs, and full-screen contents shown over
+     * the old one, as a new rootViewController does. A snackbar and {@link #showOverlay} stay
+     */
     public final void setContent(Node content) {
         this.content.set(content);
     }
@@ -307,9 +312,13 @@ public class MobileRoot extends Region {
             }
         }
         if (last instanceof SceneDialog dialog) {
-            dialog.hide();
+            dialog.back();
         } else if (last instanceof ModalSheet sheet) {
             sheet.back();
+        } else if (last instanceof SideSheet sideSheet) {
+            sideSheet.dismiss();
+        } else if (last instanceof Popover popover) {
+            popover.dismiss();
         } else if (last instanceof LayerEntry overlay) {
             overlay.hide();
         }
@@ -671,6 +680,21 @@ public class MobileRoot extends Region {
                 if (overlay instanceof LayerEntry closing) {
                     closing.hide();
                 }
+            }
+        }
+    }
+
+    // a new content closes what shows over the old one, also a dialog that is not cancelable
+    private void closeForContent() {
+        closeForNavigation();
+        for (Node overlay : layers.get(Layer.DIALOG).snapshot()) {
+            if (overlay instanceof SceneDialog dialog) {
+                dialog.closeForContent();
+            }
+        }
+        for (Node overlay : layers.get(Layer.FULL_SCREEN).snapshot()) {
+            if (overlay instanceof FullScreenCover cover) {
+                cover.hide();
             }
         }
     }

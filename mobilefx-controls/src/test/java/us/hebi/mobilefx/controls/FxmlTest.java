@@ -72,6 +72,7 @@ public class FxmlTest {
             assertEquals("Arm", controller.listItem.getTitleLabel().getText());
             assertEquals("3 modules", controller.listItem.getSubtitleLabel().getText());
             assertEquals("Hot", ((Tag) controller.listItem.getTrailing()).getText());
+            assertInstanceOf(Switch.class, controller.switchRow.getTrailing(), "the default property");
             assertTrue(controller.listSection.getStyleClass().contains("sticky"));
             assertEquals("Arm", controller.listGroup.getHeader());
             assertEquals(2, controller.listGroup.getRows().size());
@@ -87,6 +88,7 @@ public class FxmlTest {
             assertTrue(controller.skeleton.isLoading());
             assertInstanceOf(Label.class, controller.skeleton.getContent(), "the default property");
             assertEquals("Search", controller.searchBar.getPromptText());
+            assertEquals(1, controller.searchBar.getActions().size(), "the default property");
             assertEquals(3, controller.segmentedControl.getSegments().size());
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
             assertTrue(controller.segmentedControl.getSegments().get(1).isSelected(), "the index from before its segments");
@@ -391,6 +393,7 @@ public class FxmlTest {
         public PageIndicator pagerIndicator;
         public ColorGrid colorGrid;
         public ListItem listItem;
+        public ListItem switchRow;
         public ListSection listSection;
         public ListGroup listGroup;
         public SectionIndex sectionIndex;

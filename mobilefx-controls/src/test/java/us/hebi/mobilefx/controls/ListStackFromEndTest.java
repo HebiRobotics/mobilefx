@@ -134,23 +134,24 @@ public class ListStackFromEndTest {
     public void scrollToTheEndKeepsItInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(60);
+            var atEnd = Scrolling.atEndProperty(list);
+            assertTrue(atEnd.get(), platform + " before its skin");
             var root = layOut(platform, list);
             var flow = flow(list);
-            var skin = (ScrollingListViewSkin<?>) list.getSkin();
-            assertTrue(skin.isAtEnd(), platform + " at the end at first");
+            assertTrue(atEnd.get(), platform + " at the end at first");
             flow.scrollPixels(-300);
             root.layout();
-            assertFalse(skin.isAtEnd(), platform + " scrolled away");
+            assertFalse(atEnd.get(), platform + " scrolled away");
             flow.scrollPixels(1000);
             root.layout();
-            assertTrue(skin.isAtEnd(), platform + " scrolled back");
+            assertTrue(Scrolling.isAtEnd(list), platform + " scrolled back");
             list.getItems().addAll(rows(60, 3));
             root.layout();
             assertEquals(flow.getViewportLength(), end(list, 62), 0.5, platform + " scrolled back");
 
             list.scrollTo(10);
             root.layout();
-            assertFalse(skin.isAtEnd(), platform + " jumped to a row");
+            assertFalse(Scrolling.isAtEnd(list), platform + " jumped to a row");
             var shown = shown(list);
             list.getItems().addAll(rows(63, 3));
             root.layout();
@@ -158,7 +159,7 @@ public class ListStackFromEndTest {
 
             list.scrollTo(list.getItems().size() - 1);
             root.layout();
-            assertTrue(skin.atEndProperty().get(), platform + " jumped to the end");
+            assertTrue(Scrolling.isAtEnd(list), platform + " jumped to the end");
             int count = list.getItems().size();
             list.getItems().addAll(rows(count, 3));
             root.layout();
@@ -179,13 +180,12 @@ public class ListStackFromEndTest {
             list.getItems().setAll(items);
             var root = layOut(platform, list);
             var flow = flow(list);
-            var skin = (ScrollingListViewSkin<?>) list.getSkin();
             list.scrollTo(0);
             root.layout();
             assertEquals(0, flow.getFirstVisibleCell().getIndex(), platform + " at the start");
             list.scrollTo(199);
             root.layout();
-            assertTrue(skin.isAtEnd(), platform + " jumped to the end");
+            assertTrue(Scrolling.isAtEnd(list), platform + " jumped to the end");
             assertEquals(flow.getViewportLength(), end(list, 199), 0.5, platform + " jumped to the end");
 
             list.scrollTo(0);
@@ -211,7 +211,6 @@ public class ListStackFromEndTest {
             var list = list(60);
             var root = layOut(platform, list);
             var flow = flow(list);
-            var skin = (ScrollingListViewSkin<?>) list.getSkin();
             for (int round = 0; round < 5; round++) {
                 int count = list.getItems().size();
                 String sent = list.getItems().get(count - 1);
@@ -219,7 +218,7 @@ public class ListStackFromEndTest {
                 list.getItems().addAll(rows(count, 1));
                 list.scrollTo(count);
                 root.layout();
-                assertTrue(skin.isAtEnd(), platform + " round " + round);
+                assertTrue(Scrolling.isAtEnd(list), platform + " round " + round);
                 assertEquals(flow.getViewportLength(), end(list, count), 0.5, platform + " round " + round);
             }
         }
@@ -233,7 +232,6 @@ public class ListStackFromEndTest {
             var list = list(100);
             var root = layOut(platform, list);
             var flow = flow(list);
-            var skin = (ScrollingListViewSkin<?>) list.getSkin();
             var jumps = new ArrayList<String>();
             var summary = new ArrayList<String>();
             for (String pass : List.of("up 1", "down 1", "up 2", "down 2")) {
@@ -269,7 +267,7 @@ public class ListStackFromEndTest {
                 double end = last.getLayoutY() + last.getHeight() - flow.getViewportLength();
                 if (step < 0 && (first.getIndex() != 0 || Math.abs(first.getLayoutY()) > 0.5)) {
                     jumps.add(platform + " " + pass + " ends with row " + first.getIndex() + " at " + first.getLayoutY());
-                } else if (step > 0 && !skin.isAtEnd()) {
+                } else if (step > 0 && !Scrolling.isAtEnd(list)) {
                     jumps.add(platform + " " + pass + " ends short of the end");
                 } else if (step > 0 && (last.getIndex() != flow.getCellCount() - 1 || Math.abs(end) > 0.5)) {
                     jumps.add(platform + " " + pass + " ends with row " + last.getIndex() + " off the end by " + end);

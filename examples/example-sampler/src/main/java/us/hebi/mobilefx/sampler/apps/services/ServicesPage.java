@@ -26,7 +26,6 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import java.io.IOException;
 import java.net.NetworkInterface;
 import java.net.SocketException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Enumeration;
@@ -161,11 +160,11 @@ public final class ServicesPage extends Page {
 
     private void openInAppBrowser() {
         if (MobileBrowser.isAvailable()) {
-            MobileBrowser.open(HEBI_URI);
+            MobileBrowser.open(HEBI_URL);
             return;
         }
         new Snackbar("No in-app browser on the desktop")
-                .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URI.toString()))
+                .action("Open URL", () -> MobilePlatform.openUrl(HEBI_URL))
                 .show(getContent());
     }
 
@@ -261,7 +260,7 @@ public final class ServicesPage extends Page {
         return false;
     }
 
-    private static final URI HEBI_URI = URI.create("https://www.hebirobotics.com");
+    private static final String HEBI_URL = "https://www.hebirobotics.com";
     private static final Icon GLOBE = Icon.ofPath("globe", "Browser",
             "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM3.5 12h17M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18");
     private static final String STYLESHEET = ServicesPage.class.getResource("services.css").toExternalForm();

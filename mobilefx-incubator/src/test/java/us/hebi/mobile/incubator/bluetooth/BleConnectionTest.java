@@ -9,12 +9,12 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,10 +58,8 @@ public class BleConnectionTest {
 
     @Test
     public void aConnectTimeoutIsPositive() {
-        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", Duration.ZERO));
-        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", Duration.ofSeconds(-1)));
-        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", Duration.ofSeconds(Long.MAX_VALUE)));
-        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", ChronoUnit.FOREVER.getDuration()));
+        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", 0, TimeUnit.SECONDS));
+        assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.connect("id", -1, TimeUnit.SECONDS));
     }
 
     @Test
@@ -115,13 +113,13 @@ public class BleConnectionTest {
             assertNull(off.join());
 
             ByteBuffer packets = ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN);
-            assertEquals(0, connection.readNotifications(packets, 0));
+            assertEquals(0, connection.readNotifications(packets, 0, TimeUnit.MILLISECONDS));
             assertEquals(0, connection.getDroppedNotifications());
             assertThrows(IllegalArgumentException.class, () -> connection.readNotifications(
-                    ByteBuffer.allocate(BleConnection.MAX_PACKET - 1).order(ByteOrder.LITTLE_ENDIAN), 0));
+                    ByteBuffer.allocate(BleConnection.MAX_PACKET - 1).order(ByteOrder.LITTLE_ENDIAN), 0, TimeUnit.MILLISECONDS));
             assertThrows(IllegalArgumentException.class,
-                    () -> connection.readNotifications(ByteBuffer.allocate(BleConnection.MAX_PACKET), 0));
-            assertThrows(IllegalArgumentException.class, () -> connection.readNotifications(packets, -1));
+                    () -> connection.readNotifications(ByteBuffer.allocate(BleConnection.MAX_PACKET), 0, TimeUnit.MILLISECONDS));
+            assertThrows(IllegalArgumentException.class, () -> connection.readNotifications(packets, -1, TimeUnit.MILLISECONDS));
         } finally {
             connection.close();
         }
@@ -149,7 +147,7 @@ public class BleConnectionTest {
 
         // a read returns at once once disconnected
         assertEquals(0, connection.readNotifications(
-                ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), Long.MAX_VALUE));
+                ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), Long.MAX_VALUE, TimeUnit.NANOSECONDS));
 
         List<Runnable> queued = new ArrayList<>();
         connection.addDisconnectListener(listener, queued::add);
@@ -178,7 +176,7 @@ public class BleConnectionTest {
         BleConnection.connected(connection.getId(), MobileBluetooth.FAILURE_FAILED, "late");
         assertEquals(List.of(), heard);
         assertEquals(0, connection.readNotifications(
-                ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), 0));
+                ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), 0, TimeUnit.MILLISECONDS));
 
         // the device is free for the next connection
         connect("a").close();

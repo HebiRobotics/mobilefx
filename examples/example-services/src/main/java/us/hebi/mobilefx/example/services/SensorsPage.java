@@ -97,7 +97,7 @@ class SensorsPage extends VBox {
     private void read(Map<Sensor, Samples> targets) {
         SensorSamples batch = new SensorSamples(256);
         while (pulling) {
-            int count = MobileSensors.read(batch, TimeUnit.MILLISECONDS.toNanos(100));
+            int count = MobileSensors.read(batch, 100, TimeUnit.MILLISECONDS);
             for (int i = 0; i < count; i++) {
                 Samples samples = targets.get(batch.sensor(i));
                 if (samples != null) {
@@ -106,7 +106,7 @@ class SensorsPage extends VBox {
                 }
             }
         }
-        MobileSensors.read(batch, 0); // closes the queue, the sensors stopped before the flag
+        MobileSensors.read(batch, 0, TimeUnit.MILLISECONDS); // closes the queue, the sensors stopped before the flag
     }
 
     private void stop() {

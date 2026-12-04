@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -15,6 +16,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListItemCell;
@@ -173,6 +175,7 @@ final class ListVariantsPage {
         }
         list.getItems().addAll(full);
         int[] older = {0};
+        var done = new PauseTransition(Duration.seconds(1));
         var refresh = new PullToRefresh(list, () -> {
             var rows = new ArrayList<String>();
             for (int i = 1; i <= 5; i++) {
@@ -181,8 +184,9 @@ final class ListVariantsPage {
             older[0] += 5;
             list.getItems().addAll(0, rows);
             Sampler.log("sampler: refresh " + rows.size() + " rows");
-            return true;
+            done.playFromStart();
         });
+        done.setOnFinished(event -> refresh.setRefreshing(false));
         VBox.setVgrow(refresh, Priority.ALWAYS);
         var shortList = new Button("Short list");
         shortList.setOnAction(event -> {
@@ -232,8 +236,13 @@ final class ListVariantsPage {
         var dividers = new VBox(new ListItem("First", "With dividers"),
                 new ListItem("Second", "The style class dividers"));
         dividers.getStyleClass().add("dividers");
+        var ticked = new ListItem("Ticked", "A tap toggles the mark");
+        ticked.setCheckable(true);
+        ticked.setChecked(true);
+        var unticked = new ListItem("Not ticked", "Checkable");
+        unticked.setCheckable(true);
         var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
-                new ListSection("Dividers"), dividers);
+                new ListSection("Dividers"), dividers, new ListSection("Selection mode"), ticked, unticked);
         return content;
     }
 

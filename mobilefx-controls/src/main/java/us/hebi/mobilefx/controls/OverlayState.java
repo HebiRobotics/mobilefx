@@ -7,7 +7,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import java.util.function.BooleanSupplier;
 
 /**
- * The showing property and the onShown and onHidden handlers of an overlay, whose public accessors delegate here
+ * The showing property and the onShown, onDismissed, and onHidden handlers of an overlay. The overlay's public
+ * accessors delegate here
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -19,18 +20,33 @@ final class OverlayState {
         this.isShowing = isShowing;
         showing = new ReadOnlyBooleanWrapper(bean, "showing");
         onShown = new SimpleObjectProperty<>(bean, "onShown");
+        onDismissed = new SimpleObjectProperty<>(bean, "onDismissed");
         onHidden = new SimpleObjectProperty<>(bean, "onHidden");
     }
 
     void update() {
         boolean was = showing.get();
         showing.set(isShowing.getAsBoolean());
-        if (!was && showing.get() && onShown.get() != null) {
-            onShown.get().run();
+        if (!was && showing.get()) {
+            dismissed = false;
+            if (onShown.get() != null) {
+                onShown.get().run();
+            }
         }
     }
 
+    // the user closed it, reported by onDismissed once it has gone
+    void dismissed() {
+        dismissed = true;
+    }
+
     void fireHidden() {
+        if (dismissed) {
+            dismissed = false;
+            if (onDismissed.get() != null) {
+                onDismissed.get().run();
+            }
+        }
         if (onHidden.get() != null) {
             onHidden.get().run();
         }
@@ -67,7 +83,9 @@ final class OverlayState {
     private final BooleanSupplier isShowing;
     final ReadOnlyBooleanWrapper showing;
     final ObjectProperty<Runnable> onShown;
+    final ObjectProperty<Runnable> onDismissed;
     final ObjectProperty<Runnable> onHidden;
+    private boolean dismissed;
     private Runnable afterHidden;
 
 }

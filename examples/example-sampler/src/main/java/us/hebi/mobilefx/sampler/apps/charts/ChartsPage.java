@@ -407,7 +407,7 @@ public final class ChartsPage extends Page {
         var plot = chart.getPlotArea();
         plot.setTriggerDistance(0);
         // the canvas' pane, as the plot area picks only on its children
-        Gestures.area(chart.getCanvas().getParent()).onDoubleTap(at -> zoomer.zoomOrigin()).onLongPress(() -> {
+        Gestures.area(chart.getCanvas().getParent()).onDoubleTap(at -> zoomer.zoomOrigin()).onLongPress(at -> {
             // ends the band the press started, which would otherwise follow the finger
             Event.fireEvent(plot, new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                     false, false, false, false, false, false, false, false, false, true, null));

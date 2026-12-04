@@ -11,7 +11,6 @@ import us.hebi.mobile.browser.MobileBrowser;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -29,9 +28,9 @@ class BrowserPage extends VBox {
     BrowserPage() {
         super(24);
         Button open = new Button("Open");
-        open.setOnAction(event -> MobileBrowser.open(URI.create("https://example.com")));
+        open.setOnAction(event -> MobileBrowser.open("https://example.com"));
         Button options = new Button("Options");
-        options.setOnAction(event -> MobileBrowser.open(URI.create("https://example.com"), MobileBrowser.Options.DEFAULT
+        options.setOnAction(event -> MobileBrowser.open("https://example.com", MobileBrowser.Options.DEFAULT
                 .withToolbarColor(0xFF1E3A5F)
                 .withControlsColor(0xFFE96E38)
                 .withShowTitle(true)
@@ -40,14 +39,14 @@ class BrowserPage extends VBox {
                 .withShowShareButton(false)));
         Button closing = new Button("Close in 5 s");
         closing.setOnAction(event -> {
-            MobileBrowser.open(URI.create("https://example.com"));
+            MobileBrowser.open("https://example.com");
             CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS).execute(MobileBrowser::close);
         });
         Button signIn = new Button("Sign in");
         signIn.setOnAction(event -> signIn());
         Button cancelling = new Button("Cancel sign-in in 5 s");
         cancelling.setOnAction(event -> {
-            CompletableFuture<URI> result = signIn();
+            CompletableFuture<String> result = signIn();
             if (result != null) {
                 CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS).execute(() -> result.cancel(true));
             }
@@ -65,15 +64,15 @@ class BrowserPage extends VBox {
     }
 
     // the sign-in against the server in the app, null when the server failed
-    private CompletableFuture<URI> signIn() {
+    private CompletableFuture<String> signIn() {
         try {
             startServer();
         } catch (IOException e) {
             say("server failed " + e);
             return null;
         }
-        URI login = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/login");
-        CompletableFuture<URI> result = MobileBrowser.authenticate(login, CALLBACK_SCHEME);
+        String login = "http://127.0.0.1:" + server.getAddress().getPort() + "/login";
+        CompletableFuture<String> result = MobileBrowser.authenticate(login, CALLBACK_SCHEME);
         result.whenComplete((redirect, error) -> Platform.runLater(() -> say(result.isCancelled() ? "cancelled"
                 : error != null ? "sign-in failed " + error.getMessage() : redirect == null ? "closed" : "redirect " + redirect)));
         return result;

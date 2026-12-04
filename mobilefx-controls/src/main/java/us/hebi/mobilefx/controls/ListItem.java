@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -73,6 +74,7 @@ import java.util.stream.IntStream;
  * @author Florian Enner
  * @since 07 Oct 2026
  */
+@DefaultProperty("trailing")
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
 public class ListItem extends HBox {
 
@@ -153,7 +155,7 @@ public class ListItem extends HBox {
         // A row that opens something takes no selection, as Compose's clickable ListItem. CellBehaviorBase selects at
         // the press, or at a touch's release after it saw the press.
         addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
-            if (getOnAction() != null && isInCell()) {
+            if ((getOnAction() != null || isCheckable()) && isInCell()) {
                 event.consume();
             }
         });
@@ -518,8 +520,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Ticked in a selection mode, such as by a leading check box, unlike selected, the current row. Android tints it
-     * as a selected row, iOS draws no tint.
+     * Ticked in a selection mode, as shown by the mark of a checkable row. Selected is different, it marks the current
+     * row. Both platforms tint a checked row as a selected row.
      */
     public final BooleanProperty checkedProperty() {
         return checked;
@@ -531,6 +533,23 @@ public class ListItem extends HBox {
 
     public final void setChecked(boolean value) {
         checked.set(value);
+    }
+
+    /**
+     * A row in a selection mode. The platform's mark at the start shows whether it is checked, and a tap on the row
+     * toggles it. This matches the circle of an iOS list in edit mode and Compose's ListItem with a leading Checkbox. A
+     * screen reader reaches the row as one check box, without the other buttons in it.
+     */
+    public final BooleanProperty checkableProperty() {
+        return checkable;
+    }
+
+    public final boolean isCheckable() {
+        return checkable.get();
+    }
+
+    public final void setCheckable(boolean value) {
+        checkable.set(value);
     }
 
     /**
@@ -693,6 +712,9 @@ public class ListItem extends HBox {
     // as a native settings row. Null for a tappable row other than a toggle row on Android, for none, and for a row
     // with other buttons
     private ButtonBase onlyToggle() {
+        if (isCheckable()) {
+            return mark;
+        }
         if (gestures != null && (gesturesUsed || getOnAction() != null)) {
             return null;
         }
@@ -721,8 +743,11 @@ public class ListItem extends HBox {
         updateTappable();
     }
 
-    // the app's handler, else a toggle row's flip where the theme has the whole row toggle
+    // a checkable row's toggle, else the app's handler, else a toggle row's flip where the theme has the whole row toggle
     private EventHandler<ActionEvent> action() {
+        if (isCheckable()) {
+            return event -> mark.fire();
+        }
         return getOnAction() == null && flip != null && rowToggles.get() ? flip : getOnAction();
     }
 
@@ -977,6 +1002,7 @@ public class ListItem extends HBox {
         }
     };
     private Region unreadDot; // added with the first unread
+    private CheckBox mark; // created when the row first becomes checkable
     private final VBox text = new VBox(overline, title, subtitle, preview);
     private final HBox trailing = new HBox();
     private final Label value = new Label();
@@ -1042,6 +1068,27 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             pseudoClassStateChanged(CHECKED, get());
+            if (isCheckable()) {
+                notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+            }
+        }
+    };
+    private final BooleanProperty checkable = new SimpleBooleanProperty(this, "checkable") {
+        @Override
+        protected void invalidated() {
+            if (get() && mark == null) {
+                mark = new CheckBox();
+                mark.getStyleClass().add("selection-mark");
+                mark.setMouseTransparent(true);
+                mark.setFocusTraversable(false);
+                mark.selectedProperty().bindBidirectional(checked);
+                getChildren().add(getChildren().indexOf(leading), mark);
+            }
+            if (mark != null) {
+                mark.setVisible(get());
+                mark.setManaged(get());
+            }
+            updateAction();
         }
     };
     private final ObjectProperty<Accessory> accessoryType = new SimpleObjectProperty<>(this, "accessory", Accessory.NONE) {

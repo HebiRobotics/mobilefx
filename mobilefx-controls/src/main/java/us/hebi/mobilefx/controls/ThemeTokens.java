@@ -149,6 +149,7 @@ public final class ThemeTokens {
             "-color-edge-fade",
             "-color-edge-fade-grouped",
             "-color-joystick-fill",
+            "-color-list-item-mark",
             "-color-button-gray-fill", "-color-button-gray-fill-pressed", "-color-button-gray-fg-pressed",
             "-color-button-primary-pressed", "-color-button-on-primary-pressed",
             "-color-button-primary-container-pressed", "-color-button-on-primary-container-pressed",

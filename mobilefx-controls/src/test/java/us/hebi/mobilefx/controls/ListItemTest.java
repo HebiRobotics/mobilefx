@@ -1133,9 +1133,9 @@ public class ListItemTest {
         }
     }
 
-    // a row checked in a selection mode: tinted as a selected row on Android, untinted on iOS
+    // a row checked in a selection mode is tinted like a selected row
     @FxTest
-    public void checkedRowIsTintedOnAndroid() throws Exception {
+    public void checkedRowIsTinted() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> {
                 var row = row("Row", null);
@@ -1145,17 +1145,54 @@ public class ListItemTest {
                 checked.setChecked(true);
                 assertTrue(checked.getPseudoClassStates().contains(PseudoClass.getPseudoClass("checked")), platform.name());
                 layOut(platform, row, selected, checked);
-                if (platform == MobileOs.ANDROID) {
-                    assertNotEquals(fill(row.getBackground()), fill(selected.getBackground()), platform.name());
-                    assertEquals(fill(selected.getBackground()), fill(checked.getBackground()), platform.name());
-                    assertEquals(selected.getTitleLabel().getTextFill(), checked.getTitleLabel().getTextFill(), platform.name());
-                } else {
-                    assertEquals(fill(row.getBackground()), fill(checked.getBackground()), platform.name());
-                    assertEquals(row.getTitleLabel().getTextFill(), checked.getTitleLabel().getTextFill(), platform.name());
-                }
+                assertNotEquals(fill(row.getBackground()), fill(selected.getBackground()), platform.name());
+                assertEquals(fill(selected.getBackground()), fill(checked.getBackground()), platform.name());
+                assertEquals(selected.getTitleLabel().getTextFill(), checked.getTitleLabel().getTextFill(), platform.name());
 
                 checked.setChecked(false);
                 assertFalse(checked.getPseudoClassStates().contains(PseudoClass.getPseudoClass("checked")), platform.name());
+            });
+        }
+    }
+
+    // the platform's mark at the start of a checkable row, before the app's leading node. A tap toggles checked
+    @FxTest
+    public void checkableRowShowsTheMark() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var plain = row("Plain", null);
+                var row = row("Checkable", null);
+                var icon = new Circle(4);
+                row.setLeading(icon);
+                row.setCheckable(true);
+                layOut(platform, plain, row);
+                assertNull(plain.lookup(".selection-mark"), platform + " none unless checkable");
+                var mark = row.lookup(".selection-mark");
+                assertTrue(mark.isVisible(), platform.name());
+                assertTrue(mark.isMouseTransparent(), platform.name());
+                assertFalse(mark.isFocusTraversable(), platform.name());
+                assertTrue(Nodes.sceneBounds(mark).getMaxX() <= Nodes.sceneBounds(icon).getMinX(), platform + " the app's icon after the mark");
+                assertTrue(Nodes.sceneBounds(icon).getMaxX() <= Nodes.sceneBounds(row.getTitleLabel()).getMinX(), platform.name());
+
+                var checked = PseudoClass.getPseudoClass("checked");
+                tap(row, row.getWidth() / 2);
+                assertTrue(row.isChecked(), platform.name());
+                assertTrue(row.getPseudoClassStates().contains(checked), platform.name());
+                assertTrue(mark.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")), platform + " the mark shows it");
+                assertEquals(AccessibleRole.CHECK_BOX, row.queryAccessibleAttribute(AccessibleAttribute.ROLE), platform.name());
+                assertEquals(Boolean.TRUE, row.queryAccessibleAttribute(AccessibleAttribute.SELECTED), platform.name());
+                tap(row, row.getWidth() / 2);
+                assertFalse(row.isChecked(), platform.name());
+                assertFalse(row.getPseudoClassStates().contains(checked), platform.name());
+                row.executeAccessibleAction(AccessibleAction.FIRE);
+                assertTrue(row.isChecked(), platform + " for a screen reader");
+
+                row.setCheckable(false);
+                row.layout();
+                assertFalse(mark.isVisible(), platform.name());
+                assertFalse(mark.isManaged(), platform.name());
+                tap(row, row.getWidth() / 2);
+                assertTrue(row.isChecked(), platform + " a tap no longer toggles");
             });
         }
     }

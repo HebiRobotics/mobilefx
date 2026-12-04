@@ -241,6 +241,7 @@ public final class MobileCamera {
         failureListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
     public static void removeFailureListener(Consumer<Failure> listener) {
         failureListeners.remove(listener);
     }

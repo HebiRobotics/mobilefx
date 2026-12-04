@@ -22,6 +22,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -294,6 +295,8 @@ public class SheetDetentsTest {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var dismissed = new AtomicInteger();
+                bottomSheet.setOnDismissed(dismissed::incrementAndGet);
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
@@ -312,11 +315,13 @@ public class SheetDetentsTest {
                 assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
                 assertEquals(rest, scroll.getTranslateY(), 0.5, kind.name());
                 assertTrue(sheet.isShowing(), kind.name());
+                assertEquals(0, dismissed.get(), kind.name());
 
                 // and one from there takes it away
                 y = drag(scroll, nanos, 600, 150, 30);
                 release(scroll, nanos, y, 0);
                 assertFalse(sheet.isShowing(), kind + " gone from its smallest detent");
+                assertEquals(1, dismissed.get(), kind + " dismissed by the drag");
             });
         }
     }
@@ -359,17 +364,21 @@ public class SheetDetentsTest {
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
                 bottomSheet.setSelectedDetent(Detent.LARGE);
+                var dismissed = new AtomicInteger();
+                bottomSheet.setOnDismissed(dismissed::incrementAndGet);
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 assertEquals(0, scroll(sheet).getTranslateY(), kind + " opens at the selected one");
                 assertTrue(root.back());
                 if (kind == Kind.COMPOSE) {
                     assertTrue(sheet.isShowing(), kind.name());
+                    assertEquals(0, dismissed.get(), kind + ": a step down is no dismissal");
                     assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
                     assertEquals(kind.rest(), scroll(sheet).getTranslateY(), 0.5, kind.name());
                     assertTrue(root.back());
                 }
                 assertFalse(sheet.isShowing(), kind.name());
+                assertEquals(1, dismissed.get(), kind.name());
             });
         }
     }

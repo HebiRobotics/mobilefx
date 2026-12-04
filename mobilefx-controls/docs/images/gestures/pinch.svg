@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300" font-family="system-ui, sans-serif" font-size="13" fill="#222">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="600" height="300" fill="#f7f7f5"/>
+
+  <text x="20" y="34" font-size="16" font-weight="600">Pinch</text>
+  <circle cx="190" cy="180" r="14" fill="#fff" stroke="#888" stroke-dasharray="3 3"/>
+  <circle cx="290" cy="120" r="14" fill="#fff" stroke="#888" stroke-dasharray="3 3"/>
+  <text x="212" y="204" fill="#666">last step</text>
+  <path d="M178 187L146 206M302 113L334 94" stroke="#222" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <line x1="240" y1="150" x2="130" y2="216" stroke="#E96E38" stroke-width="2" stroke-dasharray="2 3"/>
+  <line x1="240" y1="150" x2="350" y2="84" stroke="#E96E38" stroke-width="2" stroke-dasharray="2 3"/>
+  <circle cx="130" cy="216" r="14" fill="#222"/>
+  <circle cx="350" cy="84" r="14" fill="#222"/>
+  <circle r="7" fill="#E96E38" opacity="0.8">
+    <animate attributeName="cx" values="190;130;190" dur="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="180;216;180" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="7" fill="#E96E38" opacity="0.8">
+    <animate attributeName="cx" values="290;350;290" dur="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="120;84;120" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M232 150h16M240 142v16" stroke="#E96E38" stroke-width="3"/>
+  <text x="256" y="172" fill="#E96E38" font-weight="600">middle: getX, getY</text>
+  <text x="100" y="256">spread: each finger's distance</text>
+  <text x="100" y="272">from the middle, summed</text>
+
+  <text x="390" y="130">zoomFactor =</text>
+  <text x="390" y="150">  spread now / spread last step</text>
+  <text x="390" y="176">above 1 apart, below 1 together</text>
+  <text x="390" y="202">deltaX, deltaY: how far</text>
+  <text x="390" y="218">the middle moved</text>
+</svg>
