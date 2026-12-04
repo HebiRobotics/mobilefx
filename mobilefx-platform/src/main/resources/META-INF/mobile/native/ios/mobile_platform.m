@@ -10,7 +10,7 @@
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_platform_app_state(void *thread, int state);
-void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_opened(void *thread, char **paths, int count);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
@@ -92,10 +92,18 @@ static int rotationOf(UIInterfaceOrientation orientation) {
     }
 }
 
+// From iOS 16 on that of the geometry the observer watches
+static UIInterfaceOrientation sceneOrientation(void) {
+    if (@available(iOS 16.0, *)) {
+        return windowScene.effectiveGeometry.interfaceOrientation;
+    }
+    return windowScene.interfaceOrientation;
+}
+
 static void sendDisplay(void) {
     UIScreen *screen = UIScreen.mainScreen;
     BOOL landscape = windowScene != nil
-            ? UIInterfaceOrientationIsLandscape(windowScene.interfaceOrientation)
+            ? UIInterfaceOrientationIsLandscape(sceneOrientation())
             : screen.bounds.size.width > screen.bounds.size.height;
     UITraitCollection *traits = windowScene != nil ? windowScene.traitCollection : screen.traitCollection;
     // nativeBounds stays upright
@@ -104,7 +112,7 @@ static void sendDisplay(void) {
     double fontScale = [UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17;
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(windowScene.interfaceOrientation) : 0,
+            screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(sceneOrientation()) : 0,
             traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 1);
 }
@@ -477,18 +485,11 @@ static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
     return copy;
 }
 
-// Names of the files still on their way to the image, main thread only. The copies run side by side, and two
-// files of one name that arrive together both stay, the second as name-1.pdf
+// Names of the files still on their way to the image, main thread only. The copies of separate calls run side by
+// side, and two files of one name that arrive together both stay, the second as name-1.pdf
 static NSMutableSet<NSString *> *arriving;
 
-void mobile_platform_open_url(NSURL *url, bool inPlace) {
-    if (!url.isFileURL) {
-        NSString *string = url.absoluteString;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            mobile_platform_opened_url(mobile_platform_thread(), (char *) string.UTF8String);
-        });
-        return;
-    }
+static NSString *arrivingName(NSURL *url) {
     if (arriving == nil) {
         arriving = [NSMutableSet set];
     }
@@ -499,15 +500,68 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
         name = original.pathExtension.length > 0 ? [numbered stringByAppendingPathExtension:original.pathExtension] : numbered;
     }
     [arriving addObject:name];
+    return name;
+}
+
+static void openUrl(NSURL *url) {
+    NSString *string = url.absoluteString;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        mobile_platform_opened_url(mobile_platform_thread(), (char *) string.UTF8String);
+    });
+}
+
+// Copies the files of one open call one after the other and hands them to the image together
+static void openFiles(NSArray<NSURL *> *urls, NSArray<NSNumber *> *inPlace) {
+    if (urls.count == 0) {
+        return;
+    }
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSURL *url in urls) {
+        [names addObject:arrivingName(url)];
+    }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSString *copy = copyOpened(url, name, inPlace);
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [arriving removeObject:name];
+        NSMutableArray<NSString *> *copies = [NSMutableArray array];
+        for (NSUInteger i = 0; i < urls.count; i++) {
+            NSString *copy = copyOpened(urls[i], names[i], inPlace[i].boolValue);
             if (copy != nil) {
-                mobile_platform_opened(mobile_platform_thread(), (char *) copy.UTF8String);
+                [copies addObject:copy];
             }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [arriving minusSet:[NSSet setWithArray:names]];
+            if (copies.count == 0) {
+                return;
+            }
+            char **paths = malloc(copies.count * sizeof(char *));
+            for (NSUInteger i = 0; i < copies.count; i++) {
+                paths[i] = (char *) copies[i].UTF8String;
+            }
+            mobile_platform_opened(mobile_platform_thread(), paths, (int) copies.count);
+            free(paths);
         });
     });
+}
+
+void mobile_platform_open_url(NSURL *url, bool inPlace) {
+    if (url.isFileURL) {
+        openFiles(@[url], @[@(inPlace)]);
+    } else {
+        openUrl(url);
+    }
+}
+
+void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
+    NSMutableArray<NSURL *> *files = [NSMutableArray array];
+    NSMutableArray<NSNumber *> *inPlace = [NSMutableArray array];
+    for (UIOpenURLContext *context in contexts) {
+        if (context.URL.isFileURL) {
+            [files addObject:context.URL];
+            [inPlace addObject:@(context.options.openInPlace)];
+        } else {
+            openUrl(context.URL);
+        }
+    }
+    openFiles(files, inPlace);
 }
 
 // mobile_notification_center.m replaces it in an image that uses MobileNotifications or MobilePush: the notification

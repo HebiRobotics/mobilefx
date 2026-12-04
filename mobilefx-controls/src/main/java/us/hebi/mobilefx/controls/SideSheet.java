@@ -268,6 +268,12 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     void showDragged(Node from, double sceneX, boolean byTouch) {
         attach(from);
         dragStarted(sceneX, byTouch);
+        shownDragged = true;
+    }
+
+    // until the drag ends, also by motion, a tiling or the panel's own drag
+    boolean isShownDragged() {
+        return shownDragged;
     }
 
     void dragStarted(double sceneX, boolean byTouch) {
@@ -451,6 +457,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     private void stopMotion() {
+        shownDragged = false;
         if (current != null) {
             current.stop();
             current = null;
@@ -573,6 +580,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Point2D pressedAt;
     private boolean dragging;
+    private boolean shownDragged;
     private double dragOrigin;
     private double dragFrom;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);

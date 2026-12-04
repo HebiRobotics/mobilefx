@@ -426,9 +426,9 @@ public final class MobileHost {
      * listeners of MobilePlatform in the image: the data of a VIEW, the streams of a SEND or SEND_MULTIPLE.
      * Call after start with getIntent() in onCreate, unless the activity is recreated, and in
      * onNewIntent. The files are copied into "opened" of the cache directory, the image's temp
-     * directory, on a thread of their own. A copy that still runs when the activity finishes
-     * fails, as the permission to read the file ends with the activity. A VIEW of a URL that is no
-     * file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
+     * directory, on a thread of their own, and the listeners get them together. A copy that still
+     * runs when the activity finishes fails, as the permission to read the file ends with the activity.
+     * A VIEW of a URL that is no file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
      * URL open listeners of MobilePlatform as it is, on this thread. The tap on a notification of
      * MobileNotifications, an intent with {@value #NOTIFICATION_ID}, goes to its tap listeners, or waits
      * until the image takes the taps, and so does the tap on a push message's notification of MobilePush, an intent
@@ -470,17 +470,23 @@ public final class MobileHost {
             @Override
             public void run() {
                 Set<String> names = new HashSet<>();
+                List<String> copies = new ArrayList<>();
                 for (int i = 0; i < uris.size(); i++) {
-                    final File copy = copyOpened(uris.get(i), i, names);
+                    File copy = copyOpened(uris.get(i), i, names);
                     if (copy != null) {
-                        main.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                nativeOpened(copy.getAbsolutePath());
-                            }
-                        });
+                        copies.add(copy.getAbsolutePath());
                     }
                 }
+                if (copies.isEmpty()) {
+                    return;
+                }
+                final String[] paths = copies.toArray(new String[0]);
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        nativeOpened(paths);
+                    }
+                });
             }
         }, "mobile-platform-opened").start();
     }
@@ -1020,7 +1026,7 @@ public final class MobileHost {
 
     private static native void nativeBack();
 
-    private static native void nativeOpened(String path);
+    private static native void nativeOpened(String[] paths);
 
     private static native void nativeOpenedUrl(String url);
 

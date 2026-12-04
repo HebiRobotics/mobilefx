@@ -128,12 +128,15 @@ class HostPage extends VBox {
         System.out.println("services: " + WINDOW.get().replace('\n', ','));
         WINDOW.addListener((binding, old, text) -> System.out.println("services: " + text.replace('\n', ',')));
         MobilePlatform.addPowerListener(() -> System.out.println("services: changed " + power()), Platform::runLater);
-        // No button: another app opens or shares a text file with this one
-        MobilePlatform.addFileOpenListener(file -> {
-            try {
-                System.out.println("services: opened " + file + ", " + Files.size(file) + " bytes");
-            } catch (IOException e) {
-                System.out.println("services: opened " + file + " failed " + e);
+        // No button: another app opens or shares text files with this one
+        MobilePlatform.addFileOpenListener(files -> {
+            System.out.println("services: opened together " + files.size());
+            for (Path file : files) {
+                try {
+                    System.out.println("services: opened " + file + ", " + Files.size(file) + " bytes");
+                } catch (IOException e) {
+                    System.out.println("services: opened " + file + " failed " + e);
+                }
             }
         }, Platform::runLater);
         MobilePlatform.addAppStateListener(state -> System.out.println("services: app state " + state), Runnable::run);

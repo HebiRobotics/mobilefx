@@ -67,13 +67,17 @@ public final class MobileMetadata {
         public final List<String> permissions;
         public final List<String> sources;
         public final List<String> natives;
+        /** C functions that the host calls */
+        public final List<String> exports;
         public final List<String> dependencies;
         public final String manifest;
 
-        Android(List<String> permissions, List<String> sources, List<String> natives, List<String> dependencies, String manifest) {
+        Android(List<String> permissions, List<String> sources, List<String> natives, List<String> exports,
+                List<String> dependencies, String manifest) {
             this.permissions = permissions;
             this.sources = sources;
             this.natives = natives;
+            this.exports = exports;
             this.dependencies = dependencies;
             this.manifest = manifest;
         }
@@ -84,11 +88,14 @@ public final class MobileMetadata {
 
         public final Map<String, String> usageDescriptions;
         public final List<String> natives;
+        /** C functions that the host calls */
+        public final List<String> exports;
         public final String plist;
 
-        Ios(Map<String, String> usageDescriptions, List<String> natives, String plist) {
+        Ios(Map<String, String> usageDescriptions, List<String> natives, List<String> exports, String plist) {
             this.usageDescriptions = usageDescriptions;
             this.natives = natives;
+            this.exports = exports;
             this.plist = plist;
         }
 
@@ -126,17 +133,19 @@ public final class MobileMetadata {
             }
             String androidPath = path + ".android";
             EconomicMap<String, Object> android = object(entry.get("android", EconomicMap.create()), androidPath,
-                    Set.of("permissions", "sources", "natives", "dependencies", "manifest"));
+                    Set.of("permissions", "sources", "natives", "exports", "dependencies", "manifest"));
             String iosPath = path + ".ios";
-            EconomicMap<String, Object> ios = object(entry.get("ios", EconomicMap.create()), iosPath, Set.of("usageDescriptions", "natives", "plist"));
+            EconomicMap<String, Object> ios = object(entry.get("ios", EconomicMap.create()), iosPath, Set.of("usageDescriptions", "natives", "exports", "plist"));
             return new Entry(name, typeReached, methodReached,
                     new Android(strings(android.get("permissions"), androidPath + ".permissions"),
                             strings(android.get("sources"), androidPath + ".sources"),
                             strings(android.get("natives"), androidPath + ".natives"),
+                            strings(android.get("exports"), androidPath + ".exports"),
                             strings(android.get("dependencies"), androidPath + ".dependencies"),
                             part(android.get("manifest"), androidPath + ".manifest", "android/manifest.xml")),
                     new Ios(usageDescriptions(ios.get("usageDescriptions"), iosPath + ".usageDescriptions"),
                             strings(ios.get("natives"), iosPath + ".natives"),
+                            strings(ios.get("exports"), iosPath + ".exports"),
                             part(ios.get("plist"), iosPath + ".plist", "ios/Partial-Info.plist")));
         }
 

@@ -671,6 +671,13 @@ public class Shell extends StackPane {
             if (wasTiled) {
                 tile(false);
             }
+            if (this.drawer != drawer) {
+                if (drawerSwiping) {
+                    this.drawer.hide();
+                }
+                drawerStart = null;
+                drawerSwiping = false;
+            }
         }
         this.drawer = drawer;
         if (drawer != null) {
@@ -1964,14 +1971,18 @@ public class Shell extends StackPane {
         }
         edgeStart = null;
         // also without motion, where the page follows the finger as a scroller does and lands at once
-        if (event.getButton() != MouseButton.PRIMARY || current == null || current.stack.size() < 2 || isSheetShowing()
-                || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
-                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+        if (event.getButton() != MouseButton.PRIMARY
+                || !startsEdgeSwipe(event.getPickResult().getIntersectedNode(), event.getSceneX(), event.getSceneY())) {
             return;
         }
         edgeStart = new Point2D(event.getSceneX(), event.getSceneY());
         edgeNanos = nanoTime.getAsLong();
         edgeFinger.press(edgeNanos, event.getSceneX(), event.isSynthesized());
+    }
+
+    private boolean startsEdgeSwipe(Node picked, double sceneX, double sceneY) {
+        return current != null && current.stack.size() >= 2 && !isSheetShowing()
+                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isWithin(picked);
     }
 
     private void edgeDragged(MouseEvent event) {
@@ -2071,6 +2082,19 @@ public class Shell extends StackPane {
         }
     }
 
+    // whether the host's finger on a native view starts the swipe back or the drawer's
+    boolean startsSwipeOver(NativeView view, double sceneX, double sceneY) {
+        return isOnPage(view) && (startsEdgeSwipe(view, sceneX, sceneY) || startsDrawerSwipe(view, sceneX, sceneY));
+    }
+
+    private boolean isOnPage(NativeView view) {
+        boolean onPage = false;
+        for (Node node = view; node != null && node != this; node = node.getParent()) {
+            onPage |= node == pages;
+        }
+        return onPage;
+    }
+
     /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. The filters
        are on both platforms, but Android's gesture navigation takes the edge first for its back gesture, so
        there it only reaches the app with the navigation buttons, and only with the Views scheme's DrawerLayout:
@@ -2078,15 +2102,23 @@ public class Shell extends StackPane {
        (WideNavigationRail.kt:662, :725). */
 
     private void drawerEdgePressed(MouseEvent event) {
+        if (drawerSwiping && drawer.isShownDragged()) {
+            // a swipe whose release never came, as for the swipe back
+            drawer.dragReleased();
+        }
         drawerStart = null;
-        boolean modalRail = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
-        if (drawer == null || modalRail || isDrawerTiled() || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1
-                || isSheetShowing() || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
-                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+        drawerSwiping = false;
+        if (event.getButton() != MouseButton.PRIMARY
+                || !startsDrawerSwipe(event.getPickResult().getIntersectedNode(), event.getSceneX(), event.getSceneY())) {
             return;
         }
         drawerStart = new Point2D(event.getSceneX(), event.getSceneY());
-        drawerSwiping = false;
+    }
+
+    private boolean startsDrawerSwipe(Node picked, double sceneX, double sceneY) {
+        boolean modalRail = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
+        return drawer != null && !modalRail && !isDrawerTiled() && (current == null || current.stack.size() <= 1) && !isSheetShowing()
+                && pages.sceneToLocal(sceneX, sceneY).getX() <= EDGE_WIDTH && !Drag.isWithin(picked);
     }
 
     // a control under the finger that took the drag, e.g. a swipe row or the tabs' pages
@@ -2101,8 +2133,11 @@ public class Shell extends StackPane {
             return;
         }
         if (drawerSwiping) {
-            event.consume();
-            drawer.dragTo(event.getSceneX());
+            // not once it moves by itself, e.g. hidden or shown again
+            if (drawer.isShownDragged()) {
+                event.consume();
+                drawer.dragTo(event.getSceneX());
+            }
             return;
         }
         if (drawerStart.distance(event.getSceneX(), event.getSceneY()) <= Gestures.TOUCH_SLOP) {
@@ -2123,11 +2158,11 @@ public class Shell extends StackPane {
             return;
         }
         drawerStart = null;
-        if (drawerSwiping) {
-            drawerSwiping = false;
+        if (drawerSwiping && drawer.isShownDragged()) {
             event.consume();
             drawer.dragReleased();
         }
+        drawerSwiping = false;
     }
 
     // NavigationBarItem's: the label fades on DefaultEffects, icon and indicator move on FastSpatial

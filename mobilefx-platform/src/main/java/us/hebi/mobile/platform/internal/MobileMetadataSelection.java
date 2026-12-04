@@ -77,6 +77,8 @@ public final class MobileMetadataSelection {
                     heldEntries.add(entry);
                     included.addAll(paths(entry));
                     androidPermissions.addAll(entry.android.permissions);
+                    androidExports.addAll(entry.android.exports);
+                    iosExports.addAll(entry.ios.exports);
                     entry.ios.usageDescriptions.forEach((key, text) -> {
                         iosUsageEntries.putIfAbsent(key, label);
                         String previous = iosUsageDescriptions.putIfAbsent(key, text);
@@ -120,6 +122,16 @@ public final class MobileMetadataSelection {
 
     public Set<String> androidPermissions() {
         return Collections.unmodifiableSet(androidPermissions);
+    }
+
+    /** C functions that an Android image exports for its host, in class path then file order */
+    public Set<String> androidExports() {
+        return Collections.unmodifiableSet(androidExports);
+    }
+
+    /** C functions that an iOS image exports for its host, in class path then file order */
+    public Set<String> iosExports() {
+        return Collections.unmodifiableSet(iosExports);
     }
 
     public Map<String, String> iosUsageDescriptions() {
@@ -173,11 +185,13 @@ public final class MobileMetadataSelection {
             putIfPresent(android, "permissions", entry.android.permissions);
             putIfPresent(android, "sources", entry.android.sources);
             putIfPresent(android, "natives", entry.android.natives);
+            putIfPresent(android, "exports", entry.android.exports);
             putIfPresent(android, "dependencies", entry.android.dependencies);
             putIfPresent(android, "manifest", entry.android.manifest);
             Map<String, Object> ios = new LinkedHashMap<>();
             putIfPresent(ios, "usageDescriptions", entry.ios.usageDescriptions);
             putIfPresent(ios, "natives", entry.ios.natives);
+            putIfPresent(ios, "exports", entry.ios.exports);
             putIfPresent(ios, "plist", entry.ios.plist);
             putIfPresent(report, "android", android);
             putIfPresent(report, "ios", ios);
@@ -195,6 +209,8 @@ public final class MobileMetadataSelection {
     private final Map<String, Set<String>> excludedFiles = new HashMap<>();
     private final Map<String, List<MobileMetadata.Entry>> entries = new HashMap<>();
     private final Set<String> androidPermissions = new LinkedHashSet<>();
+    private final Set<String> androidExports = new LinkedHashSet<>();
+    private final Set<String> iosExports = new LinkedHashSet<>();
     private final Map<String, String> iosUsageDescriptions = new LinkedHashMap<>();
     private final Map<String, String> iosUsageEntries = new LinkedHashMap<>();
     private final List<String> includedEntries = new ArrayList<>();

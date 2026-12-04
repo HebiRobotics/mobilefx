@@ -32,6 +32,8 @@ void mobilefx_host_keyboard_followed(void *thread, double height);
 void mobilefx_host_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobilefx_host_scroll_to_top(void *thread);
 int mobilefx_host_native_view_pick(void *thread, double x, double y);
+int mobilefx_host_edge_swipe_may_start(void *thread, double x, double y);
+void mobilefx_host_edge_swipe(void *thread, int phase, double x, double y);
 
 // Glass's, which makes JavaFX read the screens again
 extern void *jEnv;
@@ -1042,22 +1044,76 @@ static void watchStatusBar(UIWindow *window) {
 // The view controller of the parent of the native views. WebKit presents its file picker menu, the picker and
 // fullscreen video from the view controller above the web view, and does nothing without one. No child of the root:
 // UIKit throws when a child's view is not inside its parent's, and glass takes every view inside the root's for a
-// stage (GlassViewController.m:55)
-@interface MobileFxNativeViewsController : UIViewController
+// stage (GlassViewController.m:55). Its view has the edge swipe for the touches of the native views, as a
+// navigation controller's view has UIKit's. Those of glass's views are not in it and swipe in JavaFX
+@interface MobileFxNativeViewsController : UIViewController <UIGestureRecognizerDelegate>
 @end
 
-@implementation MobileFxNativeViewsController
+static __weak UIView *nativeViewsHost;
+
+@implementation MobileFxNativeViewsController {
+    CGPoint edgeStart; // in the host's points, where the finger of the edge swipe went down
+}
 
 - (void)loadView {
     UIView *view = [[MobileFxNativeViewsView alloc] init];
     view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     view.backgroundColor = UIColor.clearColor;
     self.view = view;
+    UIScreenEdgePanGestureRecognizer *edge = [[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(edgeSwiped:)];
+    edge.edges = UIRectEdgeLeft;
+    edge.maximumNumberOfTouches = 1;
+    edge.delegate = self;
+    [view addGestureRecognizer:edge];
+}
+
+- (void)edgeSwiped:(UIScreenEdgePanGestureRecognizer *)edge {
+    void *thread = mobile_platform_thread();
+    CGPoint finger = [edge locationInView:nativeViewsHost];
+    switch (edge.state) {
+        case UIGestureRecognizerStateBegan:
+            mobilefx_host_edge_swipe(thread, TOUCH_PRESS, edgeStart.x, edgeStart.y);
+            mobilefx_host_edge_swipe(thread, TOUCH_MOVE, finger.x, finger.y);
+            break;
+        case UIGestureRecognizerStateChanged:
+            mobilefx_host_edge_swipe(thread, TOUCH_MOVE, finger.x, finger.y);
+            break;
+        case UIGestureRecognizerStateEnded:
+        case UIGestureRecognizerStateCancelled:
+            mobilefx_host_edge_swipe(thread, TOUCH_LIFT, finger.x, finger.y);
+            break;
+        default:
+            break;
+    }
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
+    if (recognizer.numberOfTouches == 0) {
+        edgeStart = [touch locationInView:nativeViewsHost];
+    }
+    return YES;
+}
+
+// A finger that moves up or down as far as across or more is the native view's, as in the shell's swipe of JavaFX's mouse.
+// A fast fling begins before the finger has moved
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
+    CGPoint finger = [recognizer locationInView:nativeViewsHost];
+    double across = finger.x - edgeStart.x;
+    double upOrDown = fabs(finger.y - edgeStart.y);
+    if ((across != 0 || upOrDown != 0) && upOrDown >= across) {
+        return NO;
+    }
+    return mobilefx_host_edge_swipe_may_start(mobile_platform_thread(), edgeStart.x, edgeStart.y) != 0;
+}
+
+// The scroll views and pans of the native views wait for it. It fails at once away from the edge
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
+        shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    return [other isKindOfClass:UIPanGestureRecognizer.class];
 }
 
 @end
 
-static __weak UIView *nativeViewsHost;
 static MobileFxNativeViewsController *nativeViewsController;
 
 // Native views go below glass's host view, and show through the holes of the transparent stage

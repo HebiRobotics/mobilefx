@@ -21,7 +21,7 @@
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_back(void *thread);
-void mobile_platform_opened(void *thread, char *path);
+void mobile_platform_opened(void *thread, char **paths, int count);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
@@ -141,9 +141,27 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeBac
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpened(
-        JNIEnv *env, jclass type, jstring path) {
-    char *pathChars = mobile_platform_utf8_chars(env, path);
-    mobile_platform_opened(mobile_platform_thread(), pathChars);
+        JNIEnv *env, jclass type, jobjectArray paths) {
+    jsize count = (*env)->GetArrayLength(env, paths);
+    char **pathChars = malloc(count * sizeof(char *));
+    if (pathChars == NULL) {
+        return;
+    }
+    int copied = 0;
+    for (jsize i = 0; i < count; i++) {
+        jstring path = (*env)->GetObjectArrayElement(env, paths, i);
+        char *chars = mobile_platform_utf8_chars(env, path);
+        if (chars != NULL) {
+            pathChars[copied++] = chars;
+        }
+        (*env)->DeleteLocalRef(env, path);
+    }
+    if (copied > 0) {
+        mobile_platform_opened(mobile_platform_thread(), pathChars, copied);
+    }
+    for (int i = 0; i < copied; i++) {
+        free(pathChars[i]);
+    }
     free(pathChars);
 }
 

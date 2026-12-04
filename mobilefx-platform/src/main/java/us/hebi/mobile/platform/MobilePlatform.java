@@ -628,30 +628,33 @@ public final class MobilePlatform {
      * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
      * temp directory's "opened" while the system lets it read the original, under the original's
      * name, so a later file of that name replaces it. Of two that arrive together the second is
-     * name-1.pdf. The copy is the listener's to move or delete.
+     * name-1.pdf. The copies are the listener's to move or delete.
      *
-     * @param listener called with the copy. Files that arrived before the first listener, as the
-     *                 one the app was started with, go to that one right here
+     * @param listener called with the copies of one share together once the last is done, one for a
+     *                 single file. In the order of the share on Android, in any order on iOS. One that
+     *                 could not be copied is logged and left out, and without any there is no call.
+     *                 Files that arrived before the first listener, as those the app was started with,
+     *                 go to that one right here, still a call per share
      * @param executor runs the listener, also for the files that arrived before. Platform::runLater for the
      *                 JavaFX thread or Runnable::run for the platform's thread
      */
-    public static void addFileOpenListener(Consumer<Path> listener, Executor executor) {
+    public static void addFileOpenListener(Consumer<List<Path>> listener, Executor executor) {
         addOpenListener(listener, Objects.requireNonNull(executor, "executor"));
     }
 
-    private static void addOpenListener(Consumer<Path> listener, Executor executor) {
-        List<Path> waiting;
+    private static void addOpenListener(Consumer<List<Path>> listener, Executor executor) {
+        List<List<Path>> waiting;
         synchronized (openedBefore) {
             openListeners.add(listener, executor);
             waiting = List.copyOf(openedBefore);
             openedBefore.clear();
         }
-        for (Path file : waiting) {
-            executor.execute(() -> listener.accept(file));
+        for (List<Path> files : waiting) {
+            executor.execute(() -> listener.accept(files));
         }
     }
 
-    public static void removeFileOpenListener(Consumer<Path> listener) {
+    public static void removeFileOpenListener(Consumer<List<Path>> listener) {
         openListeners.remove(listener);
     }
 
@@ -779,22 +782,30 @@ public final class MobilePlatform {
         appStateListeners.deliver(listener -> listener.accept(state));
     }
 
-    // A host that takes the files itself calls it with a copy in the app's own storage, the others
-    // leave it to MobileHost.opened and mobile_platform_open_url
+    // A host that takes the files itself calls it with the copies of one share in the app's own storage, the others
+    // leave it to MobileHost.opened, mobile_platform_open_url and mobile_platform_open_url_contexts
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened")
-    static void opened(IsolateThread thread, CCharPointer path) {
-        Path file = Path.of(CTypeConversion.toJavaString(path));
+    static void opened(IsolateThread thread, CCharPointerPointer paths, int count) {
+        List<Path> files = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            files.add(Path.of(CTypeConversion.toJavaString(paths.read(i))));
+        }
+        opened(List.copyOf(files));
+    }
+
+    static void opened(List<Path> files) {
         synchronized (openedBefore) {
             if (openListeners.isEmpty()) {
-                openedBefore.add(file);
+                openedBefore.add(files);
                 return;
             }
         }
-        openListeners.deliver(listener -> listener.accept(file));
+        openListeners.deliver(listener -> listener.accept(files));
     }
 
-    // mobile_platform_open_url on iOS and MobileHost.opened on Android, with a URL that is no file
+    // mobile_platform_open_url and mobile_platform_open_url_contexts on iOS and MobileHost.opened on Android, with a URL
+    // that is no file
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened_url")
     static void openedUrl(IsolateThread thread, CCharPointer chars) {
@@ -869,8 +880,8 @@ public final class MobilePlatform {
     private static final Listeners<Runnable> displayListeners = new Listeners<>();
     private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
     private static final Listeners<Runnable> powerListeners = new Listeners<>();
-    private static final Listeners<Consumer<Path>> openListeners = new Listeners<>();
-    private static final List<Path> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
+    private static final Listeners<Consumer<List<Path>>> openListeners = new Listeners<>();
+    private static final List<List<Path>> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
     private static final Listeners<Consumer<String>> urlListeners = new Listeners<>();
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static volatile BooleanSupplier backHandler;

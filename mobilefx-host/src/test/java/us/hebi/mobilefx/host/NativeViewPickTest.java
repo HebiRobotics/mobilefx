@@ -1,7 +1,9 @@
 package us.hebi.mobilefx.host;
 
+import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.AfterEach;
@@ -9,10 +11,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.ControlClock;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.host.internal.NativeViewHole;
 import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -99,6 +109,114 @@ public class NativeViewPickTest {
         });
     }
 
+    @Test
+    public void edgeSwipeStartsOnlyOnAViewThatIsPicked() throws Exception {
+        var shell = showShell();
+        FxTester.runAndWait(() -> {
+            shell.push(new Page("Page", view));
+            FxTester.layoutPulse(scene);
+            assertTrue(swipe(5, 250));
+            assertFalse(swipe(100, 250), "away from the edge");
+            assertFalse(swipe(5, 5), "over the bar");
+            var dialog = new Pane();
+            ((MobileRoot) scene.getRoot()).showOverlay(dialog);
+            FxTester.layoutPulse(scene);
+            assertFalse(swipe(5, 250), "under an overlay");
+            ((MobileRoot) scene.getRoot()).hideOverlay(dialog);
+        });
+    }
+
+    // UIKit's recognizer over the view, whose cancel lifts as its end
+    @Test
+    public void edgeSwipeOverTheViewSwipesBack() throws Exception {
+        var shell = showShell();
+        FxTester.runAndWait(() -> {
+            ControlClock.step(true);
+            try {
+                var page = new Page("Page", view);
+                shell.push(page);
+                FxTester.layoutPulse(scene);
+                edgeSwipe(100);
+                assertSame(page, shell.getCurrentPage(), "short of half");
+                edgeSwipe(250);
+                assertNotSame(page, shell.getCurrentPage(), "past half");
+
+                shell.push(page);
+                FxTester.layoutPulse(scene);
+                edgeSwipe(TOUCH_PRESS, 5);
+                edgeSwipe(TOUCH_MOVE, 20);
+                shell.back();
+                assertNull(view.getScene());
+                edgeSwipe(TOUCH_LIFT, 100);
+            } finally {
+                ControlClock.step(false);
+            }
+        });
+    }
+
+    @Test
+    public void edgeSwipeReportsAThrowingFilter() throws Exception {
+        var shell = showShell();
+        FxTester.runAndWait(() -> {
+            var thread = Thread.currentThread();
+            var previous = thread.getUncaughtExceptionHandler();
+            var reported = new ArrayList<Throwable>();
+            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+            var failure = new IllegalStateException("filter");
+            EventHandler<MouseEvent> filter = event -> {
+                throw failure;
+            };
+            ControlClock.step(true);
+            try {
+                var page = new Page("Page", view);
+                shell.push(page);
+                FxTester.layoutPulse(scene);
+                scene.addEventFilter(MouseEvent.MOUSE_PRESSED, filter);
+                edgeSwipe(250);
+                assertEquals(List.of(failure), reported);
+                assertSame(page, shell.getCurrentPage());
+
+                scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, filter);
+                edgeSwipe(250);
+                assertNotSame(page, shell.getCurrentPage(), "the next swipe");
+            } finally {
+                scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, filter);
+                ControlClock.step(false);
+                thread.setUncaughtExceptionHandler(previous);
+            }
+        });
+    }
+
+    // a finger that rests before it lifts
+    private void edgeSwipe(double lift) {
+        edgeSwipe(TOUCH_PRESS, 5);
+        edgeSwipe(TOUCH_MOVE, 20);
+        edgeSwipe(TOUCH_MOVE, lift);
+        ControlClock.advance(1_000_000_000L);
+        edgeSwipe(TOUCH_LIFT, lift);
+        FxTester.finishTransitions();
+    }
+
+    private void edgeSwipe(int phase, double x) {
+        HostBridge.edgeSwipe(null, phase, scene.getWindow().getX() + scene.getX() + x, scene.getWindow().getY() + scene.getY() + 250);
+    }
+
+    private Shell showShell() throws Exception {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        scene = FxTester.showScene(() -> {
+            view = MobileFx.nativeView(NativeViewHandle.of(7));
+            shell.addTab("Root", Icons.CHECK, new Page("Root", new Pane()));
+            var scene = new Scene(new MobileRoot(shell), 300, 400);
+            scene.getPreferences().setReducedMotion(true);
+            return scene;
+        }, 300, 400);
+        return shell;
+    }
+
+    private boolean swipe(double x, double y) {
+        return HostBridge.edgeSwipeMayStart(null, scene.getWindow().getX() + scene.getX() + x, scene.getWindow().getY() + scene.getY() + y) == 1;
+    }
+
     private Pane show() throws Exception {
         view = FxTester.runAndWait(() -> MobileFx.nativeView(NativeViewHandle.of(7)));
         view.setLayoutX(50);
@@ -121,5 +239,10 @@ public class NativeViewPickTest {
 
     private NativeView view;
     private Scene scene;
+
+    // mobilefx_host.m's
+    private static final int TOUCH_PRESS = 0;
+    private static final int TOUCH_MOVE = 1;
+    private static final int TOUCH_LIFT = 2;
 
 }

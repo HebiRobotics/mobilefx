@@ -36,9 +36,9 @@ import java.util.zip.ZipFile;
  * common directory on the include path. The image calls into them through @CFunction, their JNI
  * functions are for ART on Android. An archive holds the sources the selection keeps and is linked whole,
  * because the host calls into them as well (JNI functions of its own, Objective-C classes), and their JNI
- * symbols are exported, as are
- * the functions of mobile_platform.h that a host calls. The image's main class and its main are
- * registered for a host that runs it by name, and MobileLoggerFinder is the image's System.LoggerFinder.
+ * symbols are exported, as are the functions that the metadata entries export for a host. The image's
+ * main class and its main are registered for a host that runs it by name, and MobileLoggerFinder is the
+ * image's System.LoggerFinder.
  * An entry's META-INF/mobile/native/&lt;os&gt;/lib*.a, with ios-simulator apart from ios, are linked as prebuilt
  * archives, resolved lazily, so only the objects the image references enter it. Symbols that only the host
  * reaches (Java_* through ART) are not kept that way and belong in the sources.
@@ -172,14 +172,11 @@ public class MobileLinkFeature implements Feature {
             linked.forEach(archive -> options.add(archive.toString()));
             options.add("-Wl,--no-whole-archive");
             options.add("-landroid");
-            write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n    mobile_platform_add_start_param;\n};\n");
+            write(exports, androidExports(selection == null ? Set.of() : selection.androidExports()));
             options.add("-Wl,--version-script," + exports);
         } else {
             linked.forEach(archive -> options.add("-Wl,-force_load," + archive));
-            // ld64 fails on a listed name without a wildcard that no archive defines
-            write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n_mobile_platform_open_url\n"
-                    + "_mobile_platform_did_register_for_remote_notifications\n_mobile_platform_did_fail_to_register_for_remote_notifications\n"
-                    + "_mobile_platform_did_receive_remote_notification\n_mobile_platform_handles_remote_notifications\n");
+            write(exports, iosExports(selection == null ? Set.of() : selection.iosExports()));
             options.add("-Wl,-exported_symbols_list," + exports);
         }
         prebuiltArchives.forEach(archive -> options.add(archive.toString()));
@@ -187,6 +184,20 @@ public class MobileLinkFeature implements Feature {
             options.forEach(linkerInvocation::addNativeLinkerOption);
             return linkerInvocation;
         });
+    }
+
+    // A linker version script
+    static String androidExports(Set<String> functions) {
+        StringBuilder script = new StringBuilder("{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n");
+        functions.forEach(function -> script.append("    ").append(function).append(";\n"));
+        return script.append("};\n").toString();
+    }
+
+    // ld64 fails on a listed name without a wildcard that no archive defines
+    static String iosExports(Set<String> functions) {
+        StringBuilder list = new StringBuilder("_JNI_OnLoad*\n_Java_*\n");
+        functions.forEach(function -> list.append("_").append(function).append("\n"));
+        return list.toString();
     }
 
     // The native sources of an entry that the selection keeps, in their order

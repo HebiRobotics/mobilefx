@@ -375,6 +375,247 @@ public class ShellBackTest {
         throw new AssertionError("no horizontal bar in " + scroll);
     }
 
+    // the host's finger on a native view, whose swipe arrives as the mouse's
+    @FxTest
+    public void nativeViewStartsTheSwipeBackAtTheEdge() {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        FxTester.runAndWait(() -> {
+            var view = nativeView();
+            var shell = new Shell();
+            var rootView = nativeView();
+            shell.addTab("Root", Icons.CHECK, page(rootView));
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            layOut(shell);
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(rootView, 5, EDGE_Y), "at the root page");
+
+            shell.push(page(view));
+            FxTester.finishTransitions();
+            layOut(shell);
+            assertTrue(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y));
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 60, EDGE_Y), "away from the edge");
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(nativeView(), 5, EDGE_Y), "outside of a shell");
+
+            // on Android the Views scheme's alone has the drawer's
+            for (var scheme : MobileTheme.AndroidMotion.values()) {
+                var androidView = nativeView();
+                var android = drawerShell(androidView, MobileOs.ANDROID);
+                MotionScenes.setAndroidMotion(android.getScene(), scheme);
+                layOut(android);
+                assertEquals(scheme == MobileTheme.AndroidMotion.VIEWS,
+                        MobileTheme.Host.startsEdgeSwipe(androidView, 5, EDGE_Y), scheme.name());
+            }
+        });
+    }
+
+    @FxTest
+    public void edgeSwipeOverANativeViewShowsTheDrawer() {
+        FxTester.runAndWait(() -> {
+            var view = nativeView();
+            var shell = drawerShell(view, MobileOs.IOS);
+            layOut(shell);
+
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 60, EDGE_Y), "away from the edge");
+
+            shell.showSheet(new StackPane());
+            FxTester.finishTransitions();
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y), "under a sheet");
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+
+            // before its first layout
+            shell = drawerShell(view, MobileOs.IOS);
+            MobileRoot.of(shell).applyCss();
+            long[] nanos = {0};
+            shell.getDrawer().nanoTime = () -> nanos[0];
+            fire(view, MouseEvent.MOUSE_PRESSED, 5);
+            for (double x = 20; x <= 100; x += 10) {
+                nanos[0] += TOUCH_NANOS;
+                fire(view, MouseEvent.MOUSE_DRAGGED, x);
+            }
+            fire(view, MouseEvent.MOUSE_RELEASED, 100);
+            layOut(shell);
+            FxTester.finishTransitions();
+            assertTrue(shell.isDrawerShowing(), "flung before the layout");
+            closeDrawer(shell);
+
+            shell.setDrawer(null);
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y), "without a drawer");
+        });
+    }
+
+    @FxTest
+    public void edgeSwipeOverANativeViewGoesBackBeforeAnInnerDrawer() {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        FxTester.runAndWait(() -> {
+            var view = nativeView();
+            var inner = new Shell();
+            inner.addTab("Inner", Icons.CHECK, page(view));
+            inner.setDrawer(new NavigationDrawer("Title"));
+            var outer = new Shell();
+            outer.addTab("Root", Icons.CHECK, page(new StackPane()));
+            var scene = new Scene(new MobileRoot(outer), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            layOut(outer);
+            var pushed = page(inner);
+            outer.push(pushed);
+            FxTester.finishTransitions();
+            layOut(outer);
+            long[] nanos = {0};
+            outer.nanoTime = () -> nanos[0];
+
+            fire(view, MouseEvent.MOUSE_PRESSED, 5);
+            for (double x = 20; x <= 300; x += 10) {
+                nanos[0] += TOUCH_NANOS;
+                fire(view, MouseEvent.MOUSE_DRAGGED, x);
+            }
+            nanos[0] += 1_000_000_000L;
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            FxTester.finishTransitions();
+            assertNotSame(pushed, outer.getCurrentPage());
+            assertFalse(inner.isDrawerShowing());
+        });
+    }
+
+    // each takes the drawer from a swipe over a native view, whose other drags and release do nothing
+    @FxTest
+    public void edgeSwipeOverANativeViewLosesTheDrawer() {
+        FxTester.runAndWait(() -> {
+            var view = nativeView();
+            var shell = drawerShell(view, MobileOs.IOS);
+            var drawer = shell.getDrawer();
+            long[] nanos = {0};
+            drawer.nanoTime = () -> nanos[0];
+            layOut(shell);
+
+            // a press, whose release never came
+            swipeDrawer(shell, view, 0.6);
+            nanos[0] += 1_000_000_000L;
+            fire(view, MouseEvent.MOUSE_PRESSED, 100);
+            fire(view, MouseEvent.MOUSE_RELEASED, 100);
+            FxTester.finishTransitions();
+            assertEquals(0, drawer.getPanel().getTranslateX(), 0.01, "pressed meanwhile");
+            closeDrawer(shell);
+
+            // hidden, and shown again
+            swipeDrawer(shell, view, 0.4);
+            shell.hideDrawer();
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            FxTester.finishTransitions();
+            assertNull(drawer.getParent(), "hidden");
+            swipeDrawer(shell, view, 0.4);
+            shell.hideDrawer();
+            shell.showDrawer();
+            FxTester.finishTransitions();
+            fire(view, MouseEvent.MOUSE_DRAGGED, 20);
+            fire(view, MouseEvent.MOUSE_RELEASED, 20);
+            FxTester.finishTransitions();
+            assertTrue(shell.isDrawerShowing(), "shown again");
+            assertEquals(0, drawer.getPanel().getTranslateX(), 0.01, "shown again");
+            closeDrawer(shell);
+
+            // a navigation
+            swipeDrawer(shell, view, 0.4);
+            shell.push(page(new StackPane()));
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            FxTester.finishTransitions();
+            assertFalse(shell.isDrawerShowing(), "pushed");
+            assertTrue(shell.back());
+            FxTester.finishTransitions();
+            layOut(shell);
+
+            // tiled
+            swipeDrawer(shell, view, 0.4);
+            MobileRoot.of(shell).resize(1210, 700);
+            MobileRoot.of(shell).layout();
+            assertTrue(shell.isDrawerTiled());
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 285, EDGE_Y), "tiled");
+            fire(view, MouseEvent.MOUSE_PRESSED, 5);
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            assertTrue(shell.isDrawerTiled());
+            assertFalse(drawer.isShowing());
+            layOut(shell);
+            assertFalse(shell.isDrawerTiled());
+
+            // replaced or removed, also before it starts
+            swipeDrawer(shell, view, 0.4);
+            var other = new NavigationDrawer("Other");
+            shell.setDrawer(other);
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            assertNull(other.getParent(), "replaced");
+            FxTester.finishTransitions();
+            assertNull(drawer.getParent(), "replaced");
+            swipeDrawer(shell, view, 0.4);
+            shell.setDrawer(null);
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            FxTester.finishTransitions();
+            assertNull(other.getParent(), "removed");
+            shell.setDrawer(other);
+            fire(view, MouseEvent.MOUSE_PRESSED, 5);
+            shell.setDrawer(null);
+            fire(view, MouseEvent.MOUSE_DRAGGED, 300);
+            fire(view, MouseEvent.MOUSE_RELEASED, 300);
+            assertNull(other.getParent(), "removed before it starts");
+        });
+    }
+
+    private static Shell drawerShell(Node content, MobileOs platform) {
+        var shell = new Shell();
+        shell.addTab("Root", Icons.CHECK, page(content));
+        shell.setDrawer(new NavigationDrawer("Title"));
+        var scene = new Scene(new MobileRoot(shell), 393, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(false);
+        return shell;
+    }
+
+    // the mouse's, part of the drawer's width
+    private static void swipeDrawer(Shell shell, Node view, double part) {
+        fire(view, MouseEvent.MOUSE_PRESSED, 5);
+        fire(view, MouseEvent.MOUSE_DRAGGED, 30);
+        layOut(shell);
+        double width = shell.getDrawer().getPanel().getWidth();
+        fire(view, MouseEvent.MOUSE_DRAGGED, 30 + part * width);
+        assertEquals((part - 1) * width, shell.getDrawer().getPanel().getTranslateX(), 0.01, "follows the finger");
+    }
+
+    private static void closeDrawer(Shell shell) {
+        shell.hideDrawer();
+        FxTester.finishTransitions();
+    }
+
+    private static NativeView nativeView() {
+        return new NativeView(new NativeView.Handle() {
+            @Override
+            public void setFrame(double x, double y, double width, double height) {
+            }
+
+            @Override
+            public void setShown(boolean shown) {
+            }
+
+            @Override
+            public void setInteractive(boolean interactive) {
+            }
+
+            @Override
+            public int getId() {
+                return 5;
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+    }
+
     /**
      * Presses the left edge of a pushed page and drags to the right at a steady speed, which the screen reports
      * every 8 ms, then lifts with the last drag

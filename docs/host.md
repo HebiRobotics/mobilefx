@@ -26,7 +26,7 @@ On Android, `FxActivity` covers the window with its theme's window background un
 
 An activity's theme takes precedence over the application's theme, so a brand theme on the app's `<application>` does not reach the launch screen. To bring it there on Android 10 and later, the app repeats `FxActivity` in its own manifest with `android:theme` and `tools:replace="android:theme"` (and `xmlns:tools` on the manifest). That theme has to bring its own night variant. Before Android 10 the activity sets the light theme itself, so the cover is light regardless of the manifest.
 
-Both hosts pass on whatever opens the app. `MobilePlatform.addFileOpenListener` receives the files that another app hands over. `MobilePlatform.addUrlOpenListener` receives the URLs of the app's custom schemes and of its universal links or App Links, including the one the app was started with.
+Both hosts pass on whatever opens the app. `MobilePlatform.addFileOpenListener` receives the files that another app hands over, those of one share together. `MobilePlatform.addUrlOpenListener` receives the URLs of the app's custom schemes and of its universal links or App Links, including the one the app was started with.
 
 The app still declares these itself. A scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest. That filter has the action VIEW, the categories DEFAULT and BROWSABLE, and a data element with the scheme. A web domain needs the associated domains entitlement on iOS. On Android it needs an intent filter with `autoVerify` plus the site's `assetlinks.json`. `example-services` declares the scheme `hebiservices` both ways, with the iOS one in a `Partial-Info.plist`.
 

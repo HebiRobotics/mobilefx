@@ -6,13 +6,14 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The prebuilt archives an entry ships for one os, and which native sources go into an entry's archive
+ * The prebuilt archives an entry ships for one os, which native sources go into an entry's archive, and what an image exports
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -42,6 +43,15 @@ public class MobileLinkFeatureTest {
         assertEquals(List.of("native/common/shared.c", "native/android/media.c"),
                 MobileLinkFeature.includedSources(sources, Set.of("native/android/camera.c")));
         assertEquals(List.of(), MobileLinkFeature.includedSources(sources, Set.copyOf(sources)));
+    }
+
+    @Test
+    public void anImageExportsTheJniFunctionsAndTheListedOnes() {
+        Set<String> functions = new LinkedHashSet<>(List.of("mobile_platform_thread", "mobile_platform_start"));
+        assertEquals("{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n    mobile_platform_start;\n};\n",
+                MobileLinkFeature.androidExports(functions));
+        assertEquals("_JNI_OnLoad*\n_Java_*\n_mobile_platform_thread\n_mobile_platform_start\n", MobileLinkFeature.iosExports(functions));
+        assertEquals("_JNI_OnLoad*\n_Java_*\n", MobileLinkFeature.iosExports(Set.of()));
     }
 
 }

@@ -1,6 +1,28 @@
 {
   "mobile": [
     {
+      "name": "platform",
+      "android": {
+        "exports": [
+          "mobile_platform_thread",
+          "mobile_platform_add_start_param"
+        ]
+      },
+      "ios": {
+        "exports": [
+          "mobile_platform_start",
+          "mobile_platform_thread",
+          "mobile_platform_add_start_param",
+          "mobile_platform_open_url",
+          "mobile_platform_open_url_contexts",
+          "mobile_platform_did_register_for_remote_notifications",
+          "mobile_platform_did_fail_to_register_for_remote_notifications",
+          "mobile_platform_did_receive_remote_notification",
+          "mobile_platform_handles_remote_notifications"
+        ]
+      }
+    },
+    {
       "name": "network",
       "condition": { "methodReached": [ "us.hebi.mobile.network.MobileNetwork#setMulticastEnabled", "us.hebi.mobile.network.MobileNetwork#setReceiveBufferSize" ] },
       "android": {

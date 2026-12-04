@@ -8,9 +8,14 @@ import com.sun.javafx.scene.input.PickResultChooser;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.event.Event;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
@@ -27,6 +32,7 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TouchSamples;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
+import us.hebi.mobilefx.host.internal.FxThread;
 import us.hebi.mobilefx.host.internal.NativeViewCut;
 import us.hebi.mobilefx.host.internal.NativeViewHole;
 
@@ -319,6 +325,51 @@ final class HostBridge {
         });
     }
 
+    // The edge swipe of UIKit over a native view, from the recognizer in mobilefx_host.m on the FX thread: whether one
+    // may start where the finger went down, in scene px on the screen, over the view that pickNativeView finds
+    @CEntryPoint(name = "mobilefx_host_edge_swipe_may_start")
+    static int edgeSwipeMayStart(IsolateThread thread, double x, double y) {
+        NativeView view = pickedView(x, y);
+        if (view == null) {
+            return 0;
+        }
+        Point2D point = toScene(view.getScene(), x, y);
+        return MobileTheme.Host.startsEdgeSwipe(view, point.getX(), point.getY()) ? 1 : 0;
+    }
+
+    // Its press where the finger went down, then its moves and its lift, also a cancel's, x and y as above: mouse
+    // events at the view picked at the press, as JavaFX's from glass's touches. Not synthesized, the system's samples
+    // are of the touches of glass's views only
+    @CEntryPoint(name = "mobilefx_host_edge_swipe")
+    static void edgeSwipe(IsolateThread thread, int phase, double x, double y) {
+        if (phase == TOUCH_PRESS) {
+            edgeSwipeView = pickedView(x, y);
+        }
+        NativeView view = edgeSwipeView;
+        if (phase == TOUCH_LIFT) {
+            edgeSwipeView = null;
+        }
+        Scene scene = view == null ? null : view.getScene();
+        if (scene == null || scene.getWindow() == null) {
+            return;
+        }
+        Point2D point = toScene(scene, x, y);
+        var type = phase == TOUCH_PRESS ? MouseEvent.MOUSE_PRESSED : phase == TOUCH_LIFT ? MouseEvent.MOUSE_RELEASED : MouseEvent.MOUSE_DRAGGED;
+        // a throw of an app's handler goes to the uncaught handler, as one from glass's events does
+        try {
+            Event.fireEvent(view, new MouseEvent(type, point.getX(), point.getY(), x, y, MouseButton.PRIMARY, 1, false, false, false, false,
+                    phase != TOUCH_LIFT, false, false, false, false, false, new PickResult(view, point.getX(), point.getY())));
+        } catch (Throwable e) {
+            FxThread.reportUncaught(e);
+        }
+    }
+
+    // a point in scene px on the screen in a shown scene
+    private static Point2D toScene(Scene scene, double x, double y) {
+        Window window = scene.getWindow();
+        return new Point2D(x - window.getX() - scene.getX(), y - window.getY() - scene.getY());
+    }
+
     private static void sample(int phase, long nanos, double x, double y) {
         if (phase == TOUCH_LIFT) {
             touchLiftNanos = nanos;
@@ -373,6 +424,9 @@ final class HostBridge {
     private static final int TOUCH_LIFT = 2;
     // a tenth of a second of a screen that samples 640 times a second, phones do 120 to 480
     private static final int TOUCH_SAMPLES = 64;
+
+    // FX thread only: the view of the edge swipe that a finger holds, null for none
+    private static NativeView edgeSwipeView;
 
     // FX thread only: the newest samples of the finger
     private static final long[] touchNanos = new long[TOUCH_SAMPLES];

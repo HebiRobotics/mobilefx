@@ -76,6 +76,15 @@ public class MobileMetadataTest {
     }
 
     @Test
+    public void readsExports() {
+        MobileMetadata.Entry camera = parse(CAMERA.replace("\"natives\"", "\"exports\": [ \"mobile_camera_start\" ], \"natives\"")).entries.getFirst();
+        assertEquals(List.of("mobile_camera_start"), camera.android.exports);
+        assertEquals(List.of("mobile_camera_start"), camera.ios.exports);
+        assertEquals(List.of(), parse(CAMERA).entries.getFirst().android.exports);
+        assertEquals(List.of(), parse(CAMERA).entries.getFirst().ios.exports);
+    }
+
+    @Test
     public void readsMethodReached() {
         MobileMetadata.Entry camera = parse(CAMERA.replace("\"typeReached\": \"us.hebi.mobile.camera.MobileCamera\"",
                 "\"methodReached\": [ \"us.hebi.mobile.camera.MobileCamera#open\", \"us.hebi.mobile.camera.MobileCamera#record\" ]")).entries.getFirst();

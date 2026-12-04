@@ -955,6 +955,22 @@ public final class MobileTheme {
             systemCut = cut;
         }
 
+        /**
+         * Whether a shell around a native view swipes back or opens its drawer for a finger that goes down on the
+         * platform's view there, whose touches JavaFX does not get
+         *
+         * @param sceneX [scene px] where the finger went down
+         * @param sceneY [scene px] where the finger went down
+         */
+        public static boolean startsEdgeSwipe(NativeView view, double sceneX, double sceneY) {
+            for (Node node = view; node != null; node = node.getParent()) {
+                if (node instanceof Shell shell && shell.startsSwipeOver(view, sceneX, sceneY)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private Host() {
         }
 

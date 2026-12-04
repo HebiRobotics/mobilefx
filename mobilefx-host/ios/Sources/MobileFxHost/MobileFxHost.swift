@@ -73,10 +73,8 @@ public enum MobileFxHost {
         if contexts.isEmpty {
             return
         }
-        let openUrl: OpenUrl = symbol("mobile_platform_open_url")
-        for context in contexts {
-            openUrl(context.url as NSURL, context.options.openInPlace)
-        }
+        let openUrlContexts: OpenUrlContexts = symbol("mobile_platform_open_url_contexts")
+        openUrlContexts(contexts as NSSet)
     }
 
     // A universal link, which goes to the URL open listeners of MobilePlatform as a custom scheme's URL does
@@ -123,6 +121,7 @@ public enum MobileFxHost {
     private typealias IsolateThread = @convention(c) () -> OpaquePointer?
     private typealias Launch = @convention(c) (OpaquePointer?, UnsafeMutablePointer<CChar>?) -> Int32
     private typealias OpenUrl = @convention(c) (NSURL, Bool) -> Void
+    private typealias OpenUrlContexts = @convention(c) (NSSet) -> Void
     private typealias RemoteToken = @convention(c) (NSData) -> Void
     private typealias RemoteError = @convention(c) (NSError) -> Void
     private typealias RemoteMessage = @convention(c) (NSDictionary) -> Void

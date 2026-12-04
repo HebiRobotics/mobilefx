@@ -86,6 +86,18 @@ public class MobileMetadataSelectionTest {
     }
 
     @Test
+    public void exportsGoWithTheirEntry() {
+        String json = METADATA.replace("\"permissions\"", "\"exports\": [ \"mobile_camera_start\" ], \"permissions\"")
+                .replace("\"usageDescriptions\"", "\"exports\": [ \"mobile_camera_stop\" ], \"usageDescriptions\"");
+        for (boolean reached : List.of(true, false)) {
+            MobileMetadataSelection selection = new MobileMetadataSelection(classPath(json, Set.of(DALVIK_CAMERA, SHARED)), CAMERA::equals,
+                    method -> true, name -> reached, method -> true);
+            assertEquals(reached ? Set.of("mobile_camera_start") : Set.of(), selection.androidExports());
+            assertEquals(reached ? Set.of("mobile_camera_stop") : Set.of(), selection.iosExports());
+        }
+    }
+
+    @Test
     public void aReachedMethodIncludesItsEntry() {
         MobileMetadataSelection selection = selectByMethod(OPEN::equals, true);
         assertEquals(Set.of(), selection.excludedFiles("camera.jar"));

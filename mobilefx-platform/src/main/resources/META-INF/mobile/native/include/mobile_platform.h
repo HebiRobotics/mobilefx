@@ -46,13 +46,18 @@ static inline const char *mobile_platform_utf8(NSString *string) {
     return string == nil ? "" : string.UTF8String;
 }
 
-// Hands a file that another app opened this one with to the image's file open listeners, see
-// MobilePlatform.addFileOpenListener: the URL of a UIOpenURLContext, of a scene's openURLContexts or of its
-// connection options after a start by the open, with the context's options.openInPlace. Copies the
-// original under its security scope, or moves the copy the system left in Documents/Inbox, into the
-// temp directory's "opened" and calls the entry point mobile_platform_opened with the result. A URL
-// that is no file, of a custom scheme or a universal link's (an NSUserActivity's webpageURL), goes to
-// the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on any thread.
+@class UIOpenURLContext;
+
+// Hands the files that another app opened this one with to the image's file open listeners, see
+// MobilePlatform.addFileOpenListener, all of a call together: a scene's openURLContexts or the urlContexts of its
+// connection options after a start by the open. Copies each original under its security scope, or moves the copy the
+// system left in Documents/Inbox, into the temp directory's "opened" and calls the entry point mobile_platform_opened
+// with those that could be copied, in no order as the set has none. A URL that is no file, of a custom scheme, goes to
+// the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on the main thread.
+void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts);
+
+// The same for a single URL, of a file or a universal link's (an NSUserActivity's webpageURL). Returns at once, on the
+// main thread for a file and on any thread for other URLs.
 void mobile_platform_open_url(NSURL *url, bool inPlace);
 
 // The app delegate's calls about remote notifications for MobilePush of mobilefx-incubator, which MobileFxHost's app
