@@ -34,9 +34,9 @@ import java.util.ResourceBundle;
 
 /**
  * What a screen reader gets of the showing windows: the nodes that JavaFX's own accessibility gives a role
- * a reader speaks, as a flat list in the order of the scene graph, each with what it says and where it is on
- * the screen, a list's rows in their order with their place and the scroll pane or list they scroll in. A control
- * is one element, the reader does not go into its skin.
+ * spoken by a reader. They form a flat list in the order of the scene graph, each with what it says and where it
+ * is on the screen. A list's rows come in their order, with their position and the scroll pane or list they scroll
+ * in. A control is one element, and the reader does not go into its skin.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -44,7 +44,7 @@ import java.util.ResourceBundle;
 final class AccessibleTree {
 
     /**
-     * What the host makes of an element, by its order (mobilefx_host.m and FxActivity)
+     * What the host makes of an element, by ordinal (mobilefx_host.m and FxActivity)
      */
     enum Kind {
         BUTTON, SWITCH, TOGGLE_BUTTON, CHECK_BOX, RADIO_BUTTON, TEXT_FIELD, TEXT, LIST_ITEM, LINK, SLIDER, TAB, POPUP_BUTTON,
@@ -74,7 +74,7 @@ final class AccessibleTree {
     static final int NATIVE_CONTENT = 1 << 8; // a native view whose own content the reader enters
 
     /**
-     * The elements of every showing window, the stage's before its popups, which lie above it. A native view reads
+     * The elements of every showing window, the stage's before its popups, which lie above it. A native view is read
      * after the window's elements drawn over it, e.g. a map's buttons before its streets
      */
     List<Element> build() {
@@ -103,8 +103,8 @@ final class AccessibleTree {
     }
 
     /**
-     * The sheet, dialog, menu or page that the node is in, the nearest node above it with the role description
-     * "pane", whose text is the pane's title as Compose's paneTitle. Null for none
+     * The sheet, dialog, menu, or page that the node is in: the nearest node above it with the role description
+     * "pane", whose text is the pane's title, as Compose's paneTitle. Null for none
      */
     static Node paneOf(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
@@ -123,10 +123,10 @@ final class AccessibleTree {
     }
 
     /**
-     * What a double tap does: a text field takes the focus with its keyboard up, as a tap on it, a list's row is selected and the list fired, a text does
-     * nothing as native static text, anything else fires, which the library's nodes with a role answer like a tap. A
-     * stock tab is selected by the focus, the shell's fires. A disabled node does nothing, as Compose's delegate
-     * refuses the click of a disabled node
+     * What a double tap does. A text field takes the focus with its keyboard up, as with a tap on it. A list's row is
+     * selected and the list fired. A text does nothing, as native static text. Anything else fires, which the library's
+     * nodes with a role handle like a tap. A stock tab is selected by the focus, while the shell's tab fires. A
+     * disabled node does nothing, as Compose's delegate refuses the click of a disabled node
      */
     static void activate(Node node, Kind kind) {
         if (is(node, AccessibleAttribute.DISABLED)) {
@@ -152,7 +152,7 @@ final class AccessibleTree {
                 node.executeAccessibleAction(AccessibleAction.FIRE);
                 node.executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
             }
-            // a ChoiceBox, ComboBox or DatePicker opens on EXPAND and ignores FIRE, a MenuButton opens on FIRE
+            // a ChoiceBox, ComboBox, or DatePicker opens on EXPAND and ignores FIRE. A MenuButton opens on FIRE
             case POPUP_BUTTON -> {
                 Object role = node.queryAccessibleAttribute(AccessibleAttribute.ROLE);
                 node.executeAccessibleAction(role == AccessibleRole.COMBO_BOX || role == AccessibleRole.DATE_PICKER
@@ -162,7 +162,7 @@ final class AccessibleTree {
         }
     }
 
-    // A disabled slider stays, a stock Slider would step by INCREMENT. PaginationSkin takes neither action
+    // A disabled slider stays, while a stock Slider would step by INCREMENT. PaginationSkin handles neither action
     static void adjust(Node node, boolean up) {
         if (is(node, AccessibleAttribute.DISABLED)) {
             return;
@@ -175,9 +175,9 @@ final class AccessibleTree {
     }
 
     /**
-     * VoiceOver's two-finger scrub, which UIKit takes to dismiss a presented view controller or pop a pushed one: the
-     * Escape key of a keyboard, on which the library's MobileRoot closes its top menu, popover or sheet or cancels its
-     * dialog, and else its Shell goes back a page
+     * VoiceOver's two-finger scrub, which UIKit uses to dismiss a presented view controller or pop a pushed one. It
+     * acts as the Escape key of a keyboard, on which the library's MobileRoot closes its top menu, popover, or sheet,
+     * or cancels its dialog, and otherwise its Shell goes back a page
      */
     static void escape(Node node) {
         Scene scene = node.getScene();
@@ -190,8 +190,8 @@ final class AccessibleTree {
     }
 
     /**
-     * A page on along the element's scroll pane or list, as the platforms' scroll actions do: a list's last row
-     * that shows becomes its first. A carousel steps by its own increment
+     * Scrolls the element's scroll pane or list by a page, as the platforms' scroll actions do. Forward, a list's
+     * last visible row becomes its first. A carousel steps by its own increment
      */
     static void scroll(Element element, boolean forward) {
         Node scroller = element.scroller();
@@ -199,7 +199,7 @@ final class AccessibleTree {
             return;
         }
         if (bar(scroller) instanceof ScrollBar bar) {
-            // as a tap on the track beyond the thumb, which a list's bar takes for a page
+            // as a tap on the track beyond the thumb, which a list's bar treats as a page
             if (scrolls(bar, forward)) {
                 bar.adjustValue(forward ? bar.getMax() : bar.getMin());
             }
@@ -219,7 +219,7 @@ final class AccessibleTree {
                 return;
             }
         }
-        // the platform's view is one element that the host reads through to, a placeholder without a handle is none
+        // the platform's view is one element that the host reads through. A placeholder without a handle is no element
         if (node instanceof NativeView view) {
             Bounds shown = intersect(clip, node.localToScreen(node.getBoundsInLocal()));
             if (shown != null && view.getNativeId() != 0) {
@@ -231,7 +231,7 @@ final class AccessibleTree {
             }
             return;
         }
-        // a Pagination's dots, arrows and page number are one adjustable page control after its page, as UIPageControl
+        // a Pagination's dots, arrows, and page number are one adjustable page control after its page, as UIPageControl
         Node read = node.getParent() instanceof Pagination pagination && node.getStyleClass().contains("pagination-control")
                 ? pagination : node;
         Kind kind = read != node ? Kind.SPINNER : kindOf(node);
@@ -251,7 +251,7 @@ final class AccessibleTree {
             scroller = node;
         }
         int start = list.size();
-        // the node's own word on which of its children a reader gets, e.g. only the dialog over a page
+        // the node decides which of its children a reader gets, e.g. only the dialog over a page
         if (node.queryAccessibleAttribute(AccessibleAttribute.CHILDREN) instanceof List<?> children) {
             for (Object child : children) {
                 walk((Node) child, clip, scroller, list);
@@ -278,16 +278,16 @@ final class AccessibleTree {
             value = pagination.getPageCount() == Pagination.INDETERMINATE ? String.valueOf(pagination.getCurrentPageIndex() + 1)
                     : String.format(word("page.position"), pagination.getCurrentPageIndex() + 1, pagination.getPageCount());
         } else if (kind == Kind.SPINNER) {
-            // a Spinner's text is its value, a wheel's its accessible text
+            // a Spinner's text is its value, and a wheel's its accessible text
             label = node.getAccessibleText();
             Object words = node.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING);
             value = words != null ? words.toString() : text;
         } else if (kind == Kind.POPUP_BUTTON && choice(node) instanceof String choice) {
-            // a picker says its choice, after its name when it has one, a menu button just its text
+            // a picker says its choice, after its name when it has one, and a menu button just its text
             label = node.getAccessibleText() != null ? node.getAccessibleText() : choice;
             value = node.getAccessibleText() != null ? choice : "";
         } else if (kind == Kind.BUTTON && node.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING) instanceof String words) {
-            // a button's state, as the detent of iOS's sheet grabber
+            // a button's state, as the detent of the iOS sheet grabber
             value = words;
         }
         label = string(label);
@@ -391,7 +391,7 @@ final class AccessibleTree {
         return value == null ? "" : box.getConverter() != null ? box.getConverter().toString(value) : value.toString();
     }
 
-    // Where a slider or a progress stands, as both platforms say it: its share of the range in percent, unless the
+    // The position of a slider or a progress, as both platforms say it: its share of the range in percent, unless the
     // control has words of its own. Nothing for an indeterminate progress
     private static String percent(Node node) {
         if (node.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING) instanceof String words) {

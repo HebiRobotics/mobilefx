@@ -1,4 +1,4 @@
-// Android natives of MobileSettings, linked into the image. The SharedPreferences calls are Dalvik's
+// Android natives of MobileSettings, linked into the image. The SharedPreferences calls run in Dalvik
 // (DalvikSettings in the dalvik directory), on the calling thread.
 
 #include <jni.h>
@@ -11,7 +11,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik("us.hebi.mobile.settings.android.DalvikSettings", &dalvikSettingsClass, method, signature, id, attached);
 }
 
-// Copies up to capacity bytes and deletes the array. Its length, -1 for NULL
+// Copies up to capacity bytes and deletes the array. Returns its length, -1 for NULL
 static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capacity) {
     if (array == NULL) {
         return -1;
@@ -22,7 +22,7 @@ static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capac
     return length;
 }
 
-// MobileSettings in the image calls these directly
+// Called by MobileSettings
 int mobile_settings_kind(char *key) {
     int attached;
     jmethodID id;

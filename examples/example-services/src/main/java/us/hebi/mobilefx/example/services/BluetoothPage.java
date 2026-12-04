@@ -35,11 +35,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
- * MobileBluetooth: asks for the permission, shows and watches the adapter's state, and scans for
- * all devices nearby, listing the first twenty heard. A tap on one connects to it and shows its
- * services; Read reads the first readable characteristic, Subscribe counts the packets of the first
- * one that notifies or indicates and takes the subscription, Service Changed left out, polled ten
- * times a second. Everything stops when the page leaves the scene.
+ * MobileBluetooth: asks for the permission, shows and watches the adapter's state, and scans for all devices nearby. It
+ * lists the first twenty found. A tap on a device connects to it and shows its services. Read reads the first readable
+ * characteristic. Subscribe counts the packets of the first characteristic that notifies or indicates and accepts the
+ * subscription, leaving out Service Changed. The count is polled ten times a second. Everything stops when the page
+ * leaves the scene.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -126,8 +126,8 @@ class BluetoothPage extends VBox {
         scan.setText("Scan");
     }
 
-    // The FX thread: a button per device in the order heard, which stays where it is so that a tap reaches it, and
-    // only its text follows the results
+    // The FX thread: a button per device in the order found. It stays where it is, so a tap reaches it, and only its
+    // text follows the results.
     private void onResult(ScanResult result) {
         String id = result.getDeviceId();
         if (heard.put(id, result) == null && devices.getChildren().size() < 20) {
@@ -175,7 +175,7 @@ class BluetoothPage extends VBox {
         }, Platform::runLater);
     }
 
-    // Tries the candidates from the index on until one takes the subscription
+    // Tries the candidates from the index on until one accepts the subscription
     private void subscribe(int index) {
         BleConnection subscribing = connection;
         UUID[] candidate = notifiable.get(index);

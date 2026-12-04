@@ -27,16 +27,20 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import java.util.List;
 
 /**
- * The search view of an active {@link SearchBar} on its root's sheet layer ("search-view"), which takes the bar's
- * row over while it shows. On Android Compose's ExpandedFullScreenSearchBar: the container ("container") from the
- * bar to the whole root, the field the view's top padding below the status bar, Compose's HorizontalDivider
- * ("divider") the bottom padding below it, and the results ("results") under that. On iOS UISearchController's
- * presentation with hidesNavigationBarDuringPresentation, measured on the iPhone 14 Pro, iOS 27: in a shell the
- * field goes up to the top of the bar below the status bar, the page goes up with it undimmed, and the bar's
- * color ("container") fills the screen above the page; the results controller ("results") shows below once
- * there is text, elsewhere the page stays live. Back, Escape and a navigation end the search. The bar's scopes
- * ("scopes") are UISearchBar's scope bar below the field on iOS and a row of filter chips above the results on
- * Android.
+ * The search view of an active {@link SearchBar} on its root's sheet layer ("search-view"). It takes over the bar's
+ * row while it shows.
+ * <p>
+ * On Android it is Compose's ExpandedFullScreenSearchBar. The container ("container") grows from the bar to the
+ * whole root. The field sits the view's top padding below the status bar. Compose's HorizontalDivider ("divider")
+ * sits the bottom padding below the field, and the results ("results") under that.
+ * <p>
+ * On iOS it is UISearchController's presentation with hidesNavigationBarDuringPresentation, measured on the iPhone
+ * 14 Pro, iOS 27. In a shell the field goes up to the top of the bar below the status bar, and the page goes up with
+ * it, undimmed. The bar's color ("container") fills the screen above the page. The results controller ("results")
+ * shows below once there is text. Until then the page stays live.
+ * <p>
+ * Back, Escape, and a navigation end the search. The bar's scopes ("scopes") are UISearchBar's scope bar below the
+ * field on iOS, and a row of filter chips above the results on Android.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -54,7 +58,7 @@ final class SearchView extends Region implements LayerEntry {
         var view = new SearchView(skin, host);
         MobileRoot.inheritStyle(view, skin.getSkinnable());
         host.show(view);
-        // styled as it joins, since the next lines read its styled values: its motion style decides its parts
+        // Styled as it joins, since the next lines read its styled values. Its motion style decides its parts.
         view.applyCss();
         view.appear();
         return view;
@@ -65,7 +69,8 @@ final class SearchView extends Region implements LayerEntry {
         this.control = skin.getSkinnable();
         this.host = host;
         getStyleClass().add("search-view");
-        // the page under it takes the touches where it draws nothing, iOS's page while there are no results
+        // The page under it takes the touches where it draws nothing. On iOS that is the page while there are no
+        // results.
         setPickOnBounds(false);
         container.getStyleClass().add("container");
         divider.getStyleClass().add("divider");
@@ -79,9 +84,9 @@ final class SearchView extends Region implements LayerEntry {
         content.addListener(obs -> requestLayout());
     }
 
-    // The bar's row with its field, which keeps the focus and its selection: TextInput leaves the keyboard up for
-    // the node it is connected to when the focus comes back within the pulse. A search started by the app gets the
-    // focus with the caret at the end, as Compose's focus on the first expansion.
+    // The bar's row with its field, which keeps the focus and its selection. TextInput leaves the keyboard up for the
+    // node it is connected to when the focus comes back within the pulse. A search started by the app gets the focus
+    // with the caret at the end, as Compose's focus on the first expansion.
     private void appear() {
         material = style.get() == Motion.Scheme.ANDROID;
         divider.setVisible(material);
@@ -96,7 +101,7 @@ final class SearchView extends Region implements LayerEntry {
         } else if (editor.isFocused()) {
             caretToEnd(editor);
         } else {
-            // the window's focus comes later, e.g. for a search expanded before its window shows
+            // the window's focus comes later, such as for a search expanded before its window shows
             focusLater = new InvalidationListener() {
                 @Override
                 public void invalidated(Observable focus) {
@@ -111,13 +116,13 @@ final class SearchView extends Region implements LayerEntry {
         }
         showResults();
         showScopes();
-        // its clock starts in the layout, after the moved row and the new parts are styled and laid out in this pulse,
-        // so its first frames do not skip ahead
+        // Its clock starts in the layout, after the moved row and the new parts are styled and laid out in this pulse.
+        // So its first frames do not skip ahead.
         starting = motionTo(1, null);
         requestLayout();
     }
 
-    // after TextFieldBehavior, which selects all later on a focus that a click did not give
+    // after TextFieldBehavior, which later selects all on a focus not given by a click
     private static void caretToEnd(TextField editor) {
         Platform.runLater(() -> {
             if (editor.isFocused()) {
@@ -141,7 +146,7 @@ final class SearchView extends Region implements LayerEntry {
         return showing;
     }
 
-    // whether a screen reader reads only it: Android's full screen, iOS's once its results cover the page
+    // whether a screen reader reads only this view: Android's full screen, iOS's once its results cover the page
     boolean isModal() {
         return showing && (material || results.isVisible());
     }
@@ -172,11 +177,12 @@ final class SearchView extends Region implements LayerEntry {
             skin.takeBack();
         }
         host.children().remove(this);
-        // a focus on the results, e.g. their scroll pane's after a tap, would go to the bar's field, which selects all
+        // A focus on the results, such as their scroll pane's after a tap, would go to the bar's field, which selects
+        // all.
         MobileRoot.returnFocus(host, null, style.get());
     }
 
-    // UISearchController's segmented control on iOS, single-choice filter chips on Android, from two titles on
+    // UISearchController's segmented control on iOS, and single-choice filter chips on Android, from two titles on
     private void showScopes() {
         if (scopes != null) {
             getChildren().remove(scopes);
@@ -228,8 +234,8 @@ final class SearchView extends Region implements LayerEntry {
     }
 
     // Android's view on Compose's MotionScheme springs, SlowSpatial in and DefaultSpatial out
-    // (rememberSearchBarState), with the Views scheme as Views' SearchView; iOS on UISearchController's spring, which
-    // fades the view in place with Prefer Cross-Fade Transitions
+    // (rememberSearchBarState), and with the Views scheme as Views' SearchView. iOS on UISearchController's spring,
+    // which fades the view in place with Prefer Cross-Fade Transitions.
     private void animate(double target, Runnable end) {
         var timeline = motionTo(target, end);
         if (timeline != null) {
@@ -287,7 +293,7 @@ final class SearchView extends Region implements LayerEntry {
         }
     }
 
-    // Compose's content shows while the bar is expanded, UIKit's results controller once there is text
+    // Compose's content shows while the bar is expanded, and UIKit's results controller once there is text
     private void showResults() {
         var shown = control.getResults();
         if (shown == null) {
@@ -315,8 +321,8 @@ final class SearchView extends Region implements LayerEntry {
         }
         double width = getWidth();
         double height = getHeight();
-        // where the view is on its way, or with cross-fade at once where it goes
-        // UIKit's spring overshoots, Compose's container must not
+        // Where the view is on its way, or with cross-fade at once where it goes.
+        // UIKit's spring overshoots, Compose's container must not.
         double shown = fades ? (showing ? 1 : 0) : material ? Math.max(0, Math.min(1, progress.get())) : progress.get();
         double alpha = eased ? content.get() : Math.max(0, Math.min(1, progress.get()));
         var safe = Shell.safeArea(control);
@@ -386,7 +392,7 @@ final class SearchView extends Region implements LayerEntry {
         container.setArcHeight(arc);
     }
 
-    // the shell's page under iOS's header by the field's way up, negative
+    // the shell's page under iOS's header, moved by the field's distance up, negative
     private void lift(Node page, double translateY) {
         if (lifted != null && lifted != page) {
             lift(lifted, Shell.of(lifted), 0);
@@ -443,7 +449,7 @@ final class SearchView extends Region implements LayerEntry {
     private boolean fades;
     // on the way in or out, also for the tests
     Animation motion;
-    // the way in until the first layout starts it
+    // the motion in, until the first layout starts it
     private Timeline starting;
     private Runnable motionEnd;
     // the shell's page that iOS's header lifted, null for none

@@ -4,7 +4,7 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * The Web browse check, a site to browse, and the globe of the web pages and the Hybrid Web View pattern's row
+ * The Web browse check, a site to browse, and the globe used by the web pages and the Hybrid Web View pattern's row
  *
  * @author Florian Enner
  * @since 20 Nov 2026

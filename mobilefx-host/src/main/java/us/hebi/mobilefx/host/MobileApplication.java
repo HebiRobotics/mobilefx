@@ -6,11 +6,11 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * An app with one {@link MobileRoot} as its scene's root and the theme wired to the phone's settings, keyboard,
- * back and app state, started by {@link MobileFxLauncher#launch(MobileApplication, String[])} from the app's main.
- * On the desktop it gets the theme only and the root in a window of {@link #desktopSize()} and
- * {@link #desktopTitle()}, and with {@code -Dmobilefx.safeArea=iphone}, {@code android-tall} or {@code top,right,bottom,left} in
- * scene px a phone's safe area. The app never sees the stage or the scene.
+ * An app with one {@link MobileRoot} as its scene's root and the theme wired to the phone's settings, keyboard, back
+ * and app state, started by {@link MobileFxLauncher#launch(MobileApplication, String[])} from the app's main. On the
+ * desktop it gets only the theme, and the root in a window of {@link #desktopSize()} and {@link #desktopTitle()}. With
+ * {@code -Dmobilefx.safeArea=iphone}, {@code android-tall}, or {@code top,right,bottom,left} in scene px it gets a
+ * phone's safe area. The app never sees the stage or the scene.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -25,7 +25,8 @@ public interface MobileApplication {
     void start(MobileRoot root);
 
     /**
-     * Left the background, once per return, not before the app was active once. On iOS before the app is active again
+     * Left the background, once per return, and not before the app was active once. On iOS before the app is active
+     * again
      */
     default void foreground() {
     }
@@ -45,7 +46,7 @@ public interface MobileApplication {
 
     /**
      * Went to the background, the place to save the app's state. The system may end the app from there without stop().
-     * Not before the app was active once, so an app sent home before that gets none
+     * Not before the app was active once, so an app sent home before that gets no call
      */
     default void background() {
     }
@@ -57,8 +58,8 @@ public interface MobileApplication {
     }
 
     /**
-     * Android's system back as MobilePlatform's back handler, on the FX thread, true if the app went back itself.
-     * Without, the app goes to the background. By default an open popup window of JavaFX closes
+     * Android's system back as MobilePlatform's back handler, on the FX thread. Returns true if the app went back
+     * itself, otherwise the app goes to the background. By default an open popup window of JavaFX closes
      * ({@link MobileTheme#hidePopup}), else the root's last overlay, else its topmost full-screen content goes back
      * ({@link MobileRoot#back}), else the root's shell.
      * On the desktop Escape calls it, unless a focused control took the key's press

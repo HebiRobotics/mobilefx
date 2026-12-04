@@ -8,10 +8,10 @@ import javafx.scene.canvas.GraphicsContext;
 import us.hebi.mobilefx.sampler.Sampler;
 
 /**
- * Two and a half seconds of 48 kHz mono audio with a 64-sample min/max mipmap, so {@link AudioWaveRenderer} draws it
- * in O(plot width). During a run the drawn "now" follows the frame clock from the newest sample, with a blank edge until
- * a chunk lands, so the wave scrolls every frame although the microphone delivers its samples in chunks. It allocates
- * nothing per frame.
+ * Two and a half seconds of 48 kHz mono audio with a 64-sample min/max mipmap, so {@link AudioWaveRenderer} draws it in
+ * O(plot width). During a run the drawn "now" follows the frame clock from the newest sample, with a blank edge until
+ * the next chunk arrives. So the wave scrolls every frame even though the microphone delivers its samples in chunks. It
+ * allocates nothing per frame.
  */
 final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
 
@@ -190,8 +190,8 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
         fireInvalidated(ChartBits.DataSetData);
     }
 
-    // publishRanges sets both ranges with the samples, where chart-fx would scan every sample per axis each frame and
-    // hand the scan to the common pool
+    // publishRanges sets both ranges together with the samples. Otherwise chart-fx scans every sample per axis each
+    // frame, on the common pool.
     @Override
     public DataSet recomputeLimits(int dimIndex) {
         return this;
@@ -252,7 +252,7 @@ final class AudioDataSet extends AbstractDataSet<AudioDataSet> {
     /**
      * Fills one min/max column per {@code samplesPerColumn} samples between these times, with column bounds at whole
      * samples counted from the end of the preview, so a column keeps its samples while the window moves. Columns get
-     * their center time and stop at the newest sample; an empty column has a min above its max.
+     * their center time and stop at the newest sample. An empty column has a min above its max.
      *
      * @return the number of columns
      */

@@ -28,9 +28,9 @@ import us.hebi.mobilefx.sampler.ChatPage.Row;
 import java.util.List;
 
 /**
- * A row of the chat: a message in its bubble, with the tail of a run's last one, the time and ticks inside and the
- * receipt under the last own one, Support's typing dots, or the day's line. Which of them a platform shows is up to
- * chat.css, after MatrixFX's TimelineCell.
+ * A row of the chat. It shows a message in its bubble, Support's typing dots, or the day's line. The last message of a
+ * run has the tail. The time and ticks are inside the bubble, and the receipt is under the last own message. Which of
+ * them a platform shows is up to chat.css. Modeled after MatrixFX's TimelineCell.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -146,8 +146,8 @@ final class ChatCell extends ListCell<Row> {
         photo.setImage(image);
     }
 
-    // Lays out the bubble at most most of the width, own messages at the trailing side, its tail at the bottom corner
-    // towards its sender and the receipt below it
+    // Lays out the bubble within MAX_WIDTH of the width, with own messages at the trailing side. The tail is at the
+    // bottom corner toward its sender, and the receipt is below the bubble.
     private final class MessageRow extends Region {
 
         MessageRow() {
@@ -205,7 +205,7 @@ final class ChatCell extends ListCell<Row> {
 
     }
 
-    // of the width that the row's insets leave, as the messengers' bubbles
+    // a bubble's largest share of the width that the row's insets leave, as in the messengers
     private static final double MAX_WIDTH = 0.75;
     // [px] a photo's largest side
     private static final double MAX_PHOTO = 240;
@@ -213,7 +213,7 @@ final class ChatCell extends ListCell<Row> {
     private static final double TAIL_OUT = 5;
     private static final Duration DOT_STEP = Duration.millis(150);
     private static final double DOT_DIM = 0.35;
-    // [px]
+    // [px] a typing dot's radius
     private static final double DOT_RADIUS = 4;
 
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");

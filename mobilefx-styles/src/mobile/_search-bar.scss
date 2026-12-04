@@ -199,7 +199,7 @@ $floating-elevation: none !default;
   }
 
   // UISearchTextField's clear button: an x cut out of a filled 17 pt circle in its 20 pt button, measured on the
-  // iPhone 14 Pro, iOS 27; it grows as the magnifier, measured on the iOS 27 simulator
+  // iPhone 14 Pro, iOS 27. The button grows as the magnifier, measured on the iOS 27 simulator
   .search-row > .field > .clear {
     @include symbol(search-clear);
     -fx-min-width: $clear-size;

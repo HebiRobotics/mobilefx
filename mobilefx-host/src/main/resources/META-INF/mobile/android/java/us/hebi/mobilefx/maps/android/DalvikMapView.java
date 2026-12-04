@@ -50,22 +50,24 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * The Google maps of the image's map views, called by the image through JNI (mobilefx_maps.c) on any thread, which get
+ * The Google maps of the image's map views, called by the image through JNI (mobilefx_maps.c) on any thread. They get
  * their activity's lifecycle as MapView asks. A flat surface instead when the app has no API key
- * (com.google.android.geo.API_KEY in its manifest) or the device no Play services.
+ * (com.google.android.geo.API_KEY in its manifest) or the device has no Play services.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 public final class DalvikMapView {
 
-    // Whether a new map is Google's rather than the plain surface: the app has an API key and the device Play services
+    // Whether a new map is Google's rather than the plain surface: the app has an API key, and the device has Play
+    // services
     static boolean available(Context context) {
         return hasKey(context) && GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
                 == ConnectionResult.SUCCESS;
     }
 
-    // A new map, light or dark, the id of its NativeViewHandle in the image, whose upcalls pass the image's handle
+    // A new map, light or dark. Returns the id of its NativeViewHandle in the image, whose upcalls pass the image's
+    // handle
     static int create(long handle, boolean dark) {
         final State state = new State(handle, dark);
         int id = MobileNativeViews.add(new MobileNativeViews.Factory() {
@@ -196,7 +198,7 @@ public final class DalvikMapView {
         });
     }
 
-    // Keeps the logo, attribution and controls of the map of the id inside the insets [dp] once it is ready, on any
+    // Keeps the logo, attribution, and controls of the map of the id inside the insets [dp] once it is ready, on any
     // thread. Nothing for a surface or once closed
     static void setPadding(final int id, final double top, final double right, final double bottom, final double left) {
         whenReady(id, "padding", new OnMapReadyCallback() {
@@ -217,9 +219,9 @@ public final class DalvikMapView {
         });
     }
 
-    // Turns an option of the map of the id on or off once it is ready, on any thread: 0 compass, 1 buildings, 2 traffic,
-    // 3 points of interest (as a style that hides them), 4 scroll, 5 zoom, 6 rotate and 7 tilt gestures. Nothing for a
-    // surface or once closed
+    // Turns an option of the map of the id on or off once it is ready, on any thread: 0 compass, 1 buildings, 2
+    // traffic, 3 points of interest (as a style that hides them), 4 scroll, 5 zoom, 6 rotate and 7 tilt gestures.
+    // Nothing for a surface or once closed
     static void setOption(final int id, final int option, final boolean on) {
         whenReady(id, "option" + option, new OnMapReadyCallback() {
             @Override
@@ -407,7 +409,7 @@ public final class DalvikMapView {
         onState(id, state -> state.icons.put(icon, bitmap));
     }
 
-    // Drops the icon of the id of the map of the id, which no marker shows any more, on any thread
+    // Drops the icon of the id of the map of the id, which no marker shows anymore, on any thread
     static void removeIcon(int id, int icon) {
         onState(id, state -> {
             state.icons.remove(icon);
@@ -432,8 +434,8 @@ public final class DalvikMapView {
 
     }
 
-    // The callback with the Google map of the id once it is ready, on the UI thread, kept in the map's state as the last
-    // of its key for a view created again. Nothing for a surface or once closed
+    // The callback with the Google map of the id once it is ready, on the UI thread, kept in the map's state as the
+    // last of its key for a view created again. Nothing for a surface or once closed
     private static void whenReady(int id, String key, OnMapReadyCallback callback) {
         onState(id, state -> {
             state.changes.put(key, callback);

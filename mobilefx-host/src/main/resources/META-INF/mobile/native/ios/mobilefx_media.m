@@ -7,7 +7,7 @@
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobilefx_media_player_create and mobilefx_media_view_create hand over
+// Entry points of the image, passed by mobilefx_media_player_create and mobilefx_media_view_create
 typedef void (*OnReady)(void *thread, void *handle, long long durationMs);
 typedef void (*OnVideoSize)(void *thread, void *handle, int width, int height);
 typedef void (*OnState)(void *thread, void *handle, int state);
@@ -31,7 +31,7 @@ typedef struct {
     OnUnregister unregister;
 } PlayerUpcalls;
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static PlayerUpcalls playerUpcalls;
 static OnFullscreen onViewFullscreen;
 static OnUnregister onViewUnregister;
@@ -62,7 +62,7 @@ static long long millisOf(CMTime time) {
     return CMTIME_IS_NUMERIC(time) ? llround(CMTimeGetSeconds(time) * 1000) : -1;
 }
 
-// MediaException.Type of an error or the first of its underlying errors that tells
+// MediaException.Type of an error, or of the first of its underlying errors that has one
 static int errorType(NSError *error) {
     for (NSError *cause = error; cause != nil; cause = cause.userInfo[NSUnderlyingErrorKey]) {
         if ([cause.domain isEqualToString:NSURLErrorDomain]) {
@@ -236,8 +236,8 @@ static __weak MobilefxMediaView *enterAfterEnd;
     });
 }
 
-// The image hears of the enter at once, taken back if it is cancelled, and of the end once it completed, as a pinch
-// out or a swipe down can be cancelled
+// The image is told of the enter at once, taken back if it is cancelled, and of the end once it completed, since a
+// pinch out or a swipe down can be cancelled
 - (void)playerViewController:(AVPlayerViewController *)playerViewController
         willBeginFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [self sendFullscreen:YES];
@@ -378,8 +378,8 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         if (headers.count == 0) {
             _item = [AVPlayerItem playerItemWithURL:url];
         } else {
-            // Not a public constant, but the key expo-video, react-native-video and Flutter's video_player use; the only
-            // public way to send headers is a resource loader delegate
+            // Not a public constant, but the key used by expo-video, react-native-video, and Flutter's video_player.
+            // The only public way to send headers is a resource loader delegate
             AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{@"AVURLAssetHTTPHeaderFieldsKey": headers}];
             _item = [AVPlayerItem playerItemWithAsset:asset];
         }
@@ -505,7 +505,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
 }
 
-// The periodic observer exists only while not at rest, so nothing calls into the image there
+// The periodic observer exists only while not at rest, so nothing calls into the image at rest
 - (void)sendState:(void *)thread {
     AVPlayerTimeControlStatus status = _player.timeControlStatus;
     int state = status == AVPlayerTimeControlStatusPlaying ? 1
@@ -541,7 +541,8 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
 }
 
-// A seek with a completion handler raises before the item is ready, AVPlayer applies the plain one once it is
+// A seek with a completion handler raises before the item is ready, while AVPlayer applies the plain one once it is
+// ready
 - (void)seek:(long long)positionMs {
     CMTime time = CMTimeMake(positionMs, 1000);
     if (_item.status != AVPlayerItemStatusReadyToPlay) {
@@ -598,7 +599,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
 
 @end
 
-// MediaPlayer in the image calls this from any thread: the id of a new paused player, which prepares on the main
+// Called by MediaPlayer from any thread: the id of a new paused player, which prepares on the main
 // queue and calls back with handle. A URL that does not parse fails as inaccessible. The headers are "Name: value"
 // lines, empty for none
 int mobilefx_media_player_create(void *handle, const char *url, const char *headers, const PlayerUpcalls *upcalls) {
@@ -627,7 +628,7 @@ int mobilefx_media_player_create(void *handle, const char *url, const char *head
     return playerId;
 }
 
-// MediaPlayer.play in the image calls this from any thread at the rate set last. Plays switch the app to the
+// Called by MediaPlayer.play from any thread at the rate set last. Plays switch the app to the
 // Playback category, as the ring switch silences the default one
 void mobilefx_media_player_play(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -640,22 +641,22 @@ void mobilefx_media_player_play(int player) {
     });
 }
 
-// MediaPlayer.pause in the image calls this from any thread
+// Called by MediaPlayer.pause from any thread
 void mobilefx_media_player_pause(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player).player pause];
     });
 }
 
-// MediaPlayer.seek in the image calls this from any thread, the position in milliseconds
+// Called by MediaPlayer.seek from any thread, the position in milliseconds
 void mobilefx_media_player_seek(int player, long long positionMs) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) seek:positionMs];
     });
 }
 
-// MediaPlayer's rate in the image calls this from any thread, now when playing, else at the next play. Writing
-// AVPlayer.rate at rest would start playback, play takes defaultRate
+// Called by MediaPlayer's rate from any thread. Applied now when playing, else at the next play. Writing
+// AVPlayer.rate at rest would start playback, so play takes defaultRate
 void mobilefx_media_player_set_rate(int player, double rate) {
     dispatch_async(dispatch_get_main_queue(), ^{
         AVPlayer *avPlayer = playerOf(player).player;
@@ -666,21 +667,21 @@ void mobilefx_media_player_set_rate(int player, double rate) {
     });
 }
 
-// MediaPlayer's volume in the image calls this from any thread, from 0 to 1
+// Called by MediaPlayer's volume from any thread, from 0 to 1
 void mobilefx_media_player_set_volume(int player, double volume) {
     dispatch_async(dispatch_get_main_queue(), ^{
         playerOf(player).player.volume = (float) volume;
     });
 }
 
-// MediaPlayer's looping in the image calls this from any thread
+// Called by MediaPlayer's looping from any thread
 void mobilefx_media_player_set_looping(int player, int looping) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) setLooping:looping != 0];
     });
 }
 
-// MediaPlayer's mixWithOthers in the image calls this from any thread, applied to the session at once while playing
+// Called by MediaPlayer's mixWithOthers from any thread, applied to the session at once while playing
 void mobilefx_media_player_set_mix_with_others(int player, int mix) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMediaPlayer *mediaPlayer = playerOf(player);
@@ -691,7 +692,7 @@ void mobilefx_media_player_set_mix_with_others(int player, int mix) {
     });
 }
 
-// MediaPlayer.close in the image calls this from any thread: removes the observers, unbinds and releases the player,
+// Called by MediaPlayer.close from any thread: removes the observers, unbinds and releases the player,
 // and ends with the unregister of its handle
 void mobilefx_media_player_close(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -706,7 +707,7 @@ void mobilefx_media_player_close(int player) {
     });
 }
 
-// MediaView in the image calls this from any thread: the id of a new view that calls back with handle. Closing the
+// Called by MediaView from any thread: the id of a new view that calls back with handle. Closing the
 // handle unbinds its player, which plays on as audio, and ends with the unregister of handle
 int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUnregister unregisterUpcall) {
     onViewFullscreen = fullscreenUpcall;
@@ -728,7 +729,7 @@ int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUn
     });
 }
 
-// MediaView's player in the image calls this from any thread, 0 for none. One view per player, so a player
+// Called by MediaView's player from any thread, 0 for none. One view per player, so a player
 // another view shows moves here
 void mobilefx_media_view_set_player(int view, int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -747,9 +748,8 @@ void mobilefx_media_view_set_player(int view, int player) {
     });
 }
 
-// MediaView's layout in the image calls this from any thread: 0 fits the video of that size into the view's frame,
-// 1 crops it to fill the frame, 2 stretches it there, as does a size of 0 by 0 while unknown. The layer only needs
-// the mode
+// Called by MediaView's layout from any thread: 0 fits the video of that size into the view's frame, 1 crops it to fill
+// the frame, 2 stretches it to the frame, as does a size of 0 by 0 while unknown. The layer only needs the mode
 void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     dispatch_async(dispatch_get_main_queue(), ^{
         AVLayerVideoGravity gravity = AVLayerVideoGravityResize;
@@ -762,7 +762,7 @@ void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     });
 }
 
-// MediaView's controls in the image calls this from any thread: the platform's player controls with fullscreen,
+// Called by MediaView's controls from any thread: the platform's player controls with fullscreen,
 // picture in picture, AirPlay and the caption menu, off by default
 void mobilefx_media_view_set_controls(int view, int shown) {
     dispatch_async(dispatch_get_main_queue(), ^{

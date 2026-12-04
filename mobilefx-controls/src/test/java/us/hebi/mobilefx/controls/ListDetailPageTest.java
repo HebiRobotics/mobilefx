@@ -444,7 +444,8 @@ public class ListDetailPageTest {
         });
     }
 
-    // a step of a flow in the detail's pane stays there, as in UISplitViewController's secondary navigation controller
+    // a step of a flow in the detail's pane stays in that pane, as in UISplitViewController's secondary navigation
+    // controller
     @FxTest
     public void tiledPushAndReplaceStayInThePane() {
         FxTester.runAndWait(() -> {

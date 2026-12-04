@@ -1,6 +1,7 @@
-# The Android toolchain of Building in a Linux container, for Windows and Mac hosts: Oracle GraalVM 25.6, the NDK r29,
-# an Android SDK with platform 36, its build tools and Maven. Run Maven in it with the app mounted at /app, see docs/building.md.
-# x86_64 on any host, since GraalVM and the NDK in it are Linux x86_64 only: a Mac with Apple silicon emulates it
+# The Android toolchain for building in a Linux container on Windows and Mac hosts (see docs/building.md): Oracle
+# GraalVM 25.6, the NDK r29, an Android SDK with platform 36, its build tools, and Maven. Run Maven in it with the app
+# mounted at /app.
+# x86_64 on any host, since GraalVM and the NDK in it are Linux x86_64 only. A Mac with Apple silicon emulates it.
 FROM --platform=linux/amd64 ubuntu:24.04
 
 # graalvm.version of the root pom, the GraalVM that jdk-mobile-libs was built for (scripts/ci/check-docker-graalvm.sh)

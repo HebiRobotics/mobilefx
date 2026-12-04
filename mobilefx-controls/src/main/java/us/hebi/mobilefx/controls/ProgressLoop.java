@@ -13,11 +13,11 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
- * The endless cycle of the progress skins and of the skeleton's shimmer: runs while the control is indeterminate or
- * the skeleton shimmers, visible with its parents and in a showing window, the progress also under reduced motion as
- * UIKit's and Material's do, otherwise the skin shows a still frame. A running animation holds its skin, so it
- * stops as soon as the control leaves the scene.
- * Out of sight, e.g. scrolled away, the parts stay where they are until it shows again.
+ * The endless cycle of the progress skins and of the skeleton's shimmer. It runs while the control is indeterminate
+ * or the skeleton shimmers, while visible with its parents, and in a showing window. The progress also runs under
+ * reduced motion, as UIKit's do. Material's do as well. Otherwise the skin shows a still frame. A running animation
+ * holds its skin, so the animation stops as soon as the control leaves the scene. Out of sight, such as scrolled away,
+ * the parts stay where they are until the control shows again.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -59,7 +59,7 @@ final class ProgressLoop {
         treeVisible = treeVisible(control);
         treeVisible.addListener(update);
         running.addListener(update);
-        // the skin places its parts in its first layout, it is not done constructing yet
+        // the skin places its parts in its first layout, as it is not done constructing yet
         playOrStop();
     }
 
@@ -82,7 +82,7 @@ final class ProgressLoop {
     }
 
     /**
-     * Another cycle from its start, e.g. for another motion scheme
+     * Another cycle from its start, such as for another motion scheme
      */
     void setCycle(Duration cycle) {
         if (!cycle.equals(transition.getCycleDuration())) {
@@ -111,7 +111,7 @@ final class ProgressLoop {
         onFrame.run();
     }
 
-    // Within the scene and every clip above it, e.g. not scrolled out of a ScrollPane's viewport. In primitives, as
+    // Within the scene and every clip above it, such as not scrolled out of a ScrollPane's viewport. In primitives, as
     // it runs in every pulse.
     private boolean isInSight() {
         var scene = control.getScene();
@@ -150,7 +150,7 @@ final class ProgressLoop {
         }
     }
 
-    // as Bounds.intersects, edges that touch count
+    // as Bounds.intersects, where edges that touch count
     private static boolean intersects(double[] box, double minX, double minY, double maxX, double maxY) {
         return box[2] >= minX && box[3] >= minY && box[0] <= maxX && box[1] <= maxY;
     }
@@ -169,7 +169,7 @@ final class ProgressLoop {
     private final ObservableValue<Boolean> running;
     private final Runnable onFrame;
     private final Cycle transition;
-    // a change listener, the fluent binding would not report a second invalidation without a read
+    // a change listener, as the fluent binding would not report a second invalidation without a read
     private final ObservableValue<Boolean> showing;
     private final ObservableValue<Boolean> treeVisible;
     private final ChangeListener<Object> update = (obs, old, value) -> update();

@@ -5,7 +5,7 @@ import javafx.util.Duration;
 
 /**
  * Base of the progress skins: the endless cycle ({@link ProgressLoop}), and the parts placed in every layout, at a
- * change of the progress and in every frame of the cycle. The pref size is the skin's.
+ * change of the progress, and in every frame of the cycle. The pref size is the skin's.
  *
  * @author Florian Enner
  * @since 27 Nov 2026

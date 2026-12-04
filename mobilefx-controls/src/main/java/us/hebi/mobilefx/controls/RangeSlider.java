@@ -11,9 +11,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * RangeSlider as Material 3's range slider, on iOS, which has none, two UISlider thumbs on one track: a range
- * between a low and a high value, e.g. a filter from 20 to 80 %, with a thumb for each. Low stays between min and high, high between low and max: a value
- * past the other stops there, so raise high before low when both move up.
+ * RangeSlider as Material 3's range slider. iOS has none, so there it is two UISlider thumbs on one track. It is a
+ * range between a low and a high value, such as a filter from 20 to 80 %, with a thumb for each. Low stays between min
+ * and high, and high between low and max. Low stops at high and high at low, so raise high before low when both move
+ * up.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -91,7 +92,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * As Slider's: a released thumb goes to the nearest major tick, a key moves it by one
+     * As Slider's: a released thumb goes to the nearest major tick, and a key moves it by one
      */
     public final BooleanProperty snapToTicksProperty() {
         return snapToTicks;
@@ -136,7 +137,7 @@ public class RangeSlider extends Control {
     }
 
     /**
-     * The value at the nearest tick within min and max, the value itself without snapping
+     * The value at the nearest tick within min and max. The value itself without snapping.
      */
     public double snap(double value) {
         if (!isSnapToTicks() || getMajorTickUnit() <= 0) {

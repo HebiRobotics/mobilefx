@@ -24,13 +24,13 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * Avatar: a person's picture in a circle, or without one the initials of their name ("initials") on a tint, after
- * M3's avatar and the iOS Contacts monogram. The initials are those of the first and the last word, as Contacts
- * writes them, or a short text of the app's own ("initials"), e.g. a device's model. The size is a style class
- * ("small", "medium", "large") that the theme gives its measures, a text of more than two letters takes the
- * pseudo-class :long for a smaller type that fits the circle, and a screen reader says the name. The tint is the
- * platform's one (-color-avatar-bg and -color-avatar-fg), or with colorByName (-mobile-color-by-name) one of the
- * theme's eight tones, the same for the same name.
+ * Avatar: a person's picture in a circle, or without one the initials of their name ("initials") on a tint. It follows
+ * M3's avatar. On iOS it follows the Contacts monogram. The initials are those of the first and the last word, as
+ * Contacts writes them, or a short text of the app's own ("initials"), such as a device's model. The size is a style
+ * class ("small", "medium", "large") measured by the theme. A text of more than two letters gets the pseudo-class :long
+ * for a smaller type that fits the circle. A screen reader reads the name. The tint is the platform's (-color-avatar-bg
+ * and -color-avatar-fg). With colorByName (-mobile-color-by-name) the tint is one of the theme's eight tones, the same
+ * for the same name.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -45,7 +45,7 @@ public class Avatar extends Region {
         getStyleClass().addAll("avatar", "medium");
         setAccessibleRole(AccessibleRole.TEXT);
         text.getStyleClass().add("initials");
-        // a pattern fill in the theme's circle, not a clip, which takes two offscreen passes on every frame
+        // a pattern fill in the theme's circle, not a clip, which would take two offscreen passes on every frame
         view.getStyleClass().add("image");
         getChildren().addAll(text, view);
         update();
@@ -62,7 +62,7 @@ public class Avatar extends Region {
     }
 
     /**
-     * Whose avatar it is, which the initials and a screen reader take
+     * Whose avatar it is, used for the initials and by a screen reader
      */
     public final StringProperty nameProperty() {
         return name;
@@ -77,7 +77,7 @@ public class Avatar extends Region {
     }
 
     /**
-     * The text in place of the initials of the name, up to three letters, e.g. "T25"; null for those of the name
+     * The text in place of the initials of the name, up to three letters, such as "T25". Null for the name's initials
      */
     public final StringProperty initialsProperty() {
         return initials;
@@ -122,8 +122,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * Whether the initials take one of the theme's eight tones by the name instead of the platform's tint, false by
-     * default; -mobile-color-by-name in a stylesheet
+     * Whether the initials take one of the theme's eight tones by the name instead of the platform's tint. False by
+     * default. -mobile-color-by-name in a stylesheet
      */
     public final BooleanProperty colorByNameProperty() {
         return colorByName;
@@ -169,8 +169,8 @@ public class Avatar extends Region {
     }
 
     /**
-     * The theme's tone for a name, 1 to 8: the top bits of its hash times the golden ratio, which spreads names that
-     * differ in a letter or two
+     * The theme's tone for a name, 1 to 8. It takes the top bits of the name's hash times the golden ratio, which
+     * spreads names that differ in a letter or two
      */
     static int tone(String name) {
         return ((name == null ? 0 : name.hashCode()) * 0x9E3779B9 >>> 29) + 1;
@@ -184,7 +184,7 @@ public class Avatar extends Region {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // a circle in the middle of the box within the padding, which a ring of the background can show around
+    // a circle in the middle of the box within the padding, so a ring of the background can show around it
     @Override
     protected void layoutChildren() {
         double width = getWidth() - snappedLeftInset() - snappedRightInset();
@@ -212,7 +212,7 @@ public class Avatar extends Region {
         requestLayout();
     }
 
-    // a loaded image stays as it is, so a shared one holds no avatar
+    // a loaded image stays as it is, so a shared one holds no reference to the avatar
     private static boolean isLoaded(Image image) {
         return image.getProgress() >= 1 || image.isError();
     }

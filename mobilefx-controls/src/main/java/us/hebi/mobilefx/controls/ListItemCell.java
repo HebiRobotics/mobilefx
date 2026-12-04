@@ -5,9 +5,9 @@ import javafx.scene.control.ListCell;
 import java.util.function.BiConsumer;
 
 /**
- * A ListView's cell that shows its item as a {@link ListItem}, one row per cell that the fill sets up for each item,
- * as JavaFX's TextFieldListCell and the like. An empty cell shows nothing. A row's fixed parts, e.g. a trailing tag or
- * the accessory, can be set once on {@link #getListItem()}.
+ * A ListView's cell that shows its item as a {@link ListItem}, with one row per cell that the fill sets up for each
+ * item, as JavaFX's TextFieldListCell and the like. An empty cell shows nothing. A row's fixed parts, such as a
+ * trailing tag or the accessory, can be set once on {@link #getListItem()}.
  *
  * @author Florian Enner
  * @since 13 Nov 2026

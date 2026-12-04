@@ -28,12 +28,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
- * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
- * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
+ * TextField's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}). It has the phones'
+ * handles at the ends of a selection ({@link SelectionHandles}), their touch editing with the edit menu
+ * ({@link TextTouch}), and iOS's inline prediction drawn like the placeholder ({@link PredictionPaint}).
  * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
- * With -mobile-reveal-last-typed, which both themes set, it shows the last typed character for 1.5 s while the
- * system's Show passwords is on, as Compose's TextObfuscationMode.System and UIKit's secure entry. With
+ * With -mobile-reveal-last-typed, which both themes set, it shows the last typed character for 1.5 s while the system's
+ * Show passwords is on, as Compose's TextObfuscationMode.System does. UIKit's secure entry does the same. With
  * -mobile-reveal-over-selection false, as in iOS's theme, a character typed over a selection is not shown.
  * Public for the stylesheet, not API.
  *
@@ -59,7 +59,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
             control.textProperty().addListener(typedListener);
             handles.text().textProperty().bind(Bindings.createStringBinding(
                     () -> maskText(control.textProperty().getValueSafe()), control.textProperty(), revealed, lastTyped));
-            // whose layout places the text anew, a change listener keeps the flag firing
+            // whose layout places the text again, and a change listener keeps the flag firing
             registerChangeListener(revealed, obs -> control.requestLayout());
             registerChangeListener(lastTyped, obs -> control.requestLayout());
             registerChangeListener(control.focusedProperty(), obs -> hideLastTyped());
@@ -89,26 +89,26 @@ public class CaretTextFieldSkin extends TextFieldSkin {
     }
 
     // Caret blinks instead. TextInputControlSkin's own Timeline started with every move of the caret, also without the
-    // focus, and pulsed in every frame for a caret that Caret draws
+    // focus, and pulsed in every frame for a caret drawn by Caret
     @Override
     public void setCaretAnimating(boolean value) {
         super.setCaretAnimating(false);
     }
 
-    // UIKit's secure text entry and Android's PasswordTransformationMethod both mask with U+2022, the
-    // stock U+25CF is tofu in Android's fonts
+    // UIKit's secure text entry and Android's PasswordTransformationMethod both mask with U+2022. The stock U+25CF
+    // is tofu in Android's fonts
     @Override
     protected String maskText(String text) {
         boolean masked = getSkinnable() instanceof PasswordField && !getSkinnable().getPseudoClassStates().contains(REVEALED);
         if (!masked) {
             return text;
         }
-        // per UTF-16 unit, TextFieldSkin maps the caret and hits by index. Null from TextFieldSkin's constructor
+        // per UTF-16 unit, since TextFieldSkin maps the caret and hits by index. Null from TextFieldSkin's constructor
         int start = lastTyped == null ? -1 : lastTyped.get();
         if (start < 0 || start >= text.length()) {
             return DOT.repeat(text.length());
         }
-        // the grapheme that starts there in the whole text, none for a mark typed onto the one before, as Compose's
+        // the grapheme that starts there in the whole text, none for a mark typed onto the one before, as in Compose's
         // OutputTransformationPerGlyph
         var graphemes = BreakIterator.getCharacterInstance();
         graphemes.setText(text);
@@ -121,7 +121,7 @@ public class CaretTextFieldSkin extends TextFieldSkin {
 
     // Compose's BasicSecureTextField: only one grapheme typed at the caret or over the selection (UIKit's not over a
     // selection), with the field focused, and no setText or undo. Compose's paste reveals too, this one does not. The
-    // selection is still the one before the change, TextInputControl selects after its content fires
+    // selection is still the one before the change, since TextInputControl selects after its content fires
     private void onTextChanged(String before, String after) {
         var selection = getSkinnable().getSelection();
         int at = selection.getStart();

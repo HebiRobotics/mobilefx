@@ -60,8 +60,8 @@ import java.util.UUID;
 /**
  * Starts a native-image built library in an Android app and keeps it informed about the app state
  * and the display.
- * MobilePackageFeature compiles it when an app builds its image and puts it into the library it
- * writes next to the image.
+ * MobilePackageFeature compiles it when an app builds its image, and puts it into the library
+ * module written next to the image.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -74,20 +74,20 @@ public final class MobileHost {
     /** Application meta-data with the image's main class, which the generated library's manifest sets */
     public static final String MAIN_CLASS = "us.hebi.mobile.main";
 
-    /** Intent extra with the id of the notification of MobileNotifications that a tap opened the app with */
+    /** Intent extra with the id of the MobileNotifications notification whose tap opened the app */
     public static final String NOTIFICATION_ID = "us.hebi.mobile.notification.id";
 
     /** Intent extra with the payload of that notification, none for null */
     public static final String NOTIFICATION_PAYLOAD = "us.hebi.mobile.notification.payload";
 
     /**
-     * Intent extra with the message id of a push message of MobilePush whose notification Firebase showed and a tap
-     * opened the app with, the message's data in the other extras
+     * Intent extra with the message id of a MobilePush message whose notification, shown by Firebase, was tapped to
+     * open the app. The message's data is in the other extras
      */
     public static final String PUSH_MESSAGE_ID = "google.message_id";
 
     /**
-     * Starts the library that the app's manifest names in {@value #LIBRARY}, with System.out and System.err in logcat
+     * Starts the library that the app's manifest sets in {@value #LIBRARY}, with System.out and System.err in logcat
      * as the tags stdout and stderr
      */
     public static void start(Context context) {
@@ -108,10 +108,10 @@ public final class MobileHost {
     }
 
     /**
-     * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m" or
-     * "-XX:Name=value". Call before start, one the library does not know fails the start.
-     * The start sets user.timezone, user.language, user.country, user.script and
-     * user.extensions.format to the phone's, unless a parameter does.
+     * Adds a start parameter in Java command line form, "-Dname=value", "-Xmx256m", or
+     * "-XX:Name=value". Call before start. A parameter the library does not know fails the start.
+     * The start sets user.timezone, user.language, user.country, user.script, and
+     * user.extensions.format to the phone's, unless a parameter sets them.
      */
     public static void addStartParam(String param) {
         if (app != null) {
@@ -121,13 +121,15 @@ public final class MobileHost {
     }
 
     /**
-     * Loads lib&lt;libraryName&gt;.so, creates its isolate and hands over the app's directories.
-     * Call on the main thread, later calls do nothing. Native code then calls into the library
+     * Loads lib&lt;libraryName&gt;.so, creates its isolate, and hands over the app's directories.
+     * Call on the main thread. Later calls do nothing. Native code then calls into the library
      * from any thread with mobile_platform_thread() of mobile_platform.h. Throws when the isolate
      * does not start. A start without an activity reports BACKGROUND until one resumes, so a host with
-     * its own activity starts with it: one whose activity is already resumed reads BACKGROUND until its next resume.
+     * its own activity should start with it. A host whose activity is already resumed reads BACKGROUND until
+     * its next resume.
      *
-     * @param logOutput sends the library's System.out and System.err to logcat as the tags stdout and stderr, Android drops them otherwise
+     * @param logOutput sends the library's System.out and System.err to logcat as the tags stdout and stderr. Android
+     *                  drops them otherwise
      */
     public static void start(Context context, String libraryName, boolean logOutput) {
         if (started) {
@@ -136,7 +138,7 @@ public final class MobileHost {
         System.loadLibrary(libraryName);
         app = context.getApplicationContext();
         // The library's JDK finds neither on Android and starts in GMT and English. The app's parameters
-        // come after these, and the last one for a property counts
+        // come after these, and the last one for a property wins
         Locale locale = Locale.getDefault();
         nativeAddStartParam("-Duser.timezone=" + TimeZone.getDefault().getID());
         nativeAddStartParam("-Duser.language=" + locale.getLanguage());
@@ -144,8 +146,8 @@ public final class MobileHost {
         nativeAddStartParam("-Duser.script=" + locale.getScript());
         // All of the phone's languages in order, for AppLanguages
         nativeAddStartParam("-Dmobile.user.languages=" + LocaleList.getDefault().toLanguageTags());
-        // The 24 hour setting as the format locale's hour cycle, which an app's user.extensions replaces as
-        // well. The locale's own extension (fw, nu, ca since Android 14) is not passed yet
+        // The 24-hour setting as the hour cycle of the format locale. An app's user.extensions replaces it as
+        // well. The locale's own extensions (fw, nu, ca since Android 14) are not passed yet
         boolean extensions = false;
         for (String param : startParams) {
             extensions |= param.startsWith("-Duser.extensions=") || param.startsWith("-Duser.extensions.format=");
@@ -156,7 +158,7 @@ public final class MobileHost {
         for (String param : startParams) {
             nativeAddStartParam(param);
         }
-        // An app has no folder of the user's on Android, so its documents are its files
+        // An app has no user folder on Android, so its documents are its files
         String files = app.getFilesDir().getAbsolutePath();
         if (!nativeStart(app, app.getCacheDir().getAbsolutePath(), files, app.getCacheDir().getAbsolutePath(), files,
                 app.getApplicationInfo().nativeLibraryDir, logOutput)) {
@@ -182,7 +184,7 @@ public final class MobileHost {
             public void onLowMemory() {
             }
         });
-        // Remove animations sets the scales to 0, which is no configuration change
+        // Remove animations sets the scales to 0, which is not a configuration change
         app.getContentResolver().registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false,
                 new ContentObserver(new Handler(Looper.getMainLooper())) {
                     @Override
@@ -197,8 +199,9 @@ public final class MobileHost {
                         sendDisplay(app.getResources().getConfiguration());
                     }
                 });
-        // Turning straight from one landscape side to the other keeps the size, which is no configuration change.
-        // Other changes of the display, such as its refresh rate, and a turn the configuration already reported send nothing
+        // Turning straight from one landscape side to the other keeps the size, which is not a configuration change.
+        // Other changes of the display, such as its refresh rate, and a turn already reported by the configuration send
+        // nothing
         DisplayManager displays = (DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE);
         displays.registerDisplayListener(new DisplayManager.DisplayListener() {
             @Override
@@ -253,22 +256,23 @@ public final class MobileHost {
     }
 
     /**
-     * Receives what an activity that startForResult ran handed back
+     * Receives the result of an activity run by startForResult
      */
     public interface ActivityResult {
 
         /**
          * Called on the main thread
          *
-         * @param resultCode Activity.RESULT_OK or what else the activity set, RESULT_CANCELED also when none could run the intent
-         * @param data       what the activity returned, which may be nothing
+         * @param resultCode Activity.RESULT_OK or another code set by the activity.
+         *                   RESULT_CANCELED also when no activity could run the intent
+         * @param data       what the activity returned, may be null
          */
         void onResult(int resultCode, Intent data);
 
     }
 
     /**
-     * Gets the taps on notifications that opened hands over
+     * Gets the notification taps passed on by opened
      */
     public interface NotificationTaps {
 
@@ -282,7 +286,7 @@ public final class MobileHost {
     }
 
     /**
-     * Gets the taps on notifications of push messages that opened hands over
+     * Gets the taps on push message notifications passed on by opened
      */
     public interface PushTaps {
 
@@ -296,8 +300,8 @@ public final class MobileHost {
     }
 
     /**
-     * Hands the taps on notifications to the Android class of MobileNotifications (mobilefx-incubator) from now on, the
-     * ones that came before right here, on any thread. A second call takes the place of the first
+     * Hands the taps on notifications to the Android class of MobileNotifications (mobilefx-incubator) from now on, on
+     * any thread. Taps that came before go to it during this call. A second call replaces the first
      */
     public static void takeNotificationTaps(NotificationTaps taps) {
         List<Bundle> waiting;
@@ -312,7 +316,7 @@ public final class MobileHost {
 
     /**
      * Hands the taps on notifications of push messages to the Android class of MobilePush (mobilefx-incubator) from now
-     * on, the ones that came before right here, on any thread. A second call takes the place of the first
+     * on, on any thread. Taps that came before go to it during this call. A second call replaces the first
      */
     public static void takePushTaps(PushTaps taps) {
         List<Bundle> waiting;
@@ -365,7 +369,7 @@ public final class MobileHost {
     }
 
     /**
-     * The activity in front for a module's Android classes, read inside the call that uses it, on
+     * The activity in front, for a module's Android classes. Read it inside the call that uses it, on
      * any thread. Null while the app has none
      */
     public static Activity current() {
@@ -373,8 +377,8 @@ public final class MobileHost {
     }
 
     /**
-     * Whether an activity of the app is visible, resumed or paused, as MobilePlatform.getAppState() in the image is
-     * not BACKGROUND. On any thread
+     * Whether an activity of the app is visible, resumed or paused, so that MobilePlatform.getAppState() in the image
+     * is not BACKGROUND. On any thread
      */
     public static boolean isVisible() {
         return appState != 2;
@@ -382,9 +386,9 @@ public final class MobileHost {
 
     /**
      * Runs an intent for a result, a document picker for example, for a module's Android classes,
-     * which have no activity that would get the result. Call after start, on any thread.
+     * which have no activity to receive the result. Call after start, on any thread.
      *
-     * @return false when the app has no activity in front, the listener is not called then
+     * @return false when the app has no activity in front. In that case the listener is not called
      */
     public static boolean startForResult(Intent intent, ActivityResult listener) {
         Activity activity = current;
@@ -410,7 +414,7 @@ public final class MobileHost {
         return true;
     }
 
-    // A process that Android restarted under the other activity has nobody who waits
+    // A process that Android restarted under the other activity has nobody waiting
     static void activityResult(long request, int resultCode, Intent data) {
         ActivityResult listener;
         synchronized (activityResults) {
@@ -422,18 +426,19 @@ public final class MobileHost {
     }
 
     /**
-     * Hands the files of an intent that another app started an activity with to the file open
-     * listeners of MobilePlatform in the image: the data of a VIEW, the streams of a SEND or SEND_MULTIPLE.
+     * Hands the files of an intent from another app to the file open listeners of MobilePlatform in the
+     * image: the data of a VIEW, and the streams of a SEND or SEND_MULTIPLE.
      * Call after start with getIntent() in onCreate, unless the activity is recreated, and in
-     * onNewIntent. The files are copied into "opened" of the cache directory, the image's temp
-     * directory, on a thread of their own, and the listeners get them together. A copy that still
-     * runs when the activity finishes fails, as the permission to read the file ends with the activity.
-     * A VIEW of a URL that is no file, of a custom scheme or an App Link that the activity's intent filters take, goes to the
-     * URL open listeners of MobilePlatform as it is, on this thread. The tap on a notification of
-     * MobileNotifications, an intent with {@value #NOTIFICATION_ID}, goes to its tap listeners, or waits
-     * until the image takes the taps, and so does the tap on a push message's notification of MobilePush, an intent
-     * with {@value #PUSH_MESSAGE_ID}, whose link, when it has one, goes on to the URL open listeners. An intent without
-     * any of them does nothing.
+     * onNewIntent. The files are copied on their own thread into "opened" in the cache directory, which
+     * is the image's temp directory, and the listeners get them together. A copy that still runs when
+     * the activity finishes fails, since the permission to read the file ends with the activity.
+     * <p>
+     * A VIEW of a URL that is not a file, of a custom scheme or an App Link accepted by the activity's intent
+     * filters, goes unchanged to the URL open listeners of MobilePlatform, on this thread. The tap on a
+     * MobileNotifications notification, an intent with {@value #NOTIFICATION_ID}, goes to its tap listeners,
+     * or waits until the image takes the taps. The same goes for the tap on a MobilePush notification, an intent
+     * with {@value #PUSH_MESSAGE_ID}, whose link, if it has one, then goes to the URL open listeners. An intent
+     * with none of these does nothing.
      */
     public static void opened(Intent intent) {
         if (!started) {
@@ -518,7 +523,7 @@ public final class MobileHost {
         return uris;
     }
 
-    // Staged next to "opened", which only ever has whole files, then moved over one of the same name
+    // Staged next to "opened", so it only ever has whole files, then moved over a file of the same name
     private static File copyOpened(Uri uri, int index, Set<String> names) {
         ContentResolver resolver = app.getContentResolver();
         File opened = new File(app.getCacheDir(), "opened");
@@ -534,7 +539,7 @@ public final class MobileHost {
             staged.delete();
             return null;
         }
-        // Two files of one name in one intent both stay, the second as name-1.txt
+        // Two files with the same name in one intent are both kept, the second as name-1.txt
         String original = nameOf(resolver, uri, index);
         String name = original;
         int dot = original.lastIndexOf('.');
@@ -550,7 +555,7 @@ public final class MobileHost {
         return copy;
     }
 
-    // What the sender calls the file, which a content URI's path does not have to end with
+    // The sender's name for the file. A content URI's path does not have to end with it
     private static String nameOf(ContentResolver resolver, Uri uri, int index) {
         String name = null;
         if ("file".equals(uri.getScheme())) {
@@ -561,15 +566,15 @@ public final class MobileHost {
                     name = cursor.getString(0);
                 }
             } catch (RuntimeException e) {
-                // a provider without the column, the copy tells whether it can be read
+                // a provider without the column. The copy shows whether it can be read
             }
         }
         return name == null || name.isEmpty() ? "opened-" + index : name.replace('/', '_');
     }
 
-    // MobilePermission.android in the image, on any of its threads: 1 when all are granted, -1 when
+    // Called by MobilePermission.android in the image, on any of its threads. 1 when all are granted, -1 when
     // no activity could show the question, 0 when RequestActivity answers later. One question shows
-    // at a time, the others wait for its answer
+    // at a time, and the others wait for its answer
     static int requestPermissions(String[] permissions, long request) {
         synchronized (queuedPermissions) {
             if (askingPermissions != 0) {
@@ -585,7 +590,7 @@ public final class MobileHost {
         return state;
     }
 
-    // After the answer to the question that shows, the next one that waits
+    // After the answer to the shown question, shows the next waiting one
     private static void askNextPermissions(long answered) {
         long request;
         String[] permissions;
@@ -634,9 +639,9 @@ public final class MobileHost {
         return 0;
     }
 
-    // MobilePermission.android in the image, on any of its threads: the ordinal of its PermissionStatus.
-    // Android tells a permission denied for good only by the rationale it stops asking for, which a permission
-    // never asked for lacks as well, so RequestActivity remembers the ones it saw go
+    // Called by MobilePermission.android in the image, on any of its threads. Returns the ordinal of its
+    // PermissionStatus. Android shows that a permission is denied for good only by no longer asking for a rationale,
+    // which is also the case for a permission never asked for. So RequestActivity remembers the ones it saw denied
     static int checkPermission(String permission) {
         SharedPreferences blocked = app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE);
         if (app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
@@ -650,13 +655,13 @@ public final class MobileHost {
         return !rationale && blocked.contains(permission) ? 2 : 1;
     }
 
-    // RequestActivity, after a question that was denied with the rationale before and none after it
+    // Called by RequestActivity after a question that was denied, with a rationale before and none after it
     static void blocked(String permission) {
         app.getSharedPreferences(BLOCKED, Context.MODE_PRIVATE).edit().putBoolean(permission, true).apply();
     }
 
-    // MobilePlatform.haptic (the ordinal of its Haptic) in the image, on any of its threads. A
-    // view's feedback needs no permission, which a Vibrator does
+    // Called by MobilePlatform.haptic (the ordinal of its Haptic) in the image, on any of its threads. A
+    // view's feedback needs no permission, while a Vibrator does
     static void haptic(int kind) {
         final Activity activity = current;
         if (activity == null) {
@@ -671,7 +676,7 @@ public final class MobileHost {
         });
     }
 
-    // The constant of a Haptic, the nearest older one where it is new
+    // The constant of a Haptic, or the nearest older one where it is new
     private static int feedback(int kind) {
         boolean android11 = Build.VERSION.SDK_INT >= 30;
         boolean android14 = Build.VERSION.SDK_INT >= 34;
@@ -696,7 +701,7 @@ public final class MobileHost {
         }
     }
 
-    // MobilePlatform.openAppSettings in the image, on any of its threads
+    // Called by MobilePlatform.openAppSettings in the image, on any of its threads
     static void openAppSettings() {
         Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null));
         Activity activity = current;
@@ -707,7 +712,7 @@ public final class MobileHost {
         }
     }
 
-    // MobilePlatform.openUrl in the image, on any of its threads
+    // Called by MobilePlatform.openUrl in the image, on any of its threads
     static void openUrl(String url) {
         Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         Activity activity = current;
@@ -723,8 +728,8 @@ public final class MobileHost {
     }
 
     /**
-     * Hands Android's system back to MobilePlatform's back handler in the image, which sends the app to the
-     * background without one or when it did not go back. For an activity's onBackPressed and its
+     * Hands Android's system back to MobilePlatform's back handler in the image. Without a handler, or when it did
+     * not go back, the app goes to the background. For an activity's onBackPressed and its
      * OnBackInvokedCallback, on the main thread after start. A module's back override runs instead while set
      */
     public static void back() {
@@ -737,8 +742,8 @@ public final class MobileHost {
     }
 
     /**
-     * Takes the system back until cleared, for the library's modules (apps handle back in Java), a fullscreen view
-     * that back leaves for example, on the main thread. A later override replaces it
+     * Takes over the system back until cleared, for the library's modules (apps handle back in Java), for example a
+     * fullscreen view that back leaves. On the main thread. A later override replaces it
      */
     public static void setBackOverride(Runnable override) {
         backOverride = override;
@@ -753,7 +758,7 @@ public final class MobileHost {
 
     private static Runnable backOverride; // main thread
 
-    // MobilePlatform in the image, on any of its threads, when the back handler did not go back
+    // Called by MobilePlatform in the image, on any of its threads, when the back handler did not go back
     static void moveToBack() {
         final Activity activity = current;
         if (activity == null) {
@@ -767,10 +772,10 @@ public final class MobileHost {
         });
     }
 
-    // MobilePlatform.setOrientationLock in the image, on any of its threads: an OrientationLock's order. A
-    // rotation keeps the activity if orientation and screenSize are in its configChanges. Unlocked, the sensor
-    // turns the app as the phone is held, which a phone lying flat is not, so that one goes back to portrait if
-    // the app was before
+    // Called by MobilePlatform.setOrientationLock in the image, on any of its threads, with the ordinal of an
+    // OrientationLock. A rotation keeps the activity if orientation and screenSize are in its configChanges. Unlocked,
+    // the sensor turns the app as the phone is held. A phone lying flat is not held in any orientation, so then the
+    // app goes back to portrait if it was in portrait before the lock
     static void setOrientationLock(final int lock) {
         final Activity activity = current;
         Log.d(TAG, "orientation lock " + lock + (activity == null ? " without an activity" : ""));
@@ -814,7 +819,7 @@ public final class MobileHost {
         }
     }
 
-    // MobilePlatform.setKeepScreenOn in the image, on any of its threads
+    // Called by MobilePlatform.setKeepScreenOn in the image, on any of its threads
     static void keepScreenOn(final boolean on) {
         final Activity activity = current;
         if (activity == null) {
@@ -832,7 +837,8 @@ public final class MobileHost {
         });
     }
 
-    // MobilePlatform.setAppearance in the image, on any of its threads: 1 dark, 0 light, -1 as the system
+    // Called by MobilePlatform.setAppearance in the image, on any of its threads: 1 dark, 0 light, -1 follows the
+    // system
     static void appDark(final int dark) {
         MAIN.post(new Runnable() {
             @Override
@@ -847,10 +853,9 @@ public final class MobileHost {
     }
 
     /**
-     * Dark icons on the status and the navigation bar unless the system is set to its dark appearance,
-     * which an activity that draws below the bars is expected to follow, or the image's
-     * MobilePlatform.setAppearance said which of the two the app shows. For such an activity's onCreate
-     * and onConfigurationChanged, on the main thread
+     * Dark icons on the status and the navigation bar, unless the system is set to its dark appearance or the
+     * image's MobilePlatform.setAppearance chose the app's appearance. An activity that draws below the bars is
+     * expected to follow this. For such an activity's onCreate and onConfigurationChanged, on the main thread
      */
     public static void showBarIcons(Activity activity, Configuration configuration) {
         boolean dark = appDark < 0
@@ -868,8 +873,8 @@ public final class MobileHost {
         decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
     }
 
-    // A process that Android restarted under the question has no library yet and nobody who waits.
-    // RequestActivity answers once more as it finishes, which no longer counts
+    // A process that Android restarted under the question has no library yet and nobody waiting.
+    // RequestActivity answers once more as it finishes, which is ignored
     static void permissionResult(long request, boolean granted) {
         if (started) {
             nativePermissionResult(request, granted);
@@ -877,8 +882,8 @@ public final class MobileHost {
         askNextPermissions(request);
     }
 
-    // The codes of MobilePlatform.AppState in the image, and the Activity natives in the image reach the UI through.
-    // RequestActivity does not count: the app's activity stays the current one and is paused meanwhile
+    // The codes of MobilePlatform.AppState in the image, and the Activity through which natives in the image reach the
+    // UI. RequestActivity does not count, since the app's activity stays the current one and is paused meanwhile
     private static final class AppState implements Application.ActivityLifecycleCallbacks {
 
         @Override
@@ -920,7 +925,7 @@ public final class MobileHost {
             }
         }
 
-        // The orientation sensor of a lock runs while the app is seen
+        // The orientation sensor of a lock runs while the app is visible
         @Override
         public void onActivityStarted(Activity activity) {
             if (!(activity instanceof RequestActivity) && orientationLock != LOCK_NONE) {
@@ -955,8 +960,8 @@ public final class MobileHost {
         nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE, versionName, Long.toString(versionCode));
     }
 
-    // The whole screen, which the application's own metrics leave the system bars out of on some versions. Size, landscape
-    // and rotation from the display, as its callback and the configuration's arrive in either order
+    // The whole screen. On some versions the application's own metrics leave out the system bars. Size, landscape,
+    // and rotation come from the display, since its callback and the configuration's arrive in either order
     private static void sendDisplay(Configuration configuration) {
         DisplayMetrics metrics = new DisplayMetrics();
         Display display = ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY);
@@ -970,7 +975,8 @@ public final class MobileHost {
                 Settings.System.getInt(app.getContentResolver(), Settings.System.TEXT_SHOW_PASSWORD, 1) > 0);
     }
 
-    // The ordinals of MobilePlatform.BatteryState in the image: not charging while plugged is connected, else discharging
+    // The ordinals of MobilePlatform.BatteryState in the image: not charging while plugged is connected, else
+    // discharging
     private static int batteryState(int status, int plugged) {
         switch (status) {
             case BatteryManager.BATTERY_STATUS_CHARGING:
@@ -986,7 +992,8 @@ public final class MobileHost {
         }
     }
 
-    // The ordinals of MobilePlatform.ThermalState in the image, iOS's NSProcessInfoThermalState: light and moderate are fair, severe is serious
+    // The ordinals of MobilePlatform.ThermalState in the image, iOS's NSProcessInfoThermalState: light and moderate are
+    // fair, severe is serious
     private static int thermalState(int status) {
         switch (status) {
             case PowerManager.THERMAL_STATUS_NONE:
@@ -1074,7 +1081,7 @@ public final class MobileHost {
     private static final int LOCK_ALL = 6;
 
     // Main thread only, kept when an activity starts again
-    private static int appDark = -1; // 1 dark, 0 light, -1 as the system
+    private static int appDark = -1; // 1 dark, 0 light, -1 follows the system
     private static int orientationLock = LOCK_NONE;
     private static boolean portraitBeforeLock;
     private static OrientationEventListener held; // ORIENTATION_UNKNOWN while flat

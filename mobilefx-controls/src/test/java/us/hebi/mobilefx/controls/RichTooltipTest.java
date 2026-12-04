@@ -39,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A rich tooltip shows on the same long press as a plain one, as a card on the root's tooltip layer, and stays
  * after the release until a tap outside or on its node, its action or Escape. An outside tap reaches the page on
- * Android and not on iOS, back leaves it. Compose's card sits above or below its node, TipKit's is as wide as the
- * root less its margins.
+ * Android and not on iOS, back leaves it. Compose's card sits above or below its node. TipKit's is as wide as the root
+ * less its margins.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -307,7 +307,7 @@ public class RichTooltipTest {
         }
     }
 
-    // Compose's from 0.8 with the caret's tip as the pivot, TipKit's out of its arrow's tip
+    // Compose's grows from 0.8 with the caret's tip as the pivot. TipKit's grows out of its arrow's tip.
     @FxTest
     public void growsIn() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {

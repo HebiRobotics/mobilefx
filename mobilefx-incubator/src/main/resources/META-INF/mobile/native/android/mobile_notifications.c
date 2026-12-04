@@ -1,23 +1,23 @@
-// Android natives of MobileNotifications, linked into the image. The alarms, the store and the notifications are
-// Dalvik's (DalvikNotifications in the dalvik directory), and MobileHost hands over the taps.
+// Android natives of MobileNotifications, linked into the image. The alarms, the store, and the notifications are
+// handled in Dalvik (DalvikNotifications in the dalvik directory), and MobileHost passes on the taps.
 
 #include <jni.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which the calls below hand over
+// Entry points of the image, passed by the calls below
 typedef void (*OnScheduled)(void *thread, long long request, char *error);
 typedef void (*OnPending)(void *thread, long long request, char *records);
 typedef void (*OnTap)(void *thread, char *id, char *payload);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnTap onTap;
 
 #define NOTIFICATIONS_CLASS "us.hebi.mobile.notifications.android.DalvikNotifications"
 
 static jclass dalvikNotificationsClass; // a global ref in Dalvik
 
-// MobileNotifications calls these directly, on any of its threads
+// Called by MobileNotifications on any of its threads
 int mobile_notifications_needs_permission(void) {
     return mobile_platform_call_dalvik_boolean(NOTIFICATIONS_CLASS, &dalvikNotificationsClass, "needsPermission", "()Z");
 }
@@ -53,8 +53,8 @@ void mobile_notifications_cancel_all(void) {
             "(Landroid/content/Context;)V", mobile_platform_context());
 }
 
-// The string a static method of DalvikNotifications with the Context and an optional string returns, as standard
-// UTF-8 for the caller to free. NULL for null, and *failed is 1 without Dalvik or after an exception
+// The string returned by a static method of DalvikNotifications that takes the Context and an optional string, as
+// standard UTF-8 for the caller to free. NULL for null, and *failed is 1 without Dalvik or after an exception
 static char *callForString(const char *method, const char *signature, const char *argument, int *failed) {
     int attached;
     jmethodID id;
@@ -107,7 +107,7 @@ void mobile_notifications_pending(long long request, OnPending onPending) {
     free(records);
 }
 
-// The taps that MobileHost kept go to the upcall before this returns
+// The taps kept by MobileHost go to the upcall before this returns
 void mobile_notifications_listen_for_taps(OnTap tapUpcall) {
     onTap = tapUpcall;
     mobile_platform_call_dalvik(NOTIFICATIONS_CLASS, &dalvikNotificationsClass, "listenForTaps",

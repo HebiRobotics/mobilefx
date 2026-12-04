@@ -23,10 +23,10 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * A finger on the scene: the mouse events JavaFX makes of a touch go in where glass hands them over, so the scene
- * picks the node at the point and keeps the press's target for the drags and the release, as for a real one. A touch
- * on a node lays out its scene first, as the pulse before it would, and checks that the node would get it, or for a
- * mouse transparent node the parent that takes it. FX thread only.
+ * A finger on the scene. The mouse events JavaFX makes of a touch go in where glass hands them over. So the scene
+ * picks the node at the point and keeps the press's target for the drags and the release, as for a real touch. A
+ * touch on a node lays out its scene first, as the pulse before it would. It checks that the node would get it, or
+ * for a mouse transparent node the parent that takes it. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -44,7 +44,7 @@ public final class Touch {
     }
 
     /**
-     * Taps the point in the node's own coordinates, e.g. a spot in a diagram
+     * Taps the point in the node's own coordinates, such as a spot in a diagram
      *
      * @throws IllegalStateException if another node on top would get the tap
      */
@@ -65,7 +65,7 @@ public final class Touch {
     }
 
     /**
-     * Taps the point in the node's own coordinates twice, e.g. a word in a text field
+     * Taps the point in the node's own coordinates twice, such as a word in a text field
      *
      * @throws IllegalStateException if another node on top would get the taps
      */
@@ -81,7 +81,7 @@ public final class Touch {
         layOut(node);
         for (Node at = node.getParent(); at != null; at = at.getParent()) {
             if (at instanceof ScrollPane scroll) {
-                // the scroll pane takes the new position in the next layout pass, its content moves in the one after
+                // The scroll pane takes the new position in the next layout pass. Its content moves in the one after.
                 Scrolling.reveal(scroll, node);
                 FxTester.layoutPulse(node.getScene());
                 FxTester.layoutPulse(node.getScene());
@@ -145,8 +145,8 @@ public final class Touch {
     }
 
     /**
-     * Presses at the point, drags in steps of a frame toward the other and lifts there, in a {@link FxTest}. The
-     * duration sets the speed, so a short one flings.
+     * Presses at the point, drags in steps of a frame toward the other point, and lifts at that point, in a
+     * {@link FxTest}. The duration sets the speed, so a short one flings.
      */
     public static void swipe(Scene scene, Point2D from, Point2D to, Duration duration) {
         checkFxTest();
@@ -183,21 +183,21 @@ public final class Touch {
     }
 
     /**
-     * Puts two fingers down side by side around the point, moves their middle to the other while they spread from the
-     * one distance to the other and lifts them, with the touches, the first finger's mouse events and the zoom events
-     * that JavaFX makes of them
+     * Puts two fingers down side by side around the point. Moves their middle to the other point while they spread from
+     * the one distance to the other, then lifts them. Sends the touches, the first finger's mouse events, and the zoom
+     * events JavaFX makes of them.
      */
     public static void pinch(Scene scene, Point2D from, Point2D to, double fromSpread, double toSpread) {
         checkFxThread();
         var touches = touches(scene);
-        // the first one down first and up last, the mouse follows it
+        // the first finger goes down first and up last, and the mouse follows it
         var first = from.add(-fromSpread / 2, 0);
         var second = from.add(fromSpread / 2, 0);
         touch(scene, touches, new Finger(1, TouchPoint.State.PRESSED, first));
         press(scene, first.getX(), first.getY());
         touch(scene, touches, new Finger(1, TouchPoint.State.STATIONARY, first), new Finger(2, TouchPoint.State.PRESSED, second));
 
-        // as ZoomGestureRecognizer: started past a tenth from the spread at the press, then each move's factor
+        // as ZoomGestureRecognizer: it starts past a tenth from the spread at the press, then each move's factor
         double reference = fromSpread;
         double total = 1;
         boolean zooming = false;
@@ -238,13 +238,13 @@ public final class Touch {
         }
     }
 
-    // the node that a touch at the scene's point goes to, as the scene picks it for a press, without sending one
+    // the node a touch at the scene's point goes to, as the scene picks it for a press, without sending one
     private static Node pick(Scene scene, double x, double y) {
         return (Node) invoke(PICK, scene, x, y);
     }
 
-    // as the pulse before a touch would, e.g. for a node added since the last one or an overlay that a post-layout
-    // listener places
+    // as the pulse before a touch would, such as for a node added since the last one or an overlay placed by a
+    // post-layout listener
     private static void layOut(Node node) {
         checkFxThread();
         if (node.getScene() == null) {
@@ -259,8 +259,8 @@ public final class Touch {
         return hit(node, bounds.getCenterX(), bounds.getCenterY());
     }
 
-    // the node's local point in the scene, where the node or one inside it takes a touch, and for a mouse transparent
-    // node the parent that takes it, e.g. a menu row's label
+    // The node's local point in the scene, where the node or one inside it takes a touch. For a mouse transparent node
+    // the parent that takes it, such as for a menu row's label.
     private static Point2D hit(Node node, double x, double y) {
         var scene = node.getScene();
         Node target = node.isMouseTransparent() ? node.getParent() : node;
@@ -295,8 +295,8 @@ public final class Touch {
     }
 
     /**
-     * Sends one touch event with all fingers that are down, each to the node it went down on, without the first one's
-     * mouse events, e.g. for several fingers on keys
+     * Sends one touch event with all fingers that are down, each to the node it went down on, without the first
+     * finger's mouse events. For example for several fingers on keys.
      */
     public static void fingers(Scene scene, Finger... fingers) {
         checkFxThread();
@@ -324,7 +324,8 @@ public final class Touch {
         return window == null ? at : at.add(window.getX() + scene.getX(), window.getY() + scene.getY());
     }
 
-    // the scene's listener that glass hands touches to and quantum its zoom gestures, it keeps their state in the scene
+    // The scene's listener, which gets the touches from glass and the zoom gestures from quantum. It keeps their state
+    // in the scene.
     private static TKSceneListener touches(Scene scene) {
         try {
             return SCENE_LISTENER.newInstance(scene);
@@ -364,7 +365,7 @@ public final class Touch {
     private Touch() {
     }
 
-    // Scene's own, where glass hands over a mouse event (SceneHelper.processMouseEvent) and the pick its tests use
+    // Scene's own, where glass hands over a mouse event (SceneHelper.processMouseEvent), and the pick used by its tests
     private static final Method PROCESS_MOUSE_EVENT;
     private static final Method PICK;
     private static final Constructor<? extends TKSceneListener> SCENE_LISTENER;

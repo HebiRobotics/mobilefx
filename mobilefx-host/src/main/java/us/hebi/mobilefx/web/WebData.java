@@ -26,11 +26,11 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * WebData as android.webkit.CookieManager / WebStorage and WKWebsiteDataStore: the cookies, cache and storage that
- * all web views of the app share. The cookies live in the platform's store, not in java.net.CookieHandler, and
- * third-party cookies are blocked in web views on both platforms. Use it from the FX thread only, its futures complete
- * there and fail with a plain Exception when the platform does. On the desktop they complete exceptionally at once
- * with UnsupportedOperationException.
+ * The cookies, cache, and storage shared by all web views of the app, android.webkit.CookieManager and WebStorage on
+ * Android and WKWebsiteDataStore on iOS. The cookies live in the platform's store, not in java.net.CookieHandler, and
+ * third-party cookies are blocked in web views on both platforms. Use it from the FX thread only. WebData's futures
+ * complete on the FX thread, and fail with a plain Exception when the platform fails. On the desktop they complete
+ * exceptionally at once with UnsupportedOperationException.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

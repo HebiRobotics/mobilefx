@@ -1,8 +1,8 @@
 // FloatingToolbar: Compose's HorizontalFloatingToolbar and VerticalFloatingToolbar on Android, a pill on the surface
-// container around 48 dp items with the FAB beside it; the floating toolbar items of iOS on iOS, one capsule of
-// 48 pt items with the look of the bottom app bar's discs. The pill is the "container" around the "items", the colors
-// are -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones. Spacers split a row into
-// groups (:grouped), each a "group" region behind its items.
+// container around 48 dp items with the FAB beside it. On iOS the floating toolbar items of iOS, one capsule of 48 pt
+// items with the look of the bottom app bar's discs. The pill is the "container" around the "items", the colors are
+// -color-floating-toolbar-bg and -fg, and the style class vibrant uses Material 3's vibrant ones. Spacers split a row
+// into groups (:grouped), each a "group" region behind its items.
 @use "shape";
 @use "type" as *;
 

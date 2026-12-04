@@ -36,9 +36,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Live Charts' PID mode: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
- * it opens on a finished run at rest, runs from Start until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
- * a short chart gets fewer ticks than a large one, up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
+ * The Live Charts' PID mode: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint
+ * every 2 s, it opens on a finished run at rest, runs from Start until Stop, leaving the page or closing the demo and
+ * runs again after a stop, a touch on the chart scrolls the page, and a short chart gets fewer ticks than a large one,
+ * up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
  * controls with Start at their top the right of the safe area
  *
  * @author Florian Enner
@@ -340,7 +341,7 @@ public class PidModeTest {
         }
     }
 
-    // the chart was a strip above the controls on the phones in landscape (sampler nvd5)
+    // the chart was a strip above the controls on the phones in landscape
     @FxTest
     public void inLandscapeTheChartTakesTheLeftAndTheControlsTheRight() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {

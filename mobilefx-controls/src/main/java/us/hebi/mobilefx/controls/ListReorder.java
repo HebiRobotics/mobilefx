@@ -24,12 +24,12 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Row reorder as UITableView's reorder control on iOS: a reorderable ListView shows a grip at the trailing edge of
- * each row (style class reorder-grip, {@link ReorderListCellSkin}), dragging it lifts the row over the others (style
- * class lifted), the rows between make way, the list scrolls by itself near its top or bottom edge and the release
- * drops the row into the gap, where the item moves in the list's items, a remove and an add. Compose ships no reorder,
- * Android shows the same drag handle in Material's form, as the common reorderable lists of Material 3. A canceled
- * touch ({@link Gestures#CANCELED}) or a list that stops being reorderable puts the row back.
+ * Row reorder as UITableView's reorder control on iOS. A reorderable ListView shows a grip at the trailing edge of each
+ * row (style class reorder-grip, {@link ReorderListCellSkin}). Dragging the grip lifts the row over the others (style
+ * class lifted), and the rows between make way. The list scrolls by itself near its top or bottom edge. The release
+ * drops the row into the gap, and the item moves in the list's items by a remove and an add. Compose ships no reorder,
+ * so Android shows the same drag handle in Material's form, as the common reorderable lists of Material 3 do. A
+ * canceled touch ({@link Gestures#CANCELED}) or a list that stops being reorderable puts the row back.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -38,8 +38,8 @@ import java.util.function.Supplier;
 public final class ListReorder<T> {
 
     /**
-     * Shows the grips of the list's rows and lets them drag, as UITableView in its editing state, also the
-     * pseudo-class reorderable. The drop removes and adds the item, so the list's items must be a modifiable list.
+     * Shows the grips of the list's rows and lets a finger drag the rows, as UITableView in its editing state, and sets
+     * the pseudo-class reorderable. The drop removes and adds the item, so the list's items must be a modifiable list.
      */
     public static void setReorderable(ListView<?> list, boolean value) {
         if (value) {
@@ -87,7 +87,7 @@ public final class ListReorder<T> {
         }
         // the grip's own, neither a selection nor a scroll
         event.consume();
-        // the flow's filter never sees the press, which stops a fling elsewhere on the list
+        // the flow's filter never sees the press, which would stop a fling elsewhere on the list
         scrolling.get().stop();
         touching = true;
         source = cell.getIndex();
@@ -101,7 +101,7 @@ public final class ListReorder<T> {
         lifted.getStyleClass().add(LIFTED);
         lifted.setManaged(false);
         lifted.setMouseTransparent(true);
-        // the shadow renders once, the lifted row moves as a texture
+        // the shadow renders once, and the lifted row moves as a texture
         lifted.setCache(true);
         var left = list.sceneToLocal(cell.localToScene(0, 0)).getX();
         lifted.resizeRelocate(left, top, cell.getWidth(), height);
@@ -122,7 +122,7 @@ public final class ListReorder<T> {
         return null;
     }
 
-    // the touch that lifted a row is the grip's to its release, also once the row went back
+    // the touch that lifted a row belongs to the grip until its release, also once the row went back
     private void dragged(MouseEvent event) {
         if (!touching) {
             return;
@@ -151,7 +151,7 @@ public final class ListReorder<T> {
         }
     }
 
-    // the lifted row under the finger within the flow, and the gap that its place opens
+    // the lifted row under the finger within the flow, and the gap opened at its place
     private void follow() {
         double top = Math.max(flowTop(), Math.min(flowTop() + flow.getHeight() - height, finger - grab));
         lifted.setTranslateY(top - lifted.getLayoutY());
@@ -163,7 +163,7 @@ public final class ListReorder<T> {
     }
 
     /**
-     * Scrolls the list on while the lifted row is near an edge, by how far the finger is into the band there
+     * Scrolls the list while the lifted row is near an edge, by how far the finger is into the band there
      */
     void frame() {
         long now = nanoTime.getAsLong();
@@ -179,7 +179,7 @@ public final class ListReorder<T> {
             return;
         }
         if (flow.scrollPixels(speed * seconds) == 0) {
-            // at the end, a drag starts it again
+            // at the end, and a drag starts it again
             autoScrolling = false;
             autoScroll.stop();
             return;
@@ -202,8 +202,8 @@ public final class ListReorder<T> {
         return 0;
     }
 
-    // UITableView's swap: a row below the source makes way once the lifted row's bottom passes its middle, one above
-    // once its top does. Rows past the shown ones are on the side of the gap they are on.
+    // UITableView's swap: a row below the source makes way once the bottom of the lifted row passes the middle of that
+    // row, and a row above once the top of the lifted row does. Rows past the shown ones stay on their side of the gap.
     private int targetAt(double top) {
         var first = flow.getFirstVisibleCell();
         var last = flow.getLastVisibleCell();
@@ -236,7 +236,7 @@ public final class ListReorder<T> {
         return at;
     }
 
-    // the shown rows at their offsets for the gap at the target, the source's own hidden under the lifted one
+    // the shown rows at their offsets for the gap at the target, with the source's own hidden under the lifted one
     private void place(boolean animate) {
         var first = flow.getFirstVisibleCell();
         var last = flow.getLastVisibleCell();
@@ -388,7 +388,7 @@ public final class ListReorder<T> {
     private final ListView<T> list;
     private final VirtualFlow<ListCell<T>> flow;
     private final ObservableList<Node> children;
-    // the skin's, which installs a new one when the orientation changes
+    // the skin's, which installs a new flow when the orientation changes
     private final Supplier<Scrolling> scrolling;
     private final Map<ListCell<?>, Placed> placed = new HashMap<>();
     private final EventHandler<MouseEvent> onPress = this::pressed;

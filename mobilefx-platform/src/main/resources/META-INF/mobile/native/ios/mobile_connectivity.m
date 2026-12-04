@@ -1,14 +1,14 @@
-// iOS natives of MobileConnectivity, linked into the image: an NWPathMonitor on a queue of its own, whose
+// iOS natives of MobileConnectivity, linked into the image: an NWPathMonitor on a queue of its own. Its
 // updates call back into the image.
 
 #import <Foundation/Foundation.h>
 #import <Network/Network.h>
 #include "mobile_platform.h"
 
-// Entry point of the image, which mobile_connectivity_start hands over
+// Entry point of the image, passed by mobile_connectivity_start
 typedef void (*OnState)(void *thread, int flags);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnState onState;
 
 // The bits of MobileConnectivity.NetworkState.of
@@ -21,7 +21,7 @@ static OnState onState;
 #define ETHERNET (1 << 6)
 #define OTHER (1 << 8)
 
-// The listeners' monitor, nil while there are none. MobileConnectivity calls start and stop one at a time
+// The listeners' monitor, nil while there are no listeners. MobileConnectivity calls start and stop one at a time
 static nw_path_monitor_t monitor;
 
 // A VPN is an interface of type other. Blocked when the user switched off cellular data or WiFi for the app
@@ -56,8 +56,8 @@ static int flagsOf(nw_path_t path) {
     return flags;
 }
 
-// The current path through a monitor and queue of its own, which reports it right after its start. Waits at most a
-// second, -1 without a path by then
+// The current path through a separate monitor and queue, which reports the path right after the monitor starts.
+// Waits at most a second, and returns -1 when no path came within that second
 int mobile_connectivity_state(void) {
     __block int flags = -1;
     dispatch_queue_t queue = dispatch_queue_create("mobile-connectivity-state", DISPATCH_QUEUE_SERIAL);

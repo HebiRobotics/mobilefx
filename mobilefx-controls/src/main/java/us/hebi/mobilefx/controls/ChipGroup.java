@@ -10,10 +10,11 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * One of several values picked with FilterChips, Material's choice chips, which Material 3 folds into its filter chips:
- * at most one chip is on, a tap on another moves the choice there and a tap on the selected one keeps it. iOS has no
- * chips, a {@link SegmentedControl} or a menu is its answer to the same question. The chips go into the app's own
- * row, e.g. a FlowPane or a scrolling HBox, and start with the value null. A null value is a chip too, e.g. "All".
+ * One of several values picked with FilterChips, as Material's choice chips, which Material 3 folds into its filter
+ * chips. At most one chip is on. A tap on another chip moves the choice to that chip, and a tap on the selected chip
+ * keeps the choice. iOS has no chips and uses a {@link SegmentedControl} or a menu for the same purpose. The chips go
+ * into the app's own row, such as a FlowPane or a scrolling HBox, and start with the value null. A null value is a chip
+ * too, such as "All".
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -36,7 +37,7 @@ public class ChipGroup<T> {
                     old.setSelected(true);
                 }
             } else if (value.isBound()) {
-                // a bound value is the model's, a tapped chip goes back and still fires its action
+                // a bound value belongs to the model. A tapped chip goes back and still fires its action
                 selectChip();
             } else {
                 value.set(this.values.get(this.chips.indexOf(chip)));
@@ -53,8 +54,8 @@ public class ChipGroup<T> {
     }
 
     /**
-     * The picked value, null at first. One outside the values selects no chip. Bound one way, a tap only fires the
-     * chip's action, as the FilterChip.
+     * The picked value, null at first. One outside the values selects no chip. When bound one way, a tap only fires
+     * the chip's action, as with the FilterChip.
      */
     public final ObjectProperty<T> valueProperty() {
         return value;

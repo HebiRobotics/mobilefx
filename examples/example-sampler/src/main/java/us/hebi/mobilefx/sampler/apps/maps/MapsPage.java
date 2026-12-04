@@ -68,16 +68,20 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * The platform's map around the office under the system bars with a JavaFX search bar and toolbar floating over it
- * (maps.css): at the top one floating search bar with the back button in front and the look's palette and the gear
- * inside its end, which suggests its places and moves the map to the one picked, and at the bottom end zoom in and
- * out buttons above a menu of the map's types and a my location button. The
- * platform's dot shows right away when the location is allowed, and the button asks for it the first time and moves
- * the map to the next fix. The menu's switches keep the map out of the system bars instead and swap the platform's
- * compass for a JavaFX one below the search bar, which shows while the map is turned and turns it back north. The
- * office carries a pin, a circle goes around it with HEBI's mark and name below it, and a long press drops a pin to
- * drag. The menu's
- * queries show the visible region and a snapshot of the map, and the map's events go to the log
+ * The platform's map around the office under the system bars, with a JavaFX search bar and toolbar floating over it
+ * (maps.css).
+ * <ul>
+ * <li>At the top is one floating search bar, with the back button in front and the look's palette and the gear inside
+ * its end. It suggests places and moves the map to the one picked.
+ * <li>At the bottom end are zoom in and out buttons above a menu of the map's types and a my location button. The
+ * platform's dot shows right away when the location is allowed. The button asks for the location the first time and
+ * moves the map to the next fix.
+ * <li>The menu's switches keep the map out of the system bars instead, and swap the platform's compass for a JavaFX
+ * one below the search bar. That compass shows while the map is turned and turns it back north.
+ * <li>The office carries a pin, and a circle goes around it with HEBI's mark and name below it. A long press drops a
+ * pin to drag.
+ * <li>The menu's queries show the visible region and a snapshot of the map, and the map's events go to the log.
+ * </ul>
  */
 @Reachable(resources = "maps.css")
 public final class MapsPage extends Page {
@@ -313,15 +317,15 @@ public final class MapsPage extends Page {
         }).toList());
     }
 
-    // closes the search and moves the map there
+    // closes the search and moves the map to the place
     private void pick(Place place) {
         search.setExpanded(false);
         search.setText("");
         map.animateCamera(camera(place.latitude(), place.longitude()), MOVE);
     }
 
-    // asks for the location the first time, then shows the user's dot and moves the map to the next fix, a snackbar
-    // instead without the location
+    // Asks for the location the first time, then shows the user's dot and moves the map to the next fix. Without the
+    // location, a snackbar instead.
     private void locate() {
         MobileLocation.requestPermission().thenAcceptAsync(status -> {
             if (content.getScene() == null || locating) {
@@ -449,8 +453,8 @@ public final class MapsPage extends Page {
         }
     }
 
-    // HEBI's mark of the brand guide and the name beside it in white with a dark halo, as the map's place labels, top
-    // [pt] of empty space above them, at scale pixels per pt
+    // HEBI's mark of the brand guide and the name beside it, in white with a dark halo as the map's place labels. top
+    // is the empty space [pt] above them, at scale pixels per pt.
     private static Image labelImage(double top, double scale) {
         var mark = new Group(new Rectangle(150, 150, FIELD_ORANGE));
         for (double[] letter : LETTERS) {
@@ -504,13 +508,14 @@ public final class MapsPage extends Page {
     private static final Duration MOVE = Duration.millis(500);
     // the office's circle [m]
     private static final double RADIUS = 150;
-    // the label's mark and its gap below the circle [pt]
+    // the label's mark [pt]
     private static final double LABEL_MARK = 22;
+    // the label's gap below the circle [pt]
     private static final double LABEL_GAP = 4;
     // [m] per degree of latitude
     private static final double METERS_PER_DEGREE = 111_320;
-    // the mark's letters in its units: H and E in the top row, B and I below, each of two pieces but the B, whose
-    // bowls and counters are half circles around two centers that meet at its waist
+    // The mark's letters in its units: H and E in the top row, B and I below. Each has two pieces but the B, whose
+    // bowls and counters are half circles around two centers that meet at its waist.
     private static final double[] B = Stream.of(DoubleStream.of(27, 81), arc(55, 94.5, 13.5, -90, 41.8),
             arc(55, 112.5, 13.5, -41.8, 90), DoubleStream.of(27, 126, 27, 117), arc(55, 112.5, 4.5, 90, -90),
             DoubleStream.of(43, 108, 43, 99), arc(55, 94.5, 4.5, 90, -90), DoubleStream.of(37, 90, 37, 108, 27, 108))

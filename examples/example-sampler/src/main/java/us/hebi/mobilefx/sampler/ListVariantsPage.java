@@ -53,8 +53,8 @@ final class ListVariantsPage {
                 sticky("Chat list"), chatList(), sticky("Index"), indexFixture());
     }
 
-    // A chat's timeline whose rows stack from the end: new messages keep the end in view until a scroll leaves it, and
-    // older ones that come in above leave the messages in view where they are
+    // A chat's timeline whose rows stack from the end. New messages keep the end in view until a scroll leaves it.
+    // Older ones that come in above leave the messages in view where they are.
     private static Region chatList() {
         // the numbers of the newest and the oldest message
         int[] newest = {103};
@@ -90,7 +90,8 @@ final class ListVariantsPage {
 
     private static Region listView() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        // short enough that the strip below fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
+        // short enough that the strip below fits a phone below the sampler's bar, so a finger on the list or the lines
+        // does not scroll the page
         list.setPrefHeight(152);
         list.getSelectionModel().select(1);
         return column(list);
@@ -139,8 +140,9 @@ final class ListVariantsPage {
         return column(sectioned);
     }
 
-    // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
-    // scroll pane that shows it, which would cut a taller list at the end of a phone's screen.
+    // A list that flings for more than a second on a phone. The list is as tall as the shells' pages, or as the
+    // viewport of the sampler scroll pane that shows the list, because that viewport would cut a taller list at the end
+    // of a phone's screen.
     static Region longList() {
         var list = new ListView<String>();
         for (int i = 1; i <= 200; i++) {

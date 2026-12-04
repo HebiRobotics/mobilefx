@@ -28,10 +28,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Spinners have both buttons at the end, disabled at a bound and taken by the minimum target: iOS's are
- * steppers, Android's keep the outlined field. A finger steps them like UIStepper on iOS and as SpinnerSkin
- * does on Android, on the skin's clock, which is the test's, and leaves the focus where it is. They ask for
- * the keys of their values. iOS's keep their preferred width, Android's fill the width, and the value is as wide
- * as its longest bound.
+ * steppers, Android's keep the outlined field. A finger steps them like UIStepper on iOS. On Android it steps them as
+ * SpinnerSkin does. Both run on the skin's clock, which is the test's, and leave the focus where it is. They ask for
+ * the keys of their values. iOS's keep their preferred width, Android's fill the width, and the value is as wide as its
+ * longest bound.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

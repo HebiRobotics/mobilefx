@@ -31,12 +31,12 @@ import java.util.Objects;
 import java.util.function.ToDoubleFunction;
 
 /**
- * BottomSheet as UISheetPresentationController's sheet and Material 3's modal bottom sheet: a sheet that slides
- * over the bottom of the screen, shown by {@link #show}. Holds grouped
- * actions (the selection's action sheet), a message with buttons (a confirmation), a list that
- * scrolls below a fixed top (Add robot) or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)},
- * as tall as its content by default.
- * {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's BottomSheetScaffold.
+ * BottomSheet: a sheet that slides over the bottom of the screen, shown by {@link #show}. On iOS it is
+ * UISheetPresentationController's sheet. On Android it is Material 3's modal bottom sheet. It holds grouped actions
+ * (the selection's action sheet), a message with buttons (a confirmation), a list that scrolls below a fixed top (Add
+ * robot), or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, as tall as its content by
+ * default. {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's
+ * BottomSheetScaffold.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -45,33 +45,34 @@ import java.util.function.ToDoubleFunction;
 public class BottomSheet extends VBox implements Overlay {
 
     /**
-     * A height where the sheet rests, UISheetPresentationController's detents and the anchors of Compose's
-     * ModalBottomSheet. A sheet orders its detents by the height each has where it shows.
+     * A height where the sheet rests, as UISheetPresentationController's detents. Compose's ModalBottomSheet calls them
+     * anchors. A sheet orders its detents by their height where it shows.
      */
     public static final class Detent {
 
         /**
-         * Part of the sheet: about half the screen on iOS (UIKit's medium()), with Compose's motion schemes half the
-         * sheet and at most half the screen (PartiallyExpanded), with the Views scheme BottomSheetBehavior's peek
+         * Part of the sheet. On iOS about half the screen (UIKit's medium()). With Compose's motion schemes half the
+         * sheet and at most half the screen (PartiallyExpanded). With the Views scheme BottomSheetBehavior's peek
          * height. None where that shows the whole sheet.
          */
         public static final Detent MEDIUM = new Detent("MEDIUM", Double.NaN);
 
         /**
-         * The whole sheet: on iOS up to the status bar whatever its content (UIKit's large()), on Android as tall as its
-         * content, as {@link #CONTENT}
+         * The whole sheet. On iOS it reaches up to the status bar whatever its content (UIKit's large()). On Android it
+         * is as tall as its content, as {@link #CONTENT}
          */
         public static final Detent LARGE = new Detent("LARGE", Double.NaN);
 
         /**
-         * The sheet as tall as its content, as a UIKit custom detent that returns the content's height; Compose's Expanded
+         * The sheet as tall as its content, as a UIKit custom detent that returns the content's height. Compose's
+         * Expanded is the same.
          */
         public static final Detent CONTENT = new Detent("CONTENT", Double.NaN);
 
         /**
-         * [px] the sheet this high from its top edge, as UIKit's Detent.custom and the peek height of Compose's
-         * BottomSheetScaffold, at most the whole sheet. On an iPhone, as UIKit's, the card's top rises 28.4 pt above
-         * that height (one sample at 300 pt).
+         * [px] the sheet this high from its top edge, at most the whole sheet, as UIKit's Detent.custom. Compose's
+         * BottomSheetScaffold calls it the peek height. On an iPhone the card's top rises 28.4 pt above that height, as
+         * UIKit's does (one sample at 300 pt).
          */
         public static Detent height(double pixels) {
             if (!(pixels > 0) || Double.isInfinite(pixels)) {
@@ -108,8 +109,8 @@ public class BottomSheet extends VBox implements Overlay {
         }
 
         /**
-         * Ascending by the height each has where the sheet shows, and of detents as high LARGE above CONTENT above MEDIUM
-         * above a fixed one
+         * Ascending by their height where the sheet shows. Among detents of the same height, LARGE comes above CONTENT
+         * above MEDIUM above a fixed one
          */
         static Comparator<Detent> byHeight(ToDoubleFunction<Detent> resolved) {
             return Comparator.comparingDouble(resolved).thenComparingInt(Detent::rank).thenComparingDouble(Detent::getHeight);
@@ -164,8 +165,9 @@ public class BottomSheet extends VBox implements Overlay {
             }
         };
         grab.getStyleClass().add("grab");
-        // a screen reader cannot drag the sheet, so the handle expands it below its largest detent and closes it there,
-        // as the drag handle of Compose's ModalBottomSheet. On iOS it reads as UIKit's grabber with its detent.
+        // a screen reader cannot drag the sheet, so the handle expands the sheet below its largest detent and closes
+        // the sheet at the largest, as the drag handle of Compose's ModalBottomSheet does. On iOS the handle reads as
+        // UIKit's grabber with its detent.
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.accessibleTextProperty().bind(Bindings.createStringBinding(
                 () -> Strings.get(MobileTheme.getPlatform() == MobileOs.IOS ? "sheet.grabber.ios"
@@ -195,8 +197,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * A close button at the trailing end of the title row, as the circular X of an iOS sheet and Material's close icon
-     * button. A tap runs the action and closes the sheet, a docked one stays.
+     * A close button at the trailing end of the title row, as the circular X of an iOS sheet. On Android it is
+     * Material's close icon button. A tap runs the action and closes the sheet. A docked sheet stays.
      */
     public BottomSheet closeAction(Runnable action) {
         Objects.requireNonNull(action, "action");
@@ -214,9 +216,9 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * An action at the trailing end of the title row, as Done in the navigation bar of an iOS sheet and Save in the top
-     * app bar of Material's full-screen dialog. The {@link #closeAction} button moves to the leading end then, as both
-     * put it there.
+     * An action at the trailing end of the title row, as Done in the navigation bar of an iOS sheet. On Android it is
+     * Save in the top app bar of Material's full-screen dialog. The {@link #closeAction} button then moves to the
+     * leading end, as on both platforms.
      */
     public BottomSheet headerAction(Node node) {
         Objects.requireNonNull(node, "node");
@@ -257,7 +259,7 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * A row that closes the sheet and runs once it has gone, at once on a docked sheet, which stays
+     * A row that closes the sheet and runs once the sheet has gone. On a docked sheet, which stays, it runs at once
      */
     public BottomSheet action(Icon icon, String text, Runnable action, ActionStyle... styles) {
         return action(icon, text, null, action, styles);
@@ -316,8 +318,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * One of several values to pick from, the current one checked. A tap moves the check, closes the sheet and runs
-     * once it has gone.
+     * One of several values to pick from, with the current one checked. A tap moves the check, closes the sheet, and
+     * runs once the sheet has gone.
      */
     public BottomSheet choice(String text, boolean selected, Runnable action) {
         return choice(text, null, selected, action);
@@ -356,9 +358,10 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * The main buttons at the bottom of the sheet, which stay above the safe area and the keyboard while the content
-     * scrolls on under them, as a toolbar at the bottom of an iOS sheet. On iOS the content fades out under them as
-     * UIKit's scroll edge effect, Material's sheet lets it pass under without a line. Last for a screen reader.
+     * The main buttons at the bottom of the sheet, as a toolbar at the bottom of an iOS sheet. They stay above the safe
+     * area and the keyboard while the content scrolls on under them. On iOS the content fades out under them, as in
+     * UIKit's scroll edge effect. Material's sheet lets the content pass under without a line. Last for a screen
+     * reader.
      */
     public BottomSheet footer(Node... buttons) {
         getChildren().remove(footer);
@@ -390,8 +393,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * Any node below what came before, as the content of Compose's ModalBottomSheet and a SwiftUI sheet. It spans the
-     * sheet edge to edge without the rows' inset and scrolls with the sheet.
+     * Any node below what came before, as the content of Compose's ModalBottomSheet. On iOS it is the content of a
+     * SwiftUI sheet. It spans the sheet edge to edge without the rows' inset and scrolls with the sheet.
      */
     public BottomSheet content(Node node) {
         append(Objects.requireNonNull(node, "node"));
@@ -404,8 +407,8 @@ public class BottomSheet extends VBox implements Overlay {
      */
     public BottomSheet scrollArea(Node content) {
         var scroll = new ScrollPane(Objects.requireNonNull(content, "content")) {
-            // the sheet asks a node without a bias at no width, which counted a wrapped line as one and left the list's
-            // end below a sheet that had room for it (sampler intros, phones nvd5)
+            // the sheet measures a node without a bias at no width. That counted a wrapped line as one and left the
+            // list's end below a sheet that had room for it (sampler intros, on the phones)
             @Override
             public Orientation getContentBias() {
                 return Orientation.HORIZONTAL;
@@ -420,8 +423,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * The heights where the sheet rests, as UISheetPresentationController's detents. A drag moves it between them and
-     * one up from below the largest expands it before its content scrolls. {@link Detent#CONTENT} alone by default.
+     * The heights where the sheet rests, as UISheetPresentationController's detents. A drag moves it between them. A
+     * drag up from below the largest expands it before its content scrolls. {@link Detent#CONTENT} alone by default.
      */
     public BottomSheet detents(Detent... detents) {
         if (detents.length == 0) {
@@ -432,17 +435,18 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * The detents as {@link #detents(Detent...)} sets them, each once. The sheet orders them by their height where it
-     * shows. Empty rests at {@link Detent#CONTENT}.
+     * The detents as set by {@link #detents(Detent...)}, each once. The sheet orders them by their height where it
+     * shows. An empty list rests at {@link Detent#CONTENT}.
      */
     public final ObservableList<Detent> getDetents() {
         return detents;
     }
 
     /**
-     * The detent it rests at, which a drag changes, and a new one moves it there while it shows. Null, the default,
-     * opens it at its smallest, and it goes back to null when the sheet closes, as Compose's show() opens its sheet at
-     * the partially expanded state each time. One set before the sheet shows opens it there.
+     * The detent the sheet rests at. A drag changes the detent. While the sheet shows, a new value moves the sheet to
+     * that detent. Null, the default, opens the sheet at its smallest detent. The value goes back to null when the
+     * sheet closes, as Compose's show() opens its sheet at the partially expanded state each time. A detent set before
+     * the sheet shows opens the sheet at that detent.
      */
     public final ObjectProperty<Detent> selectedDetentProperty() {
         return selectedDetent;
@@ -457,9 +461,9 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * Shows it over the {@link MobileRoot} above the node, through the shell above it where there is one, on top of
-     * a sheet that shows there. A node in no scene and under no root, e.g. of a page that has left its shell, shows
-     * nothing. One in a scene without a root above it throws.
+     * Shows the sheet over the {@link MobileRoot} above the node, through the shell above the node where there is one.
+     * It shows on top of any sheet already shown on that root. A node in no scene and under no root, such as one of a
+     * page that has left its shell, shows nothing. One in a scene without a root above it throws.
      */
     public void show(Node from) {
         Shell.showSheet(from, this, null);
@@ -477,8 +481,8 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
-     * Closes it and runs then once it has gone, as a tapped row does, e.g. from a button that pushes a page; at once
-     * without motion, on one docked on a page and on one that already closes
+     * Closes it and runs then once it has gone, as a tapped row does, for example from a button that pushes a page.
+     * Runs at once without motion, on a sheet docked on a page, and on one that is already closing
      */
     public void hide(Runnable then) {
         Objects.requireNonNull(then, "then");
@@ -531,7 +535,7 @@ public class BottomSheet extends VBox implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // the shown sheet's, which knows their heights, else the whole sheet's or the last one
+    // from the shown sheet, which knows their heights, else the whole sheet's or the last one
     Detent largestDetent() {
         var sheet = ModalSheet.of(this);
         if (sheet != null) {
@@ -558,7 +562,7 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     // the footer at the bottom of a sheet taller than its content, and its surface down through the sheet's padding for
-    // the safe area, which the content would show in under it (a sheet with two detents, on the S20)
+    // the safe area. Otherwise the content would show through under it (a sheet with two detents, on the S20)
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
@@ -569,7 +573,7 @@ public class BottomSheet extends VBox implements Overlay {
         pinFooter();
     }
 
-    // up from its place at the end of the sheet to the bottom of what shows of it, :content-under while content runs
+    // up from its place at the end of the sheet to the bottom of its visible part, :content-under while content runs
     // on under it
     void pinFooter() {
         if (footer == null) {

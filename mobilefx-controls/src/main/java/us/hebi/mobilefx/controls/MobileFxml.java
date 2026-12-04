@@ -10,8 +10,8 @@ package us.hebi.mobilefx.controls;
 public final class MobileFxml {
 
     /**
-     * An app that loads the controls from FXML in a native image calls this once, e.g. in main or start. On the
-     * JVM it does nothing.
+     * An app that loads the controls from FXML in a native image calls this once, for example in main or start. On
+     * the JVM it does nothing.
      */
     public static void enableReflection() {
         enabled = true;
@@ -20,7 +20,7 @@ public final class MobileFxml {
     private MobileFxml() {
     }
 
-    // native-image inlines an empty method before the analysis, the field access keeps the class reachable
+    // native-image inlines an empty method before the analysis, so the field access keeps the class reachable
     private static volatile boolean enabled;
 
 }

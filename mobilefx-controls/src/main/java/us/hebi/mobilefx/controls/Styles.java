@@ -5,8 +5,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The style classes an app sets on controls that both themes style, as AtlantaFX's Styles but with the themes'
- * own names, e.g. {@code destructive} for UIKit's destructive actions.
+ * The style classes an app sets on controls that both themes style, as AtlantaFX's Styles but with the themes' own
+ * names, such as {@code destructive} for UIKit's destructive actions.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -20,16 +20,16 @@ public final class Styles {
     /** A button in the success color */
     public static final String SUCCESS = "success";
 
-    /** A destructive action in the error color: a button, menu item, swipe action or dialog button */
+    /** A destructive action in the error color: a button, menu item, swipe action, or dialog button */
     public static final String DESTRUCTIVE = "destructive";
 
-    /** A button, toggle or menu button without a background, in the accent color */
+    /** A button, toggle, or menu button without a background, in the accent color */
     public static final String FLAT = "flat";
 
     /** A button or icon button in a container color, M3's tonal button */
     public static final String TONAL = "tonal";
 
-    /** A button, card or chip with a shadow */
+    /** A button, card, or chip with a shadow */
     public static final String ELEVATED = "elevated";
 
     /** An icon button with a filled background, and on Android a filled text field */
@@ -44,25 +44,25 @@ public final class Styles {
     /** A button or menu button that shows only its graphic */
     public static final String BUTTON_ICON = "button-icon";
 
-    /** A smaller button, toggle button or joystick */
+    /** A smaller button, toggle button, or joystick */
     public static final String SMALL = "small";
 
-    /** A larger button, toggle button or joystick */
+    /** A larger button, toggle button, or joystick */
     public static final String LARGE = "large";
 
     /** A joystick in white over a camera picture, or controls over a video whose disabled sliders draw in white */
     public static final String ON_MEDIA = "on-media";
 
-    /** A button or any other region as wide as its parent lets it */
+    /** A button or any other region as wide as its parent allows */
     public static final String FILL_WIDTH = "fill-width";
 
-    /** A card grid of photos with hairline gaps, as iOS Photos and Google Photos */
+    /** A card grid of photos with hairline gaps, as in iOS Photos and Google Photos */
     public static final String PHOTOS = "photos";
 
     /** A label in the secondary text color */
     public static final String TEXT_MUTED = "text-muted";
 
-    /** A page's content on the grouped background, which the top app bar takes too; only iOS draws one */
+    /** A page's content on the grouped background, which the top app bar takes too. Only iOS draws one. */
     public static final String GROUPED = "grouped";
 
     /** A container whose content and overlays take the dark scheme */

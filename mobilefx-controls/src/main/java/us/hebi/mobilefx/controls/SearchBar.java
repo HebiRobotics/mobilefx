@@ -18,12 +18,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * SearchBar as UISearchController with the UISearchBar of iOS 27 and Compose Material 3's SearchBar with its
- * ExpandedFullScreenSearchBar: a field for a search query with a magnifying-glass icon in front and a clear button
- * behind the text, which expands into a search view over the {@link MobileRoot} while the search is active.
- * The app reacts to the text, to Enter, the keyboard's Search key, through the editor's
- * action, and to {@link #expandedProperty()} going back to false. The style class floating gives the field an opaque
- * fill and the elevated card's shadow, for a bar over a map, a video or a picture, as Google Maps' search pill.
+ * SearchBar as UISearchController with the UISearchBar of iOS 27. On Android it is Compose Material 3's SearchBar with
+ * its ExpandedFullScreenSearchBar. It is a field for a search query with a magnifying-glass icon in front and a clear
+ * button behind the text. While the search is active it expands into a search view over the {@link MobileRoot}. The app
+ * reacts to the text, to Enter (the keyboard's Search key) through the editor's action, and to
+ * {@link #expandedProperty()} going back to false. The style class floating gives the field an opaque fill and the
+ * elevated card's shadow, for a bar over a map, a video, or a picture, as Google Maps' search pill.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,7 +34,7 @@ public class SearchBar extends Control {
     public SearchBar() {
         getStyleClass().add("search-bar");
         setFocusTraversable(false);
-        // focus only on a tap, a field that gets disabled would hand its focus and the keyboard to it
+        // Focus only on a tap. Otherwise a field that gets disabled would hand its focus and the keyboard to it.
         editor.setFocusTraversable(false);
         editor.getStyleClass().add(TextRole.BODY.getStyleClass());
         editor.setPromptText(Strings.get("search.prompt"));
@@ -70,10 +70,10 @@ public class SearchBar extends Control {
     }
 
     /**
-     * Whether the search is active, as Compose's SearchBarState and UISearchController's isActive: the field
-     * takes the focus and moves into the search view, which the bar gives back when it goes false. A tap on the
-     * field and typing into it set it, back, Escape, a navigation and on Android the back arrow clear it, iOS's
-     * cancel button also clears the text. Without a {@link MobileRoot} above, the bar stays where it is.
+     * Whether the search is active, as Compose's SearchBarState and UISearchController's isActive. The field takes the
+     * focus and moves into the search view, and the bar gets it back when this goes false. A tap on the field and
+     * typing into it set it. Back, Escape, a navigation, and on Android the back arrow clear it. iOS's cancel button
+     * also clears the text. Without a {@link MobileRoot} above, the bar stays where it is.
      */
     public final BooleanProperty expandedProperty() {
         return expanded;
@@ -88,9 +88,9 @@ public class SearchBar extends Control {
     }
 
     /**
-     * The results or suggestions below the field while the search is active, Compose's content of the expanded
-     * search bar, on iOS UISearchController's results controller, which shows once there is text. Null for none,
-     * e.g. an app that filters its page in place.
+     * The results or suggestions below the field while the search is active. This is Compose's content of the expanded
+     * search bar. On iOS it is UISearchController's results controller, which shows once there is text. Null for none,
+     * such as for an app that filters its page in place.
      */
     public final ObjectProperty<Node> resultsProperty() {
         return results;
@@ -105,9 +105,9 @@ public class SearchBar extends Control {
     }
 
     /**
-     * The titles of UISearchBar's scope bar: a segmented control below the field while the search is active on iOS,
-     * as UISearchController shows it, and a row of single-choice filter chips above the results on Android, where
-     * Material has no scope bar. Shown from two titles on, as UIKit's.
+     * The titles of UISearchBar's scope bar. On iOS it is a segmented control below the field while the search is
+     * active, as UISearchController shows it. Material has no scope bar, so on Android it is a row of single-choice
+     * filter chips above the results. Shown from two titles on, as in UIKit.
      */
     public final ObservableList<String> getScopes() {
         return scopes;
@@ -129,8 +129,9 @@ public class SearchBar extends Control {
     }
 
     /**
-     * In place of the magnifying glass, Compose's leadingIcon, e.g. a back button or the app's logo. UISearchBar has
-     * none, so on iOS it is a borrowed idiom; on Android Compose's back arrow takes its place while the search is active.
+     * In place of the magnifying glass, Compose's leadingIcon, such as a back button or the app's logo. UISearchBar has
+     * no such icon, so on iOS this copies the Android idiom. On Android, Compose's back arrow replaces it while the
+     * search is active.
      */
     public final ObjectProperty<Node> leadingProperty() {
         return leading;
@@ -145,7 +146,7 @@ public class SearchBar extends Control {
     }
 
     /**
-     * Inside the field's end after the clear button, e.g. a microphone or Compose's 30 dp avatar
+     * Inside the field's end after the clear button, such as a microphone or Compose's 30 dp avatar
      */
     public final ObservableList<Node> getActions() {
         return actions;

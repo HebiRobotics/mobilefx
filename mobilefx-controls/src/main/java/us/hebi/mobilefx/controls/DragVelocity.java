@@ -3,19 +3,18 @@ package us.hebi.mobilefx.controls;
 import javafx.geometry.Orientation;
 
 /**
- * The speed of a finger when it lifts. From the system's own samples of the finger, where the app
- * hands them over ({@link MobileTheme.Host#setSystemTouch}), it is what the platform makes of them:
- * Android's VelocityTracker with its default strategy (LSQ2, AOSP's VelocityTracker.cpp), and on iOS
- * the least-squares line through the last 40 ms, the speed UIPickerView was measured to coast with.
+ * The speed of a finger when it lifts. Where the app passes the system's own samples of the finger
+ * ({@link MobileTheme.Host#setSystemTouch}), it computes what the platform computes from them. On Android that is
+ * VelocityTracker with its default strategy (LSQ2, AOSP's VelocityTracker.cpp). On iOS it is the least-squares line
+ * through the last 40 ms, the speed UIPickerView was measured to coast with.
  * <p>
- * Without them it is the slope of the least-squares line through the drags of
- * its last tenth of a second. JavaFX's events carry no time, so the times are the handler's, which
- * come in bunches whenever the FX thread is busy: logged on the phones as two drags a millisecond
- * apart every 30 ms while a wheel turned. Hence a sample lasts a few milliseconds and keeps the
- * newest position handled in them, a hole between two drags is no stop, and the line runs through
- * the whole window instead of its end. On iOS it takes the last 40 ms once they hold enough samples.
- * The parabola of Android's VelocityTracker (LSQ2) needs the touches' own times: its slope at the
- * end follows the bunching.
+ * Without the samples it is the slope of the least-squares line through the drags of the last tenth of a second.
+ * JavaFX's events carry no time, so the times are the handler's. These come in bunches whenever the FX thread is
+ * busy, logged on the phones as two drags a millisecond apart every 30 ms while a wheel turned. So a sample lasts a
+ * few milliseconds and keeps the newest position handled in it. A gap between two drags is not a stop. The line runs
+ * through the whole window instead of its end. On iOS it uses the last 40 ms once they hold enough samples. The
+ * parabola of Android's VelocityTracker (LSQ2) needs the touches' own times, since its slope at the end follows the
+ * bunching.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -32,8 +31,8 @@ final class DragVelocity {
     /**
      * @param nanos    when the press was handled, System.nanoTime
      * @param position [px] of the finger along the axis
-     * @param byTouch  whether a touch made it (MouseEvent.isSynthesized), whose lift the system's samples tell, and
-     *                 not e.g. the device console, whose release would take the last real finger's speed
+     * @param byTouch  whether a touch made it (MouseEvent.isSynthesized). The system's samples report a touch's lift.
+     *                 Otherwise, such as from the device console, a release would get the last real finger's speed
      */
     void press(long nanos, double position, boolean byTouch) {
         this.byTouch = byTouch;
@@ -49,7 +48,7 @@ final class DragVelocity {
             positions[newest] = position;
             return;
         }
-        // a ring, the oldest is overwritten when full
+        // a ring, so the oldest is overwritten when full
         newest = (start + count) % SAMPLES;
         times[newest] = nanos;
         positions[newest] = position;
@@ -65,12 +64,12 @@ final class DragVelocity {
     }
 
     /**
-     * @param nanos when the release was handled, which is no sample as it repeats the last position
+     * @param nanos when the release was handled. It is not a sample, as it repeats the last position
      * @return [px/s] of the finger, 0 when it rested before it lifted
      */
     double lift(long nanos, Motion.Scheme style) {
         TouchSamples touch = byTouch ? MobileTheme.getSystemTouch() : null;
-        // one that is down is not the finger of this release
+        // a finger that is still down is not the finger of this release
         if (touch != null && touch.liftNanos != 0) {
             return lift(touch, axis, style);
         }
@@ -100,10 +99,11 @@ final class DragVelocity {
                     && nanos[newest - n + 1] - nanos[newest - n] <= PAUSE_NANOS) {
                 n++;
             }
-            // LeastSquaresVelocityTrackerStrategy::getVelocity lowers the degree for two samples and has none for one
+            // LeastSquaresVelocityTrackerStrategy::getVelocity lowers the degree for two samples and returns none for
+            // one
             return n > 2 ? parabolaSlope(nanos, positions, n) : lineSlope(nanos, positions, newest, n);
         }
-        // UIKit repeats the finger's last place in a sample at the lift, logged on the iPhone, which is no move
+        // UIKit repeats the finger's last place in a sample at the lift, logged on the iPhone, which is not a move
         if (newest > 0 && touch.liftNanos - nanos[newest] < LIFT_SAMPLE_NANOS
                 && touch.x[newest] == touch.x[newest - 1] && touch.y[newest] == touch.y[newest - 1]) {
             newest--;
@@ -128,7 +128,7 @@ final class DragVelocity {
             sxx += x * x;
             sxy += x * y;
         }
-        // none for samples of one time, as two that whole milliseconds made one
+        // none for samples of a single time, such as two that whole milliseconds rounded to one
         double denominator = sxx - sx * sx / n;
         return denominator == 0 ? 0 : (sxy - sx * sy / n) / denominator;
     }
@@ -201,15 +201,15 @@ final class DragVelocity {
     // of the last drag, also one that only moved the newest sample
     private long lastNanos;
 
-    // VelocityTracker's HORIZON. Also how long a finger may rest before its lift is one from rest: handler times
-    // cannot tell the 40 ms of VelocityTracker's ASSUME_POINTER_STOPPED_TIME from a busy frame
+    // VelocityTracker's HORIZON. Also how long a finger may rest before its lift counts as one from rest, since
+    // handler times cannot tell the 40 ms of VelocityTracker's ASSUME_POINTER_STOPPED_TIME from a busy frame
     private static final long WINDOW_NANOS = 100_000_000;
-    // The system's times can: ASSUME_POINTER_STOPPED_TIME and HISTORY_SIZE. On iOS the pause is the window of the
-    // line, assumed, as a finger at rest was not measured there
+    // The system's times can: ASSUME_POINTER_STOPPED_TIME and HISTORY_SIZE. On iOS the pause is assumed to be the
+    // window of the line, as a finger at rest was not measured there
     private static final long PAUSE_NANOS = 40_000_000;
     private static final int HISTORY = 20;
     // UIPickerView's coast speed equals the finger's mean speed over about its last 40 ms, measured. Four samples
-    // are there once the drags arrive at the screen's rate.
+    // are enough once the drags arrive at the screen's rate.
     private static final long IOS_WINDOW_NANOS = 40_000_000;
     private static final int IOS_SAMPLES = 4;
     // the repeated sample came 0 to 0.12 ms before the lift, a move 8.33 ms

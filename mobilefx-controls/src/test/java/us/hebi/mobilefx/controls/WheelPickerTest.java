@@ -818,7 +818,7 @@ public class WheelPickerTest {
             }
             assertEquals(0, picker.getSelectedIndex());
 
-            // a press on the way back catches it where it is, and it follows the finger from there
+            // a press on the way back catches the wheel where it is, and the wheel follows the finger from that point
             SpringTransitions.interpolate(skin.offset, 0.1 / seconds);
             double caught = skin.offset.getValue();
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_PRESSED, middle));

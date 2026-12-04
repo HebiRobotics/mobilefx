@@ -6,7 +6,7 @@ import javafx.collections.ObservableList;
 import java.util.Objects;
 
 /**
- * MapPolyline as Google's Polyline and MapKit's MKPolyline: a line through points of the map.
+ * A line through points of the map, Google's Polyline and MapKit's MKPolyline.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

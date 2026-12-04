@@ -12,8 +12,9 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The sampler's first tab: the platform's segments, the highlight demos as cards and the app screens and
- * platform &amp; navigation rows below, a demo full screen, a pattern beside the list or pushed above it
+ * The sampler's first tab. It has the platform's segments, the highlight demos as cards, and the rows of the app
+ * screens and of platform &amp; navigation below. A demo opens full screen, and a pattern beside the list or pushed
+ * above it.
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -63,7 +64,7 @@ final class Showcase extends Page {
     }
 
     /**
-     * What a tap on a pattern's row does, set after the list-detail page that takes the Showcase
+     * What a tap on a pattern's row does. Set after the list-detail page that holds the Showcase is created.
      */
     void setOnOpen(Consumer<SamplerPage> onOpen) {
         this.onOpen = onOpen;

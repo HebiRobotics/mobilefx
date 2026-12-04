@@ -11,11 +11,11 @@ import javafx.scene.input.MouseEvent;
 import javafx.stage.Window;
 
 /**
- * UIControl's tracking for the stock buttons in the iOS theme: a Button, ToggleButton, CheckBox, RadioButton or
- * Hyperlink that a finger went down on shows its press while the finger is within {@link Gestures#LIFT_BAND} of
- * its bounds and acts at a lift there. The stock behavior lets go at the button's own edge, as a View on Android
- * does. A touch that another gesture took stays without, e.g. a scroll ({@link Gestures#CANCELED}). A lift that lets
- * go of an armed button gives it {@link #RELEASED} for the CSS pass that fades it back.
+ * UIControl's tracking for the stock buttons in the iOS theme. A Button, ToggleButton, CheckBox, RadioButton, or
+ * Hyperlink pressed by a finger shows its press while the finger is within {@link Gestures#LIFT_BAND} of its bounds,
+ * and acts on a lift within that band. The stock behavior releases the press at the button's own edge, as a View on
+ * Android does. does. A touch taken over by another gesture, such as a scroll ({@link Gestures#CANCELED}), does not get
+ * this. A lift that releases an armed button gives it {@link #RELEASED} for the CSS pass that fades it back.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -40,8 +40,8 @@ final class LiftBand {
         }
     }
 
-    // Before the button's behavior, which fires an armed button at the release. By arm() and disarm(), an enter
-    // made for it would also arm a pressed button that a scroller has let go.
+    // Before the button's behavior, which fires an armed button at the release. Uses arm() and disarm(), since an
+    // enter event made for it would also arm a pressed button released by a scroller.
     private void moved(MouseEvent event) {
         if (taken || event.getButton() != MouseButton.PRIMARY || MobileTheme.getPlatform() != MobileOs.IOS) {
             return;
@@ -60,7 +60,8 @@ final class LiftBand {
         }
     }
 
-    // Before the button lets go. UIButton fades back only after a lift, its colors set by code change at once.
+    // Before the button is released. UIButton fades back only after a lift, and its colors set by code change at
+    // once.
     private void released(MouseEvent event) {
         if (taken || event.getButton() != MouseButton.PRIMARY || MobileTheme.getPlatform() != MobileOs.IOS) {
             return;
@@ -72,10 +73,10 @@ final class LiftBand {
             if (node instanceof ButtonBase button) {
                 if (button.isArmed()) {
                     button.pseudoClassStateChanged(RELEASED, true);
-                    // a style class that the action sets changes at once, as a UIButton's new configuration
+                    // a style class set by the action changes at once, as a UIButton's new configuration does
                     ListChangeListener<String> restyled = change -> button.pseudoClassStateChanged(RELEASED, false);
                     button.getStyleClass().addListener(restyled);
-                    // a fade that has started runs on, CSS restarts none for a value that it already goes to
+                    // a fade that has started runs on, since CSS restarts none for a value it is already heading to
                     MobileRoot.afterNextLayout(button, () -> {
                         button.getStyleClass().removeListener(restyled);
                         button.pseudoClassStateChanged(RELEASED, false);
@@ -86,9 +87,9 @@ final class LiftBand {
         }
     }
 
-    // The stock button that the scene keeps :pressed until the touch's release. A MenuButton has MenuTouch, a
-    // switch and the segments of a SegmentedControl their skins. An IconButton in a button is a target of its own,
-    // e.g. an InputChip's close.
+    // The stock button kept :pressed by the scene until the touch's release. A MenuButton has MenuTouch, and a switch
+    // and the segments of a SegmentedControl have their skins. An IconButton in a button is a target of its own, such
+    // as an InputChip's close.
     private static ButtonBase pressedButton(EventTarget target) {
         for (var node = target instanceof Node hit ? hit : null; node != null; node = node.getParent()) {
             if (node instanceof IconButton) {
@@ -106,7 +107,7 @@ final class LiftBand {
     // another gesture has the touch, until the next press
     private boolean taken;
 
-    // only for the CSS pass in which a lift lets go of the button, whose rules fade it back on iOS
+    // only for the CSS pass in which a lift releases the button, whose rules fade it back on iOS
     static final PseudoClass RELEASED = PseudoClass.getPseudoClass("released");
 
 }

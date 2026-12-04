@@ -1,6 +1,6 @@
 // Android natives of AacSink, linked into the image: AAC-LC from the system's encoder (NDK AMediaCodec) into an
-// MPEG-4 file (NDK AMediaMuxer), synchronous on the recording's thread. libmediandk comes through dlopen, so the
-// image links no extra library. The muxer writes the file's index at its stop, so a killed app leaves no
+// MPEG-4 file (NDK AMediaMuxer), synchronous on the recording's thread. libmediandk is loaded through dlopen, so the
+// image links no extra library. The muxer writes the file's index when it stops, so a killed app leaves no
 // playable file.
 #include <dlfcn.h>
 #include <errno.h>
@@ -75,7 +75,7 @@ typedef struct {
     int sample_rate;
     size_t track;
     int muxing;
-    long long written; // samples the muxer took
+    long long written; // samples written by the muxer
     long long frames; // queued, which give the next input's presentation time
 } aac_encoder;
 
@@ -122,7 +122,7 @@ static int load_mediandk(void) {
     return mediandk_loaded;
 }
 
-// Frees what opened, also a half opened encoder: 0, or -1 when the file did not close
+// Frees what was opened, also a half-opened encoder: 0, or -1 when the file did not close
 static int release(aac_encoder *encoder) {
     if (encoder->codec != NULL) {
         p_codec_stop(encoder->codec);
@@ -136,7 +136,7 @@ static int release(aac_encoder *encoder) {
     return result;
 }
 
-// What the encoder has ready into the muxer, until the end of the stream when it was queued: 0, or -1 with error
+// Moves the encoder's ready output into the muxer, until the end of the stream if it was queued: 0, or -1 with error
 static int drain(aac_encoder *encoder, int to_end, char *error, int error_size) {
     int tries = 0;
     while (1) {
@@ -297,7 +297,7 @@ int mobile_audio_aac_finish(void *encoder, char *error, int error_size) {
     if (result == 0) {
         result = drain(aac, 1, error, error_size);
     }
-    // a recording without frames leaves a file of 0 bytes rather than one that looks like a recording, and its
+    // a recording without frames leaves a file of 0 bytes rather than one that looks like a recording, since its
     // muxer may refuse to stop
     if (aac->muxing) {
         media_status_t status = p_muxer_stop(aac->muxer);

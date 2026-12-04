@@ -367,7 +367,7 @@ $dial-min-size: 200px !default;
 }
 
 // a pressed hour, minute or period on iOS as a pressed gray button, a selected one as a pressed tinted button, which
-// it sits on; not measured, iOS has no such dialog
+// it sits on. Not measured, since iOS has no such dialog
 @if platform.$ios {
   .scene-dialog.time-picker-dialog > .dialog-pane {
     .selector:armed, .period > .half:armed {

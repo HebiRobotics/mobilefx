@@ -35,11 +35,10 @@ import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
 
 /**
- * The items ("item") of a {@link Carousel} side by side, on keylines as Material Components'
- * CarouselLayoutManager places them: each as wide as a large one and masked to its keyline's width, so
- * the content is cut, not scaled. A release comes to rest on an item as CarouselSnapHelper does on Android
- * and a paged scroll view on iOS, uncontained items glide to a stop anywhere. The arrow keys and a sideways
- * scroll move it an item on.
+ * The items ("item") of a {@link Carousel} side by side, on keylines as Material Components' CarouselLayoutManager
+ * places them. Each is as wide as a large one and masked to its keyline's width, so the content is cut, not scaled. A
+ * release comes to rest on an item, as CarouselSnapHelper does on Android. On iOS a paged scroll view does the same.
+ * Uncontained items glide to a stop anywhere. The arrow keys and a sideways scroll move the carousel by one item.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -151,7 +150,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
             slots[0] = large;
             slots[1] = small;
         } else {
-            // as many large ones as fit beside the small one, a medium one takes the rest or the large ones grow
+            // as many large ones as fit beside the small one. A medium one takes the rest, or the large ones grow
             focal = (int) Math.max(1, Math.floor((width - small) / (target + gap)));
             double rest = width - small - focal * (target + gap);
             double medium = rest - gap;
@@ -172,7 +171,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         maxPosition = Math.max(0, items.size() - slots.length);
     }
 
-    // the slots and the buffers of place, kept while their number stays, so that the frames of a glide reuse them
+    // the slots and the place buffers, kept while their number stays the same, so the frames of a glide reuse them
     private void resize(int n) {
         if (slots == null || slots.length != n) {
             slots = new double[n];
@@ -196,7 +195,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
             }
             return;
         }
-        // with a slot of a small item outside either edge, which items leave to and come from
+        // with a slot of a small item outside either edge, where items leave to and come from
         int n = slots.length;
         double[] widths = placeWidths;
         double[] lefts = placeLefts;
@@ -224,8 +223,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * The slot widths at a position: the start arrangement, then over the last items before the end
-     * the small and medium slots move one by one to the start, e.g. L L M S, S L L M, S M L L
+     * The slot widths at a position. They start with the start arrangement. Over the last items before the end, the
+     * small and medium slots move one by one to the start, such as L L M S, S L L M, S M L L
      */
     private double[] shiftedSlots(double rest) {
         int steps = slots.length - focal;
@@ -260,7 +259,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
 
     /**
      * @param left   of the visible part from the start of the content area
-     * @param masked width of the visible part, the item stays as wide as a large one around it
+     * @param masked width of the visible part. The item around it stays as wide as a large one
      */
     private void place(Item item, double left, double masked, boolean visible) {
         item.setVisible(visible);
@@ -268,7 +267,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
             return;
         }
         double margin = (large - masked) / 2;
-        // the visible edge on a pixel, the item around it may sit between two
+        // the visible edge on a pixel. The item around it may sit between two
         item.resizeRelocate(snapPositionX(x + left) - margin, y, large, height);
         item.mask(margin, masked);
     }
@@ -355,7 +354,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         event.consume();
     }
 
-    // sideways only, e.g. a trackpad or Shift and the wheel, a vertical wheel scrolls the page around it
+    // sideways only, such as a trackpad or Shift and the wheel. A vertical wheel scrolls the page around it
     private void handle(ScrollEvent event) {
         if (event.isDirect() || event.isInertia() || Math.abs(event.getDeltaX()) <= Math.abs(event.getDeltaY())) {
             return;
@@ -364,7 +363,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         event.consume();
     }
 
-    // an item on from where it is heading, coming to rest as after a swipe
+    // one item on from where it is heading, coming to rest as after a swipe
     private void step(int direction) {
         if (items.isEmpty() || tracking) {
             return;
@@ -397,8 +396,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Uncontained, the fling of the platform's page from the speed that flings one, {@link Motion#SCROLL_DECAY}
-     * for -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android, which stops at the edges
+     * Uncontained, the fling of the platform's page from the speed that flings one. {@link Motion#SCROLL_DECAY}
+     * for -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android. It stops at the edges
      */
     private void glide(double velocity) {
         double at = position;
@@ -422,7 +421,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Moves to a position and makes it the index there, at once without motion
+     * Moves to a position and selects the index at that position once the move ends, at once without motion
      *
      * @param velocity [items/s] that the spring on iOS starts with
      */
@@ -471,9 +470,9 @@ class CarouselSkin extends MotionSkin<Carousel> {
         settling = false;
     }
 
-    // cached while still, as the rounded masks render offscreen every frame the page around them scrolls; the item in
-    // view and the hidden ones, which no frame draws, at once, the others on screen one per frame, nearest first, so
-    // that no frame builds every cache
+    // cached while still, as the rounded masks render offscreen in every frame in which the page around them scrolls.
+    // The item in view and the hidden ones, which no frame draws, are cached at once. The others on screen are cached
+    // one per frame, nearest first, so that no frame builds every cache
     private void rest(boolean resting) {
         if (this.resting == resting) {
             return;
@@ -584,7 +583,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     /**
-     * Moves the position along a path over the seconds since the start, e.g. a curve or a fling's decay
+     * Moves the position along a path over the seconds since the start, such as a curve or a fling's decay
      */
     final class Glide extends Transition {
 
@@ -606,7 +605,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         @Override
         protected void interpolate(double fraction) {
             show(path.applyAsDouble(fraction * getCycleDuration().toSeconds()));
-            // a fling that an edge stopped is over
+            // a fling stopped by an edge is over
             if (position == rest && fraction < 1) {
                 stop();
                 select(rest);
@@ -640,7 +639,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         private boolean drawn;
     };
     private final SpringTransition spring = new SpringTransition(PRECISION, this::show);
-    // package-private for the tests, which play it by hand
+    // package-private for the tests, which step it by hand
     final Glide glide = new Glide();
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<Event> onCanceled = event -> canceled();
@@ -687,7 +686,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private double width;
     private double height;
 
-    // [px/s] RecyclerView's minimum fling velocity, 50 dp/s, from which a contained carousel snaps on in its direction
+    // [px/s] RecyclerView's minimum fling velocity, 50 dp/s. From this speed a contained carousel snaps on in the
+    // fling's direction
     static final double MIN_FLING = 50;
     // CarouselSnapHelper's 100 ms per inch of 160 dp, and LinearSmoothScroller's time to decelerate over the way
     private static final double SNAP_MILLIS_PER_PIXEL = 100.0 / 160;

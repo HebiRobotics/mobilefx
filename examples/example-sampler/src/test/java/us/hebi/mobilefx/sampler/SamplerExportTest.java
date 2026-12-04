@@ -59,8 +59,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * sampler shows live on an iPhone under the Android theme and on the desktop, then the theme as it was and no demo left
  * showing, the look's settings in its info, the store build's without the demos' intros, not even opened, and the next
  * sheet with the last export's picks.
- * At the start the catalog's and the test pages in every style at every text size into the zip the property names, once,
- * and nothing for a name with a path
+ * At the start, the catalog's and the test pages in every style at every text size into the zip set by the property,
+ * once, and nothing for a name with a path
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -121,7 +121,8 @@ public class SamplerExportTest {
             styles.get(3).setSelected(true);
         });
 
-        // each style's Settings tab, its Showcase, then its pages on the Components tab, as the catalog shows them, then back on Settings
+        // each style's Settings tab, its Showcase, then its pages on the Components tab, as the catalog shows them,
+        // then back on Settings
         var shell = FxTester.runAndWait(() -> (Shell) root.getContent());
         var settings = FxTester.runAndWait(shell::getSelectedTab);
         var tabs = new ArrayList<Shell.Tab>();
@@ -266,7 +267,8 @@ public class SamplerExportTest {
         }
     }
 
-    // a landscape demo at the turned size on the desktop, where nothing turns, and the window at its own size again after
+    // a landscape demo at the turned size on the desktop, where nothing turns, and the window at its own size again
+    // after
     @Test
     public void exportsALandscapeDemoTurnedOnTheDesktop() throws Exception {
         SamplerExport.directory = directory;
@@ -595,7 +597,7 @@ public class SamplerExportTest {
                 assertEquals(20 * (3 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
             }
 
-            // the next start finds it there
+            // the next start finds the zip in place
             var written = Files.getLastModifiedTime(zip);
             var again = startAndroidDark();
             FxTester.waitOut(javafx.util.Duration.seconds(1));
@@ -633,8 +635,8 @@ public class SamplerExportTest {
             var image = new Image(file.getInputStream(entry));
             double scale = image.getWidth() / SamplerPages.PHONE_WIDTH;
             var pixels = image.getPixelReader();
-            // the handle 10 above the bottom of the iPhone's 34 band, no back key at a quarter of the width where 48 would
-            // center it
+            // the handle 10 above the bottom of the iPhone's 34 band, no back key at a quarter of the width where 48
+            // would center it
             int handle = pixels.getArgb((int) (SamplerPages.PHONE_WIDTH / 2 * scale), (int) ((852 - 12) * scale));
             int handleBeside = pixels.getArgb((int) (5 * scale), (int) ((852 - 12) * scale));
             int back = pixels.getArgb((int) (SamplerPages.PHONE_WIDTH / 4 * scale), (int) ((852 - 24) * scale));

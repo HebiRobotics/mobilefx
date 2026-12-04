@@ -99,7 +99,7 @@ final class MobileLogger implements System.Logger {
         return end;
     }
 
-    // os_log keeps 1024 bytes of a message and liblog 4068 with the tag, longer texts go out in pieces
+    // os_log keeps 1024 bytes of a message and liblog 4068 with the tag, so longer texts go out in pieces
     private static final int PIECE_BYTES = 1000;
 
     private final String name;
@@ -113,7 +113,7 @@ final class MobileLogger implements System.Logger {
         return null;
     }
 
-    // Whether the OS's log takes the ordinal of System.Logger.Level, from any thread
+    // Whether the OS's log accepts the ordinal of System.Logger.Level, from any thread
     private static int enabled0(VoidPointer log, int level) {
         MobileNatives.missing();
         return 0;

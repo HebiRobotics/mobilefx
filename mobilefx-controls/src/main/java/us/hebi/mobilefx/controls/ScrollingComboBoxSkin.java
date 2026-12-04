@@ -23,14 +23,14 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ComboBox's own skin whose list a finger can scroll and then pick from. The stock skin hides the
- * list on every release, so the end of a drag that scrolled it closed it. The row under a finger that
- * has not moved is {@link Gestures#ACTIVE}, as in {@link MenuRows}, since a touch leaves :hover on the
- * row it lifted from. The list opens on the selected item and closes on a screen reader's choice too. With a {@link MobileRoot} above the box it shows
- * in the scene ({@link SceneMenu}), where it drops like {@link DropDownChoiceBoxSkin}'s menu and for
- * -mobile-motion ios lies over the box as UIMenu over its button, else in the stock popup's window where the
- * stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
- * Public for the stylesheet, not API.
+ * ComboBox's own skin, whose list a finger can scroll and then pick from. The stock skin hides the list on every
+ * release, so the end of a drag that scrolled it closed it. The row under a finger that has not moved is
+ * {@link Gestures#ACTIVE}, as in {@link MenuRows}, since a touch leaves :hover on the row it lifted from. The list
+ * opens on the selected item, and also closes on a screen reader's choice. With a {@link MobileRoot} above the box it
+ * shows in the scene ({@link SceneMenu}). There it drops like {@link DropDownChoiceBoxSkin}'s menu, and for
+ * -mobile-motion ios lies over the box as UIMenu over its button. Otherwise it shows in the stock popup's window where
+ * the stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}). Public for the
+ * stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -63,10 +63,10 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         return CSS_META_DATA;
     }
 
-    // The box alone for the selected value. For the widest item the stock skin's width, the wider of the box and
-    // its list, with the list's as it was before it first opened: the list measures its rows in the box's style
-    // until then and the visible ones in the popup's from then on, so the box grew once it had opened. And the box
-    // as with the widest item in it, which is wider than that item's row.
+    // The box alone for the selected value. For the widest item the stock skin's width, the wider of the box and its
+    // list, with the list's width as it was before it first opened. Until the list first opens, it measures its rows in
+    // the box's style. From then on it measures the visible rows in the popup's style, so the box grew once it had
+    // opened. Also the box as with the widest item in it, which is wider than that item's row.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double stock = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -86,7 +86,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         if (width.get() == BoxWidth.SELECTED) {
             return box;
         }
-        // the stock cells show the converter's text, an app's own may show anything
+        // the stock cells show the converter's text, and an app's own may show anything
         double longestBox = display instanceof ListCell<?> cell && control.getButtonCell() == null && control.getCellFactory() == null
                 ? around + cell.snappedLeftInset() + widest.textWidth(cell.getFont(), control.getConverter()) + cell.snappedRightInset()
                 : 0;
@@ -117,12 +117,12 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             showInScene(root, list);
             return;
         }
-        // before its first show, the list is in the combo's own scene
+        // before its first show the list is in the combo's own scene
         if (list.getScene() != null && list.getScene().getWindow() instanceof PopupWindow popup && popup.isShowing()) {
             return;
         }
         if (shownInScene) {
-            // back from the menu in the scene, a popup that showed before no longer has the list
+            // back from the menu in the scene, as a popup that showed before no longer has the list
             list.setManaged(false);
             if (bridge != null && list.getParent() != bridge) {
                 bridge.getChildren().setAll(list);
@@ -143,8 +143,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         super.hide();
     }
 
-    // With a MobileRoot above the box the list shows in the scene, in place of the stock popup's window. It takes
-    // no focus as it does in its window: a box that loses the focus hides its list.
+    // With a MobileRoot above the box the list shows in the scene, in place of the stock popup's window. It takes no
+    // focus, as in its window. A box that loses the focus hides its list.
     private void showInScene(MobileRoot root, ListView<?> list) {
         var control = getSkinnable();
         if (sceneMenu == null) {
@@ -168,8 +168,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         openAtPress = sceneMenu != null && sceneMenu.isShowing();
     }
 
-    // The stock behavior opens the list at any release that finds it closed and leaves an open one open: in a
-    // window the press beside it has closed it before the box sees the touch (JDK-8118434)
+    // The stock behavior opens the list at any release that finds it closed, and leaves an open one open. In a window
+    // the press beside it has closed it before the box sees the touch (JDK-8118434).
     private void boxReleased(MouseEvent event) {
         if (openAtPress) {
             openAtPress = false;
@@ -179,8 +179,8 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    // The selected item in the middle of the list, as far as its rows go, as DropDownChoiceBoxSkin's menu. The
-    // stock skin leaves the list where it was, at the top on the first show.
+    // The selected item in the middle of the list, as far as its rows go, as in DropDownChoiceBoxSkin's menu. The stock
+    // skin leaves the list where it was, at the top on the first show.
     private void revealSelected(ListView<?> list) {
         var selection = ((ComboBox<?>) getSkinnable()).getSelectionModel();
         int index = selection == null ? -1 : selection.getSelectedIndex();
@@ -195,7 +195,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         }
     }
 
-    // a handler, so not a press that Scrolling's filter took to stop a fling
+    // a handler, so not a press taken by Scrolling's filter to stop a fling
     private void pressed(MouseEvent event) {
         start = new Point2D(event.getSceneX(), event.getSceneY());
         activate(cellAt(event));
@@ -217,7 +217,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
             return;
         }
         getSkinnable().hide();
-        // the caret behind the picked text as in Android's AutoCompleteTextView, the editor's setText left it in front
+        // The caret after the picked text, as in Android's AutoCompleteTextView. The editor's setText left it in front.
         if (cellAt(event) instanceof ListCell<?> cell && !cell.isEmpty()
                 && getSkinnable() instanceof ComboBox<?> combo && combo.isEditable()) {
             combo.getEditor().end();
@@ -284,7 +284,7 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
     private Point2D start;
     private Node activeCell;
 
-    // the property is the skin's, which only the current skin of a control has
+    // the property is the skin's, and only the current skin of a control has it
     private static final CssMetaData<ComboBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> control.getSkin() instanceof ScrollingComboBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ComboBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(

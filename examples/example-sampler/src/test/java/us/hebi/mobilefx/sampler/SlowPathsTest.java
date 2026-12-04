@@ -61,7 +61,7 @@ public class SlowPathsTest {
             // the tab bar and the catalog once, a page's bar once, then each page's content
             findings.addAll(walkInStates(os, "Showcase", root));
             var split = CatalogTest.split(root);
-            // the tab once its switch has settled, as the edge fade over its list shows only then
+            // the tab once its switch has settled, as the edge fade over its list shows only after the switch
             settle();
             findings.addAll(walkInStates(os, "Components", root));
             var pages = SamplerPages.all();

@@ -10,11 +10,11 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 
 /**
- * The phones' touch on a MenuButton in place of the stock behavior's press and release, which opens the menu
- * at the press and closes it at a lift beside the button. For -mobile-motion ios the menu opens at the press
- * as UIMenu does and takes that finger: it no longer scrolls the page, lights the row of a menu in the scene
- * that it slides over, chooses the row it lifts on and leaves the menu open at a lift anywhere else. For android
- * the button is armed while held and opens the menu when the finger lifts on it, as a View's click.
+ * Touch handling for a MenuButton on phones. It replaces the stock behavior, which opens the menu at the press
+ * and closes it when the finger lifts beside the button. For -mobile-motion ios the menu opens at the press and
+ * keeps that touch, as UIMenu does. The page stops scrolling, rows of a menu in the scene highlight as the finger
+ * slides over them, a lift on a row chooses it, and a lift anywhere else leaves the menu open. For android the
+ * button is armed while held and opens the menu when the finger lifts on it, as a View's click does.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -64,7 +64,7 @@ final class MenuTouch {
             opened = true;
             sliding = false;
             start = new Point2D(event.getScreenX(), event.getScreenY());
-            // a scroller under the finger lets go of it
+            // a scroller under the finger releases it
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
         }
         button.arm();
@@ -72,7 +72,7 @@ final class MenuTouch {
 
     private void dragged(MouseEvent event) {
         if (opened) {
-            // a finger that rests on the button is not on a row of a menu that opened over it
+            // a finger resting on the button is not on a row of a menu opened over it
             sliding = sliding || start.distance(event.getScreenX(), event.getScreenY()) > Gestures.TOUCH_SLOP;
             if (sliding && sceneMenu != null) {
                 sceneMenu.slideOver(event.getSceneX(), event.getSceneY());
@@ -101,14 +101,13 @@ final class MenuTouch {
     }
 
     /**
-     * The menu that the skin showed for the button in the scene, null for the stock menu's window and once it
-     * closed
+     * The menu shown by the skin in the scene, null for the stock menu's window and after the menu closed
      */
     void shown(SceneMenu inScene) {
         sceneMenu = inScene;
     }
 
-    // another gesture took the finger, e.g. the edge swipe back
+    // another gesture took over the touch, such as the edge swipe back
     private void canceled(Event event) {
         button.disarm();
     }

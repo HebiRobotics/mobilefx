@@ -18,14 +18,16 @@ import java.util.Set;
 
 /**
  * Settings as NSUserDefaults on iOS and SharedPreferences on Android: small typed values that
- * outlive the process, from any thread. A put shows in the next get at once, the system writes it to
- * disk soon after, flush writes it now. On the desktop a properties file in MobilePlatform's support directory.
+ * outlive the process, from any thread. A put shows in the next get at once. The system writes it to
+ * disk soon after, and flush writes it now. On the desktop a properties file in MobilePlatform's support
+ * directory.
  * <p>
- * A get of a key that holds another type answers the default. Ints and longs are one integer type,
- * getInt answers the default for one outside an int's range. Android has no double, it keeps one as
- * its decimal text, which getString reads as well and getDouble reads from any key. On iOS the gets
- * see NSUserDefaults' search list, the global domain's AppleLanguages for example, getKeys lists only
- * the app's own. Android's file is the app's default one, whose name is the package plus "_preferences".
+ * A get of a key that holds another type returns the default. Ints and longs are one integer type,
+ * and getInt returns the default for a value outside an int's range. Android has no double, so on Android a
+ * double is kept as its decimal text. getString reads that as well, and getDouble reads it from any key. On iOS
+ * the gets see NSUserDefaults' search list, the global domain's AppleLanguages for example, while getKeys
+ * lists only the app's own keys. Android's file is the app's default one, named after the package plus
+ * "_preferences".
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -237,7 +239,7 @@ public final class MobileSettings {
 
     // ================== NATIVE SECTION ==================
 
-    // what kind0 answers, as the hosts' kind functions do
+    // the values of kind0, as returned by the hosts' kind functions
     private static final int NONE = 0;
     private static final int STRING = 1;
     private static final int BOOLEAN = 2;

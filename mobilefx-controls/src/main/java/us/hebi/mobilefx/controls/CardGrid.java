@@ -21,11 +21,11 @@ import java.util.List;
 /**
  * CardGrid: cards in as many columns of at least minColumnWidth as fit, up to maxColumns, after Compose's
  * LazyVerticalGrid(GridCells.Adaptive) and the fractional widths of UICollectionViewCompositionalLayout, with the
- * style class card-grid. The cards fill their column and the tallest card of a row sets its height, or with an
- * aspectRatio all are as tall as that makes them, e.g. 1 and {@link Styles#PHOTOS} for square photos with hairline
- * gaps as in iOS Photos and Google Photos. The gaps are hgap and vgap (-fx-hgap, -fx-vgap), the theme's by default.
- * A right-to-left grid starts at the right. It lays out every card, not only those in view, so it is for a few
- * dozen of them; a photo library needs a virtualized grid.
+ * style class card-grid. The cards fill their column, and the tallest card of a row sets its height. With an
+ * aspectRatio all cards are as tall as the ratio makes them, such as 1 and {@link Styles#PHOTOS} for square photos
+ * with hairline gaps as in iOS Photos and Google Photos. The gaps are hgap and vgap (-fx-hgap, -fx-vgap), the theme's
+ * by default. A right-to-left grid starts at the right. It lays out every card, not only those in view, so it is for
+ * a few dozen of them. A photo library needs a virtualized grid.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -43,7 +43,8 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The narrowest a column gets, 160 by default, at least one column however narrow the grid, which is then as narrow
+     * The narrowest a column gets, 160 by default. There is at least one column however narrow the grid, and that
+     * column is then as narrow as the grid
      */
     public final DoubleProperty minColumnWidthProperty() {
         return minColumnWidth;
@@ -73,7 +74,7 @@ public class CardGrid extends Pane {
     }
 
     /**
-     * The cards' width over their height, 0 by default for each row as tall as its tallest card
+     * The cards' width over their height. 0 by default, which makes each row as tall as its tallest card
      */
     public final DoubleProperty aspectRatioProperty() {
         return aspectRatio;

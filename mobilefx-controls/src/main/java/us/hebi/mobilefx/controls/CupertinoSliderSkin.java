@@ -15,11 +15,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A
- * press on the track within half a touch target of the thumb grabs the thumb, which then follows the
- * finger from where it was grabbed. A value set by code or keys springs the thumb there. The track is
- * tinted from its minimum up to the thumb (style class "active-track"). A slider that snaps to its ticks moves
- * from tick to tick while dragged. Public for the stylesheet, not API.
+ * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A press on the
+ * track within half a touch target of the thumb grabs the thumb, which then follows the finger from where it was
+ * grabbed. A value set by code or keys moves the thumb to that value on a spring. The track is tinted from its minimum
+ * up to the thumb (style class "active-track"). A slider that snaps to its ticks moves from tick to tick while dragged.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -74,7 +74,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         placeActiveTrack();
     }
 
-    // a layout places the thumb at once, a value springs it unless a finger holds it
+    // a layout places the thumb at once. A new value springs it there unless a finger holds it
     private void thumbMoved() {
         var slider = getSkinnable();
         double target = horizontal() ? thumb.getLayoutX() : thumb.getLayoutY();
@@ -109,14 +109,14 @@ public class CupertinoSliderSkin extends SliderSkin {
         }
     }
 
-    // SliderSkin replaces its children when the tick marks come or go, the part goes above its track
+    // SliderSkin replaces its children when the tick marks come or go. The part goes above its track
     private void addActiveTrack() {
         if (!getChildren().contains(active)) {
             getChildren().add(getChildren().indexOf(track) + 1, active);
         }
     }
 
-    // the clear leaves no track to go above, so the part returns with the track and the tick marks
+    // the clear leaves no track to go above, so the part comes back with the track and the tick marks
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addActiveTrack();
@@ -124,7 +124,8 @@ public class CupertinoSliderSkin extends SliderSkin {
         }
     }
 
-    // SliderSkin's handlers on the thumb drag it from where it was grabbed, called directly so filters see the press once
+    // SliderSkin's handlers on the thumb drag it from where it was grabbed. Called directly so filters see the press
+    // once
     private void handleTrack(MouseEvent event) {
         var type = event.getEventType();
         if (type != MouseEvent.MOUSE_PRESSED && type != MouseEvent.MOUSE_DRAGGED && type != MouseEvent.MOUSE_RELEASED) {
@@ -144,18 +145,19 @@ public class CupertinoSliderSkin extends SliderSkin {
         event.consume();
     }
 
-    // the slider sees a press on the thumb and one beside it, the value is changing while either holds the thumb
+    // the slider sees a press on the thumb and one beside it. The value is changing while either holds the thumb
     private void handleMouse(MouseEvent event) {
         var type = event.getEventType();
         double along = horizontal() ? event.getSceneX() : event.getSceneY();
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressAlong = along;
-            // the page would take a drag along a vertical one at the slop, a UISlider keeps a touch that began on its thumb
+            // the page would take a drag along a vertical one at the slop. A UISlider keeps a touch that began on its
+            // thumb
             if (!horizontal() && isNearThumb(new Point2D(event.getX(), event.getY()))) {
                 Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
-            // past the slop along the track the finger is the thumb's until the lift, wherever it strays
+            // past the slop along the track the finger belongs to the thumb until the lift, wherever it strays
             if (getSkinnable().isValueChanging() && Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
                 Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
             }

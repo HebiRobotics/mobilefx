@@ -10,13 +10,13 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.transform.Scale;
 
 /**
- * The touch trigger for the ContextMenu of a control below a {@link MobileRoot}: a finger that rests on the
- * control for a long press opens the menu in the scene at the finger, as a UIContextMenuInteraction and
- * Android's long click do. On iOS the control shrinks a little while the finger rests and then lifts out of the
- * page as a preview with the menu at it ({@link ContextMenuLift}); Compose has no lift, so on Android the menu
- * opens at the finger over the page as it is. Android's glass sends no request for a held touch, and the one of
- * iOS's comes with a right press that {@link TouchHold} drops. The control then lets go of the press as for a
- * scroll, so the finger's lift fires nothing. A mouse asks with its right button as before, without a lift.
+ * The touch trigger for the ContextMenu of a control below a {@link MobileRoot}. A finger that rests on the control for
+ * a long press opens the menu in the scene at the finger, as a UIContextMenuInteraction does. Android's long click does
+ * the same. On iOS the control shrinks a little while the finger rests, then lifts out of the page as a preview with
+ * the menu at it ({@link ContextMenuLift}). Compose has no lift, so on Android the menu opens at the finger over the
+ * page as it is. Android's glass sends no request for a held touch. iOS's glass sends one with a right press, which
+ * {@link TouchHold} drops. The control then releases the press as for a scroll, so the finger's lift fires nothing. A
+ * mouse opens the menu with its right button as before, without a lift.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -31,7 +31,7 @@ final class ContextMenuPress {
         root.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
         root.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
         root.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.released());
-        // another gesture took the finger, e.g. a scroll
+        // another gesture took over the touch, such as a scroll
         root.addEventFilter(Gestures.CANCELED, event -> press.cancel());
         return press;
     }
@@ -42,7 +42,7 @@ final class ContextMenuPress {
     }
 
     /**
-     * Whether the touch that is down has opened its menu, e.g. so that the glass's own request for it opens no second one
+     * Whether the current touch has opened its menu, for example so that the glass's own request opens no second one
      */
     boolean isShown() {
         return shown;
@@ -96,8 +96,8 @@ final class ContextMenuPress {
             return;
         }
         Gestures.cancelPress(this, pressed, root);
-        // without the release's fade, which would show in the picture and change the blurred page under the lift; the
-        // picture's own CSS pass and the next pulse's take it
+        // without the release's fade, which would show in the picture and change the blurred page under the lift. The
+        // picture's own CSS pass and the next pulse's apply it
         Gestures.endFades(control);
         shown = true;
         MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
@@ -117,7 +117,7 @@ final class ContextMenuPress {
     // [scene px]
     private Point2D start;
     private boolean shown;
-    // the control's while the finger rests on it on iOS
+    // the control's scale while the finger rests on it on iOS
     private Scale shrink;
 
     // the control at the end of the press, not measured

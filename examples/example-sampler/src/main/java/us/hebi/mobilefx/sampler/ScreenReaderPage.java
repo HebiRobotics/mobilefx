@@ -23,7 +23,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
  */
 final class ScreenReaderPage {
 
-    // A screen reader's walk over buttons, a switch in a row, a text field and a list, each tap and change in the log
+    // A screen reader's walk over buttons, a switch in a row, a text field, and a list. Each tap and change goes to the
+    // log.
     static Region create() {
         var count = new Label("Tapped 0 times");
         var taps = new int[1];

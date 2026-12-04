@@ -21,11 +21,11 @@ import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
 
 /**
- * Tip as TipKit's popover tip on iOS and a Compose RichTooltip on Android: {@link #show} shows it through a
+ * Tip as TipKit's popover tip on iOS. On Android it is a Compose RichTooltip. {@link #show} shows it through a
  * {@link RichTooltip} card at a node and keeps TipKit's display count and invalidation. It shows while it is not
- * invalidated, the app enables its display and it showed fewer times than its max. Its action invalidates it for good.
- * It keeps its state in the store set when it was made, without one in the instance only. One instance per id at a
- * time, as two would overwrite each other's count.
+ * invalidated, the app enables its display, and it showed fewer times than its max. Its action invalidates it for good.
+ * It keeps its state in the store set when it was made, without a store only in the instance. Use one instance per id
+ * at a time, as two would overwrite each other's count.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -33,7 +33,7 @@ import java.util.function.BinaryOperator;
 public class Tip implements Overlay {
 
     /**
-     * Where tips made from now on keep their state, one string under "mobilefx.tip." and the id, for
+     * Where tips made from now on keep their state, one string under "mobilefx.tip." plus the id, for
      * MobileFx.persistTips. Set it before the first tip.
      */
     public static void setStore(BinaryOperator<String> load, BiConsumer<String, String> save) {
@@ -68,14 +68,14 @@ public class Tip implements Overlay {
     }
 
     /**
-     * Whether {@link #show} shows it: not invalidated, display enabled and below its max display count
+     * Whether {@link #show} shows it: not invalidated, display enabled, and below its max display count
      */
     public boolean isEligible() {
         return !isInvalidated() && isDisplayEnabled() && (getMaxDisplayCount() <= 0 || getDisplayCount() < getMaxDisplayCount());
     }
 
     /**
-     * Shows the card at the node and counts a display, if it is eligible and not showing yet. A node in no scene
+     * Shows the card at the node and counts a display, if it is eligible and not showing yet. A node without a scene
      * shows and counts nothing.
      */
     public void show(Node owner) {
@@ -95,7 +95,7 @@ public class Tip implements Overlay {
     }
 
     /**
-     * Whether its card shows, false once it closes, also while it leaves
+     * Whether its card shows. False once it closes, also while it leaves.
      */
     @Override
     public boolean isShowing() {
@@ -249,7 +249,7 @@ public class Tip implements Overlay {
         return invalidated.get();
     }
 
-    // "3" or "3,invalidated", an unreadable count keeps the instance's
+    // "3" or "3,invalidated". An unreadable count keeps the instance's.
     private void restore(String saved) {
         if (saved == null) {
             return;

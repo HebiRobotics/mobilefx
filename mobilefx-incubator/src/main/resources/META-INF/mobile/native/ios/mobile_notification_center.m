@@ -1,6 +1,6 @@
-// The notification center's delegate of MobileNotifications and MobilePush, linked into an image that uses either:
-// mobile_platform_observe sets it before the launch ends, so the tap that started the app reaches the image as well,
-// and the remote notifications of the app delegate come here from then on.
+// The notification center's delegate of MobileNotifications and MobilePush, linked into an image that uses either.
+// mobile_platform_observe sets it before the launch ends, so the tap that started the app reaches the image as well.
+// From then on the remote notifications of the app delegate come here.
 
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
@@ -50,7 +50,7 @@ static MobileNotificationCenterDelegate *centerDelegate; // kept for the process
 @implementation MobileNotificationCenterDelegate
 
 // iOS shows nothing over the app in front unless asked to. A push message goes to MobilePush instead once it listens,
-// a background one through the app delegate
+// and a background one goes through the app delegate
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
     if (isRemote(notification) && isListening(MOBILE_CENTER_REMOTE)) {
@@ -101,8 +101,8 @@ static void received(NSDictionary *userInfo) {
     arrived(MOBILE_CENTER_REMOTE, nil, userInfo);
 }
 
-// mobile_platform_observe on the main thread, before the launch ends when the host starts the image in
-// didFinishLaunching. An app that sets a delegate of its own after it takes the taps and the banners in front
+// Called by mobile_platform_observe on the main thread, before the launch ends when the host starts the image in
+// didFinishLaunching. An app that sets a delegate of its own afterwards takes over the taps and the banners in front
 void mobile_platform_observe_notifications(void) {
     centerDelegate = [MobileNotificationCenterDelegate new];
     UNUserNotificationCenter.currentNotificationCenter.delegate = centerDelegate;

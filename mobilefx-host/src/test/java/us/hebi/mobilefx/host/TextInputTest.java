@@ -41,14 +41,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard comes up for a still tap on the node or inside it, also one that moved the focus there, not for the end
- * of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline
- * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
- * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line. Next
- * moves the focus on to the next field with the keyboard up, Return on one line and Done put it down and take the
- * caret with it. Text is corrected and, on iOS, capitalized by sentence
- * unless the node says otherwise. The keys of a password, phone number, email, web address and code tell the system
- * what to fill in.
+ * The keyboard comes up for a still tap on the node or inside it, also a tap that moved the focus to the node, not for
+ * the end of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a
+ * screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline prediction is the
+ * composed text after the caret, without an underline. iOS's bar with Done is over the pads without a return key unless
+ * the node says otherwise. A text area keeps Android's return key for a new line. Next moves the focus on to the next
+ * field with the keyboard up, Return on one line and Done put it down and take the caret with it. Text is corrected
+ * and, on iOS, capitalized by sentence unless the node says otherwise. The keys of a password, phone number, email, web
+ * address and code tell the system what to fill in.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

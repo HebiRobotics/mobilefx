@@ -28,14 +28,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * (CJK, emoji, Samsung's emoji font). It is the only slot after the primary font of a composite, so the primary
  * always wins and this sees only its misses. A glyph code is its code point. Emoji are color glyphs, which Prism
  * draws as a texture of their own in user space, drawn at the screen's scale for AndroidColorGlyphScale to draw back
- * down; all others go through the glyph cache's mask in device space like the primary's glyphs.
+ * down. All others go through the glyph cache's mask in device space like the primary's glyphs.
  * <p>
  * Each code point is looked up once, its advance and bounds measured once per size, and each glyph drawn once per
  * size and kept across strikes, the last 512 of them, so a glyph that was on screen costs no call into Android. Line
  * metrics stay the primary's. There are no outlines: a glyph drawn as a shape is blank, as color glyphs are on iOS.
  * <p>
- * Glyphs that AndroidShapedLayout placed in one of Android's fonts have codes after the code points, from GlyphRegistry,
- * and are drawn by glyph id the same way, once per size into the same cache.
+ * Glyphs that AndroidShapedLayout placed in one of Android's fonts have codes after the code points, from
+ * GlyphRegistry, and are drawn by glyph id the same way, once per size into the same cache.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -175,7 +175,8 @@ final class AndroidFallbackFont implements FontResource {
         return strike;
     }
 
-    // A uniform scale, the screen's, is drawn at the scaled size in px; any other transform as a matrix over the size
+    // A uniform scale, the screen's, is drawn at the scaled size in px, and any other transform as a matrix over the
+    // size
     private final class Strike implements FontStrike {
 
         Strike(float size, BaseTransform transform, int aaMode, FontStrikeDesc desc) {
@@ -419,8 +420,8 @@ final class AndroidFallbackFont implements FontResource {
         return image;
     }
 
-    // Drawn into a box of 4 by 3 em around its origin, since marks sit left of and above it, and cropped to its pixels:
-    // one drawing per glyph and size, no measuring. Its advance is the run's
+    // Drawn into a box of 4 by 3 em around the glyph's origin, since marks sit left of and above the origin, and
+    // cropped to its pixels: one drawing per glyph and size, no measuring. The glyph's advance is the run's
     private GlyphImage drawShaped(int handle, float sizePx, float[] matrix, boolean color) {
         int[] box = shapedBox(sizePx, matrix);
         int pixel = color ? 4 : 1;

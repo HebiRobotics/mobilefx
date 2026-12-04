@@ -218,7 +218,8 @@ public class ActionSheetTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
+    // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
         FxTester.runAndWait(() -> {

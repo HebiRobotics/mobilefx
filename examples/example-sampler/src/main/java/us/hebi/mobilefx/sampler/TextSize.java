@@ -9,8 +9,8 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * The text size that the look menu previews in place of the system's: five steps of each platform's settings, the
- * same step on either platform, or the system's own
+ * The text size that the look menu previews in place of the system's. It is one of five steps of each platform's
+ * settings, the same step on either platform, or the system's own.
  *
  * @author Florian Enner
  * @since 15 Nov 2026

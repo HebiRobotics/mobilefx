@@ -19,7 +19,7 @@ public final class MobilePermission {
     /**
      * Android runtime permissions by manifest name, which the app's manifest has to list as well (a
      * module's META-INF/mobile/android/manifest.xml does that). GRANTED when all are granted, otherwise BLOCKED if
-     * any is, else DENIED. GRANTED on iOS and the desktop, which have no runtime permission to hold
+     * any is blocked, else DENIED. GRANTED on iOS and the desktop, which have no runtime permissions
      */
     public static MobilePermission android(String... names) {
         String[] permissions = names.clone();
@@ -43,9 +43,10 @@ public final class MobilePermission {
     }
 
     /**
-     * @param check answers the ordinal of PermissionStatus, from any thread
-     * @param ask   gets a request id and answers 1 granted, 0 not (the result is then check()), -1 the
-     *              answer comes later through mobile_platform_permission_result(thread, id, granted)
+     * @param check returns the ordinal of PermissionStatus, from any thread
+     * @param ask   gets a request id and returns 1 for granted, 0 for not granted (the result is then
+     *              check()), or -1 when the answer comes later through
+     *              mobile_platform_permission_result(thread, id, granted)
      */
     public static MobilePermission of(IntSupplier check, LongToIntFunction ask) {
         return new MobilePermission(Objects.requireNonNull(check, "check"), Objects.requireNonNull(ask, "ask"));
@@ -59,8 +60,8 @@ public final class MobilePermission {
     /**
      * Asks the user for what is not granted yet, over whatever the app has in front.
      *
-     * @return GRANTED, otherwise what check() answers after the question. Without a question it is
-     * completed already, otherwise on the thread that answers
+     * @return GRANTED, otherwise what check() returns after the question. Already completed without a
+     * question, otherwise completed on the thread that answers
      */
     public CompletableFuture<PermissionStatus> request() {
         CompletableFuture<Boolean> granted = new CompletableFuture<>();
@@ -79,7 +80,7 @@ public final class MobilePermission {
         return granted.thenApply(yes -> yes ? PermissionStatus.GRANTED : check());
     }
 
-    // BLOCKED if any is, DENIED otherwise, for Android names that are not all granted
+    // BLOCKED if any is blocked, DENIED otherwise, for Android names that are not all granted
     private static PermissionStatus blockedOrDenied(String[] permissions) {
         for (String permission : permissions) {
             if (MobilePlatform.checkPermission(permission) == PermissionStatus.BLOCKED) {

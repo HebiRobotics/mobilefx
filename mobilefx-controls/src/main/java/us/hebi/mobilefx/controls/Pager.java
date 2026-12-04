@@ -22,10 +22,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * Pager as Compose's HorizontalPager and UIPageViewController's scroll style: pages as wide as the pager, one at a
- * time, that a finger drags sideways onto the next. Its dots are a {@link PageIndicator}. Unlike
- * JavaFX's Pagination it keeps every page in the scene at the full size, the ones out of sight hidden. A screen
- * reader reads the page that shows and scrolls a page at a time.
+ * Pager as Compose's HorizontalPager and UIPageViewController's scroll style. It shows pages as wide as the pager, one
+ * at a time, and a finger drags them sideways onto the next. Its dots are a {@link PageIndicator}. Unlike JavaFX's
+ * Pagination it keeps every page in the scene at the full size, with the ones out of sight hidden. A screen reader
+ * reads the page that shows and scrolls a page at a time.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -58,9 +58,9 @@ public class Pager extends Control {
     }
 
     /**
-     * The page on screen from 0, which changes as a drag comes to rest on another one. Setting it moves there as a
-     * swipe would, clamped to the pages, so {@code setSelectedIndex(getSelectedIndex() + 1)} stops at the last one. Set
-     * before there are pages it clamps as they come.
+     * The page on screen from 0. It changes when a drag comes to rest on another one. Setting it moves there as a swipe
+     * would, clamped to the pages, so {@code setSelectedIndex(getSelectedIndex() + 1)} stops at the last one. Set
+     * before there are pages, it clamps as they come.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -76,7 +76,7 @@ public class Pager extends Control {
 
 
     /**
-     * The number of pages, e.g. the dots of a {@link PageIndicator}
+     * The number of pages, such as for the dots of a {@link PageIndicator}
      */
     public final ReadOnlyIntegerProperty pageCountProperty() {
         return pageCount.getReadOnlyProperty();
@@ -87,8 +87,8 @@ public class Pager extends Control {
     }
 
     /**
-     * Whether a finger drags the pages, as Compose's userScrollEnabled. Off, the pages move only by
-     * {@link #setSelectedIndex}, e.g. for content that takes sideways drags itself.
+     * Whether a finger drags the pages, as Compose's userScrollEnabled. When off, the pages move only by
+     * {@link #setSelectedIndex}, such as for content that takes sideways drags itself.
      */
     public final BooleanProperty pannableProperty() {
         return pannable;

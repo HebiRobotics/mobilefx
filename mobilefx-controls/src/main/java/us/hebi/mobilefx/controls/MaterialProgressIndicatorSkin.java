@@ -8,11 +8,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ProgressIndicator as Material 3's circular progress indicator: a known progress as an arc
- * (style class "indicator") clockwise from the top, the rest of the circle as the track ("track").
- * Indeterminate, the arc turns while it grows and shrinks, as Compose's CircularProgressIndicator with the
- * standard and expressive schemes, or while its head runs ahead and its tail catches up, as Views'
- * CircularProgressIndicator (Material Components 1.13) with the Views scheme. Public for the stylesheet, not API.
+ * ProgressIndicator as Material 3's circular progress indicator: a known progress as an arc (style class
+ * "indicator") clockwise from the top, and the rest of the circle as the track ("track"). When indeterminate, the
+ * arc turns while it grows and shrinks, as Compose's CircularProgressIndicator does with the standard and expressive
+ * schemes. With the Views scheme its head runs ahead and its tail catches up, as in Views' CircularProgressIndicator
+ * (Material Components 1.13). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -28,7 +28,7 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(track, indicator);
         loop.setCycle(cycle());
         registerChangeListener(motionSchemeProperty(), obs -> loop.setCycle(cycle()));
@@ -93,7 +93,8 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         }
     }
 
-    // Views' CircularIndeterminateAnimatorDelegate with the Views scheme: a constant turn, the head grows the arc and the tail shrinks it
+    // Views' CircularIndeterminateAnimatorDelegate with the Views scheme: a constant turn, where the head grows the
+    // arc and the tail shrinks it
     private void placeIndeterminate(double millis) {
         double turn = ROTATION_DEGREES * millis / Motion.CIRCULAR_INDETERMINATE.toMillis();
         double head = turn;
@@ -105,9 +106,9 @@ public class MaterialProgressIndicatorSkin extends ProgressSkin<ProgressIndicato
         setArc(indicator, tail, head);
     }
 
-    // Compose's keyframes: a turn of 1080 degrees in the cycle, a further quarter turn in 300 ms every 1500 ms, the arc
-    // from 0.1 of the circle to 0.87 and back in two halves. Each keyframe's easing is for the part after it, so the
-    // quarter turns and the growth are linear, the shrinking is on EasingStandard.
+    // Compose's keyframes: a turn of 1080 degrees in the cycle, a further quarter turn in 300 ms every 1500 ms, and the
+    // arc from 0.1 of the circle to 0.87 and back in two halves. Each keyframe's easing is for the part after it, so
+    // the quarter turns and the growth are linear, and the shrinking is on EasingStandard.
     void placeCompose(double millis) {
         double turn = COMPOSE_TURN_DEGREES * millis / COMPOSE_CYCLE.toMillis();
         for (int i = 0; i < 4; i++) {

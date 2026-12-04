@@ -27,18 +27,17 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * Spinner as UIStepper beside its value on iOS and, borrowed, as Compose's OutlinedTextField with
- * Remove and Add trailing IconButtons on Android: the value at the start, the decrement and
- * increment buttons side by side at the end, sized by the theme. The value is as wide as the widest
- * formatted bound of a numeric value factory with its digits in zeros of its font, as JavaFX has no
- * monospaced digits. The keys work as in SpinnerSkin. A button steps like UIStepper's on iOS, when a
- * tap lifts and for a held finger with UIStepper's delays, and as in SpinnerSkin on Android, at the
- * press and then with the spinner's own delays. A finger on a button leaves the focus where it is,
- * so the keyboard of an editable spinner stays down. A button is disabled and has :at-bound while
- * the value sits at its bound and does not wrap around, for the value factories with a known range.
- * The spinner gets :editable while its value can be typed, and asks for the keys of a number
- * ({@link InputTraits#setKeyboard}), whose characters are all that its editor takes
- * unless the app gave it a formatter. Public for the stylesheet, not API.
+ * Spinner as UIStepper beside its value on iOS. Android has no stepper, so there it copies Compose's
+ * OutlinedTextField with Remove and Add trailing IconButtons. The value sits at the start, and the decrement and
+ * increment buttons sit side by side at the end, sized by the theme. The value is as wide as the widest formatted
+ * bound of a numeric value factory, with its digits measured as zeros of its font, as JavaFX has no monospaced
+ * digits. The keys work as in SpinnerSkin. On iOS a button steps like UIStepper's, when a tap lifts and for a held
+ * finger with UIStepper's delays. On Android it steps as in SpinnerSkin, at the press and then with the spinner's
+ * own delays. A finger on a button leaves the focus where it is, so the keyboard of an editable spinner stays down.
+ * For the value factories with a known range, a button is disabled and has :at-bound while the value sits at its
+ * bound and does not wrap around. The spinner gets :editable while its value can be typed. It asks for the keys of
+ * a number ({@link InputTraits#setKeyboard}), and its editor takes only those characters unless the app gave it a
+ * formatter. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -121,8 +120,8 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         increment.resizeRelocate(snapPositionX(buttonsX + decrementWidth), buttonY, incrementWidth, buttonHeight);
     }
 
-    // the widest formatted bound of a numeric factory with its digits as "0", TextField's columns of 'W' for other
-    // values and for an editor whose size the app set
+    // The widest formatted bound of a numeric factory with its digits as "0". TextField's columns of 'W' for other
+    // values and for an editor whose size the app set.
     private double editorWidth() {
         var editor = getSkinnable().getEditor();
         List<String> bounds = bounds(getSkinnable().getValueFactory());
@@ -174,7 +173,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        // a mouse's click focuses the spinner as in SpinnerSkin, a finger leaves the focus to a tap on the value
+        // A mouse's click focuses the spinner as in SpinnerSkin. A finger leaves the focus to a tap on the value.
         if (!event.isSynthesized()) {
             getSkinnable().requestFocus();
         }
@@ -249,7 +248,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         increment.pseudoClassStateChanged(AT_BOUND, atMax);
     }
 
-    // the keys that the factory's own converter reads and no other characters, a list's items are text
+    // the keys read by the factory's own converter and no other characters. A list's items are text.
     private void updateKeys() {
         InputTraits.setKeyboard(getSkinnable(), switch (getSkinnable().getValueFactory()) {
             case SpinnerValueFactory.IntegerSpinnerValueFactory integers ->

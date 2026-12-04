@@ -6,9 +6,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ProgressBar as UIProgressView: the bar (style class "bar") over the track ("track") up to the
- * progress, both as thick as the theme makes the track. UIKit has no indeterminate one, so a third
- * of the track slides across it, eased at either end. Public for the stylesheet, not API.
+ * ProgressBar as UIProgressView: the bar (style class "bar") over the track ("track") up to the progress, both as
+ * thick as the theme makes the track. UIKit has no indeterminate one, so a third of the track slides across it, eased
+ * at either end. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -22,7 +22,7 @@ public class CupertinoProgressBarSkin extends ProgressSkin<ProgressBar> {
         bar.getStyleClass().add("bar");
         track.setManaged(false);
         bar.setManaged(false);
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(track, bar);
     }
 
@@ -62,7 +62,7 @@ public class CupertinoProgressBarSkin extends ProgressSkin<ProgressBar> {
     private final Region track = new Region();
     private final Region bar = new Region();
 
-    // ProgressBarSkin's, the bar usually fills its row
+    // ProgressBarSkin's, since the bar usually fills its row
     private static final double PREF_WIDTH = 100;
 
 }

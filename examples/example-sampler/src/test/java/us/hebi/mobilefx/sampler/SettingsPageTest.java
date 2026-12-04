@@ -230,7 +230,7 @@ public class SettingsPageTest {
     }
 
     // A tap on the row opens the platform's choice with a check at the current value, the menu at the value on iOS
-    // and the dialog with its title on Android, and a tap on a choice sets it and closes it
+    // and the dialog with its title on Android, and a tap on a choice sets the value and closes the menu or dialog
     private static void choose(MobileRoot root, VBox rows, String title, List<String> choices, String checked, String choice) throws Exception {
         boolean ios = FxTester.runAndWait(() -> MobileTheme.getPlatform() == MobileOs.IOS);
         String form = ios ? ".scene-menu" : ".scene-dialog";

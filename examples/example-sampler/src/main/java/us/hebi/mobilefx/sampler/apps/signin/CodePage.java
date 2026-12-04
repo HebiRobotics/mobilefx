@@ -86,7 +86,7 @@ final class CodePage extends Page {
         ticks.stop();
     }
 
-    // only 000000 signs in, and the welcome takes the code's place, as a used code is no step to go back to
+    // Only 000000 signs in. The welcome takes the code's place, since a used code is no step to go back to.
     private void verify() {
         if (!code.getCode().equals("000000")) {
             code.setInvalid(true);

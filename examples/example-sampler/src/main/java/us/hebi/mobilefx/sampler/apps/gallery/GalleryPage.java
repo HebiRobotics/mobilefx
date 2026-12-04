@@ -38,11 +38,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 /**
- * The Photos & Video pattern: the pictures and videos as square thumbnails by album or all in one grid, three columns on
- * a phone and more on wider screens, a video marked with a play badge (gallery.css). A tapped one shows full screen in
- * the PhotoViewer among the others of its grid, a video as its poster with a play button that opens the VideoPage,
- * from which back returns to the poster. The grid runs under the status bar and the home indicator as the Photos
- * app's, the albums or all switch in a menu in the bar
+ * The Photos &amp; Video pattern: the pictures and videos as square thumbnails, by album or all in one grid
+ * (gallery.css). The grid has three columns on a phone and more on wider screens, and marks a video with a play badge.
+ * A tapped one shows full screen in the PhotoViewer among the others of its grid. A video shows as its poster with a
+ * play button that opens the VideoPage, and back returns from there to the poster. The grid runs under the status bar
+ * and the home indicator, as in the Photos app. A menu in the bar switches between the albums and all.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -137,7 +137,7 @@ public final class GalleryPage extends Page {
         viewer.show(from);
     }
 
-    // round over the poster; the push closes the viewer, which no page goes over, and back shows it again
+    // round over the poster. The push closes the viewer, since no page goes over it, and back shows it again.
     private Node playButton() {
         var play = new IconButton(Icons.PLAY, () -> {
             playing = true;

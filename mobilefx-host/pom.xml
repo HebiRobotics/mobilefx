@@ -41,7 +41,7 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-controls</artifactId>
         </dependency>
-        <!-- AndroidCheckProjectTest's every project compiles the incubator's Dalvik sources too -->
+        <!-- every project of AndroidCheckProjectTest compiles the incubator's Dalvik sources too -->
         <dependency>
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobilefx-incubator</artifactId>
@@ -135,7 +135,7 @@
                     </systemPropertyVariables>
                 </configuration>
                 <executions>
-                    <!-- MobileTheme.install cannot be undone in a JVM, the classes that install it run in a JVM of their own -->
+                    <!-- MobileTheme.install cannot be undone in a JVM, so the classes that install it run in a JVM of their own -->
                     <execution>
                         <id>default-test</id>
                         <configuration>

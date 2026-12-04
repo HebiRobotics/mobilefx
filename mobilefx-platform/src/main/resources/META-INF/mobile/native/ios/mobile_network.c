@@ -2,7 +2,7 @@
 
 #include <sys/socket.h>
 
-// MobileNetwork.setReceiveBufferSize in the image calls this directly, with the descriptor of the
+// Called by MobileNetwork.setReceiveBufferSize, with the descriptor of the
 // JDK's channel through IosSockets
 int mobile_network_set_receive_buffer(int fd, int bytes) {
     int size = bytes;

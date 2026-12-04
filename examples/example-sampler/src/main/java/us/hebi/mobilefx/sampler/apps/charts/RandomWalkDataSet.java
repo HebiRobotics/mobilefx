@@ -81,7 +81,7 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         return true;
     }
 
-    /** Generates 1,000,000 deterministic random-walk samples, a running worker restarts from them. */
+    /** Generates 1,000,000 deterministic random-walk samples. A running worker restarts from them. */
     void fillInitial() {
         boolean restart = isWorkerRunning();
         stopWorker();
@@ -160,7 +160,8 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
 
             long crit = staging.enter();
             try {
-                // a stopped worker can still get here once; only the current one writes, and swap() waits for one already inside
+                // a stopped worker can still get here once. Only the current one writes, and swap() waits for one
+                // already inside.
                 if (worker != Thread.currentThread()) {
                     break;
                 }
@@ -235,8 +236,8 @@ final class RandomWalkDataSet extends AbstractDataSet<RandomWalkDataSet> {
         fireInvalidated(ChartBits.DataSetData);
     }
 
-    // publishRanges sets both ranges from the mipmap, where chart-fx would scan all 1,000,000 points per axis each
-    // frame
+    // publishRanges sets both ranges from the mipmap. Otherwise chart-fx scans all 1,000,000 points per axis each
+    // frame.
     @Override
     public DataSet recomputeLimits(int dimIndex) {
         return this;

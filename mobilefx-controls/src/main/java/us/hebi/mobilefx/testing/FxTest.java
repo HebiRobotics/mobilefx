@@ -16,11 +16,11 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Method;
 
 /**
- * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time: FxTester's waitForEvents,
- * waitOut, waitFor and advance step the controls' timers ({@link ControlClock}), the animations and the pulses at once,
- * frame by frame. Not for a test that counts pulses against the wall clock or sleeps. A {@code @TestFactory} with
- * {@code @ExtendWith(FxTest.OnFxThread.class)} runs each of its dynamic tests the same way, each in one go of its own.
- * After a class's last test its scene leaves the stage and what its tests left running is stopped.
+ * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time. FxTester's waitForEvents,
+ * waitOut, waitFor, and advance step the controls' timers ({@link ControlClock}), the animations, and the pulses at
+ * once, frame by frame. Not for a test that counts pulses against the wall clock or sleeps. A {@code @TestFactory}
+ * with {@code @ExtendWith(FxTest.OnFxThread.class)} runs each of its dynamic tests the same way, each in one go of its
+ * own. After a class's last test its scene leaves the stage, and whatever its tests left running is stopped.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -71,7 +71,7 @@ public @interface FxTest {
             }
         }
 
-        // whose store JUnit closes after its last test, the outer class of a @Nested one
+        // whose store JUnit closes after its last test, the outer class for a @Nested one
         private static ExtensionContext outermostClass(ExtensionContext context) {
             var outermost = context;
             for (var parent = context.getParent(); parent.isPresent() && parent.get().getTestClass().isPresent(); parent = parent.get().getParent()) {

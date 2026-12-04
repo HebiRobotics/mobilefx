@@ -34,7 +34,7 @@ flowchart TB
 
 Two rules keep the parts apart:
 
-- `mobilefx-controls` never imports the host or the platform layer. Whatever it needs from the system (the dark appearance, the safe area, the keyboard, haptics, and the touch samples) it asks for through the small set of hooks in `MobileTheme.Host`, which the host fills at launch. On the desktop JVM and in tests nobody fills them, and the controls use JavaFX's own values instead. That is why the whole library runs and is tested without a phone.
+- `mobilefx-controls` never imports the host or the platform layer. It gets what it needs from the system (the dark appearance, the safe area, the keyboard, haptics, and the touch samples) through a small set of hooks in `MobileTheme.Host`. The host sets them at launch. On the desktop JVM and in tests the hooks are not set, and the controls use JavaFX's own values instead. That is why the whole library runs and is tested without a phone.
 - `mobilefx-platform` and its services never import JavaFX. A library without a user interface can use them on their own, and the caller decides how a result reaches its thread.
 
 ## Themes and skins
@@ -44,20 +44,20 @@ Two rules keep the parts apart:
   <img src="graphics/theme-skins-light.svg" width="800" alt="The app's scene flows through MobileTheme, which selects ios.css and Cupertino skins on an iPhone or android.css and Material skins on an Android phone">
 </picture>
 
-`MobileTheme.install()` runs once. It sets the application's user-agent stylesheet to `theme/ios.css` or `theme/android.css`, and from then on it follows every window. For each scene it marks the root with the pseudo-classes `:ios` or `:android`, `:dark`, and the motion level, and it sets the scene's color scheme.
+`MobileTheme.install()` runs once. It sets the application's user-agent stylesheet to `theme/ios.css` or `theme/android.css` and from then on tracks every window. For each scene it marks the root with the pseudo-classes `:ios` or `:android`, `:dark`, and the motion level, and it sets the scene's color scheme.
 
 Which platform a control looks like is decided by CSS alone. Both stylesheets style the same selectors and name a skin class with `-fx-skin`. Where the platforms differ they name different skins (`CupertinoSliderSkin` and `MaterialSliderSkin`), and where one skin serves both with different parameters they name the same one (`SwitchSkin`, `ScrollingListViewSkin`). A test checks that both themes name a skin for the same selectors. [Components](components.md#which-skin-a-stock-control-gets) has the table.
 
 - **The platform** is the system on a phone. On the desktop it is Android unless `-Dmobilefx.style=ios` is set, and `MobileTheme.setPlatform` swaps the stylesheet while the app runs.
 - **Light and dark** are color tokens (`-color-surface`, `-color-primary`, and so on, named after Material 3's roles). The stylesheets define them twice, with the dark values inside `@media (prefers-color-scheme: dark)`, and JavaFX resolves them from the scene's color scheme. The style classes `dark-scheme` and `light-scheme` redefine them for one container, and an overlay shown from a node inside such a container takes that node's scheme.
-- **The accent** is a small generated stylesheet with the tokens that derive from one color. On Android it is a Material 3 tonal palette, computed with a port of Google's material-color-utilities. It goes in front of the app's own stylesheets, so those still win.
-- **Text sizes** belong to _TextRole_, which covers the text styles of both platforms. When the system's text size changes, the theme is rewritten with each role's size from a table per platform (Dynamic Type's sizes on iOS, the font scale's sizes on Android) and installed again.
+- **The accent** is a small generated stylesheet with the tokens derived from one color. On Android it is a Material 3 tonal palette, computed with a port of Google's material-color-utilities. The accent stylesheet goes in front of the app's own stylesheets, so those still win.
+- **Text sizes** come from _TextRole_, which has a role for each text style of both platforms. Each platform has a table of sizes per role, from Dynamic Type on iOS and from the font scale on Android. When the system's text size changes, the theme is regenerated with the new sizes and installed again.
 
-The stylesheets are generated from the SCSS in `mobilefx-styles`, which builds on AtlantaFX and replaces its palettes with the tokens. The generated `ios.css` and `android.css` are committed inside `mobilefx-controls`, because the builds that produce a phone image do not run Sass. A change to the SCSS is committed together with the regenerated CSS.
+The stylesheets are generated from the SCSS in `mobilefx-styles`. It builds on AtlantaFX and replaces its palettes with the tokens. The generated `ios.css` and `android.css` are committed inside `mobilefx-controls`, because the builds of a phone image do not run Sass. A change to the SCSS is committed together with the regenerated CSS.
 
 ### How things are chosen
 
-Nothing in an app's code asks which system it runs on. Instead, the decision is made in the following places:
+An app's code never checks which system it runs on. These are the places where that is decided:
 
 | What | When | Decided by |
 |---|---|---|
@@ -69,9 +69,9 @@ Nothing in an app's code asks which system it runs on. Instead, the decision is 
 | Accent color | while it runs | the platform's stock color, or `MobileTheme.setAccent` |
 | Text size | while it runs | Dynamic Type on iOS and the font scale on Android, for all text with a `TextRole` |
 | Animations | while it runs | the system's reduced motion setting, or `MobileTheme.setAnimations` |
-| Language | launch | the first of the phone's languages that the app declares, otherwise English |
+| Language | launch | the first of the phone's languages declared by the app, otherwise English |
 
-A control that has no native counterpart on one platform takes the closest native-feeling form there. For example, a floating action button becomes the last button of the iOS top bar, a snackbar becomes an iOS banner, and Android borrows the wheel picker.
+When a control has no native counterpart on one platform, it takes the closest native form of that platform. For example, a floating action button becomes the last button of the iOS top bar, a snackbar becomes an iOS banner, and Android uses the iOS wheel picker.
 
 ## One scene, many layers
 
@@ -95,13 +95,13 @@ flowchart BT
     content --> full --> sheet --> dialog --> popover --> snackbar --> handles --> menu --> tooltip --> magnifier --> system
 ```
 
-Each layer is an unmanaged region, which makes it a layout root of its own. As a result, a moving sheet does not lay out the page below it, and a changing page does not lay out the sheet. An empty layer draws nothing and takes no touches. The fixed order also settles what is above what, so a menu opened from a sheet is always above the sheet.
+Each layer is an unmanaged region, which makes it a layout root of its own. As a result, a moving sheet does not lay out the page below it, and a changing page does not lay out the sheet. An empty layer draws nothing and takes no touches. The fixed order also decides what shows on top, so a menu opened from a sheet is always above the sheet.
 
 The overlays keep the API of JavaFX's _PopupWindow_ (`show`, `hide`, `isShowing`). The stock controls that open a popup (_ComboBox_, _MenuButton_, _ChoiceBox_, _DatePicker_, _ContextMenu_, and _Tooltip_) show it on the root's layers when there is a root above them. Without one, as in a plain desktop app that only uses the stylesheet, they open JavaFX's own window.
 
 _Shell_ is the usual content. It holds the tab bar or rail, a stack of pages per tab, the transitions between pages, and the edge swipe back. A _Page_ is built once and can be shown many times. Its _TopAppBar_ collapses a large title by reading where the title is on the screen while the content scrolls.
 
-**Back** runs from the top down. First an open JavaFX popup or dialog closes, then a text selection is cleared, and then the overlay that was shown last closes (a sheet first steps down to its smaller detent). After that come full-screen content, the page's own handler, popping the stack, and finally the shell returning to its first tab. Only when none of these took the back action does the app go to the background. Android's system back and the desktop's Escape key both arrive at the same method.
+**Back** runs from the top down. First an open JavaFX popup or dialog closes, then a text selection is cleared, and then the overlay shown last closes (a sheet first steps down to its smaller detent). After that come full-screen content, the page's own handler, popping the stack, and finally the shell returning to its first tab. Only when none of these handled the back action does the app go to the background. Android's system back and the desktop's Escape key both arrive at the same method.
 
 ## The phases of a frame
 
@@ -116,43 +116,43 @@ flowchart LR
     post -.- p1["unmanaged nodes are placed<br/>canvases are drawn"]
 ```
 
-- **Nodes and state change before the CSS pass.** A node that is added during layout has missed the CSS pass and would show unstyled for a frame.
-- **Sizes are decided in `layoutChildren`**, where each child is placed once. A node that is moved twice in one pass requests another layout, and the page then keeps rendering forever even though it looks still.
-- **Unmanaged nodes are placed where their position is known.** An overlay that fills its layer is placed in the layer's layout. Selection handles, the magnifier, and the edit menu sit over nodes that other parents lay out, so they are placed in a post-layout hook, when those positions are final. Moving an unmanaged node there causes no new layout and still shows in the same frame.
+- **Nodes and state change before the CSS pass.** A node added during layout has missed the CSS pass and would show unstyled for a frame.
+- **Sizes are decided in `layoutChildren`**, where each child is placed once. A node moved twice in one pass requests another layout, and the page then keeps rendering forever even though it looks still.
+- **Unmanaged nodes are placed where their position is known.** An overlay that fills its layer is placed in the layer's layout. Selection handles, the magnifier, and the edit menu sit over nodes laid out by other parents, so they are placed in a post-layout hook, when those positions are final. Moving an unmanaged node in a post-layout hook causes no new layout and still shows in the same frame.
 - **Hooks cost nothing at rest.** _MobileRoot_ registers one pre-layout and one post-layout listener with its scene and keeps the controls' hooks in its own lists. A hook checks a flag and returns, and it never requests a pulse by itself.
 - **No forced CSS pass, with listed exceptions.** `applyCss()` restyles from the topmost unstyled ancestor and runs the pass out of order. The exceptions are few, and each has a reason. The main one is that a page or an overlay is styled once as it joins the scene, so that its skins exist and its motion can start in the frame it appears in.
 
-The full list of exceptions, with the phase and the cost of each, is in the [pulse notes of mobilefx-controls](../mobilefx-controls/docs/architecture.md). The split follows the one that chart-fx uses for its charts.
+The full list of exceptions, with the phase and the cost of each, is in the [pulse notes of mobilefx-controls](../mobilefx-controls/docs/architecture.md). The split follows the one used by chart-fx for its charts.
 
 ## Motion
 
-iOS motion runs on springs that are solved in every pulse (`Spring`, `SpringTransition`). A spring takes the finger's speed when a drag is released and can be redirected while it runs, which is why an interrupted transition on iOS never jumps. Android motion uses Material 3's motion tokens. These are springs in the standard and expressive schemes, and the older easing curves on request. A skin reads which family applies from the CSS property `-mobile-motion`, so motion follows the stylesheet like everything else.
+iOS motion runs on springs solved in every pulse (`Spring`, `SpringTransition`). A spring starts with the finger's speed when a drag ends and can change its target while it runs, so an interrupted transition on iOS never jumps. Android motion uses Material 3's motion tokens. These are springs in the standard and expressive schemes, and the older easing curves on request. A skin reads which family applies from the CSS property `-mobile-motion`, so motion follows the stylesheet like everything else.
 
 Where a comment says "measured", the constants were measured on the platforms' own transitions. The numbers and how they were taken are in the [measurements](../mobilefx-controls/docs/README.md) of `mobilefx-controls`.
 
-The animation level (system, full, reduced, cross-fade, or off) follows the system's reduced motion setting unless the app sets it, and it reaches the skins as a pseudo-class of the root. All timers of the controls (delays, the caret's blink, and long presses) read one clock, `ControlClock`, which tests step by hand.
+The animation level (system, full, reduced, cross-fade, or off) follows the system's reduced motion setting unless the app sets it, and it reaches the skins as a pseudo-class of the root. All timers of the controls (delays, the caret's blink, and long presses) read one clock, `ControlClock`. Tests step it by hand.
 
-**Nothing redraws at rest.** A running animation costs a pulse and a draw per frame, and on Android also a rebuild of the scroll pane's cached viewport, even when the animated node is scrolled off the screen. So animations stop when they have done their job, an idle ripple is not drawn, and a page that is still shows 0 frames per second in the frame counter.
+**Nothing redraws at rest.** A running animation costs a pulse and a draw per frame, and on Android it also rebuilds the cached viewport of the scroll pane, even when the animated node is scrolled off the screen. So animations stop when they have done their job, an idle ripple is not drawn, and a page that is still shows 0 frames per second in the frame counter.
 
 ## Touch and scrolling
 
-JavaFX turns touches into mouse events, and on a phone those are not enough to move content the way the system does. The events carry no time, Android delivers whole pixels, and several samples that the system collected within one frame arrive as one event. A fling computed from them feels wrong.
+JavaFX turns touches into mouse events, and on a phone those are not enough to move content the way the system does. The events carry no time, Android delivers whole pixels, and several samples collected by the system within one frame arrive as one event. A fling computed from them feels wrong.
 
-So the host keeps the system's own samples of each finger with their times and sub-pixel positions, and `mobilefx-controls` reads them through `MobileTheme.Host` when a drag ends. The release speed comes from a least-squares fit over the last samples, using the time window that each platform uses. On the desktop and in tests the same code falls back to the times at which the handlers ran.
+So the host keeps the system's own samples of each finger with their times and sub-pixel positions, and `mobilefx-controls` reads them through `MobileTheme.Host` when a drag ends. The release speed comes from a least-squares fit over the last samples, using each platform's own time window. On the desktop and in tests the same code falls back to the times at which the handlers ran.
 
-_Scrolling_ is the one engine behind scroll panes, lists, and menus. It follows the finger once it moves past the touch slop, and it coasts with the platform's fling (UIScrollView's decay on iOS, the spline of Android's scroller). At the edge it rubber-bands on iOS and stretches on Android. Nested scrollers hand a drag over to each other by claiming it. _Gestures_ and _Drag_ are the smaller pieces for taps, long presses, swipes, and following a finger, and they are public for an app's own controls.
+_Scrolling_ is the one engine behind scroll panes, lists, and menus. It follows the finger once the finger moves past the touch slop, and it coasts with the platform's fling. On iOS the fling is the decay of UIScrollView. On Android it is the spline of the Android scroller. At the edge it rubber-bands on iOS and stretches on Android. Nested scrollers hand a drag over to each other by claiming it. _Gestures_ and _Drag_ are the smaller pieces for taps, long presses, swipes, and following a finger, and they are public for an app's own controls.
 
 ## Text input
 
-Text fields keep JavaFX's text model and behavior and add what a phone needs. `CaretTextFieldSkin` and `CaretTextAreaSkin` draw the caret in the tint color and bring the selection handles, the magnifier, and the edit menu, which live on the root's layers.
+Text fields keep JavaFX's text model and behavior and add what a phone needs. `CaretTextFieldSkin` and `CaretTextAreaSkin` draw the caret in the tint color and bring the selection handles, the magnifier, and the edit menu. These live on the root's layers.
 
-The software keyboard does not send keys. Instead, the host gives the system an editor for the focused node, with its text, selection, and composed text (an `InputConnection` on Android, a `UITextInput` view on iOS). It then applies every state the keyboard brings that editor to as JavaFX input method events, the way a desktop input method does. That is what makes predictions, corrections of earlier words, composed text, and non-Latin keyboards work. _InputTraits_ picks the keyboard, the return key, and the autofill hints per node, and a node with its own text model takes part through _EditableText_.
+The software keyboard does not send keys. The host gives the system an editor for the focused node, and the keyboard's changes to that editor reach JavaFX as input method events, as [The JavaFX host](host.md) describes. _InputTraits_ picks the keyboard, the return key, and the autofill hints per node, and a node with its own text model takes part through _EditableText_.
 
-The keyboard's height arrives together with the duration and curve of the system's animation. _MobileRoot_ applies it once per frame before layout, so sheets lift, pages pad or pan, and the focused field is revealed in step with the keyboard.
+The keyboard's height arrives together with the duration and curve of the system's animation. _MobileRoot_ applies the height once per frame before layout, so sheets lift, pages pad or pan, and the focused field is revealed in step with the keyboard.
 
 ## The hosts
 
-The app's `main` is ordinary Java. On a phone it runs inside the native library that the build produced, and a small host on each system loads that library and gives JavaFX a surface.
+The app's `main` is ordinary Java. On a phone it runs inside the native library produced by the build, and a small host on each system loads that library and gives JavaFX a surface.
 
 ```mermaid
 sequenceDiagram
@@ -176,36 +176,36 @@ sequenceDiagram
 - **iOS.** The Swift package `MobileFxHost` provides the app and scene delegates. It starts the library as the app launches, and it starts the launch thread once the scene comes to the foreground. JavaFX's iOS glass creates the view, and Prism renders with OpenGL ES. The host then presents each frame through a `CAMetalLayer` instead of the OpenGL layer, because under load the OpenGL layer held a 120 Hz screen at about 80 frames per second. Glass's display link pauses while nothing is drawn.
 - **Desktop.** The same _MobileApplication_ opens a phone-sized window with the theme. Escape acts as back, and `-Dmobilefx.safeArea` pads the content like a phone's bars.
 
-_MobileFx_ has what an app binds to on the FX thread: the app's state, dark mode, the orientation, the safe area, the keyboard, and the back handler. Everything else that the controls need from the system goes through `MobileTheme.Host`, which the launcher fills on a phone.
+_MobileFx_ has what an app binds to on the FX thread: the app's state, dark mode, the orientation, the safe area, the keyboard, and the back handler. Everything else the controls need from the system goes through `MobileTheme.Host`. The launcher fills it on a phone.
 
 The host reaches into JavaFX in a few places that are not public API. On Android it interposes the buffer swap to see the first frame and to count frames, and on iOS it replaces the present of glass's view. These hooks depend on the JavaFX version the release is built with, see the table of versions in [Your own project](your-own-project.md).
 
 ## Fixes of JavaFX
 
-JavaFX's mobile ports have bugs and slow paths that never show on a desktop. Where a fix belongs in JavaFX itself, we carry it as a GraalVM substitution until then. A substitution replaces one JavaFX method and applies only inside a native image. The fixes of JavaFX's own code are in `jfx-static-feature`, in the package `us.hebi.graalvm.jfx.bugfixes`. Each one names the bug, the line of the JavaFX source it replaces, and when it can be removed. The host keeps the part that calls into Android (its fonts, its shaper, and the drawing of their color glyphs) in `us.hebi.mobilefx.host.internal.bugfixes`. The fixes fall into three groups:
+JavaFX's mobile ports have bugs and slow paths that never show on a desktop. Fixes that belong in JavaFX itself are carried as GraalVM substitutions until JavaFX has them. A substitution replaces one JavaFX method and applies only inside a native image. The fixes of JavaFX's own code are in `jfx-static-feature`, in the package `us.hebi.graalvm.jfx.bugfixes`. Each one mentions the bug, the line of the JavaFX source it replaces, and when it can be removed. The host keeps the part that calls into Android (its fonts, its shaper, and the drawing of their color glyphs) in `us.hebi.mobilefx.host.internal.bugfixes`. The fixes fall into three groups:
 
-- **Text:** emoji and characters that the app's font lacks on Android, complex scripts and emoji sequences on both systems, and the weights and kerning of the system font on iOS.
+- **Text:** emoji and characters missing from the app's font on Android, complex scripts and emoji sequences on both systems, and the weights and kerning of the system font on iOS.
 - **Drawing cost:** nodes far outside the clip are skipped, a cached scroll viewport no longer draws the whole page, fills with unequal corner radii and shaped regions under a scale stay on the fast path, and fully transparent fills are skipped.
 - **Image size:** the image loader no longer pulls AWT into the image.
 
-One consequence is worth knowing. These fixes exist only in the native images, and the desktop JVM still has the bugs. So a test on the JVM counts drawing cost the way the phones draw, not the way the JVM does. Each substitution is tied to the JavaFX version it was written against and is checked again when JavaFX is upgraded.
+These fixes exist only in the native images, and the desktop JVM still has the bugs. A test on the JVM therefore counts drawing cost the way the phones draw, which can differ from how the JVM itself draws. Each substitution is tied to the JavaFX version it was written against and is checked again when JavaFX is upgraded.
 
 ## Performance
 
 A phone redraws a scrolling page every frame at up to 120 Hz. It does so on a GPU pipeline whose fast path covers rectangles with one corner radius, cached glyphs, and images. Anything that leaves that path (paths rasterized on the CPU, offscreen passes, and masks) costs time on every frame. The design addresses this in four ways:
 
 1. **The themes stay on the fast path.** [Performance](performance.md) lists what to avoid and what to use instead, and that list applies to an app's own CSS as well.
-2. **A test keeps it that way.** `SlowPaths` walks a scene with the phones' rules and names every node and rule that would draw slowly. The sampler's build runs it over every page in every state.
-3. **Caches where things rest.** A card with a shadow, a chip, or a carousel item caches itself while it is still and drops the cache while it changes. On Android the scroll pane's viewport stays cached, while on iOS it is drawn directly. Each was measured as the faster way on its system.
+2. **A test keeps it that way.** `SlowPaths` walks a scene with the phones' rules and lists every node and rule that would draw slowly. The sampler's build runs it over every page in every state.
+3. **Caches for content at rest.** A card with a shadow, a chip, or a carousel item caches itself while it is still and drops the cache while it changes. On Android the scroll pane's viewport stays cached, while on iOS it is drawn directly. Each was measured as the faster way on its system.
 4. **Nothing runs at rest**, as described under Motion. Code that runs every frame also avoids allocation, since a collection by the serial garbage collector stops the UI thread for a frame or two.
 
 ## Accessibility
 
-A screen reader cannot see a scene that draws itself, so the host describes it. While VoiceOver or TalkBack is on, the host walks the scene after layout and reads each control's standard JavaFX accessibility attributes (role, text, value, and state). It sends a flat list of elements to the system, which the reader presents and acts on. Each control is one element, and a modal layer hides the page below it. The walk only runs while a reader is on. Where the result differs from a native app is listed in [Limitations](limitations.md#screen-reader-deviations-from-native).
+A screen reader cannot see a scene that draws itself, so the host describes it. While VoiceOver or TalkBack is on, the host walks the scene after layout and reads each control's standard JavaFX accessibility attributes (role, text, value, and state). It sends a flat list of elements to the system. The reader presents them and acts on them. Each control is one element, and a modal layer hides the page below it. The walk only runs while a reader is on. Where the result differs from a native app is listed in [Limitations](limitations.md#screen-reader-deviations-from-native).
 
 ## Languages
 
-The controls bring their own words (Cancel, Done, Search, and the spoken labels) in 31 languages. At launch the default locale becomes the first of the phone's languages that the app declares, or English otherwise, while dates and numbers keep the phone's regional format. A native image contains only the locales that the build names.
+The controls bring their own words (Cancel, Done, Search, and the spoken labels) in 31 languages. At launch the default locale becomes the first of the phone's languages declared by the app, or English otherwise, while dates and numbers keep the phone's regional format. A native image contains only the locales listed in the build.
 
 ## Debugging and testing
 
@@ -227,7 +227,7 @@ Most problems can be found on the desktop, where the app is a normal Java progra
 | Live CSS | sampler | reloads a stylesheet pushed to the phone without a rebuild |
 | Slow path outlines | sampler | outlines on the phone what `SlowPaths` would report |
 
-The last four tools live in the sampler today and are not library API. Tests in `mobilefx-controls` assert behavior and structure on stepped time and avoid the wall clock. A second run with JavaFX's touch properties (`-Ptouch`) covers the branches that JavaFX's own skins take on a touch screen. The native code of the hosts is not covered by JVM tests and is checked on the phones.
+The last four tools live in the sampler and are not library API. Tests in `mobilefx-controls` assert behavior and structure on stepped time and avoid the wall clock. A second run with JavaFX's touch properties (`-Ptouch`) covers the branches taken by JavaFX's own skins on a touch screen. The native code of the hosts is not covered by JVM tests and is checked on the phones.
 
 ## What to keep in mind when changing things
 

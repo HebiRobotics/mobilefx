@@ -14,12 +14,12 @@ import javafx.scene.transform.Translate;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot} while
- * {@link TextTouch} shows it: UIKit's loupe, which rises out of the line, or Android's Magnifier (style class
- * "text-magnifier", pseudo-class "handle" over a dragged handle, parts "highlight" and "caret").
- * It draws the text again, larger, with its selection and caret, so a move of the finger is a move of that
- * text and nothing is rendered twice. It takes no touch and there is none without a root. A root has one
- * lens ({@link Lens}), which the control under the finger draws and places.
+ * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot}, while
+ * {@link TextTouch} shows it. On iOS it is UIKit's loupe, which rises out of the line. On Android it is the platform's
+ * Magnifier. The lens has the style class "text-magnifier", the pseudo-class "handle" over a dragged handle, and the
+ * parts "highlight" and "caret". It draws the text again, larger, with its selection and caret, so a move of the finger
+ * moves that text and nothing is rendered twice. It takes no touch, and there is none without a root. A root has one
+ * lens ({@link Lens}), drawn and placed by the control under the finger.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -27,7 +27,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 final class Magnifier {
 
     /**
-     * @param text the skin's, which has the control's text as it shows, e.g. a password's dots
+     * @param text the skin's, which has the control's text as shown, such as a password's dots
      */
     Magnifier(TextInputControl control, Text text) {
         this.control = control;
@@ -36,8 +36,8 @@ final class Magnifier {
 
     /**
      * @param line   [control px] the point of the text in the lens's middle, on the middle of its line
-     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it: on
-     *               the top of the line for UIKit's, on its middle for Android's
+     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it. That is
+     *               the top of the line for UIKit's, and its middle for Android's
      * @param handle over a dragged handle
      * @param grows  out of the line point as UIKit's, where the scene allows motion ({@link Motion#isOn})
      */
@@ -62,7 +62,7 @@ final class Magnifier {
         draw();
         this.line = line;
         this.at = at;
-        // sized by the layer and placed once the text is laid out, which may scroll it
+        // sized by the layer and placed once the text is laid out, since the layout may scroll it
         placing = true;
         lens.pane.requestLayout();
         if (!appears) {
@@ -114,7 +114,7 @@ final class Magnifier {
         }
     }
 
-    // the skin's text as it is now, in the same coordinates
+    // the skin's current text, in the same coordinates
     private void draw() {
         var copy = lens.copy;
         copy.setText(text.getText());
@@ -128,7 +128,8 @@ final class Magnifier {
         copy.setWrappingWidth(text.getWrappingWidth());
         copy.setTextAlignment(text.getTextAlignment());
         copy.setLineSpacing(text.getLineSpacing());
-        // a collapsed selection's range in the text is an inline prediction (PredictionPaint), which the lens leaves out
+        // a collapsed selection's range in the text is an inline prediction (PredictionPaint), which the lens leaves
+        // out
         boolean selected = control.getSelection().getLength() > 0;
         copy.setSelectionStart(selected ? text.getSelectionStart() : -1);
         copy.setSelectionEnd(selected ? text.getSelectionEnd() : -1);
@@ -157,8 +158,8 @@ final class Magnifier {
     }
 
     /**
-     * The nodes of the lens on the magnifier layer of a {@link MobileRoot}, one for all its text controls, which the
-     * one under the finger draws and places. It stays on the layer and is hidden while no control shows it.
+     * The nodes of the lens on the magnifier layer of a {@link MobileRoot}, one for all its text controls. The control
+     * under the finger draws and places it. It stays on the layer and is hidden while no control shows it.
      */
     static final class Lens {
 
@@ -211,7 +212,7 @@ final class Magnifier {
         final Path highlight = new Path();
         final Text copy = new Text();
         final Path caret = new Path();
-        // the lens's middle, and the text's point that is on it
+        // the lens's middle, and the point of the text on it
         private final Translate middle = new Translate();
         final Translate shown = new Translate();
         // the control that shows it, else null
@@ -236,8 +237,8 @@ final class Magnifier {
 
     private static final PseudoClass HANDLE = PseudoClass.getPseudoClass("handle");
     private static final PathElement[] NONE = {};
-    // UIKit's loupe of iOS 27 is first seen on the line at about a quarter of its size, its width growing by 3.5 sizes
-    // a second, and is opaque after about 100 ms, where Motion.IOS_MAGNIFIER_RISE has it at 0.55
+    // UIKit's loupe of iOS 27 first shows on the line at about a quarter of its size, its width growing by 3.5 sizes
+    // a second. It is opaque after about 100 ms, where Motion.IOS_MAGNIFIER_RISE has it at 0.55
     private static final double START = 0.25;
     private static final double START_VELOCITY = 3.5;
     private static final double OPAQUE = 0.45;

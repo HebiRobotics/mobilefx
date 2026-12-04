@@ -38,17 +38,18 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Snapshots of nodes as PNG files in a directory tree or one zip, named as JavaFX names scaled images, e.g. ios-dark/home@3x.png; experimental, may change in any release
+ * Snapshots of nodes as PNG files in a directory tree or one zip. The files follow JavaFX's naming of scaled images,
+ * such as ios-dark/home@3x.png. Experimental, may change in any release.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
  */
 public final class SnapshotWriter implements AutoCloseable {
 
-    /** The scale of the node's window, 1 without one, e.g. on the JVM */
+    /** The scale of the node's window, 1 without one, such as on the JVM */
     public static final double DEVICE_SCALE = Double.NaN;
 
-    /** Writes into the directory, which it creates as needed */
+    /** Writes into the directory, created as needed */
     public static SnapshotWriter toDirectory(Path directory) {
         return new SnapshotWriter(Objects.requireNonNull(directory));
     }
@@ -103,7 +104,7 @@ public final class SnapshotWriter implements AutoCloseable {
         fill = value;
     }
 
-    /** Where the next writes go, relative to the root with forward slashes, e.g. "de/ios-dark", the root by default */
+    /** Where the next writes go, relative to the root with forward slashes, such as "de/ios-dark". The root by default. */
     public String getDirectory() {
         return directory;
     }
@@ -115,7 +116,7 @@ public final class SnapshotWriter implements AutoCloseable {
         directory = value;
     }
 
-    /** The time of every zip entry as UTC in the DOS field, by default when the writer was created, ignored for a directory */
+    /** The time of every zip entry as UTC in the DOS field, by default the writer's creation. Ignored for a directory. */
     public Instant getTimestamp() {
         return timestamp;
     }
@@ -128,7 +129,7 @@ public final class SnapshotWriter implements AutoCloseable {
         timestamp = value;
     }
 
-    /** Adds a fact to the manifest's "info" object in the order put, e.g. the app version, ignored for a directory */
+    /** Adds a fact to the manifest's "info" object in the order put, such as the app version. Ignored for a directory. */
     public SnapshotWriter putInfo(String key, String value) {
         if (key == null || key.isEmpty()) {
             throw new IllegalArgumentException("key " + key);
@@ -138,10 +139,10 @@ public final class SnapshotWriter implements AutoCloseable {
     }
 
     /**
-     * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, cut to
-     * the scene, a scroll pane's content the whole page, cut to the scene's width. Right after a change, call it from
-     * an async snapshot's callback. FX thread only. Returns before the PNG is stored, a failure shows on the next write
-     * or close and ends the writer.
+     * Writes the node as it shows now, so lay it out and draw it first. A scene's root gives the window as shown, cut
+     * to the scene. A scroll pane's content gives the whole page, cut to the scene's width. Right after a change, call
+     * it from an async snapshot's callback. FX thread only. Returns before the PNG is stored. A failure shows on the
+     * next write or close and ends the writer.
      */
     public void write(String name, Node node) {
         checkFxThread();
@@ -182,12 +183,12 @@ public final class SnapshotWriter implements AutoCloseable {
         int y = (int) Math.floor(bounds.getMinY());
         int width = Math.max((int) Math.ceil(bounds.getMaxX()) - x, 1);
         int height = Math.max((int) Math.ceil(bounds.getMaxY()) - y, 1);
-        // two buffers of the scene's size for every write, as nothing outside the screen shows: wider nodes are cut to
-        // it, taller ones written in bands of its height (the iPhone 14 Pro drew a 1179 x 12878 px page blank, whole and
-        // in bands of 4096 px, a screen of 2556 px renders). The worker encodes a band while the next one renders into
-        // the other buffer, and a snapshot into an image renders the image's size, so a short node or the last band
-        // uses part of it. A render that does not happen leaves the transparent mark, which the RGB encoder rejects,
-        // instead of the band before.
+        // Two buffers of the scene's size for every write, as nothing outside the screen shows. Wider nodes are cut to
+        // the scene's width, taller ones are written in bands of the scene's height. The iPhone 14 Pro drew a 1179 x
+        // 12878 px page blank, both whole and in bands of 4096 px, while a screen of 2556 px renders. The worker
+        // encodes a band while the next one renders into the other buffer. A snapshot into an image renders the image's
+        // size, so a short node or the last band uses part of it. A render that does not happen leaves the transparent
+        // mark, which the RGB encoder rejects, instead of the band before.
         long waiting = System.nanoTime();
         resizeBuffers(scene, scale, width, height);
         long waited = System.nanoTime() - waiting;
@@ -226,7 +227,7 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    // on the worker, which alone owns pngBuffers and the stores, so pages are encoded and stored in write order
+    // On the worker, the only owner of pngBuffers and the stores, so pages are encoded and stored in write order.
     private void encode(Page page, WritableImage band, int rows, boolean last) {
         try {
             if (failure != null) {
@@ -256,8 +257,8 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    // the scene's size in physical px, kept while it stays, the node's own for a node without a scene, changed once
-    // the worker has given back both buffers
+    // The scene's size in physical px, kept while it stays. The node's own for a node without a scene. Changed once
+    // the worker has given back both buffers.
     private void resizeBuffers(Scene scene, double scale, int width, int height) {
         int newWidth = scene == null ? width : Math.max((int) Math.ceil(scene.getWidth() * scale), 1);
         int newHeight = Math.min(bandLimit, scene == null ? height : Math.max((int) Math.ceil(scene.getHeight() * scale), 1));
@@ -290,7 +291,7 @@ public final class SnapshotWriter implements AutoCloseable {
         freeBuffers.release();
     }
 
-    // as Node.doSnapshot sizes its image: in floats after the CSS and layout pass, which a 1 px snapshot runs
+    // as Node.doSnapshot sizes its image, in floats after the CSS and layout pass, which a 1 px snapshot runs
     private static Rectangle2D snapshotBounds(Node node, SnapshotParameters params) {
         params.setViewport(new Rectangle2D(0, 0, 1, 1));
         node.snapshot(params, null);
@@ -301,7 +302,10 @@ public final class SnapshotWriter implements AutoCloseable {
         return new Rectangle2D(minX, minY, (float) bounds.getMaxX() - minX, (float) bounds.getMaxY() - minY);
     }
 
-    /** Writes the image as it is, e.g. a snapshot with its own parameters, named with the scale set here, after the node snapshots before it. Any thread. */
+    /**
+     * Writes the image as it is, such as a snapshot with its own parameters. It is named with the scale set here and
+     * written after the node snapshots before it. Any thread.
+     */
     public void write(String name, Image image) {
         if (Double.isNaN(scale)) {
             throw new IllegalStateException("an image needs the scale it was taken at");
@@ -361,7 +365,7 @@ public final class SnapshotWriter implements AutoCloseable {
         }
     }
 
-    // as ImageTools.getScaledImageName: none at 1, else e.g. @2x or @2.625x
+    // as ImageTools.getScaledImageName: none at 1, otherwise such as @2x or @2.625x
     private static String fileName(String name, double scale) {
         if (name.isEmpty() || name.contains("/") || name.contains("\\")) {
             throw new IllegalArgumentException("name " + name);
@@ -396,15 +400,15 @@ public final class SnapshotWriter implements AutoCloseable {
         void writeTo(OutputStream out) throws IOException;
     }
 
-    // stored with only the DOS time set, so equal pixels give equal zip bytes, the content written in place
+    // Stored with only the DOS time set, so equal pixels give equal zip bytes. The content is written in place.
     private void writeEntry(String path, long size, long crc, Content content) throws IOException {
         var entry = new ZipEntry(path);
         entry.setMethod(ZipEntry.STORED);
         entry.setSize(size);
         entry.setCompressedSize(size);
         entry.setCrc(crc);
-        // ZipEntry takes exactly 1980-01-01 00:00 for "before 1980" and adds a time field in the JVM's zone,
-        // a millisecond later writes the same DOS time without one
+        // ZipEntry takes exactly 1980-01-01 00:00 for "before 1980" and adds a time field in the JVM's zone. A
+        // millisecond later writes the same DOS time without one.
         var time = LocalDateTime.ofInstant(timestamp, ZoneOffset.UTC);
         entry.setTimeLocal(time.equals(DOS_EPOCH) ? time.plusNanos(1_000_000) : time);
         zip.putNextEntry(entry);
@@ -472,7 +476,7 @@ public final class SnapshotWriter implements AutoCloseable {
         return json.append('"').toString();
     }
 
-    /** Prints each write's times when set to true, e.g. -Dmobilefx.snapshotWriter.timing=true */
+    /** Prints each write's times when set to true, such as with -Dmobilefx.snapshotWriter.timing=true */
     public static final String TIMING = "mobilefx.snapshotWriter.timing";
     static int bandLimit = Integer.MAX_VALUE;
     private static final LocalDateTime DOS_EPOCH = LocalDateTime.of(1980, 1, 1, 0, 0);
@@ -488,7 +492,7 @@ public final class SnapshotWriter implements AutoCloseable {
     private final SnapshotParameters params = new SnapshotParameters();
     private final Scale transform = new Scale();
 
-    // the FX thread snapshots into a free buffer, the worker encodes and stores it and gives it back
+    // The FX thread snapshots into a free buffer. The worker encodes and stores it and gives it back.
     private static final int BUFFERS = 2;
     private final Semaphore freeBuffers = new Semaphore(BUFFERS);
     private final Queue<WritableImage> buffers = new ConcurrentLinkedQueue<>();
@@ -502,7 +506,7 @@ public final class SnapshotWriter implements AutoCloseable {
     });
     private volatile RuntimeException failure;
 
-    // one write's encoder and times, the FX thread's set before it hands over the last band
+    // One write's encoder and times. The FX thread sets its part before it hands over the last band.
     private static final class Page {
 
         Page(String path, int width) {

@@ -22,12 +22,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The desktop's software keyboard with -Dmobilefx.keyboard=true, or in kiosk mode unless that is false,
- * TextInput's native section in Java: it keeps a copy of the node's text and selection as the phones' editors do, edits
- * it with the keys of its view and sends the states and Enter back as they do, and reports its overlap with the
- * duration and curve of the theme's phone, so that the root, sheets and the scroll to the field move as there. A
- * hardware keyboard still types into the node. Its keys take the app's language, or -Dmobilefx.keyboard.locale's, whose
- * list the globe key cycles.
+ * The desktop's software keyboard with -Dmobilefx.keyboard=true, or in kiosk mode unless that is false. It is
+ * TextInput's native section in Java. It keeps a copy of the node's text and selection as the phones' editors do,
+ * edits the copy with the keys of its view, and sends the states and Enter back as they do. It reports its overlap
+ * with the duration and curve of the theme's phone, so the root, the sheets, and the scroll to the field move as on
+ * the phone. A hardware keyboard still types into the node. Its keys use the app's language, or the languages of
+ * -Dmobilefx.keyboard.locale, which the globe key cycles through.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -66,8 +66,8 @@ final class DesktopKeyboard {
         show();
     }
 
-    // textShow0's, after a tap outside the iPad's popover pad the docked keys on their numbers page, as UIKit's
-    // unmeasured: the phone pad's, the decimal pad's
+    // As textShow0. After a tap outside the iPad's popover pad, the docked keys on their numbers page, as in UIKit.
+    // Unmeasured: the phone pad's and the decimal pad's
     static void textShow() {
         if (layout != Keys.NONE) {
             show(dismissed ? Keys.SIGNED_DECIMAL : layout);
@@ -90,8 +90,8 @@ final class DesktopKeyboard {
         edit(text.substring(0, start) + typed + text.substring(end), start + typed.length());
     }
 
-    // The selection, or else the character before the caret. At the start the node gets Backspace, as from Android's
-    // and iOS's editors, e.g. to go back to a previous field
+    // The selection, or else the character before the caret. At the start the node gets Backspace, as from the editors
+    // of Android and iOS, e.g. to go back to a previous field
     static void delete() {
         if (start < end) {
             edit(text.substring(0, start) + text.substring(end), start);
@@ -105,21 +105,21 @@ final class DesktopKeyboard {
         }
     }
 
-    // The return key, after which TextInput puts the keys down on one line unless it is Next, as iOS's host does
+    // The return key, after which TextInput puts the keys down on a single line unless it is Next, as iOS's host does
     static void enter() {
         TextInput.key(KeyCode.ENTER);
     }
 
-    // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says. A tap outside
-    // the iPad's popover pad keeps the focus, also on another field, and a tap on the node shows the docked keys until
-    // the focus left and came back, as UIKit's
+    // iOS's accessory Done, as in mobilefx_host.m: the keyboard goes, and the root decides about the focus. A tap
+    // outside the iPad's popover pad keeps the focus, also on another field, and a tap on the node shows the docked
+    // keys until the focus left and came back, as in UIKit
     static void done() {
         dismissed = shown && view.popover();
         hide();
     }
 
-    // Escape as Android's system back, which puts the keys down before the app sees it, false with none up. The iPad's
-    // popover pad comes back for a tap on the node, as only a tap outside it was measured to keep it away
+    // Escape as Android's system back, which puts the keys down before the app sees it. False with no keys up. The
+    // iPad's popover pad comes back for a tap on the node, since only a tap outside it was measured to keep it away
     static boolean back() {
         if (!shown) {
             return false;
@@ -128,11 +128,11 @@ final class DesktopKeyboard {
         return true;
     }
 
-    // A still tap beside the node and its keys puts them down as Done does, also in a text area, whose Return types a
-    // new line. The node's edit menu and handles on the root's layers keep them, as a context menu over the text does,
-    // and so does a button or another touch target, e.g. a chat's send, as UIButton leaves the first responder and
-    // Android's buttons take no focus in touch mode. The press's target decides, as a chat's send can swap its icon
-    // before the click, which then goes to the scene
+    // A still tap beside the node and its keys puts the keys down as Done does, also in a text area, whose Return
+    // types a new line. The node's edit menu and handles on the root's layers keep them, as a context menu over the
+    // text does. A button or another touch target, such as a chat's send button, keeps them too, since UIButton leaves
+    // the first responder and Android's buttons take no focus in touch mode. The press's target decides, since a
+    // chat's send button can swap its icon before the click, which then goes to the scene
     static boolean keepsKeys(EventTarget target) {
         return target instanceof Node node && (view.holds(node) || isOnTextLayer(node) || isOnControl(node));
     }
@@ -195,7 +195,7 @@ final class DesktopKeyboard {
         lift();
     }
 
-    // A view without a height has not been laid out yet and calls resized once it is. A popover overlaps nothing
+    // A view without a height has not been laid out yet, and calls resized once it is. A popover overlaps nothing
     private static void lift() {
         boolean popover = view.popover();
         double height = popover ? 0 : view.height();
@@ -212,7 +212,7 @@ final class DesktopKeyboard {
         if (shown) {
             shown = false;
             view.hide();
-            // none after a popover's show, as the iPad sends no keyboard notifications for it
+            // none after a popover's show, since the iPad sends no keyboard notifications for it
             if (shownOverlap > 0) {
                 post(0, ios ? IOS_SECONDS : ANDROID_SECONDS);
             }
@@ -257,13 +257,14 @@ final class DesktopKeyboard {
 
     static final String ENABLE_PROPERTY = "mobilefx.keyboard";
     static final String LOCALE_PROPERTY = "mobilefx.keyboard.locale";
-    // [s] measured: the iPhone's and iPad's notification; Gboard's ime inset on the S20, show and hide fitted with its curve
+    // [s] measured: the iPhone's and iPad's notification; Gboard's ime inset on the S20, show and hide fitted with its
+    // curve
     private static final double IOS_SECONDS = 0.3833;
     private static final double ANDROID_SECONDS = 0.285;
 
     // FX thread only
     static KeyboardView view = new OnScreenKeyboardView();
-    private static Keys layout = Keys.NONE; // the last that a node asked for
+    private static Keys layout = Keys.NONE; // the last one a node asked for
     private static ReturnKey returnKey = ReturnKey.DEFAULT;
     private static Capitalization capitalization = Capitalization.NONE;
     private static boolean accessory;

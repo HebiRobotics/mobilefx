@@ -12,8 +12,8 @@ import us.hebi.mobile.location.MobileLocation.LocationListener;
 import java.util.Locale;
 
 /**
- * MobileLocation: asks for the permission, starts and stops the fixes and shows the last one
- * with the thread it came on and the count. The fixes stop when the page leaves the scene.
+ * MobileLocation: asks for the permission, starts and stops the fixes, and shows the last one with the thread it came
+ * on and the count. The fixes stop when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

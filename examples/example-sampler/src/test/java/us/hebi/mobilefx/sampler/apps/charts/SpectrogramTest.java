@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The live spectrogram: a sine lands in its row, a column allocates nothing, the analysis thread parks while idle
+ * The live spectrogram: a sine ends up in its row, a column allocates nothing, the analysis thread parks while idle
  * and ends on stop, the FX thread only copies columns. With {@code -Dmobilefx.benchmarks=true} it logs the cost per
  * column and per frame.
  */

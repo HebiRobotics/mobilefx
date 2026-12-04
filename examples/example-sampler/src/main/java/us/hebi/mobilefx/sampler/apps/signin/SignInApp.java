@@ -7,8 +7,8 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 /**
- * The Sign in demo from its {@link EmailPage}: a work email, a one-time code sent to it on a page pushed onto it, then
- * a welcome in the code's place (signin.css). Only 000000 signs in, nothing is sent anywhere.
+ * The Sign in demo, starting from its {@link EmailPage}: a work email, then a one-time code sent to it on a pushed
+ * page, then a welcome in the code's place (signin.css). Only 000000 signs in, and nothing is sent anywhere.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

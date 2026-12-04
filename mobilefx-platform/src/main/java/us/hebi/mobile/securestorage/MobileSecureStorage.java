@@ -20,12 +20,13 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Secure storage as the iOS Keychain and an Android Keystore key, on the desktop a plain file: tokens
- * and other small secrets, from any thread. The desktop's file is mobile-secure-storage.properties in
- * MobilePlatform's support directory, which anyone who can read the user's files can read. That is
- * the working directory there, so keep the file out of version control; the first use logs a warning.
+ * Secure storage for tokens and other small secrets, from any thread: the iOS Keychain, an Android
+ * Keystore key, and a plain file on the desktop. The desktop's file is mobile-secure-storage.properties
+ * in MobilePlatform's support directory, readable by anyone who can read the user's files. Without
+ * mobile.app.name that is the working directory, so keep the file out of version control. The first
+ * use logs a warning.
  * <p>
- * On iOS a value is a generic password of the service "mobile-secure-storage", readable after the
+ * On iOS a value is a generic password of the service "mobile-secure-storage". It is readable after the
  * first unlock since a start, never synced or restored onto another device, and it may outlive an
  * uninstall of the app. On Android it is encrypted with AES-GCM under a key of the AndroidKeyStore,
  * alias "mobile-secure-storage", into the private SharedPreferences file of that name. The key never

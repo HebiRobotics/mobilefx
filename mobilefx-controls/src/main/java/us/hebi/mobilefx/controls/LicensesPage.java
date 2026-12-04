@@ -22,8 +22,8 @@ import java.util.regex.Pattern;
 
 /**
  * The app's open source licenses, as Flutter's LicensePage, Android's oss-licenses screen and the Acknowledgements of
- * iOS apps: the app's name, version and legalese above a row per license, which opens its full text. It starts with
- * the library's own, the app adds its own to {@link #getLicenses()}.
+ * iOS apps. It shows the app's name, version, and legalese above a row per license, which opens its full text. It
+ * starts with the library's own, and the app adds its own to {@link #getLicenses()}.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 public class LicensesPage extends ListDetailPage {
 
     /**
-     * After Flutter's showLicensePage, the version and legalese may be null
+     * After Flutter's showLicensePage. The version and legalese may be null
      */
     public LicensesPage(String appName, String version, String legalese) {
         super(new Page(Strings.get("licenses.title")), new Page(null));
@@ -114,9 +114,9 @@ public class LicensesPage extends ListDetailPage {
         return getDetail() != null && getDetail().getContent().getProperties().get(License.class) == license;
     }
 
-    // license files break their lines at about 80 columns, the label wraps them at the page's width instead. Rules of
-    // dashes end a paragraph, a short first line in capitals is a heading, and a paragraph whose lines all stop well
-    // short of the usual width, a title block or an address, keeps its lines
+    // license files break their lines at about 80 columns, but the label wraps them at the page's width instead. Rules
+    // of dashes end a paragraph, and a short first line in capitals is a heading. A paragraph whose lines all stop well
+    // short of the usual width, such as a title block or an address, keeps its lines
     static String reflow(String text) {
         if (text.isBlank()) {
             return "";
@@ -155,7 +155,7 @@ public class LicensesPage extends ListDetailPage {
     }
 
     /**
-     * A row of the page: what it covers, the license's short name, its copyright lines and full text
+     * A row of the page: what it covers, the license's short name, its copyright lines, and its full text
      */
     public static final class License {
 
@@ -187,7 +187,7 @@ public class LicensesPage extends ListDetailPage {
         }
 
         /**
-         * The license's short name, e.g. Apache License 2.0, which the row shows under the name
+         * The license's short name, such as Apache License 2.0, shown by the row under the name
          */
         public String getLicenseName() {
             return licenseName;

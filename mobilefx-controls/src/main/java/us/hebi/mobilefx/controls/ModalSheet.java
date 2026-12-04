@@ -31,14 +31,14 @@ import java.util.List;
 import java.util.stream.DoubleStream;
 
 /**
- * A sheet over a scrim on the root's sheet layer ("overlay"), as {@link Shell#showSheet} shows it: the
- * content in a ScrollPane ("sheet-scroll") at the bottom, on an iPhone at its large detent from the status bar down, or
- * in the middle for UIAlertController's action sheet. It slides up over the fading scrim and can be dragged down, and
- * between the {@link BottomSheet}'s detents, as the platform moves its own (see {@link Motion}): a drag up below the
- * largest detent moves the sheet before its content scrolls, as UISheetPresentationController's
- * prefersScrollingExpandsWhenScrolledToEdge and the nested scrolling of Compose's ModalBottomSheet. The action sheet's
- * card moves as the alert instead. It takes the focus while it shows and stays a gap above the keyboard. A sheet
- * {@link #dock}ed on a page has no scrim and does not close.
+ * A sheet over a scrim on the root's sheet layer ("overlay"), as shown by {@link Shell#showSheet}. The content sits
+ * in a ScrollPane ("sheet-scroll") at the bottom. On an iPhone at the large detent it reaches from the status bar
+ * down, and UIAlertController's action sheet sits in the middle. The sheet slides up over the fading scrim. It can be
+ * dragged down and between the {@link BottomSheet}'s detents, as the platform moves its own (see {@link Motion}). A
+ * drag up below the largest detent moves the sheet before its content scrolls, as UISheetPresentationController's
+ * prefersScrollingExpandsWhenScrolledToEdge and the nested scrolling of Compose's ModalBottomSheet do. The action
+ * sheet's card moves as the alert does instead. The sheet takes the focus while it shows and stays a gap above the
+ * keyboard. A sheet {@link #dock}ed on a page has no scrim and does not close.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -46,9 +46,9 @@ import java.util.stream.DoubleStream;
 class ModalSheet extends StackPane implements LayerEntry {
 
     /**
-     * Shows the content over the root above the node, on top of a sheet that shows there, which stays as it is under
-     * the new one's scrim, as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets. A detached
-     * node shows nothing, runs onClose at once and returns null.
+     * Shows the content over the root above the node, on top of any sheet already shown on that root. The earlier sheet
+     * stays as it is under the new sheet's scrim, as with UIKit's sheet presented from a sheet. Compose's stacked
+     * ModalBottomSheets do the same. A detached node shows nothing, runs onClose at once, and returns null.
      *
      * @param onClose runs when the sheet goes away, null for none
      */
@@ -65,8 +65,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         boolean handedOver = false;
         for (Node node : host.snapshot()) {
             if (node instanceof ModalSheet previous && previous.content == content) {
-                // the content's sheet shown before goes at once, and the new one gives the focus back in its place, also
-                // for one that is still on its way out
+                // the sheet shown before with this content goes at once, also one still on its way out. The new sheet
+                // gives the focus back in its place
                 focusBefore = previous.focusReturn.take();
                 // the content stays with the new sheet, so the app sees no hide
                 previous.handedOver = true;
@@ -83,7 +83,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         sheet.focusReturn.capture(host, focusBefore);
         MobileRoot.inheritStyle(sheet, from);
         host.show(sheet);
-        // styled as it joins, since the next lines read its styled values: its motion style decides what it is, where
+        // styled as it joins, since the next lines read its styled values. Its motion style decides what it is, where
         // and how it comes in, and its padding
         sheet.applyCss();
         sheet.appear();
@@ -96,10 +96,10 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * Docks the sheet at the bottom of a page's content, as Compose's BottomSheetScaffold and UIKit's sheet up to its
-     * largestUndimmedDetentIdentifier: without a scrim, so the content behind it takes taps, at its selected detent or
-     * its smallest, and a drag moves it between its detents but not away. One docked before goes and the new one rests
-     * where it did, e.g. in each new view of the page.
+     * Docks the sheet at the bottom of a page's content, as Compose's BottomSheetScaffold does. UIKit's sheet does the
+     * same up to its largestUndimmedDetentIdentifier. It has no scrim, so the content behind it takes taps. It rests at
+     * its selected detent or its smallest, and a drag moves it between its detents but not away. A sheet docked before
+     * goes, and the new one rests where it did, for example in each new view of the page.
      */
     static ModalSheet dock(Region area, BottomSheet content) {
         if (content.getProperties().get(ModalSheet.class) instanceof ModalSheet previous) {
@@ -122,7 +122,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * Takes the sheet off the page it was docked on, and the app hears that it has gone
+     * Takes the sheet off the page it was docked on and tells the app
      */
     static void undock(BottomSheet content) {
         if (content != null && content.getProperties().remove(ModalSheet.class) instanceof ModalSheet sheet) {
@@ -165,7 +165,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         this.onClose = onClose;
         bottomSheet = content instanceof BottomSheet sheet ? sheet : null;
         getStyleClass().add("overlay");
-        // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
+        // scrolls when taller than the screen, such as the action sheet on a phone in landscape
         scroll = new ScrollPane(content) {
             @Override
             protected double computePrefHeight(double width) {
@@ -199,7 +199,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                 if (Double.isNaN(origin)) {
                     origin = rest();
                     if (motion != null) {
-                        // caught on its way, the finger takes it from where it is
+                        // caught on its way, the drag continues from where it is
                         motion.stop();
                         motion = null;
                         motionEnd = null;
@@ -212,7 +212,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                 }
                 double down = origin + pixels;
                 if (pixels <= -roomUp()) {
-                    // up at its largest detent or back above where the finger caught it, the content scrolls from here
+                    // at the largest detent or back above where the drag caught it, the content scrolls from here on
                     origin = Double.NaN;
                     pending = null;
                     restAt(largestDetent());
@@ -240,8 +240,8 @@ class ModalSheet extends StackPane implements LayerEntry {
                 if (to >= hidden && !docked) {
                     hide(pixelsPerSecond);
                 } else {
-                    // to the one the app selected while the finger held it, else where it was let go, a docked one from
-                    // away back to its smallest
+                    // snaps to the detent the app selected during the drag, else to the one the release picked. A
+                    // docked sheet dragged away returns to its smallest detent
                     restAt(chosen != null ? chosen : to >= hidden ? smallestDetent() : detentAt(to));
                     settle(down, pixelsPerSecond, Motion.Token.DEFAULT_SPATIAL);
                 }
@@ -252,8 +252,8 @@ class ModalSheet extends StackPane implements LayerEntry {
                 if (!showing || alert) {
                     return;
                 }
-                // back to its detent however far it was, or the one the app selected meanwhile, a drag's change needs the
-                // finger to let go
+                // back to its detent however far it was, or to the one the app selected meanwhile. A changed detent
+                // only applies once the touch ends
                 double down = (Double.isNaN(origin) ? rest() : origin) + pixels;
                 origin = Double.NaN;
                 if (pending != null) {
@@ -285,7 +285,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().addListener(selected);
             bottomSheet.getDetents().addListener(detentsChanged);
-            // its footer stays where the sheet shows, also while it scrolls, moves or the keyboard squeezes it
+            // its footer stays where the sheet shows, also while it scrolls, moves, or the keyboard squeezes it
             InvalidationListener pin = obs -> bottomSheet.pinFooter();
             scroll.vvalueProperty().addListener(pin);
             scroll.translateYProperty().addListener(pin);
@@ -293,7 +293,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         scroll.heightProperty().addListener(resized);
         area.heightProperty().addListener(resized);
-        // the safe area that pad sets and the stylesheet's padding, which the scroll pane's skin styles in its CSS pass
+        // the safe area set by pad and the stylesheet's padding, styled by the scroll pane's skin in its CSS pass
         content.insetsProperty().addListener(obs -> {
             if (showing && !docked) {
                 setKeyboard(keyboard);
@@ -317,8 +317,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * From the largest detent to the next smaller one with Compose's motion schemes, as its ModalBottomSheet does on
-     * back, else closes
+     * Goes from the largest detent to the next smaller one with Compose's motion schemes, as its ModalBottomSheet
+     * does on back, else closes
      */
     void back() {
         var rests = rests();
@@ -329,8 +329,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
     }
 
-    // the drag handle's action for a screen reader, which expands the sheet below its largest detent as Compose's drag
-    // handle, else closes it, or collapses a docked one to its smallest as BottomSheetScaffold's
+    // the drag handle's action for a screen reader. It expands the sheet below its largest detent as Compose's drag
+    // handle does, else closes it. A docked one collapses to its smallest detent as in BottomSheetScaffold
     void grabbed() {
         if (showing && bottomSheet != null && !at.equals(largestDetent())) {
             bottomSheet.setSelectedDetent(largestDetent());
@@ -370,8 +370,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         return content;
     }
 
-    // [px] of the content below what shows of it: scrolled below the viewport, and below the screen down to the smallest
-    // detent, where a sheet that rests there still shows its bottom, unless an iPhone's card ends its viewport there
+    // [px] of the content below its visible part: scrolled below the viewport, and below the screen down to the
+    // smallest detent. A sheet resting there still shows its bottom, unless an iPhone's card ends its viewport there
     double hiddenBelow() {
         double below = 0;
         var viewport = scroll.getViewportBounds();
@@ -393,7 +393,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         setKeyboard(keyboard);
     }
 
-    // Lifts the sheet a gap above the keyboard, which covers the sheet's own padding for the home indicator
+    // Lifts the sheet a gap above the keyboard. The keyboard covers the sheet's own padding for the home indicator
     // first. A sheet squeezed between the keyboard and the status bar scrolls.
     void setKeyboard(double height) {
         keyboard = height;
@@ -401,7 +401,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (height <= 0 && getPadding().getTop() == 0 && getPadding().getBottom() == 0) {
             return;
         }
-        // the content's padding as it is now, a restyle of it lifts the sheet again (constructor)
+        // the content's current padding, a restyle lifts the sheet again (constructor)
         double sheetPadding = showing ? content.snappedBottomInset() : 0;
         var safe = Shell.safeArea(from);
         double statusBar = height <= 0 || safe == null ? 0 : safe.getTop();
@@ -416,17 +416,20 @@ class ModalSheet extends StackPane implements LayerEntry {
             material = android;
             placeShown();
         }
-        // UIKit's sheet at its content's height follows that content, which lays it out when it changes, see resized
+        // UIKit's sheet at its content's height follows that content, which lays the sheet out when it changes, see
+        // resized
         if (at == BottomSheet.Detent.CONTENT && fillsScreen()) {
             resized.invalidated(bottomSheet.getChildren());
         }
-        // UIKit's docked content keeps out of the home indicator where the dock ends at the screen's bottom, see Chrome.apply
+        // UIKit's docked content keeps out of the home indicator where the dock ends at the screen's bottom, see
+        // Chrome.apply
         if (docked) {
             var safe = Shell.safeArea(from);
             boolean bottom = !material && safe != null && dockedBottom() >= screenHeight() - 0.5;
             Chrome.padForSafeArea(content, new Insets(0, 0, bottom ? safe.getBottom() : 0, 0));
         }
-        // a docked one's rest follows its bottom and the screen's height, which only its own layout knows, after the area's
+        // a docked one's rest follows its bottom and the screen's height, which only its own layout knows, after the
+        // area's
         if (docked && (dockedBottom() != restBottom || screenHeight() != restScreen)) {
             restBottom = dockedBottom();
             restScreen = screenHeight();
@@ -441,8 +444,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
     }
 
-    // a docked one's clip ends above its bottom padding, and one that fills the screen reaches up from there over the
-    // top app bar, as does a Material one taller than the area
+    // a docked sheet's clip ends above its bottom padding. One that fills the screen reaches up from there over the
+    // top app bar, and so does a Material one taller than the area
     private void layOutScroll() {
         double bottom = getHeight() - snappedBottomInset();
         double top = 0;
@@ -481,7 +484,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         material = style.get() == Motion.Scheme.ANDROID;
         // UIAlertController's action sheet of iOS 27 without a source is a card in the middle
         alert = content instanceof ActionSheet && !material;
-        // at the selected detent, else the smallest, as UISheetPresentationController and Compose's show()
+        // at the selected detent, else the smallest, as UISheetPresentationController and Compose's show() do
         var chosen = bottomSheet != null ? bottomSheet.getSelectedDetent() : null;
         restAt(chosen != null && detents().contains(chosen) ? chosen : smallestDetent());
         StackPane.setAlignment(scroll, alert ? Pos.CENTER : Pos.BOTTOM_CENTER);
@@ -504,8 +507,8 @@ class ModalSheet extends StackPane implements LayerEntry {
             scrim.setOpacity(0);
             slide(sheetHeight(), rest(), 0, Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), this), 1, this::placeShown);
         } else if (material) {
-            // the dialog's window of the Views scheme comes up a little and fades in over its dim, only fades with
-            // cross-fade
+            // the dialog's window of the Views scheme comes up a little and fades in over its dim. With cross-fade it
+            // only fades
             scrim.setOpacity(0);
             scroll.setOpacity(0);
             scroll.setTranslateY(rest() + (Motion.isCrossFade(this) ? 0 : area.getHeight() * OPEN_SLIDE));
@@ -543,18 +546,18 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (alert) {
             alert(0, 1, this::remove);
         } else if (fades && !material) {
-            // from where it is, e.g. while still fading in. A dragged one leaves with the finger as without cross-fade.
-            // a drag to dismiss under Prefer Cross-Fade Transitions is not measured on iOS 27
+            // from where it is, for example while still fading in. A dragged one leaves with the finger as without
+            // cross-fade. A drag to dismiss under Prefer Cross-Fade Transitions is not measured on iOS 27
             fade(0, this::remove);
         } else if (!material) {
-            // from where it is with the speed it has, e.g. while still coming up
+            // from where it is with its current speed, for example while still coming up
             spring(0, dragged ? -fingerPixelsPerSecond / way() : progress.getVelocity(), this::remove);
         } else if (spring != null) {
-            // Compose's ModalBottomSheet: a released drag flings it to Hidden on its DefaultSpatial spring, a hide() on
-            // its hideMotionSpec, FastEffects
+            // Compose's ModalBottomSheet: a released drag flings it to Hidden on its DefaultSpatial spring, and a
+            // hide() uses its hideMotionSpec, FastEffects
             slide(scroll.getTranslateY(), sheetHeight(), dragged ? fingerPixelsPerSecond : 0, spring, 0, this::remove);
         } else if (dragged) {
-            // the sheet settles out of the screen while the dialog's dim fades, as BottomSheetBehavior
+            // the sheet slides out of the screen while the dialog's dim fades, as in BottomSheetBehavior
             var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, area.getWidth(), area.getHeight());
             play(this::remove, new Timeline(
                     new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
@@ -615,7 +618,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     private void remove() {
         if (getParent() != null) {
             host.children().remove(this);
-            // a sheet above that leaves after this one, e.g. both on a navigation, gives the focus back in its place
+            // a sheet above that leaves after this one, for example both on a navigation, gives the focus back in its
+            // place
             for (Node node : host.children()) {
                 if (node instanceof ModalSheet above && above.focusReturn.before() != null && of(above.focusReturn.before()) == this) {
                     focusReturn.handOver(above.focusReturn);
@@ -675,7 +679,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
     }
 
-    // UIAlertController's one spring for the dim and the alpha from where they are, on the way in also the scale
+    // UIAlertController's one spring for the dim and the alpha from where they are, and on the way in also the scale
     private void alert(double opacity, double scaleFrom, Runnable end) {
         if (!Motion.isOn(this)) {
             end.run();
@@ -716,7 +720,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
     }
 
-    // 1 shows the sheet at its detent, 0 has it just below the screen, and the scrim follows it below its smallest detent
+    // 1 shows the sheet at its detent and 0 has it just below the screen. Below its smallest detent the scrim follows
+    // it
     private void place(double progress) {
         double down = travel() - progress * way();
         scroll.setTranslateY(down);
@@ -752,9 +757,9 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * From where it is to its detent: on iOS on its sheet spring, on Android on the spring of Compose's AnchoredDraggable
-     * that the motion scheme has and with the Views scheme as BottomSheetBehavior settles, also the fade of a sheet that
-     * was caught while it came up
+     * Moves from where it is to its detent. On iOS it uses the sheet spring. On Android it uses the motion scheme's
+     * spring of Compose's AnchoredDraggable, and with the Views scheme the motion of BottomSheetBehavior. Also fades in
+     * a sheet that was caught while it came up
      *
      * @param down            [px] the sheet's translateY
      * @param pixelsPerSecond downward, 0 for none
@@ -780,8 +785,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * Compose's ModalBottomSheet on Android's spring schemes: the sheet on the spring of its SheetState from where it
-     * is, with the finger's speed, and the scrim on its own DefaultEffects animation
+     * Compose's ModalBottomSheet on Android's spring schemes. The sheet moves on the spring of its SheetState from
+     * where it is, with the finger's speed, and the scrim on its own DefaultEffects animation
      *
      * @param down            [px] the sheet's translateY to start from
      * @param pixelsPerSecond downward, 0 for none
@@ -817,8 +822,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     /**
-     * Compose's modalBottomSheetFlingBehavior slows a fling down within its BoundaryDampeningZone above Hidden, no slower
-     * than the velocity threshold where it was a fling
+     * Slows a fling down within the BoundaryDampeningZone above Hidden, as Compose's modalBottomSheetFlingBehavior
+     * does. A fling stays at least as fast as the velocity threshold
      *
      * @param above [px] from the sheet to Hidden
      */
@@ -831,23 +836,24 @@ class ModalSheet extends StackPane implements LayerEntry {
         return pixelsPerSecond >= DISMISS_FLING ? Math.max(dampened, DISMISS_FLING) : dampened;
     }
 
-    // UIKit's sheet with a large() detent, which reaches up to the status bar whatever its content (measured), also a
-    // docked one over the top app bar, at the compact width only until the iPad's page and form sheets are built
+    // UIKit's sheet with a large() detent reaches up to the status bar whatever its content (measured). A docked one
+    // reaches over the top app bar. Compact width only, until the iPad's page and form sheets are built
     private boolean fillsScreen() {
         return !material && !alert && bottomSheet != null && detents().contains(BottomSheet.Detent.LARGE)
                 && area.getWidth() < Shell.MEDIUM_WIDTH;
     }
 
-    // [px] the content's least height, its viewport's while it fills the screen, so its surface and footer reach the bottom
+    // [px] the content's least height, the viewport's height while the sheet fills the screen, so the sheet's surface
+    // and footer reach the bottom
     double fillHeight() {
         return fillsScreen() ? scroll.getHeight() - scroll.snappedTopInset() - scroll.snappedBottomInset() : 0;
     }
 
-    // UIKit's sheet below large() on an iPhone floats as a card in from the sides and the bottom of the screen, here as
-    // the scroll pane's margin at the sides, where its skin would put the scroll bar into a padding, and its bottom
-    // padding: down to the smallest detent its viewport ends at the card's bottom, which the viewport draws, and below
-    // it the card moves down whole. Above the keyboard the gap takes the bottom inset's place. In layout, true where
-    // its margin changed.
+    // UIKit's sheet below large() on an iPhone floats as a card, inset from the sides and the bottom of the screen.
+    // Here that is the scroll pane's margin at the sides, since its skin would put the scroll bar into a padding, and
+    // its bottom padding. Down to the smallest detent the viewport ends at the card's bottom, which the viewport draws.
+    // Below that detent the card moves down whole. Above the keyboard the gap replaces the bottom inset. Runs in
+    // layout, true where its margin changed.
     private boolean fitCard() {
         boolean card = floats();
         double down = scroll.getTranslateY();
@@ -857,7 +863,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (!padding.equals(scroll.getPadding())) {
             scroll.setPadding(padding);
         }
-        // in step where only a new height took the inset across zero, e.g. on a rotation, styled in the next pulse
+        // in step where only a new height took the inset across zero, such as on a rotation, styled in the next pulse
         styleCard(inset > 0);
         if (inset == cardSide) {
             return false;
@@ -867,8 +873,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         return true;
     }
 
-    // before the pulse's CSS pass, the card's look where the sheet's move, the screen's width or the keyboard takes its
-    // inset across zero, and its inset and padding in the layout after
+    // before the pulse's CSS pass, the card's look where a move of the sheet, the screen's width, or the keyboard takes
+    // its inset across zero. Its inset and padding follow in the layout after
     private void cardChanged() {
         styleCard(floats() && scroll.snapSpaceX(cardInset(scroll.getTranslateY())) > 0);
         requestLayout();
@@ -885,8 +891,8 @@ class ModalSheet extends StackPane implements LayerEntry {
                 && area.getWidth() < Shell.MEDIUM_WIDTH;
     }
 
-    // [px] the card's inset, which closes on the way from the next detent below large() up to it and is none for a sheet
-    // with large() alone
+    // [px] the card's inset. It closes on the way from the next detent below large() up to large(), and is zero for a
+    // sheet with large() alone
     private double cardInset(double down) {
         if (!fillsScreen()) {
             return CARD_INSETS[0];
@@ -917,8 +923,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         return (docked ? dockedBottom() : area.getHeight()) - statusBar;
     }
 
-    // [px] from the shell's top to a docked one's bottom above a floating bar, where it lies by layout, which a slide of
-    // the page does not move
+    // [px] from the shell's top to a docked one's bottom above a floating bar, by layout, so a slide of the page does
+    // not move it
     private double dockedBottom() {
         double below = 0;
         for (Node node = this; node != null && !(node instanceof Shell); node = node.getParent()) {
@@ -939,7 +945,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         return getLayoutY() + getHeight() - snappedBottomInset();
     }
 
-    // [px] as tall as its content, as a sheet that does not fill the screen, capped as one
+    // [px] as tall as its content, as for a sheet that does not fill the screen, and capped as one
     private double contentHeight() {
         double width = Math.min(area.getWidth() - 2 * cardSide, MAX_SHEET_WIDTH) - scroll.snappedLeftInset() - scroll.snappedRightInset();
         double height = scroll.snappedTopInset() + bottomSheet.contentHeight(width) + scroll.snappedBottomInset() - cardBelow;
@@ -951,14 +957,14 @@ class ModalSheet extends StackPane implements LayerEntry {
         return scroll.getHeight() > 0 ? scroll.getHeight() : Math.min(scroll.prefHeight(-1), scroll.maxHeight(-1));
     }
 
-    // to a detent the app selected while it shows, as Compose's expand() and partialExpand() and on iOS on its sheet
-    // spring (not measured)
+    // to a detent the app selected while the sheet shows, as Compose's expand() and partialExpand() do. On iOS it moves
+    // on the sheet spring (not measured)
     private void select(BottomSheet.Detent detent) {
         if (!showing || alert || detent == null || !detents().contains(detent)) {
             return;
         }
         if (!Double.isNaN(origin)) {
-            // a finger holds it, which keeps it until it lets go and the sheet settles at the app's detent
+            // while a touch holds the sheet, the app's detent waits until the touch ends
             pending = detent;
             return;
         }
@@ -966,7 +972,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             return;
         }
         double down = scroll.getTranslateY();
-        // [px/s] of a sheet on its way, e.g. while it comes up
+        // [px/s] of a sheet on its way, such as while it comes up
         double pixelsPerSecond = material || motion != progress ? 0 : -progress.getVelocity() * way();
         if (motion != null) {
             motion.stop();
@@ -982,7 +988,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         settle(down, pixelsPerSecond, up ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS);
     }
 
-    // the app's new detents while it shows size it anew, at its detent or the largest where that went
+    // new detents set by the app while the sheet shows size the sheet again, at its detent or at the largest if its
+    // detent is gone
     private void detentsChanged() {
         scroll.requestLayout();
         if (!detents().contains(at)) {
@@ -1011,7 +1018,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         return Collections.min(detents(), byHeight);
     }
 
-    // the one that rests there, the larger of two at one height
+    // the detent that rests at that position, the larger of two at one height
     private BottomSheet.Detent detentAt(double rest) {
         BottomSheet.Detent found = null;
         for (var detent : detents()) {
@@ -1045,9 +1052,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (detent != BottomSheet.Detent.MEDIUM) {
             double above = detent.getHeight();
             if (floats() && (!docked || dockedBottom() >= screenHeight() - 0.5)) {
-                // UIKit's custom detent on an iPhone, a card as high as the height and the home indicator's safe area
-                // scaled to its width, 8 pt above the bottom,
-                // docked where it ends at the screen's bottom
+                // UIKit's custom detent on an iPhone: a card as high as the height plus the home indicator's safe
+                // area scaled to its width, 8 pt above the bottom, docked where it ends at the screen's bottom
                 var safe = Shell.safeArea(from);
                 double width = area.getWidth();
                 double card = (above + (safe == null ? 0 : safe.getBottom())) * (width - 2 * CARD_INSETS[0]) / width;
@@ -1064,8 +1070,8 @@ class ModalSheet extends StackPane implements LayerEntry {
             // UIKit's medium(), its card's top where the iPhone 14 Pro's is, the only screen measured
             medium = screen * (1 - MEDIUM_TOP);
         } else if (!material && floats()) {
-            // docked, its card's top where the undimmed sheet's is in the screen,
-            // above a floating bar a shorter card, none on a dock that ends above that top
+            // docked, its card's top is where the undimmed sheet's is in the screen. Above a floating bar the card is
+            // shorter, and there is none on a dock that ends above that top
             medium = Math.max(0, dockedBottom() - screenHeight() * MEDIUM_TOP);
         } else if (!material) {
             // a docked one's medium() "approximately half the height of the screen", not measured
@@ -1074,25 +1080,26 @@ class ModalSheet extends StackPane implements LayerEntry {
             // BottomSheetBehavior's calculatePeekHeight with its default auto peek height
             medium = Math.max(PEEK_HEIGHT_MIN, screen - area.getWidth() * 9 / 16);
         } else {
-            // Compose's calculatePartiallyExpandedOffset with its default isBottomSheetPartiallyExpandedDeterministicEnabled
+            // Compose's calculatePartiallyExpandedOffset with its default
+            // isBottomSheetPartiallyExpandedDeterministicEnabled
             medium = Math.min(screen / 2, height / 2);
         }
         return Math.max(0, height - medium);
     }
 
     /**
-     * Where the sheet goes from where a drag let go of it, to one of its detents or away. With Compose's motion schemes
-     * as its ModalBottomSheet: a fling goes on to the next one in its direction, a slower finger as well once it is past
-     * the positional threshold from the one behind it, one at rest to the nearest (AnchoredDraggable's computeTarget).
-     * With the Views scheme as BottomSheetBehavior with fitToContents (onViewReleased, shouldHide), whose collapsed
-     * state is the smallest detent. On iOS a fast finger goes on to the next one in its direction (not measured), a
-     * slower one takes it away once it is past half of what shows of it at the smallest detent (measured), else to the
-     * nearest.
+     * Where the sheet goes after a drag is released, to one of its detents or away. With Compose's motion schemes it
+     * follows ModalBottomSheet (AnchoredDraggable's computeTarget). A fling goes on to the next detent in its
+     * direction. A slower release does too once it is past the positional threshold from the detent behind it. A
+     * release at rest goes to the nearest. With the Views scheme it follows BottomSheetBehavior with fitToContents
+     * (onViewReleased, shouldHide), whose collapsed state is the smallest detent. On iOS a fast release goes on to the
+     * next detent in its direction (not measured). A slower one dismisses the sheet once it is past half of its visible
+     * part at the smallest detent (measured), else goes to the nearest.
      *
      * @param scheme          null on iOS
      * @param rests           [px] down to each detent, from the largest
      * @param hidden          [px] down to just below the screen
-     * @param down            [px] where it was let go
+     * @param down            [px] where it was released
      * @param pixelsPerSecond downward at the release
      * @return one of the rests or hidden
      */
@@ -1143,7 +1150,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         return nearest;
     }
 
-    // as DraggableAnchors.closestAnchor(position, searchUpwards): the nearest at or past it in the direction, else the last
+    // as DraggableAnchors.closestAnchor(position, searchUpwards): the nearest at or past it in the direction, else the
+    // last
     private static double next(double[] anchors, double down, boolean downward) {
         double next = anchors[anchors.length - 1];
         double distance = Double.POSITIVE_INFINITY;
@@ -1164,7 +1172,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     private final Region area;
     private final boolean docked;
     private final Region content;
-    // the content when it is one, null otherwise, which rests only at CONTENT
+    // the content when it is a BottomSheet, null otherwise, in which case the sheet rests only at CONTENT
     private final BottomSheet bottomSheet;
     private final ChangeListener<BottomSheet.Detent> selected = (obs, old, detent) -> select(detent);
     // the detents by the height each has here, the smallest first
@@ -1196,12 +1204,12 @@ class ModalSheet extends StackPane implements LayerEntry {
     private Interpolator dimCurve;
     private double dimSeconds;
     private Runnable motionEnd;
-    // [px] the sheet's translateY where the finger's pull started, NaN while no finger holds it
+    // [px] the sheet's translateY where the drag started, NaN while no touch holds it
     private double origin = Double.NaN;
-    // the detent the app selected while a finger held the sheet, where the release takes it
+    // the detent the app selected while a touch held the sheet, applied on release
     private BottomSheet.Detent pending;
-    // a medium detent's rest follows the sheet's and the screen's height, e.g. after the first layout or the keyboard,
-    // and a content detent's its content's
+    // a medium detent's rest follows the sheet's and the screen's height, for example after the first layout or the
+    // keyboard. A content detent's rest follows its content
     private final InvalidationListener resized = obs -> {
         if (showing && !alert && motion == null && Double.isNaN(origin)) {
             moveTo(rest());
@@ -1231,13 +1239,13 @@ class ModalSheet extends StackPane implements LayerEntry {
     private static final double CLOSE_SLIDE = 0.12;
     // UIKit's medium() card's top on the iPhone 14 Pro, 403.69 of its 852 pt
     private static final double MEDIUM_TOP = 403.69 / 852;
-    // UIKit's card's inset [pt] by its way up to large(): 8 pt at rest below it, closing continuously while dragged up
-    // from medium
+    // the inset of UIKit's card [pt] on its way up to large(): 8 pt at rest below it, closing continuously while
+    // dragged up from medium
     private static final double[] CARD_PROGRESS = {0, 0.10, 0.25, 0.50, 0.75, 0.90, 1};
     private static final double[] CARD_INSETS = {8, 6.0, 5.1, 4.1, 1.8, 0.6, 0};
-    // a drag that dismisses the sheet on iOS, of its height at the smallest detent (a slow drag: large-only 793 pt
-    // gone after 415, medium 440.3 pt after 230, not at 220.2), and a fling [px/s] that goes on to the next, not
-    // measured
+    // a drag that dismisses the sheet on iOS, as a share of its height at the smallest detent (a slow drag: large-only
+    // 793 pt gone after 415, medium 440.3 pt after 230, not at 220.2), and a fling [px/s] that goes on to the next
+    // detent, not measured
     private static final double DISMISS_FRACTION = 0.5;
     private static final double DISMISS_VELOCITY = 1000;
     // Compose's BottomSheetDefaults.PositionalThreshold [dp] and AnchoredDraggableMinFlingVelocity [dp/s]
@@ -1245,8 +1253,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     private static final double DISMISS_FLING = 125;
     // [dp] Compose's BottomSheetDefaults.BoundaryDampeningZone
     private static final double DAMPENING_ZONE = 125;
-    // BottomSheetBehavior's DEFAULT_SIGNIFICANT_VEL_THRESHOLD, in the device's pixels there, its HIDE_FRICTION [s] and
-    // HIDE_THRESHOLD of the peek height
+    // BottomSheetBehavior's DEFAULT_SIGNIFICANT_VEL_THRESHOLD, in the device's pixels on Android, its HIDE_FRICTION [s]
+    // and HIDE_THRESHOLD of the peek height
     private static final double HIDE_VELOCITY = 500;
     private static final double HIDE_FRICTION = 0.1;
     private static final double HIDE_THRESHOLD = 0.5;

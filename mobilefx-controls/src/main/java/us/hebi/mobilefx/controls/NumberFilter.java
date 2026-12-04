@@ -11,12 +11,11 @@ import java.text.DecimalFormatSymbols;
 import java.util.function.UnaryOperator;
 
 /**
- * Keeps the text typed or pasted into the editor of a Spinner of integers or doubles to the characters of
- * its number, as the DigitsKeyListener of an Android EditText for numbers does: digits, for doubles one
- * decimal separator of the format locale, for a negative minimum one minus in front. The rest of a pasted
- * text stays out, and a text with none of them changes nothing. An editor with the app's own formatter is
- * left alone. Text that an input method composes passes, since the editor's skin counts on having it, and
- * goes when what it commits is not a number.
+ * Keeps the text typed or pasted into the editor of a Spinner of integers or doubles to the characters of its number,
+ * as the DigitsKeyListener of an Android EditText for numbers does. Those are digits, for doubles one decimal
+ * separator of the format locale, and for a negative minimum one minus in front. The rest of a pasted text stays out,
+ * and a text with none of them changes nothing. An editor with the app's own formatter is left alone. Text composed by
+ * an input method passes, since the editor's skin counts on having it. It goes when what it commits is not a number.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -76,7 +75,7 @@ final class NumberFilter<T> implements UnaryOperator<TextFormatter.Change> {
         boolean decimal = factory instanceof SpinnerValueFactory.DoubleSpinnerValueFactory;
         boolean signed = factory instanceof SpinnerValueFactory.IntegerSpinnerValueFactory integers ? integers.getMin() < 0
                 : ((SpinnerValueFactory.DoubleSpinnerValueFactory) factory).getMin() < 0;
-        // DecimalFormat's of the factory's converter, Integer.valueOf reads the ASCII minus only
+        // the symbols of the DecimalFormat in the factory's converter. Integer.valueOf reads only the ASCII minus.
         var symbols = DecimalFormatSymbols.getInstance();
         char separator = symbols.getDecimalSeparator();
         char minus = decimal ? symbols.getMinusSign() : '-';

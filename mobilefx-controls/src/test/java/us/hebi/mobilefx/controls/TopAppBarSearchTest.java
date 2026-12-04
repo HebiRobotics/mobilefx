@@ -14,8 +14,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A search bar in the top app bar: in the title's place of a 64 dp row on Android, as Compose's AppBarWithSearch,
- * and on iOS below the large title as UINavigationItem's stacked search bar, 10 pt below the title and 10 pt above
+ * A search bar in the top app bar. On Android it is in the title's place of a 64 dp row, as Compose's AppBarWithSearch.
+ * On iOS it is below the large title as UINavigationItem's stacked search bar, 10 pt below the title and 10 pt above
  * the page (iPhone 14 Pro, iOS 27), scrolling away with the title and snapping with it at rest.
  *
  * @author Florian Enner

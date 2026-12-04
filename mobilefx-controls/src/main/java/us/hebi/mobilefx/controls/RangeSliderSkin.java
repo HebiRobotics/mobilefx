@@ -27,12 +27,12 @@ import java.text.NumberFormat;
 import java.util.List;
 
 /**
- * Two thumbs ("thumb" with "low" or "high") with the active track ("active-track") between them and an
- * inactive track ("inactive-track") with a stop dot ("stop") outside each, and a bubble ("value-indicator")
- * over a pressed thumb (:showing), which the Android theme shows with the Views scheme as Views' RangeSlider
- * and hides with the standard and expressive ones, as Compose's RangeSlider has none by default. A press
- * takes the nearer thumb, which jumps there with -mobile-tap-to-value (Material's) and otherwise follows
- * the finger from where it was grabbed (UISlider's). A value set by code or keys springs the thumb there on iOS.
+ * Two thumbs ("thumb" with "low" or "high") with the active track ("active-track") between them, and an inactive
+ * track ("inactive-track") with a stop dot ("stop") outside each. A bubble ("value-indicator") shows over a pressed
+ * thumb (:showing). The Android theme shows it with the Views scheme, as Views' RangeSlider does. The theme hides it
+ * with the standard and expressive schemes, as Compose's RangeSlider has none by default. A press takes the nearer
+ * thumb. With -mobile-tap-to-value (Material's) the thumb jumps to the press, otherwise it follows the finger from
+ * where it was grabbed (UISlider's). On iOS a value set by code or keys moves the thumb to that value on a spring.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -144,7 +144,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         part.resizeRelocate(snapPositionX(from), snapPositionY(middle - size / 2), snapSizeX(Math.max(0, to - from)), snapSizeY(size));
     }
 
-    // a thumb's middle reaches from half a thumb inside either end, a pressed thumb that narrows stays where it was
+    // A thumb's middle reaches from half a thumb inside either end. A pressed thumb that narrows stays where it was.
     private double center(Thumb thumb) {
         return x + reach() + thumb.position.get() * Math.max(0, width - 2 * reach());
     }
@@ -184,7 +184,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         event.consume();
     }
 
-    // the nearer thumb, on two thumbs on top of each other the first drag decides
+    // the nearer thumb. On two thumbs on top of each other the first drag decides.
     private void press(double position) {
         double lowCenter = center(lowThumb);
         double highCenter = center(highThumb);
@@ -210,7 +210,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             grab(position < pressPosition ? lowThumb : highThumb, pressPosition);
         }
         if (grabbed != null) {
-            // past the slop along the track the finger is the thumb's until the lift, wherever it strays
+            // past the slop along the track the thumb keeps the touch until the lift, wherever the finger strays
             if (Math.abs(position - pressPosition) > Gestures.TOUCH_SLOP) {
                 Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
             }
@@ -231,7 +231,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         thumb.updateBubble();
     }
 
-    // a snapping thumb goes to the nearest tick, which it springs to on iOS
+    // a snapping thumb goes to the nearest tick, and on iOS it springs there
     private void release() {
         tied = false;
         getSkinnable().getProperties().remove(Scrolling.class);
@@ -252,7 +252,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         switch (event.getCode()) {
             case LEFT, DOWN, KP_LEFT, KP_DOWN -> focused.step(-1);
             case RIGHT, UP, KP_RIGHT, KP_UP -> focused.step(1);
-            // Slider's, the other thumb stops it on the way
+            // as in Slider, with the other thumb stopping it on the way
             case HOME -> focused.setValue(slider.getMin());
             case END -> focused.setValue(slider.getMax());
             default -> {
@@ -405,7 +405,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
     private final EventHandler<Event> onCanceled = event -> release();
-    // from a thumb's edge to the tracks, a negative gap runs them under it
+    // from a thumb's edge to the tracks. A negative gap runs them under it.
     private final StyleableDoubleProperty trackGap = new SimpleStyleableDoubleProperty(TRACK_GAP, this, "trackGap", DEFAULT_TRACK_GAP) {
         @Override
         protected void invalidated() {
@@ -424,9 +424,9 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     private double width;
     private double middle;
 
-    // half of the 44 pt touch target around a thumb's middle, as CupertinoSliderSkin
+    // half of the 44 pt touch target around a thumb's middle, as in CupertinoSliderSkin
     private static final double GRAB_DISTANCE = 22;
-    // between the bubble and the thumb, not measured, as MaterialSliderSkin
+    // between the bubble and the thumb, not measured, as in MaterialSliderSkin
     private static final double BUBBLE_GAP = 4;
     // of the position from 0 to 1, about 0.3 px of a 300 px track
     private static final double PRECISION = 0.001;

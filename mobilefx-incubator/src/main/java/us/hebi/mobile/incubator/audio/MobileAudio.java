@@ -29,13 +29,13 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * The microphone as 16-bit PCM: AAudio on Android, AVAudioEngine on iOS, a TargetDataLine of
+ * The microphone as 16-bit PCM: AAudio on Android, AVAudioEngine on iOS, and a TargetDataLine of
  * javax.sound on the desktop. The system's audio thread writes into a native ring without touching
- * the image, and the app drains it with read from a thread of its own, as MobileSensors' samples.
- * The module brings Android's RECORD_AUDIO permission and the microphone's usage description of iOS.
+ * the image, and the app drains it with read from a thread of its own, as with MobileSensors' samples.
+ * The module adds Android's RECORD_AUDIO permission and the microphone's usage description of iOS.
  * <p>
- * Foreground only: Android gives silence in the background and under its microphone switch, without
- * an error. On iOS the app's audio session has the microphone's category, mode and rate only while a
+ * Foreground only: Android delivers silence in the background and under its microphone switch, without
+ * an error. On iOS the app's audio session has the microphone's category, mode, and rate only while a
  * capture runs, and gets the app's own back at the stop.
  *
  * @author Florian Enner
@@ -53,7 +53,7 @@ public final class MobileAudio {
     }
 
     /**
-     * @return whether there is a microphone to start. Says nothing about the permission
+     * @return whether there is a microphone to start, regardless of the permission
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
@@ -61,7 +61,7 @@ public final class MobileAudio {
 
     /**
      * Whether the microphone may be started, from any thread. BLOCKED on iOS once the user denied
-     * it, as iOS asks only once. GRANTED on the desktop, whose system may still ask at the start
+     * it, since iOS asks only once. GRANTED on the desktop, whose system may still ask at the start
      */
     public static PermissionStatus checkPermission() {
         return (MobilePlatform.isIos() ? IOS_MICROPHONE : ANDROID_MICROPHONE).check();
@@ -70,23 +70,25 @@ public final class MobileAudio {
     /**
      * Asks the user for the microphone. The system shows its question only the first time.
      *
-     * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
-     * already where nobody is asked and on the desktop, otherwise on the host's main thread
+     * @return GRANTED, otherwise what checkPermission() returns after the question. Already
+     * completed when the user is not asked and on the desktop, otherwise completed on the host's
+     * main thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return (MobilePlatform.isIos() ? IOS_MICROPHONE : ANDROID_MICROPHONE).request();
     }
 
     /**
-     * Starts the capture, or starts it again in another format, and empties the ring. iOS gives a
-     * mono microphone's samples to both channels of stereo. When the system ends the capture, as
-     * with a headset plugged in or out or another route, the next read starts it again in the same
-     * format, and the listeners hear when its rate changed or it could not start. An interruption
-     * such as a call on iOS usually ends the capture, as the call still holds the microphone at that
-     * read, and the app starts it again later. Ends a recording.
+     * Starts the capture, or starts it again in another format, and empties the ring. iOS puts a
+     * mono microphone's samples into both channels of stereo. When the system ends the capture,
+     * such as when a headset is plugged in or out or the route changes, the next read starts it
+     * again in the same format. The listeners are told when the capture's rate changed or the
+     * capture could not start. An interruption such as a call on iOS usually ends the capture,
+     * since the call still holds the microphone at that read, and the app starts it again later.
+     * Ends a recording.
      *
-     * @return the format of the samples, whose rate is the one the system gave, null when no
-     * microphone, no permission or another app's capture let it start. Never asks for the permission
+     * @return the format of the samples, with the rate the system gave, null when there is no
+     * microphone or permission, or another app's capture prevents the start. Never asks for the permission
      */
     public static AudioFormat start(AudioFormat format) {
         Objects.requireNonNull(format, "format");
@@ -102,9 +104,9 @@ public final class MobileAudio {
     }
 
     /**
-     * Stops the capture, does nothing when it is not running. Frames not read are gone. A recording
-     * ends with all frames captured until now on the phones, and on the desktop with those its thread
-     * took, up to about 20 ms less
+     * Stops the capture. Does nothing when it is not running. Frames not read are lost. On the phones a
+     * recording ends with all frames captured until now. On the desktop the recording ends with the
+     * frames that its own thread took, up to about 20 ms less
      */
     public static void stop() {
         synchronized (LOCK) {
@@ -118,17 +120,17 @@ public final class MobileAudio {
     }
 
     /**
-     * Records the running capture into a file in its format, while reads go on. A restart by the
-     * system at the same rate goes on in the same file, without the gap, another rate or a failed
-     * restart ends the recording, as stop and start do. One at a time.
+     * Records the running capture into a file in its format, while reads go on. After a restart by
+     * the system at the same rate, the recording continues in the same file without the gap. Another
+     * rate or a failed restart ends the recording, as stop and start do. One recording at a time.
      *
      * @param file replaced when it exists
      * @return the recording, which the app closes, also after the system ended it
-     * @throws IllegalStateException without a running capture, while another recording is open, also
-     *                               one the system ended and the app did not close yet, or when the
+     * @throws IllegalStateException without a running capture, while another recording is open (also
+     *                               one ended by the system and not closed yet by the app), or when the
      *                               capture changed while the file opened
      * @throws MobileServiceException UNAVAILABLE for AAC on the desktop or at a rate AAC does not
-     *                                have, FAILED when the file or the encoder did not open
+     *                                support, FAILED when the file or the encoder did not open
      */
     public static AudioRecording record(Path file, AudioRecording.Encoding encoding) {
         Objects.requireNonNull(file, "file");
@@ -137,7 +139,7 @@ public final class MobileAudio {
         synchronized (LOCK) {
             format = recordable();
         }
-        // an encoder takes tens of ms to open, which reads need not wait for
+        // an encoder takes tens of ms to open, and reads need not wait for it
         AudioSink sink = open(file, format, encoding);
         synchronized (LOCK) {
             try {
@@ -175,7 +177,7 @@ public final class MobileAudio {
 
     /**
      * @param listener called with the format when the system changed it, from the read or the
-     *                 recording's thread, whichever noticed, outside MobileAudio's lock
+     *                 recording's thread, whichever noticed first, outside MobileAudio's lock
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
      *                 thread that noticed
      */
@@ -193,8 +195,8 @@ public final class MobileAudio {
      * with an array, and its position moves past the frames' samples. Returns at once while stopped.
      *
      * @param timeoutNanos [ns] 0 reads what is there
-     * @return the number of frames, 0 when none came before the timeout, -1 while no capture runs, also
-     * once the system ended it and it could not start again
+     * @return the number of frames, 0 when none came before the timeout, -1 while no capture runs,
+     * also once the system ended it and it could not start again
      */
     public static int read(ShortBuffer into, long timeoutNanos) {
         if (timeoutNanos < 0) {
@@ -251,7 +253,7 @@ public final class MobileAudio {
 
     /**
      * @return the frames since the start, or the system's restart, that the ring had no room for,
-     * as reads came too seldom. Always 0 on the desktop, whose line does not tell
+     * since reads came too seldom. Always 0 on the desktop, whose line does not report them
      */
     public static long getDroppedFrames() {
         synchronized (LOCK) {
@@ -333,7 +335,7 @@ public final class MobileAudio {
         }
     }
 
-    // With LOCK: the recording ends after what the file ring holds went into its kept frames
+    // With LOCK: the recording ends after the contents of the file ring went into its kept frames
     private static void endRecording() {
         if (recording != null && recording.isRecording()) {
             recordEnd0();
@@ -342,9 +344,9 @@ public final class MobileAudio {
         }
     }
 
-    // With LOCK, the audio thread stopped or no longer filling the file ring: its frames into the recording's
-    // kept ones, before a start empties the ring. What does not fit, with the thread stalled across restarts, is
-    // dropped
+    // With LOCK, after the audio thread stopped or no longer fills the file ring: moves its frames into the
+    // recording's kept ones before a start empties the ring. Frames that do not fit, with the thread stalled across
+    // restarts, are dropped
     private static void keepRecorded() {
         if (recording != null && recording.isRecording()) {
             ShortBuffer kept = recording.kept;
@@ -362,8 +364,8 @@ public final class MobileAudio {
         return sampleRate > 0 ? new AudioFormat(sampleRate, format.getChannels(), format.getProcessing()) : null;
     }
 
-    // With LOCK: the capture again after the system ended it, true when the format changed and the listeners are to
-    // hear it outside LOCK. A recording goes on in the same format and ends in another
+    // With LOCK: starts the capture again after the system ended it. True when the format changed and the listeners
+    // are to be told outside LOCK. A recording continues in the same format and ends in another
     static boolean reopen() {
         AudioFormat before = started;
         stop0();

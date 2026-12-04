@@ -12,10 +12,10 @@ import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 
 /**
- * iOS's inline prediction in the placeholder's color, as UIKit draws it: the host puts the predicted rest of
- * the word into the control's properties, and the skin's text paints that range in the prompt text fill
- * through its own selection range. The skins set that range for the control's selection only, which has
- * none while there is a prediction, so the highlight, handles and caret stay as they are.
+ * iOS's inline prediction in the placeholder's color, as UIKit draws it. The host puts the predicted rest of the word
+ * into the control's properties. The skin's text paints that range in the prompt text fill through its own selection
+ * range. The skins set that range only for the control's selection, which is empty while there is a prediction. So
+ * the highlight, handles, and caret stay as they are.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -39,7 +39,7 @@ final class PredictionPaint {
         control.getProperties().addListener(predicted);
         control.selectionProperty().addListener(mirrored);
         control.lengthProperty().addListener(mirrored);
-        // TextFieldSkin sets it when the selection changes, TextAreaSkin with every layout
+        // TextFieldSkin sets it when the selection changes, and TextAreaSkin with every layout
         text.selectionEndProperty().addListener(mirrored);
         paint();
     }

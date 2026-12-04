@@ -20,7 +20,7 @@ import java.util.function.DoubleConsumer;
 import static us.hebi.mobilefx.controls.Nodes.setShown;
 
 /**
- * The Live Charts' PID mode: the position loop's response with its gains, target and plant
+ * The Live Charts' PID mode: the position loop's response with its gains, target, and plant
  *
  * @author Florian Enner
  * @since 27 Nov 2026

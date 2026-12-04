@@ -8,19 +8,19 @@
 #import <objc/runtime.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, whose header does not exist yet when this compiles
+// An entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
-// Entry point of the image, which mobile_pictures_take_picture hands over
+// Entry point of the image, passed by mobile_pictures_take_picture
 typedef void (*OnPicture)(void *thread, long long request, char *path);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnPicture onPicture;
 
-static char delegateKey; // its address names the camera's delegate
+static char delegateKey; // its address is the key of the camera's delegate
 static __weak UIViewController *shownPicker; // the camera, main thread
 
-// Main thread, a nil path is no picture
+// Main thread. A nil path means no picture
 static void answer(long long request, NSString *path) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
@@ -148,7 +148,7 @@ int mobile_pictures_take_picture(char *path, long long request, OnPicture pictur
             UIImagePickerController *camera = [[UIImagePickerController alloc] init];
             camera.sourceType = UIImagePickerControllerSourceTypeCamera;
             camera.mediaTypes = @[UTTypeImage.identifier];
-            camera.modalPresentationStyle = UIModalPresentationFullScreen; // a sheet swiped away answers nobody
+            camera.modalPresentationStyle = UIModalPresentationFullScreen; // a sheet swiped away would answer nobody
             camera.delegate = delegate;
             // the camera only keeps a weak reference
             objc_setAssociatedObject(camera, &delegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

@@ -56,7 +56,7 @@ public class SamplerFractionalScaleTest {
                 continue;
             }
             CatalogTest.open(split, page.getName());
-            // a page that loads late lays out once more, one that never settles after every pulse
+            // a page that loads late lays out once more, one that never comes to rest after every pulse
             int pending = 0;
             for (int i = 0; i < 3; i++) {
                 FxTester.waitForEvents();

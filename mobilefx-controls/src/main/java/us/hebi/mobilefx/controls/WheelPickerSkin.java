@@ -31,21 +31,24 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * The rows ("item") of a {@link WheelPicker} on a wheel, which shrink and fade away from the middle,
- * over a band ("selection") that marks the row at rest. A drag moves the wheel with the finger, a
- * flick goes on like the platform's fling ({@link Motion#WHEEL_DECAY} for -mobile-motion ios,
- * {@link Motion#WHEEL_SPLINE} for android) and comes to rest on the row nearest to its end, a lift
- * at rest springs onto the nearest row and a tap on a row turns to it, for ios in UIPickerView's 0.3 s
- * whatever the distance. For ios a finger pulls the wheel past its ends like UIScrollView's rubber
- * band and a fling into an end goes past it and back, for android it stops there. For android the
- * wheel also follows the finger only once it left the touch slop, and its fling ends between two
- * rows as Scroller's does, from where NumberPicker's second motion takes it onto the nearer one
- * ({@link Motion#WHEEL_ADJUST}). A wheel that wraps around has no ends and shows its rows again
- * after the last one. The rows are as tall as the theme makes an item, which also says how much
- * larger the text of the row in the band is drawn (-mobile-selected-scale) and how strong the other
- * rows show at most (-mobile-item-opacity). Where the two differ the band shows its rows itself
- * ("selected-item" in "selected-items"), so a row that crosses an edge of the band changes at the edge
- * as UIPickerView's does.
+ * The rows ("item") of a {@link WheelPicker} on a wheel, which shrink and fade away from the middle, over a band
+ * ("selection") that marks the row at rest.
+ * <p>
+ * A drag moves the wheel with the finger. A flick goes on like the platform's fling ({@link Motion#WHEEL_DECAY} for
+ * -mobile-motion ios, {@link Motion#WHEEL_SPLINE} for android) and comes to rest on the row nearest to its end. A
+ * lift at rest springs onto the nearest row. A tap on a row turns to it, for ios in UIPickerView's 0.3 s whatever the
+ * distance.
+ * <p>
+ * For ios a finger pulls the wheel past its ends like UIScrollView's rubber band, and a fling into an end goes past it
+ * and back. For android the wheel stops at its ends. For android the wheel also follows the finger only once it left
+ * the touch slop. Its fling ends between two rows as Scroller's does, and from that place NumberPicker's second motion
+ * moves the wheel onto the nearer row ({@link Motion#WHEEL_ADJUST}). A wheel that wraps around has no ends and shows
+ * its rows again after the last one.
+ * <p>
+ * The rows are as tall as the theme makes an item. The theme also sets how much larger the text of the row in the
+ * band is drawn (-mobile-selected-scale), and the most opacity the other rows show (-mobile-item-opacity). Where the
+ * two differ, the band shows its rows itself ("selected-item" in "selected-items"). So a row that crosses an edge of
+ * the band changes at the edge, as UIPickerView's does.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -136,7 +139,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         return topInset + VISIBLE_ROWS * rowHeight() + bottomInset;
     }
 
-    // SkinBase takes it from where the rows lie, which was the height of the wheel while each row lay at its place
+    // SkinBase takes it from where the rows lie. That was the height of the wheel while each row lay at its place.
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -156,8 +159,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         selected.resizeRelocate(x, rowY, width, snapSizeY(rowHeight));
         selectedClip.setWidth(width);
         selectedClip.setHeight(snapSizeY(rowHeight));
-        // every row in the band, from where a turn only translates it, its side padding past the edges where
-        // the clip cuts it on a wheel narrower than its pref
+        // Every row in the band, from where a turn only translates it. On a wheel narrower than its pref, its side
+        // padding goes past the edges, where the clip cuts it.
         for (Label row : rows) {
             row.resizeRelocate(x - row.snappedLeftInset(), rowY, width + row.snappedLeftInset() + row.snappedRightInset(), rowHeight);
         }
@@ -168,10 +171,9 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     /**
-     * Each row that shows at its angle on the wheel, flattened and faded towards the edges. Runs
-     * for every drag and pulse of a turn, so it touches the rows around the middle only and moves
-     * them by their transforms: relocating a row outside of a layout pass asks every parent up to
-     * the scene for a new layout.
+     * Each row that shows at its angle on the wheel, flattened and faded towards the edges. Runs for every drag and
+     * pulse of a turn, so it touches only the rows around the middle and moves them by their transforms. Relocating a
+     * row outside of a layout pass asks every parent up to the scene for a new layout.
      * <p>
      * The rows flatten in steps of the angle. Prism rasterizes text for the scale it is drawn at and
      * keeps the glyphs of every scale (a font strike each, BaseContext's glyph caches), so a scale of
@@ -204,8 +206,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             row.setTranslateY(snapPositionY(centerY + radius * Math.sin(angle) - rowHeight / 2) - rowY);
             double step = Math.min(Math.rint(Math.abs(angle) / FLATTEN_STEP), FLATTEN_STEPS - 1);
             row.setScaleY(Math.cos(step * FLATTEN_STEP));
-            // The text and not the row: Prism draws a Region that is not opaque into a texture of its own
-            // first (NGRegion.hasOverlappingContents), one more render target per row and frame
+            // The text and not the row. Prism draws a Region that is not opaque into a texture of its own first
+            // (NGRegion.hasOverlappingContents), which is one more render target per row and frame.
             double opacity = Math.min(Math.max(0, 1 - Math.abs(angle) / (Math.PI / 2)), itemOpacity.get());
             // by index, a for-each takes an iterator per row in every pulse
             var parts = row.getChildrenUnmodifiable();
@@ -217,11 +219,11 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     /**
-     * The two rows that reach into the band once more as the band shows them, larger and at full
-     * strength in a layer that ends at its edges, and their own ones cut off at the edge from the other
-     * side: UIPickerView's rows change at the edge of the band and not across it. The text is larger
-     * by a scale, a font of its own would lay it out again. The cuts are rectangles, which Prism draws
-     * with the scissor and without a render target (NGNode.renderRectClip).
+     * The two rows that reach into the band, once more as the band shows them, larger and at full opacity in a layer
+     * that ends at its edges. Their own rows are cut off at the edge from the other side. UIPickerView's rows change at
+     * the edge of the band and not across it. The text is larger by a scale, as a font of its own would lay it out
+     * again. The cuts are rectangles, which Prism draws with the scissor and without a render target
+     * (NGNode.renderRectClip).
      */
     private void placeSelected(double at, double rowHeight) {
         boolean differs = selectedScale.get() != 1 || itemOpacity.get() != 1;
@@ -348,7 +350,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             if (!inSlop) {
                 offset.set(banded(pressOffset - (event.getY() - pressY) / rowHeight()));
             } else if (dragged) {
-                // NumberPicker stays until a move leaves the touch slop and follows the finger from where that one was
+                // NumberPicker stays until a move leaves the touch slop, then follows the finger from where that move
+                // was
                 pressY = event.getY();
             }
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && !Double.isNaN(pressY)) {
@@ -358,8 +361,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
             } else if (caught) {
                 settle(Math.round(offset.getValue()), 0);
             } else {
-                // a tap turns the tapped row into the middle, back through the curve of placeRows and no farther
-                // than the last row that shows
+                // A tap turns the tapped row into the middle, back through the curve of placeRows, and no farther than
+                // the last row that shows.
                 double sin = (event.getY() - centerY) * ROW_ANGLE / rowHeight();
                 double away = Math.asin(Math.max(-1, Math.min(1, sin))) / ROW_ANGLE;
                 double row = offset.getValue() + Math.max(-LAST_SHOWN_ROW, Math.min(LAST_SHOWN_ROW, away));
@@ -368,7 +371,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         }
     }
 
-    // another gesture took the finger, e.g. a swipe between tabs, and keeps its drags and release
+    // another gesture took the touch, such as a swipe between tabs, and keeps its drags and release
     private void canceled() {
         if (!Double.isNaN(pressY)) {
             pressY = Double.NaN;
@@ -376,7 +379,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         }
     }
 
-    // UIPickerView takes as long to a tapped row whatever the distance, for android the wheel springs onto it
+    // UIPickerView takes the same time to a tapped row whatever the distance. For android the wheel springs onto it.
     private void tapTo(int row) {
         if (getMotion() == Motion.Scheme.ANDROID) {
             settle(row, 0);
@@ -386,8 +389,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     private void handle(ScrollEvent event) {
-        // A finger's scroll events come along with its drags, on iOS also after the lift for as long as the
-        // window's UIScrollView coasts (GlassViewDelegate.scrollViewDidScroll), and are not the mouse wheel
+        // A finger's scroll events come along with its drags, on iOS also after the lift for as long as the window's
+        // UIScrollView coasts (GlassViewDelegate.scrollViewDidScroll). They are not the mouse wheel.
         if (event.isDirect()) {
             return;
         }
@@ -409,8 +412,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     /**
-     * Lets go of the wheel, which goes on as far as the platform's fling and comes to rest on the row
-     * nearest to that. One that would not leave its row springs onto it, as after a lift at rest.
+     * Releases the wheel, which goes on as far as the platform's fling and comes to rest on the row nearest to that. A
+     * wheel that would not leave its row springs onto it, as after a lift at rest.
      * UIPickerView does not coast at all below a speed and snaps onto the row under the band.
      * NumberPicker's fling ends where Scroller's does, between two rows, and a second motion takes the
      * wheel onto the nearer one, also after a lift at rest.
@@ -422,7 +425,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         double from = offset.getValue();
         boolean android = getMotion() == Motion.Scheme.ANDROID;
         if (from != clamp(from)) {
-            // let go past an end, measured after a hold, so without the finger's speed
+            // released past an end, measured after a hold, so without the finger's speed
             turnTo(Motion.WHEEL_END_RETURN, (int) clamp(from), 0, true);
             return;
         }
@@ -474,7 +477,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         }
     }
 
-    // counts the times an endless wheel passes from its last row to its first for the picker, WheelPicker's turns
+    // counts for the picker how often an endless wheel passes from its last row to its first, WheelPicker's turns
     private void moved(double at) {
         int turn = wraps ? Math.floorDiv((int) Math.round(at), getSkinnable().getItems().size()) : 0;
         int passed = turn - this.turn;
@@ -482,7 +485,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         if (passed != 0 && !following) {
             getSkinnable().turns.set(getSkinnable().turns.get() + passed);
         }
-        // UIPickerView ticks for each row that comes into the band under the finger or in a fling, NumberPicker never
+        // UIPickerView ticks for each row that comes into the band under the finger or in a fling. NumberPicker never
+        // ticks.
         int band = (int) Math.round(clamp(at));
         if (band != this.band) {
             this.band = band;
@@ -505,7 +509,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         return wraps ? row : Math.max(0, Math.min(rows.size() - 1, row));
     }
 
-    // the row of the item that is nearest to where the wheel is, on an endless one maybe across the seam
+    // the row of the item nearest to where the wheel is, on an endless one possibly across the seam
     private int nearest(int index) {
         int count = getSkinnable().getItems().size();
         return wraps ? index + count * (int) Math.round((offset.getValue() - index) / count) : index;
@@ -541,9 +545,9 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     /**
-     * Takes the wheel along the curve of a fling onto the row it ends on and selects that row there,
-     * or the first or last one where the way goes past it, which the wheel passes with the speed it has
-     * there where it bounces. For android the way ends between two rows, from where the wheel adjusts.
+     * Moves the wheel along the curve of a fling onto the row it ends on, and selects that row. Where the path goes
+     * past the first or last row, it selects that row, and a bouncing wheel passes the row with the speed it has at
+     * that row. For android the path ends between two rows, from where the wheel adjusts.
      */
     final class Spin extends Transition {
 
@@ -597,7 +601,7 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     }
 
     /**
-     * Takes the wheel onto a row along a curve and selects the row there
+     * Moves the wheel onto a row along a curve and selects the row there
      */
     final class Glide extends Transition {
 
@@ -671,13 +675,13 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private boolean wraps;
     // the row the wheel is on or on its way to, on an endless wheel any whole number
     private int target;
-    // which time around an endless wheel shows its rows, and whether it turns to a selection set from outside
+    // which turn of an endless wheel shows its rows, and whether it turns to a selection set from outside
     private int turn;
     private boolean following;
     // the row in the band as the wheel shows it
     private int band;
     private boolean dragged;
-    // whether the press stopped a spinning wheel, which is then no tap on a row
+    // whether the press stopped a spinning wheel, which is then not a tap on a row
     private boolean caught;
     // NaN without a finger on the wheel
     private double pressY = Double.NaN;
@@ -698,8 +702,8 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     private static final double LAST_SHOWN_ROW = Math.ceil(QUARTER_TURN_ROWS) - 1;
     // the labels of an endless wheel, so that none is due at two places of the half turn that placeRows covers
     private static final int MIN_WRAP_ROWS = 2 * (int) Math.ceil(QUARTER_TURN_ROWS) + 1;
-    // the angles a row flattens at, a part of a row apart so that a wheel at rest shows each row at its own, and
-    // short of the edge, where the scale would be zero
+    // The angles a row flattens at, a fraction of a row apart, so that a wheel at rest shows each row at its own. They
+    // stop short of the edge, where the scale would be zero.
     private static final double FLATTEN_STEP = ROW_ANGLE / 8;
     private static final int FLATTEN_STEPS = (int) Math.round(Math.PI / 2 / FLATTEN_STEP);
     // of the offset in rows
@@ -707,10 +711,11 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
     // [px] a cut ends short of the band's edge, as Prism rounds a clip outward to whole pixels (NGNode.renderClip)
     private static final double CUT_INSET = 0.01;
 
-    // the size of the text in the band over that of the other rows, e.g. UIPickerView's 23.5 pt over 21 pt
+    // the size of the text in the band over that of the other rows, such as UIPickerView's 23.5 pt over 21 pt
     private static final CssMetaData<WheelPicker<?>, Number> SELECTED_SCALE = Css.size("-mobile-selected-scale", 1.0,
             control -> control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.selectedScale : null);
-    // the opacity of the rows outside of the band, which fade toward the edges from there, e.g. UIPickerView's 0.35
+    // the opacity of the rows outside of the band, which fade from the band toward the edges, such as UIPickerView's
+    // 0.35
     private static final CssMetaData<WheelPicker<?>, Number> ITEM_OPACITY = Css.size("-mobile-item-opacity", 1.0,
             control -> control.getSkin() instanceof WheelPickerSkin<?> skin ? skin.itemOpacity : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),

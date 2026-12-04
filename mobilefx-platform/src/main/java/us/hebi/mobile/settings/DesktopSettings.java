@@ -18,7 +18,7 @@ import java.util.TreeMap;
 
 /**
  * MobileSettings on the desktop: a properties file, read at the first call and written whole on
- * every change. A value's type is the first letter of its text, "l:42" for a long
+ * every change. The first letter of a value's text is its type, "l:42" for a long
  *
  * @author Florian Enner
  * @since 26 Oct 2026

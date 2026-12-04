@@ -14,15 +14,15 @@ import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 
 /**
- * A PNG written in bands of rows, for an image too tall to hold at once, with the bytes of {@link PngWriter} for the
- * same pixels. After ByteArrayOutputStream. Any one thread.
+ * A PNG written in bands of rows, for an image too tall to hold at once. It gives the same bytes as {@link PngWriter}
+ * for the same pixels. After ByteArrayOutputStream. Any one thread.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
  */
 final class PngEncoder {
 
-    /** [px] one stream of the given color type, RGB throws on a pixel that is not opaque */
+    /** [px] one stream of the given color type. RGB throws on a pixel that is not opaque. */
     PngEncoder(int width, boolean alpha) {
         this(width, alpha, new Buffers(), true);
     }
@@ -55,9 +55,8 @@ final class PngEncoder {
     }
 
     /**
-     * Appends the rows from fromRow inclusive to toRow exclusive of an image of this width or wider, its left columns,
-     * e.g. a reused screen buffer.
-     * The encoder is unusable after a throw from the rows.
+     * Appends the rows from fromRow inclusive to toRow exclusive of an image of this width or wider, using its left
+     * columns, such as of a reused screen buffer. The encoder is unusable after a throw from the rows.
      */
     public void write(Image image, int fromRow, int toRow) {
         if (finished) {
@@ -71,7 +70,7 @@ final class PngEncoder {
         var reader = image.getPixelReader();
         var argb = buffers.argb;
         try {
-            // rows are deflated together, as every call into the deflater pins its arrays in a native image
+            // Rows are deflated together, as every call into the deflater pins its arrays in a native image.
             int staged = 0;
             for (int y = fromRow; y < toRow; y++) {
                 reader.getPixels(0, y, width, 1, PixelFormat.getIntArgbInstance(), argb, 0, width);
@@ -153,7 +152,7 @@ final class PngEncoder {
         }
     }
 
-    /** Writes the PNG file, after which no more rows can be added, and leaves the stream open */
+    /** Writes the PNG file and leaves the stream open. No more rows can be added after it. */
     public void writeTo(OutputStream out) throws IOException {
         finish();
         var png = new DataOutputStream(out);
@@ -215,7 +214,10 @@ final class PngEncoder {
         out.writeInt((int) crc.getValue());
     }
 
-    /** The arrays and deflater of one encoder after another, e.g. a writer's, so they grow once; {@link #end} frees them */
+    /**
+     * The arrays and deflater of one encoder after another, such as a writer's, so they grow once. {@link #end} frees
+     * them.
+     */
     static final class Buffers {
 
         /** Ends the deflater's native memory, after which no encoder can start in them */

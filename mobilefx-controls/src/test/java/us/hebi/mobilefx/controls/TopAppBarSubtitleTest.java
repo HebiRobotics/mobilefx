@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The subtitle below the bar's title and below the medium or large title, as UINavigationItem's subtitle (measured on
- * iOS 27) and Compose's top app bars with a subtitle (material3 1.4.0)
+ * iOS 27). On Android it follows Compose's top app bars with a subtitle (material3 1.4.0)
  *
  * @author Florian Enner
  * @since 12 Nov 2026

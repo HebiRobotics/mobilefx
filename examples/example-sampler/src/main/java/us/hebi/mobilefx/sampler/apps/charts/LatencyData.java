@@ -19,7 +19,7 @@ import java.util.concurrent.locks.LockSupport;
  * <p>
  * A daemon thread measures {@link Thread#sleep(long, int)} (and optionally a tiered spin wait) against a target
  * interval and records into a front/back {@link PhasedBuffer} backed by {@code WriterReaderPhaser}. Once per frame the
- * FX thread swaps the buffers, merges the ready histograms and scope points into the charts and resets the ready
+ * FX thread swaps the buffers, merges the ready histograms and scope points into the charts, and resets the ready
  * buffer.
  */
 final class LatencyData {

@@ -78,8 +78,9 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $button-height-large: 56px,
   $button-padding-x-large: 24px,
   $button-type-large: title-3,
-  // FilledTonalButtonTokens: ContainerColor SecondaryContainer, LabelTextColor OnSecondaryContainer; ElevatedButtonTokens:
-  // ContainerColor SurfaceContainerLow, LabelTextColor Primary, ContainerElevation Level1 (androidx-main 53bc2d6, 2026-10-24)
+  // FilledTonalButtonTokens: ContainerColor SecondaryContainer, LabelTextColor OnSecondaryContainer.
+  // ElevatedButtonTokens: ContainerColor SurfaceContainerLow, LabelTextColor Primary, ContainerElevation Level1
+  // (androidx-main 53bc2d6, 2026-10-24)
   $button-tonal-bg: -color-secondary-container,
   $button-tonal-fg: -color-on-secondary-container,
   $button-elevated-bg: -color-surface-container-low,
@@ -113,7 +114,7 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $handle-knob-size: 22px,
   $handle-point-radius: 0,
   // measured on a Samsung S20 (Android 13, Material 3 1.13): a selection handle is taken within 44 x 33 dp, from
-  // its knob's top to 10 dp below it, the insertion handle within 30 dp from its tip down; a dragged knob grows.
+  // its knob's top to 10 dp below it, the insertion handle within 30 dp from its tip down. A dragged knob grows.
   // The insertion knob keeps its size on Android 16, where the S20's grew by half.
   $handle-target-width: 44px,
   $handle-target-height: 33px,
@@ -128,8 +129,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   // Compose's topPaddingForLabelCutout: half of bodySmall's 16 dp line height above the outline inside the field
   $label-overhang: 8px,
   // FilledTextFieldTokens: ContainerShape CornerExtraSmallTop (4 dp), ActiveIndicatorHeight 1 dp,
-  // FocusActiveIndicatorHeight 2 dp; the floated label's top at TextFieldWithLabelVerticalPadding 8 dp (TextField.kt,
-  // TextFieldImpl.kt labelEndY) with Body Small's 16 dp line, the text under it (androidx-main 53bc2d6)
+  // FocusActiveIndicatorHeight 2 dp. The floated label's top is at TextFieldWithLabelVerticalPadding 8 dp
+  // (TextField.kt, TextFieldImpl.kt labelEndY) with Body Small's 16 dp line, the text under it (androidx-main 53bc2d6)
   $filled-field-radius: 4px,
   $filled-field-indicator: 1px,
   $filled-field-indicator-focused: 2px,

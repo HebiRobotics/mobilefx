@@ -5,7 +5,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.layout.Region;
 
 /**
- * The dimming region behind an overlay, which the overlay sizes to itself
+ * The dimming region behind an overlay, sized by the overlay to itself
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -20,7 +20,7 @@ final class Scrim {
     }
 
     /**
-     * UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
+     * UIKit's "Dismiss popup" over the dimming view, as a screen reader cannot tap outside
      */
     static Region dismissing(Runnable onTap) {
         var scrim = new Region() {

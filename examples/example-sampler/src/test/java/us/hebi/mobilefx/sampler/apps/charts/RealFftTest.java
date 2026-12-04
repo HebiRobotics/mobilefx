@@ -7,7 +7,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@link RealFft} against the plain DFT: a sine lands in its bin, energy is kept (Parseval).
+ * {@link RealFft} against the plain DFT: a sine ends up in its bin, and energy is kept (Parseval).
  */
 public class RealFftTest {
 

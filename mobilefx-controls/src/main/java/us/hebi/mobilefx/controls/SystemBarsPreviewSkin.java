@@ -13,9 +13,10 @@ import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineJoin;
 
 /**
- * The bars of a {@link SystemBarsPreview} in the bands of its safe area, the status bar's group from the top and the
- * navigation bar's from its band's top left, each visible while its property is on and its band is at least one output
- * pixel. The navigation bar's band is the bottom unless a skin moves it to a side, the status bar ignores the sides.
+ * The bars of a {@link SystemBarsPreview} in the bands of its safe area. The status bar's group is placed from the
+ * top, and the navigation bar's from its band's top left. Each is visible while its property is on and its band is at
+ * least one output pixel. The navigation bar's band is the bottom unless a skin moves it to a side. The status bar
+ * ignores the sides.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -45,7 +46,7 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
     }
 
     /**
-     * [scene px] places the bars' nodes in the bands of a control the size
+     * [scene px] places the bars' nodes in the bands of a control of the size
      */
     abstract void layoutBars(double width, double height, Insets band);
 
@@ -78,7 +79,7 @@ abstract class SystemBarsPreviewSkin extends SkinBase<SystemBarsPreview> {
         return safeArea != null ? safeArea : Insets.EMPTY;
     }
 
-    // a 90 degree slice of a ring around the apex, a pie slice without an inner radius, its corners rounded
+    // a 90 degree slice of a ring around the apex, or a pie slice without an inner radius, with its corners rounded
     static Path fan(double x, double apex, double inner, double outer) {
         double round = 0.5;
         double half = Math.toRadians(45);

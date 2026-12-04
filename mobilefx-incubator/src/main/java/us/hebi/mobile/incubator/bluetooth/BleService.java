@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A service of a device with its characteristics, as BleConnection.discoverServices found it
+ * A service of a device with its characteristics, as found by BleConnection.discoverServices
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -53,7 +53,7 @@ public final class BleService {
     }
 
     // The natives' UTF-8 "service:characteristic/bits,characteristic/bits;service:...", the bits BleCharacteristic's.
-    // Leaves out what is none
+    // Leaves out empty and invalid entries
     static List<BleService> services(byte[] utf8) {
         List<BleService> services = new ArrayList<>();
         for (String service : new String(utf8, StandardCharsets.UTF_8).split(";")) {

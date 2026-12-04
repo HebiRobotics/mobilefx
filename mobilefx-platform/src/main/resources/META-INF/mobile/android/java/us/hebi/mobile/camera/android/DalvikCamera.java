@@ -49,10 +49,10 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The Android API calls of MobileCamera, called by the image through JNI (mobile_camera.c):
- * Camera2 with a MediaRecorder on a persistent surface (H.264 mp4, AAC from the microphone when
- * asked for), the SENSOR_TIMESTAMP of every frame sent to the recorder through nativeFrame, and a
- * SurfaceTexture for the preview, which a TextureView in a NativeViewHandle shows. Camera work runs
- * on its own thread, views on the UI thread. The structure follows Google's Camera2Video sample.
+ * Camera2 with a MediaRecorder on a persistent surface (H.264 mp4, AAC from the microphone if
+ * requested), the SENSOR_TIMESTAMP of every frame sent to the recorder through nativeFrame, and a
+ * SurfaceTexture for the preview, shown by a TextureView in a NativeViewHandle. Camera work runs
+ * on its own thread, and views on the UI thread. The structure follows Google's Camera2Video sample.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -127,7 +127,7 @@ public final class DalvikCamera {
     }
 
     /**
-     * Without the microphone permission the video has no audio, nativeStarted says so
+     * Without the microphone permission the video has no audio, and nativeStarted says so
      *
      * @return false without a running camera
      */
@@ -193,7 +193,7 @@ public final class DalvikCamera {
         this.handler = new Handler(thread.getLooper());
     }
 
-    // The camera's preview stream, created on the first thread that needs it, which outlives the
+    // The camera's preview stream, created on the first thread that needs it. It outlives the
     // cameras and the views that show it
     private static synchronized SurfaceTexture texture() {
         if (texture == null) {
@@ -265,9 +265,9 @@ public final class DalvikCamera {
 
     }
 
-    // Aspect fit of the camera image, the whole frame letterboxed, or with fill aspect fill, cropped at
-    // the center. The SurfaceTexture shows it upright for portrait but stretched to the view, and not
-    // rotated for the display. After Google's Camera2Basic, which fills.
+    // Aspect fit of the camera image, the whole frame letterboxed, or with fill an aspect fill, cropped at
+    // the center. The SurfaceTexture shows it upright for portrait, but stretched to the view and not
+    // rotated for the display. Based on Google's Camera2Basic, which fills.
     private static Matrix previewTransform(int width, int height, int rotation, boolean fill) {
         Matrix matrix = new Matrix();
         float cx = width / 2f;
@@ -377,8 +377,8 @@ public final class DalvikCamera {
 
     };
 
-    // The recorder surface is persistent so that one session serves preview and recording, also the
-    // sessions of a reopened camera. It takes its size from a recorder that was prepared once.
+    // The recorder surface is persistent, so one session serves preview and recording, also in the
+    // sessions of a reopened camera. The surface takes its size from a recorder that was prepared once.
     private void createSession() {
         try {
             if (recorderSurface == null) {
@@ -404,7 +404,7 @@ public final class DalvikCamera {
                 new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(CameraCaptureSession configured) {
-                // the camera stopped meanwhile, a session closed by nobody posts to the gone thread when finalized
+                // the camera stopped meanwhile. A session that nobody closed posts to the gone thread when finalized
                 if (device == null) {
                     configured.close();
                     return;
@@ -596,7 +596,7 @@ public final class DalvikCamera {
             finishRecorder.run();
             return;
         }
-        // the captures in flight still reach the encoder, the recorder stops once the camera
+        // the captures in flight still reach the encoder. The recorder stops once the camera
         // reports the last of them (onCaptureSequenceCompleted), or after a timeout
         stopped = done;
         repeat(false, videoFps);
@@ -674,7 +674,7 @@ public final class DalvikCamera {
     };
 
     private void close() {
-        boolean notifies = device != null || opening; // the device's onClosed quits the thread then
+        boolean notifies = device != null || opening; // in that case the device's onClosed quits the thread
         if (recorder != null) {
             recorder.release();
             recorder = null;
@@ -708,8 +708,8 @@ public final class DalvikCamera {
         }
     }
 
-    // The device and session of an interrupted camera, again on the same preview surface. A recording
-    // that was running gets no more frames and still needs stopRecording()
+    // Opens the device and session of an interrupted camera again, on the same preview surface. A
+    // recording that was running gets no more frames and still needs stopRecording()
     private void reopen() {
         if (!interrupted || instance != this) {
             return;
@@ -718,7 +718,7 @@ public final class DalvikCamera {
         open(previewSurface);
     }
 
-    // The stills of a gone device fail at once, a reopened one gets a new reader
+    // The stills of a gone device fail at once, and a reopened device gets a new reader
     private void dropStills() {
         if (stillReader != null) {
             stillReader.close();
@@ -731,7 +731,7 @@ public final class DalvikCamera {
     }
 
     // An interrupted camera opens again when its activity resumes next, as iOS resumes on its own. A
-    // recreated activity starts without the preview, the image hears of it and can start the camera again
+    // recreated activity starts without the preview. The image is told and can start the camera again
     private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override

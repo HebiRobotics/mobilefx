@@ -31,9 +31,9 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 @Reachable(resources = "text-rendering.css")
 final class TextRenderingPage {
 
-    // Rows of "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
-    // semibold or medium and bold, black on white in light and white on black in dark. A 34 row runs past the S20's
-    // screen. Below them, for a device check, the candidate names of SF's Medium and Semibold faces, scripts and emoji.
+    // Rows of "Hamburgefonstiv 0123" at 13, 17, and 34, and the l's at 34. Each comes in regular, the theme's semibold
+    // or medium, and bold, black on white in light and white on black in dark. A 34 row runs past the S20's screen.
+    // Below them, for a device check, are the candidate names of SF's Medium and Semibold faces, scripts, and emoji.
     static Region create() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
@@ -62,9 +62,9 @@ final class TextRenderingPage {
         return column;
     }
 
-    // for the device check of the shaped text: emoji, flags, keycaps, CJK, Thai, Arabic and mixed directions in a label,
-    // a bold label and a field, and a list of emoji rows that exercises the glyph cache on scrolling. The field ends in a
-    // decomposed e and acute accent, which deletes in two steps as Android's BaseKeyListener
+    // For the device check of the shaped text: emoji, flags, keycaps, CJK, Thai, Arabic, and mixed directions in a
+    // label, a bold label, and a field. A list of emoji rows exercises the glyph cache on scrolling. The field ends in
+    // a decomposed e and acute accent, which deletes in two steps as in Android's BaseKeyListener.
     private static Region scripts() {
         var label = new Label(SCRIPTS);
         var bold = new Label(SCRIPTS);
@@ -88,8 +88,8 @@ final class TextRenderingPage {
         return column;
     }
 
-    // common emoji, families of zero width joiner sequences and flags of regional indicator pairs, each as a caption,
-    // as body text and as a large title
+    // common emoji, families of zero width joiner sequences, and flags of regional indicator pairs, each as a caption,
+    // as body text, and as a large title
     private static Region emoji() {
         var common = new StringBuilder();
         for (int i = 0; i < EMOJI.length; i += 3) {
@@ -130,7 +130,8 @@ final class TextRenderingPage {
         return page;
     }
 
-    // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center their line
+    // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center
+    // their line
     private static double textRows(Pane page, String string, int size, double y) {
         for (String weight : new String[]{"regular", "medium", "bold"}) {
             double pitch = 2 * size + 8;
@@ -155,7 +156,7 @@ final class TextRenderingPage {
             0x1f609, 0x1f60a, 0x1f60b, 0x1f60c, 0x1f60d, 0x1f60e, 0x1f389, 0x1f38a, 0x1f381, 0x1f680, 0x1f681, 0x1f682,
             0x1f683, 0x1f34e, 0x1f34f, 0x1f350, 0x1f351, 0x1f352, 0x1f353, 0x1f436, 0x1f431};
 
-    // names under which an iPhone might know SF Medium or Semibold, JavaFX's System has only regular and bold
+    // names under which an iPhone might know SF Medium or Semibold, since JavaFX's System has only regular and bold
     private static final List<String> SF_CANDIDATES = List.of("System", "System Medium", "System Semibold",
             ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
             "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",

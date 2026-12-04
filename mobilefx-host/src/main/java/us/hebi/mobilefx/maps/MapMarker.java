@@ -14,9 +14,9 @@ import javafx.scene.image.Image;
 import java.util.Objects;
 
 /**
- * MapMarker as Google's Marker and MapKit's annotation: a pin at a point of the map that moves with it, on one
- * MapView's markers at a time. Its changes reach the platform's marker together, one runLater after the first, a
- * new icon at once.
+ * A pin at a point of the map that moves with the map, Google's Marker and MapKit's annotation. It is in the markers
+ * of one MapView at a time. Its changes reach the platform's marker together, one runLater after the first change,
+ * and a new icon at once.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -107,8 +107,8 @@ public class MapMarker {
     }
 
     /**
-     * The point of the icon on the coordinate, as fractions of its width and height, (0.5, 1) by default; without an
-     * icon Google's pin moves by it, MapKit's pin keeps its own
+     * The point of the icon on the coordinate, as fractions of its width and height, (0.5, 1) by default. Without an
+     * icon, Google's pin moves by it, and MapKit's pin keeps its own
      */
     public final ObjectProperty<Point2D> anchorProperty() {
         return anchor;

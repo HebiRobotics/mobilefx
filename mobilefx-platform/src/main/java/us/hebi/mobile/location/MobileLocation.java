@@ -18,14 +18,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * The phone's location while the app is in use, about one fix a second at the best accuracy the
- * phone has, on Android far fewer and coarser with only the approximate location allowed. The
- * module brings Android's ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION
+ * The phone's location while the app is in use, about one fix a second at the phone's best
+ * accuracy. On Android with only the approximate location allowed, the fixes are far fewer and
+ * coarser. The module adds Android's ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION
  * permissions and the when-in-use usage description of iOS. Android's fixes come from
  * LocationManager, so it needs no Play services.
  * <p>
- * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
- * future to another.
+ * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
+ * future to another thread.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -73,7 +73,7 @@ public final class MobileLocation {
 
         /**
          * The height above mean sea level, as on a map or a sign: CLLocation.altitude on iOS,
-         * Location.getMslAltitudeMeters on Android 14 and later. NaN where the fix has none, always
+         * Location.getMslAltitudeMeters on Android 14 and later. NaN where the fix has none, and always
          * before Android 14.
          *
          * @return [m] above mean sea level
@@ -115,8 +115,8 @@ public final class MobileLocation {
         }
 
         /**
-         * @return [deg] direction of travel clockwise from true north, 0 to 360. Not the compass,
-         * where the phone points
+         * @return [deg] direction of travel clockwise from true north, 0 to 360. Not the compass
+         * direction the phone points to
          */
         public double getCourse() {
             return course;
@@ -151,16 +151,16 @@ public final class MobileLocation {
     }
 
     /**
-     * @return whether the phone has a location at all. Says nothing about the permission or about
-     * the location being switched off in the settings. False on the desktop
+     * @return whether the phone has a location at all, regardless of the permission and of the
+     * location being switched off in the settings. False on the desktop
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * @return whether the location is switched on in the system's settings, from any thread. Says
-     * nothing about the permission
+     * @return whether the location is switched on in the system's settings, from any thread,
+     * regardless of the permission
      */
     public static boolean isEnabled() {
         return isEnabled0() != 0;
@@ -168,7 +168,7 @@ public final class MobileLocation {
 
     /**
      * Whether the location may be started, from any thread. GRANTED on Android with only the
-     * approximate location allowed. BLOCKED on iOS once the user denied it, as iOS asks only once.
+     * approximate location allowed. BLOCKED on iOS once the user denied it, since iOS asks only once.
      * DENIED on the desktop
      */
     public static PermissionStatus checkPermission() {
@@ -181,11 +181,11 @@ public final class MobileLocation {
     /**
      * Asks the user for the location while the app is in use. The system shows its question only
      * the first time. Android counts the approximate location as allowed, and asks for the precise
-     * one again while only that is granted.
+     * one again while only the approximate one is granted.
      *
      * @return GRANTED, also with only the approximate location on Android, otherwise what
-     * checkPermission() answers after the question. Completed already where nobody is asked and on
-     * the desktop (DENIED), otherwise on the host's main thread
+     * checkPermission() returns after the question. Already completed when the user is not asked and
+     * on the desktop (DENIED), otherwise completed on the host's main thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         if (MobilePlatform.isAndroid()) {
@@ -199,7 +199,8 @@ public final class MobileLocation {
     /**
      * @param listener called with each fix while started
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
-     *                 OS's thread for locations, the main thread on both systems, so it must not block
+     *                 OS's thread for locations. That is the main thread on both systems, so the listener
+     *                 must not block
      */
     public static void addListener(LocationListener listener, Executor executor) {
         listeners.add(listener, Objects.requireNonNull(executor, "executor"));
@@ -210,11 +211,11 @@ public final class MobileLocation {
     }
 
     /**
-     * Starts the fixes for the listeners, also while they run. A start after the permission was
-     * granted or the location switched on is needed.
+     * Starts the fixes for the listeners, also while they run. Start again after the permission was
+     * granted or the location was switched on.
      *
-     * @return false when the location is not available, switched off or not permitted, and
-     * nothing starts
+     * @return false when the location is not available, switched off, or not permitted. In that
+     * case nothing starts
      */
     public static boolean start() {
         if (!isAvailable() || !isEnabled() || checkPermission() != PermissionStatus.GRANTED) {
@@ -225,7 +226,7 @@ public final class MobileLocation {
     }
 
     /**
-     * Does nothing while not running. A fix that is on its way may still reach the listeners
+     * Does nothing while not running. A fix already on its way may still reach the listeners
      */
     public static void stop() {
         stop0();
@@ -286,7 +287,7 @@ public final class MobileLocation {
         return PermissionStatus.DENIED.ordinal();
     }
 
-    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
+    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(long request) {
         MobileNatives.missing();
         return 0;

@@ -9,7 +9,7 @@ static NSString *toNSString(char *chars) {
     return [NSString stringWithUTF8String:chars];
 }
 
-// Copies up to capacity bytes. Their length
+// Copies up to capacity bytes. Returns their length
 static int copyBytes(NSData *data, char *bytes, int capacity) {
     int length = (int) data.length;
     if (length > 0) {
@@ -18,7 +18,7 @@ static int copyBytes(NSData *data, char *bytes, int capacity) {
     return length;
 }
 
-// MobileSettings in the image calls these directly, with the codes of MobileSettings.kind0
+// Called by MobileSettings, with the codes of MobileSettings.kind0
 int mobile_settings_kind(char *key) {
     @autoreleasepool { // a thread of the image has none
         id value = [NSUserDefaults.standardUserDefaults objectForKey:toNSString(key)];

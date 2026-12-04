@@ -8,10 +8,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Button's own skin with Android's touch ripple ({@link Ripple}) between the background and the
- * label, from the touch point while armed by a finger, from the middle by a key. Without motion
- * the ripple is a plain press layer. Cached while the theme gives the button a shadow (the style class elevated).
- * Public for the stylesheet, not API.
+ * Button's own skin with Android's touch ripple ({@link Ripple}) between the background and the label. It starts from
+ * the touch point while armed by a finger, and from the middle by a key. Without motion the ripple is a plain press
+ * layer. Cached while the theme gives the button a shadow (the style class elevated). Public for the stylesheet, not
+ * API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -46,8 +46,8 @@ public class RippleButtonSkin extends ButtonSkin {
 
     private final Ripple ripple = new Ripple();
 
-    // the shadow would otherwise render offscreen every frame in an uncached viewport, as the card's. A button the app
-    // or its class caches stays cached.
+    // The shadow would otherwise render offscreen every frame in an uncached viewport, as the card's does. A button
+    // cached by the app or its class stays cached.
     private void cacheShadow(Effect effect) {
         var button = getSkinnable();
         if (effect != null && !button.isCache()) {

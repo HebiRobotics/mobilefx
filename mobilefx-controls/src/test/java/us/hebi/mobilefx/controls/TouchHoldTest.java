@@ -577,8 +577,8 @@ public class TouchHoldTest {
         });
     }
 
-    // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and
-    // on iOS the finger stays in the band around it wherever it goes on.
+    // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and on
+    // iOS the finger stays in the band around the button wherever the finger goes on.
     @FxTest
     public void swipeFromAButtonInARowFiresNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {

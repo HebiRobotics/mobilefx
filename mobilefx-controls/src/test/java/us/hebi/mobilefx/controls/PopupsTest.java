@@ -777,8 +777,8 @@ public class PopupsTest {
         }
     }
 
-    // A View's click: the button is pressed while held and opens its menu when the finger lifts on it, not where it
-    // slid off it or scrolled the page
+    // A View's click: the button is pressed while held and opens its menu when the finger lifts on the button, not
+    // where the finger slid off it or scrolled the page
     @Test
     public void androidMenuOpensAtTheLift() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {

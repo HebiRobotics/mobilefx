@@ -75,7 +75,7 @@ final class AutofillForm {
         }
     }
 
-    // The page, sheet or dialog that a screen reader names as a pane, else the scene's root
+    // The page, sheet, or dialog that a screen reader announces as a pane, else the scene's root
     static Node paneOf(Node node) {
         Node pane = AccessibleTree.paneOf(node);
         if (pane != null) {

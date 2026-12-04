@@ -27,8 +27,8 @@ public class EmptyState extends VBox {
         titleLabel.setWrapText(true);
         textLabel.getStyleClass().add("text");
         textLabel.setWrapText(true);
-        // the wrapped lines in full where a parent squeezes it, e.g. a card in a fit-to-height scroll pane, a scroll
-        // in place of an ellipsis
+        // the wrapped lines in full where a parent squeezes it, such as a card in a fit-to-height scroll pane. A
+        // scroll instead of an ellipsis
         setMinHeight(USE_PREF_SIZE);
         getChildren().addAll(titleLabel, textLabel);
         icon.addListener((obs, old, value) -> {
@@ -50,8 +50,8 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * UIContentUnavailableConfiguration.loading(): a spinner over the words for loading, which turns while it
-     * shows, so the app swaps it for its content when that arrives
+     * UIContentUnavailableConfiguration.loading(): a spinner over the words for loading, which turns while it shows.
+     * The app swaps it for its content when that arrives
      */
     public static EmptyState loading() {
         var state = new EmptyState();
@@ -61,8 +61,8 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * UIContentUnavailableConfiguration.search(): the search glyph over no results for the query, or over no
-     * results without one, and a hint to search again
+     * UIContentUnavailableConfiguration.search(): the search glyph over "no results" for the query, or without a
+     * query, and a hint to search again
      */
     public static EmptyState search(String query) {
         String title = query == null || query.isEmpty()
@@ -111,7 +111,7 @@ public class EmptyState extends VBox {
     }
 
     /**
-     * A node under the text, e.g. a flat Button to try again, as UIContentUnavailableConfiguration's button, null
+     * A node under the text, such as a flat Button to try again, as UIContentUnavailableConfiguration's button. Null
      * for none
      */
     public final ObjectProperty<Node> actionProperty() {

@@ -44,12 +44,13 @@ import java.nio.ByteBuffer;
 /**
  * Emoji on Android look blurred on a phone's screen. Graphics.drawColorGlyph() (javafx.graphics
  * com/sun/prism/Graphics.java:226 in jfx 27) draws a color glyph's image through the graphics transform with its
- * size in px as user units (Graphics.java:252), so an image at the screen's scale is drawn that much too large and
- * AndroidFallbackFont had to draw its color glyphs at the user size, which the screen's 3x scale stretches.
+ * size in px as user units (Graphics.java:252), so an image at the screen's scale is drawn that much too large.
+ * Without this fix AndroidFallbackFont has to draw its color glyphs at the user size, which the screen's 3x scale
+ * stretches.
  * <p>
  * This draws an AndroidFallbackFont color glyph, now drawn at the screen's scale, scaled back into user space, and any
- * other font's as upstream. Not reported upstream: jfx has no maintained Android port. This only fixes native images,
- * JVM runs never use AndroidFallbackFont.
+ * other font's as upstream. Not reported upstream, since jfx has no maintained Android port. This only fixes native
+ * images, since JVM runs never use AndroidFallbackFont.
  * TODO: delete together with AndroidFontFallbacks
  *
  * @author Florian Enner

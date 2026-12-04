@@ -1,5 +1,5 @@
 // The rings between the system's audio thread and MobileAudio.read, and a recording's thread while one runs, shared
-// by Android and iOS. The audio thread never blocks, allocates or touches the image.
+// by Android and iOS. The audio thread never blocks, allocates, or touches the image.
 #ifndef MOBILE_AUDIO_RING_H
 #define MOBILE_AUDIO_RING_H
 

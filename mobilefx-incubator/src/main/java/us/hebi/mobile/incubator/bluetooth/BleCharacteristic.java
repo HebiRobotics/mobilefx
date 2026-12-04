@@ -4,8 +4,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A characteristic of a device's service, as BleConnection.discoverServices found it, with what
- * it allows
+ * A characteristic of a device's service, as found by BleConnection.discoverServices, with the
+ * operations it allows
  *
  * @author Florian Enner
  * @since 2 Dec 2026

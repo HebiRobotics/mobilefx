@@ -37,17 +37,20 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * A menu in the scene, on the menu layer of the {@link MobileRoot} above the control that opens it, in place
- * of the stock ContextMenu's window: UIMenu over its button on iOS, Material 3's menu below it on Android, or
- * above it without room, inside the root, the safe area and above the keyboard, and scrolling where it is
- * taller than that. It follows its control when a page scrolls. A press beside it closes it and goes no
- * further, except beside a box's list of values in the Android theme, which passes it on as the exposed
- * dropdown menu does. The menu takes no focus. A ComboBox's list and a DatePicker's calendar show in it in
- * place of rows, and an app's ContextMenu at a point of a node ({@link Menus#show}). A long press on a control
- * lifts it on iOS as UIContextMenuInteraction does, with the menu below or above its preview
- * ({@link Menus#setPreview}), Android's menu opens at the finger as
- * Compose's has no lift. The container's fill and shadow are a node of their own under the rows that renders once
- * per size, so a row that lights up repaints no shadow.
+ * A menu in the scene, on the menu layer of the {@link MobileRoot} above the control that opens it, in place of the
+ * stock ContextMenu's window. On iOS it is UIMenu over its button. On Android it is Material 3's menu below the
+ * button, or above it without room. It stays inside the root, the safe area, and above the keyboard, and scrolls
+ * where it is taller than that. It follows its control when a page scrolls.
+ * <p>
+ * A press beside it closes it and goes no further. The exception is a box's list of values in the Android theme,
+ * which passes the press on as the exposed dropdown menu does. The menu takes no focus. A ComboBox's list and a
+ * DatePicker's calendar show in it in place of rows. So does an app's ContextMenu at a point of a node
+ * ({@link Menus#show}).
+ * <p>
+ * On iOS a long press on a control lifts it as UIContextMenuInteraction does, with the menu below or above its
+ * preview ({@link Menus#setPreview}). Compose's menu has no lift, so on Android the menu opens at the finger. The
+ * container's fill and shadow are a node of their own under the rows that renders once per size, so a row that
+ * lights up repaints no shadow.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -60,7 +63,8 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     /**
-     * As show, for a long press on the control: on iOS lifted out of the page with the menu at its preview
+     * As show, for a long press on the control. On iOS the control is lifted out of the page with the menu at its
+     * preview.
      */
     static void lift(ContextMenu menu, Control control, double sceneX, double sceneY) {
         show(menu, control, sceneX, sceneY, true);
@@ -79,7 +83,7 @@ final class SceneMenu extends Region implements LayerEntry {
         if (menu.getItems().isEmpty()) {
             return;
         }
-        // its last one tells onHidden before the next onShowing, also on its way out
+        // its last one fires onHidden before the next onShowing, also on its way out
         if (menu.getProperties().get(SceneMenu.class) instanceof SceneMenu last && last.root != null) {
             last.dismiss();
             last.closed();
@@ -111,10 +115,10 @@ final class SceneMenu extends Region implements LayerEntry {
         this.at = at;
         this.lift = lift;
         getStyleClass().add("scene-menu");
-        // a press beside the card goes to what is under it unless the scrim takes it
+        // a press beside the card goes to what is under it, unless the scrim takes it
         setPickOnBounds(false);
         scrim.getStyleClass().add("scrim");
-        // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
+        // UIKit's "Dismiss popup" over the dimming view, as a screen reader cannot tap outside
         scrim.setAccessibleRole(AccessibleRole.BUTTON);
         scrim.setAccessibleText(Strings.get("popup.dismiss"));
         scrim.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
@@ -140,10 +144,10 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     /**
-     * Shows the items on the root's menu layer in place of the menu that shows there
+     * Shows the items on the root's menu layer in place of the menu already on that layer
      *
      * @param selected the index of the item in the middle of a menu that scrolls, -1 for its start
-     * @param over     lies over the opener from the edge of what the theme draws of it, as UIMenu, instead of
+     * @param over     lies over the opener from the edge of what the theme draws of it, as UIMenu does, instead of
      *                 below or above it
      */
     void show(MobileRoot root, List<? extends MenuItem> items, int selected, boolean over) {
@@ -154,8 +158,8 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     /**
-     * Shows a ComboBox's list or a DatePicker's calendar in place of rows, in the container of their stock
-     * popup. The node stays in the menu after the hide until something else takes it, e.g. the stock popup.
+     * Shows a ComboBox's list or a DatePicker's calendar in place of rows, in the container of their stock popup. The
+     * node stays in the menu after the hide until something else takes it, such as the stock popup.
      */
     void show(MobileRoot root, Region content, boolean over) {
         replace(root);
@@ -173,7 +177,7 @@ final class SceneMenu extends Region implements LayerEntry {
         for (Node overlay : root.getLayer(MobileRoot.Layer.MENU).snapshot()) {
             if (overlay instanceof SceneMenu menu && menu != this) {
                 menu.hide();
-                // the page's blur is one lift's at a time, also while one goes back
+                // the page's blur belongs to one lift at a time, also while one goes back
                 if (menu.lift != null) {
                     menu.closed();
                 }
@@ -189,9 +193,9 @@ final class SceneMenu extends Region implements LayerEntry {
         this.over = over;
         showing = true;
         android = MobileTheme.getPlatform() == MobileOs.ANDROID;
-        // Android's exposed dropdown menu passes a tap beside it on, a scrim would take it
+        // Android's exposed dropdown menu passes a tap beside it on, and a scrim would take it
         scrim.setVisible(!(android && dropDown));
-        // placed in the next layout pass, after the opener, well before a finger travels the slop onto a row
+        // placed in the next layout pass, after the opener, well before a finger moves past the slop onto a row
         requestLayout();
         if (lift != null) {
             lift.lift(root);
@@ -220,7 +224,7 @@ final class SceneMenu extends Region implements LayerEntry {
         if (attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.observableArrayList(frame, scrim);
         }
-        // the title of Compose's popup window, which a DropdownMenu is
+        // the title of Compose's popup window, as a DropdownMenu is one
         Object pane = MobileRoot.pane(attribute, Strings.get("pane.popup"));
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -235,7 +239,7 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     /**
-     * As back, a navigation and a press beside the menu close it
+     * Closes it as back, a navigation, and a press beside the menu do
      */
     @Override
     public void hide() {
@@ -291,7 +295,7 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     /**
-     * Lights the row under a finger that went down outside the menu, e.g. on the button that opened it
+     * Lights the row under a finger that went down outside the menu, such as on the button that opened it
      *
      * @param sceneX of the finger, as sceneY
      */
@@ -340,7 +344,7 @@ final class SceneMenu extends Region implements LayerEntry {
         hide();
     }
 
-    // an opener that left the scene takes its menu along, e.g. a row that the app made anew
+    // an opener that left the scene takes its menu along, such as a row the app recreated
     private void openerMoved() {
         if (opener.getScene() != getScene()) {
             hide();
@@ -357,7 +361,7 @@ final class SceneMenu extends Region implements LayerEntry {
             return;
         }
         if (Motion.isCrossFade(this)) {
-            // a fade in place of the growth with cross-fade, UIMenu was measured under neither setting
+            // A fade in place of the growth with cross-fade. UIMenu was measured under neither setting.
             var fade = Motion.transition(Motion.CROSS_FADE, Interpolator.LINEAR, fraction -> apply(1, fraction));
             apply(1, 0);
             play(fade, this::stopMotion);
@@ -397,8 +401,8 @@ final class SceneMenu extends Region implements LayerEntry {
         }
     }
 
-    // A submenu's rows in place of the last ones: the card from its height to theirs on UIMenu's spring, Compose's
-    // FastSpatial or Views' expansion, with cross-fade at once as the rows fade anyway
+    // A submenu's rows in place of the last ones. The card goes from its height to theirs on UIMenu's spring,
+    // Compose's FastSpatial, or Views' expansion. With cross-fade at once, as the rows fade anyway.
     private void rowsReplaced() {
         stopResize();
         resizeFrom = card.getHeight();
@@ -437,7 +441,7 @@ final class SceneMenu extends Region implements LayerEntry {
 
     private void play(Animation animation, Runnable onFinished) {
         motion = animation;
-        // a scaled menu repaints every row each frame (~15 ms for 26 rows on the S20), a cached one scales a texture
+        // A scaled menu repaints every row each frame (~15 ms for 26 rows on the S20). A cached one scales a texture.
         frame.setCacheHint(CacheHint.SCALE);
         frame.setCache(true);
         if (lift != null) {
@@ -499,8 +503,8 @@ final class SceneMenu extends Region implements LayerEntry {
         return new BoundingBox(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
     }
 
-    // Over the opener from its far edge toward the middle of the area, as UIMenu. Else below it where the menu
-    // fits, else above where it fits, else on the side with more room and as tall as that room, where it scrolls.
+    // Over the opener from its far edge toward the middle of the area, as UIMenu. Otherwise below it where the menu
+    // fits, then above where it fits, then on the side with more room and as tall as that room, where it scrolls.
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
@@ -513,8 +517,8 @@ final class SceneMenu extends Region implements LayerEntry {
         var box = sceneToLocal(opener.localToScene(at != null ? new BoundingBox(at.getX(), at.getY(), 0, 0) : opener.getLayoutBounds()));
         var drawn = at == null && opener instanceof Region control ? sceneToLocal(opener.localToScene(Skins.drawn(control))) : box;
         var area = area();
-        // a list at least as wide as its box, as a ComboBox's, up to the theme's max width, which a list or a
-        // calendar has itself
+        // A list at least as wide as its box, as a ComboBox's, up to the theme's max width. A list or a calendar has
+        // its own.
         double maxWidth = content == null ? card.maxWidth(-1) : card.snappedLeftInset() + content.maxWidth(-1) + card.snappedRightInset();
         double width = Math.max(card.minWidth(-1), Math.min(Math.max(card.prefWidth(-1), dropDown ? box.getWidth() : 0), maxWidth));
         // inside the area's margins, where a calendar's days shrink
@@ -529,7 +533,7 @@ final class SceneMenu extends Region implements LayerEntry {
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
                 : height <= below || height > above && below >= above;
         height = resized(height);
-        // rows and a list scroll in their room, a calendar cannot shrink and lies over its field rather than the bars
+        // Rows and a list scroll in their room. A calendar cannot shrink and lies over its field rather than the bars.
         height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
         // UIMenu over a control in the trailing half ends at its trailing edge
         boolean trailing = over && box.getCenterX() > area.getMinX() + area.getWidth() / 2;
@@ -542,9 +546,9 @@ final class SceneMenu extends Region implements LayerEntry {
         place(x, y, width, height, box);
     }
 
-    // Below the lifted preview where the menu fits, else above it, else on the side with more room with the preview
-    // moved away from it as far as the area lets it, at the preview's edge on its side of the area. The preview
-    // of the app moves sideways into the area too, a picture stays over its control.
+    // Below the lifted preview where the menu fits, otherwise above it. Otherwise on the side with more room, with the
+    // preview moved away from it as far as the area allows, at the preview's edge on its side of the area. The app's
+    // preview moves sideways into the area too, while a picture stays over its control.
     private void placeLifted(Bounds source, Bounds area, double width, double height) {
         var preview = lift.layout(source, area.getWidth());
         double shiftX = !lift.isCustom() ? 0
@@ -583,7 +587,7 @@ final class SceneMenu extends Region implements LayerEntry {
         frame.setLayoutX(x);
         frame.setLayoutY(y);
         rows.setCornerRadius(Math.max(0, cornerRadius() - card.snappedBottomInset()));
-        // grows from the control: its middle along the menu, the menu's edge that is at it
+        // grows from the control: from its middle along the menu, and from the menu's edge at the control
         scale.setPivotX(Math.min(width, Math.max(0, box.getCenterX() - x)));
         scale.setPivotY(box.getCenterY() - y > height / 2 ? height : 0);
     }
@@ -597,7 +601,7 @@ final class SceneMenu extends Region implements LayerEntry {
     private final Node opener;
     private final boolean dropDown;
     private final Runnable onClose;
-    // the ContextMenu whose items show, which is told as its window would tell it, null for a control's own menu
+    // the ContextMenu whose items show, which gets the events its window would fire, null for a control's own menu
     private final ContextMenu model;
     // where it starts in the opener's coordinates, null for the opener's bounds
     private final Point2D at;
@@ -644,7 +648,7 @@ final class SceneMenu extends Region implements LayerEntry {
     // [px] between the lifted preview and the menu, not measured
     private static final double LIFT_GAP = 8;
     private static final double IOS_FROM = 0.6;
-    // Compose's DropdownMenu (ClosedScaleTarget) on both axes, Views' popup unfolds from half its height
+    // Compose's DropdownMenu (ClosedScaleTarget) on both axes. Views' popup unfolds from half its height.
     private static final double COMPOSE_FROM = 0.8;
     private static final double MATERIAL_FROM = 0.5;
     private static final double PRECISION = 0.002;

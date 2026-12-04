@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Equal segments at the theme's height, the indicator under the selection, springing on iOS and
  * jumping on Android with a check before the selected label, a pressed segment that dims in its shape, a
  * selection that a tap cannot clear, and
- * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts, and one
- * from another segment that leaves the indicator until then. With several selected, segments that toggle on their
- * own, each filled without the indicator.
+ * on iOS a drag of the selected segment that takes the indicator along and selects where it lifts, and a drag from
+ * another segment that leaves the indicator in place until the lift. With several selected, segments that toggle on
+ * their own, each filled without the indicator.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

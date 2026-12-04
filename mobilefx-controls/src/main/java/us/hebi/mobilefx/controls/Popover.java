@@ -28,12 +28,11 @@ import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * Popover as UIPopoverPresentationController's popover, on Android a menu's surface: content in a bubble ("bubble")
- * pointing at the control that opened it, inside the scene, with its arrow ("arrow") on iOS, and a bottom sheet at
- * the compact width, as UIKit adapts it on a phone. It goes below the
- * anchor where it fits, then above, then beside it, and the root's keyboard pushes it up. Content taller
- * than the room scrolls ("popover-scroll"). A tap outside, back or Escape through {@link MobileRoot#back}
- * closes it.
+ * Popover as UIPopoverPresentationController's popover, on Android a menu's surface. It shows content in a bubble
+ * ("bubble") pointing at the control that opened it, inside the scene. On iOS the bubble has its arrow ("arrow"). At
+ * the compact width it is a bottom sheet, as UIKit adapts it on a phone. It goes below the anchor where it fits, then
+ * above, then beside it. The root's keyboard pushes it up. Content taller than the room scrolls ("popover-scroll").
+ * A tap outside, back, or Escape through {@link MobileRoot#back} closes it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -72,11 +71,11 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * Points it at the node it shows from on the popover layer of the {@link MobileRoot} above it, replacing
-     * another popover there. At the compact width of that node's shell, or of the root without one, it shows the
-     * content in a bottom sheet, and moves it between the two when the shell's width class changes while it
-     * shows. A node in no scene and under no root, e.g. of a page that has left its shell, shows nothing. One in
-     * a scene without a root above it throws.
+     * Shows the popover on the popover layer of the {@link MobileRoot} above the node, pointing at the node. It
+     * replaces another popover on that layer. At the compact width of that node's shell, or of the root without one, it
+     * shows the content in a bottom sheet. It moves between the two when the shell's width class changes while it
+     * shows. A node without a scene or root, such as one of a page that has left its shell, shows nothing. A node in a
+     * scene without a root above it throws.
      */
     public void show(Node from) {
         moving = true;
@@ -129,7 +128,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
             }
             sheet.setPrefHeight(Region.USE_COMPUTED_SIZE);
             sheet.getChildren().setAll(getContent());
-            // after its own sheet that this one replaces said that it closed
+            // after the sheet replaced by this one reported that it closed
             modal = Shell.showSheet(anchor, sheet, () -> {
                 inSheet = false;
                 updateShowing();
@@ -143,15 +142,15 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         }
         scroll.setContent(getContent());
         scroll.setVvalue(0);
-        // follows the anchor, e.g. the bar's layout or a rotation
+        // follows the anchor, such as through the bar's layout or a rotation
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
         anchor.sceneProperty().addListener(anchorMoved);
         MobileRoot.inheritStyle(this, anchor);
         host.show(this);
         adaptToWidth();
-        // placed in the pulse's layout, also when it was laid out at the same size for another anchor, and grows from
-        // the arrow's tip that the layout sets
+        // Placed in the pulse's layout, also when it was laid out at the same size for another anchor. It grows from
+        // the arrow's tip set by the layout.
         requestLayout();
         stopMotion();
         if (grows && Motion.isOn(this)) {
@@ -176,7 +175,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         updateShowing();
         // the page underneath takes taps while it fades
         setMouseTransparent(true);
-        // from where it is, e.g. still on its way in
+        // from where it is, such as still on its way in
         double shown = current instanceof SpringTransition growing ? growing.getValue() : 1;
         stopMotion();
         if (!Motion.isOn(this)) {
@@ -258,14 +257,14 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * The side of the bubble that the arrow sits on, TOP when it shows below the anchor, null in a sheet
+     * The side of the bubble with the arrow, TOP when it shows below the anchor, null in a sheet
      */
     public Side getArrowSide() {
         return arrowSide;
     }
 
     /**
-     * What the bubble or the sheet shows, takes effect when it shows next
+     * What the bubble or the sheet shows. Takes effect when it shows next.
      */
     public final ObjectProperty<Region> contentProperty() {
         return content;
@@ -290,8 +289,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // Below, above or beside the anchor within the padding and the safe area, the arrow at the
-    // anchor's middle but never over a rounded corner
+    // Below, above, or beside the anchor within the padding and the safe area. The arrow is at the anchor's middle but
+    // never over a rounded corner.
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
@@ -338,7 +337,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
                 y = Numbers.clamp(at.getCenterY() - height / 2, top, bottom - height);
             }
         }
-        // the keyboard pushes it up off its anchor to the margin above it, and shortens it once it reaches the top
+        // The keyboard pushes the bubble up off its anchor to the margin above the keyboard, and shortens the bubble
+        // once the bubble reaches the top.
         var root = MobileRoot.of(this);
         double keyboard = root == null ? 0 : root.getKeyboardOverlap();
         double clear = Math.min(bottom, getHeight() - snappedBottomInset() - keyboard);
@@ -349,7 +349,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         }
         height = snapSizeY(height);
         bubble.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);
-        // off its anchor above or below the arrow would point at nothing, beside it still points sideways
+        // Pushed off its anchor above or below, the arrow would point at nothing. Beside it, the arrow still points
+        // sideways.
         arrow.setVisible(!lifted || arrowSide == Side.LEFT || arrowSide == Side.RIGHT);
 
         // the arrow's base overlaps the bubble by a pixel, so no seam shows between them
@@ -402,7 +403,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         return background.getFills().get(0).getRadii().getTopLeftHorizontalRadius();
     }
 
-    // while it shows, as UIKit adapts a presented popover when the size class changes, e.g. on a rotation
+    // while it shows, as UIKit adapts a presented popover when the size class changes, such as on a rotation
     private void adaptToWidth() {
         if (shell != null) {
             shell.widthClassProperty().removeListener(widthChanged);
@@ -410,8 +411,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         }
     }
 
-    // An anchor that left the root takes its popover along, e.g. a row that the app made anew. By the parents, as
-    // a root that comes into a scene reaches the anchor and the popover one after the other.
+    // A popover goes with its anchor when the anchor leaves the root, such as a row the app recreated. This compares
+    // the parents, because a root that enters a scene reaches the anchor and the popover at different times.
     private void anchorMoved() {
         if (MobileRoot.of(anchor) != MobileRoot.of(this)) {
             hide();
@@ -437,8 +438,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         }
     }
 
-    // UIAlertController's action sheet from a source: the alpha on the spring, and the scale out of the arrow's tip
-    // unless reduced
+    // UIAlertController's action sheet from a source. The alpha on the spring, and the scale out of the arrow's tip
+    // unless motion is reduced.
     private SpringTransition grow(double from, double to, Spring spring, Runnable end) {
         boolean scales = !Motion.isReduced(this);
         var grow = new SpringTransition(PRECISION, shown -> {
@@ -450,7 +451,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         });
         grow.set(from);
         if (scales) {
-            // a scaled shadow renders offscreen every frame, a cached frame scales a texture (as SceneMenu's)
+            // A scaled shadow renders offscreen every frame. A cached frame scales a texture (as in SceneMenu).
             frame.setCacheHint(CacheHint.SCALE);
             frame.setCache(true);
         }
@@ -493,11 +494,11 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     private final Region scrim = Scrim.dismissing(this::hide);
     private final Region arrow = new Region();
     private final StackPane bubble = new StackPane();
-    // a bubble shorter than its content scrolls, e.g. one the keyboard pushed against the top
+    // a bubble shorter than its content scrolls, such as one the keyboard pushed against the top
     private final ScrollPane scroll = new ScrollPane() {
         @Override
         public Orientation getContentBias() {
-            // as the content's, so the bubble asks for its height at its width, e.g. for a wrapped label
+            // as the content's, so the bubble asks for its height at its width, such as for a wrapped label
             return getContent() == null ? null : getContent().getContentBias();
         }
 
@@ -511,7 +512,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     // the bubble's scale about the arrow's tip while it grows
     private final Scale grown = new Scale();
     private final InvalidationListener anchorMoved = obs -> anchorMoved();
-    // the bubble in place of the sheet and back, a move between medium and expanded keeps the bubble
+    // The bubble in place of the sheet and back. A move between medium and expanded keeps the bubble.
     private final ChangeListener<Shell.WidthClass> widthChanged = (obs, old, value) -> {
         if ((old == Shell.WidthClass.COMPACT) != (value == Shell.WidthClass.COMPACT) && isShowing() && !this.grows) {
             show(this.anchor);
@@ -522,7 +523,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     private Node anchor;
     // of the content at the compact width
     private ModalSheet modal;
-    // holds the content at the compact width, the same each time, so a new show takes over its own sheet (ModalSheet.show)
+    // Holds the content at the compact width. It is the same each time, so a new show takes over its own sheet
+    // (ModalSheet.show).
     private VBox sheet;
     private Side arrowSide;
     private boolean inSheet;
@@ -532,7 +534,8 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     // on the way in or out, also for the tests
     Animation current;
-    // an action sheet's from a source on iOS (ActionSheet): a bubble also at the compact width, growing out of its arrow
+    // an action sheet's from a source on iOS (ActionSheet). A bubble also at the compact width, growing out of its
+    // arrow.
     boolean grows;
 
     private static final double PRECISION = 0.002;

@@ -8,9 +8,9 @@ import javafx.scene.layout.Region;
 import java.util.List;
 
 /**
- * A copy of the last header with the style classes list-header and sticky that scrolled above the top of a
- * pane or a list, pinned there until the next one pushes it up, as in UITableView's plain style and Compose's
- * stickyHeader. Grouped lists do not pin, so it is opt-in. Only the content's children and theirs are
+ * A copy of the last header that scrolled above the top of a pane or a list, with the style classes list-header and
+ * sticky. It is pinned there until the next one pushes it up, as in UITableView's plain style and Compose's
+ * stickyHeader. Grouped lists do not pin, so it is opt-in. Only the content's children and their children are
  * searched for headers, in their order, and a list's items.
  *
  * @author Florian Enner
@@ -33,7 +33,7 @@ final class StickyHeader {
     }
 
     /**
-     * @param top [viewport px] of what shows of the content, e.g. above the viewport under a bar that scrolled away
+     * @param top [viewport px] of what shows of the content, such as above the viewport under a bar that scrolled away
      */
     void update(Node content, Region viewport, double top) {
         Label header = null;
@@ -62,7 +62,7 @@ final class StickyHeader {
 
     /**
      * The same for a vertical list whose items are headers, shown as their cells' graphic as by the default cell. The
-     * items tell the one above the top also once its row is no longer a cell.
+     * items give the one above the top also once its row is no longer a cell.
      */
     void update(List<?> items, ScrollingVirtualFlow<?> flow) {
         Label header = null;
@@ -97,7 +97,7 @@ final class StickyHeader {
         pin(header, height, flow.getLayoutY() + next, flow.getLayoutX(), flow.getLayoutY(), width);
     }
 
-    // at y unless the next header at next pushes it up, in the skin's coordinates
+    // at y, unless the next header at next pushes it up, in the skin's coordinates
     private void pin(Label header, double height, double next, double x, double y, double width) {
         pinned.setVisible(header != null);
         if (header == null) {

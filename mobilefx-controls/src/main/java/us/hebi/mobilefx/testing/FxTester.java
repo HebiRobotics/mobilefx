@@ -44,8 +44,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread,
- * what the tests here need of a headless harness
+ * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread. This is what the
+ * tests here need of a headless harness
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -61,7 +61,7 @@ public class FxTester {
         if (System.getProperty("glass.platform") == null) {
             System.setProperty("glass.platform", "Headless");
         }
-        // animations in steps of 1/60 s per pulse, which a @FxTest steps, read as the toolkit's timer is made
+        // animations in steps of 1/60 s per pulse, stepped by a @FxTest. Read when the toolkit's timer is created
         boolean fixedPulses = System.getProperty(FIXED_PULSE_LENGTH) == null;
         if (fixedPulses) {
             System.setProperty(FIXED_PULSE_LENGTH, "true");
@@ -71,7 +71,7 @@ public class FxTester {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException toolkitAlreadyRunning) {
             if (fixedPulses) {
-                // too late for the running toolkit, a @FxTest says so
+                // too late for the running toolkit, a @FxTest reports that
                 System.clearProperty(FIXED_PULSE_LENGTH);
             }
             Platform.runLater(latch::countDown);
@@ -85,14 +85,15 @@ public class FxTester {
     }
 
     /**
-     * Every frame an end state, for screenshots: no animations and still progress, until closed. From any thread.
+     * Makes every frame an end state for screenshots, with no animations and still progress, until closed. From any
+     * thread.
      */
     public static FrozenMotion freezeMotion() {
         return new FrozenMotion();
     }
 
     /**
-     * The animations and still progress setting from before {@link #freezeMotion}, which close puts back
+     * The animations and still progress setting from before {@link #freezeMotion}, restored by close
      */
     public static final class FrozenMotion implements AutoCloseable {
 
@@ -128,7 +129,7 @@ public class FxTester {
     }
 
     /**
-     * Puts the theme on the platform and scheme from any thread, also after a test class took it off, and leaves it
+     * Sets the theme to the platform and scheme from any thread, also after a test class removed it. The theme stays
      * pinned there instead of following the system
      */
     public static void useTheme(MobileOs platform, ColorScheme scheme) throws Exception {
@@ -143,8 +144,8 @@ public class FxTester {
     }
 
     /**
-     * Takes the scene off the shared stage, then puts the theme's settings back to their defaults and takes the
-     * stylesheet off, which undoes {@link #useTheme} up to its install. From any thread.
+     * Takes the scene off the shared stage, then resets the theme's settings to their defaults and removes the
+     * stylesheet. This undoes {@link #useTheme} up to its install. From any thread.
      */
     public static void resetTheme() {
         runAndWait(() -> {
@@ -187,7 +188,7 @@ public class FxTester {
     }
 
     /**
-     * Shows the scene on the one stage of the JVM, CSS transitions run only on a showing node
+     * Shows the scene on the one stage of the JVM, since CSS transitions run only on a showing node
      */
     public static Scene showScene(Callable<Scene> content, double width, double height) throws Exception {
         startOrAttach();
@@ -196,12 +197,14 @@ public class FxTester {
                 stage = new Stage();
             }
             var scene = content.call();
-            // a new scene in a hidden window like an app's first, a showing one would run CSS transitions into its theme
+            // a new scene in a hidden window like an app's first. A showing one would run CSS transitions into its
+            // theme
             stage.hide();
             stage.setScene(scene);
             stage.setWidth(width);
             stage.setHeight(height);
-            // in the headless screen of 1000 x 1000, whose window draws past its edge into an IndexOutOfBoundsException
+            // in the headless screen of 1000 x 1000, where a window that draws past the edge throws an
+            // IndexOutOfBoundsException
             stage.setX(0);
             stage.setY(0);
             stage.show();
@@ -282,8 +285,8 @@ public class FxTester {
     }
 
     /**
-     * Returns once a pause of that length has run on the pulses, which a timer of up to that length that started
-     * before it has outlasted, however late the pulses come
+     * Returns once a pause of that length has run on the pulses. A timer of up to that length started before it has
+     * then run out, however late the pulses come
      */
     public static void waitOut(Duration duration) {
         if (Platform.isFxApplicationThread()) {
@@ -308,7 +311,7 @@ public class FxTester {
     }
 
     /**
-     * Steps the time of a {@link FxTest} frame by frame on the FX thread, polls in real time off it
+     * Steps the time of a {@link FxTest} frame by frame on the FX thread, and polls in real time off it
      */
     public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
         if (Platform.isFxApplicationThread()) {
@@ -330,9 +333,9 @@ public class FxTester {
     }
 
     /**
-     * The scene phases of a pulse at once on the FX thread, its pre-layout listeners, CSS and layout passes and its
-     * post-layout listeners, for checks between the events of one touch that the next pulse would show. No
-     * animations run.
+     * Runs the scene phases of a pulse at once on the FX thread: its pre-layout listeners, CSS and layout passes, and
+     * its post-layout listeners. This is for checks between the events of one touch that the next pulse would show.
+     * No animations run.
      */
     public static void layoutPulse(Scene scene) {
         runListeners(scene, "preLayoutPulseListeners");
@@ -356,8 +359,9 @@ public class FxTester {
     }
 
     /**
-     * Steps the frames of the duration at once, in a {@link FxTest}: each moves the controls' timers on by 1/60 s, runs
-     * the actions queued so far and then the pulse that was asked for, which moves the animations on by as much
+     * Steps the frames of the duration at once, in a {@link FxTest}. Each frame moves the controls' timers on by
+     * 1/60 s, runs the actions queued so far, and then runs the requested pulse, which moves the animations on by as
+     * much
      */
     public static void advance(Duration duration) {
         if (!Platform.isFxApplicationThread()) {
@@ -386,8 +390,8 @@ public class FxTester {
     }
 
     /**
-     * Steps frames until the scene is at rest, in a {@link FxTest}, as Flutter's pumpAndSettle. The controls' timers
-     * move on only by the frames it steps, a snackbar's stays pending until then.
+     * Steps frames until the scene is at rest, in a {@link FxTest}, as Flutter's pumpAndSettle does. The controls'
+     * timers move on only by the frames it steps, so a snackbar's timer stays pending until a call steps past it.
      */
     public static void settle(Scene scene) {
         if (!Platform.isFxApplicationThread()) {
@@ -404,7 +408,8 @@ public class FxTester {
     }
 
     /**
-     * Whether the scene is at rest: no animation runs, no pulse was asked for and its layout is done. On the FX thread.
+     * Whether the scene is at rest: no animation runs, no pulse was requested, and its layout is done. On the FX
+     * thread.
      */
     public static boolean isAtRest(Scene scene) {
         if (!Platform.isFxApplicationThread()) {
@@ -432,8 +437,8 @@ public class FxTester {
         }
     }
 
-    // each running animation and animation timer by its class, with the node it belongs to where one is found, or
-    // nothing where this JavaFX keeps the primary timer's receivers elsewhere
+    // each running animation and animation timer by its class, with the node it belongs to where one is found. Empty
+    // where this JavaFX keeps the primary timer's receivers elsewhere
     private static String runningAnimations() {
         try {
             var running = new ArrayList<String>();
@@ -475,8 +480,8 @@ public class FxTester {
         return outer.get(receiver);
     }
 
-    // the nearest node that the animation's key frames or fields reach, also through skins, properties and references,
-    // e.g. from a TextFieldSkin's caret Timeline over its handler and blink property to the TextField
+    // the nearest node reached from the animation's key frames or fields, also through skins, properties, and
+    // references, such as from a TextFieldSkin's caret Timeline over its handler and blink property to the TextField
     private static Node owner(Object animation) throws IllegalAccessException {
         var seen = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Object> level = List.of(animation);
@@ -522,15 +527,15 @@ public class FxTester {
      */
     static void holdPulses(boolean hold) {
         if (hold) {
-            // a pulse already queued would let go of the hold as it ends
+            // a pulse already queued would release the hold as it ends
             runQueued();
         }
         held = hold;
         hold();
     }
 
-    // A pulse the toolkit posted before the hold does nothing while held. It would let go of the hold as it ends and
-    // let the toolkit's timer post the next, each moving the animations on by another 1/60 s.
+    // A pulse posted by the toolkit before the hold does nothing while held. Otherwise it would release the hold as it
+    // ends and let the toolkit's timer post the next, each moving the animations on by another 1/60 s.
     private static void skipHeldPulses() {
         try {
             var toolkit = Toolkit.getToolkit();
@@ -566,7 +571,8 @@ public class FxTester {
                     if (!isHeadlessClearRect(e.getCause())) {
                         throw e;
                     }
-                    // the window kept its old bounds in this pulse, as with the toolkit's own, the next one tries again
+                    // the window kept its old bounds in this pulse, as with the toolkit's own pulses. The next one
+                    // tries again
                     toolkit.requestNextPulse();
                 }
             }
@@ -587,9 +593,9 @@ public class FxTester {
         }
     }
 
-    // A window that shrinks while it reaches past the headless screen of 1000 x 1000, e.g. a popup at its edge, clears its
-    // old area in a frame buffer of that width without clipping it (HeadlessWindow.clearRect, JavaFX 27). The
-    // toolkit's own pulses log it and go on.
+    // A window that shrinks while it reaches past the headless screen of 1000 x 1000, such as a popup at its edge,
+    // clears its old area in a frame buffer of that width without clipping it (HeadlessWindow.clearRect, JavaFX 27).
+    // The toolkit's own pulses log it and go on.
     private static boolean isHeadlessClearRect(Throwable error) {
         return error instanceof IndexOutOfBoundsException && Arrays.stream(error.getStackTrace())
                 .anyMatch(frame -> frame.getClassName().equals("com.sun.glass.ui.headless.HeadlessWindow") && frame.getMethodName().equals("clearRect"));
@@ -618,8 +624,8 @@ public class FxTester {
     private static final int PULSE_ROUNDS = 2;
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
     private static final long FINISH_NANOS = 10_000_000_000L;
-    // QuantumToolkit's pulse without the rendering: the animations, then the scenes; and whether one is due, a running
-    // animation or a scene that asked for one
+    // QuantumToolkit's pulse without the rendering: the animations, then the scenes. Also whether a pulse is due,
+    // for a running animation or a scene that asked for one
     private static final Method ANIMATION_PULSE;
     private static final Field ANIMATION_RUNNABLE;
     private static final Field NEXT_PULSE_REQUESTED;

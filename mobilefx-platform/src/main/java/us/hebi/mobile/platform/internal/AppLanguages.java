@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The language of the app's texts: the first of the user's languages that the app declares, as the user's entry
- * states it, else the first one declared. An app that declares none is in English
+ * The language of the app's texts: the first of the user's languages that the app declares, in the form of the
+ * user's entry, else the first one declared. An app that declares none is in English
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -14,9 +14,9 @@ import java.util.Locale;
 public final class AppLanguages {
 
     /**
-     * Sets the default locale, which the resource bundles read, to the app's language of -Dmobile.app.languages
-     * for the phone's of -Dmobile.user.languages, which the hosts pass, or the default locale alone without them.
-     * Keeps the format locale the host passed
+     * Sets the default locale, which the resource bundles read, to the app's language. It is picked from
+     * -Dmobile.app.languages for the phone's languages in -Dmobile.user.languages, which the hosts pass. Without
+     * them the default locale stays. Keeps the format locale passed by the host
      */
     public static void setDefaultLocale() {
         Locale format = Locale.getDefault(Locale.Category.FORMAT);

@@ -55,11 +55,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * The phone's back camera full screen under JavaFX controls on dark surfaces (camera.css): a photo or a video from the
- * shutter, the last capture as a thumbnail that opens it, a rule-of-thirds grid, fill or fit, and a level that turns
- * with gravity from the accelerometer, yellow with a haptic tick within half a degree. The camera starts on the show
- * once allowed, and the camera, a recording and the accelerometer stop on leaving. The desktop has no camera and says
- * so
+ * The phone's back camera full screen under JavaFX controls on dark surfaces (camera.css), with
+ * <ul>
+ * <li>a photo or a video from the shutter,
+ * <li>the last capture as a thumbnail that opens it,
+ * <li>a rule-of-thirds grid,
+ * <li>fill or fit,
+ * <li>and a level that turns with gravity from the accelerometer, yellow with a haptic tick within half a degree.
+ * </ul>
+ * The camera starts on the show once allowed. The camera, a recording, and the accelerometer stop on leaving. The
+ * desktop has no camera and says so.
  */
 @Reachable(resources = "camera.css")
 final class CameraPage extends Page {
@@ -265,11 +270,11 @@ final class CameraPage extends Page {
         if (content.getWidth() > content.getHeight()) {
             degrees -= Math.copySign(90, degrees);
         }
-        // two low passes in a row: less of the hand's jitter for about 0.1 s more lag
+        // two low-pass filters in a row remove more of the hand's jitter, for about 0.1 s more lag
         smoothed = smooth(smoothed, degrees);
         roll = smooth(roll, smoothed);
-        // shown in steps so that a phone at rest redraws nothing, a little past the rounding so that it rests on the step
-        // nearest the angle without flicking between two
+        // Shown in steps, so a phone at rest redraws nothing. A new step needs a change a little past the rounding, so
+        // the angle rests on the nearest step without flicking between two.
         double step = Math.round(roll / STEP) / (1 / STEP);
         if (Double.isNaN(shownRoll) || step != shownRoll && Math.abs(roll - shownRoll) >= MOVE) {
             shownRoll = step;
@@ -289,7 +294,7 @@ final class CameraPage extends Page {
         return Double.isNaN(last) ? degrees : Math.IEEEremainder(last + SMOOTHING * Math.IEEEremainder(degrees - last, 360), 360);
     }
 
-    // asks for the camera the first time, says how to allow it otherwise
+    // asks for the camera the first time, and says how to allow it otherwise
     private void startCamera() {
         MobileCamera.setPreviewFill(fill.isSelected());
         MobileCamera.requestPermission().thenAcceptAsync(status -> {
@@ -327,7 +332,7 @@ final class CameraPage extends Page {
         }
     }
 
-    // the recording finished, the camera and the accelerometer stopped and the view closed
+    // the recording finished, the camera and the accelerometer stopped, and the view closed
     private void pause() {
         if (recording) {
             stopRecording();
@@ -347,7 +352,7 @@ final class CameraPage extends Page {
         }
     }
 
-    // on the sensors' thread: the latest sample, taken on the FX thread at most once per pulse
+    // on the sensors' thread: the latest sample, read on the FX thread at most once per pulse
     private void onAcceleration(long nanos, double x, double y, double z, double unused) {
         ax = x;
         ay = y;
@@ -372,7 +377,7 @@ final class CameraPage extends Page {
         }
     }
 
-    // a still in the cache with a flash over the picture, then in the thumbnail
+    // a still in the cache with a flash over the picture, then shown in the thumbnail
     void takePhoto() {
         if (preview == null) {
             new Snackbar("No photo: the camera is not running").show(getShell());
@@ -391,7 +396,7 @@ final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // with sound when the microphone is on and allowed, the clock starts once that is decided
+    // With sound when the microphone is on and allowed. The clock starts once that is decided.
     private void startRecording() {
         if (preview == null) {
             new Snackbar("No video: the camera is not running").show(getShell());
@@ -417,7 +422,7 @@ final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // the file finished off the FX thread, which takes up to a few 100 ms, then in the thumbnail
+    // the file finished off the FX thread, which takes up to a few 100 ms, then shown in the thumbnail
     private void stopRecording() {
         recording = false;
         clock.stop();
@@ -554,17 +559,23 @@ final class CameraPage extends Page {
     private static final int PHOTO = 0;
     private static final int VIDEO_MODE = 1;
     private static final int VIDEO_FPS = 30;
-    // [Hz] of the accelerometer, [px] of the thumbnail's image and of the angle below the horizon
+    // [Hz] the accelerometer's rate
     private static final double LEVEL_HZ = 60;
+    // [px] the thumbnail's image
     private static final double THUMBNAIL_PX = 96;
+    // [px] the angle's offset below the horizon
     private static final double READOUT_OFFSET = 44;
-    // [m/s^2] below which in the screen's plane the phone lies flat, [1] of a new angle per sample, [deg] within
-    // which it is level and beyond which it is no longer, [deg] by which the shown angle steps and the change that moves it
+    // [m/s^2] below this in the screen's plane, the phone lies flat
     private static final double FLAT = 1.5;
+    // [1] the share of a new angle per sample
     private static final double SMOOTHING = 0.15;
+    // [deg] the shown angle's step
     private static final double STEP = 0.1;
+    // [deg] the change that moves the shown angle
     private static final double MOVE = 0.06;
+    // [deg] within this the phone is level
     private static final double LEVEL = 0.5;
+    // [deg] beyond this the phone is no longer level
     private static final double UNLEVEL = 1.0;
 
     private final StackPane content = new StackPane();

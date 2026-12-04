@@ -24,11 +24,11 @@ import java.util.List;
 
 /**
  * The dots ("dot", the current page's :selected) of a {@link PageIndicator} in a row, each in a cell as wide as the
- * pitch from dot to dot. With more pages than -mobile-max-dots it shows that many, as UIPageControl a window that
- * follows the current page, and the two dots at an edge with more pages beyond it shrink to 3/4 and
+ * pitch from dot to dot. With more pages than -mobile-max-dots it shows that many, in a window that follows the
+ * current page, as UIPageControl does. The two dots at an edge with more pages beyond it shrink to 3/4 and
  * -mobile-edge-dot-scale. A tap on either side of the current dot moves a page that way. A finger that moves along the
- * row steps a page for each pitch it travels, with a selection tick, while the indicator is :scrubbing, which shows
- * UIPageControl's capsule.
+ * row steps a page for each pitch it travels, with a selection tick. Meanwhile the indicator is :scrubbing, which
+ * shows UIPageControl's capsule.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -92,7 +92,7 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
     }
 
-    // The window of pages that the dots show, moved only as far as keeps the current page off its shrunk edges
+    // The window of pages the dots show, moved only as far as needed to keep the current page off its shrunk edges
     private void update() {
         var control = getSkinnable();
         int count = Math.max(0, control.getPageCount());
@@ -208,9 +208,9 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
     };
 
-    // the library's own window of pages, UIPageControl's 8 measured on the iOS 27 simulator
+    // the library's own window of pages, from UIPageControl's 8 measured on the iOS 27 simulator
     private static final int DEFAULT_MAX_DOTS = 7;
-    // the library's own edge dot, UIPageControl's 3.3 pt of 8 measured on the iOS 27 simulator
+    // the library's own edge dot, from UIPageControl's 3.3 pt of 8 measured on the iOS 27 simulator
     private static final double DEFAULT_EDGE_DOT_SCALE = 0.5;
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass SCRUBBING = PseudoClass.getPseudoClass("scrubbing");

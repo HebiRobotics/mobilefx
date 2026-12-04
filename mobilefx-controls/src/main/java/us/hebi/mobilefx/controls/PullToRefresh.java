@@ -24,11 +24,11 @@ import javafx.util.Duration;
 import java.util.function.BooleanSupplier;
 
 /**
- * PullToRefresh as UIRefreshControl and SwipeRefreshLayout: pulling a list down past its top shows a refresh
- * indicator, letting go past the threshold refreshes. The indicator follows the finger at half its speed, and with
- * -mobile-motion ios so does the list. With android the list stays and the indicator comes down over it. Put it on the page's own scroll: nested in another vertical scroller it pulls on
- * Android only with the outer one at its top and on iOS never, as natively.
- * A ListView goes in the same way as a ScrollPane.
+ * PullToRefresh as UIRefreshControl. On Android it is SwipeRefreshLayout. Pulling a list down past its top shows a
+ * refresh indicator, and releasing past the threshold refreshes. The indicator follows the finger at half its speed.
+ * With -mobile-motion ios the list does too. With android the list stays and the indicator comes down over it. Put it
+ * on the page's own scroll. Nested in another vertical scroller it pulls on Android only with the outer one at its top,
+ * and never on iOS, as natively. A ListView goes in the same way as a ScrollPane.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -36,8 +36,8 @@ import java.util.function.BooleanSupplier;
 public class PullToRefresh extends StackPane implements Scrolling.Pull {
 
     /**
-     * @param scroll  the scroll pane with its content already, the list that follows the finger, on iOS with a large
-     *                title or search bar that the page's app bar puts above it
+     * @param scroll  the scroll pane with its content already, the list that follows the finger. On iOS with a large
+     *                title or search bar put above it by the page's app bar.
      * @param refresh refreshes and returns true, or false when it cannot right now and the list springs back
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh) {
@@ -45,7 +45,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     /**
-     * @param busy whether the refresh still runs, the indicator keeps turning until it is done
+     * @param busy whether the refresh still runs. The indicator keeps turning until it is done.
      */
     public PullToRefresh(ScrollPane scroll, BooleanSupplier refresh, BooleanSupplier busy) {
         this(scroll, scroll, scroll.getContent(), refresh, busy);
@@ -76,10 +76,10 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         indicator.setMouseTransparent(true);
         indicator.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         indicator.setTranslateY(-INDICATOR_SIZE);
-        // hidden at rest, its shadow would show below the header
+        // hidden at rest, as its shadow would show below the header
         indicator.visibleProperty().bind(indicator.translateYProperty().greaterThan(-INDICATOR_SIZE));
-        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright, and turning
-        // while the indicator shows all of them
+        // UIRefreshControl's spinner where the theme has UIActivityIndicatorView's spokes, upright, and turning while
+        // the indicator shows all of them
         spinner.visibleProperty().bind(spinner.skinProperty().map(CupertinoProgressIndicatorSkin.class::isInstance).orElse(false));
         spinner.managedProperty().bind(spinner.visibleProperty());
         spinner.progressProperty().bind(Bindings.when(indicator.visibleProperty())
@@ -106,9 +106,9 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     }
 
     /**
-     * Whether it refreshes, as UIRefreshControl's isRefreshing. Set true it shows the turning indicator without a pull
-     * until set false, as beginRefreshing and endRefreshing; a pull that refreshes sets it until the refresh is no
-     * longer busy
+     * Whether it refreshes, as UIRefreshControl's isRefreshing. Set to true, it shows the turning indicator without a
+     * pull until set to false, as beginRefreshing and endRefreshing. A pull that refreshes sets it until the refresh is
+     * no longer busy.
      */
     public final BooleanProperty refreshingProperty() {
         return refreshing;
@@ -131,7 +131,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         indicator.setTranslateY(offset - INDICATOR_SIZE);
         indicator.setRotate(offset * DEGREES_PER_PIXEL);
         boolean armed = offset >= REFRESH_PULL;
-        // UIRefreshControl tells the pull that refreshes with a thud, SwipeRefreshLayout does not
+        // UIRefreshControl marks the pull that refreshes with a haptic thud, SwipeRefreshLayout does not
         if (armed && !indicator.getPseudoClassStates().contains(ARMED) && listShift(1) != 0) {
             MobileTheme.haptic(MobileTheme.Haptic.THRESHOLD);
         }
@@ -167,7 +167,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         }
     }
 
-    // the indicator turning as after a pull, also for a refresh that the page started itself
+    // the indicator turning as after a pull, also for a refresh started by the page itself
     void spin() {
         // holds at the threshold while the indicator turns at least once, then everything slides back
         showRefreshing(true);
@@ -176,7 +176,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         placeLayer();
         var follower = follower();
         if (!Motion.isOn(this)) {
-            // at the threshold at once, the turn still shows the refresh as a progress indicator does
+            // at the threshold at once, and the turn still shows the refresh as a progress indicator does
             follower.setTranslateY(listShift(REFRESH_PULL));
             indicator.setTranslateY(REFRESH_PULL - INDICATOR_SIZE);
         }
@@ -192,7 +192,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
 
     private void turnOrReturn() {
         if (busy() && getScene() == null) {
-            // a page that went away keeps no pulses running, it turns on once it is back
+            // A page that went away keeps no pulses running. The indicator turns on once it is back.
             sceneProperty().removeListener(turnWhenBack);
             sceneProperty().addListener(turnWhenBack);
             return;
@@ -214,7 +214,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         motion.play();
     }
 
-    // a refresh that the page began holds the indicator until the page ends it
+    // a refresh started by the page holds the indicator until the page ends it
     private boolean busy() {
         return busy.getAsBoolean() || begun;
     }
@@ -235,14 +235,14 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         indicator.setTranslateY(-INDICATOR_SIZE);
     }
 
-    // the scroll pane's whole content, with the large title and search bar that the app bar puts above the list
-    // on iOS, as they go down with a UIRefreshControl's list, or the ListView itself
+    // The scroll pane's whole content, with the large title and search bar put above the list by the app bar on iOS,
+    // as they go down with a UIRefreshControl's list. Or the ListView itself.
     private Node follower() {
         return scroll != null && scroll.getContent() != null ? scroll.getContent() : list;
     }
 
-    // the indicator comes down from below what the content has above the list on Android, a large title, as
-    // Compose's PullToRefreshBox does below the top app bar, and on iOS from the top above the large title
+    // On Android the indicator comes down from below what the content has above the list, a large title, as Compose's
+    // PullToRefreshBox does below the top app bar. On iOS it comes from the top above the large title.
     private void placeLayer() {
         if (scroll == null) {
             return;
@@ -256,16 +256,16 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
         layer.setTranslateY(node != null && listShift(1) == 0 ? top : 0);
     }
 
-    // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes,
-    // how far UIRefreshControl's takes is not measured.
+    // UIRefreshControl's spokes come one by one with the pull. Here the last one comes at the pull that refreshes. How
+    // far UIRefreshControl's pull goes for that is not measured.
     private void showSpokes(double fraction) {
         if (spinner.getSkin() instanceof CupertinoProgressIndicatorSkin skin) {
             skin.setSpokesShown(fraction);
         }
     }
 
-    // How far the list goes for an indicator this far down: with it under a UIRefreshControl, nowhere in a
-    // SwipeRefreshLayout. By the theme's skin of the scroll pane or list, without one by the platform.
+    // How far the list moves for an indicator this far down: with it under a UIRefreshControl, not at all in a
+    // SwipeRefreshLayout. Decided by the theme's skin of the scroll pane or list, without one by the platform.
     private double listShift(double offset) {
         Motion.Scheme style = scroller.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion()
                 : scroller.getSkin() instanceof ScrollingListViewSkin<?> skin ? skin.getMotion() : null;
@@ -304,7 +304,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
             }
         }
     };
-    // back, to the threshold or the turn, also for the tests
+    // back, to the threshold, or the turn, also for the tests
     Timeline motion = new Timeline();
 
     private static final PseudoClass ARMED = PseudoClass.getPseudoClass("armed");
@@ -317,7 +317,7 @@ public class PullToRefresh extends StackPane implements Scrolling.Pull {
     private static final double DEGREES_PER_PIXEL = 3;
     private static final Duration SETTLE = Motion.MEDIUM;
     private static final Duration SPIN = Duration.millis(500);
-    // from letting go past the threshold until the indicator is back, if the refresh is not busy longer
+    // from the release past the threshold until the indicator is back, if the refresh is not busy longer
     static final Duration REFRESH_DURATION = SETTLE.add(SPIN).add(SETTLE);
 
 }

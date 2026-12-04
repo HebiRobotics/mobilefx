@@ -26,10 +26,10 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 /**
- * Hands VoiceOver and TalkBack the {@link AccessibleTree} of the showing windows while the system's screen reader
- * runs, and runs what the reader asks of an element. The host reports when the reader starts and stops, and only
- * then are the scenes watched: after a pulse that laid them out the tree is built again a moment later, and sent
- * when it changed. One call in MobileFxLauncher.
+ * Passes the {@link AccessibleTree} of the showing windows to VoiceOver and TalkBack while the system's screen reader
+ * runs, and runs the actions the reader requests on an element. The host reports when the reader starts and stops,
+ * and only then are the scenes watched. After a pulse that laid them out, the tree is built again a moment later,
+ * and sent when it changed. One call in MobileFxLauncher.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -75,7 +75,8 @@ final class ScreenReader {
         lastPane = 0;
     }
 
-    // A window is added again whenever it shows, a new scene of a window is taken at the next change of the windows
+    // Window.getWindows() adds a window each time it shows. A new scene of a window is taken at the next change of
+    // the windows
     private static void watch(Window window) {
         Scene scene = window.getScene();
         if (scene != null && scene.getProperties().putIfAbsent(ScreenReader.class, PULSE) == null) {
@@ -111,7 +112,7 @@ final class ScreenReader {
     }
 
     // One element per line: id, kind, flags, x, y, width, height [screen px], label, value, the id of its scroller
-    // (0 for none), a list row's index and the list's row count (-1 for another element). Tabs and line breaks of
+    // (0 for none), a list row's index and the list's row count (-1 for another element). Tabs and line breaks in
     // the texts become spaces. update puts the paneLine before them
     static String encode(List<Element> elements) {
         StringBuilder out = new StringBuilder();
@@ -127,9 +128,9 @@ final class ScreenReader {
         return out.toString();
     }
 
-    // The line "pane", tab, title before the elements once the first element is in another pane than the last tree's,
-    // e.g. a sheet that opened or the page the shell went to: TalkBack says the title as Compose's pane appears and
-    // both readers go to the first element. Old hosts skip it as a line with less than nine fields
+    // The line "pane", tab, title before the elements once the first element is in another pane than in the last
+    // tree, e.g. a sheet that opened or the page the shell went to. TalkBack says the title as when Compose's pane
+    // appears, and both readers go to the first element. Old hosts skip it as a line with fewer than nine fields
     static String paneLine(List<Element> elements) {
         Node pane = elements.isEmpty() ? null : AccessibleTree.paneOf(elements.getFirst().node());
         int id = pane == null ? 0 : AccessibleTree.idOf(pane);
@@ -147,7 +148,7 @@ final class ScreenReader {
     }
 
     private static void send(String encoded) {
-        // the empty tree too, which a pinned array of no elements has no address for
+        // the empty tree too, for which a pinned array of no elements has no address
         char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
             tree0(pinned.addressOfArrayElement(0), encoded.length());
@@ -182,7 +183,7 @@ final class ScreenReader {
         });
     }
 
-    // iOS asks on the FX thread, which is its main thread, and reads the element again as the call returns, so the
+    // iOS asks on the FX thread, which is its main thread, and reads the element again when the call returns, so the
     // tree goes out at once
     @CEntryPoint(name = "mobilefx_host_reader_action")
     static void action(IsolateThread thread, int id, int action) {
@@ -199,7 +200,7 @@ final class ScreenReader {
 
     private static final int INCREMENT = 1; // mobilefx_host.m and FxActivity, 0 activates
     private static final int DECREMENT = 2;
-    private static final int SCROLL_FORWARD = 3; // of the element's scroller, which the hosts do not send yet
+    private static final int SCROLL_FORWARD = 3; // of the element's scroller, not sent by the hosts yet
     private static final int SCROLL_BACKWARD = 4;
     private static final int ESCAPE = 5; // mobilefx_host.m, VoiceOver's two-finger scrub on any element
     private static final long DELAY_MILLIS = 100;
@@ -220,7 +221,7 @@ final class ScreenReader {
 
     // ================== NATIVE SECTION ==================
 
-    // The host reports whether the reader runs now and from then on each change
+    // The host reports whether the reader runs now, and from then on each change
     private static void observe0() {
         MobileNatives.missing();
     }

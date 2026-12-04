@@ -1,15 +1,15 @@
 // Android natives of MobilePictures, linked into the image. The camera for a picture and the
-// provider it writes through are Dalvik's (DalvikPictures in the dalvik directory), which reports
-// the picture on Android's main thread.
+// provider it writes through are handled in Dalvik (DalvikPictures in the dalvik directory), which
+// reports the picture on Android's main thread.
 
 #include <jni.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry point of the image, which mobile_pictures_take_picture hands over
+// Entry point of the image, passed by mobile_pictures_take_picture
 typedef void (*OnPicture)(void *thread, long long request, char *path);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnPicture onPicture;
 
 static jclass dalvikPicturesClass; // a global ref in Dalvik
@@ -19,7 +19,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik("us.hebi.mobile.pictures.android.DalvikPictures", &dalvikPicturesClass, method, signature, id, attached);
 }
 
-// MobilePictures.isAvailable in the image calls this directly
+// Called by MobilePictures.isAvailable
 int mobile_pictures_is_available(void) {
     int attached;
     jmethodID id;
@@ -32,7 +32,7 @@ int mobile_pictures_is_available(void) {
     return result;
 }
 
-// MobilePictures.checkPermission and requestPermission in the image call this directly
+// Called by MobilePictures.checkPermission and requestPermission
 int mobile_pictures_requests_camera(void) {
     int attached;
     jmethodID id;
@@ -48,7 +48,7 @@ int mobile_pictures_requests_camera(void) {
     return result;
 }
 
-// MobilePictures.takePicture in the image calls this directly
+// Called by MobilePictures.takePicture
 int mobile_pictures_take_picture(char *path, long long request, OnPicture pictureUpcall) {
     onPicture = pictureUpcall;
     int attached;

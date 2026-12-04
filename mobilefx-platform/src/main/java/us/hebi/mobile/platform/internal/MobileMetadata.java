@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The entries of one META-INF/mobile/mobile-metadata.json, each naming what a module adds to the host
+ * The entries of one META-INF/mobile/mobile-metadata.json. Each lists what a module adds to the host
  * projects and the condition that gates it. Paths are relative to META-INF/mobile/.
  *
  * @author Florian Enner
@@ -45,9 +45,9 @@ public final class MobileMetadata {
     public static final class Entry {
 
         public final String name;
-        /** Decided at build time, holds when a declared method or constructor of the type is reachable, as GraalVM marks the enclosing class of every reachable nested type reachable; null for none */
+        /** Decided at build time. Holds when a declared method or constructor of the type is reachable, since GraalVM marks the enclosing class of every reachable nested type reachable. Null for none */
         public final String typeReached;
-        /** "fully.qualified.Class#methodName" names, holds when any overload of one is reachable; empty for none */
+        /** "fully.qualified.Class#methodName" names. Holds when any overload of one is reachable. Empty for none */
         public final List<String> methodReached;
         public final Android android;
         public final Ios ios;
@@ -149,7 +149,7 @@ public final class MobileMetadata {
                             part(ios.get("plist"), iosPath + ".plist", "ios/Partial-Info.plist")));
         }
 
-        // A manifest part or plist fragment of its own, as the jar's fixed one is read anyway
+        // A manifest part or plist fragment of its own, since the jar's fixed one is read anyway
         String part(Object value, String path, String fixed) {
             String part = string(value, path);
             if (fixed.equals(part)) {

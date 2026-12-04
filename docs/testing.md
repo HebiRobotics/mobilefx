@@ -1,12 +1,12 @@
 # Testing an app
 
-You can test an app's screens headless on the desktop JVM with JUnit. A test builds a page, finds what the user sees, taps, swipes, lets time pass, and checks the result. The tools are in the package `us.hebi.mobilefx.testing`, which is part of `mobilefx-controls`, so there is nothing more to depend on. They are the same tools that the library's own tests use. The package may change in any release.
+You can test an app's screens headless on the desktop JVM with JUnit. A test builds a page, finds what the user sees, taps, swipes, lets time pass, and checks the result. The tools are in the package `us.hebi.mobilefx.testing`, which is part of `mobilefx-controls`, so there is nothing more to depend on. They are the same tools used by the library's own tests. The package may change in any release.
 
-In these tests, time does not come from a clock. Instead, the test steps it. A spring, a fling, or a snackbar's timeout therefore takes the same number of frames on every machine, and no test sleeps.
+In these tests, time does not come from a clock. The test steps it. A spring, a fling, or a snackbar's timeout therefore takes the same number of frames on every machine, and no test sleeps.
 
 ## Setup
 
-The tests need JUnit Jupiter in the test scope. The library names it as an optional dependency, so the app brings its own:
+The tests need JUnit Jupiter in the test scope. The library declares it as an optional dependency, so the app brings its own:
 
 ```xml
 <dependency>
@@ -34,7 +34,7 @@ They also need two system properties:
 </plugin>
 ```
 
-_FxTester_ sets the first property itself when it is the one that starts JavaFX. However, JavaFX reads it only once at startup. When another test starts the toolkit first (a bare `Platform.startup`, `Application.launch`), a later `@FxTest` fails with "steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true". Setting the property here covers both cases. JavaFX's headless platform, which the tests run on, needs JavaFX 26 or later and no display.
+_FxTester_ sets the first property itself when it is the one that starts JavaFX. However, JavaFX reads it only once at startup. When another test starts the toolkit first (a bare `Platform.startup`, `Application.launch`), a later `@FxTest` fails with "steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true". Setting the property here covers both cases. The tests run on JavaFX's headless platform. It needs JavaFX 26 or later and no display.
 
 ## A first test
 
@@ -61,7 +61,7 @@ class CounterTest {
 }
 ```
 
-- `FxTester.useTheme` starts JavaFX on its headless platform once per JVM. It also puts the theme on a platform and color scheme, as the app's launch does. Without it, a scene has JavaFX's own desktop look.
+- `FxTester.useTheme` starts JavaFX on its headless platform once per JVM. It also sets the theme's platform and color scheme, as the app's launch does. Without it, a scene has JavaFX's own desktop look.
 - `@FxTest` in place of `@Test` runs the method on the FX thread with stepped time.
 - `FxTester.showScene` shows the scene at a phone's size on the one stage of the JVM. A page that shows sheets, dialogs, or menus needs a _MobileRoot_ above it, as in the app.
 - `Find.byText` returns the one visible node with that text. It throws when there is none or more than one, and the message says what it found, so a lookup is also a check.
@@ -69,7 +69,7 @@ class CounterTest {
 
 ## Finding nodes
 
-_Find_ looks up what a user sees. These are the nodes in a scene that have a size and are visible together with all their parents.
+_Find_ looks up what a user sees: the nodes in a scene that have a size and are visible, with all their parents visible too.
 
 | Call | Finds |
 |---|---|
@@ -84,7 +84,7 @@ Each takes a scene or a node to look under.
 
 ## Touching
 
-_Touch_ sends the mouse events that JavaFX makes of a touch, at the place where the system hands them over. The scene therefore picks the node and keeps the target of the press, as it does for a real finger.
+_Touch_ sends the mouse events made by JavaFX from a touch, at the same point where the system's events enter JavaFX. The scene therefore picks the node and keeps the target of the press, as it does for a real finger.
 
 ```java
 Touch.tap(button);
@@ -131,11 +131,11 @@ void snackbarGoesAfterItsTime() throws Exception {
 }
 ```
 
-When the scene is still busy after 10 s of stepped time, `settle` fails and reports what keeps it busy, naming the animations that still run. That makes it a test for "nothing runs at rest" as well. A page with an animation that never stops does not settle.
+When the scene is still busy after 10 s of stepped time, `settle` fails and reports what keeps it busy, with the animations that still run. That makes it a test for "nothing runs at rest" as well. A page with an animation that never stops does not settle.
 
 ## The theme of a test
 
-`FxTester.useTheme(MobileOs.ANDROID, ColorScheme.DARK)` puts the whole JVM on a platform and color scheme and pins it there. You can call it from a `@BeforeAll`, or in the middle of a test that walks through all four combinations. The theme is global, so the next test class sees what the last one left, and each class sets what it needs. A class that wants to leave no trace puts things back with `FxTester.resetTheme()`. It first takes the scene off the shared stage, and then it returns the theme's settings to their defaults and the stylesheet to none:
+`FxTester.useTheme(MobileOs.ANDROID, ColorScheme.DARK)` sets the platform and color scheme for the whole JVM and keeps them. You can call it from a `@BeforeAll`, or in the middle of a test that walks through all four combinations. The theme is global, so the next test class sees what the last one left, and each class sets what it needs. A class that wants to leave no trace calls `FxTester.resetTheme()`. It removes the scene from the shared stage, resets the theme's settings to their defaults, and clears the stylesheet:
 
 ```java
 @AfterAll
@@ -151,11 +151,11 @@ scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
 scene.getPreferences().setReducedMotion(true);
 ```
 
-One thing does not switch within a JVM. Which platform's motion the controls default to is read only once, from the property `mobilefx.style`. `MobileOs.family()` is Android on the desktop unless the property says `ios`. An app's tests therefore run on Android's motion by default, while this repository's own tests set `ios` in the root pom's surefire configuration. A test of Android's own motion, such as the stretch at the end of a list, runs in a test JVM started with `-Dmobilefx.style=android`, for example in a second execution of the surefire plugin.
+The default motion cannot change within a JVM. The controls read which platform's motion to use only once, from the property `mobilefx.style`. `MobileOs.family()` is Android on the desktop unless the property says `ios`. An app's tests therefore run on Android's motion by default, while this repository's own tests set `ios` in the root pom's surefire configuration. A test of Android's own motion, such as the stretch at the end of a list, runs in a test JVM started with `-Dmobilefx.style=android`, for example in a second execution of the surefire plugin.
 
 ## The phone in a test
 
-_FakeHost_ stands in for the phone. It fakes what the system would report and records what the controls ask of it. On `close()`, it takes every hook back.
+_FakeHost_ stands in for the phone. It fakes what the system would report and records what the controls request from it. `close()` removes all its hooks.
 
 ```java
 @FxTest
@@ -173,7 +173,7 @@ void pageKeepsClearOfTheNotch() throws Exception {
 }
 ```
 
-It records haptics, the nodes that the keyboard was asked to come up or go down for, orientation locks, keep-screen-on, and the appearance handed to the system. `setKeyboardOwner(node)` says that the software keyboard is up for a node, and it has to be called before the scene is made.
+_FakeHost_ records haptics, the nodes that the keyboard was asked to come up or go down for, orientation locks, keep-screen-on, and the appearance passed to the system. `setKeyboardOwner(node)` says that the software keyboard is up for a node. It has to be called before the scene is created.
 
 ## Drawing cost
 
@@ -193,11 +193,11 @@ void pageDrawsOnTheFastPath() throws Exception {
 }
 ```
 
-The failure names each node and its rule, for example "clip | #avatar Region#clip (clips that are not plain rectangles)". `SlowPaths.find` returns the list instead. That suits an app that accepts a few slow paths and compares them against a file, as the sampler's `SlowPathsTest` does. Run it for both platforms and in the states that add styles (pressed, selected, and disabled).
+The failure lists each node and its rule, for example "clip | #avatar Region#clip (clips that are not plain rectangles)". `SlowPaths.find` returns the list instead. That suits an app that accepts a few slow paths and compares them against a file, as the sampler's `SlowPathsTest` does. Run the check for both platforms and in the states that add styles (pressed, selected, and disabled).
 
 ## Pictures
 
-_SnapshotWriter_ writes nodes as PNG files without AWT, so the same code works on a phone. With `FxTester.freezeMotion()`, every frame is an end state. No animations run, and progress indicators stand still. For the progress indicators, it sets `-Dmobilefx.testing.stillProgress=true`. This is a test hook that a snapshot outside of _FxTester_ may set as well.
+_SnapshotWriter_ writes nodes as PNG files without AWT, so the same code works on a phone. With `FxTester.freezeMotion()`, every frame is an end state. No animations run, and progress indicators stand still. For the progress indicators `freezeMotion()` sets `-Dmobilefx.testing.stillProgress=true`, a test hook. A snapshot outside of _FxTester_ can set it as well.
 
 ```java
 @FxTest
@@ -216,7 +216,7 @@ void snapshots() throws Exception {
 }
 ```
 
-A scene's root is written as the window shows it, and a scroll pane's content is written as the whole page. `SnapshotWriter.toZip` writes one zip with a manifest instead. A snapshot of a scene lacks the system bars that store screenshots show. `SystemBarsPreview` (in `us.hebi.mobilefx.controls`) draws a status bar and a home indicator or navigation bar into the picture. It is shown with `MobileRoot.showSystemBarsPreview()`, or with a `MobileOs` for another system's bars, such as a test's iPhone on the desktop.
+A scene's root is written as the window shows it, and a scroll pane's content is written as the whole page. `SnapshotWriter.toZip` writes one zip with a manifest instead. A snapshot of a scene has no system bars, but store screenshots show them. `SystemBarsPreview` (in `us.hebi.mobilefx.controls`) draws a status bar and a home indicator or navigation bar into the picture. It is shown with `MobileRoot.showSystemBarsPreview()`, or with a `MobileOs` for another system's bars, such as a test's iPhone on the desktop.
 
 The library does not compare pictures. The sampler writes its pages on every build for people to look at, and a project that wants pixel comparisons adds its own.
 
@@ -229,9 +229,9 @@ A few of the repository's own tests write pictures or take measurements, and the
 
 ## What these tests do not cover
 
-- The image. Missing reflection or resource metadata, locales that were not included, and anything else that only exists after `native-image` show up only on a phone or in a desktop image (`mvn -Pdesktop package`).
+- The image. Missing reflection or resource metadata, missing locales, and anything else that only exists after `native-image` show up only on a phone or in a desktop image (`mvn -Pdesktop package`).
 - The system's side. This includes the real software keyboard with its predictions, the screen readers, permissions, the camera preview, and fonts. A font on the desktop is not the phone's font, so text widths differ a little.
-- JavaFX's touch branches. On the desktop JVM, JavaFX's own skins behave as they do for a mouse in a few places, for example when a scroll bar shows. Starting the test JVM with the properties that the phones set (`-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.isEmbedded=true` and the others of the root pom's `touch.argLine`) covers those cases. `FxTester.isTouch()` tells a test which kind of run it is in.
+- JavaFX's touch branches. On the desktop JVM, JavaFX's own skins behave as they do for a mouse in a few places, for example when a scroll bar shows. Starting the test JVM with the properties set by the phones (`-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.isEmbedded=true` and the others of the root pom's `touch.argLine`) covers those cases. `FxTester.isTouch()` tells a test which kind of run it is in.
 - Frame rates. `SlowPaths` counts slow paths. How fast a page really scrolls is measured on a phone with the frame counter.
 
-There are two more things to know. _FxTester_ and _Touch_ reach into JavaFX's internals by reflection. That works on the class path and is tied to the JavaFX version of the release. Also, tests share one JVM, one stage, and one theme, so a test that changes the theme, the platform, or a _FakeHost_ puts it back.
+_FxTester_ and _Touch_ use JavaFX internals through reflection. That works on the class path and is tied to the JavaFX version of the release. Tests share one JVM, one stage, and one theme, so a test that changes the theme, the platform, or a _FakeHost_ restores it.

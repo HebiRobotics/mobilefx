@@ -3,9 +3,9 @@ package us.hebi.mobilefx.controls.motion;
 import javafx.animation.Interpolator;
 
 /**
- * How something a finger let go of goes on by itself, in pixels: the distance for a release velocity,
- * the duration of a distance, and the position at a time on it. Asking for the distance first lets a
- * wheel pick the row next to its end and take the same curve onto that row.
+ * How something keeps moving by itself after the finger lifts, in pixels: the distance for a release velocity, the
+ * duration of a distance, and the position at a time on it. Asking for the distance first lets a wheel pick the row
+ * next to its end and take the same curve onto that row.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -13,8 +13,8 @@ import javafx.animation.Interpolator;
 public abstract class Fling {
 
     /**
-     * UIScrollView's deceleration: the speed falls to 1/e in the time constant and the motion ends
-     * once it is down to the end speed
+     * UIScrollView's deceleration: the speed falls to 1/e in the time constant, and the motion ends once it is down to
+     * the end speed
      */
     public static Fling decay(double timeConstantSeconds, double endPixelsPerSecond) {
         if (!(timeConstantSeconds > 0) || !(endPixelsPerSecond > 0)) {
@@ -47,9 +47,8 @@ public abstract class Fling {
     }
 
     /**
-     * The fling of Android's Scroller and OverScroller (AOSP): distance and duration grow with a
-     * power of the speed, the way follows the spline of their SPLINE_POSITION table, which starts
-     * at the speed of the release
+     * The fling of Android's Scroller and OverScroller (AOSP). Distance and duration grow with a power of the speed.
+     * The way follows the spline of their SPLINE_POSITION table, which starts at the speed of the release
      *
      * @param friction           ViewConfiguration's scroll friction
      * @param maxPixelsPerSecond a faster release counts as this fast
@@ -97,7 +96,8 @@ public abstract class Fling {
     public abstract double seconds(double pixels);
 
     /**
-     * @return [px] how far along a way of the pixels it is after the seconds, the whole way from {@link #seconds} on
+     * @return [px] how far along a way of the pixels it is after the seconds, and the whole way from {@link #seconds}
+     *         on
      */
     public abstract double position(double pixels, double seconds);
 

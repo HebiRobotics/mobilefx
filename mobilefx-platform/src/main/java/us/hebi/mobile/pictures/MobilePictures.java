@@ -21,13 +21,13 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The system's camera app for one picture, which is stored as a JPEG in a directory of the app;
- * for a live preview or a recording use MobileCamera. On Android the module brings a content
- * provider that the camera app writes its picture through, its authority is the application id
+ * The system's camera app for one picture, which is stored as a JPEG in a directory of the app.
+ * For a live preview or a recording, use MobileCamera. On Android the module adds a content
+ * provider, through which the camera app writes its picture. Its authority is the application id
  * plus ".mobile.pictures". On iOS the app's Info.plist needs an NSCameraUsageDescription.
  * <p>
- * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
- * future to another. In the background Android has no activity to show the camera over,
+ * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
+ * future to another thread. In the background Android has no activity to show the camera over, so
  * takePicture then completes with null at once.
  *
  * @author Florian Enner
@@ -46,8 +46,8 @@ public final class MobilePictures {
 
     /**
      * Whether takePicture may show the camera, from any thread. GRANTED on Android while the app's
-     * manifest has no camera permission, as the system's camera app needs none then. BLOCKED on iOS
-     * once the user denied it, as iOS asks only once. DENIED on the desktop
+     * manifest has no camera permission, since in that case the system's camera app needs none.
+     * BLOCKED on iOS once the user denied it, since iOS asks only once. DENIED on the desktop
      */
     public static PermissionStatus checkPermission() {
         return permission().check();
@@ -56,9 +56,9 @@ public final class MobilePictures {
     /**
      * Asks the user for the camera. The system shows its question only the first time.
      *
-     * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
-     * already where nobody is asked and on the desktop (DENIED), otherwise on the host's main
-     * thread
+     * @return GRANTED, otherwise what checkPermission() returns after the question. Already
+     * completed when the user is not asked and on the desktop (DENIED), otherwise completed on the
+     * host's main thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return permission().request();
@@ -66,12 +66,12 @@ public final class MobilePictures {
 
     /**
      * Shows the system's camera screen over the app, from any thread, and stores the picture the
-     * user takes as picture-&lt;epoch millis&gt;.jpg in the directory, next to what is there.
+     * user takes as picture-&lt;epoch millis&gt;.jpg in the directory, next to the existing files.
      * Without the permission there is no screen, so the app asks with requestPermission() first.
      *
      * @param directory an existing directory of the app
-     * @return the picture, completed on the host's main thread. Null when the user took none,
-     * and completed already when no camera could be shown, as while another camera is up or on the desktop
+     * @return the picture, completed on the host's main thread. Null when the user took none, and
+     * already completed when no camera could be shown, such as while another camera is up or on the desktop
      */
     public static CompletableFuture<Path> takePicture(Path directory) {
         Objects.requireNonNull(directory, "directory");
@@ -99,7 +99,7 @@ public final class MobilePictures {
         }
     }
 
-    // Upcall on the host's main thread, once per takePicture0 that returned 1. A null path is no picture
+    // Upcall on the host's main thread, once per takePicture0 that returned 1. A null path means no picture
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onPicture(IsolateThread thread, long request, CCharPointer path) {
@@ -133,7 +133,7 @@ public final class MobilePictures {
         return 0;
     }
 
-    // 0 when no camera is shown, onPicture is not called then
+    // 0 when no camera is shown. In that case onPicture is not called
     private static int takePicture0(CCharPointer path, long request) {
         MobileNatives.missing();
         return 0;
@@ -151,7 +151,7 @@ public final class MobilePictures {
         return PermissionStatus.DENIED.ordinal();
     }
 
-    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
+    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(long request) {
         MobileNatives.missing();
         return 0;

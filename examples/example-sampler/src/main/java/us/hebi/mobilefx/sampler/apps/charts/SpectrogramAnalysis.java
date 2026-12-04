@@ -4,14 +4,17 @@ import java.nio.IntBuffer;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * One run of the live spectrogram: the FX thread appends the samples it drains, one analysis thread turns every hop
- * of at most {@link #FFT_SIZE} samples into a column of ARGB pixels, one per row of the image, and the FX thread copies
- * the new columns into its image.
+ * One run of the live spectrogram. The FX thread appends the samples it drains. One analysis thread turns every hop of
+ * at most {@link #FFT_SIZE} samples into a column of ARGB pixels, one per row of the image. The FX thread copies the
+ * new columns into its image.
  * <p>
  * Both handoffs are single-producer single-consumer rings with volatile counters, so neither side waits for the other:
- * the FX thread drops samples when the input ring is full, the analysis thread parks when it has no hop to read or no
- * free column slot to write. A run is started once and never restarted, so a thread still finishing a column after
- * {@link #stop()} only writes into its own rings.
+ * <ul>
+ * <li>the FX thread drops samples when the input ring is full,
+ * <li>the analysis thread parks when it has no hop to read or no free column slot to write.
+ * </ul>
+ * A run is started once and never restarted, so a thread still finishing a column after {@link #stop()} only writes
+ * into its own rings.
  */
 final class SpectrogramAnalysis {
 
@@ -108,7 +111,7 @@ final class SpectrogramAnalysis {
         thread.start();
     }
 
-    /** Stops the analysis thread without waiting for it, a column it is still computing goes nowhere. */
+    /** Stops the analysis thread without waiting for it. A column it is still computing goes nowhere. */
     void stop() {
         running = false;
         LockSupport.unpark(worker);
@@ -146,8 +149,8 @@ final class SpectrogramAnalysis {
 
     /**
      * Copies the columns computed since the last call into an image of {@code width} columns of {@link #getRows()}
-     * rows, starting at column {@code x} and stopping at its right edge, so the copied columns are one strip, on the
-     * FX thread.
+     * rows, on the FX thread. It starts at column {@code x} and stops at the image's right edge, so the copied columns
+     * are one strip.
      *
      * @return the number of columns copied, the rest stay for the next call
      */

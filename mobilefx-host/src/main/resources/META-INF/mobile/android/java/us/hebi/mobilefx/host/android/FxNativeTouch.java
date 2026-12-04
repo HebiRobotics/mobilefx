@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The gestures of FxView that go to a native view of MobileNativeViews: one whose first finger lands where JavaFX
- * picks the hole of an interactive native view, as HostBridge in the image tells. A gesture that starts over a
- * shown interactive view's frame waits for the pick, which answers on the FX thread, and then goes in full to the
- * view or to JavaFX. Every other gesture goes to JavaFX at once.
+ * The gestures of FxView that go to a native view of MobileNativeViews. That is a gesture whose first touch goes
+ * down where JavaFX picks the hole of an interactive native view, as reported by HostBridge in the image. A gesture
+ * that starts over the frame of a shown interactive view waits for the pick, which answers on the FX thread, and then
+ * goes in full to the view or to JavaFX. Every other gesture goes to JavaFX at once.
  *
  * @author Florian Enner
  * @since 18 Nov 2026

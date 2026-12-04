@@ -21,11 +21,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * Carousel as Material 3's carousel on both platforms: a row of items, e.g.
- * image cards, that a finger scrolls sideways. The contained layouts come to rest on an item, uncontained
- * scrolls freely. iOS has no carousel of its own and gets the same one with its radius and its
- * scroll view's paging. A screen reader sees a list whose items it can reach and that scrolls an
- * item at a time.
+ * Carousel as Material 3's carousel on both platforms: a row of items, such as image cards, that a finger scrolls
+ * sideways. The contained layouts come to rest on an item, and uncontained scrolls freely. iOS has no carousel of its
+ * own, so on iOS it is the same carousel with the iOS radius and the paging of an iOS scroll view. A screen reader sees
+ * a list whose items it can reach and that scrolls one item at a time.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -81,8 +80,8 @@ public class Carousel extends Control {
     }
 
     /**
-     * The first large item, the one at the start, which changes when the carousel comes to rest. Setting
-     * it scrolls there, as far as the end lets it.
+     * The first large item, the one at the start, which changes when the carousel comes to rest. Setting the index
+     * scrolls the carousel to that item, as far as the end allows.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -98,8 +97,9 @@ public class Carousel extends Control {
 
 
     /**
-     * How many indexes it comes to rest on, e.g. the dots of a {@link PageIndicator}: fewer than items where the last
-     * ones rest at the end together. The skin counts them at its layout, the items until then.
+     * How many indexes it comes to rest on, such as the dots of a {@link PageIndicator}. There are fewer than items
+     * where the last ones rest at the end together. The skin counts the indexes in its layout. Until the first layout
+     * the count is the item count.
      */
     public final ReadOnlyIntegerProperty pageCountProperty() {
         return pageCount.getReadOnlyProperty();

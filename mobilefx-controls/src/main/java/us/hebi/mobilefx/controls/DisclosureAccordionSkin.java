@@ -13,9 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Accordion as a column of expandable sections ({@link DisclosureTitledPaneSkin}), each as tall as it is open, so the
- * column grows and shrinks with them inside a scrolling page, where the stock skin fills a fixed height with the open
- * one. Opening a section closes the one that was open, as the stock skin does, the expanded pane says which.
+ * Accordion as a column of expandable sections ({@link DisclosureTitledPaneSkin}), each as tall as it is open. So the
+ * column grows and shrinks with them inside a scrolling page, while the stock skin fills a fixed height with the open
+ * one. Opening a section closes the one that was open, as the stock skin does. The expanded pane tells which.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -74,7 +74,7 @@ public class DisclosureAccordionSkin extends SkinBase<Accordion> {
         }
     }
 
-    // the panes open only as the expanded pane says, as the stock skin starts them
+    // the panes open only as the expanded pane sets, as the stock skin starts them
     private void watch() {
         watched.forEach(pane -> pane.expandedProperty().removeListener(onExpanded));
         watched.clear();

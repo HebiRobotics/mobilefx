@@ -2,7 +2,7 @@ package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
  * Power spectrum of a real signal: an in-place iterative radix-2 FFT of half the length on the even and odd samples,
- * split into the real spectrum. Tables and scratch come with the instance, a transform allocates nothing, one thread
+ * split into the real spectrum. Tables and scratch come with the instance. A transform allocates nothing. One thread
  * at a time.
  */
 final class RealFft {

@@ -22,9 +22,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The drawer's items beside the pages on a wide screen: on Android on Compose's wide rail from the medium width on, as
- * the expanded rail replaces the navigation drawer, and as the iPad's tab sidebar
- * from 1061 pt; in place of the tabs, without menu buttons on the top bar, and modal again when narrower or opted out.
+ * The drawer's items beside the pages on a wide screen. On Android they are on Compose's wide rail from the medium
+ * width on, as the expanded rail replaces the navigation drawer. On the iPad they are the tab sidebar from 1061 pt.
+ * They take the place of the tabs, without menu buttons on the top bar, and are modal again when narrower or opted out.
  * Modal on Android as ModalWideNavigationRail with hideOnCollapse.
  *
  * @author Florian Enner

@@ -5,10 +5,10 @@ import javafx.scene.control.ScrollPane;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The shell's tab bar on a page's scroll, {@link Shell#tabBarMinimizesOnScrollProperty()}: UITabBarController's
- * tabBarMinimizeBehavior = .onScrollDown of iOS 26, whose capsule shrinks to the selected tab's icon at the leading
- * edge once the page scrolls down and comes back once it scrolls up, at its top or on a tap, and Material's navigation
- * bar that hides with the finger as {@link ExitAlways}
+ * The shell's tab bar on a page's scroll, {@link Shell#tabBarMinimizesOnScrollProperty()}. On iOS it is
+ * UITabBarController's tabBarMinimizeBehavior = .onScrollDown of iOS 26. Its capsule shrinks to the selected tab's
+ * icon at the leading edge once the page scrolls down. It comes back once the page scrolls up, at its top, or on a
+ * tap. On Android it is Material's navigation bar, which hides with the finger as {@link ExitAlways}.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -21,8 +21,8 @@ final class TabBarMinimize {
         exit = new ExitAlways(chrome.getTabBar(), () -> true, this::exited);
     }
 
-    // Material's bar down off the screen, and the shell's layout, which puts the FAB, a floating toolbar and a snackbar
-    // above the bar where it is now
+    // Material's bar down off the screen, and the shell's layout, which puts the FAB, a floating toolbar, and a
+    // snackbar above the bar where it is now
     private void exited() {
         chrome.getTabBar().setTranslateY(-exit.getHeightOffset());
         shell.requestLayout();
@@ -65,7 +65,7 @@ final class TabBarMinimize {
     }
 
     /**
-     * Expands the minimized capsule, e.g. on a tap on it
+     * Expands the minimized capsule, such as on a tap on it
      *
      * @return false if it was not minimized
      */
@@ -77,7 +77,7 @@ final class TabBarMinimize {
         return true;
     }
 
-    // whole at once where the tabs leave the bar, e.g. for the iPad's sidebar
+    // whole at once where the tabs leave the bar, such as for the iPad's sidebar
     void snapWhole() {
         minimized = false;
         if (morph.getValue() != 0) {
@@ -107,7 +107,7 @@ final class TabBarMinimize {
         }
     }
 
-    // a scroll down by more than TRAVEL minimizes, one up by more or to the top expands
+    // A scroll down by more than TRAVEL minimizes. One up by more, or to the top, expands.
     private void onScroll() {
         double offset = Scrolling.getOffset(scroll);
         double down = offset - scrollOffset;

@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * Something on a layer of the {@link MobileRoot} that back closes and that a navigation takes along
+ * Something on a layer of the {@link MobileRoot} that back closes and a navigation takes along
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -9,7 +9,7 @@ package us.hebi.mobilefx.controls;
 interface LayerEntry {
 
     /**
-     * False once it closes, also while it leaves
+     * False once it closes, also while it is leaving
      */
     boolean isShowing();
 

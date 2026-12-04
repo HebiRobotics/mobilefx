@@ -6,8 +6,8 @@ import io.fair_acc.dataset.spi.AbstractDataSet;
 import io.fair_acc.dataset.utils.DoubleCircularBuffer;
 
 /**
- * The last samples of one series: points go in without a notification and the chart hears of
- * them once per frame through publish
+ * The last samples of one series. Points are added without notifying the chart, which is told once per frame through
+ * publish.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

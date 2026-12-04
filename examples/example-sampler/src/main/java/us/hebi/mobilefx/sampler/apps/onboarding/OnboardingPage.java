@@ -37,8 +37,9 @@ import java.util.List;
 
 /**
  * The Onboarding / Welcome Flow pattern: slides in a {@link Pager} with a {@link PageIndicator}, a Skip button and
- * Continue that becomes Get Started on the last slide. Either ends it: pushed from a list it goes back to it, beside a
- * list it points to it with Replay. The illustrations are vectors that take their colors from the theme.
+ * Continue that becomes Get Started on the last slide. Either one ends it. Pushed from a list, it goes back to the
+ * list. Beside a list, it points to the list with Replay. The illustrations are vectors that take their colors from the
+ * theme.
  *
  * @author Florian Enner
  * @since 26 Nov 2026

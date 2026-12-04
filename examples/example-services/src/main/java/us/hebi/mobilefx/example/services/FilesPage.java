@@ -16,9 +16,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * MobileFiles: shares one or two files of the documents directory or a link, and picks
- * documents into its "picked" directory, any or only .txt ones, and shows the copies with their
- * sizes and the thread the answer came on.
+ * MobileFiles: shares one or two files of the documents directory or a link. It picks documents into its "picked"
+ * directory, any or only .txt ones, and shows the copies with their sizes and the thread the answer came on.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

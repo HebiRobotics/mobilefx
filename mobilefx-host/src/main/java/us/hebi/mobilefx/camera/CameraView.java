@@ -5,12 +5,12 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * CameraView as AVCaptureVideoPreviewLayer and CameraX's PreviewView: the live preview of MobileCamera in the scene,
- * with the style class camera-view. Create and use it on the FX thread. The preview runs from
+ * The live preview of MobileCamera in the scene, like AVCaptureVideoPreviewLayer on iOS and CameraX's PreviewView on
+ * Android, with the style class camera-view. Create and use it on the FX thread. The preview runs from
  * MobileCamera.startPreview() to stopPreview() and shows the whole frame letterboxed unless
- * MobileCamera.setPreviewFill(true). Taps go to the nodes over it, as interactive is false by default. The platform's
- * preview is one view, so one CameraView shows at a time. close() closes the preview, and a CameraView made afterwards
- * gets a new one. On the desktop it shows NativeView's placeholder.
+ * MobileCamera.setPreviewFill(true). Taps go to the nodes over it, since interactive is false by default. The
+ * platform's preview is one view, so one CameraView shows at a time. close() closes the preview, and a CameraView
+ * made afterwards gets a new one. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

@@ -29,10 +29,14 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
- * platform's choice, the host's frame counter, the slow paths' outlines ({@link SlowPathsOverlay}), in dev mode the test
- * pages that the tests and the device scripts open, and the app's version and what it is, with its open source licenses and the
- * export of the pages and of this one ({@link SamplerExport})
+ * The sampler's settings as a phone's settings screen:
+ * <ul>
+ * <li>the look and the motion, as values that open their platform's choice,
+ * <li>the host's frame counter and the slow paths' outlines ({@link SlowPathsOverlay}),
+ * <li>in dev mode the test pages opened by the tests and the device scripts,
+ * <li>and the app's version and what it is, with its open source licenses and the export of the pages and of this one
+ * ({@link SamplerExport}).
+ * </ul>
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -95,7 +99,7 @@ final class SettingsPage extends Page {
         return ListItem.toggle("Frame counter", MobileFx.frameCounterProperty());
     }
 
-    // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
+    // the test pages in a catalog of their own, pushed on the tab. Its rows push their pages.
     private ListItem checks(List<SamplerPage> pages) {
         return ListItem.disclosure("Test pages", () -> {
             var catalog = new Catalog("Test pages", pages);

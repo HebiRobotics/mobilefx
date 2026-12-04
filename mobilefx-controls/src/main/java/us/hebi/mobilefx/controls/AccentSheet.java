@@ -11,16 +11,17 @@ import java.util.Map;
 
 /**
  * The color tokens of an accent seed, as a stylesheet in a data: URI that {@link MobileTheme} adds to each scene.
- * Android takes Material 3's tonal spot scheme of the seed, the tones of the roles as material-color-utilities'
- * ColorSpec2021 has them at standard contrast, where its contrast curves leave them as they are. iOS tints only
- * the primary and keeps the system's neutrals.
+ * Android takes Material 3's tonal spot scheme of the seed. The tones of the roles are those of
+ * material-color-utilities' ColorSpec2021 at standard contrast, where its contrast curves leave them unchanged. iOS
+ * tints only the primary and keeps the system's neutrals.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
  */
 final class AccentSheet {
 
-    // the root in the scene's scheme and the containers with dark-scheme or light-scheme in theirs, null without a seed
+    // the root in the scene's scheme, and the containers with dark-scheme or light-scheme in theirs. Null without a
+    // seed
     static String of(MobileOs platform, boolean dark, Color light, Color darkSeed) {
         if (light == null && darkSeed == null) {
             return null;
@@ -37,8 +38,8 @@ final class AccentSheet {
         return lastSheet;
     }
 
-    // a part with the style class in the platform and scheme of the root above it and the containers with dark-scheme
-    // or light-scheme in it in theirs, as the part's own stylesheet
+    // a part with the style class in the platform and scheme of the root above it, and the containers with
+    // dark-scheme or light-scheme in it in theirs, as the part's own stylesheet
     static String scoped(String styleClass, Color light, Color darkSeed) {
         var css = new StringBuilder();
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -73,8 +74,8 @@ final class AccentSheet {
         };
     }
 
-    // the roles of _android-palette.scss, primary at the seed's own chroma as SchemeFidelity, so a brand color keeps
-    // its saturation, secondary 16, tertiary 24 at the hue turned by 60, neutral 6 and neutral variant 8 as
+    // the roles of _android-palette.scss: primary at the seed's own chroma as in SchemeFidelity, so a brand color
+    // keeps its saturation. Secondary 16, tertiary 24 at the hue turned by 60, neutral 6, and neutral variant 8 as in
     // SchemeTonalSpot
     private static Map<String, String> android(boolean dark, int seed) {
         var hct = Hct.fromInt(seed);
@@ -137,17 +138,18 @@ final class AccentSheet {
         return tokens;
     }
 
-    // the seed fills and writes as UIKit's tint, which a light seed leaves hard to read as text
+    // the seed fills and colors text as UIKit's tint does, which makes a light seed hard to read as text
     private static Map<String, String> ios(boolean dark, int seed) {
         var tokens = new LinkedHashMap<String, String>();
         tokens.put("primary", hex(seed));
-        // white as on UIKit's filled buttons, black only on a tint too light for it
+        // white as on UIKit's filled buttons, and black only on a tint too light for white
         int onPrimary = contrast(seed, WHITE) >= 3 ? WHITE : BLACK;
         tokens.put("on-primary", hex(onPrimary));
-        // UIButton.Configuration.tinted's fill, measured on the iPhone as the tint at 18 % over white and 25 % over black
+        // UIButton.Configuration.tinted's fill, measured on the iPhone as the tint at 18 % over white and 25 % over
+        // black
         tokens.put("primary-container", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.25 : 0.18)));
-        // the highlighted buttons, measured on the iPhone: the plain label and
-        // the filled fill, the filled label, the tinted fill and label, at a lower alpha in light, lighter in dark
+        // the highlighted buttons, measured on the iPhone: the plain label, the filled fill, the filled label, and the
+        // tinted fill and label, at a lower alpha in light and lighter in dark
         tokens.put("button-primary-pressed", dark ? hex(blend(WHITE, seed, 0.2)) : rgba(seed, 0.75));
         tokens.put("button-on-primary-pressed", rgba(onPrimary, 0.75));
         tokens.put("button-primary-container-pressed", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.175 : 0.117)));

@@ -43,12 +43,12 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import java.util.function.IntConsumer;
 
 /**
- * Connects the system's software keyboard to the node that has the focus, the way a desktop
- * input method is, in place of the key by key input of JavaFX's own mobile ports: the keyboard's
- * editor in the host holds a copy of the node's text, selection and composed text, edits it with
- * its predictions, corrections and compositions, and every state it reaches is applied to the
- * node's EditableText. What changes there by other means goes to the host's copy. The node's
- * text is the one the app set for it, a text control's, or for any other node with input method
+ * Connects the system's software keyboard to the focused node, as a desktop input method is
+ * connected, in place of the key by key input of JavaFX's own mobile ports. The keyboard's editor
+ * in the host holds a copy of the node's text, selection, and composed text. It edits the copy with
+ * its predictions, corrections, and compositions, and every state it reaches is applied to the
+ * node's EditableText. Changes made there by other means go to the host's copy. The node's text is
+ * the one the app set for it, a text control's text, or for any other node with input method
  * requests what was typed into it.
  *
  * @author Florian Enner
@@ -64,7 +64,7 @@ final class TextInput {
         });
     }
 
-    // A window is added again whenever it shows
+    // Window.getWindows() adds a window each time it shows
     private static void watch(Window window) {
         if (window.getProperties().putIfAbsent(TextInput.class, true) == null) {
             window.sceneProperty().addListener((property, old, scene) -> watch(scene));
@@ -76,9 +76,9 @@ final class TextInput {
         if (scene == null || scene.getProperties().putIfAbsent(TextInput.class, true) != null) {
             return;
         }
-        // After the event that moved the focus, which is a touch that also puts the caret somewhere. The focus alone
-        // connects the keyboard's editor and leaves the keyboard down, as JavaFX also moves it to the first control
-        // after the owner left the scene
+        // After the event that moved the focus, which is a touch that also places the caret. The focus alone
+        // connects the keyboard's editor and leaves the keyboard down, since JavaFX also moves the focus to the first
+        // control after the owner left the scene
         scene.focusOwnerProperty().addListener(observable -> Platform.runLater(() -> {
             Node owner = scene.getFocusOwner();
             boolean ask = owner != null && owner == wanted;
@@ -97,8 +97,8 @@ final class TextInput {
                 disconnect();
             }
         }));
-        // a tap on the node or one that moved the focus to it, e.g. on a form field's label, asks for the keyboard,
-        // also for one that the user closed
+        // a tap on the node, or a tap that moved the focus to it, e.g. on a form field's label, asks for the keyboard,
+        // also for a keyboard the user closed
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             pressX = event.getSceneX();
             pressY = event.getSceneY();
@@ -126,7 +126,7 @@ final class TextInput {
         // after the action that Enter fires, unless that moved the focus itself
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             Node from = node;
-            // Shift+Enter in a text area is a new line also with an action key, Ctrl, Alt or Meta+Enter runs no action
+            // Shift+Enter in a text area is a new line also with an action key. Ctrl, Alt, or Meta+Enter runs no action
             if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner()
                     && !((event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown())
                     && isMultiLine(from))) {
@@ -142,7 +142,8 @@ final class TextInput {
                         }
                     });
                 } else if (!isMultiLine(from) || returnKeyOf(from) == ReturnKey.DONE) {
-                    // as the phones' hosts, also for a hardware Enter, and in a text area only for Done. The focus stays
+                    // as in the phones' hosts, also for a hardware Enter, and in a text area only for Done. The focus
+                    // stays
                     asked(false);
                     if (DesktopKeyboard.isEnabled()) {
                         textInput(Keys.NONE);
@@ -150,7 +151,7 @@ final class TextInput {
                 }
             }
         });
-        // the desktop's keys take Escape first, so HostApplication's back skips a press that they took
+        // the desktop's keys take Escape first, so HostApplication's back skips a press they took
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ESCAPE && DesktopKeyboard.isEnabled() && DesktopKeyboard.back()) {
                 event.consume();
@@ -158,8 +159,8 @@ final class TextInput {
         });
     }
 
-    // The next node in the scene that takes text, also one that Tab skips like a FormField's field, which takes the
-    // focus on a tap only
+    // The next node in the scene that takes text, also one that Tab skips, such as a FormField's field, which takes
+    // the focus only on a tap
     private static Node nextText(Node at, Node from, boolean[] passed) {
         if (at == from) {
             passed[0] = true;
@@ -182,7 +183,7 @@ final class TextInput {
         return null;
     }
 
-    // The focus for the node with its keyboard up, as a tap on it gives
+    // The focus for the node with its keyboard up, as a tap on it gives it
     static void showKeyboard(Node owner) {
         Scene scene = owner.getScene();
         owner.requestFocus();
@@ -195,7 +196,8 @@ final class TextInput {
         }
     }
 
-    // The keyboard of the node that keeps the focus goes, until a tap on the node or showKeyboard asks for it again
+    // The keyboard of the node that keeps the focus goes down, until a tap on the node or showKeyboard asks for it
+    // again
     static void hideKeyboard(Node owner) {
         if (owner == node) {
             asked(false);
@@ -222,8 +224,8 @@ final class TextInput {
         keyboardOwner.set(ask ? node : null);
     }
 
-    // A click on the node or inside it that was released where it was pressed, so not the end of a scroll over
-    // it or a tap beside it
+    // A click on the node or inside it that was released where it was pressed. So not the end of a scroll over
+    // it, and not a tap beside it
     static boolean isTapOn(Node node, EventTarget target, double movedX, double movedY) {
         if (Math.hypot(movedX, movedY) > TAP_SLOP) {
             return false;
@@ -236,7 +238,7 @@ final class TextInput {
         return false;
     }
 
-    // Null for a node that takes no text, which a text control that is read-only does not either
+    // Null for a node that takes no text, which includes a read-only text control
     static EditableText textOf(Node owner) {
         if (owner == null || typeOf(owner) == Keys.NONE) {
             return null;
@@ -252,7 +254,7 @@ final class TextInput {
                 && !Boolean.FALSE.equals(owner.queryAccessibleAttribute(AccessibleAttribute.EDITABLE)) ? new TypedText(owner) : null;
     }
 
-    // Without asking the keyboard goes, also one that the node before had up
+    // Without asking, the keyboard goes down, also one that the previous node had up
     private static void connect(Node owner, EditableText text, boolean ask) {
         release();
         node = owner;
@@ -294,7 +296,8 @@ final class TextInput {
         return set != null ? set : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }
 
-    // iPadOS anchors its floating number pad at the node's frame as it is when asked, so a node without one asks after layout
+    // iPadOS attaches its floating number pad to the node's frame as it is when asked, so a node without one asks after
+    // layout
     private static void textInput(Keys type) {
         if (afterLayout != null) {
             afterLayoutScene.removePostLayoutPulseListener(afterLayout);
@@ -321,7 +324,7 @@ final class TextInput {
         textInputNow(type);
     }
 
-    // The desktop's keyboard capitalizes as the theme's phone
+    // The desktop's keyboard capitalizes like the theme's phone
     private static void textInputNow(Keys type) {
         boolean ios = DesktopKeyboard.isEnabled() ? MobileTheme.getPlatform() == MobileOs.IOS : MobilePlatform.isIos();
         textInput0(code(type), code(returnKeyOf(node)), autocorrects(node, type) ? 1 : 0, code(capitalizationOf(node, type, ios)),
@@ -426,7 +429,8 @@ final class TextInput {
         return owner != null && owner.getAccessibleRole() == AccessibleRole.TEXT_AREA;
     }
 
-    // iOS's bar with Done, by default for the pads without a return key. The iPad's one-time code has the full keyboard
+    // iOS's bar with Done, by default for the pads without a return key. The iPad's one-time code uses the full
+    // keyboard
     static boolean hasAccessory(Node owner, Keys type) {
         if (type == Keys.NONE) {
             return false;
@@ -455,7 +459,7 @@ final class TextInput {
         }
     }
 
-    // Looked at after the event that changed the node, which may change more
+    // Checked after the event that changed the node, which may change more
     private static void changed() {
         if (!applying && !checking) {
             checking = true;
@@ -484,7 +488,7 @@ final class TextInput {
         send();
     }
 
-    // Composed text becomes text as it is, which puts the caret behind it
+    // Composed text becomes text as it is, which puts the caret after it
     private static void endComposition() {
         if (node == null) {
             return;
@@ -534,8 +538,8 @@ final class TextInput {
 
     /* The keyboard's side */
 
-    // A state the keyboard's editor reached. One that was made before the host had the node's latest
-    // state is left out, the host starts over from that state anyway.
+    // A state the keyboard's editor reached. A state made before the host had the node's latest state
+    // is left out, since the host starts over from that state anyway.
     static void edited(int basedOn, String target, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
         if (node == null || basedOn != version) {
             return;
@@ -548,7 +552,7 @@ final class TextInput {
             select(selectionStart, selectionEnd);
         }
         read();
-        // a node that is not editable right now, or a formatter that wants it differently
+        // a node that is not editable right now, or a formatter that changes the text
         if (!text.equals(target) || start != selectionStart || end != selectionEnd) {
             takeFromNode();
         }
@@ -584,15 +588,15 @@ final class TextInput {
         }
     }
 
-    // The keyboard's selection counts in its own text. Where a formatter changed that, as a mask's separators, the
-    // caret stays where the formatter put it
+    // The keyboard's selection counts in its own text. Where a formatter changed that, such as a mask's separators,
+    // the caret stays where the formatter put it
     static boolean takesSelection(EditableText editable, String target, int selectionStart, int selectionEnd) {
         String now = editable.getText();
         return target.equals(now == null ? "" : now)
                 && (selectionStart != editable.getSelectionStart() || selectionEnd != editable.getSelectionEnd());
     }
 
-    // iOS's inline prediction: the rest of the word that the keyboard composes after the caret, which a space accepts
+    // iOS's inline prediction: the rest of the word composed by the keyboard after the caret, which a space accepts
     static int predictedEnd(Keys type, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
         return type == Keys.TEXT && selectionStart == selectionEnd
                 && selectionEnd > composingStart && selectionEnd < composingEnd ? composingEnd : selectionEnd;
@@ -617,7 +621,7 @@ final class TextInput {
         return same > 0 && Character.isLowSurrogate(a.charAt(a.length() - same)) ? same - 1 : same;
     }
 
-    // Not on the JVM, which has no keyboard and cannot pin, unless the desktop's keyboard is on
+    // Not on the JVM, which has no keyboard and cannot pin, unless the desktop keyboard is on
     private static void send() {
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
             if (DesktopKeyboard.isEnabled()) {
@@ -642,8 +646,8 @@ final class TextInput {
         Platform.runLater(() -> edited(basedOn, target, selectionStart, selectionEnd, composingStart, composingEnd));
     }
 
-    // What the keyboard does not edit the text with, and iOS's hardware Shift+Return. Android's host sends these to glass
-    // as the keys they are
+    // Keys the keyboard does not edit the text with, and iOS's hardware Shift+Return. Android's host sends these to
+    // glass as plain keys
     @CEntryPoint(name = "mobilefx_host_text_key")
     static void key(IsolateThread thread, int key) {
         Platform.runLater(() -> {
@@ -657,6 +661,7 @@ final class TextInput {
     }
 
     // A new line in a text area with an action key. JavaFX binds only an unshifted Enter, so elsewhere it is a Return
+    // key
     private static void shiftEnter() {
         if (node != null && isMultiLine(node) && returnKeyOf(node) != ReturnKey.DEFAULT) {
             press(node, KeyCode.ENTER, true);
@@ -672,7 +677,7 @@ final class TextInput {
         }
     }
 
-    // Android's back ahead of the keyboard, which the host sends while the node has a selection, as TextView's
+    // Android's back ahead of the keyboard, sent by the host while the node has a selection, as TextView's
     // onKeyPreIme stops its selection mode
     @CEntryPoint(name = "mobilefx_host_text_back")
     static void back(IsolateThread thread) {
@@ -691,8 +696,8 @@ final class TextInput {
         }
     }
 
-    // [scene px] x, y, width and height of where the node draws that part of its text, or of the node. On the FX
-    // thread, for iOS to put what it shows next to the text
+    // [scene px] x, y, width, and height of where the node draws that part of its text, or of the node. On the FX
+    // thread, for iOS to place what it shows next to the text
     @CEntryPoint(name = "mobilefx_host_text_bounds")
     static void bounds(IsolateThread thread, int from, int to, CDoublePointer bounds) {
         try {
@@ -709,7 +714,7 @@ final class TextInput {
         }
     }
 
-    // [scene px] x, y, width and height of the node. On the FX thread, for iOS to give its input view the node's frame
+    // [scene px] x, y, width, and height of the node. On the FX thread, for iOS to give its input view the node's frame
     @CEntryPoint(name = "mobilefx_host_text_node_bounds")
     static void nodeBounds(IsolateThread thread, CDoublePointer bounds) {
         try {
@@ -730,8 +735,8 @@ final class TextInput {
         }
     }
 
-    // A line of no width behind the character before the caret, or else in front of the one after it. Null next to
-    // line breaks only, as on an empty line, where the node's bounds stay the answer
+    // A line of no width after the character before the caret, or else before the one after it. Null next to
+    // line breaks only, as on an empty line, where the node's bounds are used instead
     static Bounds caret(EditableText editable, String text, int at) {
         Bounds before = at > 0 && at <= text.length() && text.charAt(at - 1) != '\n' ? editable.getBounds(at - 1, at) : null;
         if (before != null) {
@@ -750,7 +755,7 @@ final class TextInput {
     private static final double TAP_SLOP = 10; // [scene px] between a tap's press and its release
 
     // FX thread only
-    private static Node node; // the one that has the focus
+    private static Node node; // the focused node
     private static Runnable afterLayout; // asks for the keyboard of a node that had no size yet, once it has one
     private static Scene afterLayoutScene;
     private static EditableText editable; // what the keyboard writes into
@@ -768,13 +773,13 @@ final class TextInput {
     private static double pressX; // [scene px] of the last press
     private static double pressY;
     private static Node pressOwner; // the focus owner at the last press
-    private static boolean pressKeepsKeys; // the last press was on the desktop keyboard, a button or the edit menu
-    static IntConsumer jvmKeyboard; // told the Keys numbers that the JVM, which has no keyboard, is asked for, in tests
+    private static boolean pressKeepsKeys; // the last press was on the desktop keyboard, a button, or the edit menu
+    static IntConsumer jvmKeyboard; // gets the Keys numbers requested from the JVM, which has no keyboard, in tests
 
     // ================== NATIVE SECTION ==================
 
-    // Starts the keyboard of that Keys on the state sent before, NONE hides it. The return key, 1 for corrections,
-    // the capitalization and the content type, 1 for iOS's bar with Done over it, 1 for a multi-line node
+    // Starts the keyboard of that Keys on the state sent before, and NONE hides it. The return key, 1 for corrections,
+    // the capitalization and the content type, 1 for iOS's bar with Done over it, and 1 for a multi-line node
     private static void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
         if (DesktopKeyboard.isEnabled()) {
             DesktopKeyboard.textInput(keys, returnKey, capitalization, accessory);
@@ -795,7 +800,7 @@ final class TextInput {
         MobileNatives.missing();
     }
 
-    // UTF-16. On iOS the FX thread is the host's main thread, which the keyboard's edits arrive on
+    // UTF-16. On iOS the FX thread is the host's main thread, where the keyboard's edits arrive
     private static void textState0(int version, PointerBase chars, int length, int selectionStart, int selectionEnd) {
         MobileNatives.missing();
     }

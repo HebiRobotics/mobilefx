@@ -39,13 +39,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * TopAppBar as UINavigationBar and Material 3's top app bar: the bar of a page with an optional navigation button,
- * the title, action buttons and an overflow menu. The contextual state
- * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
- * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
- * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
- * For both it moves the content of the page's ScrollPane into a column of its own below the title, which is the
- * ScrollPane's content from then on.
+ * TopAppBar as UINavigationBar. On Android it is Material 3's top app bar. It is the bar of a page with an optional
+ * navigation button, the title, action buttons, and an overflow menu. The contextual state turns it into the selection
+ * bar ("3 selected") in the accent color. A medium or large title sits on top of the page's scrolling content and
+ * collapses into the bar's own title as it scrolls. A {@link SearchBar} takes the title's place on Android and sits
+ * below the large title on iOS. For both, the bar moves the content of the page's ScrollPane into a column of its own
+ * below the title. That column is the ScrollPane's content from then on.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -55,17 +54,17 @@ import java.util.Map;
 public class TopAppBar extends HBox {
 
     /**
-     * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on
-     * Android and both UINavigationBar's large title on iOS, which has one size.
+     * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on Android. On
+     * iOS both are UINavigationBar's large title, which has one size.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum TitleSize {SMALL, MEDIUM, LARGE}
 
     /**
-     * Material 3's scroll behaviors of the top app bar: PINNED stays, ENTER_ALWAYS hides with the finger as the
-     * page scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is
-     * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling that the page's end stopped. iOS
-     * keeps the bar pinned.
+     * Material 3's scroll behaviors of the top app bar. PINNED stays. ENTER_ALWAYS hides with the finger as the page
+     * scrolls down and shows again with the finger on any scroll up. At rest it shows or hides whole, whichever is
+     * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling stopped by the page's end. iOS keeps
+     * the bar pinned.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ScrollBehavior {PINNED, ENTER_ALWAYS}
@@ -74,7 +73,7 @@ public class TopAppBar extends HBox {
         getStyleClass().add("top-app-bar");
         this.title.getStyleClass().addAll("title", TextRole.BAR_TITLE.getStyleClass());
         largeTitleText.textProperty().bind(this.title.textProperty());
-        // read as a heading, as UINavigationBar's title is, also on Android where Compose marks none (README)
+        // read as a heading, as UINavigationBar's title is, also on Android, where Compose marks none (README)
         this.title.setAccessibleRoleDescription(HEADING);
         largeTitleText.setAccessibleRoleDescription(HEADING);
         column.getStyleClass().add("large-title-content");
@@ -117,7 +116,7 @@ public class TopAppBar extends HBox {
         });
         navigation.getStyleClass().add("navigation");
         actions.getStyleClass().add("actions");
-        // the title truncates, the buttons keep their size
+        // the title truncates, and the buttons keep their size
         navigation.setMinWidth(Region.USE_PREF_SIZE);
         actions.setMinWidth(Region.USE_PREF_SIZE);
         // centered in a bar taller than they are, Material's 64 dp around its 48 dp buttons
@@ -183,10 +182,10 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * The buttons on the right, before the FAB's action that a shell adds on iOS. Those beyond {@link #maxActionsProperty()}
-     * or the bar's width go into the overflow menu from the last, as Compose's AppBarRow and UINavigationBar's items do:
-     * an {@link IconButton}, a ToggleButton or a Button with words unless {@link #setPinned pinned}, any other node
-     * stays in the bar.
+     * The buttons on the right, before the FAB's action added by a shell on iOS. Those beyond
+     * {@link #maxActionsProperty()} or the bar's width go into the overflow menu, starting from the last, as Compose's
+     * AppBarRow and UINavigationBar's items do. This applies to an {@link IconButton}, a ToggleButton, or a Button with
+     * words, unless {@link #setPinned pinned}. Any other node stays in the bar.
      */
     public final ObservableList<Node> getActions() {
         return actionButtons;
@@ -218,7 +217,8 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * The most actions the bar shows, the others go into the overflow menu, Compose's maxItemCount. Unlimited by default.
+     * The most actions the bar shows, Compose's maxItemCount. The others go into the overflow menu. Unlimited by
+     * default.
      */
     public final IntegerProperty maxActionsProperty() {
         return maxActions;
@@ -233,8 +233,8 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * The items that are always in the overflow menu, after the actions that went there, UIKit's
-     * additionalOverflowItems
+     * The items that are always in the overflow menu, after the actions that went into the menu. UIKit's
+     * additionalOverflowItems.
      */
     public final ObservableList<MenuItem> getOverflowItems() {
         return overflowItems;
@@ -250,9 +250,9 @@ public class TopAppBar extends HBox {
     }
 
     // The actions, the overflow button while there are actions or items, then the FAB's action. The layout only shows
-    // and hides them, so each is styled in the CSS pass before it.
+    // and hides them, so each is styled in the CSS pass before the layout.
     private void layoutActions() {
-        // a removed action leaves shown, as it came
+        // a removed action leaves visible, as it came
         for (Node action : overflowed) {
             if (!actionButtons.contains(action)) {
                 Nodes.setShown(action, true);
@@ -292,9 +292,9 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // From the last, the unpinned actions with a menu item go into the overflow menu beyond maxActions and while they
-    // would take more than the bar leaves them next to the navigation and the title's minimum. The widths of the
-    // buttons decide alone, so a layout ends where it started.
+    // Starting from the last, the unpinned actions with a menu item go into the overflow menu beyond maxActions. They
+    // also go while they would take more room than the bar leaves next to the navigation and the title's minimum. Only
+    // the widths of the buttons decide, so a layout ends where it started.
     private void fitActions() {
         var out = new ArrayList<Node>();
         int shown = actionButtons.size();
@@ -351,7 +351,7 @@ public class TopAppBar extends HBox {
             width += overflowWidth();
             count++;
         }
-        // not the iOS twin that Android hides
+        // not the FAB's iOS button, which Android hides
         if (fabAction != null && fabAction.isManaged()) {
             width += widthOf(fabAction);
             count++;
@@ -364,13 +364,13 @@ public class TopAppBar extends HBox {
         return widthOf(overflowButton());
     }
 
-    // as HBox lays it out, e.g. an icon button's 48 px target around a smaller icon
+    // as HBox lays it out, such as an icon button's 48 px target around a smaller icon
     private double widthOf(Node node) {
         return snapSizeX(Math.max(node.minWidth(-1), node.prefWidth(-1)));
     }
 
     /**
-     * The bar's title, which a medium or large title shows as well. Empty by default.
+     * The bar's title, also shown by a medium or large title. Empty by default.
      */
     public final StringProperty titleProperty() {
         return title.textProperty();
@@ -385,10 +385,11 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * A node in the bar's title, as UIKit's titleView and the title slot of Compose's and Flutter's app bars: in its
-     * place while the title is empty, before its text otherwise. With a medium or large title it shows alone in the bar
-     * at every offset, as UIKit's titleView, and the large title shows the text only, its band left blank while the
-     * title is empty. The contextual bar shows the text only, as the Files app's select mode.
+     * A node in the bar's title, as UIKit's titleView. Compose's app bars have a title slot for it. Flutter's do too.
+     * It takes the title's place while the title is empty, otherwise it sits before the text. With a medium or large
+     * title it shows alone in the bar at every offset, as UIKit's titleView. The large title then shows only the text,
+     * and its band stays blank while the title is empty. The contextual bar shows only the text, as the Files app's
+     * select mode does.
      */
     public final ObjectProperty<Node> titleGraphicProperty() {
         return title.graphicProperty();
@@ -403,9 +404,10 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * A line below the title, UINavigationItem's subtitle and the subtitle of Compose's top app bars, null or empty for
-     * none. It shows below the bar's title, which gets smaller on iOS, under its text past a title graphic, and below
-     * the medium or large title, whose band grows for it. The contextual bar leaves it out, and so does a title graphic over a medium or large title.
+     * A line below the title, UINavigationItem's subtitle and the subtitle of Compose's top app bars. Null or empty for
+     * none. It shows below the bar's title, which gets smaller on iOS. With a title graphic it starts under the text,
+     * past the graphic. It also shows below the medium or large title, whose band grows for it. The contextual bar
+     * leaves it out, and so does a title graphic over a medium or large title.
      */
     public final StringProperty subtitleProperty() {
         return subtitle.textProperty();
@@ -421,8 +423,8 @@ public class TopAppBar extends HBox {
 
     /**
      * Takes effect when the page shows next, and only for a page whose content is a ScrollPane or a
-     * {@link PullToRefresh}. Its content, also one set later, then gets wrapped in a VBox
-     * ("large-title-content") below the title.
+     * {@link PullToRefresh}. Its content, also one set later, is then wrapped in a VBox ("large-title-content") below
+     * the title.
      */
     public final ObjectProperty<TitleSize> titleSizeProperty() {
         return titleSize;
@@ -437,12 +439,12 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * A search bar in the app bar, null for none. On Android Compose's AppBarWithSearch: in place of the title
-     * between the navigation and the action buttons, also for a medium or large title, which it replaces. On iOS
-     * UINavigationItem's searchController stacked below the medium or large title, which needs a page whose content
-     * is a ScrollPane or a PullToRefresh: it scrolls away with the title as with hidesSearchBarWhenScrolling
-     * and both snap at rest. iOS leaves it out below a small title. The contextual bar replaces it on Android while
-     * it shows, iOS keeps it as in UIKit's edit mode.
+     * A search bar in the app bar, null for none. On Android it is Compose's AppBarWithSearch, in place of the title
+     * between the navigation and the action buttons. It also replaces a medium or large title. On iOS it is
+     * UINavigationItem's searchController stacked below the medium or large title. That needs a page whose content is a
+     * ScrollPane or a PullToRefresh. It scrolls away with the title as with hidesSearchBarWhenScrolling, and both snap
+     * at rest. iOS leaves it out below a small title. On Android the contextual bar replaces it while the contextual
+     * bar shows. iOS keeps it, as in UIKit's edit mode.
      */
     public final ObjectProperty<SearchBar> searchProperty() {
         return search;
@@ -456,7 +458,7 @@ public class TopAppBar extends HBox {
         search.set(bar);
     }
 
-    // Compose's AppBarWithSearch on Android, under the large title in the page's column on iOS
+    // Compose's AppBarWithSearch on Android. On iOS under the large title in the page's column.
     private void placeSearch() {
         var bar = getSearch();
         if (placed != null && placed != bar) {
@@ -484,7 +486,7 @@ public class TopAppBar extends HBox {
         }
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
         collapse();
-        // also from the shell's every chrome pass, which must not lay the page out anew
+        // also from each of the shell's chrome passes, which must not lay the page out anew
         if (scroll != null && scroll.getContent() == column) {
             var stacked = stacked(column.getChildren().getLast());
             if (!column.getChildren().equals(stacked)) {
@@ -494,7 +496,7 @@ public class TopAppBar extends HBox {
     }
 
     // Compose's AppBarWithSearch pads the search bar by SearchBarAsTopBarPadding beside the navigation icon and the
-    // actions, the bar's own padding at its ends
+    // actions. At its ends it uses the bar's own padding.
     private void markSearchNeighbors() {
         var bar = getSearch();
         if (bar != null) {
@@ -507,7 +509,7 @@ public class TopAppBar extends HBox {
         return material && getSearch() != null;
     }
 
-    // Material's contextual bar shows the title in the search bar's place, and keeps the large title out as it was
+    // Material's contextual bar shows the title in the search bar's place, and keeps the large title out as before
     private boolean isSearchInRow() {
         return isSearchInBar() && !contextual;
     }
@@ -518,7 +520,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh
+     * Only for a page whose content is a ScrollPane with the theme's skin, also inside a PullToRefresh
      */
     public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
         return scrollBehavior;
@@ -532,7 +534,7 @@ public class TopAppBar extends HBox {
         scrollBehavior.set(behavior);
     }
 
-    // The page's ScrollPane that ENTER_ALWAYS follows and :scrolled tells, once, from the shell
+    // The page's ScrollPane, followed by ENTER_ALWAYS and :scrolled. Set once by the shell.
     void enterWith(ScrollPane scroll) {
         if (enterScroll != null) {
             return;
@@ -558,23 +560,24 @@ public class TopAppBar extends HBox {
         showScrolled();
     }
 
-    // Material's scrolled container color, as Compose's small bar once the content is under it by more than 1 % of the
-    // row. The medium and large bars blend it with the title's collapse, see blend.
+    // Material's scrolled container color, as on Compose's small bar once the content is under it by more than 1 % of
+    // the row. The medium and large bars blend it with the title's collapse, see blend.
     private void showScrolled() {
         double row = Math.max(0, getHeight() - snappedTopInset());
         pseudoClassStateChanged(SCROLLED, getTitleSize() == TitleSize.SMALL
                 && Scrolling.getOffset(enterScroll) > SCROLLED_FRACTION * row);
     }
 
-    // only with a bar that settles, a page's pane that may scroll sideways keeps its own otherwise (Scrolling.along)
+    // Only with a bar that snaps at rest. Otherwise a page's pane that may scroll sideways keeps its own
+    // (Scrolling.along).
     private void restWith() {
         if (enterScroll != null && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS) {
             Scrolling.install(enterScroll).onRest(this::rest, this::getHeight).onEdgeFling(this::settle);
         }
     }
 
-    // Compose's settleAppBar after a fling that the page's end stopped: the bar alone goes on with the speed that
-    // was left on Android's fling spline, and snaps from where that ends
+    // Compose's settleAppBar after a fling stopped by the page's end. Only the bar goes on, with the speed left on
+    // Android's fling spline, and snaps from where that ends.
     void settle(double velocity) {
         if (!isPartWay()) {
             return;
@@ -590,7 +593,7 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // the bar alone to its nearer end from rest, as rest() does with the content
+    // only the bar, to its nearer end from rest, as rest() does with the content
     private void snapBar() {
         if (!isPartWay()) {
             return;
@@ -611,16 +614,16 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // Material's ENTER_ALWAYS bar between more than 1 % and all of its row hidden, which Compose's settleAppBar settles
+    // Material's ENTER_ALWAYS bar with more than 1 % but not all of its row hidden, which Compose's settleAppBar snaps
     private boolean isPartWay() {
         double row = Math.max(0, getHeight() - snappedTopInset());
         return material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && !transparent
                 && -heightOffset >= SETTLE_FRACTION * row && heightOffset > -row;
     }
 
-    // The iPad's tab bar at the top in the bar's row, from the shell. A pushed page's small title goes to a row below it,
-    // which the stylesheet adds as the bar's bottom padding (:title-below). A tab's first page shows no title in the bar,
-    // as UIKit's.
+    // The iPad's tab bar at the top in the bar's row, from the shell. A pushed page's small title goes to a row below
+    // it, added by the stylesheet as the bar's bottom padding (:title-below). A tab's first page shows no title in the
+    // bar, as in UIKit.
     void setTitleBelow(boolean tabsInRow, boolean firstPage) {
         if (tabsInRow == this.tabsInRow && firstPage == this.firstPage) {
             return;
@@ -636,7 +639,7 @@ public class TopAppBar extends HBox {
         pseudoClassStateChanged(TITLE_BELOW, tabsInRow && !firstPage && titled && getTitleSize() == TitleSize.SMALL);
     }
 
-    // the bar's title gives way to the tab bar at the top, see setTitleBelow
+    // the bar's title makes room for the tab bar at the top, see setTitleBelow
     private boolean isTitleUnderTabs() {
         return tabsInRow && firstPage;
     }
@@ -646,7 +649,7 @@ public class TopAppBar extends HBox {
     }
 
     // The iPad's tab bar at the top from start to end in the shell, NaN for none, from the shell's layout. In the bar's
-    // first row the navigation and the actions keep out of it, as many actions as the room beside it leaves, and the
+    // first row the navigation and the actions keep out of it, with as many actions as the room beside it allows. The
     // title hides where it would lie under it.
     void setTabSpan(double start, double end) {
         if (Double.compare(start, tabStart) == 0 && Double.compare(end, tabEnd) == 0) {
@@ -657,9 +660,10 @@ public class TopAppBar extends HBox {
         requestLayout();
     }
 
-    // The tab bar in the bar's coordinates where it reaches the bar, at the bar's place in this layout, and on which
-    // side of it the navigation and the actions go: the navigation beyond it where it covers the bar's start, the
-    // actions before it where it leaves no room for the last of them at the end
+    // The tab bar in the bar's coordinates where it reaches the bar, at the bar's place in this layout. Also on which
+    // side of the tab bar the navigation and the actions go. The navigation goes beyond the tab bar where the tab bar
+    // covers the bar's start. The actions go before the tab bar where it leaves no room for the last of them at the
+    // end.
     private void spanTabs() {
         double x = 0;
         for (Node at = this; at != null && !(at instanceof Shell); at = at.getParent()) {
@@ -674,7 +678,7 @@ public class TopAppBar extends HBox {
                 && getWidth() - snappedRightInset() - tabRight - getSpacing() < widthOf(actions.getChildren().getLast());
     }
 
-    // after HBox's layout, by a translation as the title's
+    // after HBox's layout, by a translation like the title's
     private void keepClearOfTabs() {
         navigation.setTranslateX(navigationBeyondTabs ? tabRight + getSpacing() - navigation.getLayoutX() : 0);
         actions.setTranslateX(actionsBeforeTabs ? tabLeft - getSpacing() - actions.getWidth() - actions.getLayoutX() : 0);
@@ -694,7 +698,7 @@ public class TopAppBar extends HBox {
         placeSearch();
     }
 
-    // [px] between minus the row's height, the bar hidden up to the safe area's padding, and 0, as Compose's
+    // [px] between minus the row's height (the bar hidden up to the safe area's padding) and 0, as Compose's
     // TopAppBarState.heightOffset. Never more than the page is scrolled, so the content's top shows under the bar.
     private void setHeightOffset(double offset) {
         boolean follows = material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && enterScroll != null
@@ -707,8 +711,8 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // The row goes up under the safe area's padding, which keeps the bar's color, and the content shows on in the
-    // room the row left
+    // The row goes up under the safe area's padding, which keeps the bar's color. The content shows in the room the row
+    // left.
     private void applyHeightOffset() {
         double top = snappedTopInset();
         for (Node child : getChildren()) {
@@ -766,8 +770,8 @@ public class TopAppBar extends HBox {
         Scrolling.install(scroll).onRest(this::rest, this::getHeight);
     }
 
-    // UINavigationBar's large title shows whole or not at all once the page rests, and Material's ENTER_ALWAYS bar,
-    // as Compose's settleAppBar, by scrolling the content as far as the bar has to go. Package-private for the tests.
+    // Once the page rests, UINavigationBar's large title shows whole or not at all. So does Material's ENTER_ALWAYS
+    // bar, as Compose's settleAppBar. This scrolls the content as far as the bar has to go.
     double rest(double offset) {
         if (material) {
             if (!isPartWay()) {
@@ -776,7 +780,7 @@ public class TopAppBar extends HBox {
             double row = Math.max(0, getHeight() - snappedTopInset());
             return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
         }
-        // with iOS's search bar below it, which scrolls away along, hidesSearchBarWhenScrolling
+        // with iOS's search bar below it, which scrolls away with it, hidesSearchBarWhenScrolling
         double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
         if (scroll == null || scroll.getContent() != column || transparent || offset <= 0 || offset >= height) {
             return offset;
@@ -784,7 +788,7 @@ public class TopAppBar extends HBox {
         return offset < height * SNAP_FRACTION ? 0 : height;
     }
 
-    // a new content of the page goes below the title as well, the column itself stays
+    // new content of the page goes below the title as well, and the column itself stays
     private void wrap() {
         var content = scroll.getContent();
         if (content == null || content == column) {
@@ -796,9 +800,9 @@ public class TopAppBar extends HBox {
         collapse();
     }
 
-    // The large title scrolls with the content, also past the top, and the bar's own title fades in over
-    // the second half of its way under the bar. Each shows to a screen reader only while it shows. A title graphic
-    // stays in the bar alone meanwhile, UIKit's titleView.
+    // The large title scrolls with the content, also past the top. The bar's own title fades in over the second half
+    // of its way under the bar. A screen reader sees each only while it shows. A title graphic stays alone in the bar
+    // meanwhile, as UIKit's titleView.
     private void collapse() {
         double height = largeTitle.getHeight();
         if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar() || transparent) {
@@ -820,14 +824,15 @@ public class TopAppBar extends HBox {
         blend(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
     }
 
-    // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor, FastOutLinearInEasing(collapsedFraction)),
-    // here the scrolled color's layer over the bar's own, which the stylesheet colors on Android
+    // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor,
+    // FastOutLinearInEasing(collapsedFraction)). Here a layer of the scrolled color over the bar's own, colored by the
+    // stylesheet on Android.
     private void blend(double collapsedFraction) {
         scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
     }
 
-    // the bar's subtitle below its title while that shows its text, never in the contextual bar, and the large title's
-    // whenever there is one
+    // The bar's subtitle below its title while that shows its text, never in the contextual bar. The large title's
+    // subtitle whenever there is one.
     private void markSubtitled(boolean titleView) {
         boolean any = getSubtitle() != null && !getSubtitle().isEmpty();
         pseudoClassStateChanged(SUBTITLED, any && !titleView && !contextual && title.getParent() == this);
@@ -848,7 +853,7 @@ public class TopAppBar extends HBox {
         subtitle.setVisible(opacity > 0 && isSubtitled());
     }
 
-    // UIKit's scroll edge effect under the bar, which the shell puts over the top of the page's content
+    // UIKit's scroll edge effect under the bar, put over the top of the page's content by the shell
     Region getEdgeFade() {
         return edgeFade;
     }
@@ -858,8 +863,8 @@ public class TopAppBar extends HBox {
     }
 
     // Page.topAppBarTransparent, over the page's content, which runs on under it. A medium or large title shows as the
-    // small one meanwhile, under the bar it would cover the content's top, and iOS's search bar below it goes with it.
-    // An ENTER_ALWAYS bar stays put.
+    // small one meanwhile, since under the bar it would cover the content's top. iOS's search bar below it goes with
+    // it. An ENTER_ALWAYS bar stays put.
     void setTransparent(boolean value) {
         if (value == transparent) {
             return;
@@ -877,7 +882,7 @@ public class TopAppBar extends HBox {
 
     /**
      * A centered title (iOS) sits in the middle of the bar like UINavigationBar's. Where the buttons would cover it,
-     * iOS centers it between them and truncates it, Material moves it aside and truncates only what still does not fit.
+     * iOS centers it between them and truncates it. Material moves it aside and truncates only what still does not fit.
      */
     @Override
     protected void layoutChildren() {
@@ -907,8 +912,8 @@ public class TopAppBar extends HBox {
         if (!material && x != center - width / 2) {
             x = left + (right - left - width) / 2;
         }
-        // A managed child that is moved off HBox's place asks the bar for its next layout (Node.layoutX),
-        // which HBox then moves back: a layout on every pulse. A translation asks for none.
+        // A managed child moved off HBox's place asks the bar for its next layout (Node.layoutX). HBox then moves it
+        // back, which gives a layout on every pulse. A translation asks for none.
         title.resize(snapSizeX(width), title.getHeight());
         title.setTranslateX(snapPositionX(x) - title.getLayoutX());
         hideTitleUnderTabs(!below && !Double.isNaN(tabLeft) && x < tabRight && x + width > tabLeft);
@@ -916,7 +921,7 @@ public class TopAppBar extends HBox {
     }
 
     // Over the title's place, whose padding leaves the subtitle its line. Texts larger than their lines move apart by
-    // the same way until they touch, the row keeps its height as UINavigationBar's 54 pt and Compose's 64 dp.
+    // the same distance until they touch. The row keeps its height, as UINavigationBar's 54 pt and Compose's 64 dp do.
     private void placeSubtitle() {
         double overlap = 0;
         if (isSubtitled()) {
@@ -925,7 +930,7 @@ public class TopAppBar extends HBox {
             double subtitleStart = middle(subtitle, height) - lineHeight(subtitle) / 2;
             overlap = Math.max(0, titleEnd - subtitleStart);
         }
-        // less the way down to the row below the tab bar's
+        // less the distance down to the row below the tab bar's
         titleLift = snapSizeY(overlap / 2) - (isTitleBelow() ? snappedBottomInset() : 0);
         title.setTranslateY(heightOffset - titleLift);
         double before = beforeText();
@@ -953,9 +958,9 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * The selection bar of Material 3's contextual top app bar, whose close button takes the place of the navigation,
-     * e.g. the shell's back button, until it ends. iOS has no such bar and gets the same one in place of UIKit's edit
-     * mode. The page sets the title, e.g. "3 selected".
+     * The selection bar of Material 3's contextual top app bar. Its close button takes the place of the navigation,
+     * such as the shell's back button, until it ends. iOS has no such bar and gets the same one in place of UIKit's
+     * edit mode. The page sets the title, such as "3 selected".
      */
     public void setContextual(boolean value) {
         contextual = value;
@@ -969,7 +974,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Called after the close button or the shell's Back ended the contextual bar, e.g. to clear the selection
+     * Called after the close button or the shell's Back ended the contextual bar, such as to clear the selection
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onContextualCloseProperty() {
         return onContextualClose;
@@ -1025,9 +1030,9 @@ public class TopAppBar extends HBox {
     private Node fabAction;
     private final Label largeTitleText = new Label();
     private final Label largeSubtitleText = new Label();
-    // iOS 27's large title over its subtitle: the subtitle's baseline 16 pt above the bottom, the
-    // title's 6 pt above the subtitle's ascent, and the band as high as the title's ascent, the subtitle's line and
-    // these 22 pt, at least the theme's height. On SF's lines with the texts centered in them, as the themes do.
+    // iOS 27's large title over its subtitle. The subtitle's baseline is 16 pt above the bottom, and the title's 6 pt
+    // above the subtitle's ascent. The band is as high as the title's ascent, the subtitle's line, and these 22 pt, at
+    // least the theme's height. On SF's lines with the texts centered in them, as the themes do.
     private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText) {
         @Override
         protected double computePrefHeight(double width) {
@@ -1116,11 +1121,12 @@ public class TopAppBar extends HBox {
     // [em] of SF's ascent and descent, UIFont's on iOS 27
     private static final double SF_ASCENT = 0.952;
     private static final double SF_DESCENT = 0.241;
-    // [px] of the large subtitle's baseline above the band's bottom, and of the title's above the subtitle's ascent
+    // [px] of the large subtitle's baseline above the band's bottom, and of the title's baseline above the subtitle's
+    // ascent
     private static final double LARGE_SUBTITLE_BASELINE = 16;
     private static final double LARGE_SUBTITLE_GAP = 6;
-    // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back
-    // after a held drag of 30 pt, which scrolls 20 of its 52 pt
+    // of the large title's height under the bar from which it collapses at rest. Not measured. UIKit's goes back
+    // after a held drag of 30 pt, which scrolls 20 of its 52 pt.
     private static final double SNAP_FRACTION = 0.5;
     // of the row hidden from which the ENTER_ALWAYS bar hides at rest, Compose's collapsedFraction
     private static final double ENTER_SNAP_FRACTION = 0.5;
@@ -1130,8 +1136,8 @@ public class TopAppBar extends HBox {
     private static final double SNAP_PRECISION = 0.5;
     // of the row, Compose's overlappedFraction for the scrolled container color
     private static final double SCROLLED_FRACTION = 0.01;
-    // [px] the title keeps beside the actions, two of Material's 48 dp targets: a short title or a few letters of a
-    // long one on a 360 dp phone with a navigation button and four actions
+    // [px] the title keeps beside the actions, two of Material's 48 dp targets. That fits a short title, or a few
+    // letters of a long one, on a 360 dp phone with a navigation button and four actions.
     private static final double TITLE_MIN_WIDTH = 96;
     private static final Object PINNED = new Object(); // in the properties of an action
     private static final String HEADING = "heading"; // the role description AccessibleTree in mobilefx-host flags

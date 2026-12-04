@@ -3,8 +3,8 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * LatLngBounds as Google's LatLngBounds: the area between a southwest and a northeast corner, across the 180th
- * meridian where the northeast's longitude is the smaller.
+ * The area between a southwest and a northeast corner, as Google's LatLngBounds. It crosses the 180th meridian
+ * where the northeast's longitude is the smaller one.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

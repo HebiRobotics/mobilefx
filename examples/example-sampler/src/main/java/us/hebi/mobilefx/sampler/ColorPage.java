@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The theme's public color tokens as swatches ({@link ThemeTokens}), grouped as the roles, the platform's colors, the
- * tints and the avatar's, each looked up by its name, so they follow the appearance as it changes, with the color they
- * resolved to
+ * The theme's public color tokens as swatches ({@link ThemeTokens}), each with the color it resolved to. They are
+ * grouped as the roles, the platform's colors, the tints, and the avatar's colors. Each is looked up by its name, so it
+ * follows the appearance as it changes.
  *
  * @author Florian Enner
  * @since 23 Oct 2026

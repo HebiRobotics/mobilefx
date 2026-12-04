@@ -34,8 +34,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FormField's slots inside the field's outline, which the box around them draws then: Compose's 24 dp icon in its
- * 48 dp target with the text 4 dp after it, a prefix and suffix 2 dp from the text, UITextField's views inside its rect
+ * FormField's slots inside the field's outline, which the box around the slots draws. Compose's 24 dp icon sits in its
+ * 48 dp target with the text 4 dp after it, and a prefix and suffix 2 dp from the text. UITextField's views sit inside
+ * its rect.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

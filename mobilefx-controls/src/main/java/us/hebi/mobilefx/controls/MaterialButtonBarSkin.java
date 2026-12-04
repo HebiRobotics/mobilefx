@@ -13,11 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ButtonBar's own skin for the buttons of a Material 3 dialog: the dismissing actions before the
- * confirming ones, all at the trailing edge, each as wide as its label. Buttons that do not fit side
- * by side go onto rows below, the confirming one on top, as the FlowRow of Compose's AlertDialog.
- * ButtonBar picks its order and the least width by the desktop OS and makes the buttons equally wide,
- * which this replaces, an order that the app set stays. Public for the stylesheet, not API.
+ * ButtonBar's own skin for the buttons of a Material 3 dialog: the dismissing actions before the confirming ones, all
+ * at the trailing edge, each as wide as its label. Buttons that do not fit side by side go onto rows below, with the
+ * confirming one on top, as in the FlowRow of Compose's AlertDialog. ButtonBar picks its order and the least width by
+ * the desktop OS and makes the buttons equally wide. This skin replaces that, but an order set by the app stays.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -37,7 +37,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         control.getButtons().addListener(buttonsChanged);
         hugLabels();
         // ButtonBarSkin's row, whose 10 px between the buttons are set in Java, out of a user-agent stylesheet's reach.
-        // Its constructor adds it last, after what the other theme's skin may still have there.
+        // ButtonBarSkin's constructor adds the row last, after the children that the other theme's skin may have left.
         row = getChildren().getLast() instanceof HBox box ? box : null;
         if (row != null) {
             row.setSpacing(BUTTON_SPACING);
@@ -49,7 +49,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         double rowWidth = (width >= 0 ? width : getSkinnable().getWidth()) - leftInset - rightInset;
         var rows = rows(rowWidth);
         if (rows.size() < 2) {
-            // the row's for the width, at which a label that wraps takes more lines
+            // the row's for the width, since at that width a label that wraps takes more lines
             return rows.isEmpty() ? super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)
                     : topInset + row.prefHeight(rowWidth) + bottomInset;
         }
@@ -69,7 +69,8 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
             stacked = rows.size() > 1;
             getSkinnable().requestLayout();
         }
-        // out of the row's own layout while they are on rows, which would squeeze them side by side
+        // the buttons out of the row's own layout while they are on rows, since that layout would squeeze them side by
+        // side
         for (List<Node> buttons : rows) {
             buttons.forEach(button -> button.setManaged(!stacked));
         }
@@ -91,7 +92,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         }
     }
 
-    // The shown buttons from the confirming one on, each row filled from the trailing edge, one row while they fit
+    // The shown buttons from the confirming one on, each row filled from the trailing edge, and one row while they fit
     private List<List<Node>> rows(double width) {
         var rows = new ArrayList<List<Node>>();
         if (row == null || width <= 0) {
@@ -125,7 +126,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         return rows;
     }
 
-    // as the row would size it, at least its least size, e.g. the 48 dp target around the 40 dp button
+    // as the row would size it, at least its least size, such as the 48 dp target around the 40 dp button
     private double width(Node button) {
         return snapSizeX(Math.max(button.minWidth(-1), button.prefWidth(-1)));
     }
@@ -162,7 +163,7 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         super.dispose();
     }
 
-    // Takes the buttons out of ButtonBar's uniform width and off the width that it left on them
+    // Takes the buttons out of ButtonBar's uniform width and clears the width it left on them
     private void hugLabels() {
         for (Node button : getSkinnable().getButtons()) {
             if (ButtonBar.isButtonUniformSize(button)) {

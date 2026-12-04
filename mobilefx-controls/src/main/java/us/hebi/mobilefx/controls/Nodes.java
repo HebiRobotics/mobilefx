@@ -38,8 +38,8 @@ public final class Nodes {
     }
 
     /**
-     * Saves the node as it shows now as a PNG in the window's pixels, e.g. a page on the phone to pull off later. FX
-     * thread only.
+     * Saves the node as it shows now as a PNG in the window's pixels, such as a page on the phone to pull off later.
+     * FX thread only.
      */
     public static Path saveSnapshot(Node node, Path file) {
         if (!Platform.isFxApplicationThread()) {

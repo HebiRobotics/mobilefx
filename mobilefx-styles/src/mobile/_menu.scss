@@ -1,11 +1,11 @@
-// The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and
-// ComboBox's list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a 1 pt line inset
-// 24.5 pt between groups with 10 pt of air each side and a checkmark on the left of the selected item; Material
-// 3's menu on Android, 48 dp rows, a divider between groups and a radio button or check box at the end of a
-// checkable item, the selected item of a ChoiceBox's or ComboBox's in a container color. -color-menu-bg is the
-// container, -color-menu-separator the lines, -color-menu-selected that fill, none on iOS. A ChoiceBox drops its menu below the box,
-// a ComboBox's list scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed
-// box of both is as wide as -mobile-width says.
+// The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and ComboBox's
+// list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a 1 pt line inset 24.5 pt between
+// groups with 10 pt of air each side and a checkmark on the left of the selected item. Material 3's menu on Android, 48
+// dp rows, a divider between groups and a radio button or check box at the end of a checkable item, the selected item
+// of a ChoiceBox's or ComboBox's in a container color. -color-menu-bg is the container, -color-menu-separator the
+// lines, -color-menu-selected that fill, none on iOS. A ChoiceBox drops its menu below the box, a ComboBox's list
+// scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed box of both is as wide as
+// -mobile-width says.
 @use "sass:math";
 @use "config" as cfg;
 @use "icons";
@@ -128,8 +128,8 @@ $list-max-width: null !default;
       -fx-padding: 0;
     }
 
-    // UIMenu's destructive action in red, as the action sheet's and the alert's; Compose has no such item, an app
-    // colors it by hand
+    // UIMenu's destructive action in red, as the action sheet's and the alert's. Compose has no such item, so an
+    // app colors it by hand
     &.destructive > .label, &.destructive:focused > .label {
       -fx-text-fill: -color-error;
     }
@@ -139,7 +139,8 @@ $list-max-width: null !default;
     }
 
     // UIMenu's disabled row, measured on the iPhone, iOS 27: the title, a destructive one too, the image and the
-    // checkmark in tertiaryLabel, not faded; before the section title below, which is a disabled item in its own color
+    // checkmark in tertiaryLabel, not faded. This rule comes before the section title below, which is a disabled item
+    // in its own color
     @if $ios {
       &:disabled > .label, &.destructive:disabled > .label {
         -fx-text-fill: -color-content-disabled;
@@ -478,8 +479,8 @@ $list-max-width: null !default;
   -fx-skin: "us.hebi.mobilefx.controls.ScrollingComboBoxSkin";
 }
 
-// ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its shape
-// around the box's end, the open button keeps the ComboBox's gap to the label.
+// ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its
+// shape around the box's end, the open button keeps the ComboBox's gap to the label.
 .choice-box {
   -fx-skin: "us.hebi.mobilefx.controls.DropDownChoiceBoxSkin";
 
@@ -488,8 +489,8 @@ $list-max-width: null !default;
   }
 }
 
-// A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android, as a
-// SplitMenuButton's from its arrow
+// On iOS a MenuButton's menu keeps the touch that opened it. On Android it opens when the finger lifts, as a
+// SplitMenuButton's does from its arrow.
 .menu-button, .split-menu-button {
   -fx-skin: "us.hebi.mobilefx.controls.TouchMenuButtonSkin";
 }

@@ -10,8 +10,8 @@ import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.platform.MobilePlatform;
 
 /**
- * MobilePlatform: opens a web page in the system's browser, tells and asks for the permissions
- * of the camera and the location, and opens the app's settings.
+ * MobilePlatform: opens a web page in the system's browser, checks and asks for the permissions of the camera and the
+ * location, and opens the app's settings.
  *
  * @author Florian Enner
  * @since 15 Oct 2026

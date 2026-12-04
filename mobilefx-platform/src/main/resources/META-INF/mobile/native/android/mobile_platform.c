@@ -12,12 +12,12 @@
 #include <android/log.h>
 #include "mobile_platform_isolate.h"
 
-// ELF's counterpart to a framework auto-link, lld adds -llog to the image's link
+// ELF's counterpart to a framework auto-link: lld adds -llog to the image's link
 #pragma comment(lib, "log")
 
 #define LOG_TAG "mobile-platform"
 
-// Entry points of the image, whose header does not exist yet when this compiles
+// Entry points of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 void mobile_platform_back(void *thread);
@@ -204,8 +204,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePow
     mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, batteryState, thermalState);
 }
 
-// MobilePermission.android in the image calls this directly. The return value is
-// MobileHost.requestPermissions', -1 also when Dalvik could not be reached
+// Called by MobilePermission.android. Returns the value of
+// MobileHost.requestPermissions, -1 also when Dalvik could not be reached
 int mobile_platform_request_permissions(char **names, int count, long long request) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -227,8 +227,8 @@ int mobile_platform_request_permissions(char **names, int count, long long reque
     return state;
 }
 
-// MobilePermission.android in the image calls this directly. The return value is
-// MobileHost.checkPermission's, 1 (denied) also when Dalvik could not be reached
+// Called by MobilePermission.android. Returns the value of
+// MobileHost.checkPermission, 1 (denied) also when Dalvik could not be reached
 int mobile_platform_check_permission(char *name) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -249,7 +249,7 @@ int mobile_platform_check_permission(char *name) {
     return status;
 }
 
-// MobilePlatform.haptic in the image calls this directly
+// Called by MobilePlatform.haptic
 void mobile_platform_haptic(int kind) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -263,14 +263,14 @@ void mobile_platform_haptic(int kind) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// MobilePlatform.clockNanos in the image calls this directly: elapsedRealtimeNanos
+// Called by MobilePlatform.clockNanos: elapsedRealtimeNanos
 long long mobile_platform_clock_nanos(void) {
     struct timespec now;
     clock_gettime(CLOCK_BOOTTIME, &now);
     return (long long) now.tv_sec * 1000000000LL + now.tv_nsec;
 }
 
-// MobilePlatform.openAppSettings in the image calls this directly
+// Called by MobilePlatform.openAppSettings
 void mobile_platform_open_app_settings(void) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -284,13 +284,13 @@ void mobile_platform_open_app_settings(void) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// MobilePlatform.getDateTimePattern in the image calls this directly. None: Android's controls format with
+// Called by MobilePlatform.getDateTimePattern. Returns none, since Android's controls format with
 // CLDR's skeletons, which the image's JDK has as well
 int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars, int capacity) {
     return 0;
 }
 
-// MobilePlatform.openUrl in the image calls this directly
+// Called by MobilePlatform.openUrl
 void mobile_platform_launch_url(char *url) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -320,7 +320,7 @@ static void callHost(const char *method, const char *signature, jint argument) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// MobilePlatform in the image calls these directly
+// Called by MobilePlatform
 void mobile_platform_set_orientation_lock(int lock) {
     callHost("setOrientationLock", "(I)V", lock);
 }
@@ -351,7 +351,7 @@ jobject mobile_platform_activity(void) {
     return activity;
 }
 
-// A thread of the image stays attached until it ends, as each attach costs ART a java.lang.Thread (the FX thread
+// A thread of the image stays attached until it ends, since each attach costs ART a java.lang.Thread (the FX thread
 // sent every keystroke through one). ART aborts on a thread that ends attached, so the key's destructor detaches it
 static pthread_key_t attachedThread;
 static pthread_once_t attachedThreadOnce = PTHREAD_ONCE_INIT;
@@ -425,8 +425,8 @@ JNIEnv *mobile_platform_find_dalvik(const char *className, jclass *cache, const 
 
 #define MAX_DALVIK_ARGS 16
 
-// The call of the three below, the method's return type in returns: 'V', 'I' or 'Z'. The varargs are read by the signature's parameters, a String as
-// standard UTF-8. Nothing is called for more than MAX_DALVIK_ARGS parameters
+// The call of the three below, with the method's return type in returns: 'V', 'I', or 'Z'. The varargs are read by
+// the signature's parameters, a String as standard UTF-8. Nothing is called for more than MAX_DALVIK_ARGS parameters
 static jvalue callDalvik(char returns, const char *className, jclass *cache, const char *method, const char *signature,
         va_list args) {
     jvalue result = {0};

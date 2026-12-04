@@ -125,8 +125,8 @@ public class ShellTabSidebarTest {
         });
     }
 
-    // the sidebar runs on under the home indicator beside a page that scrolls on under it, its rows clear of it, as beside
-    // one the frame keeps above it
+    // the sidebar runs on under the home indicator beside a page that scrolls on under the indicator, its rows clear of
+    // the indicator, as it does beside a page that the frame keeps above the indicator
     @FxTest
     public void sidebarKeepsOutOfTheHomeIndicator() {
         FxTester.runAndWait(() -> {

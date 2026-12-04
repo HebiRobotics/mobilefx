@@ -15,11 +15,11 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * ButtonBar's skin for the actions of UIAlertController on iOS 27: up to two side by side and equally
- * wide with the dismissing one first, three or more, or two whose titles do not fit beside each other,
- * stacked over the bar's width with it last, the others as the app added them. ButtonBar picks its order
- * by the desktop OS, which this replaces, an order that the app set stays. The gaps are the theme's, on
- * the grid ("container"). Public for the stylesheet, not API.
+ * ButtonBar's skin for the actions of UIAlertController on iOS 27. Up to two sit side by side and equally wide, with
+ * the dismissing one first. Three or more, or two whose titles do not fit beside each other, stack over the bar's
+ * width with the dismissing one last and the others as the app added them. ButtonBar picks its order by the desktop
+ * OS, which this skin replaces, but an order set by the app stays. The gaps are the theme's, on the grid
+ * ("container"). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -40,7 +40,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (width >= 0) {
             fitSideBySide(width - leftInset - rightInset);
-            // for the width, at which a title that wraps takes more lines
+            // for the width, since at that width a title that wraps takes more lines
             return topInset + container.prefHeight(width - leftInset - rightInset) + bottomInset;
         }
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -52,7 +52,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         super.layoutChildren(x, y, width, height);
     }
 
-    // Two whose titles do not fit their halves stack, re-arranged only when that changes
+    // Two buttons whose titles do not fit their halves stack, and are rearranged only when that changes
     private void fitSideBySide(double width) {
         var buttons = container.getChildren();
         if (buttons.size() != 2) {
@@ -100,8 +100,8 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         }
     }
 
-    // As ButtonBarSkin: by the order's letters without its gaps, the buttons of one kind as the bar has them,
-    // and all of them as the bar has them for BUTTON_ORDER_NONE
+    // As ButtonBarSkin: by the order's letters without its gaps, with the buttons of one kind in the bar's order, and
+    // all of them in the bar's order for BUTTON_ORDER_NONE
     private List<Node> ordered(String order) {
         var buttons = new ArrayList<Node>();
         if (order.isEmpty()) {
@@ -118,7 +118,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         return buttons;
     }
 
-    // Cancel above No and the like, above the rest
+    // Cancel above No and the like, and those above the rest
     private static int dismissing(Node button) {
         var data = ButtonBar.getButtonData(button);
         return data == ButtonBar.ButtonData.CANCEL_CLOSE ? 2 : data != null && data.isCancelButton() ? 1 : 0;

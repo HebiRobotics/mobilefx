@@ -18,9 +18,9 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The keyboard of a page that is not in a {@link Shell}, e.g. a form in the app's own ScrollPane: the root pads the
- * scroll pane's bottom up to the keyboard, so its end scrolls above it, and scrolls the focused text field into
- * view, as a shell does for its pages.
+ * The keyboard of a page that is not in a {@link Shell}, such as a form in the app's own ScrollPane. The root pads
+ * the scroll pane's bottom up to the keyboard, so its end scrolls above it. It also scrolls the focused text field
+ * into view, as a shell does for its pages.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,7 +35,7 @@ final class KeyboardLift {
         return scroll;
     }
 
-    // plays the keyboard's move to the height, the duration only counts on Android
+    // plays the keyboard's move to the height. The duration only counts on Android
     static Animation animate(DoubleProperty keyboard, double height, Duration duration, Interpolator curve) {
         if (Motion.ANDROID) {
             var motion = new Timeline(new KeyFrame(duration, new KeyValue(keyboard, height, curve)));
@@ -48,8 +48,8 @@ final class KeyboardLift {
         return spring;
     }
 
-    // The keyboard covers the scene below the scroll pane first, e.g. the safe area the app pads its root by. False
-    // when there is no keyboard and nothing of it to undo.
+    // The keyboard covers the scene below the scroll pane first, such as the safe area the app pads its root by.
+    // False when there is no keyboard and nothing of it to undo.
     boolean pad(double height) {
         var scene = scroll.getScene();
         if (lift == 0 && (height <= 0 || scene == null)) {
@@ -59,7 +59,7 @@ final class KeyboardLift {
         var padding = scroll.getPadding();
         double bottom = padding.getBottom() - lift;
         lift = height <= 0 || scene == null ? 0 : Math.max(0, height - below);
-        // the vvalue is a fraction of the range, which the padding changes, so the content would move
+        // the vvalue is a fraction of the range, and the padding changes the range, so the content would move
         offset = scroll.getVvalue() * range(scroll);
         scroll.setPadding(new Insets(padding.getTop(), padding.getRight(), bottom + lift, padding.getLeft()));
         return true;
@@ -77,9 +77,9 @@ final class KeyboardLift {
         return scroll.getContent() == null ? 0 : Math.max(0, scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
     }
 
-    // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below
-    // it, a FormField's with the line under it. Of a field taller than the room, e.g. a TextArea, it shows the
-    // caret, else the top. Returns the field when nothing around it scrolls, which a shell pans for, else null.
+    // Scrolls the ScrollPane around the focused text field inside the root so the field shows with a gap below it,
+    // and a FormField's with the line under it. For a field taller than the room, such as a TextArea, it shows the
+    // caret, else the top. Returns the field when nothing around it scrolls, so a shell can pan for it, else null.
     static Node revealFocusOwner(Parent root) {
         var focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
         if (!takesText(focused)) {

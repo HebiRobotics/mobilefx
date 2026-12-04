@@ -28,11 +28,11 @@ import java.util.function.Consumer;
  * media3's PlayerView, which shows one player that DalvikMediaPlayer sets on it, fitted inside the frame the image lays
  * out over the bar color, zoomed past it to crop or stretched to it, with the player's captions styled by the system's
  * caption setting and a shutter in the bar color, black while fullscreen, until the player renders its first frame.
- * Its controls show while they are on, toggled by a tap on the video, with the fullscreen button entering and leaving
- * the fullscreen as the image's calls do. The artwork and the auto-shown controls of a paused player are off.
- * Fullscreen fills the content frame with the view in place, as moving it out of its window would lose the view,
- * hides the views beside it and the system bars and turns the controls on, until back or the image leaves it, and
- * tells the image each enter and leave.
+ * The view's controls show while they are on, toggled by a tap on the video, with the fullscreen button entering and
+ * leaving the fullscreen as the image's calls do. The artwork and the auto-shown controls of a paused player are off.
+ * Fullscreen fills the content frame with the view in place, as the view would be lost outside its window, hides the
+ * views beside it and the system bars and turns the controls on, until back or the image leaves fullscreen, and tells
+ * the image each enter and leave.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -187,7 +187,7 @@ public final class DalvikMediaView {
 
     // On the UI thread: the view in black over its content frame, with the views beside it gone, as are the
     // system bars until a swipe, and the controls on, until back. A view that is fullscreen leaves first, as back is a
-    // single override, and hands over the bars it hid
+    // single override, and restores the bars it hid
     private static void enterFullscreen(final State state) {
         state.pendingFullscreen = false;
         if (state.fullscreen) {

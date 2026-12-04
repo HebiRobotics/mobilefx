@@ -24,28 +24,28 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * Push messages that a server sends to the app: Firebase Cloud Messaging on Android, the Apple Push Notification
- * service directly on iOS, so the server talks to both. register() hands out the token the server sends to, tagged
- * with its provider. Neither the token nor data messages need a permission, a notification that the system shows
- * for a message needs MobileNotifications'.
+ * Push messages sent to the app by a server: Firebase Cloud Messaging on Android, and the Apple Push Notification
+ * service directly on iOS, so the server talks to both. register() returns the token the server sends to, tagged
+ * with its provider. Neither the token nor data messages need a permission. A notification shown by the system
+ * for a message needs the permission of MobileNotifications.
  * <p>
- * Servers send data messages. Android hands them to the app also in the background. One that arrives while the image
- * is not running, the app killed but not force stopped, is kept and delivered to the first message listener at the
- * next start of the app. On iOS a data message is a background push (content-available 1, apns-push-type background),
- * which reaches the app while it runs; in the background only with "remote-notification" in the app's
- * UIBackgroundModes, and iOS throttles them. A message with a notification is shown by the system while the app is
- * not in front and reaches the app only when the user taps it; in front it goes to the message listeners and shows
- * nothing.
+ * Servers send data messages. Android passes them to the app also in the background. A message that arrives while
+ * the image is not running (the app killed but not force stopped) is kept and delivered to the first message
+ * listener at the next start of the app. On iOS a data message is a background push (content-available 1,
+ * apns-push-type background), which reaches the app while it runs. In the background it arrives only with
+ * "remote-notification" in the app's UIBackgroundModes, and iOS throttles them. A message with a notification is
+ * shown by the system while the app is not in front, and reaches the app only when the user taps it. In front it
+ * goes to the message listeners and shows nothing.
  * <p>
- * Android needs the app's Firebase project as four build properties of the image, mobile.push.firebase.applicationId
- * (the mobilesdk_app_id of google-services.json), apiKey, projectId and senderId (the project number), without the
- * google-services plugin. Firebase starts with them at the first register, and the token refreshes on its own only
- * after that. iOS needs the aps-environment entitlement in the app's project and its Push Notifications capability,
- * which the build does not write. A host with an app delegate of its own hands over the delegate's remote
- * notification calls, see mobile_platform.h.
+ * On Android, set the app's Firebase project as four build properties of the image:
+ * mobile.push.firebase.applicationId (the mobilesdk_app_id of google-services.json), apiKey, projectId, and
+ * senderId (the project number). The google-services plugin is not needed. Firebase starts with them at the first
+ * register, and the token refreshes on its own only after that. iOS needs the aps-environment entitlement in the
+ * app's project and its Push Notifications capability, which the build does not write. A host with an app delegate
+ * of its own passes on the delegate's remote notification calls, see mobile_platform.h.
  * <p>
- * Not in this version: topics, iOS notification service extensions and running Java for a message while the app is
- * not running.
+ * Not in this version: topics, iOS notification service extensions, and running Java for a message while the app
+ * is not running.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -70,26 +70,26 @@ public final class MobilePush {
     static final String FIREBASE_PROJECT_ID = "mobile.push.firebase.projectId";
     static final String FIREBASE_SENDER_ID = "mobile.push.firebase.senderId";
 
-    // The messages kept for the first listener, the oldest go beyond it. DalvikPush keeps as many while the image does
-    // not run
+    // The messages kept for the first listener. Beyond this, the oldest are dropped. DalvikPush keeps as many while the
+    // image does not run
     static final int KEPT = 100;
 
     /**
-     * @return whether the app can get push messages: on Android with Google Play services, always on iOS, never on
-     * the desktop
+     * @return whether the app can get push messages: on Android with Google Play services, always on iOS, and never
+     * on the desktop
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * Registers the app for push messages, from any thread. Call it at every start, as the token can change while
+     * Registers the app for push messages, from any thread. Call it at every start, since the token can change while
      * the app is not running.
      *
      * @return the token, on a thread of the system. Fails with a MobileServiceException of reason UNAVAILABLE at once
      * while isAvailable() is false, and FAILED when the system could not register, also on Android without the
-     * Firebase build properties and on iOS without the aps-environment entitlement. Never completes while iOS cannot
-     * reach APNs, until it can, nor in a host whose app delegate does not hand over its remote notification calls
+     * Firebase build properties and on iOS without the aps-environment entitlement. Does not complete while iOS cannot
+     * reach APNs, and never in a host whose app delegate does not pass on its remote notification calls
      */
     public static CompletableFuture<PushToken> register() {
         if (!isAvailable()) {
@@ -124,8 +124,8 @@ public final class MobilePush {
     }
 
     /**
-     * Stops the push messages to the app, from any thread: deletes the token on Android and turns off its refresh
-     * until the next register, unregisters from APNs on iOS. Does nothing on the desktop
+     * Stops the push messages to the app, from any thread. On Android it deletes the token and turns off its refresh
+     * until the next register. On iOS it unregisters from APNs. Does nothing on the desktop
      */
     public static void unregister() {
         if (!isAvailable()) {
@@ -138,8 +138,8 @@ public final class MobilePush {
     }
 
     /**
-     * @param listener called with a new token that replaces the one register handed out, as Firebase refreshes
-     *                 them. Not with the one that completes register's future
+     * @param listener called with a new token that replaces the one returned by register, since Firebase refreshes
+     *                 them. Not called with the one that completes register's future
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the system's
      *                 thread
      */
@@ -154,9 +154,9 @@ public final class MobilePush {
     }
 
     /**
-     * @param listener called with each message that reaches the app. The messages that arrived before the first
-     *                 listener and that getLaunchMessage did not take go to that one right here, also the ones that
-     *                 Android kept while the image was not running
+     * @param listener called with each message that reaches the app. Messages that arrived before the first
+     *                 listener and were not taken by getLaunchMessage go to that listener when it is added. This
+     *                 includes the ones Android kept while the image was not running
      * @param executor runs the listener, also for the messages that arrived before. Platform::runLater for the JavaFX
      *                 thread or Runnable::run for the system's thread
      */
@@ -180,8 +180,8 @@ public final class MobilePush {
 
     /**
      * Takes the latest tapped message that started or resumed the app, once, as MobileNotifications.getLaunchTap
-     * takes a tap. Neither it nor the tapped ones before it that no listener got are handed to the message listeners
-     * any more, the data messages that arrived before stay for the first listener.
+     * does for a tap. This message and the earlier tapped ones that no listener got are no longer passed to the
+     * message listeners. Data messages that arrived before stay for the first listener.
      *
      * @return the message whose notification the user tapped, null for none
      */
@@ -200,7 +200,7 @@ public final class MobilePush {
         }
     }
 
-    // The natives hand over tokens and messages from the first call on, the kept ones included
+    // The natives pass on tokens and messages from the first call, including the kept ones
     private static void listen() {
         synchronized (lock) {
             if (listening || !isAvailable()) {
@@ -232,7 +232,7 @@ public final class MobilePush {
         }
     }
 
-    // A token completes the waiting registrations, or goes to the listeners when it is new and none waits
+    // A token completes the waiting registrations, or goes to the listeners when it is new and none is waiting
     static void token(String token, String error) {
         PushToken pushToken = token == null ? null
                 : new PushToken(MobilePlatform.isIos() ? PushToken.APNS : PushToken.FCM, token);
@@ -274,8 +274,7 @@ public final class MobilePush {
         messageListeners.deliver(listener -> listener.onMessage(message));
     }
 
-    // A message as the natives hand it over: its title and body, then its keys and values, in the fields of
-    // Records
+    // A message as passed by the natives: its title and body, then its keys and values, in the fields of Records
     static PushMessage decode(String record, boolean foreground, boolean tapped) {
         int[] at = {0};
         String title = Records.field(record, at);
@@ -302,7 +301,7 @@ public final class MobilePush {
     }
 
     // Upcall per message on a thread of the system, or on the thread of listen0 for the kept ones. foreground is 1
-    // when the app was visible at the arrival, which the natives recorded
+    // when the app was visible at the arrival, as recorded by the natives
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onMessage(IsolateThread thread, CCharPointer record, int tapped, int foreground) {
@@ -329,7 +328,7 @@ public final class MobilePush {
     private static final Listeners<TokenListener> tokenListeners = new Listeners<>();
     private static final Listeners<MessageListener> messageListeners = new Listeners<>();
     private static PushToken lastToken; // handed out last
-    private static boolean listening; // the natives hand over tokens and messages
+    private static boolean listening; // the natives pass on tokens and messages
 
     // ================== NATIVE SECTION ==================
 

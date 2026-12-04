@@ -16,12 +16,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Joystick after the thumbstick of Apple's GCVirtualController, which Android has no twin of: a translucent
- * base ("base") and a thumb disc ("thumb") of about half its size that follows a finger and springs back
- * to the middle when it lifts. Each stick follows its own finger, so two of them
- * drive a robot with both thumbs. The behavior options are nipplejs's and flutter_joystick's: a fixed
- * stick or a dynamic one that appears under the finger anywhere in its area, an axis lock and a dead zone.
- * The style classes "small" and "large" size it, "on-media" ({@link Styles#ON_MEDIA}) makes it white over a camera view.
+ * Joystick after the thumbstick of Apple's GCVirtualController, which has no counterpart on Android. A translucent
+ * base ("base") and a thumb disc ("thumb") of about half its size, which follows a finger and springs back to the
+ * middle when the finger lifts. Each stick follows its own finger, so two of them drive a robot with both thumbs. The
+ * behavior options are nipplejs's and flutter_joystick's: a fixed stick or a dynamic one that appears under the
+ * finger anywhere in its area, an axis lock, and a dead zone. The style classes "small" and "large" size it, and
+ * "on-media" ({@link Styles#ON_MEDIA}) makes it white over a camera view.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -71,7 +71,7 @@ public class Joystick extends Control {
     }
 
     /**
-     * The directions the thumb moves in, the other value stays 0
+     * The directions the thumb moves in. The other value stays 0
      */
     public final ObjectProperty<Axis> axisProperty() {
         return axis;
@@ -102,7 +102,7 @@ public class Joystick extends Control {
     }
 
     /**
-     * The fraction of the reach around the middle that gives 0, beyond it the values grow from 0 to 1 at the rim.
+     * The fraction of the reach around the middle that gives 0. Beyond it the values grow from 0 to 1 at the rim.
      * 0.1 by default.
      */
     public final DoubleProperty deadZoneProperty() {

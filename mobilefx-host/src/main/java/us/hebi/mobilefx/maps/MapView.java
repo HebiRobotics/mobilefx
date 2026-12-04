@@ -55,9 +55,9 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * MapView as MKMapView and Google's MapView: the platform's map, light or dark as the scene's appearance, a plain
- * surface on Android without Play services or an API key (com.google.android.geo.API_KEY in the app's manifest), as
- * isAvailable() tells.
+ * The platform's map, MKMapView on iOS and Google's MapView on Android, light or dark as the scene's appearance. On
+ * Android without Play services or an API key (com.google.android.geo.API_KEY in the app's manifest) it is a plain
+ * surface, as isAvailable() tells.
  * Screen readers enter the map, and its owner closes it. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
@@ -66,10 +66,10 @@ import java.util.function.Function;
 @Reachable(condition = Object.class, resources = "map-view.css")
 public class MapView extends NativeView {
 
-    /** The map's look, MapKit's standard, imagery and hybrid configurations and Google's normal, satellite and hybrid */
+    /** The map's look: MapKit's standard, imagery, and hybrid configurations, and Google's normal, satellite, and hybrid */
     public enum MapType {
         STANDARD, SATELLITE, HYBRID,
-        /** Google's terrain, STANDARD on iOS, which has none */
+        /** Google's terrain. STANDARD on iOS, which has none */
         TERRAIN
     }
 
@@ -94,23 +94,23 @@ public class MapView extends NativeView {
 
     /**
      * Whether the platform draws maps: always on iOS, on Android with an API key in the manifest and Play services,
-     * never elsewhere
+     * and never elsewhere
      */
     public static boolean isAvailable() {
         return available0() != 0;
     }
 
     /**
-     * Moves the map to the camera at once; getCamera() returns it right away, then what the map shows (zoom range and
-     * cameraBounds applied), nothing once closed
+     * Moves the map to the camera at once. getCamera() returns it right away, then what the map shows (with the zoom
+     * range and cameraBounds applied). Does nothing once closed
      */
     public void moveCamera(MapCamera camera) {
         setCamera(Objects.requireNonNull(camera, "camera"), 0);
     }
 
     /**
-     * Animates to the camera, for the duration on Android and in MapKit's own time on iOS; getCamera() returns it
-     * right away, then what the map shows once it stops. Nothing once closed
+     * Animates to the camera, for the duration on Android and in MapKit's own time on iOS. getCamera() returns it
+     * right away, then what the map shows once it stops. Does nothing once closed
      */
     public void animateCamera(MapCamera camera, Duration duration) {
         Objects.requireNonNull(camera, "camera");
@@ -123,8 +123,8 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The last move's or animation's camera at once, then the camera the map shows, read back per frame while the
-     * user moves it
+     * The camera of the last move or animation at once, then the camera the map shows, read back per frame while
+     * the user moves it
      */
     public final ReadOnlyObjectProperty<MapCamera> cameraProperty() {
         return camera.getReadOnlyProperty();
@@ -191,7 +191,7 @@ public class MapView extends NativeView {
     }
 
     /**
-     * Called once when the user presses the map for long. On Android also over a marker that is not draggable, as
+     * Called once when the user long-presses the map. On Android also over a marker that is not draggable, as
      * Google's map does
      */
     public final ObjectProperty<EventHandler<? super MapEvent>> onMapLongPressedProperty() {
@@ -233,7 +233,7 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The insets [scene px] that keep the map's logo, attribution and controls off the view's edges, empty by default.
+     * The insets [scene px] that keep the map's logo, attribution, and controls off the view's edges, empty by default.
      * On iOS they replace the map's own safe area once set
      */
     public final ObjectProperty<Insets> mapPaddingProperty() {
@@ -248,7 +248,7 @@ public class MapView extends NativeView {
         showsCompass.set(value);
     }
 
-    /** The platform's compass, true by default, which both platforms show only once the map is rotated */
+    /** The platform's compass, true by default. Both platforms show it only once the map is rotated */
     public final BooleanProperty showsCompassProperty() {
         return showsCompass;
     }
@@ -287,7 +287,7 @@ public class MapView extends NativeView {
         showsPointsOfInterest.set(value);
     }
 
-    /** The shops, restaurants and other places of interest, true by default */
+    /** The shops, restaurants, and other places of interest, true by default */
     public final BooleanProperty showsPointsOfInterestProperty() {
         return showsPointsOfInterest;
     }
@@ -368,7 +368,7 @@ public class MapView extends NativeView {
         maxZoom.set(value);
     }
 
-    /** The largest zoom level the camera takes, NaN by default for the platform's own. Approximate on iOS as minZoom */
+    /** The largest zoom level the camera takes, NaN by default for the platform's own. Approximate on iOS, as minZoom */
     public final DoubleProperty maxZoomProperty() {
         return maxZoom;
     }
@@ -386,7 +386,7 @@ public class MapView extends NativeView {
         return cameraBounds;
     }
 
-    // the next move of the sequence, the property set at once: moves for 0 [ms], animates above
+    // the next move of the sequence, with the property set at once. Moves for 0 [ms] and animates above
     private void setCamera(MapCamera camera, int durationMs) {
         if (isClosed()) {
             return;
@@ -403,9 +403,9 @@ public class MapView extends NativeView {
         }
     }
 
-    // The platform's camera and corners after its last applied move, kept only from the last move sent, the camera
-    // during an animation only once it stops or the user takes over, then its event: 0 move started, 1 move, 2 idle,
-    // none for 3 a move applied. Nothing once closed
+    // The platform's camera and corners after its last applied move. They are kept only from the last move sent, and
+    // during an animation the camera only once it stops or the user takes over. Then the event fires: 0 move started,
+    // 1 move, 2 idle, and none for 3, a move applied. Nothing once closed
     void cameraChanged(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
             boolean gesture, long sequence, double[] corners) {
         if (isClosed()) {
@@ -626,8 +626,8 @@ public class MapView extends NativeView {
     // ================== QUERIES ==================
 
     /**
-     * The point [local px] that shows the coordinate, exact on a flat map, null where none shows it or before the map
-     * has a size
+     * The point [local px] that shows the coordinate, exact on a flat map. Null where no point shows it or before the
+     * map has a size
      */
     public final Point2D toLocal(LatLng coordinate) {
         Objects.requireNonNull(coordinate, "coordinate");
@@ -642,7 +642,7 @@ public class MapView extends NativeView {
         return projection == null ? null : projection.fromLocal(point.getX(), point.getY());
     }
 
-    /** The corners of the area inside mapPadding, null as fromLocal */
+    /** The corners of the area inside mapPadding, null in the same cases as fromLocal */
     public final VisibleRegion getVisibleRegion() {
         MapProjection projection = projection();
         if (projection == null) {
@@ -662,8 +662,8 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The points of the map in the corners of the area inside mapPadding, answered by the phone, exact under tilt,
-     * completed on the FX thread. Fails with an IllegalStateException at once when closed and on the desktop, and
+     * The points of the map in the corners of the area inside mapPadding, answered by the phone and exact under tilt.
+     * Completes on the FX thread. Fails with an IllegalStateException at once when closed and on the desktop, and
      * later when the map closes first or cannot answer
      */
     public final CompletableFuture<VisibleRegion> queryVisibleRegion() {
@@ -671,8 +671,8 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The point [local px] of the view that shows the coordinate, answered by the phone, exact under tilt, completed
-     * and failed as queryVisibleRegion
+     * The point [local px] of the view that shows the coordinate, answered by the phone and exact under tilt. Completes
+     * and fails as queryVisibleRegion
      */
     public final CompletableFuture<Point2D> queryLocal(LatLng coordinate) {
         Objects.requireNonNull(coordinate, "coordinate");
@@ -681,8 +681,8 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The coordinate the view shows at the point [local px], answered by the phone, exact under tilt, completed and
-     * failed as queryVisibleRegion, which also fails where the point shows no map, as the sky of a tilted map on iOS
+     * The coordinate the view shows at the point [local px], answered by the phone and exact under tilt. Completes and
+     * fails as queryVisibleRegion, and also fails where the point shows no map, such as the sky of a tilted map on iOS
      */
     public final CompletableFuture<LatLng> queryCoordinate(Point2D point) {
         Objects.requireNonNull(point, "point");
@@ -690,16 +690,16 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The map as an image in device pixels, completed and failed as queryVisibleRegion. On iOS without the markers and
+     * The map as an image in device pixels. Completes and fails as queryVisibleRegion. On iOS without the markers and
      * shapes, which MapKit's snapshots do not draw. On Android it waits for the tiles, so without a connection or
-     * while the user keeps moving the map it stays open until the close
+     * while the user keeps moving the map it stays pending until the map closes
      */
     public final CompletableFuture<Image> snapshot() {
         unsentWrites.flush();
         return query(Image.class::cast, (id, request) -> snapshot0(id, request));
     }
 
-    // the corners' projection, else the camera's untilted one, null before the map has a size
+    // the projection of the corners, else the untilted one of the camera, null before the map has a size
     private MapProjection projection() {
         if (!(getWidth() > 0 && getHeight() > 0)) {
             return null;
@@ -721,7 +721,7 @@ public class MapView extends NativeView {
         pending.forEach(query -> query.accept(new IllegalStateException("the map is closed")));
     }
 
-    // The future that the platform's answer to the sent request completes. Failed at once without a map
+    // A future completed by the platform's answer to the sent request. Failed at once without a map
     private <T> CompletableFuture<T> query(Function<Object, T> value, QuerySender send) {
         int id = getNativeId();
         if (id == 0) {
@@ -733,7 +733,7 @@ public class MapView extends NativeView {
         return future;
     }
 
-    // the request under which answered completes the future with the value of the answer
+    // the request id under which the answer completes the future with its value
     <T> long pending(CompletableFuture<T> future, Function<Object, T> value) {
         long request = ++lastQuery;
         queries.put(request, answer -> {
@@ -792,8 +792,8 @@ public class MapView extends NativeView {
     // ================== MARKERS ==================
 
     /**
-     * The markers on the map in drawing order, the first lowest, each on one map at a time: adding one that is on a map
-     * throws IllegalArgumentException. Closing the map drops the platform's markers and keeps the list
+     * The markers on the map in drawing order, the first lowest. A marker is on one map at a time, so adding one that
+     * is on a map throws IllegalArgumentException. Closing the map drops the platform's markers and keeps the list
      */
     public final ObservableList<MapMarker> getMarkers() {
         return markers;
@@ -808,10 +808,11 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The marker whose info window is open on Android and whose callout is open on iOS, set by the user's tap too, null
-     * for none. A marker of no or another map throws IllegalArgumentException; through a binding, as Node's clip, it is
-     * unbound and the last marker kept. The user's tap sets it, so a one-way binding throws then; bindBidirectional
-     * works. An app closes the window on back with setSelectedMarker(null)
+     * The marker whose info window is open on Android and whose callout is open on iOS, also set by the user's tap,
+     * null for none. A marker of no map or another map throws IllegalArgumentException. Through a binding, as with
+     * Node's clip, the property is unbound and the last marker kept. Since the user's tap sets the property, a one-way
+     * binding throws at the tap, and bindBidirectional works. An app closes the window on back with
+     * setSelectedMarker(null)
      */
     public final ObjectProperty<MapMarker> selectedMarkerProperty() {
         return selectedMarker;
@@ -869,8 +870,8 @@ public class MapView extends NativeView {
         return onMarkerDragEnded;
     }
 
-    // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, a drag's at the marker's new
-    // coordinate, 4 deselected without an event. Nothing once closed or for a marker that left the map
+    // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, the drag events at the marker's
+    // new coordinate, and 4 deselected without an event. Nothing once closed or for a marker that left the map
     void markerEvent(int type, int markerId, double latitude, double longitude) {
         MapMarker marker = markersById.get(markerId);
         if (isClosed() || marker == null) {
@@ -1009,8 +1010,8 @@ public class MapView extends NativeView {
         }
     }
 
-    // The marker's image at its scale as an icon with one more marker on it, sent to the platform once. Null for none or
-    // one not loaded yet
+    // The marker's image at its scale as an icon, counting one more marker on it. Sent to the platform once. Null for
+    // no image or one not loaded yet
     private Icon acquireIcon(MapMarker marker) {
         Image image = marker.getIcon();
         PixelReader reader = image == null ? null : image.getPixelReader();
@@ -1036,7 +1037,7 @@ public class MapView extends NativeView {
         return icon;
     }
 
-    // one marker less on the icon, which the platform drops after its last
+    // one marker less on the icon. The platform drops it after the last one
     private void releaseIcon(Icon icon) {
         if (icon != null && --icon.users == 0) {
             icons.remove(icon.key);
@@ -1046,11 +1047,11 @@ public class MapView extends NativeView {
         }
     }
 
-    // an image by instance, Image has no equals, and its pixels per scene px
+    // an image by instance, since Image has no equals, and its pixels per scene px
     record IconKey(Image image, double scale) {
     }
 
-    // An image at a scale as the platform's icon, by its id on this map, while markers are on it
+    // An image at a scale as the platform's icon, with its id on this map, while markers use it
     static final class Icon {
 
         Icon(IconKey key, int id) {
@@ -1112,10 +1113,10 @@ public class MapView extends NativeView {
     private final Map<IconKey, Icon> icons = new HashMap<>();
     private int lastMarkerId;
     private int lastIconId;
-    private MapMarker dragged; // while it takes the drag's coordinate, which the platform's marker has already
+    private MapMarker dragged; // while it takes the drag's coordinate, which the platform's marker already has
     private boolean selecting; // while it takes the platform's selection, which is not sent back
     private final ObjectProperty<MapMarker> selectedMarker = new SimpleObjectProperty<>(this, "selectedMarker") {
-        // As Node's clip: a marker of no or another map, also through a binding, unbinds, restores and throws
+        // As Node's clip: a marker of no map or another map, also through a binding, unbinds, restores, and throws
         @Override
         protected void invalidated() {
             MapMarker marker = get();
@@ -1180,8 +1181,8 @@ public class MapView extends NativeView {
     // ================== SHAPES ==================
 
     /**
-     * The shapes on the map in drawing order, the first lowest, each on one map at a time: adding one that is on a map
-     * throws IllegalArgumentException. Closing the map drops the platform's shapes and keeps the list
+     * The shapes on the map in drawing order, the first lowest. A shape is on one map at a time, so adding one that
+     * is on a map throws IllegalArgumentException. Closing the map drops the platform's shapes and keeps the list
      */
     public final ObservableList<MapShape> getShapes() {
         return shapes;
@@ -1345,8 +1346,8 @@ public class MapView extends NativeView {
         FxThread.onFx(() -> event.accept(map[0]));
     }
 
-    // 0 move started, 1 move, 2 idle, 3 a move applied, gesture 1 for a start by the user's gesture, after the
-    // sequence's last applied move, the corners copied before the return, none for count 0
+    // 0 move started, 1 move, 2 idle, 3 a move applied. Gesture 1 for a start by the user's gesture. Sequence is the
+    // last applied move. The corners are copied before the return, none for count 0
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onCamera(IsolateThread thread, ObjectHandle handle, int type, double latitude, double longitude,
@@ -1418,7 +1419,7 @@ public class MapView extends NativeView {
         return 0;
     }
 
-    // the id of a new map that passes the handle to its upcalls, dark for 1, 0 on the desktop
+    // the id of a new map that passes the handle to its upcalls, dark for 1. 0 on the desktop
     private static int create0(ObjectHandle handle, int dark) {
         MobileNatives.missing();
         return 0;
@@ -1490,8 +1491,8 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // markers: a new marker of the id at the point and the index of the map's markers, the first lowest, with the
-    // platform's defaults
+    // markers: a new marker with the id at the coordinate and the index of the map's markers, the first lowest, with
+    // the platform's defaults
     private static void addMarker0(int id, int marker, double latitude, double longitude, int index) {
         MobileNatives.missing();
     }
@@ -1504,8 +1505,8 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // MARKER_COORDINATE [deg] and MARKER_ANCHOR in a and b, MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 and MARKER_ICON
-    // the icon's id, 0 for the platform's pin, in a
+    // MARKER_COORDINATE [deg] and MARKER_ANCHOR in a and b. MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 in a, and
+    // MARKER_ICON the icon's id in a, 0 for the platform's pin
     private static void setMarker0(int id, int marker, int property, double a, double b) {
         MobileNatives.missing();
     }
@@ -1515,7 +1516,7 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // an icon of the id from the pixels as ints of non-premultiplied ARGB, row by row, copied before it returns, at
+    // an icon with the id from the pixels as ints of non-premultiplied ARGB, row by row, copied before it returns. At
     // scale pixels per scene px
     private static void addIcon0(int id, int icon, CIntPointer argb, int width, int height, double scale) {
         MobileNatives.missing();
@@ -1525,8 +1526,8 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // shapes: a new shape of the id and kind at the index of the map's shapes, the first lowest, with the platform's
-    // defaults
+    // shapes: a new shape with the id and kind at the index of the map's shapes, the first lowest, with the
+    // platform's defaults
     private static void addShape0(int id, int shape, int kind, int index) {
         MobileNatives.missing();
     }
@@ -1535,8 +1536,8 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
-    // latitude, longitude pairs [deg] of all rings in a row, ringSizes[r] points in ring r: a polyline's one, a
-    // polygon's outline and then its holes
+    // latitude, longitude pairs [deg] of all rings in a row, with ringSizes[r] points in ring r. A polyline has one
+    // ring, a polygon its outline and then its holes
     private static void setShapePoints0(int id, int shape, CDoublePointer latLon, CIntPointer ringSizes, int rings) {
         MobileNatives.missing();
     }

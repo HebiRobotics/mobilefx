@@ -50,17 +50,17 @@ import java.util.function.Supplier;
 /**
  * The look of the platform for every window of the app. The platform's stylesheet (ios.css or
  * android.css) is the user-agent stylesheet of the whole application, so plain JavaFX controls,
- * dialogs and popups get it without app code. The appearance becomes each scene's color scheme,
- * which the dark tokens of the stylesheets follow, the animations its reduced motion preference and
- * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
- * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
- * root of each scene gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
- * A seed color ({@link #accentProperty()}, for dark {@link #accentDarkProperty()}) restyles the accent, on Android also
- * the neutrals that Material tints.
- * A long press shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
- * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
- * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
- * Android, whose own JavaFX finds as regular only.
+ * dialogs, and popups get it without app code. The appearance sets each scene's color scheme, and the dark
+ * tokens of the stylesheets follow it. The animations set each scene's reduced motion preference and
+ * :motion-reduced, :motion-cross-fade, or :motion-off on its root. {@link Motion} and the stylesheets'
+ * transitions follow these and Android's motion scheme ({@link #androidMotionProperty()}). The root of each
+ * scene also gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
+ * A seed color ({@link #accentProperty()}, for dark {@link #accentDarkProperty()}) restyles the accent, and on
+ * Android also the neutrals tinted by Material.
+ * A long press shows a node's tooltip on its root. A finger held past iOS's long press still acts when it lifts
+ * ({@link TouchHold}), and on iOS a button also acts on a lift close to it ({@link LiftBand}).
+ * Everything switches live, on the FX thread. The Android theme brings its own Roboto, also for Android,
+ * where JavaFX finds Roboto as a regular font only.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -80,9 +80,9 @@ public final class MobileTheme {
     public enum Animations {
         /**
          * Follows the system's reduced motion, through JavaFX's platform preferences or the source
-         * given to {@link Host#setSystemReducedMotion}, as the platform of the theme means it: REDUCED for
-         * iOS's Reduce Motion, CROSS_FADE with Prefer Cross-Fade Transitions as well ({@link Host#setSystemCrossFade}),
-         * OFF for Android's Remove animations
+         * given to {@link Host#setSystemReducedMotion}. The level depends on the theme's platform: REDUCED for
+         * iOS's Reduce Motion, CROSS_FADE when Prefer Cross-Fade Transitions is on as well
+         * ({@link Host#setSystemCrossFade}), and OFF for Android's Remove animations
          */
         SYSTEM,
         /**
@@ -90,16 +90,16 @@ public final class MobileTheme {
          */
         FULL,
         /**
-         * As iOS's Reduce Motion: what stretches, zooms or overshoots does not, pages and sheets still slide
+         * As iOS's Reduce Motion. Nothing stretches, zooms, or overshoots. Pages and sheets still slide
          */
         REDUCED,
         /**
-         * As iOS's Reduce Motion with Prefer Cross-Fade Transitions: REDUCED, and pages and sheets cross-fade in place
-         * of their slide
+         * As iOS's Reduce Motion with Prefer Cross-Fade Transitions. Same as REDUCED, and pages and sheets cross-fade
+         * instead of sliding
          */
         CROSS_FADE,
         /**
-         * As Android's Remove animations: everything changes at once, only the progress indicators run
+         * As Android's Remove animations. Everything changes at once, and only the progress indicators run
          */
         OFF
     }
@@ -154,9 +154,9 @@ public final class MobileTheme {
     }
 
     /**
-     * Hides the topmost popup window of JavaFX over the window as back does, e.g. for an app's back handler
-     * without a shell. A Dialog or Alert over the window first
-     * loses what is open inside it and then closes with its cancel button
+     * Hides the topmost JavaFX popup window over the window, as back does, for example for an app's back handler
+     * without a shell. A Dialog or Alert over the window first closes what is open inside it, then closes with its
+     * cancel button
      *
      * @return false when none was showing, true also for a Dialog that stays as it has no cancel button
      */
@@ -166,15 +166,15 @@ public final class MobileTheme {
             return hideOwnPopup(window);
         }
         if (!hideOwnPopup(dialog) && !fireCancel(dialog)) {
-            // as its close button, which a Dialog without a cancel button refuses: back stays with it then,
-            // as Android's does on a dialog that is not cancelable
+            // as its close button, which a Dialog without a cancel button refuses. Back then stays with the dialog,
+            // as Android's back does on a dialog that is not cancelable
             Event.fireEvent(dialog, new WindowEvent(dialog, WindowEvent.WINDOW_CLOSE_REQUEST));
         }
         return true;
     }
 
-    // The cancel button itself where the Dialog has one: its close button closes a Dialog that was shown
-    // before with the result it still has from then (Dialog.close), and the stage does not give its Dialog
+    // The cancel button itself where the Dialog has one. The close button closes a Dialog shown before with the
+    // result left over from then (Dialog.close), and the stage does not expose its Dialog
     private static boolean fireCancel(Stage dialog) {
         if (dialog.getScene() != null && dialog.getScene().getRoot() instanceof DialogPane pane
                 && pane.lookupButton(SceneDialog.cancelType(pane)) instanceof Button cancel && !cancel.isDisabled()) {
@@ -189,8 +189,8 @@ public final class MobileTheme {
         // Windows lists them in the order they came up, a submenu after its menu
         for (int i = windows.size() - 1; i >= 0; i--) {
             if (windows.get(i) instanceof PopupWindow popup && isOwnPopup(popup, window)) {
-                // not through its onAutoHide, which takes the mouse that Android's tap left over the box for a
-                // press on it (JDK-8118434) and drops the next tap
+                // not through its onAutoHide, which treats the mouse left over the box by Android's tap as a press
+                // on it (JDK-8118434) and drops the next tap
                 if (popup instanceof PopupControl control && control.getSkin() != null
                         && control.getSkin().getSkinnable() instanceof ComboBoxBase<?> box) {
                     box.hide();
@@ -208,11 +208,11 @@ public final class MobileTheme {
     }
 
     /**
-     * The stylesheet of a platform, e.g. for Application.setUserAgentStylesheet without {@link #install}. Set
-     * on a scene only, it leaves stock popups and dialog windows under the application's stylesheet, Modena:
-     * the popup of a ComboBox or DatePicker takes its first CSS pass there, whose lookups fail and log
-     * warnings, and a stock dialog's own window keeps Modena's look.
-     * The first call for Android loads the theme's Roboto ({@link #loadFonts}).
+     * The stylesheet of a platform, for example for Application.setUserAgentStylesheet without {@link #install}.
+     * Set on a scene only, it leaves stock popups and dialog windows under the application's stylesheet, Modena. In
+     * that case the popup of a ComboBox or DatePicker runs its first CSS pass under Modena, where lookups fail and log
+     * warnings, and a stock dialog's own window keeps Modena's look. The first call for Android loads the theme's
+     * Roboto ({@link #loadFonts}).
      */
     public static String getStylesheet(MobileOs platform) {
         String name = themeResource(platform);
@@ -245,7 +245,7 @@ public final class MobileTheme {
 
     /**
      * Loads the Android theme's Roboto, Regular and Bold as "Roboto" and Medium as "Roboto Medium", once.
-     * {@link #install} does it for Android, an app that sets the theme's stylesheet itself calls it before the
+     * {@link #install} does this for Android. An app that sets the theme's stylesheet itself calls it before the
      * first scene.
      */
     public static void loadFonts() {
@@ -253,13 +253,14 @@ public final class MobileTheme {
             return;
         }
         fontsLoaded = true;
-        // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium",
-        // which Android's own Roboto lacks. On Android 13 (S20) JavaFX's AndroidFontFinder has no system_fonts.xml and
-        // links Roboto only as DroidSans, regular and bold both to the default instance of one variable font.
+        // JavaFX knows a regular and a bold font per family, so Medium becomes a family of its own, "Roboto Medium".
+        // Android's own Roboto lacks it. On Android 13 (S20) JavaFX's AndroidFontFinder has no system_fonts.xml. It
+        // links Roboto only as DroidSans, with regular and bold both pointing to the default instance of one variable
+        // font.
         for (String weight : List.of("Regular", "Medium", "Bold")) {
             String name = "theme/fonts/Roboto-" + weight + ".ttf";
             try (var font = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
-                // null where JavaFX cannot load it, the system's font stays then
+                // null where JavaFX cannot load it, the system's font stays in that case
                 Font.loadFont(font, 16);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -268,8 +269,8 @@ public final class MobileTheme {
     }
 
     /**
-     * IOS or ANDROID, initially {@link MobileOs#family()}. Picks the stylesheet, also on the phones, e.g. for a preview
-     * of the other platform, and throws for any other value.
+     * IOS or ANDROID, initially {@link MobileOs#family()}. Picks the stylesheet, also on the phones, for example for a
+     * preview of the other platform. Throws for any other value.
      */
     public static ObjectProperty<MobileOs> platformProperty() {
         return platform;
@@ -296,9 +297,9 @@ public final class MobileTheme {
     }
 
     /**
-     * Whether the theme draws dark: the appearance, for SYSTEM the source given to {@link Host#setSystemDark} or else
-     * JavaFX's platform preferences. Also :dark on the root of each scene for the app's own stylesheets. False until
-     * {@link #install}.
+     * Whether the theme draws dark. This follows the appearance, and for SYSTEM the source given to
+     * {@link Host#setSystemDark} or else JavaFX's platform preferences. Also sets :dark on the root of each scene for
+     * the app's own stylesheets. False until {@link #install}.
      */
     public static ReadOnlyBooleanProperty darkProperty() {
         return dark.getReadOnlyProperty();
@@ -308,7 +309,7 @@ public final class MobileTheme {
         return dark.get();
     }
 
-    /** The platform and whether it draws dark, e.g. "ios-dark" for a directory of snapshots. Light until {@link #install}. */
+    /** The platform and whether it draws dark, such as "ios-dark" for a directory of snapshots. Light until {@link #install}. */
     public static String getName() {
         return platform.get().name().toLowerCase(Locale.ROOT) + (dark.get() ? "-dark" : "-light");
     }
@@ -332,8 +333,8 @@ public final class MobileTheme {
         });
     }
 
-    // DARK for light system bars over a black overlay such as the PhotoViewer, null for the appearance again,
-    // one overlay at a time
+    // DARK for light system bars over a black overlay such as the PhotoViewer, null to restore the appearance.
+    // One overlay at a time
     static void overrideSystemAppearance(Appearance value) {
         systemOverride = value;
         tellAppearance();
@@ -354,8 +355,9 @@ public final class MobileTheme {
     }
 
     /**
-     * E.g. an app's Animations setting. All but FULL also set the scenes' reduced motion preference. Whether a node's
-     * animations run, also under a reduced motion that the app set on the scene itself: {@link Motion#isOn}.
+     * For example an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
+     * {@link Motion#isOn} tells whether a node's animations run, also under a reduced motion set by the app on the
+     * scene itself.
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
@@ -371,8 +373,8 @@ public final class MobileTheme {
 
     /**
      * STANDARD by default. Sets :motion-standard, :motion-expressive or :motion-views on the root of each scene for
-     * the stylesheets' transitions, and through them -mobile-motion-scheme on every node for the skins, which an
-     * app's stylesheet may set on a part of the scene.
+     * the stylesheets' transitions. Through them it also sets -mobile-motion-scheme on every node for the skins. An
+     * app's stylesheet may set that on a part of the scene.
      */
     public static ObjectProperty<AndroidMotion> androidMotionProperty() {
         return androidMotion;
@@ -387,7 +389,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The accent's seed, a Material 3 scheme at the seed's chroma on Android and the tint alone on iOS, null for the stock colors
+     * The accent's seed, null for the stock colors. Android builds a Material 3 scheme at the seed's chroma, iOS uses
+     * it as the tint alone
      */
     public static ObjectProperty<Color> accentProperty() {
         return accent;
@@ -402,7 +405,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The accent's seed in dark, as an AccentColor asset with a dark variant, null for the seed of {@link #accentProperty()}
+     * The accent's seed in dark, as an AccentColor asset with a dark variant, null for the seed of
+     * {@link #accentProperty()}
      */
     public static ObjectProperty<Color> accentDarkProperty() {
         return accentDark;
@@ -417,7 +421,7 @@ public final class MobileTheme {
     }
 
     /**
-     * One seed for light and one for dark, a null dark takes the light one in both
+     * One seed for light and one for dark. A null dark uses the light seed for both
      */
     public static void setAccent(Color light, Color dark) {
         accent.set(light);
@@ -425,8 +429,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The seeds of one part of the scene and of the sheets, menus and other overlays it shows, over the app's, nulls
-     * for the app's
+     * The seeds of one part of the scene and of the sheets, menus, and other overlays it shows. They override the
+     * app's, nulls fall back to the app's
      */
     public static void setAccent(Parent part, Color light, Color dark) {
         putAccent(part, TAKEN_ACCENT, null);
@@ -434,7 +438,7 @@ public final class MobileTheme {
                 : AccentSheet.scoped(SCOPED_ACCENT, light, dark != null ? dark : light));
     }
 
-    // the accent of the anchor's nearest part with one of its own or taken, for an overlay without its own
+    // gives an overlay without its own accent the accent of the nearest part, from the anchor up, that has one
     static void takeAccent(Parent overlay, Node anchor) {
         if (overlay.hasProperties() && overlay.getProperties().containsKey(AccentSheet.class)) {
             return;
@@ -475,8 +479,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The safe area given to {@link Host#setSystemSafeArea}, null for none, on an iPhone with the band of Android's keys
-     * that {@link MobileRoot#showSystemBarsPreview} draws
+     * The safe area given to {@link Host#setSystemSafeArea}, null for none. On an iPhone it includes the band of
+     * Android's keys drawn by {@link MobileRoot#showSystemBarsPreview}
      */
     public static ReadOnlyObjectProperty<Insets> systemSafeAreaProperty() {
         return systemSafeArea.getReadOnlyProperty();
@@ -486,12 +490,12 @@ public final class MobileTheme {
         return systemSafeArea.get();
     }
 
-    // the host's as it reported it, null without a source
+    // as reported by the host, null without a source
     static ObservableValue<Insets> getReportedSafeArea() {
         return reportedSafeArea;
     }
 
-    // in place of the reported one until the host reports again, e.g. widened by a SystemBarsPreview's keys
+    // replaces the reported one until the host reports again, for example widened by a SystemBarsPreview's keys
     static void bindSystemSafeArea(ObservableValue<Insets> safeArea) {
         systemSafeArea.unbind();
         if (safeArea == null) {
@@ -519,7 +523,7 @@ public final class MobileTheme {
         }
     }
 
-    // Also for a node around the one the keyboard is up for, e.g. a composer's box
+    // also for a node around the one the keyboard is up for, such as a composer's box
     static void hideKeyboard(Node node) {
         if (systemHideKeyboard == null) {
             return;
@@ -553,7 +557,7 @@ public final class MobileTheme {
         return systemShowPasswords != null && systemShowPasswords.get();
     }
 
-    // Also for the node around it that the keyboard is up for, e.g. the box of an editable ComboBox's editor
+    // also for a node around the one the keyboard is up for, such as the box of an editable ComboBox's editor
     static boolean hasKeyboard(Node node) {
         if (systemKeyboardOwner == null) {
             return node.getScene() != null && node.getScene().getFocusOwner() == node;
@@ -588,8 +592,8 @@ public final class MobileTheme {
     }
 
     /**
-     * What the controls tell by touch where the platform's own controls do, e.g. a tick for each row of a
-     * wheel picker on iOS. The names are those of MobilePlatform.Haptic of mobilefx-platform
+     * The haptic feedback of the controls where the platform's own controls give one, such as a tick for each row of
+     * a wheel picker on iOS. The names match MobilePlatform.Haptic of mobilefx-platform
      */
     public enum Haptic {
         SELECTION,
@@ -600,21 +604,21 @@ public final class MobileTheme {
     }
 
     /**
-     * The lock that the shell that shows applied to the phone, also on the desktop, e.g. for tests. FX thread.
+     * The orientation lock applied to the phone by the showing shell, also on the desktop for tests. FX thread.
      */
     public static ScreenOrientation getAppliedOrientationLock() {
         return orientationLock;
     }
 
     /**
-     * True while the shell that shows keeps the phone's screen on, also on the desktop, e.g. for tests. FX thread.
+     * True while the showing shell keeps the phone's screen on, also on the desktop for tests. FX thread.
      */
     public static boolean isAppliedKeepScreenOn() {
         return keepScreenOn;
     }
 
-    // the page that shows or that a navigation goes to, from the shell. Only a change goes on, so a lock or screen-on
-    // that the app set itself stays while its pages keep the defaults
+    // the page that shows or that a navigation goes to, from the shell. Only changes are passed on, so a lock or
+    // screen-on set by the app itself stays while its pages keep the defaults
     static void followPage(Page page) {
         if (orientationLock != page.orientationLock()) {
             orientationLock = page.orientationLock();
@@ -640,14 +644,14 @@ public final class MobileTheme {
         }
     }
 
-    // the node's shell's, else the system's, as the sheets and popovers have it
+    // the safe area of the node's shell, else the system's, as used by the sheets and popovers
     static Insets getSafeArea(Node node) {
         var safeArea = Shell.safeArea(node);
         return safeArea == null ? Insets.EMPTY : safeArea;
     }
 
     /**
-     * What the system has that JavaFX does not, which mobilefx-host passes on to the controls. Not for apps
+     * System features missing from JavaFX, passed on to the controls by mobilefx-host. Not for apps
      */
     public static final class Host {
 
@@ -672,10 +676,10 @@ public final class MobileTheme {
         }
 
         /**
-         * The appearance for what the system draws over and next to the scene: the icons of Android's status and
-         * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
-         * window, which its status bar, the keyboard and the system's sheets follow (MobilePlatform.setAppearance of
-         * mobilefx-platform). Takes effect at once and follows every change of the appearance.
+         * The appearance for what the system draws over and next to the scene (MobilePlatform.setAppearance of
+         * mobilefx-platform). On Android these are the icons of the status and navigation bar, which otherwise stay
+         * white on a light app under a dark system. On iOS this is the style of the window, which the status bar, the
+         * keyboard, and the system's sheets follow. Takes effect at once and follows every change of the appearance.
          *
          * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
          *                   none, as on the desktop
@@ -686,10 +690,11 @@ public final class MobileTheme {
         }
 
         /**
-         * Hides iOS's status bar, as UIViewController's prefersStatusBarHidden, e.g. over the PhotoViewer's black as Photos
-         * does. Takes effect at once and gets the current state when set.
+         * Hides iOS's status bar, as UIViewController's prefersStatusBarHidden does, for example over the PhotoViewer's
+         * black as in Photos. Takes effect at once and gets the current state when set.
          *
-         * @param hidden gets true to hide it and false to show it again, on the FX thread. Null for none, as on the desktop
+         * @param hidden gets true to hide it and false to show it again, on the FX thread. Null for none, as on the
+         *               desktop
          *               and on Android, whose status bar the overlays do not hide
          */
         public static void setSystemStatusBarHidden(Consumer<Boolean> hidden) {
@@ -701,7 +706,7 @@ public final class MobileTheme {
 
         /**
          * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
-         * do not have it, which the iOS and Android ports of glass do not report either
+         * do not have it. The iOS and Android ports of glass do not report it either
          * (MobileFx.reducedMotionProperty() of mobilefx-host). Takes effect at once.
          *
          * @param reduced null for JavaFX's own preferences, as on the desktop
@@ -720,9 +725,9 @@ public final class MobileTheme {
         }
 
         /**
-         * iOS's Prefer Cross-Fade Transitions, which makes the system's reduced motion {@link Animations#CROSS_FADE} for
-         * {@link Animations#SYSTEM} (MobileFx.crossFadeProperty() of mobilefx-host). JavaFX has no such
-         * preference. Takes effect at once.
+         * iOS's Prefer Cross-Fade Transitions, which turns the system's reduced motion into
+         * {@link Animations#CROSS_FADE} for {@link Animations#SYSTEM} (MobileFx.crossFadeProperty() of mobilefx-host).
+         * JavaFX has no such preference. Takes effect at once.
          *
          * @param crossFade null for none, as on the desktop
          */
@@ -740,8 +745,8 @@ public final class MobileTheme {
         }
 
         /**
-         * Whether a password field shows the last typed character for a moment: Android's Show passwords, always true
-         * on iOS (MobileFx.showPasswordsProperty() of mobilefx-host). JavaFX has no such preference.
+         * Whether a password field briefly shows the last typed character. This is Android's Show passwords and always
+         * true on iOS (MobileFx.showPasswordsProperty() of mobilefx-host). JavaFX has no such preference.
          *
          * @param showPasswords null for off, as without mobilefx-host
          */
@@ -750,9 +755,9 @@ public final class MobileTheme {
         }
 
         /**
-         * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
-         * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
-         * (MobileFx.safeAreaProperty() of mobilefx-host). Takes effect at once.
+         * The edges of the scene covered by the system bars and a cutout. Used by a {@link Shell} without its own safe
+         * area and by the menus on a {@link MobileRoot}, such as a ChoiceBox's. Android's screen bounds include the
+         * bars (MobileFx.safeAreaProperty() of mobilefx-host). Takes effect at once.
          *
          * @param safeArea [scene px] null for none, as on the desktop
          */
@@ -762,11 +767,11 @@ public final class MobileTheme {
         }
 
         /**
-         * The system's text size, which the controls' text follows by its {@link TextRole}, also on an app's own
-         * nodes. 1.0 is the platform's default size; takes effect at once on every window after
+         * The system's text size. The controls' text follows it by its {@link TextRole}, also on an app's own
+         * nodes. 1.0 is the platform's default size. Takes effect at once on every window after
          * {@link MobileTheme#install()}.
          *
-         * @param scale of the platform's default size, e.g. Android's fontScale; null for 1.0, as on the desktop
+         * @param scale of the platform's default size, such as Android's fontScale. Null for 1.0, as on the desktop
          */
         public static void setSystemFontScale(ObservableDoubleValue scale) {
             double old = fontScale();
@@ -783,10 +788,10 @@ public final class MobileTheme {
         }
 
         /**
-         * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
-         * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
-         * handlers run at come in bunches while the FX thread is busy (the host's samples, which MobileApplication of
-         * mobilefx-host passes on). Takes effect at once.
+         * The system's samples of the touch behind the mouse event being handled, for the release speed of a
+         * {@link WheelPicker}, for example. JavaFX's events carry no time, and their handlers run in bunches while
+         * the FX thread is busy. The samples come from the host, passed on by MobileApplication of mobilefx-host.
+         * Takes effect at once.
          *
          * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
          *              the desktop
@@ -796,8 +801,8 @@ public final class MobileTheme {
         }
 
         /**
-         * The system's time of the frame being made, on the clock of the touch samples ({@link #setSystemTouch}), for
-         * where a drag shows the finger. Takes effect at once.
+         * The system's time of the frame being rendered, on the clock of the touch samples ({@link #setSystemTouch}).
+         * A drag uses it to resample the finger's position for each frame. Takes effect at once.
          *
          * @param frameNanos asked on the FX thread during a pulse, 0 where unknown, null for the pulses' times, as on
          *                   the desktop
@@ -807,9 +812,9 @@ public final class MobileTheme {
         }
 
         /**
-         * The focus for a node with its software keyboard up, for {@link InputTraits#showKeyboard} and the controls
-         * that bring the keyboard up with a field, e.g. a date picker dialog in input mode (the host's, which
-         * MobileApplication of mobilefx-host passes on). Takes effect at once.
+         * Focuses a node and brings up its software keyboard. Used by {@link InputTraits#showKeyboard} and by
+         * controls that bring up the keyboard with a field, such as a date picker dialog in input mode. The host
+         * provides it, passed on by MobileApplication of mobilefx-host. Takes effect at once.
          *
          * @param show gives the node the focus and asks for its keyboard, null for its requestFocus, as on the desktop
          */
@@ -818,9 +823,9 @@ public final class MobileTheme {
         }
 
         /**
-         * Puts the software keyboard of a node that keeps the focus down until a tap on the node, as Material's date
-         * picker dialog does for the field it opened from (the host's, which MobileApplication of mobilefx-host passes
-         * on). Takes effect at once.
+         * Hides the software keyboard of a node that keeps the focus. A tap on the node brings it back. Material's date
+         * picker dialog does this for the field it opened from. The host provides it, passed on by MobileApplication of
+         * mobilefx-host. Takes effect at once.
          *
          * @param hide null for none, as on the desktop
          */
@@ -829,10 +834,10 @@ public final class MobileTheme {
         }
 
         /**
-         * The node that the software keyboard is up for, null while it is down: a focused text control shows its caret
-         * and blinks only while the keyboard is up for it, and iOS's sheets, side sheets and dialogs give the keyboard
-         * back to it when they close (the host's, which MobileApplication of mobilefx-host passes on). Read when a text
-         * control's skin is made, so set it before {@link MobileTheme#install} and the first scene.
+         * The node that the software keyboard is up for, null while it is down. A focused text control shows and blinks
+         * its caret only while the keyboard is up for it. iOS's sheets, side sheets, and dialogs give the keyboard back
+         * to that node when they close. The host provides it, passed on by MobileApplication of mobilefx-host. Read
+         * when a text control's skin is created, so set it before {@link MobileTheme#install} and the first scene.
          *
          * @param owner null for the focus owner, as on the desktop, where a focused text control always takes keys
          */
@@ -841,25 +846,25 @@ public final class MobileTheme {
         }
 
         /**
-         * Hands the software keyboard to the finger of a drag that starts to scroll a container with
-         * {@link KeyboardDismissMode#INTERACTIVE}, which then moves the keyboard as UIScrollView's interactive mode,
-         * reported to {@link MobileRoot#applyKeyboard} in each frame (the host's on iOS, which MobileApplication of
-         * mobilefx-host passes on). Takes effect at once.
+         * Hands the software keyboard to a drag that starts to scroll a container with
+         * {@link KeyboardDismissMode#INTERACTIVE}. The drag then moves the keyboard as in UIScrollView's interactive
+         * mode, reported to {@link MobileRoot#applyKeyboard} in each frame. The host provides it on iOS, passed on by
+         * MobileApplication of mobilefx-host. Takes effect at once.
          *
-         * @param follow whether it handed the keyboard over, null for none. INTERACTIVE puts the keyboard down as ON_DRAG
-         *               where it did not
+         * @param follow whether it handed the keyboard over, null for none. Where it did not, INTERACTIVE hides the
+         *               keyboard as ON_DRAG does
          */
         public static void setSystemKeyboardFollowsFinger(BooleanSupplier follow) {
             systemKeyboardFollowsFinger = follow;
         }
 
         /**
-         * Moves the software keyboard by what a drag in a container with {@link KeyboardDismissMode#INTERACTIVE} gives
-         * it, as Compose's imeNestedScroll: a drag down closes it before the content scrolls, a drag up that the
-         * content's end leaves opens it (the host's on Android 11 and later, which MobileApplication of mobilefx-host
-         * passes on). Takes effect at once.
+         * Moves the software keyboard with a drag in a container with {@link KeyboardDismissMode#INTERACTIVE}, as
+         * Compose's imeNestedScroll does. A drag down closes the keyboard before the content scrolls. A drag up past
+         * the content's end opens it. The host provides it on Android 11 and later, passed on by MobileApplication of
+         * mobilefx-host. Takes effect at once.
          *
-         * @param scroll null for none, INTERACTIVE then puts the keyboard down as ON_DRAG
+         * @param scroll null for none, INTERACTIVE then hides the keyboard as ON_DRAG does
          */
         public static void setSystemKeyboardScroll(KeyboardScroll scroll) {
             systemKeyboardScroll = scroll;
@@ -876,10 +881,10 @@ public final class MobileTheme {
             void scrolled(double pixels);
 
             /**
-             * The finger let go, the keyboard settles shown or hidden
+             * The touch ended, and the keyboard animates to shown or hidden
              *
-             * @param pixelsPerSecond the finger's speed that the keyboard takes, positive toward shown, 0 to settle
-             *                        where it is nearer
+             * @param pixelsPerSecond the release speed the keyboard continues with, positive toward shown, 0 to go to
+             *                        the nearer state
              */
             void released(double pixelsPerSecond);
 
@@ -891,11 +896,11 @@ public final class MobileTheme {
         }
 
         /**
-         * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
-         * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
-         * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
-         * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobilefx-platform). Read when a
-         * skin is made, so set it before {@link MobileTheme#install} and the first scene.
+         * The system's date and time patterns, used by the controls as UIKit's use them. They set the medium date of
+         * an iOS DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
+         * iOS's own table of the styles differs from the JDK's CLDR. For example, English in Austria has "dd.MM.y" as
+         * the medium date where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobilefx-platform). Read
+         * when a skin is created, so set it before {@link MobileTheme#install} and the first scene.
          *
          * @param patterns gets the style of the date and of the time, either null for none, and gives a pattern of
          *                 DateTimeFormatter.ofPattern or null for the JDK's. Null for the JDK's, as on the desktop
@@ -915,7 +920,8 @@ public final class MobileTheme {
 
         /**
          * Locks the phone to the {@link Page#orientationLockProperty() orientations} of the page that shows
-         * (MobilePlatform.setOrientationLock of mobilefx-platform). Takes effect at once and gets the current lock when set.
+         * (MobilePlatform.setOrientationLock of mobilefx-platform). Takes effect at once and gets the current lock when
+         * set.
          *
          * @param lock gets the lock on the FX thread. Null for none, as on the desktop
          */
@@ -928,7 +934,8 @@ public final class MobileTheme {
 
         /**
          * Keeps the screen on while the page that shows or its {@link Shell#keepScreenOnProperty() shell} asks for it
-         * (MobilePlatform.setKeepScreenOn of mobilefx-platform). Takes effect at once and gets the current state when set.
+         * (MobilePlatform.setKeepScreenOn of mobilefx-platform). Takes effect at once and gets the current state when
+         * set.
          *
          * @param on gets true to keep it on and false to let it dim again, on the FX thread. Null for none, as on the
          *           desktop
@@ -941,14 +948,14 @@ public final class MobileTheme {
         }
 
         /**
-         * The hole a native view shows the platform's view through and its cut, which need JavaFX's renderer
+         * The hole that shows the platform's view through a native view, and its cut. Both need JavaFX's renderer
          * internals (NativeViewHole and NativeViewCut of mobilefx-host). Read when a native view joins a scene.
          *
          * @param hole makes a rectangle that erases what the scene drew below it. Null for a transparent rectangle, as
          *             on the desktop
-         * @param cut  makes, for a hole and the root it shows under, a rectangle the root holds that erases the hole's
-         *             shape from the frame where an ancestor renders the hole into a texture. Null for none, as on the
-         *             desktop
+         * @param cut  makes a rectangle for a hole and the root it shows under. The root holds it, and it erases the
+         *             hole's shape from the frame where an ancestor renders the hole into a texture. Null for none, as
+         *             on the desktop
          */
         public static void setSystemHole(Supplier<Rectangle> hole, BiFunction<Rectangle, MobileRoot, Rectangle> cut) {
             systemHole = hole;
@@ -956,8 +963,8 @@ public final class MobileTheme {
         }
 
         /**
-         * Whether a shell around a native view swipes back or opens its drawer for a finger that goes down on the
-         * platform's view there, whose touches JavaFX does not get
+         * Whether a shell around a native view swipes back or opens its drawer for a touch that starts on the
+         * platform's view. JavaFX does not get that view's touches
          *
          * @param sceneX [scene px] where the finger went down
          * @param sceneY [scene px] where the finger went down
@@ -1068,7 +1075,7 @@ public final class MobileTheme {
         return rootOwner(popup) == over;
     }
 
-    // the window itself or the one that its popup and the popups of that popup belong to
+    // the window itself, or the window that owns its popup and that popup's popups
     private static Window rootOwner(Window window) {
         while (window instanceof PopupWindow popup) {
             window = popup.getOwnerWindow();
@@ -1076,7 +1083,8 @@ public final class MobileTheme {
         return window;
     }
 
-    // the topmost modal stage over the window, as a Dialog's: one that it owns, or an Alert without an owner
+    // the topmost modal stage over the window, such as a Dialog's. Either one owned by the window or an Alert
+    // without an owner
     private static Stage dialogOver(Window window) {
         var windows = Window.getWindows();
         for (int i = windows.size() - 1; window != null && i >= 0; i--) {

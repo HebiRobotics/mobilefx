@@ -22,8 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A TitledPane opens and closes on a tap on its title or Space, its height and chevron move to the platform's open
- * or closed state and settle there, jump without motion and do not overshoot under reduced motion, and an Accordion
+ * A TitledPane opens and closes on a tap on its title or Space, its height and chevron move to the platform's open or
+ * closed state and rest in that state, jump without motion and do not overshoot under reduced motion, and an Accordion
  * keeps one section open
  *
  * @author Florian Enner

@@ -15,8 +15,9 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The sampler's pages as Compose's Material Catalog lists its components: a list group per group, a row per page that
- * names what it shows, and a search over both, for the Components tab and the test pages under Settings
+ * The sampler's pages, listed as Compose's Material Catalog lists its components. Each group gets a list group, and
+ * each page a row that says what it shows. A search covers both. Used for the Components tab and for the test pages
+ * under Settings.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -36,9 +37,9 @@ final class Catalog extends Page {
         setContent(Page.groupedScrollPane(rows));
     }
 
-    // by name and by what the page shows, spaces aside, so a class name like TabPane finds "tab pane", a group's title
-    // only above a match, in the results and in the page's list, which keeps the query once back collapses the search
-    // as Compose's SearchBar does
+    // Matches the name and the description, ignoring spaces, so a class name like TabPane finds "tab pane". A group's
+    // title shows only above a match. Both the results and the page's list show the matches, so the list keeps the
+    // query once back collapses the search, as Compose's SearchBar does.
     private void match() {
         String query = search.getText().strip().toLowerCase(Locale.ROOT).replace(" ", "");
         var found = pages.stream().filter(page -> (page.getName() + " " + page.getDescription())
@@ -83,7 +84,8 @@ final class Catalog extends Page {
     }
 
     /**
-     * What a tap on the row of a page that is no demo does, set after the list-detail page that takes the catalog
+     * What a tap on the row of a page that is not a demo does. Set after the list-detail page that holds the catalog is
+     * created.
      */
     void setOnOpen(Consumer<SamplerPage> onOpen) {
         this.onOpen = onOpen;

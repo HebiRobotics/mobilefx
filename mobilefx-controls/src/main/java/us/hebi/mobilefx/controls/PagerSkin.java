@@ -22,10 +22,10 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * The pages of a {@link Pager} side by side, each as large as the pager. A release comes to rest on the page before
- * or after the finger as a paged UIScrollView does on iOS and HorizontalPager's snap on Android, a page set by code
- * moves there on the same spring and cross-fades in place under {@link MobileTheme.Animations#CROSS_FADE}. The arrow
- * keys and a sideways scroll move it a page on.
+ * The pages of a {@link Pager} side by side, each as large as the pager. A release comes to rest on the page before or
+ * after the finger, as a paged UIScrollView does on iOS. On Android HorizontalPager's snap does the same. A page set by
+ * code moves to that page on the same spring, and cross-fades in place under {@link MobileTheme.Animations#CROSS_FADE}.
+ * The arrow keys and a sideways scroll move the pager a page on.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -123,7 +123,7 @@ class PagerSkin extends MotionSkin<Pager> {
         place();
     }
 
-    // Every page at the full size, the ones out of sight hidden. Past the first or the last page only on iOS, as
+    // Every page at the full size, with the ones out of sight hidden. Past the first or the last page only on iOS, as
     // UIScrollView's rubber band.
     private void place() {
         var pages = pages();
@@ -224,7 +224,7 @@ class PagerSkin extends MotionSkin<Pager> {
         event.consume();
     }
 
-    // sideways only, e.g. a trackpad or Shift and the wheel, a vertical wheel scrolls the page around it
+    // Sideways only, such as a trackpad or Shift and the wheel. A vertical wheel scrolls the page around it.
     private void handle(ScrollEvent event) {
         if (event.isDirect() || event.isInertia() || Math.abs(event.getDeltaX()) <= Math.abs(event.getDeltaY())) {
             return;
@@ -266,8 +266,9 @@ class PagerSkin extends MotionSkin<Pager> {
     }
 
     /**
-     * Where a release below a fling comes to rest on Android, as Compose's calculateFinalSnappingBound: on in the
-     * finger's direction past half a page of travel, from 56 dp back to the page behind the finger, else the nearer page
+     * Where a release below a fling comes to rest on Android, as Compose's calculateFinalSnappingBound. It goes on in
+     * the finger's direction past half a page of travel. From 56 dp it goes back to the page behind the finger.
+     * Otherwise it goes to the nearer page.
      *
      * @param at     [pages] the position at the release
      * @param travel [pages] of the finger since the press, positive toward the last page
@@ -285,7 +286,7 @@ class PagerSkin extends MotionSkin<Pager> {
     }
 
     /**
-     * Makes the position's page the current one and moves there, at once without motion
+     * Makes the page at the position the current one and moves to that page, at once without motion.
      *
      * @param velocity [pages/s] that the spring starts with
      */
@@ -306,7 +307,7 @@ class PagerSkin extends MotionSkin<Pager> {
         spring.animateTo(getMotion() == Motion.Scheme.IOS ? Motion.PAGER : Motion.PAGER_COMPOSE, rest, velocity);
     }
 
-    // UIKit's cross-fade in place of the slide, as the shell's pages
+    // UIKit's cross-fade in place of the slide, as for the shell's pages
     private void crossFade(int target) {
         stopMotion();
         int from = (int) Math.round(clamp(position));
@@ -382,7 +383,7 @@ class PagerSkin extends MotionSkin<Pager> {
     private boolean settling;
     private boolean tracking;
     private double pressX = Double.NaN;
-    // [scene px] of the press, where pressX moves on past the slop
+    // [scene px] of the press, which moves on past the slop
     private double downX;
     private double pressY;
     private double pressPosition;
@@ -399,10 +400,12 @@ class PagerSkin extends MotionSkin<Pager> {
     private double height;
 
     // [px/s] Compose's MinFlingVelocityDp of 400 dp/s, from which a release snaps on in its direction
-    // (SnapFlingBehavior.kt, used by calculateFinalSnappingItem in LazyListSnapLayoutInfoProvider.kt, androidx-main 53bc2d6e)
+    // (SnapFlingBehavior.kt, used by calculateFinalSnappingItem in LazyListSnapLayoutInfoProvider.kt, androidx-main
+    // 53bc2d6e)
     static final double MIN_FLING = 400;
     // [px] Compose's DefaultPositionThreshold of 56 dp, from which a slower release goes back to the page behind the
-    // finger (PagerState.kt, used by calculateFinalSnappingBound in PagerSnapLayoutInfoProvider.kt, androidx-main 53bc2d6e)
+    // finger (PagerState.kt, used by calculateFinalSnappingBound in PagerSnapLayoutInfoProvider.kt, androidx-main
+    // 53bc2d6e)
     static final double POSITION_THRESHOLD = 56;
     // of the position in pages
     private static final double PRECISION = 0.001;

@@ -34,8 +34,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The catalog's highlight demos above its list, as the App Store's and Play Store's front pages: cards in two columns,
- * one at the largest text sizes, over a still preview each, and a tap that opens the demo or pattern (catalog-apps.css)
+ * The catalog's highlight demos above its list, as on the front pages of the App Store and the Play Store. The cards
+ * are in two columns, or one at the largest text sizes, each over a still preview. A tap opens the demo or pattern
+ * (catalog-apps.css).
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -90,7 +91,7 @@ final class CatalogApps extends VBox {
     }
 
     /**
-     * A section's title, the cards' and the list's below them
+     * A section's title, above the cards or above the list below them
      */
     static Label title(String text) {
         var title = TextRole.TITLE_2.label(text);
@@ -133,7 +134,8 @@ final class CatalogApps extends VBox {
         if (edgeToEdge) {
             preview.getStyleClass().add("edge-to-edge");
         }
-        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20), up on wide cards
+        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20), up on wide
+        // cards
         var scale = Bindings.createDoubleBinding(() -> {
             double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();
             double height = preview.getHeight() - preview.snappedTopInset() - preview.snappedBottomInset();
@@ -395,7 +397,8 @@ final class CatalogApps extends VBox {
     private static final List<String> GRID = List.of("Live Charts", "3D Viewer", "Native Maps", "Native Camera");
     // [em] of a title, two columns of 154 px at the default size on a 360 dp phone and up to 1.3x
     private static final double COLUMN_EMS = 7;
-    // a preview's height, 0.55 of its width from 96 px on a 360 dp phone's 154 px column to 160 px on a tablet's or desktop's
+    // a preview's height, 0.55 of its width from 96 px on a 360 dp phone's 154 px column to 160 px on a tablet's or
+    // desktop's
     private static final double MIN_HEIGHT = 96, MAX_HEIGHT = 160, HEIGHT_PER_WIDTH = 0.55;
     // a drawing at most this much larger than drawn, a line drawing rather than clip art on a desktop card
     private static final double MAX_SCALE = 1.6;

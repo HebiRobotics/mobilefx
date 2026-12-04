@@ -9,10 +9,10 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 /**
- * UIKit's Large Content Viewer of a tab bar item, from {@link LargeContentPress}: the tab's icon at a fixed size above
- * its name in Title 1 on a fixed square in the middle of the root, on the root's tooltip layer, which takes no touch.
- * It fades in from a little smaller and out to smaller still, only fades under Reduce Motion and comes and goes at
- * once without motion.
+ * UIKit's Large Content Viewer of a tab bar item, from {@link LargeContentPress}. It shows the tab's icon at a fixed
+ * size above its name in Title 1, on a fixed square in the middle of the root. It sits on the root's tooltip layer,
+ * which takes no touch. It fades in from a little smaller and out to smaller still. Under Reduce Motion it only
+ * fades, and without motion it appears and disappears at once.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -65,7 +65,7 @@ final class LargeContentViewer extends Region {
         play(0, Motion.isReduced(this) ? 1 : OUT_TO, Motion.LARGE_CONTENT_OUT);
     }
 
-    // false once it leaves
+    // false once it starts to leave
     boolean isShowing() {
         return getParent() != null && !leaving;
     }

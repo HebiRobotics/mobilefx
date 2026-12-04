@@ -23,8 +23,8 @@ final class ChatComposer extends HBox {
 
     ChatComposer() {
         getStyleClass().add("chat-composer");
-        // the list gives way instead: a VBox short of room shrinks every child, and the S20's keyboard leaves less
-        // than the list asks for, which held the field at one line
+        // The list gives way instead. A VBox short of room shrinks every child, and the S20's keyboard leaves less
+        // room than the list asks for, which held the field at one line.
         setMinHeight(USE_PREF_SIZE);
 
         field.setPromptText("Message");
@@ -71,7 +71,7 @@ final class ChatComposer extends HBox {
         camera.setOnAction(event -> onPhoto.run());
     }
 
-    // the text sent and the field empty again, nothing for a blank one, whose button shows the waveform
+    // Sends the text and empties the field. A blank field sends nothing, since its button shows the waveform.
     private void send() {
         String text = field.getText();
         if (text != null && !text.isBlank()) {
@@ -91,7 +91,8 @@ final class ChatComposer extends HBox {
 
     private static final int MAX_LINES = 6;
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
-    // the arrow of iOS Messages' send button, on the button's filled capsule, which Icons.ARROW_CIRCLE_UP draws as a ring
+    // the arrow of iOS Messages' send button, on the button's filled capsule, which Icons.ARROW_CIRCLE_UP draws as a
+    // ring
     private static final Icon ARROW_UP = Icon.ofPath("arrow_up", "Send", "M12 18V6.5M6.5 11.5L12 6l5.5 5.5");
     // the audio message's glyph of iOS Messages: five bars 2 pt wide at a 4 pt pitch, 4 / 8 / 16 / 8 / 4 pt high
     private static final Icon WAVEFORM = Icon.ofPath("waveform", "Record audio", "M4 11v2M8 9v6M12 5v14M16 9v6M20 11v2");

@@ -20,8 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The phone's host in a test: records what the controls ask of the system from {@link #install()} on, fakes the
- * system's state that a setter was called for, and takes every hook it set back on {@link #close()}. FX thread.
+ * The phone's host in a test. It records what the controls ask of the system from {@link #install()} on, and fakes
+ * the system state set by each setter. {@link #close()} removes every hook it set. FX thread.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -69,8 +69,8 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The node the software keyboard is up for, null while it is down. Read when a text control's skin is made, so the
-     * first call goes before the scene; until then a focused text control takes keys as on the desktop
+     * The node the software keyboard is up for, null while it is down. Read when a text control's skin is created, so
+     * the first call goes before the scene. Until then a focused text control takes keys as on the desktop
      */
     public void setKeyboardOwner(Node owner) {
         if (keyboardOwner == null) {
@@ -105,7 +105,7 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * Of the platform's default text size, 1.0 again on close
+     * Of the platform's default text size, reset to 1.0 on close
      */
     public void setFontScale(double scale) {
         if (!(scale > 0) || Double.isInfinite(scale)) {
@@ -123,7 +123,7 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The nodes the controls asked the keyboard up for, each given the focus as on the phones
+     * The nodes the controls asked to show the keyboard for, each given the focus as on the phones
      */
     public List<Node> getShownKeyboards() {
         return shownKeyboards;
@@ -208,7 +208,7 @@ public final class FakeHost implements AutoCloseable {
         }
     }
 
-    // transparent as the desktop's placeholder, a Rectangle's black covered the page in a snapshot
+    // transparent as the desktop's placeholder, since a Rectangle's default black covered the page in a snapshot
     private static Rectangle add(List<Rectangle> made, Rectangle rectangle) {
         rectangle.setFill(Color.TRANSPARENT);
         made.add(rectangle);

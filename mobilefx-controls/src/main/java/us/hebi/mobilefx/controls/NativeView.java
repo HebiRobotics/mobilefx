@@ -20,12 +20,12 @@ import java.util.List;
 
 /**
  * NativeView: a view of the platform shown in the scene, after Compose's UIKitView and AndroidView, with the style
- * class native-view. The view sits below the scene and shows through a hole at the node's place, which it follows
- * every frame in scene px snapped to device pixels. Shown while the node is in a showing window, visible and not
- * empty. On the desktop a transparent placeholder.
+ * class native-view. The view sits below the scene and shows through a hole at the node's place. It follows the node
+ * every frame in scene px snapped to device pixels. It shows while the node is in a showing window, visible, and not
+ * empty. On the desktop it is a transparent placeholder.
  * <p>
- * An app writes its own native node by extending it with super(MobileFx.handleOf(...)) and closes it with close(). Its
- * children are private to it.
+ * An app writes its own native node by extending NativeView with super(MobileFx.handleOf(...)) and closes the node with
+ * close(). The node's children are private to NativeView.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -33,7 +33,7 @@ import java.util.List;
 public class NativeView extends Region implements AutoCloseable {
 
     /**
-     * The platform's side, e.g. a NativeViewHandle of mobilefx-platform through MobileFx.handleOf of mobilefx-host
+     * The platform's side, such as a NativeViewHandle of mobilefx-platform through MobileFx.handleOf of mobilefx-host
      */
     public interface Handle {
 
@@ -70,7 +70,7 @@ public class NativeView extends Region implements AutoCloseable {
     }
 
     /**
-     * Whether the platform's view gets the touches on it, true by default. False gives JavaFX every touch on the view
+     * Whether the platform's view gets the touches on it, true by default. False gives JavaFX every touch on the view.
      */
     public final BooleanProperty interactiveProperty() {
         return interactive;
@@ -85,8 +85,8 @@ public class NativeView extends Region implements AutoCloseable {
     }
 
     /**
-     * True if screen readers enter the platform view's own content (a web page, a map), false by default for one
-     * element read with the node's accessibleText (a video, a camera preview)
+     * True if screen readers enter the platform view's own content (a web page, a map). False by default, for one
+     * element read with the node's accessibleText (a video, a camera preview).
      */
     public final BooleanProperty nativeAccessibilityProperty() {
         return nativeAccessibility;
@@ -109,7 +109,7 @@ public class NativeView extends Region implements AutoCloseable {
         return closed;
     }
 
-    /** Takes the view out of the scene and closes the handle once, on the FX thread. A closed node shows nothing */
+    /** Takes the view out of the scene and closes the handle once, on the FX thread. A closed node shows nothing. */
     @Override
     public void close() {
         if (closed) {
@@ -179,8 +179,8 @@ public class NativeView extends Region implements AutoCloseable {
             hole.layoutBoundsProperty().removeListener(follow);
             hole.arcWidthProperty().removeListener(follow);
             hole.arcHeightProperty().removeListener(follow);
-            // out after the root's change, which may be the one that takes this view out of its children, where a
-            // removal of the cut would remove the wrong child
+            // Out after the root's change, which may be the one that takes this view out of its children. There a
+            // removal of the cut would remove the wrong child.
             var removed = cut;
             var from = root;
             removed.setVisible(false);
@@ -198,8 +198,8 @@ public class NativeView extends Region implements AutoCloseable {
         Window window = getScene().getWindow();
         boolean show = window != null && window.isShowing() && isTreeVisible() && getWidth() > 0 && getHeight() > 0;
         if (show) {
-            // origin and size snapped apart, the size from the scale and not the moving edges, so a scroll never
-            // resizes the view (MKMapView refits on a resize)
+            // Origin and size snapped separately, the size from the scale and not the moving edges. So a scroll never
+            // resizes the view (MKMapView refits on a resize).
             Bounds bounds = localToScene(new BoundingBox(0, 0, getWidth(), getHeight()));
             Transform toScene = getLocalToSceneTransform();
             double scaleX = window.getRenderScaleX();

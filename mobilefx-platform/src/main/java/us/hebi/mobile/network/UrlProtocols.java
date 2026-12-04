@@ -13,7 +13,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
         classNames = {"sun.net.www.protocol.http.Handler", "sun.net.www.protocol.https.Handler"})
 final class UrlProtocols {
 
-    // a write, which the analysis can't fold away, makes the class reachable
+    // a write, which the analysis cannot fold away, makes the class reachable
     static boolean enabled;
 
     private UrlProtocols() {

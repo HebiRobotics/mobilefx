@@ -17,12 +17,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ImageRegion as a UIImageView and Compose's Image: an image scaled to fill the region and cut around its middle, or
- * to fit inside it in the middle with the background around it ({@link ContentScale}), with the corners of the
- * region's background radius. It has no size of its own and takes the one its parent or its pref size gives it, e.g.
- * as an item of a Carousel or Pager. Until the image is loaded the background shows (-color-image-region-bg).
- * A larger picture is averaged down to the device pixels it is drawn at, and the region keeps its last copy, so one
- * whose size changes, e.g. in an animation, computes a new copy for each size.
+ * ImageRegion as a UIImageView. Compose has Image for the same purpose. An image is scaled to fill the region and cut
+ * around its middle, or to fit inside it in the middle with the background around it ({@link ContentScale}). Its
+ * corners follow the region's background radius. It has no size of its own and takes the one given by its parent or its
+ * pref size, such as an item of a Carousel or Pager. Until the image is loaded the background shows
+ * (-color-image-region-bg). A larger picture is averaged down to the device pixels it is drawn at, and the region keeps
+ * its last copy. So a region whose size changes, such as in an animation, computes a new copy for each size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -51,7 +51,7 @@ public class ImageRegion extends Region {
     }
 
     /**
-     * The picture that fills the region, the background while it has no size, e.g. as it loads
+     * The picture that fills the region. The background shows while it has no size, such as while it loads
      */
     public final ObjectProperty<Image> imageProperty() {
         return image;
@@ -66,7 +66,7 @@ public class ImageRegion extends Region {
     }
 
     /**
-     * Whether the image fills the region and is cut or fits inside it, CROP by default
+     * Whether the image fills the region and is cut, or fits inside it. CROP by default
      */
     public final ObjectProperty<ContentScale> contentScaleProperty() {
         return contentScale;
@@ -107,7 +107,7 @@ public class ImageRegion extends Region {
             scaledWidth = snapSizeX(scaledWidth);
             scaledHeight = snapSizeY(scaledHeight);
         }
-        // the image's own rectangle where it fits, as the pattern would repeat around it
+        // the image's own rectangle where it fits, since the pattern would repeat around it
         double fillWidth = fit ? scaledWidth : width;
         double fillHeight = fit ? scaledHeight : height;
         // around the middle, an alignment of type Pos would go here
@@ -136,10 +136,10 @@ public class ImageRegion extends Region {
         fill.setArcHeight(arc);
     }
 
-    // the visible part of the picture at the fill's pixels, which the pattern's texture would only sample, not average
+    // the visible part of the picture at the fill's pixels. The pattern's texture would only sample, not average
     private Image scaled(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
         var reader = picture.getPixelReader();
-        // a writable one may still change, which a copy would miss
+        // a writable one may still change, and a copy would miss that
         if (pixelWidth < 1 || pixelHeight < 1 || reader == null || picture instanceof WritableImage
                 || pixelWidth >= cropWidth || pixelHeight >= cropHeight) {
             return picture;
@@ -169,7 +169,7 @@ public class ImageRegion extends Region {
                 for (int x = 0; x < pixelWidth; x++) {
                     double x0 = cropX + x * rx;
                     double x1 = cropX + (x + 1) * rx;
-                    // the source pixels the target pixel covers, the ones at its edges by the part it covers
+                    // the source pixels the target pixel covers, those at its edges weighted by the part it covers
                     double a = 0, r = 0, g = 0, b = 0, n = 0;
                     for (int sy = bandTop; sy < bandBottom; sy++) {
                         double wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
@@ -197,7 +197,7 @@ public class ImageRegion extends Region {
         return Math.clamp(Math.round(value), 0, 255);
     }
 
-    // a loaded image keeps its size, so a shared one holds no region
+    // a loaded image keeps its size, so a shared one holds no reference to the region
     private static boolean isLoaded(Image image) {
         return image.getWidth() > 0 || image.isError();
     }
@@ -212,7 +212,8 @@ public class ImageRegion extends Region {
     }
 
     private final Rectangle fill = new Rectangle();
-    // the last copy of the image, kept while it is taken out and put back, e.g. on a page the Shell shows again
+    // the last copy of the image, kept while the region is taken out and put back, such as on a page the Shell shows
+    // again
     private WritableImage copy;
     private Crop copyCrop;
     private ImagePattern pattern;

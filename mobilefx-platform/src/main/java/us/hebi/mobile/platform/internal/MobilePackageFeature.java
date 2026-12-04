@@ -41,29 +41,30 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Reads what a jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
- * next to the image, with names derived from the image's, a CamelCase name like HelloFx. On
- * Android that is a Gradle library module the app includes as the project :mobile, with the name in snake_case, hello_fx:
+ * Reads what each jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
+ * next to the image. The names are derived from the image's name, a CamelCase name like HelloFx. On
+ * Android the result is a Gradle library module that the app includes as the project :mobile, with the
+ * name in snake_case (hello_fx):
  * <pre>
  * android/                     build.gradle.kts, the library with the compileSdk and minSdk of the image, and the
  *                              Android libraries of all android/dependencies.txt as its dependencies
  *                              consumer-rules.pro, a keep rule for each Dalvik class, which R8 applies to the app
  *                              src/main/java/, the android/java of all jars
  *                              src/main/jniLibs/arm64-v8a/lib&lt;name&gt;.so, the image
- *                              src/main/AndroidManifest.xml, the uses-permission of all android/manifest.xml, the
- *                              library name as the application meta-data us.hebi.mobile.library, the image's main
- *                              class as us.hebi.mobile.main, and what all android/manifest.xml have inside their
- *                              &lt;application&gt;: the providers, services and meta-data of a module, with
+ *                              src/main/AndroidManifest.xml with the uses-permission of all android/manifest.xml,
+ *                              the library name as the application meta-data us.hebi.mobile.library, the image's
+ *                              main class as us.hebi.mobile.main, and the contents of the &lt;application&gt; of all
+ *                              android/manifest.xml: the providers, services, and meta-data of a module, and for
  *                              mobilefx-host the launcher activity FxActivity. A ${mobile.&lt;name&gt;} in them is
- *                              the image build's -Dmobile.&lt;name&gt;, and an &lt;intent-filter&gt; with an unset one
+ *                              the image build's -Dmobile.&lt;name&gt;. An &lt;intent-filter&gt; with an unset one
  *                              is left out, such as MobileBrowser's for -Dmobile.browser.callbackScheme
  * </pre>
- * The app project that builds the app from that module goes to android/ in -Dmobile.bundle.dir, the app's directory:
- * settings.gradle.kts, build.gradle.kts, app/, the Gradle wrapper and gradle.properties with applicationId
+ * The app project that builds the app from that module goes to android/ in -Dmobile.bundle.dir, the app's directory.
+ * It has settings.gradle.kts, build.gradle.kts, app/, the Gradle wrapper, and gradle.properties with applicationId
  * (-Dmobile.app.id, else the package of the main class), label (-Dmobile.app.label, else the image's name),
- * compileSdk and targetSdk. Only the files it does not have yet are written, the project is the app's.
- * On iOS it is a framework an Xcode project embeds, named like the image, HelloFx.framework for
- * HelloFx.dylib, in a directory per SDK:
+ * compileSdk, and targetSdk. Only missing files are written, since the project belongs to the app.
+ * On iOS the result is a framework embedded by an Xcode project, named like the image (HelloFx.framework for
+ * HelloFx.dylib), in a directory per SDK:
  * <pre>
  * iphoneos/&lt;Name&gt;.framework     &lt;Name&gt;, the image as @rpath/&lt;Name&gt;.framework/&lt;Name&gt;
  * (iphonesimulator/ for the      Headers/, the image's header and every native/include/*.h
@@ -74,17 +75,17 @@ import java.util.zip.ZipFile;
  *                                own from then on
  * mobile/ios/&lt;Package&gt;/          the Swift packages of all ios/packages/, which the app's Xcode project refers to
  * </pre>
- * When modules carry ios/project/ files, the app's Xcode project goes to ios/ in -Dmobile.bundle.dir: those files,
- * a ${mobile.&lt;name&gt;} in them filled with the app's name, id, label, main class, iOS minimum or the path to the
- * image's directory, and an Info.plist like the sample. Only the files it does not have yet are written, the project
- * is the app's. An app whose ios/ has another .xcodeproj, one it made itself, gets nothing there.
+ * When modules carry ios/project/ files, the app's Xcode project goes to ios/ in -Dmobile.bundle.dir. It has those
+ * files, with each ${mobile.&lt;name&gt;} filled with the app's name, id, label, main class, iOS minimum, or the path
+ * to the image's directory, and an Info.plist like the sample. Only missing files are written, since the project
+ * belongs to the app. Nothing is written to ios/ when that directory has another .xcodeproj, one the app made itself.
  * <p>
  * Gradle compiles the Dalvik sources of all jars together, against the compileSdk and the libraries of
  * the dependencies. The compileSdk is the app's Gradle property compileSdk, else the newest
- * platform in the SDK that -Dmobile.android.sdk names. Gradle's build/ in the module stays, every
- * image build rewrites src/main/. The native sources are MobileLinkFeature's.
+ * platform in the SDK set by -Dmobile.android.sdk. Gradle's build/ in the module stays, and every
+ * image build rewrites src/main/. MobileLinkFeature handles the native sources.
  * <p>
- * Named in --features, not API.
+ * Not API. Enabled with --features.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -121,8 +122,8 @@ public class MobilePackageFeature implements Feature {
     private static final String GRADLE_WRAPPER = "gradle/wrapper/gradle-wrapper.properties";
     private static final Pattern GRADLE_VERSION = Pattern.compile("distributionUrl=.*gradle-(\\d+(?:\\.\\d+)*)-(?:bin|all)\\.zip");
     private static final Pattern AGP_VERSION = Pattern.compile("id\\(\"com\\.android\\.application\"\\)\\s+version\\s+\"(\\d+(?:\\.\\d+)*)\"");
-    // The files of the app project that are the same for every app, resources below android-project/, .gitignore as
-    // gitignore, which Maven leaves out of a jar
+    // The files of the app project that are the same for every app, resources below android-project/. .gitignore is
+    // stored as gitignore, since Maven leaves it out of a jar
     private static final List<String> PROJECT_FILES = List.of(".gitignore", "build.gradle.kts", "gradlew", "gradlew.bat",
             "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "app/build.gradle.kts",
             "app/src/main/AndroidManifest.xml");
@@ -167,7 +168,7 @@ public class MobilePackageFeature implements Feature {
         return Path.of(bundleDirectory).toAbsolutePath().normalize();
     }
 
-    // The major API level of the newest platform in the SDK that -Dmobile.android.sdk names
+    // The major API level of the newest platform in the SDK set by -Dmobile.android.sdk
     static int compileSdk(String sdk) throws IOException {
         Path platforms = Path.of(sdk == null ? "" : sdk, "platforms");
         if (sdk == null || !Files.isDirectory(platforms)) {
@@ -208,7 +209,7 @@ public class MobilePackageFeature implements Feature {
         selection = selected;
     }
 
-    // The selection of the class path's metadata entries, with the files of the left out ones removed from sources
+    // The selection of the class path's metadata entries, with the files of the left-out ones removed from sources
     static MobileMetadataSelection select(Map<String, Map<String, byte[]>> sources, Map<String, MobileMetadata> metadata,
                                           Predicate<String> classExists, Predicate<String> methodExists,
                                           Predicate<String> isTypeReached, Predicate<String> isMethodReached) {
@@ -285,7 +286,7 @@ public class MobilePackageFeature implements Feature {
             selection.androidPermissions().forEach(permission -> addPermission(permissions, permission, ""));
         }
 
-        // The directory itself stays, Gradle keeps its build/ there
+        // The module directory itself stays, since Gradle keeps build/ in it
         Path main = module.resolve("src").resolve("main");
         clear(main);
         for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
@@ -316,8 +317,8 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // The files of the app project in <mobile.bundle.dir>/android or ios that it does not have yet, from then on they are the
-    // app's. Their names
+    // Writes the files of the app project in <mobile.bundle.dir>/android or ios that it does not have yet. From then on
+    // they belong to the app. Returns their names
     static List<String> writeProject(Path project, Map<String, byte[]> files) throws IOException {
         List<String> created = new ArrayList<>();
         for (Map.Entry<String, byte[]> file : files.entrySet()) {
@@ -408,14 +409,14 @@ public class MobilePackageFeature implements Feature {
                 }
                 rootProject.name = "%s"
                 include(":app")
-                // The library module that the Android image build writes next to the image, with the image, the modules'
-                // Android sources and their permissions
+                // The library module that the Android image build writes next to the image, with the image, the
+                // modules' Android sources and their permissions
                 include(":mobile")
                 project(":mobile").projectDir = file("%s")
                 """.formatted(name, module);
     }
 
-    // The properties that app/build.gradle.kts and its manifest read, which -P overrides without an image build
+    // The properties read by app/build.gradle.kts and its manifest, which -P overrides without an image build
     static String gradleProperties(String applicationId, String label, String minSdk, int compileSdk) {
         return """
                 # The application id, also the namespace of the app's own sources
@@ -448,8 +449,8 @@ public class MobilePackageFeature implements Feature {
         return escaped.toString();
     }
 
-    // The Android libraries by the class path entry that names them, each coordinate once, in the class path's order.
-    // Gradle picks the highest of two versions
+    // The Android libraries by the class path entry that lists them, each coordinate once, in the class path's order.
+    // Gradle picks the higher of two versions
     static String buildScript(String name, int compileSdk, String minSdk, Map<String, List<String>> dependencies) {
         StringBuilder script = new StringBuilder("""
                 // Generated by MobilePackageFeature, every image build rewrites it
@@ -492,7 +493,8 @@ public class MobilePackageFeature implements Feature {
         return script.toString();
     }
 
-    // The coordinates of each class path entry's dependencies.txt and then of its included metadata entries, in the class path's order
+    // The coordinates of each class path entry's dependencies.txt and then of its included metadata entries, in the
+    // class path's order
     static Map<String, List<String>> androidLibraries(Collection<String> sources, Map<String, List<String>> dependencies,
                                                       MobileMetadataSelection selection) {
         if (selection == null) {
@@ -534,8 +536,8 @@ public class MobilePackageFeature implements Feature {
         return coordinates;
     }
 
-    // The permissions, <queries> and <application> children of each class path entry's android/manifest.xml under its name,
-    // and of each included metadata entry's manifest part under source/entry
+    // The permissions, <queries> and <application> children of each class path entry's android/manifest.xml under its
+    // name, and of each included metadata entry's manifest part under source/entry
     static void manifestParts(Map<String, Map<String, byte[]>> sources, MobileMetadataSelection selection, Map<String, String> permissions,
                               Map<String, String> queries, Map<String, String> components) {
         sources.forEach((source, files) -> {
@@ -568,8 +570,8 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // Permission name to its other attributes, module name to the children of <queries> and of <application> it brings, in
-    // the order of the names. The main class is -H:Class, null without one
+    // Permission name to its other attributes, module name to the children of <queries> and of <application> it brings,
+    // in the order of the names. The main class is -H:Class, null without one
     static String androidManifest(String name, String mainClass, Map<String, String> permissions, Map<String, String> queries,
                                   Map<String, String> components) {
         StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
@@ -587,7 +589,7 @@ public class MobilePackageFeature implements Feature {
             manifest.append("        <meta-data android:name=\"us.hebi.mobile.main\" android:value=\"").append(mainClass).append("\" />\n");
         }
         manifest
-                // No window of its own, the system's question or the activity it starts shows over the app's activity
+                // No window of its own. The system's question or the activity it starts shows over the app's activity
                 .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
                 .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n");
         appendModules(manifest, components);
@@ -622,8 +624,8 @@ public class MobilePackageFeature implements Feature {
         return manifest.group(2);
     }
 
-    // The manifest with each ${mobile.<name>} as the image build's property of that name, an empty one counting as unset,
-    // without the <intent-filter>s whose property is unset. ${applicationId} stays for the app's build
+    // The manifest with each ${mobile.<name>} as the image build's property of that name, an empty one counting as
+    // unset, without the <intent-filter>s whose property is unset. ${applicationId} stays for the app's build
     static String fillProperties(String file, String manifest, Function<String, String> properties) {
         Function<String, String> set = name -> Optional.ofNullable(properties.apply(name)).filter(value -> !value.isEmpty()).orElse(null);
         String filters = INTENT_FILTER.matcher(manifest).replaceAll(filter -> PROPERTY.matcher(filter.group()).results()
@@ -634,7 +636,7 @@ public class MobilePackageFeature implements Feature {
             if (value == null) {
                 throw new IllegalStateException(file + " needs -D" + name + "=<value> in the image's build arguments");
             }
-            // MobileBrowser's check, with a second module's property the checks would belong to the modules
+            // MobileBrowser's check. With a second module's property, the checks would belong in the modules
             if (name.equals(CALLBACK_SCHEME) && (!SCHEME.matcher(value).matches()
                     || value.equalsIgnoreCase("http") || value.equalsIgnoreCase("https"))) {
                 throw new IllegalStateException("-D" + CALLBACK_SCHEME + " is the bare lower-case scheme of the app's redirect,"
@@ -645,8 +647,8 @@ public class MobilePackageFeature implements Feature {
         });
     }
 
-    // The uses-permission names of a manifest to their other android: attributes, such as android:maxSdkVersion, sorted by
-    // name and each after a space, "" for none. Others, such as tools:, are for the app's own manifest and left out
+    // The uses-permission names of a manifest to their other android: attributes, such as android:maxSdkVersion, sorted
+    // by name and each after a space, "" for none. Others, such as tools:, are for the app's own manifest and left out
     static Map<String, String> permissions(String manifest) {
         Map<String, String> permissions = new TreeMap<>();
         Matcher permission = USES_PERMISSION.matcher(manifest);
@@ -681,7 +683,8 @@ public class MobilePackageFeature implements Feature {
         });
     }
 
-    // What a module's <manifest> has inside its <application>, if it has one. ${applicationId} stays for the app's build
+    // What a module's <manifest> has inside its <application>, if it has one. ${applicationId} stays for the app's
+    // build
     static String applicationChildren(String file, String manifest) {
         Matcher application = APPLICATION.matcher(manifest);
         if (!application.find()) {
@@ -713,7 +716,8 @@ public class MobilePackageFeature implements Feature {
         return children.toString();
     }
 
-    // Native code finds these classes and their members by name, which R8 does not see. A source file has one top-level class
+    // Native code finds these classes and their members by name, which R8 cannot see. A source file has one top-level
+    // class
     static String keepRules(Set<String> sourcePaths) {
         StringBuilder rules = new StringBuilder();
         for (String path : sourcePaths) {
@@ -837,7 +841,7 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // The files of the modules' Swift packages below ios/packages/, by their path from there
+    // The files of the modules' Swift packages below ios/packages/, by their path relative to ios/packages/
     static Map<String, byte[]> iosPackages(Map<String, Map<String, byte[]>> sources) {
         Map<String, byte[]> packages = new TreeMap<>();
         sources.forEach((source, files) -> files.forEach((path, content) -> {
@@ -854,8 +858,8 @@ public class MobilePackageFeature implements Feature {
         return packages;
     }
 
-    // The files of the app's Xcode project below ios/project/ by their path from there, gitignore as .gitignore, with
-    // ${mobile.<name>} filled in text files
+    // The files of the app's Xcode project below ios/project/ by their path relative to ios/project/, gitignore as
+    // .gitignore, with ${mobile.<name>} filled in text files
     static Map<String, byte[]> iosProject(Map<String, Map<String, byte[]>> sources, Function<String, String> properties) {
         Map<String, byte[]> project = new TreeMap<>();
         sources.forEach((source, files) -> files.forEach((path, content) -> {
@@ -928,9 +932,9 @@ public class MobilePackageFeature implements Feature {
                 """.formatted(name, platform, MobileLinkFeature.iosMinimum());
     }
 
-    // The top-level keys of the modules' Partial-Info.plist by class path entry name, of a key in several the one of
-    // the last name. The app's Info.plist is the app author's, this only shows what the modules ask for. The declared
-    // languages go first as CFBundleLocalizations, without which iOS takes the app as English only
+    // The top-level keys of the modules' Partial-Info.plist by class path entry name. For a key in several, the last
+    // name wins. The app's Info.plist belongs to the app author, and this only shows what the modules ask for. The
+    // declared languages go first as CFBundleLocalizations, without which iOS treats the app as English only
     static String infoPlist(String image, String languages, Map<String, byte[]> fragments) {
         Map<String, Element> entries = new LinkedHashMap<>();
         fragments.forEach((source, fragment) -> {
@@ -972,7 +976,8 @@ public class MobilePackageFeature implements Feature {
         return plist.append("</dict>\n</plist>\n").toString();
     }
 
-    // A method, as GraalVM marks the enclosing class of every reachable nested type reachable, and with it its static fields
+    // A method, since GraalVM marks the enclosing class of every reachable nested type reachable, and with it its
+    // static fields
     private static boolean isUsed(AfterAnalysisAccess access, Class<?> type) {
         return Stream.of(type.getDeclaredMethods()).anyMatch(access::isReachable)
                 || Stream.of(type.getDeclaredConstructors()).anyMatch(access::isReachable);
@@ -1007,7 +1012,7 @@ public class MobilePackageFeature implements Feature {
     private static Element topDict(String file, byte[] fragment) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            // the DOCTYPE names Apple's DTD, which needs no download
+            // the DOCTYPE refers to Apple's DTD, which needs no download
             factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
             Element plist = factory.newDocumentBuilder().parse(new ByteArrayInputStream(fragment)).getDocumentElement();
             for (Node node = plist.getFirstChild(); node != null; node = node.getNextSibling()) {

@@ -14,11 +14,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * PageIndicator as UIPageControl, the dots that Compose apps draw under a HorizontalPager on Android: a dot per page
- * with the current one marked, for a {@link Carousel} through {@link #setCarousel}, a
- * {@link Pager} through {@link #setPager} or for any other pager through its page count and selected index. A tap
- * beside the current dot moves a page to that side, a finger along the dots moves page by page. A screen reader sees
- * an adjustable "Page 2 of 5".
+ * PageIndicator as UIPageControl. On Android it is the dots that Compose apps draw under a HorizontalPager. It shows a
+ * dot per page with the current one marked. It works for a {@link Carousel} through {@link #setCarousel}, a
+ * {@link Pager} through {@link #setPager}, or any other pager through its page count and selected index. A tap beside
+ * the current dot moves a page to that side. A finger along the dots moves page by page. A screen reader sees an
+ * adjustable "Page 2 of 5".
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -57,7 +57,7 @@ public class PageIndicator extends Control {
     }
 
     /**
-     * The page on screen from 0, which a tap or a finger along the dots changes
+     * The page on screen from 0, changed by a tap or a finger along the dots
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -73,8 +73,8 @@ public class PageIndicator extends Control {
 
 
     /**
-     * The carousel whose pages it shows and moves, null for none: its page count bound to the carousel's and its
-     * selected index to the carousel's both ways
+     * The carousel whose pages it shows and moves, null for none. Its page count is bound to the carousel's, and its
+     * selected index to the carousel's both ways.
      */
     public final ObjectProperty<Carousel> carouselProperty() {
         return carousel;
@@ -89,7 +89,7 @@ public class PageIndicator extends Control {
     }
 
     /**
-     * The pager whose pages it shows and moves, null for none, bound as {@link #carouselProperty()}
+     * The pager whose pages it shows and moves, null for none. Bound as with {@link #carouselProperty()}.
      */
     public final ObjectProperty<Pager> pagerProperty() {
         return pager;
@@ -198,7 +198,7 @@ public class PageIndicator extends Control {
 
         private Pager bound;
     };
-    // the current page of the carousel or pager, the last one set
+    // the current page of the carousel or pager, whichever was set last
     private IntegerProperty followed;
 
 }

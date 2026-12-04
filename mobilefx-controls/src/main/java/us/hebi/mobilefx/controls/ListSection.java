@@ -18,11 +18,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
- * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an
- * item of a ListView its cell has the pseudo-class header and is no list item, so a tap on it selects nothing. After
- * other nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows, and as the
- * first node of its pane the pseudo-class first, which iOS spaces as the first header under the bar.
+ * The header of a section of rows, as UITableView's section header, with the style class list-header. Compose's lists
+ * have the same header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an item of
+ * a ListView its cell has the pseudo-class header and is not a list item, so a tap on it selects nothing. After other
+ * nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows. As the first node of
+ * its pane it has the pseudo-class first, which iOS spaces as the first header under the bar.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -65,7 +65,7 @@ public class ListSection extends Label {
     }
 
     /**
-     * Pinned at the top of a scrolling pane while its rows scroll under it, also the style class sticky
+     * Pinned at the top of a scrolling pane while its rows scroll under it. Also sets the style class sticky
      */
     public final BooleanProperty stickyProperty() {
         return sticky;
@@ -82,7 +82,8 @@ public class ListSection extends Label {
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
 
     /**
-     * The node at the end of the header on the title's baseline, e.g. a tag, null for none. The title wraps or truncates before it
+     * The node at the end of the header on the title's baseline, such as a tag, null for none. The title wraps or
+     * truncates before it
      */
     public final ObjectProperty<Node> trailingProperty() {
         return trailing;
@@ -103,7 +104,7 @@ public class ListSection extends Label {
         return new TrailingSkin(this);
     }
 
-    // Label's own skin with the trailing node after the title, which it lays out in the width left of it
+    // Label's own skin with the trailing node after the title. It lays the title out in the width the node leaves
     private static class TrailingSkin extends LabelSkin {
 
         TrailingSkin(ListSection control) {
@@ -114,7 +115,7 @@ public class ListSection extends Label {
             });
         }
 
-        // the stock skin sets its text and graphic as the only children whenever one changes
+        // the stock skin sets its text and graphic as the only children whenever either changes
         @Override
         protected void updateChildren() {
             super.updateChildren();

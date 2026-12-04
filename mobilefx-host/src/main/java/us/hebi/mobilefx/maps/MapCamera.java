@@ -3,9 +3,9 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * MapCamera as Google's CameraPosition: the point at the map's center, Google's zoom level, where 0 shows the world in
- * 256 points and each level doubles it, the bearing clockwise from north [deg] and the tilt from straight down [deg].
- * NaN and infinity are refused.
+ * The map's camera, as Google's CameraPosition: the point at the map's center, Google's zoom level, where 0 shows the
+ * world in 256 points and each level doubles it, the bearing clockwise from north [deg], and the tilt from straight
+ * down [deg]. NaN and infinity are refused.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

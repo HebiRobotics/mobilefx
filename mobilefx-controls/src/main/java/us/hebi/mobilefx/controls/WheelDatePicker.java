@@ -10,11 +10,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.time.LocalDate;
 
 /**
- * WheelDatePicker as UIDatePicker's wheels, the iOS form, which Android borrows: a date on wheels for the month,
- * the day and the year under one band, in the order of the format locale. On Android
- * prefer DatePicker, which opens Material 3's date picker. The compact alternative to the calendar of the stock DatePicker.
- * The value changes when a wheel comes to rest, a day past the end of the month moves to its last day
- * and a date outside the range to its bound.
+ * WheelDatePicker as UIDatePicker's wheels, the iOS form, which Android copies. It shows a date on wheels for the
+ * month, the day, and the year under one band, in the order of the format locale. On Android prefer DatePicker, which
+ * opens Material 3's date picker. This is the compact alternative to the calendar of the stock DatePicker. The value
+ * changes when a wheel comes to rest. A day past the end of the month moves to its last day, and a date outside the
+ * range moves to its bound.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,7 +35,7 @@ public class WheelDatePicker extends Control {
     }
 
     /**
-     * The picked date, null shows today
+     * The picked date. Null shows today.
      */
     public final ObjectProperty<LocalDate> valueProperty() {
         return value;

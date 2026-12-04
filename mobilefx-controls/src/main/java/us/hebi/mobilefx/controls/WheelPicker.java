@@ -21,12 +21,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * One column of values on a wheel that a finger spins and that settles on a row, UIPickerView's drum.
- * Android has no wheel of its own and shows the same drum, a borrowed iOS
- * idiom. The selection changes when the wheel comes to rest.
- * Several side by side make a time or date picker. A screen reader sees a spinner that says the
- * selected row and turns it a row at a time. The wheel ends at its first and last row unless it
- * wraps around.
+ * One column of values on a wheel, UIPickerView's drum. A finger spins it and it comes to rest on a row. Android has
+ * no wheel of its own, so it copies the iOS drum. The selection changes when the wheel comes to rest. Several side by
+ * side make a time or date picker. A screen reader sees a spinner that reads out the selected row and turns it a row
+ * at a time. The wheel ends at its first and last row unless it wraps around.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -91,7 +89,7 @@ public class WheelPicker<T> extends Control {
     }
 
     /**
-     * Whether the wheel is endless, the first row following the last one, like the hours and minutes of
+     * Whether the wheel is endless, with the first row following the last one, like the hours and minutes of
      * UIDatePicker and a NumberPicker. False by default.
      */
     public final BooleanProperty wrapAroundProperty() {
@@ -139,10 +137,10 @@ public class WheelPicker<T> extends Control {
     private final ObservableList<T> items = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
     private final BooleanProperty wrapAround = new SimpleBooleanProperty(this, "wrapAround");
-    // the times a finger, a fling or a step took an endless wheel on from its last row to its first, less the times
-    // back, for a picker whose wheels carry over. A selection set from outside turns the wheel without it.
+    // How often a finger, a fling, or a step took an endless wheel from its last row to its first, less the times back.
+    // For a picker whose wheels carry over. A selection set from outside turns the wheel without counting.
     final IntegerProperty turns = new SimpleIntegerProperty(this, "turns");
-    // the times the wheel came to rest on a row, also on the one it had selected, for a picker that waits for it
+    // How often the wheel came to rest on a row, also on the one it had selected. For a picker that waits for it.
     final IntegerProperty rests = new SimpleIntegerProperty(this, "rests");
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
         @Override

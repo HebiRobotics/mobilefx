@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * The size of a {@link TextRole} at the system's text size: iOS Dynamic Type per text style and content size
- * category, Android's nonlinear font scaling as Compose applies it
+ * The size of a {@link TextRole} at the system's text size. On iOS it follows Dynamic Type per text style and content
+ * size category. On Android it follows the nonlinear font scaling as Compose applies it.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -22,7 +22,8 @@ final class FontScaleTables {
     }
 
     /**
-     * Whether the iOS text size is one of the accessibility sizes, AX1 and up, as UIContentSizeCategory.isAccessibilityCategory
+     * Whether the iOS text size is one of the accessibility sizes, AX1 and up, as
+     * UIContentSizeCategory.isAccessibilityCategory
      */
     static boolean isAccessibilityCategory(double scale) {
         return scale * IosStyle.BODY.pt[LARGE] > IosStyle.BODY.pt[XXX_LARGE];
@@ -60,7 +61,7 @@ final class FontScaleTables {
         return base * style.pt(scale) / style.pt[LARGE];
     }
 
-    // every role, as Compose M3's typography tokens are all in sp (androidx material3 tokens/TypeScaleTokens.kt)
+    // every role, since Compose M3's typography tokens are all in sp (androidx material3 tokens/TypeScaleTokens.kt)
     private static double android(int base, double scale) {
         return convert(base, scale);
     }

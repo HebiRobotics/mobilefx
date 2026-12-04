@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * MapPolygon as Google's Polygon and MapKit's MKPolygon: a filled area of the map inside an outline, without its holes.
+ * A filled area of the map inside an outline, without its holes, Google's Polygon and MapKit's MKPolygon.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

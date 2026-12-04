@@ -46,21 +46,23 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Hosts a JavaFX application of a native-image built library: one SurfaceView that glass renders
- * into and that forwards its touches and keys, the editor that the software keyboard works on for
- * the node that takes text, and the reports of the window that MobileFx in the image turns into properties.
- * mobilefx-host declares it as the launcher activity, which starts the library that MobileHost finds and
+ * Hosts a JavaFX application of a native-image built library. It has one SurfaceView that glass renders
+ * into and that forwards its touches and keys, the editor for the software keyboard of the node that
+ * takes text, and the window reports that MobileFx in the image turns into properties.
+ * <p>
+ * mobilefx-host declares it as the launcher activity. It starts the library found by MobileHost and
  * launches the image's main class from the application meta-data {@value MobileHost#MAIN_CLASS},
- * so the app needs no code or activity of its own. The window
- * reaches below the system bars and a display cutout on every Android version, as it does since
- * Android 15, so the application keeps what matters inside MobileFx's safe area. It covers the
- * window with the window background of its theme until JavaFX rendered its first frame, as the
- * SurfaceView shows black until then. Files of the VIEW and SEND intent filters that the app gives
- * it go to the file open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
- * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
- * While TalkBack runs, the nodes of the scene that ScreenReader in the image sends are virtual views of the surface.
- * The surface is translucent and on top of the window, the views of MobileNativeViews go below it and get the
- * gestures that JavaFX picks their holes for (FxNativeTouch).
+ * so the app needs no code or activity of its own. The window reaches below the system bars and a
+ * display cutout on every Android version, as it does since Android 15, so the application keeps
+ * what matters inside MobileFx's safe area. Until JavaFX rendered its first frame, the activity covers
+ * the window with the window background of its theme, since the SurfaceView shows black until that frame.
+ * <p>
+ * Files of the VIEW and SEND intent filters that the app gives it go to the file open listeners of
+ * MobilePlatform. For this it needs the launchMode singleTask, so a running app receives them in
+ * onNewIntent instead of a second activity in the other app's task. While TalkBack runs, the nodes of
+ * the scene sent by ScreenReader in the image are virtual views of the surface. The surface is
+ * translucent and on top of the window. The views of MobileNativeViews go below it and get the
+ * gestures for which JavaFX picks their holes (FxNativeTouch).
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -69,7 +71,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // The manifest's DayNight is from Android 10, before it the platform's default, as without a theme
+        // The manifest's DayNight is from Android 10. Before that the platform's default applies, as without a theme
         if (Build.VERSION.SDK_INT < 29) {
             setTheme(android.R.style.Theme_DeviceDefault_Light_DarkActionBar);
         }
@@ -95,7 +97,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         density = getResources().getDisplayMetrics().density;
         view = new FxView();
         view.getHolder().addCallback(this);
-        // above the native views, which show where the scene is clear. Set before the surface exists, so none is recreated
+        // above the native views, which show where the scene is clear. Set before the surface exists, so no surface is
+        // recreated
         view.setZOrderOnTop(true);
         view.getHolder().setFormat(PixelFormat.TRANSLUCENT);
         setContentView(view);
@@ -106,7 +109,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
 
         // Android 16 sends no back key to an app that targets it, and versions before 13 have no callback.
-        // In between the callback only counts with enableOnBackInvokedCallback in the manifest
+        // In between, the callback only counts with enableOnBackInvokedCallback in the manifest
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
                 @Override
@@ -116,7 +119,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             });
         }
 
-        // A recreated activity goes on with the reports the image asked the first one for, and with the editor's
+        // A recreated activity continues the reports the image asked the first one for, and the editor's
         // selection, which the editor keeps
         instance = this;
         if (observed) {
@@ -132,7 +135,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // A finish may come after the next activity's onCreate, and a recreate's onCreate follows in the same
-    // message of the main thread, so the image's calls in between still find this one
+    // message of the main thread, so the image's calls in between still find this activity
     @Override
     protected void onDestroy() {
         counter.close();
@@ -160,7 +163,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // What Android 15 does by itself for an app that targets it. The navigation bar keeps the scrim the
     // system gives its three buttons. From Android 11 the content lifts itself above the keyboard, so the
-    // window must not pan as well, which with the decor not fitting adjustResize does without resizing.
+    // window must not pan as well. With the decor not fitting, adjustResize does that without resizing.
     // Before Android 11 flags of the decor lay the window out below the bars
     private void drawEdgeToEdge() {
         Window window = getWindow();
@@ -193,7 +196,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    // mobilefx_host.c, from JavaFX's render thread after its first frame went to the surface
+    // Called by mobilefx_host.c on JavaFX's render thread after its first frame went to the surface
     static void hideLaunchScreen() {
         FxActivity activity = instance;
         if (activity == null) {
@@ -210,7 +213,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // TextInput in the image, from its FX thread: a keyboard that starts on the state it sent before, or none
+    // Called by TextInput on the image's FX thread: a keyboard that starts on the state it sent before, or none
     static void textInput(int kind, int returnKey, boolean autocorrect, int capitalization, int contentType, boolean multiLine) {
         FxActivity activity = instance;
         if (activity != null) {
@@ -218,7 +221,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // TextInput in the image, from its FX thread, when the user may have closed the keyboard
+    // Called by TextInput on the image's FX thread, when the user may have closed the keyboard
     static void textShow() {
         FxActivity activity = instance;
         if (activity != null) {
@@ -226,7 +229,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // TextInput in the image, from its FX thread: what the node has now, where nothing is composed. The
+    // Called by TextInput on the image's FX thread: what the node has now, where nothing is composed. The
     // keyboard starts over if that takes away its text or what it composes, and is told about a selection
     // it did not make
     static void textState(int version, String state, int selectionStart, int selectionEnd) {
@@ -236,7 +239,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // AutofillForm in the image, from its FX thread: the fields of the form of the node that takes text, one per line
+    // Called by AutofillForm on the image's FX thread: the fields of the form of the node that takes text, one per line
     static void autofillForm(String encoded) {
         FxActivity activity = instance;
         if (activity != null) {
@@ -244,7 +247,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // AutofillForm in the image, from its FX thread
+    // Called by AutofillForm on the image's FX thread
     static void autofillCommit() {
         FxActivity activity = instance;
         if (activity != null) {
@@ -252,12 +255,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // AndroidVsync in the image, from JavaFX's threads: a pulse in every frame of the display while on
+    // Called by AndroidVsync on JavaFX's threads: a pulse in every frame of the display while on
     static void frames(boolean on) {
         FxFrameCounter.frames(on);
     }
 
-    // FrameCounter in the image, from its FX thread
+    // Called by FrameCounter on the image's FX thread
     static void frameCounter(boolean on) {
         FxActivity activity = instance;
         if (activity != null) {
@@ -265,7 +268,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // HostBridge in the image, from its FX thread
+    // Called by HostBridge on the image's FX thread
     static void observeWindow() {
         final FxActivity activity = instance;
         if (activity == null) {
@@ -296,7 +299,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
 
         // The safe area again on every insets dispatch, also one without a layout of the content. The decor's own
-        // handling runs first, a listener that replaced it lost the navigation bar's inset on Android 16
+        // handling runs first, since a listener that replaced it lost the navigation bar's inset on Android 16
         final View decor = getWindow().getDecorView();
         decor.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
@@ -307,7 +310,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             }
         });
 
-        // The keyboard as it starts to move. On the decor view, as its content root consumes the insets
+        // The keyboard as it starts to move. On the decor view, since its content root consumes the insets
         // before they reach the content view
         if (Build.VERSION.SDK_INT >= 30) {
             decor.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
@@ -321,7 +324,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
                 @Override
                 public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation animation, WindowInsetsAnimation.Bounds bounds) {
-                    // FxKeyboardScroll's has no duration, its frames go one by one
+                    // FxKeyboardScroll's has no duration, and its frames go one by one
                     if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0 && animation.getDurationMillis() >= 0) {
                         sendKeyboard(decor.getRootWindowInsets(), animation.getDurationMillis() / 1000.0);
                     }
@@ -349,9 +352,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                         sendKeyboard(decor.getRootWindowInsets(), 0);
                         return;
                     }
-                    // FxKeyboardScroll's: the root's insets have the keyboard hidden until its control gives the
-                    // visibility back, also when it finished shown, a message later on the S20 (Android 13) and
-                    // later still on Android 16. Its last frame stands until they agree with it.
+                    // FxKeyboardScroll's: the root's insets have the keyboard hidden until its control returns the
+                    // visibility, also when it finished shown. That is a message later on the S20 (Android 13), and
+                    // later still on Android 16. The last frame of the animation stays until the root's insets agree
+                    // with that frame.
                     controlledShown = lastKeyboard > 0;
                     sendRootKeyboard();
                 }
@@ -376,7 +380,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         View decor = getWindow().getDecorView();
         WindowInsets insets = decor.getRootWindowInsets();
         if (insets == null) {
-            // not attached yet, a posted runnable waits for it
+            // not attached yet, so a posted runnable waits for it
             decor.post(new Runnable() {
                 @Override
                 public void run() {
@@ -448,8 +452,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         sendKeyboard(insets, 0);
     }
 
-    // The keyboard's overlap of the FxView in dp, the seconds and the control points of the
-    // curve, the platform's IME curve (InsetsController's SYNC_IME_INTERPOLATOR). Sends only changes.
+    // The keyboard's overlap of the FxView in dp, the seconds, and the control points of the curve,
+    // the platform's IME curve (InsetsController's SYNC_IME_INTERPOLATOR). Sends only changes.
     private void sendKeyboard(WindowInsets insets, double seconds) {
         if (insets == null) {
             return;
@@ -470,7 +474,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         int[] location = new int[2];
         view.getLocationInWindow(location);
         int below = getWindow().getDecorView().getHeight() - location[1] - view.getHeight();
-        // the FxView's whole-dp part below the window counts only under a keyboard, else it was a keyboard of its own
+        // the FxView's whole-dp part below the window counts only under a keyboard, otherwise it would count as a
+        // keyboard of its own
         return ime == 0 ? 0 : Math.max(0, ime - below) / density;
     }
 
@@ -484,7 +489,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // Static, as it lives as long as the application and would keep this activity otherwise. No lambda,
+    // Static, since it lives as long as the application and would otherwise keep this activity. No lambda, since
     // android.jar has no LambdaMetafactory for javac to compile one against
     private static final class Launch extends Thread {
 
@@ -521,8 +526,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // Glass sizes its screen from the ANativeWindow at the time of the request (nativeBridge.c), which right
-    // after a rotation can still report the old buffer. The second request is meant to catch the new size,
-    // the delay is not measured
+    // after a rotation can still report the old buffer. The second request is meant to catch the new size.
+    // The delay is not measured
     @Override
     public void surfaceRedrawNeeded(SurfaceHolder holder) {
         nativeRedraw();
@@ -540,13 +545,13 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             super(FxActivity.this);
             setFocusable(true);
             setFocusableInTouchMode(true);
-            // for the fields of a form, the view itself has no value
+            // for the fields of a form, since the view itself has no value
             setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_YES);
         }
 
         // Monocle's AndroidScreen truncates the surface to whole dp, and prism draws up from the surface's bottom,
-        // so the surface grows to whole dp past the content's right and bottom, under the bars. The height also to
-        // whole px, as prism's top edge is the dp height in px rounded down
+        // so the surface grows to whole dp past the content's right and bottom, under the bars. The height also grows
+        // to whole px, since prism's top edge is the dp height in px rounded down
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -554,7 +559,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             setMeasuredDimension((int) Math.ceil(Math.ceil(width / density) * density), wholeDpAndPx(height));
         }
 
-        // A density of n/160 has whole px at most every 160 dp, a density not that exact keeps the ceiling
+        // A density of n/160 has whole px at most every 160 dp. A density that is not that exact keeps the ceiling
         private int wholeDpAndPx(int px) {
             int first = (int) Math.ceil(px / density);
             for (int dp = first; dp < first + 160; dp++) {
@@ -574,7 +579,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         @Override
         public boolean dispatchKeyEvent(KeyEvent event) {
-            // back, volume and the like are not for JavaFX
+            // back, volume, and the like are not for JavaFX
             if (event.isSystem()) {
                 return super.dispatchKeyEvent(event);
             }
@@ -618,8 +623,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             }
         }
 
-        // The finger over a platform view below the surface, in the view's coordinates. Its dispatchHoverEvent
-        // is protected, the generic dispatch hands a hover to it
+        // The finger over a platform view below the surface, in the view's coordinates. The view's
+        // dispatchHoverEvent is protected, so the generic dispatch passes a hover to the view
         private void hoverNative(View target, MotionEvent event, int action) {
             int[] from = new int[2];
             int[] to = new int[2];
@@ -632,7 +637,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             copy.recycle();
         }
 
-        // TextView's own: back ends a selection before the keyboard sees it, which stays up
+        // As TextView does: back ends a selection before the keyboard sees it, and the keyboard stays up
         @Override
         public boolean onKeyPreIme(int keyCode, KeyEvent event) {
             if (keyCode != KeyEvent.KEYCODE_BACK || FxTextInput.textKind == FxTextInput.TEXT_NONE
@@ -664,7 +669,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     }
 
-    // A key of a hardware keyboard, or one that the software keyboard sends instead of editing the text.
+    // A key of a hardware keyboard, or one sent by the software keyboard instead of editing the text.
     // The software keyboard's backspace and characters are edits like its others. JavaFX gets the rest
     // as keys, and the editor then gets from TextInput what they did to the node.
     private void sendKey(KeyEvent event) {
@@ -678,7 +683,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         boolean software = FxTextInput.textKind != FxTextInput.TEXT_NONE && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD;
         if (software && selectionStart >= 0 && (typed || event.getKeyCode() == KeyEvent.KEYCODE_DEL && selectionEnd > 0)) {
             if (down && typed) {
-                // the caret behind it, as QwertyKeyListener's: a replace keeps the selection's start where it was
+                // the caret after it, as with QwertyKeyListener, where a replace keeps the selection's start where it
+                // was
                 String chars = new String(Character.toChars(character));
                 int from = Math.min(selectionStart, selectionEnd);
                 text.replace(from, Math.max(selectionStart, selectionEnd), chars);
@@ -694,7 +700,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return;
         }
 
-        // what the keyboard edited in the same batch comes first, as its correction of the last word before Enter
+        // what the keyboard edited in the same batch comes first, such as its correction of the last word before Enter
         textInput.sendText();
         int key = glassKey(event.getKeyCode());
         int state = event.getMetaState();
@@ -714,7 +720,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // Android's key as glass's VK, 0 for one that JavaFX only gets the character of
+    // Android's key as glass's VK, 0 for a key of which JavaFX only gets the character
     private static int glassKey(int keyCode) {
         if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
             return 'A' + keyCode - KeyEvent.KEYCODE_A;
@@ -751,9 +757,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // The finger that went down first, which JavaFX's mouse follows, as the system sampled it for HostBridge
-    // in the image: every sample of a batch with its own time and its place in dp, where glass gets the newest
-    // one in whole dp. Its lift counts when no finger stays down, as the mouse goes on with one that does
+    // The finger that went down first, which JavaFX's mouse follows, as the system sampled it, for HostBridge in the
+    // image. Every sample of a batch goes with its own time and its position in dp, while glass gets only the newest
+    // one in whole dp. The first finger's lift counts when no finger stays down, since the mouse continues with one
+    // that does
     private void sendSamples(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
@@ -816,8 +823,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeTouch(count, actions, ids, xs, ys);
     }
 
-    // HostBridge in the image, from its FX thread on Android 11 and later: [dp] a drag moved the keyboard, positive
-    // toward shown
+    // Called by HostBridge on the image's FX thread on Android 11 and later: [dp] a drag moved the keyboard,
+    // positive toward shown
     static void keyboardScrolled(final double dp) {
         final FxActivity activity = instance;
         if (activity == null || Build.VERSION.SDK_INT < 30) {
@@ -834,7 +841,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // HostBridge in the image, from its FX thread: [dp/s] the drag that moved the keyboard let go, positive toward shown
+    // Called by HostBridge on the image's FX thread: [dp/s] the drag that moved the keyboard was released, positive
+    // toward shown
     static void keyboardReleased(final double dpPerSecond) {
         final FxActivity activity = instance;
         if (activity == null || Build.VERSION.SDK_INT < 30) {
@@ -851,7 +859,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // HostBridge in the image, from its FX thread as a drag takes the keyboard: [dp] its overlap once shown, 0 unknown
+    // Called by HostBridge on the image's FX thread as a drag takes over the keyboard: [dp] its overlap once shown, 0
+    // for unknown
     static double keyboardShown() {
         FxActivity activity = instance;
         return activity == null ? 0 : activity.keyboardShown;
@@ -865,7 +874,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         return keyboardScroll;
     }
 
-    // HostBridge in the image, from its FX thread: the native view that the gesture waiting for it goes to, 0 for JavaFX
+    // Called by HostBridge on the image's FX thread: the native view that the waiting gesture goes to, 0 for JavaFX
     static void nativeViewPicked(final int id) {
         final FxActivity activity = instance;
         if (activity == null) {
@@ -879,7 +888,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         });
     }
 
-    // ScreenReader in the image, from its FX thread: reports whether TalkBack explores by touch now and each change
+    // Called by ScreenReader on the image's FX thread: reports whether TalkBack explores by touch now and each change
     static void readerObserve() {
         FxActivity activity = instance;
         if (activity != null) {
@@ -887,7 +896,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
-    // ScreenReader in the image, from its FX thread: the elements of the scene, one per line
+    // Called by ScreenReader on the image's FX thread: the elements of the scene, one per line
     static void readerTree(String encoded) {
         FxActivity activity = instance;
         if (activity != null) {
@@ -904,7 +913,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     private static native void nativeTouch(int count, int[] actions, int[] ids, int[] xs, int[] ys);
 
-    // The time on the clock of SystemClock.uptimeMillis, the place in dp
+    // The time on the clock of SystemClock.uptimeMillis, the position in dp
     private static native void nativeTouchSample(int phase, long nanos, double x, double y);
 
     // [dp] of the content frame, answered through nativeViewPicked
@@ -913,7 +922,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     // Type, key and modifiers as in com.sun.glass.events.KeyEvent
     static native void nativeKey(int type, int key, char[] chars, int modifiers);
 
-    // UTF-16, with the version of the state from the image that the edit was made on
+    // UTF-16, with the version of the image's state that the edit was based on
     static native void nativeTextEdited(int basedOn, String text, int selectionStart, int selectionEnd,
                                         int composingStart, int composingEnd);
 
@@ -937,7 +946,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     static native void nativeReaderAction(int id, int action);
 
     private static boolean launched;
-    private static volatile FxActivity instance; // null after a finish until the next onCreate, the image's calls then have no window to go to
+    private static volatile FxActivity instance; // null after a finish until the next onCreate, when the image's calls have no window to go to
     private static boolean observed; // UI thread only, the image asked for the window's reports, which every activity sends
     private static View cover; // UI thread only
     private static boolean covered;
@@ -957,7 +966,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private double lastKeyboard;
     private boolean keyboardMoving;
     volatile double keyboardShown; // [dp] written on the UI thread, read on the FX thread
-    private Boolean controlledShown; // how FxKeyboardScroll's control finished while the root's insets disagree, else null
+    private Boolean controlledShown; // how FxKeyboardScroll's control finished, while the root's insets disagree, else null
     private FxKeyboardScroll keyboardScroll; // UI thread only, Android 11 and later
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
@@ -965,7 +974,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final String TAG = "mobilefx-host";
     private static final long REDRAW_AGAIN_MILLIS = 100;
 
-    // Below the FxView in the content frame, a later one above the earlier ones. Static, as MobileNativeViews keeps it
+    // Below the FxView in the content frame, a later view above the earlier ones. Static, since MobileNativeViews keeps
+    // it
     private static final MobileNativeViews.Parent BELOW_FX = new MobileNativeViews.Parent() {
         @Override
         public void add(Activity activity, View view, FrameLayout.LayoutParams params) {

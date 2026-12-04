@@ -380,7 +380,8 @@ public class PhotoViewerTest {
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getParent() == null));
     }
 
-    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
+    // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() {
         FxTester.runAndWait(() -> {
@@ -731,7 +732,7 @@ public class PhotoViewerTest {
         });
     }
 
-    // Compose's pager's 400 dp/s, a slower release short of the middle goes back
+    // the 400 dp/s of Compose's pager, a slower release short of the middle goes back
     @FxTest
     public void slowReleaseIsNoFling() {
         FxTester.runAndWait(() -> {

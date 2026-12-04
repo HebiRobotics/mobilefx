@@ -39,7 +39,8 @@ $color-bg: -color-surface-container !default;
 @mixin pane {
   -fx-background-radius: $radius;
   // The sides' padding is on the parts: DialogPane takes its height for its whole width and lays the parts out
-  // between its insets (computePrefHeight, JavaFX 27), which cut the last line of a text that wraps only there
+  // between its insets (computePrefHeight, JavaFX 27). Insets on the pane would cut the last line of a text that wraps
+  // only at the narrower width
   -fx-padding: $pane-padding;
 
   // the title, and in its place a Dialog's header text, which AtlantaFX pads: only a Dialog's pane is :header

@@ -119,7 +119,8 @@ public class SceneDialogTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
+    // either.
     @FxTest
     public void nodeInNoSceneShowsNothing() throws Exception {
         FxTester.runAndWait(() -> {
@@ -185,7 +186,8 @@ public class SceneDialogTest {
         });
     }
 
-    // Material's single-choice dialog: the current one checked, a tap on another closes it with that one
+    // Material's single-choice dialog: the current one checked, a tap on another choice closes the dialog with that
+    // choice
     @FxTest
     public void chooseWithASelectionShowsRadioButtons() throws Exception {
         FxTester.runAndWait(() -> {

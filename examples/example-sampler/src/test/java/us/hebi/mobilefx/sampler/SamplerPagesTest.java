@@ -207,8 +207,8 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
     }
 
-    // the close button of a demo whose bar has the drawer's button stays in the bar of an iPhone, it had gone into the
-    // overflow after the page's own actions, and the swipe from the edge opens the drawer there
+    // the close button of a demo whose bar has the drawer's button stays in the bar of an iPhone (it had gone into the
+    // overflow after the page's own actions), and on the iPhone the swipe from the edge opens the drawer
     @Test
     public void aDrawerDemosCloseStaysInTheBar() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -431,9 +431,9 @@ public class SamplerPagesTest {
         });
     }
 
-    // The intro's end lay below a sheet that had room for it on the phones, its last rows cut off (nvd5): in
-    // every demo on both phones, the camera and Maps also in landscape, the sheet shows the whole intro unless it is at its
-    // largest, and a finger brings its last row into view
+    // The intro's end lay below a sheet that had room for it on the phones, its last rows cut off: in every demo on
+    // both phones, the camera and Maps also in landscape, the sheet shows the whole intro unless it is at its largest,
+    // and a finger brings its last row into view
     @FxTest
     public void everyRowOfADemosIntroCanBeReached() throws Exception {
         try {
@@ -538,8 +538,8 @@ public class SamplerPagesTest {
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
-    // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
-    // the platforms' do, and the Live Chart runs from its show until Stop. Each page opened from its catalog, then
+    // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers,
+    // as the platforms' do, and the Live Chart runs from its show until Stop. Each page opened from its catalog, then
     // each demo open over the sampler. One test per platform and page, each with FxTester's 10 s of its own.
     @TestFactory
     @ExtendWith(FxTest.OnFxThread.class)
@@ -556,9 +556,9 @@ public class SamplerPagesTest {
         return tests;
     }
 
-    // A page's controls are where they settle from its first frame on (MobileRoot.setContent): iOS's SegmentedControl was
-    // 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs were laid
-    // out as the rail's of the tablet-wide shell before it narrowed. A demo opened over the sampler.
+    // A page's controls are where they end up from its first frame on (MobileRoot.setContent): iOS's SegmentedControl
+    // was 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs
+    // were laid out as the rail's of the tablet-wide shell before it narrowed. A demo opened over the sampler.
     @Test
     public void pagesAreSettledInTheirFirstFrame() throws Exception {
         var jumps = new ArrayList<String>();
@@ -669,8 +669,8 @@ public class SamplerPagesTest {
         return content.lookupAll(".label").stream().map(label -> ((Label) label).getText()).toList();
     }
 
-    // The flat list before the groups: the page then, the page now, and the heading or the tab that it shows under
-    // where another page took it in. A page under its own or a new name has none.
+    // The flat list before the groups: the former page, the current page, and the heading or the tab that it shows
+    // under where another page took it in. A page under its own or a new name has none.
     private static final String[][] FORMER_PAGES = {
             {"Buttons", "Buttons", null},
             {"Text input", "Text fields", null},

@@ -1,7 +1,7 @@
-// iOS natives of MobileBluetooth and BleConnection, linked into the image: a CBCentralManager on a queue of its own,
-// whose delegate, also the connected peripherals', calls back into the image. The central exists while a listener
-// watches, a scan runs, a connection is open or under way or a permission request waits, and creating it is what asks
-// for the permission.
+// iOS natives of MobileBluetooth and BleConnection, linked into the image: a CBCentralManager on a queue of its own.
+// Its delegate, which is also the connected peripherals' delegate, calls back into the image. The central exists while
+// a listener watches, a scan runs, a connection is open or under way, or a permission request waits. Creating it is
+// what asks for the permission.
 
 #import <CoreBluetooth/CoreBluetooth.h>
 #import <Foundation/Foundation.h>
@@ -9,17 +9,17 @@
 #include "mobile_platform.h"
 #include "mobile_bluetooth_ring.h"
 
-// Entry points of the image, whose header does not exist yet when this compiles
+// Entry points of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 long long mobile_platform_clock_nanos(void);
 
-// Entry points of the image, which mobile_bluetooth_watch and mobile_bluetooth_scan_start hand over
+// Entry points of the image, passed by mobile_bluetooth_watch and mobile_bluetooth_scan_start
 typedef void (*OnAdapterState)(void *thread, int state);
 typedef void (*OnScanResult)(void *thread, const char *deviceId, const char *name, int rssi, const char *services,
         const char *data, int length, long long nanos);
 typedef void (*OnScanFailed)(void *thread, int failure, const char *reason);
 
-// Entry points of the image, which mobile_bluetooth_connect hands over
+// Entry points of the image, passed by mobile_bluetooth_connect
 typedef void (*OnConnection)(void *thread, int connection, int code, const char *reason);
 typedef void (*OnResult)(void *thread, int connection, long long request, int code, const char *bytes, int length,
         const char *reason);
@@ -33,13 +33,13 @@ enum { DONE = -1, CODE_UNSUPPORTED = 0, CODE_UNAUTHORIZED = 1, CODE_BLUETOOTH_OF
 // A connection's request kinds
 enum { DISCOVER, READ, WRITE, WRITE_WITHOUT_RESPONSE, SUBSCRIBE };
 
-// At most one result per device in this time, except one that brings what the device's results lacked
+// At most one result per device in this time, except one that adds what the device's results lacked
 static const long long MIN_GAP_NS = 100000000LL;
 
-// Past this many devices a scan forgets those not heard within the gap
+// Past this many devices a scan forgets those not seen within the gap
 static const NSUInteger MAX_SEEN = 512;
 
-// Queue only from here on, except the queue itself. Code addresses in the image, valid for the process
+// Queue only from here on, except the queue itself. Function pointers into the image, valid for the whole process
 static OnAdapterState onAdapterState;
 static OnScanResult onScanResult;
 static OnScanFailed onScanFailed;
@@ -54,7 +54,7 @@ static OnResult onResult;
 @property(nonatomic) long long number;
 @property(nonatomic) int kind;
 @property(nonatomic, strong) CBCharacteristic *characteristic; // nil for a discovery
-@property(nonatomic, copy) NSData *value; // a write's
+@property(nonatomic, copy) NSData *value; // for a write
 @end
 
 @implementation MobileBluetoothRequest
@@ -76,8 +76,8 @@ static OnResult onResult;
 @implementation MobileBluetoothConnection
 @end
 
-// What a scan heard of one device so far: iOS reports the advertisement and the scan response one after the other, each
-// with its own keys, and a result carries both. The latest name and data, all services
+// What a scan received from one device so far. iOS reports the advertisement and the scan response one after the
+// other, each with its own keys, and a result carries both. The latest name and data, and all services
 @interface MobileBluetoothSeen : NSObject
 @property(nonatomic) long long nanos; // of the last result, 0 for none yet
 @property(nonatomic, copy) NSString *name;
@@ -173,7 +173,7 @@ static void answerRequests(void) {
     [pendingRequests removeAllObjects];
 }
 
-// Advertised UUIDs as UUIDString has them, 16 and 32 bit ones short. Whether one was new
+// Advertised UUIDs as UUIDString formats them, 16 and 32 bit ones short. Returns whether one was new
 static BOOL addServices(NSMutableOrderedSet<NSString *> *services, NSArray<CBUUID *> *uuids) {
     NSUInteger before = services.count;
     for (CBUUID *uuid in uuids) {
@@ -213,7 +213,7 @@ static int codeOf(CBManagerState state) {
     }
 }
 
-// Without a report, frees the peripheral and with the last connection the central
+// Without a report, frees the peripheral, and with the last connection the central
 static void forget(MobileBluetoothConnection *connection) {
     [connections removeObjectForKey:@(connection.number)];
     CBPeripheral *peripheral = connection.peripheral;
@@ -245,7 +245,7 @@ static MobileBluetoothConnection *connectionOf(CBPeripheral *peripheral) {
     return nil;
 }
 
-// The peripheral that iOS knows by the id, once the central is on
+// The peripheral known to iOS by the id, once the central is on
 static void startConnect(MobileBluetoothConnection *connection) {
     NSArray<CBPeripheral *> *known = [central retrievePeripheralsWithIdentifiers:@[connection.identifier]];
     if (known.count == 0) {
@@ -257,7 +257,7 @@ static void startConnect(MobileBluetoothConnection *connection) {
     [central connectPeripheral:connection.peripheral options:nil];
 }
 
-// iOS tells the peripherals nothing when Bluetooth goes off or restarts, they are gone
+// iOS tells the peripherals nothing when Bluetooth goes off or restarts. They are gone
 static void updateConnections(CBManagerState state) {
     for (MobileBluetoothConnection *connection in connections.allValues) {
         if (state == CBManagerStatePoweredOn) {
@@ -270,7 +270,7 @@ static void updateConnections(CBManagerState state) {
     }
 }
 
-// 16 and 32 bit UUIDs on Bluetooth's base, as the image names them
+// 16 and 32 bit UUIDs on Bluetooth's base UUID, as the image writes them
 static NSString *fullUuid(CBUUID *uuid) {
     NSString *text = uuid.UUIDString;
     if (text.length == 4) {
@@ -329,7 +329,7 @@ static MobileBluetoothRequest *takeRequest(MobileBluetoothConnection *connection
         CBCharacteristic *characteristic) {
     for (MobileBluetoothRequest *request in connection.requests) {
         if (request.kind == kind && request.characteristic == characteristic) {
-            MobileBluetoothRequest *taken = request; // the loop's variable does not keep it once the array lets go
+            MobileBluetoothRequest *taken = request; // the loop's variable does not keep it once the array releases it
             [connection.requests removeObject:taken];
             return taken;
         }
@@ -368,7 +368,7 @@ static void discovered(MobileBluetoothConnection *connection, NSError *error) {
     }
 }
 
-// The writes without response that the system has room for, each done once it took it
+// The writes without response that the system has room for, each done once the system accepted it
 static void sendUnsent(MobileBluetoothConnection *connection) {
     while (connection.unsent.count > 0 && connection.peripheral.canSendWriteWithoutResponse) {
         MobileBluetoothRequest *write = connection.unsent.firstObject;
@@ -381,7 +381,7 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
 
 @implementation MobileBluetoothDelegate
 
-// Also when the user answered the question that creating the central asked
+// Also when the user answered the question asked by creating the central
 - (void)centralManagerDidUpdateState:(CBCentralManager *)manager {
     if (manager != central) {
         return;
@@ -412,7 +412,7 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
     }
 }
 
-// Not for a connection that the image disconnected, which is forgotten already
+// Not for a connection the image disconnected, which is already forgotten
 - (void)centralManager:(CBCentralManager *)manager didDisconnectPeripheral:(CBPeripheral *)peripheral
                  error:(NSError *)error {
     MobileBluetoothConnection *connection = connectionOf(peripheral);
@@ -492,7 +492,8 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
     }
 }
 
-// The manufacturer data is the company's 16 bit id, little endian, then its data, packed as MobileBluetooth unpacks it
+// The manufacturer data is the company's 16 bit id, little endian, then its data, packed the way MobileBluetooth
+// unpacks it
 - (void)centralManager:(CBCentralManager *)manager didDiscoverPeripheral:(CBPeripheral *)peripheral
      advertisementData:(NSDictionary<NSString *, id> *)advertisement RSSI:(NSNumber *)rssi {
     int dbm = rssi.intValue;
@@ -513,7 +514,7 @@ static void sendUnsent(MobileBluetoothConnection *connection) {
     }
     MobileBluetoothSeen *device = seen[peripheral.identifier];
     if (device == nil) {
-        // addresses nearby change every few minutes, so an open scan meets ever new devices
+        // addresses nearby change every few minutes, so an open scan keeps finding new devices
         if (seen.count >= MAX_SEEN) {
             NSSet<NSUUID *> *old = [seen keysOfEntriesPassingTest:^BOOL(NSUUID *key, MobileBluetoothSeen *before,
                     BOOL *stop) {
@@ -559,9 +560,9 @@ int mobile_bluetooth_is_available(void) {
 #endif
 }
 
-// The ordinal of MobileBluetooth.AdapterState. Without the permission UNAUTHORIZED, as only a central tells more, and
-// creating one would ask. Otherwise the central's state, UNKNOWN without one, which exists only while a listener
-// watches or a scan runs
+// The ordinal of MobileBluetooth.AdapterState. UNAUTHORIZED without the permission, since only a central reports more,
+// and creating one would ask. Otherwise the central's state, UNKNOWN without a central, which exists only while a
+// listener watches or a scan runs
 int mobile_bluetooth_state(void) {
     if (!authorized()) {
         return UNAUTHORIZED;
@@ -583,7 +584,7 @@ int mobile_bluetooth_permission(void) {
 }
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the queue.
-// iOS ends an app that creates a central without the usage description, so then nobody is asked
+// iOS ends an app that creates a central without the usage description, so then the user is not asked
 int mobile_bluetooth_request(long long request) {
     if (CBManager.authorization != CBManagerAuthorizationNotDetermined) {
         return authorized();
@@ -654,7 +655,7 @@ void mobile_bluetooth_scan_start(OnAdapterState stateUpcall, OnScanResult result
         scanServices = uuids.count > 0 ? uuids : nil;
         seen = [NSMutableDictionary dictionary];
         createCentral();
-        // an existing central that is off or unsupported tells nothing new, the image's update ends the scan
+        // an existing central that is off or unsupported reports nothing new, so the image's update ends the scan
         if (central.state != CBManagerStatePoweredOn && central.state != CBManagerStateUnknown
                 && central.state != CBManagerStateResetting) {
             reportState(stateOf(central.state));
@@ -675,8 +676,8 @@ void mobile_bluetooth_scan_stop(void) {
     });
 }
 
-// Connects to the peripheral of the id, a UUID string copied inside the call, once the central is on. The image hears
-// through onConnection that it connected or did not, later that it disconnected
+// Connects to the peripheral with the id, a UUID string copied inside the call, once the central is on. The image is
+// told through onConnection whether it connected, and later that it disconnected
 void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpcall, int connection,
         const char *deviceId) {
     NSString *text = mobile_platform_copy_string(deviceId);
@@ -713,7 +714,7 @@ void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpca
     });
 }
 
-// Without a report, the image forgot the connection already
+// Without a report, since the image already forgot the connection
 void mobile_bluetooth_disconnect(int connection) {
     dispatch_async(queue(), ^{
         MobileBluetoothConnection *closed = connections[@(connection)];
@@ -738,7 +739,7 @@ void mobile_bluetooth_discover(int connection, long long request) {
     });
 }
 
-// The UUIDs as the image writes them, copied inside the call as the value is
+// The UUIDs as the image writes them, copied inside the call like the value
 void mobile_bluetooth_read(int connection, long long request, const char *service, const char *characteristic) {
     NSString *serviceUuid = mobile_platform_copy_string(service);
     NSString *characteristicUuid = mobile_platform_copy_string(characteristic);
@@ -752,7 +753,7 @@ void mobile_bluetooth_read(int connection, long long request, const char *servic
     });
 }
 
-// A write without response is done once the system took it, which waits while it has no room
+// A write without response is done once the system accepted it, which waits while the system has no room
 void mobile_bluetooth_write(int connection, long long request, const char *service, const char *characteristic,
         const char *bytes, int length, int withResponse) {
     NSString *serviceUuid = mobile_platform_copy_string(service);
@@ -774,7 +775,8 @@ void mobile_bluetooth_write(int connection, long long request, const char *servi
     });
 }
 
-// Notifications, or indications where the characteristic has no notifications, as iOS picks, marked with the caller's id
+// Notifications, or indications where the characteristic has no notifications, as iOS picks, marked with the caller's
+// id
 void mobile_bluetooth_subscribe(int connection, long long request, const char *service, const char *characteristic,
         int packetId, int on) {
     NSString *serviceUuid = mobile_platform_copy_string(service);

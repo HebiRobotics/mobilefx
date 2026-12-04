@@ -13,10 +13,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ListGroup as UITableView's inset-grouped section on iOS and Compose's segmented list items on Android: an optional
- * header over rows that sit inset from the sides with rounded outer corners, as SwiftUI's Section("Header") { rows },
- * with the style class list-group. The rows have the pseudo-classes first and last, a group that follows no other
- * group in its parent the pseudo-class first, and a page of groups the style class grouped for the grouped background.
+ * ListGroup: an optional header over rows that sit inset from the sides with rounded outer corners, with the style
+ * class list-group. On iOS it is UITableView's inset-grouped section. SwiftUI writes it as Section("Header") { rows }.
+ * On Android it is Compose's segmented list items. The rows have the pseudo-classes first and last. A group that
+ * follows no other group in its parent has the pseudo-class first. A page of groups has the style class grouped for the
+ * grouped background.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -63,7 +64,7 @@ public class ListGroup extends VBox {
         });
     }
 
-    // the air above its header that the group before gives the next one's, the first gets itself
+    // the space above its header, which differs for a group after another group and for the first one
     private void follow() {
         var siblings = getParent() == null ? null : getParent().getChildrenUnmodifiable();
         int index = siblings == null ? -1 : siblings.indexOf(this);
@@ -71,7 +72,7 @@ public class ListGroup extends VBox {
     }
 
     /**
-     * The rows, the first and the last with the pseudo-classes first and last
+     * The rows, with the pseudo-classes first and last on the first and the last
      */
     public final ObservableList<Node> getRows() {
         return rows.getChildren();
@@ -94,7 +95,7 @@ public class ListGroup extends VBox {
 
     /**
      * The muted text under the rows, as UITableView's section footer and the summary under a Compose preference
-     * category, which wraps; none while null or empty
+     * category. It wraps. None while null or empty
      */
     public final StringProperty footerProperty() {
         return footer.textProperty();

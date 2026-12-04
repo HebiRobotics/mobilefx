@@ -1,5 +1,5 @@
 // iOS natives of MobileFiles, linked into the image: the share sheet (UIActivityViewController), the
-// document picker (UIDocumentPickerViewController) and the photo picker (PHPickerViewController),
+// document picker (UIDocumentPickerViewController), and the photo picker (PHPickerViewController),
 // presented on the main thread from the view controller in front. A picker's delegate calls back
 // into the image.
 
@@ -9,15 +9,15 @@
 #import <objc/runtime.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobile_files_pick and mobile_files_pick_photos hand over
+// Entry points of the image, passed by mobile_files_pick and mobile_files_pick_photos
 typedef void (*OnPicked)(void *thread, long long request, char *path);
 typedef void (*OnPickDone)(void *thread, long long request);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnPicked onPicked;
 static OnPickDone onPickDone;
 
-static char delegateKey; // its address names the picker's delegate
+static char delegateKey; // its address is the key of the picker's delegate
 static __weak UIViewController *shownPicker; // main thread
 
 // Main thread
@@ -28,7 +28,7 @@ static void pickDone(long long request) {
     }
 }
 
-// The copies outlive the call, the image frees its strings when it returns
+// The copies outlive the call, since the image frees its strings when it returns
 static NSArray<NSString *> *toNSArray(char **strings, int count) {
     NSMutableArray<NSString *> *result = [NSMutableArray array];
     for (int i = 0; i < count; i++) {
@@ -55,7 +55,7 @@ static UIViewController *frontViewController(void) {
     return controller;
 }
 
-// Two documents of one name in one pick both stay, the second as name-1.txt
+// Two documents with the same name in one pick are both kept, the second as name-1.txt
 static NSString *takeName(NSString *original, NSMutableSet<NSString *> *names) {
     NSString *name = original;
     for (int n = 1; [names containsObject:name]; n++) {
@@ -68,7 +68,7 @@ static NSString *takeName(NSString *original, NSMutableSet<NSString *> *names) {
     return name;
 }
 
-// The photo's name in the library where the picker has it, with the extension of the file it handed over
+// The photo's name in the library where the picker has it, with the extension of the file it passed on
 static NSString *photoName(NSString *suggested, NSURL *file) {
     if (suggested.length == 0) {
         return file.lastPathComponent;
@@ -234,7 +234,7 @@ static NSString *photoName(NSString *suggested, NSURL *file) {
 
 @end
 
-// A share and a pick need nothing that an app could lack
+// A share and a pick need nothing an app could lack
 int mobile_files_is_available(void) {
     return 1;
 }
@@ -323,7 +323,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
     return 1;
 }
 
-// No permission: the picker runs out of the app's process and hands over only what the user picks
+// No permission, since the picker runs outside the app's process and passes on only what the user picks
 int mobile_files_pick_photos(char *directory, int maxCount, long long request,
         OnPicked pickedUpcall, OnPickDone pickDoneUpcall) {
     onPicked = pickedUpcall;

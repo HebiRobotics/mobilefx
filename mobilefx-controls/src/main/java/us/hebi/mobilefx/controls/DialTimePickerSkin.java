@@ -19,10 +19,10 @@ import java.time.format.FormatStyle;
 import java.util.Locale;
 
 /**
- * The Android theme's {@link TimePicker}: its time in a field ("field") with Material's schedule icon at the end, a
- * tap on which opens Compose's {@link TimePickerDialog} on the dial, and OK takes the time. Compose has no field of
- * its own for a time, this one is its read-only OutlinedTextField. The time is the system's short time where the
- * picker keeps the locale's clock, else the locale's hours and minutes on the picker's. Without a
+ * The Android theme's {@link TimePicker}: its time in a field ("field") with Material's schedule icon at the end. A
+ * tap on the field opens Compose's {@link TimePickerDialog} on the dial, and OK takes the time. Compose has no field
+ * of its own for a time, so this field is Compose's read-only OutlinedTextField. The time is the system's short time
+ * where the picker keeps the locale's clock, else the locale's hours and minutes on the picker's clock. Without a
  * {@link MobileRoot} above it the field opens nothing. Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -78,7 +78,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
         text.setText(format.format(control.getValue() == null ? LocalTime.MIDNIGHT : control.getValue()));
     }
 
-    // Compose's TimePickerDialog in DisplayMode.Picker on the picker's time and clock, whose OK sets the time
+    // Compose's TimePickerDialog in DisplayMode.Picker on the picker's time and clock. Its OK sets the time
     private void open() {
         var control = getSkinnable();
         if (MobileRoot.of(control) == null) {
@@ -102,7 +102,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
     }
 
     // package-private for the tests
-    // Compose's read-only OutlinedTextField with a trailing icon, a button for a screen reader
+    // Compose's read-only OutlinedTextField with a trailing icon, which is a button for a screen reader
     final HBox field = new HBox() {
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {

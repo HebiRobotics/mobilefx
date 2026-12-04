@@ -15,8 +15,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Locale;
 
 /**
- * Card as Material 3's filled, outlined and elevated cards, on iOS the rounded surface of a grouped inset section,
- * with the style class card. The kind is the style class outlined or elevated, none for filled.
+ * Card as Material 3's filled, outlined, and elevated cards, with the style class card. On iOS it is the rounded
+ * surface of a grouped inset section. The kind is the style class outlined or elevated, none for filled.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -29,8 +29,8 @@ public class Card extends VBox {
 
     public Card() {
         getStyleClass().add("card");
-        // cached while the theme gives it a shadow, which would otherwise render offscreen every frame in an uncached viewport.
-        // A card the app caches stays cached.
+        // cached while the theme gives it a shadow, which would otherwise render offscreen every frame in an uncached
+        // viewport. A card cached by the app stays cached.
         effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 

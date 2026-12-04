@@ -21,10 +21,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * BottomAppBar as Material 3's flexible bottom app bar and UIToolbar: up to four actions of a page at the bottom, in
- * place of the tab bar ({@link Page#setBottomBar}). The actions spread over the bar, on Android with the page's FAB
- * over the content above the bar as Compose's Scaffold places it, on iOS with the FAB's action as the last one. The
- * row ("items") carries the bar's height, the bar's own padding is the shell's safe area on Android.
+ * BottomAppBar as Material 3's flexible bottom app bar. On iOS it is UIToolbar. It holds up to four actions of a page
+ * at the bottom, in place of the tab bar ({@link Page#setBottomBar}). The actions spread over the bar. On Android the
+ * page's FAB sits over the content above the bar, as Compose's Scaffold places it. On iOS the FAB's action is the last
+ * one. The row ("items") carries the bar's height. On Android the bar's own padding is the shell's safe area.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,10 +34,10 @@ import java.util.ArrayList;
 public class BottomAppBar extends StackPane {
 
     /**
-     * Material 3's scroll behaviors of the bottom app bar: PINNED stays, EXIT_ALWAYS hides with the finger as the page
-     * scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is nearer, as
-     * Compose's exitAlwaysScrollBehavior (AppBar.kt, androidx-main 80e15268 of 2026-09-25), after going on with a fling
-     * that the page's end stopped. iOS keeps UIToolbar pinned.
+     * Material 3's scroll behaviors of the bottom app bar. PINNED stays. EXIT_ALWAYS hides with the finger as the page
+     * scrolls down, and shows again with it on any scroll up. At rest it shows or hides whole, whichever is nearer, as
+     * Compose's exitAlwaysScrollBehavior (AppBar.kt, androidx-main 80e15268 of 2026-09-25), after following a fling
+     * until the page's end stopped it. iOS keeps UIToolbar pinned.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ScrollBehavior {PINNED, EXIT_ALWAYS}
@@ -45,7 +45,7 @@ public class BottomAppBar extends StackPane {
     public BottomAppBar() {
         getStyleClass().add("bottom-app-bar");
         items.getStyleClass().add("items");
-        // only what the theme draws of it, the page takes the touches beside and below UIToolbar's discs
+        // only what the theme draws of it. The page takes the touches beside and below UIToolbar's discs
         setPickOnBounds(false);
         items.setPickOnBounds(false);
         getChildren().add(items);
@@ -65,7 +65,7 @@ public class BottomAppBar extends StackPane {
         return actions;
     }
 
-    // the FAB, whose iOS twin is the toolbar's last item and which goes along with Material's bar as it exits
+    // the FAB, shown on iOS as the toolbar's last item. It moves along with Material's bar as the bar exits
     void setFab(FloatingActionButton fab) {
         if (this.fab != null) {
             this.fab.setTranslateY(0);
@@ -75,8 +75,8 @@ public class BottomAppBar extends StackPane {
         moveFab();
     }
 
-    // Material's FAB goes along with the bar while the bar shows, a FAB kept without the chrome stays. Again from the
-    // chrome once it has shown or hidden the bar.
+    // Material's FAB moves along with the bar while the bar shows, but a FAB kept without the chrome stays. Called
+    // again by the chrome once it has shown or hidden the bar.
     void moveFab() {
         if (fab != null) {
             fab.setTranslateY(toolbar || !isVisible() ? 0 : -exit.getHeightOffset());
@@ -110,13 +110,13 @@ public class BottomAppBar extends StackPane {
         }
     }
 
-    // Material's EXIT_ALWAYS bar, which floats over the end of the page so the page runs on under it into the room it
-    // leaves
+    // Material's EXIT_ALWAYS bar, which floats over the end of the page, so the page runs on under it into the room
+    // it leaves
     boolean exits() {
         return !toolbar && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
-    // The page's ScrollPane that EXIT_ALWAYS follows, once, from the shell, null once the bar left the page
+    // The page's ScrollPane followed by EXIT_ALWAYS, set once by the shell. Null once the bar left the page
     void exitWith(ScrollPane scroll) {
         if (exit.getScroll() != null) {
             if (scroll != null) {
@@ -143,7 +143,7 @@ public class BottomAppBar extends StackPane {
         exit.settle(velocity);
     }
 
-    // the bar goes down off the screen, its FAB along, and the page shows on in the room it left
+    // the bar moves down off the screen with its FAB, and the page shows in the room it left
     private void applyHeightOffset() {
         double heightOffset = exit.getHeightOffset();
         for (Node child : getChildren()) {
@@ -164,7 +164,7 @@ public class BottomAppBar extends StackPane {
         return exit.getHeightOffset();
     }
 
-    // and the shell's layout, which puts a snackbar above the bar where it is now
+    // and the shell's layout, which puts a snackbar above the bar at its current place
     private void moved() {
         applyHeightOffset();
         requestLayout();

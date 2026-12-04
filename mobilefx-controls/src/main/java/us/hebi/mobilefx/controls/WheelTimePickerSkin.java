@@ -17,10 +17,9 @@ import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
 /**
- * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
- * where the format locale writes it first. The hours and the minutes go around, AM/PM ends and
- * changes when the hours pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker").
- * Public for the stylesheet, not API.
+ * The hour, minute, and AM/PM wheels of a {@link TimePicker} under one band, with AM/PM before the hour where the
+ * format locale writes it first. The hours and the minutes wrap around. AM/PM has ends and changes when the hours
+ * pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker"). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -33,14 +32,14 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
         hours.setAccessibleText(Strings.get("picker.hour"));
         minutes.setAccessibleText(Strings.get("picker.minute"));
         period.setAccessibleText(Strings.get("picker.period"));
-        // endless like UIDatePicker's and NumberPicker's, the minutes by themselves
+        // endless like UIDatePicker's and NumberPicker's, with the minutes on their own
         hours.setWrapAround(true);
         minutes.setWrapAround(true);
         minutes.setConverter(converter(minute -> String.format("%02d", minute)));
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);
-        // CLDR's world-English locales write am/pm in running text, the JDK's only context; the native wheels write the
-        // symbol in capitals (iOS 27 en_AT measured, en_US already)
+        // CLDR's world-English locales write am/pm as in running text, the JDK's only context. The native wheels write
+        // the symbol in capitals (iOS 27 en_AT measured, en_US already).
         UnaryOperator<String> symbol = text -> "en".equals(locale.getLanguage()) ? text.toUpperCase(locale) : text;
         period.getItems().setAll(symbol.apply(periods.format(LocalTime.MIDNIGHT)), symbol.apply(periods.format(LocalTime.NOON)));
         var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
@@ -94,9 +93,9 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
         getSkinnable().setValue(LocalTime.of(hour, minutes.getSelectedItem()));
     }
 
-    // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling, as remembered of
-    // UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured. The value follows once the hour
-    // wheel rests, before that it would pair the new half of the day with the old hour.
+    // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling. This is as
+    // remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured. The value follows once
+    // the hour wheel rests. Before that it would pair the new half of the day with the old hour.
     private void passTwelve() {
         boolean odd = (hours.turns.get() - hourTurns) % 2 != 0;
         hourTurns = hours.turns.get();
@@ -129,7 +128,7 @@ public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
     private final WheelPicker<Integer> hours = new WheelPicker<>();
     private final WheelPicker<Integer> minutes = new WheelPicker<>();
     private final WheelPicker<String> period = new WheelPicker<>();
-    // where the locale puts AM/PM before the hour, e.g. Korean
+    // where the locale puts AM/PM before the hour, such as Korean
     private final boolean periodFirst;
     private boolean syncing;
     // the hour wheel's turns that AM/PM has followed

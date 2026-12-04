@@ -8,7 +8,7 @@ import java.util.Objects;
 
 /**
  * The samples of one MobileSensors.read, owned by the caller and reused for the next. The records
- * live in a direct buffer that the GC frees with it, and reading them allocates nothing.
+ * live in a direct buffer freed by the GC with this object, and reading them allocates nothing.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -28,7 +28,7 @@ public final class SensorSamples {
     }
 
     /**
-     * The number of samples the last read returned
+     * The number of samples returned by the last read
      */
     public int size() {
         return size;
@@ -46,8 +46,8 @@ public final class SensorSamples {
     }
 
     /**
-     * @param index 0 to 3 of what the Sensor lists: x, y, z of a vector, w, x, y, z of the
-     *              orientation, the pressure in the first
+     * @param index 0 to 3 of the values listed by the Sensor: x, y, z of a vector, w, x, y, z of the
+     *              orientation, or the pressure in the first
      */
     public double value(int i, int index) {
         return buffer.getDouble(offset(i) + SensorRecords.VALUES + Objects.checkIndex(index, 4) * Double.BYTES);

@@ -1,10 +1,11 @@
-// Android natives of MapView, linked into the image. The map is Dalvik's (DalvikMapView in the dalvik directory).
+// Android natives of MapView, linked into the image. The map is handled in Dalvik (DalvikMapView in the dalvik
+// directory).
 
 #include <jni.h>
 #include <stdint.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobilefx_maps_create hands over
+// Entry points of the image, passed by mobilefx_maps_create
 typedef void (*OnCamera)(void *thread, void *handle, int type, double latitude, double longitude, double zoom,
         double bearing, double tilt, int gesture, int64_t sequence, const double *corners, int count);
 typedef void (*OnPress)(void *thread, void *handle, int type, double latitude, double longitude);
@@ -13,7 +14,7 @@ typedef void (*OnQuery)(void *thread, void *handle, int64_t request, const doubl
 typedef void (*OnSnapshot)(void *thread, void *handle, int64_t request, const void *pixels, int width, int height);
 typedef void (*OnMarker)(void *thread, void *handle, int type, int marker, double latitude, double longitude);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnCamera onCamera;
 static OnPress onPress;
 static OnUnregister onUnregister;
@@ -29,13 +30,13 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik(MAP_CLASS, &mapViewClass, method, signature, id, attached);
 }
 
-// MapView.available0 in the image calls this directly: 1 with an API key and Play services, 0 without Dalvik
+// Called by MapView.available0: 1 with an API key and Play services, 0 without Dalvik
 int mobilefx_maps_available(void) {
     return mobile_platform_call_dalvik_boolean(MAP_CLASS, &mapViewClass, "available", "(Landroid/content/Context;)Z",
             mobile_platform_context());
 }
 
-// MapView.create0 in the image calls this directly: the id of a new map that calls back with handle, 0 without Dalvik
+// Called by MapView.create0: the id of a new map that calls back with handle, 0 without Dalvik
 int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress pressUpcall,
         OnUnregister unregisterUpcall, OnQuery queryUpcall, OnSnapshot snapshotUpcall, OnMarker markerUpcall) {
     onCamera = cameraUpcall;
@@ -48,7 +49,7 @@ int mobilefx_maps_create(void *handle, int dark, OnCamera cameraUpcall, OnPress 
             (jboolean) (dark != 0));
 }
 
-// MapView.moveCamera0 in the image calls this directly
+// Called by MapView.moveCamera0
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
         double tiltDeg, int durationMs, int64_t sequence) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "moveCamera", "(IDDDDDIJ)V", (jint) viewId,
@@ -56,93 +57,93 @@ void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeD
             (jint) durationMs, (jlong) sequence);
 }
 
-// MapView.setType0 in the image calls this directly
+// Called by MapView.setType0
 void mobilefx_maps_set_type(int viewId, int type) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setType", "(II)V", (jint) viewId, (jint) type);
 }
 
-// MapView.setDark0 in the image calls this directly
+// Called by MapView.setDark0
 void mobilefx_maps_set_dark(int viewId, int dark) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setDark", "(IZ)V", (jint) viewId, (jboolean) (dark != 0));
 }
 
-// MapView.setPadding0 in the image calls this directly
+// Called by MapView.setPadding0
 void mobilefx_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setPadding", "(IDDDD)V", (jint) viewId, (jdouble) top,
             (jdouble) right, (jdouble) bottom, (jdouble) left);
 }
 
-// MapView.showUserLocation0 in the image calls this directly
+// Called by MapView.showUserLocation0
 void mobilefx_maps_show_user_location(int viewId, int shown) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "showUserLocation", "(IZ)V", (jint) viewId,
             (jboolean) (shown != 0));
 }
 
-// MapView.setOption0 in the image calls this directly
+// Called by MapView.setOption0
 void mobilefx_maps_set_option(int viewId, int option, int on) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setOption", "(IIZ)V", (jint) viewId, (jint) option,
             (jboolean) (on != 0));
 }
 
-// MapView.setZoomRange0 in the image calls this directly
+// Called by MapView.setZoomRange0
 void mobilefx_maps_set_zoom_range(int viewId, double min, double max) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setZoomRange", "(IDD)V", (jint) viewId, (jdouble) min,
             (jdouble) max);
 }
 
-// MapView.setCameraBounds0 in the image calls this directly
+// Called by MapView.setCameraBounds0
 void mobilefx_maps_set_camera_bounds(int viewId, double south, double west, double north, double east) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCameraBounds", "(IDDDD)V", (jint) viewId,
             (jdouble) south, (jdouble) west, (jdouble) north, (jdouble) east);
 }
 
-// MapView.setDescription0 in the image calls this directly
+// Called by MapView.setDescription0
 void mobilefx_maps_set_description(int viewId, const char *text) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setDescription", "(ILjava/lang/String;)V", (jint) viewId,
             text);
 }
 
-// markers: MapView.addMarker0 in the image calls this directly, at the index of the map's markers, the first lowest
+// markers: called by MapView.addMarker0, at the index of the map's markers, the first lowest
 void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude, int index) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addMarker", "(IIDDI)V", (jint) viewId, (jint) marker,
             (jdouble) latitude, (jdouble) longitude, (jint) index);
 }
 
-// MapView.removeMarker0 in the image calls this directly
+// Called by MapView.removeMarker0
 void mobilefx_maps_remove_marker(int viewId, int marker) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeMarker", "(II)V", (jint) viewId, (jint) marker);
 }
 
-// MapView.selectMarker0 in the image calls this directly: opens the marker's info window, 0 closes the open one
+// Called by MapView.selectMarker0: opens the marker's info window, 0 closes the open one
 void mobilefx_maps_select_marker(int viewId, int marker) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "selectMarker", "(II)V", (jint) viewId, (jint) marker);
 }
 
-// MapView.setMarker0 in the image calls this directly
+// Called by MapView.setMarker0
 void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarker", "(IIIDD)V", (jint) viewId, (jint) marker,
             (jint) property, (jdouble) a, (jdouble) b);
 }
 
-// MapView.setMarkerText0 in the image calls this directly, NULL for none
+// Called by MapView.setMarkerText0, NULL for none
 void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setMarkerText", "(IIILjava/lang/String;)V", (jint) viewId,
             (jint) marker, (jint) property, text);
 }
 
-// shapes: MapView.addShape0 in the image calls this directly, kind 0 polyline, 1 polygon, 2 circle at the index of
+// shapes: called by MapView.addShape0, kind 0 polyline, 1 polygon, 2 circle at the index of
 // the map's shapes, the first lowest
 void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "addShape", "(IIII)V", (jint) viewId, (jint) shape,
             (jint) kind, (jint) index);
 }
 
-// MapView.removeShape0 in the image calls this directly
+// Called by MapView.removeShape0
 void mobilefx_maps_remove_shape(int viewId, int shape) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeShape", "(II)V", (jint) viewId, (jint) shape);
 }
 
-// MapView.setShapePoints0 in the image calls this directly: latitude, longitude pairs [deg] of all rings in a row,
+// Called by MapView.setShapePoints0: latitude, longitude pairs [deg] of all rings in a row,
 // ringSizes[r] points in ring r, copied before it returns
 void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon, const int *ringSizes, int rings) {
     int attached;
@@ -176,19 +177,19 @@ void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon,
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MapView.setCircle0 in the image calls this directly, the center [deg] and radius [m]
+// Called by MapView.setCircle0, the center [deg] and radius [m]
 void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setCircle", "(IIDDD)V", (jint) viewId, (jint) shape,
             (jdouble) latitude, (jdouble) longitude, (jdouble) radius);
 }
 
-// MapView.setShapeStyle0 in the image calls this directly, colors as 0xAARRGGBB and the stroke width [scene px]
+// Called by MapView.setShapeStyle0, colors as 0xAARRGGBB and the stroke width [scene px]
 void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "setShapeStyle", "(IIIDI)V", (jint) viewId, (jint) shape,
             (jint) stroke, (jdouble) strokeWidth, (jint) fill);
 }
 
-// MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns, scale of them per scene px
+// Called by MapView.addIcon0: the pixels are copied before it returns, scale of them per scene px
 void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height, double scale) {
     int attached;
     jmethodID method;
@@ -206,7 +207,7 @@ void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MapView.removeIcon0 in the image calls this directly
+// Called by MapView.removeIcon0
 void mobilefx_maps_remove_icon(int viewId, int icon) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "removeIcon", "(II)V", (jint) viewId, (jint) icon);
 }
@@ -240,7 +241,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativePr
     onPress(thread, (void *) (intptr_t) handle, kind, latitude, longitude);
 }
 
-// The close's last step: the image releases the handle, no upcall passes it after this
+// The close's last step: the image releases the handle, and no upcall passes it after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -252,24 +253,24 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUn
 
 // ================== QUERIES ==================
 
-// MapView.visibleRegion0 in the image calls this directly, answered through nativeQuery
+// Called by MapView.visibleRegion0, answered through nativeQuery
 void mobilefx_maps_visible_region(int viewId, int64_t request) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "visibleRegion", "(IJ)V", (jint) viewId, (jlong) request);
 }
 
-// MapView.toLocal0 in the image calls this directly, answered through nativeQuery
+// Called by MapView.toLocal0, answered through nativeQuery
 void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "toLocal", "(IJDD)V", (jint) viewId, (jlong) request,
             (jdouble) latitude, (jdouble) longitude);
 }
 
-// MapView.fromLocal0 in the image calls this directly, answered through nativeQuery
+// Called by MapView.fromLocal0, answered through nativeQuery
 void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "fromLocal", "(IJDD)V", (jint) viewId, (jlong) request,
             (jdouble) x, (jdouble) y);
 }
 
-// MapView.snapshot0 in the image calls this directly, answered through nativeSnapshot
+// Called by MapView.snapshot0, answered through nativeSnapshot
 void mobilefx_maps_snapshot(int viewId, int64_t request) {
     mobile_platform_call_dalvik(MAP_CLASS, &mapViewClass, "snapshot", "(IJ)V", (jint) viewId, (jlong) request);
 }

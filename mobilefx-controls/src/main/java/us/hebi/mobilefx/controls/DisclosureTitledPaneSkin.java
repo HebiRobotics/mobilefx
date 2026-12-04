@@ -20,13 +20,13 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * TitledPane as an expandable section, after SwiftUI's DisclosureGroup on iOS and Compose's expandable list items
- * on Android: the title ("title") with its text ("text") and at its end a chevron ("arrow-button") that turns from
- * -mobile-chevron-rotate to -mobile-chevron-rotate-expanded, UIKit's right to down and Material's expand_more to
- * expand_less, and under it the content ("content"), which a tap on the title or Space shows and hides. The height
- * springs open and shut while the chevron turns, both jump without motion or for a TitledPane that is not animated.
- * One that is not collapsible has no chevron and takes no tap. In an Accordion one section is open at a time
- * ({@link DisclosureAccordionSkin}). Public for the stylesheet, not API.
+ * TitledPane as an expandable section. On iOS it follows SwiftUI's DisclosureGroup. On Android it follows Compose's
+ * expandable list items. It has the title ("title") with its text ("text") and at its end a chevron ("arrow-button").
+ * The chevron turns from -mobile-chevron-rotate to -mobile-chevron-rotate-expanded. On iOS that is UIKit's right to
+ * down. On Android it is Material's expand_more to expand_less. Under the title is the content ("content"), which a tap
+ * on the title or Space shows and hides. The height springs open and shut while the chevron turns. Both jump without
+ * motion or for a TitledPane that is not animated. One that is not collapsible has no chevron and takes no tap. In an
+ * Accordion one section is open at a time ({@link DisclosureAccordionSkin}). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -102,7 +102,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double inner = width < 0 ? -1 : width - leftInset - rightInset;
-        // the title wraps at its last width for a parent that asks without one, as for a content without a bias
+        // the title wraps at its last width for a parent that asks without a width, as for a content without a bias
         double titleWidth = width < 0 && getSkinnable().getWidth() > 0 ? getSkinnable().getWidth() - leftInset - rightInset : inner;
         askedTitleHeight = titleHeight(titleWidth);
         return topInset + askedTitleHeight + snapSizeY(content.prefHeight(inner)) * expansion.get() + bottomInset;
@@ -118,7 +118,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     protected void layoutChildren(double x, double y, double width, double height) {
         double titleHeight = titleHeight(width);
         if (titleHeight != askedTitleHeight) {
-            // a title that wraps differently at the width it got than at the one it was asked at
+            // a title that wraps differently at the width it got than at the width it was asked at
             askedTitleHeight = titleHeight;
             getSkinnable().requestLayout();
         }

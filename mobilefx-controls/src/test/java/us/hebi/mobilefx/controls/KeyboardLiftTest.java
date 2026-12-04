@@ -25,9 +25,9 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's keyboard keeps a focused field of a page in a plain ScrollPane above it, also one focused while it is
- * up, the last one and a TextArea taller than the room by its caret, a field clear of it stays where it is, and its
- * hiding restores the padding and the scroll position
+ * The root's keyboard keeps a focused field of a page in a plain ScrollPane above the keyboard, also a field focused
+ * while the keyboard is up, the last field, and a TextArea taller than the room by its caret. A field clear of the
+ * keyboard stays where it is, and the keyboard's hiding restores the padding and the scroll position
  *
  * @author Florian Enner
  * @since 12 Oct 2026

@@ -20,11 +20,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Arrays;
 
 /**
- * SectionIndex as UITableView's section index (sectionIndexTitles) on iOS: a narrow strip of the sections' titles at
- * the trailing edge of a list, where a tap or a drag along it picks the section under the finger, with a selection
- * haptic for each new one. Android has no such strip, there it is a borrowed idiom in Material's type and color. The
- * app places it over the list's trailing edge, e.g. in a StackPane at CENTER_RIGHT, with the style class section-index
- * and the titles as labels with title.
+ * SectionIndex as UITableView's section index (sectionIndexTitles) on iOS. It is a narrow strip of the sections'
+ * titles at the trailing edge of a list. A tap or a drag along it picks the section under the finger, with a
+ * selection haptic for each new one. Android has no such strip, so there it copies the iOS idiom in Material's type
+ * and color. The app places it over the list's trailing edge, such as in a StackPane at CENTER_RIGHT. It has the
+ * style class section-index, and the titles are labels with the style class title.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -106,7 +106,7 @@ public class SectionIndex extends VBox {
         onAction.set(value);
     }
 
-    // the title at the finger's height, the nearest end's above or below the strip
+    // the title at the finger's height, or the nearest end's above or below the strip
     private void pick(double y) {
         var children = getChildren();
         if (children.isEmpty()) {
@@ -135,7 +135,7 @@ public class SectionIndex extends VBox {
         if (range <= 0 || header.getParent() == null) {
             return;
         }
-        // at its resting place, a pinned header moves along at the top
+        // at its resting place, as a pinned header moves along at the top
         double top = content.sceneToLocal(header.getParent().localToScene(0, header.getLayoutY())).getY();
         scroll.setVvalue(Math.max(0, Math.min(range, top)) / range);
     }

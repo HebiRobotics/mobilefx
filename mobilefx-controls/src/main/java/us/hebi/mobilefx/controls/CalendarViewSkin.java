@@ -42,18 +42,17 @@ import java.util.stream.IntStream;
 
 /**
  * The month and year ("title") of a {@link CalendarView} with the chevrons to the months before and after
- * ("previous", "next") on the trailing side, the weekdays ("weekday") from the format locale's first day
- * of the week, named as -mobile-weekday-style says, UICalendarView's "MON" (short-standalone) or Material's
- * "M" (narrow-standalone), and six rows of days ("day") in a "month". A day is :selected, :today,
- * :disabled and :unavailable outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
- * after a chevron and follows a finger's swipe, it jumps without motion. A tap on the title shows
- * what -mobile-year-picker says instead of the days, the title is then :expanded. UIKit's wheels for month
- * and year ("wheel-picker") under a band ("selection") show their month at once, and a tap on the title
- * again or anywhere below it but on another row of a wheel shows the days of the month they are on.
- * Material's grid of the years between min and max ("years", a scroll pane, with the "year" buttons in a
- * "year-grid") opens with the shown year in its top row, the year of the value :selected and the current
- * one :today, and a tap on a year shows the days of the same month in it. A screen reader sees the days as
- * radio buttons with their full date.
+ * ("previous", "next") on the trailing side. Below are the weekdays ("weekday") from the format locale's first day of
+ * the week, labeled as set by -mobile-weekday-style: UICalendarView's "MON" (short-standalone) or Material's "M"
+ * (narrow-standalone). Then six rows of days ("day") in a "month". A day is :selected, :today, :disabled, and
+ * :unavailable outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways after a
+ * chevron and follows a finger's swipe. Without motion it jumps. A tap on the title shows what -mobile-year-picker
+ * sets instead of the days, and the title is then :expanded. UIKit's wheels for month and year ("wheel-picker")
+ * under a band ("selection") show their month at once. A tap on the title again, or anywhere below it except on
+ * another row of a wheel, shows the days of the month they are on. Material's grid of the years between min and max
+ * ("years", a scroll pane, with the "year" buttons in a "year-grid") opens with the shown year in its top row. The
+ * year of the value is :selected and the current one :today. A tap on a year shows the days of the same month in it.
+ * A screen reader sees the days as radio buttons with their full date.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -62,8 +61,8 @@ import java.util.stream.IntStream;
 class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     /**
-     * The value of -mobile-year-picker, what a tap on the title shows: UIKit's month and year wheels or Material's
-     * grid of years, which leaves the months to the chevrons
+     * The value of -mobile-year-picker, which sets what a tap on the title shows: UIKit's month and year wheels or
+     * Material's grid of years, which leaves the months to the chevrons
      */
     public enum YearPicker {
         WHEELS,
@@ -164,7 +163,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         super.dispose();
     }
 
-    // narrower than the targets the days shrink, SkinBase's would hold the width of the last layout
+    // narrower than the targets, the days shrink. SkinBase's would hold the width of the last layout
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double days = 7 * current.days.get(0).minWidth(-1);
@@ -223,7 +222,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         months.resizeRelocate(left, wheelsTop, monthsWidth, wheelsHeight);
         years.resizeRelocate(left + monthsWidth, wheelsTop, yearsWidth, wheelsHeight);
 
-        // the grid of years in the place of the weekdays and the days, the shown year in its top row once it opened
+        // the grid of years in place of the weekdays and the days, with the shown year in its top row once it opened
         yearScroll.resizeRelocate(x, y + header, width, Math.max(0, height - header));
         if (revealYear) {
             revealYear = false;
@@ -238,7 +237,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         return Math.max(title.prefHeight(-1), next.prefHeight(-1));
     }
 
-    // in upper case like UIKit's "MON", which Material's initials are as well
+    // in upper case like UIKit's "MON". Material's initials are upper case as well.
     private void nameWeekdays() {
         for (int i = 0; i < weekdays.size(); i++) {
             var name = firstDayOfWeek.plus(i).getDisplayName(weekdayStyle.get(), locale);
@@ -246,7 +245,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         }
     }
 
-    // a neighboring month slides in from the side it is on, any other jumps
+    // a neighboring month slides in from its side, any other month jumps
     private void monthChanged() {
         var month = month();
         if (!month.equals(current.month)) {
@@ -377,7 +376,8 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             return;
         }
         getSkinnable().setDisplayedMonth(clamp(YearMonth.of(years.getSelectedItem(), months.getSelectedItem())));
-        // the wheels turn back onto a month that was outside, one that came to rest after they went stays away
+        // the wheels turn back onto a month that was outside. A wheel that comes to rest after the wheels were hidden
+        // does not show them again
         if (yearsShowing) {
             showYears(true);
         }
@@ -388,7 +388,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         showYears(false);
     }
 
-    // A tap below the title shows the days again, on the band as well, one on another row turns its wheel to it. A
+    // A tap below the title shows the days again, on the band as well. A tap on another row turns its wheel to it. A
     // filter, since the wheels' skins consume their presses (SkinBase.consumeMouseEvents).
     private void handleWheelsTap(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY) {
@@ -435,7 +435,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
                 fill(other, neighbor);
             }
             otherDelta = direction;
-            // no month there to show, the page only gives a little
+            // no month there to show, so the page only gives a little
             double width = Math.max(1, pages.getWidth());
             slide.set((canShow(neighbor) ? dx : dx / 3) / width);
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && event.getButton() == MouseButton.PRIMARY) {
@@ -647,7 +647,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             }
         }
 
-        // all made so far, the grid shows the first ones
+        // all created so far, the grid shows the first ones
         private final List<Label> buttons = new ArrayList<>();
         private int first;
 
@@ -696,7 +696,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private final EventHandler<MouseEvent> onWheelsTap = this::handleWheelsTap;
     // the wheels or the grid of years instead of the days
     private boolean yearsShowing;
-    // the grid of years opened, its next layout scrolls to the shown year
+    // the grid of years opened, and its next layout scrolls to the shown year
     private boolean revealYear;
     // where a press went down while the wheels showed
     private Point2D tapStart;
@@ -704,7 +704,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private boolean tracking;
     private double pressX = Double.NaN;
     private double pressY;
-    // where the arrow keys are, shown once they moved it
+    // where the arrow keys are, shown once they moved
     private LocalDate focus;
     private boolean keyboardFocus;
 
@@ -721,10 +721,10 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass TODAY = PseudoClass.getPseudoClass("today");
     private static final PseudoClass KEYBOARD_FOCUS = PseudoClass.getPseudoClass("keyboard-focus");
-    // a day outside min and max, which UICalendarView draws apart from a disabled calendar's days
+    // a day outside min and max, which UICalendarView draws differently from a disabled calendar's days
     private static final PseudoClass UNAVAILABLE = PseudoClass.getPseudoClass("unavailable");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
-    // UICalendarView's "MON" and Material's "M", by default the phone's system's
+    // UICalendarView's "MON" and Material's "M", by default the value of the phone's system
     private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;
     private static final YearPicker DEFAULT_YEAR_PICKER = Motion.ANDROID ? YearPicker.GRID : YearPicker.WHEELS;
 

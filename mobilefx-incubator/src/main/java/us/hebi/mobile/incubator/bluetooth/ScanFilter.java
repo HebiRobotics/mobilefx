@@ -7,8 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Which advertisements a scan reports: those of any of the services, all without services, and of
- * those only the ones whose name starts with the prefix, if there is one.
+ * Which advertisements a scan reports: those with any of the services, or all without services.
+ * With a prefix, only those whose name starts with it.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -20,7 +20,7 @@ public final class ScanFilter {
 
     /**
      * @param services the advertised services that pass, any of them. 16 bit ones as their full
-     *                 UUID on Bluetooth's base, 0000180d-0000-1000-8000-00805f9b34fb for 180D
+     *                 UUID on Bluetooth's base UUID, 0000180d-0000-1000-8000-00805f9b34fb for 180D
      */
     public ScanFilter withServices(UUID... services) {
         Set<UUID> set = new LinkedHashSet<>();
@@ -31,7 +31,7 @@ public final class ScanFilter {
     }
 
     /**
-     * @param prefix the start of the names that pass, case sensitive, null for any name and none
+     * @param prefix the start of the names that pass, case sensitive, null for any name or none
      */
     public ScanFilter withNamePrefix(String prefix) {
         return new ScanFilter(services, prefix);
@@ -45,7 +45,7 @@ public final class ScanFilter {
     }
 
     /**
-     * @return the start of the names that pass, null for any name and none
+     * @return the start of the names that pass, null for any name or none
      */
     public String getNamePrefix() {
         return namePrefix;

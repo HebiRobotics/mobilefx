@@ -20,10 +20,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 /**
- * TimePicker as UIDatePicker's time wheels on iOS and as a field that opens Compose Material 3's TimePickerDialog
- * on Android. The iOS theme shows wheels for the hour, the minute and, on a 12 hour clock, AM or PM, under one
- * band ({@link WheelTimePickerSkin}), whose value changes when a wheel comes to rest. The Android theme shows the
- * time in a field, a tap on it opens the clock dial, and OK takes the time ({@link DialTimePickerSkin}). No seconds.
+ * TimePicker as UIDatePicker's time wheels on iOS. On Android it is a field that opens Compose Material 3's
+ * TimePickerDialog. The iOS theme shows wheels for the hour, the minute, and, on a 12 hour clock, AM or PM, under one
+ * band ({@link WheelTimePickerSkin}). Its value changes when a wheel comes to rest. The Android theme shows the time in
+ * a field. A tap on it opens the clock dial, and OK takes the time ({@link DialTimePickerSkin}). No seconds.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -44,7 +44,7 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The picked time, null shows midnight
+     * The picked time. Null shows midnight.
      */
     public final ObjectProperty<LocalTime> valueProperty() {
         return value;
@@ -59,8 +59,8 @@ public class TimePicker extends Control {
     }
 
     /**
-     * Hours 0 to 23 without an AM/PM wheel, by default the hour cycle of the format locale ("-u-hc-h23")
-     * and as it writes times when it has none
+     * Hours 0 to 23 without an AM/PM wheel. By default the hour cycle of the format locale ("-u-hc-h23"), or how the
+     * locale writes times when it has none.
      */
     public final BooleanProperty use24HourProperty() {
         return use24Hour;
@@ -75,9 +75,9 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The minutes between two rows of the minute wheel, 1 by default. As UIDatePicker's minuteInterval it
-     * must divide 60 and be at most 30, other values count as 1. A minute between two steps shows on the
-     * step below. On Android's dial the steps of a drag ({@link TimePickerDialog#minuteStepProperty}).
+     * The minutes between two rows of the minute wheel, 1 by default. As UIDatePicker's minuteInterval it must divide
+     * 60 and be at most 30. Other values count as 1. A minute between two steps shows on the step below. On Android's
+     * dial it sets the steps of a drag ({@link TimePickerDialog#minuteStepProperty}).
      */
     public final IntegerProperty minuteStepProperty() {
         return minuteStep;
@@ -99,7 +99,7 @@ public class TimePicker extends Control {
     /**
      * The pattern of a date or a time, the system's where java.time reads it
      * ({@link MobileTheme.Host#setSystemDateTimePatterns}),
-     * else the format locale's, e.g. "h:mm a" or "MMM d, y"
+     * otherwise the format locale's, such as "h:mm a" or "MMM d, y"
      */
     static String pattern(FormatStyle dateStyle, FormatStyle timeStyle) {
         var locale = Locale.getDefault(Locale.Category.FORMAT);

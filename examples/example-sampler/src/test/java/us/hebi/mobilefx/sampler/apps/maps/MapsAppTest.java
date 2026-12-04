@@ -36,12 +36,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Maps demo: the map fills the page under the system bars, the search bar with the platform's back glyph, the look's palette
- * and the gear, the map type menu and the my location button float over it out of them, a touch beside them goes to
- * the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and swap the
- * platform's compass for the page's own. The zoom buttons move the camera a level. Without a
- * location, as on the desktop, the my location button says so in a snackbar. Each place has a marker, a circle goes
- * around the office with HEBI's label below it, and without a map the menu's queries say so in a snackbar
+ * The Maps demo: the map fills the page under the system bars, the search bar with the platform's back glyph, the
+ * look's palette and the gear, the map type menu and the my location button float over it out of them, a touch beside
+ * them goes to the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and
+ * swap the platform's compass for the page's own. The zoom buttons move the camera a level. Without a location, as on
+ * the desktop, the my location button says so in a snackbar. Each place has a marker, a circle goes around the office
+ * with HEBI's label below it, and without a map the menu's queries say so in a snackbar
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -152,7 +152,7 @@ public class MapsAppTest {
         });
     }
 
-    // the intro's gear at the top right, the end of the search bar (phones nvd5)
+    // the intro's gear at the top right, the end of the search bar on the phones
     @Test
     public void theGearEndsTheSearchBar() throws Exception {
         var page = show(SAFE_AREA);

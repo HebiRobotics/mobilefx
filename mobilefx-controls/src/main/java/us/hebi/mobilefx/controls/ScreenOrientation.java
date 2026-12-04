@@ -4,7 +4,7 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The orientations a page keeps the phone to, see {@link Page#orientationLockProperty()}; mobilefx-host maps it to the
+ * The orientations a page keeps the phone to, see {@link Page#orientationLockProperty()}. mobilefx-host maps it to the
  * phone's lock.
  *
  * @author Florian Enner

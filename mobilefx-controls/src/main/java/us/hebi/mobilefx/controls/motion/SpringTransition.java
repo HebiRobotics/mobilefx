@@ -9,7 +9,7 @@ import java.util.function.DoubleConsumer;
 /**
  * Moves a value with a {@link Spring}, solved in every pulse. A new target starts from the current
  * position and velocity, so a finger or the next tap can redirect a running motion without a jump
- * or a stop. The cycle lasts until the spring settles, so the shell can still jump it to its end.
+ * or a stop. The cycle lasts until the spring comes to rest, so the shell can still jump it to its end.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -17,7 +17,7 @@ import java.util.function.DoubleConsumer;
 public class SpringTransition extends Transition {
 
     /**
-     * @param precision distance to the target that counts as there, in the units of the value
+     * @param precision distance to the target that counts as reaching it, in the units of the value
      * @param onValue   receives the value in every pulse
      */
     public SpringTransition(double precision, DoubleConsumer onValue) {
@@ -31,7 +31,7 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * @param velocity [units/s] replaces the current one, e.g. the finger's at the release
+     * @param velocity [units/s] replaces the current one, such as the finger's at the release
      */
     public void animateTo(Spring spring, double target, double velocity) {
         stop();
@@ -51,7 +51,7 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Moves from here to the target along a curve in a fixed time instead, e.g. as a Views animator does
+     * Moves from here to the target along a curve in a fixed time instead, as a Views animator does
      */
     public void animateTo(double target, Duration duration, Interpolator curve) {
         stop();
@@ -67,9 +67,9 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Goes on from here with the same spring and target, called from onValue, e.g. for a stop the
+     * Goes on from here with the same spring and target, called from onValue. For example for a stop the
      * value may not pass. The transition keeps running and its cycle keeps its end, so the motion
-     * from here has to settle no later than the old one would have.
+     * from here has to come to rest no later than the old one would have.
      */
     public void continueFrom(double value, double velocity) {
         startDisplacement = value - target;
@@ -80,7 +80,7 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Places the value without motion and stops a running one, e.g. while a finger holds it
+     * Places the value without motion and stops a running one, such as while a finger holds it
      */
     public void set(double value) {
         stop();

@@ -267,8 +267,8 @@ public class ListItemTest {
         }
     }
 
-    // iOS Settings' brightness row and Android's SeekBarPreference: the slider under the title as wide as the text,
-    // the value at the end of the title line following the slider, and no tap on the row
+    // a slider row as iOS Settings' brightness row. Android's SeekBarPreference looks the same: the slider under the
+    // title as wide as the text, the value at the end of the title line following the slider, and no tap on the row
     @FxTest
     public void sliderRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

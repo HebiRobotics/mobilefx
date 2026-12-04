@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * UIKit's Large Content Viewer of the tab bar, measured on the iOS 27 simulator: none up to xxxLarge, from AX1 on a
  * finger that rests on a tab shows the tab's name in a 220 pt square in the middle of the root, which follows the
- * finger over the tabs while the selection stays, and the lift selects the tab under it. A tap selects without it,
- * Android never shows it, and the scene rests once it went.
+ * finger over the tabs while the selection stays, and the lift selects the tab under it. A tap selects without the
+ * viewer, Android never shows the viewer, and the scene rests once the viewer went.
  *
  * @author Florian Enner
  * @since 16 Nov 2026

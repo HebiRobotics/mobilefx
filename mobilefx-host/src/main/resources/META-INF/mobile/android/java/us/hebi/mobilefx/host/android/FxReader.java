@@ -41,7 +41,7 @@ final class FxReader extends AccessibilityNodeProvider {
                     public void onTouchExplorationStateChanged(boolean enabled) {
                         readerOn = enabled;
                         if (!enabled) {
-                            // no tree follows, so the platform's views of the last one are let go now
+                            // no tree follows, so the platform's views of the last one are released now
                             adopt(Collections.<ReaderElement>emptyList());
                         }
                         FxActivity.nativeReader(enabled);
@@ -96,7 +96,8 @@ final class FxReader extends AccessibilityNodeProvider {
         if (before != null && after != null && (before.flags != after.flags || !before.value.equals(after.value))) {
             send(focused, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
         }
-        // a live region that appeared, e.g. a snackbar's message, which TalkBack says as the new text of a live TextView
+        // a live region that appeared, e.g. a snackbar's message, which TalkBack says as the new text of a live
+        // TextView
         for (ReaderElement element : taken) {
             boolean appeared = (element.flags & READER_LIVE) != 0;
             for (ReaderElement old : previous) {
@@ -129,7 +130,7 @@ final class FxReader extends AccessibilityNodeProvider {
         return found == null || found.kind == KIND_NATIVE ? HOST_VIEW_ID : found.id;
     }
 
-    // The platform's own view that at() finds there, which gets the exploring finger itself, null for none
+    // The platform's own view that at() finds at the point, which gets the exploring finger itself, null for none
     View nativeAt(float x, float y) {
         ReaderElement found = elementAt(x, y);
         return found == null || found.kind != KIND_NATIVE ? null : nativeView(found);
@@ -154,7 +155,7 @@ final class FxReader extends AccessibilityNodeProvider {
 
     // The platform's views of the tree name the surface as their parent, where TalkBack finds them, and one
     // the image does not flag as having content of its own, a video or a camera's preview, says its label. A
-    // view of the app's own delegate keeps it and its label is dropped
+    // view with a delegate of the app's own keeps that delegate, and its label is dropped
     private void adopt(List<ReaderElement> taken) {
         Map<View, NativeDelegate> kept = new HashMap<View, NativeDelegate>();
         for (ReaderElement element : taken) {
@@ -391,7 +392,7 @@ final class FxReader extends AccessibilityNodeProvider {
             return label.isEmpty() ? value : value.isEmpty() ? label : label + ", " + value;
         }
 
-        // What TalkBack names the role by
+        // The name TalkBack uses for the role
         String className() {
             switch (kind) {
                 case KIND_SWITCH: return "android.widget.Switch";

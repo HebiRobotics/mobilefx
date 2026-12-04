@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Fails when a JavaFX member that a GraalVM substitution replaces or aliases differs from the one the substitution was
-# written against. jfx-substitutions.txt has a hash of each such member's code at a JavaFX version, the check compares
+# written against. jfx-substitutions.txt has a hash of each such member's code at a JavaFX version. The check compares
 # it with the javafx-graphics sources of the root pom's openjfx.version. After a JavaFX bump it prints how each changed
-# member differs between the two versions; once the substitutions are brought up to date, --update rewrites the file.
+# member differs between the two versions. Once the substitutions are brought up to date, --update rewrites the file.
 import difflib
 import hashlib
 import re
@@ -122,7 +122,7 @@ def sources_jar(version, work):
     return zipfile.ZipFile(path)
 
 
-# {member: code} of the members of a JavaFX class that the keys name, all overloads of a method together
+# {member: code} of the members of a JavaFX class listed by the keys, all overloads of a method together
 def originals(jar, class_name, keys):
     source = jar.read(class_name.replace('.', '/') + '.java').decode('utf-8')
     code, masked = strip(source)

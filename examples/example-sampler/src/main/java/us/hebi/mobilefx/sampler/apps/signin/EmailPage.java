@@ -12,7 +12,7 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.regex.Pattern;
 
 /**
- * The first step: a work email prefilled with the demo's, Continue once there is text and a problem under the field
+ * The first step: a work email prefilled with the demo's, Continue once there is text, and a problem under the field
  * for one that does not look like an address
  */
 public final class EmailPage extends Page {

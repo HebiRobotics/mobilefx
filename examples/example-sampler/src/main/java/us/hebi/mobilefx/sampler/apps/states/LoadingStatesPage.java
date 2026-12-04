@@ -36,7 +36,7 @@ import java.util.List;
 
 /**
  * The Loading, Error &amp; Offline States pattern: a fleet status list in each state, with {@link PullToRefresh},
- * {@link Skeleton} rows and an {@link EmptyState} retry
+ * {@link Skeleton} rows, and an {@link EmptyState} retry
  *
  * @author Florian Enner
  * @since 26 Nov 2026

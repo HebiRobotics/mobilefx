@@ -20,13 +20,16 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The phone's software keyboard drawn in the scene, for a desktop without one: the iPhone's keyboard in the Cupertino
- * skin and Gboard's in the Material skin, in the layout of its keys, with their pages of digits and symbols. It is only
- * the keys: it hands what they type to its callbacks and leaves the text, the focus and its own motion to its host. Its
- * pref height is the keyboard's at its width, portrait in a scene taller than wide and landscape otherwise, the iPhone's
- * prediction bar and Gboard's toolbar included as empty strips, Gboard's navigation bar not. Laid out taller, it draws
- * at its bottom and lets the touches above it through, so it can be shown with MobileRoot.showSystemOverlay. On a
- * tablet with an owner node, the iPad's number, decimal and phone pads show in a popover at that node instead.
+ * The phone's software keyboard drawn in the scene, for a desktop without one. In the Cupertino skin it is the iPhone's
+ * keyboard. In the Material skin it is Gboard. Each comes in the layout of its keys, with their pages of digits and
+ * symbols. It is only the keys. It passes what they type to its callbacks and leaves the text, the focus, and its own
+ * motion to its host.
+ * <p>
+ * Its pref height is the keyboard's at its width, portrait in a scene taller than wide and landscape otherwise. The
+ * iPhone's prediction bar and Gboard's toolbar are included as empty strips, Gboard's navigation bar is not. Laid out
+ * taller, it draws at its bottom and lets the touches above it through, so it can be shown with
+ * MobileRoot.showSystemOverlay. On a tablet with an owner node, the iPad's number, decimal, and phone pads show in a
+ * popover at that node instead.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -53,7 +56,7 @@ public class OnScreenKeyboard extends Control {
 
     /**
      * The keys it shows, as the phone shows them for a node with these InputTraits keys. NONE or null, the default,
-     * shows none and has no height. CHARACTERS starts caps locked
+     * shows none and has no height. CHARACTERS starts caps locked.
      */
     public final ObjectProperty<Keys> keysProperty() {
         return keys;
@@ -83,8 +86,8 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * The language whose letters the keys show, as the phone's keyboard for it, e.g. German's QWERTZ or Swedish's Å Ö Ä.
-     * The JVM's default locale by default and for null, the globe key sets the next of the locales
+     * The language whose letters the keys show, as the phone's keyboard for it, such as German's QWERTZ or Swedish's
+     * Å Ö Ä. The JVM's default locale by default and for null. The globe key sets the next of the locales.
      */
     public final ObjectProperty<Locale> localeProperty() {
         return locale;
@@ -99,15 +102,16 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * The languages the globe key cycles through in order, shown with two or more. Empty by default, only the locale
+     * The languages the globe key cycles through in order. The globe shows with two or more. Empty by default, which
+     * means only the locale.
      */
     public final ObservableList<Locale> getLocales() {
         return locales;
     }
 
     /**
-     * Whether iOS's accessory with Done sits over the keys, a strip that adds to the height, which the host sets as
-     * {@link InputTraits#setKeyboardAccessory} says. Off by default, Gboard has none
+     * Whether iOS's accessory with Done sits over the keys, a strip that adds to the height. The host sets it as
+     * {@link InputTraits#setKeyboardAccessory} says. Off by default, Gboard has none.
      */
     public final BooleanProperty accessoryProperty() {
         return accessory;
@@ -122,9 +126,9 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * The node the keys type into, which the iPad's number, decimal and phone pads point at from a popover in a
-     * tablet's scene, as UIKit shows them at the field's caret. Null by default, where those pads dock as the iPhone's.
-     * A new owner node opens the keys on their first page
+     * The node the keys type into. In a tablet's scene the iPad's number, decimal, and phone pads point at it from a
+     * popover, as UIKit shows them at the field's caret. Null by default, where those pads dock as the iPhone's do. A
+     * new owner node opens the keys on their first page.
      */
     public final ObjectProperty<Node> ownerNodeProperty() {
         return ownerNode;
@@ -139,9 +143,9 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * Whether its keys show in a popover at the owner node rather than docked at its bottom, which the skin decides for
-     * its keys and scene, also while it shrinks into its arrow's tip once the owner node is null. The popover covers no
-     * room at the bottom, so the pref height is then 0, and a tap outside it calls onDone
+     * Whether its keys show in a popover at the owner node rather than docked at its bottom. The skin decides this for
+     * its keys and scene. It stays true while the popover shrinks into its arrow's tip once the owner node is null. The
+     * popover covers no room at the bottom, so the pref height is then 0. A tap outside it calls onDone.
      */
     public final ReadOnlyBooleanProperty popupShowingProperty() {
         return popupShowing.getReadOnlyProperty();
@@ -156,8 +160,8 @@ public class OnScreenKeyboard extends Control {
     }
 
     /**
-     * Whether the letters type in upper case, which the host sets for capitalization, set on with CHARACTERS caps locked.
-     * The shift key toggles it, a double tap locks it, and a typed letter turns it off unless locked
+     * Whether the letters type in upper case. The host sets it for capitalization, and CHARACTERS sets it on with caps
+     * lock. The shift key toggles it, a double tap locks it, and a typed letter turns it off unless locked.
      */
     public final BooleanProperty shiftedProperty() {
         return shifted;
@@ -234,7 +238,7 @@ public class OnScreenKeyboard extends Control {
         onDone.set(handler);
     }
 
-    // a key's text, shifted as the keys show it, after which a letter takes the shift off unless locked
+    // a key's text, shifted as the keys show it. A letter then turns the shift off unless locked.
     void type(String text) {
         type(text, text.length() == 1 && Character.isLetter(text.charAt(0)));
     }
@@ -251,8 +255,8 @@ public class OnScreenKeyboard extends Control {
         }
     }
 
-    // the letter in the locale's upper case, itself where that is more than one letter, as ß's SS; AZERTY's ' a ?
-    // as LatinIME's rowkeys_azerty3
+    // The letter in the locale's upper case. The letter itself where that is more than one letter, as ß's SS.
+    // AZERTY's ' becomes ?, as in LatinIME's rowkeys_azerty3.
     static String shifted(String letter, Locale locale) {
         if (letter.equals("'")) {
             return "?";
@@ -261,7 +265,7 @@ public class OnScreenKeyboard extends Control {
         return upper.codePointCount(0, upper.length()) == 1 ? upper : letter;
     }
 
-    // a tap toggles the shift, the second of a double tap locks it
+    // a tap toggles the shift, and the second of a double tap locks it
     void shift(int clickCount) {
         if (clickCount >= 2) {
             setShifted(true);
@@ -280,7 +284,7 @@ public class OnScreenKeyboard extends Control {
         return capsLock.get();
     }
 
-    // the globe's: the locale after the shown one, the first for one not among them
+    // the globe's: the locale after the shown one, or the first for one not among them
     void nextLocale() {
         if (locales.size() > 1) {
             setLocale(locales.get((locales.indexOf(getLocale()) + 1) % locales.size()));

@@ -11,10 +11,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * InputChip as Material 3's input chip, on iOS a capsule token like a mail recipient: an entered value as a compact
- * token with a close button ("close") after the text, e.g. a recipient or a tag. A Button with the style classes
- * "chip" and "input", whose graphic holds the close button. The close is its own touch target at the chip's end and
- * a button "Remove" and the text for a screen reader, a tap on the rest of the chip is the button's
+ * InputChip as Material 3's input chip. On iOS it is a capsule token like a mail recipient. It shows an entered value
+ * as a compact token with a close button ("close") after the text, such as a recipient or a tag. A Button with the
+ * style classes "chip" and "input", whose graphic holds the close button. The close is its own touch target at the
+ * chip's end. For a screen reader it is a button "Remove" with the text. A tap on the rest of the chip is the button's
  * action. Compose has no elevated input chip, so the style class "elevated" of the other chips has no effect here.
  *
  * @author Florian Enner
@@ -28,7 +28,7 @@ public class InputChip extends Button {
         close.setIcon(Icons.CLOSE);
         close.getStyleClass().add("close");
         close.accessibleTextProperty().bind(Bindings.createStringBinding(() -> Strings.format("chip.remove", getText()), textProperty()));
-        // the chip would arm under the close or get its action and fire its own action as well
+        // otherwise the chip would arm under the close, or get the close's action and fire its own action as well
         close.addEventHandler(MouseEvent.ANY, MouseEvent::consume);
         close.addEventHandler(ActionEvent.ACTION, ActionEvent::consume);
         close.setManaged(false);
@@ -65,7 +65,7 @@ public class InputChip extends Button {
 
     private final IconButton close = new IconButton();
 
-    // the graphic, as wide as the close (stylesheet) and of no height, so that the chip is as tall as its text
+    // the graphic, as wide as the close (stylesheet) and of no height, so the chip is as tall as its text
     private final Pane slot = new Pane(close);
 
 }

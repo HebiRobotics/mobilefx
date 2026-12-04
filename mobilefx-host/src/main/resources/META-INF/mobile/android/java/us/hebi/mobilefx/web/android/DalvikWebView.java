@@ -236,7 +236,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Goes back for -1 and forward for 1, nothing without a view or a page there
+    // Goes back for -1 and forward for 1, nothing without a view or a page in that direction
     static void go(int id, int direction) {
         onState(id, state -> {
             if (state.view == null) {
@@ -370,7 +370,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers with nativeCookies: the url's cookies as JSON, name and value only since CookieManager hands out no more
+    // Answers with nativeCookies: the url's cookies as JSON, name and value only since CookieManager returns no more
     static void getCookies(long call, String url) {
         MAIN.post(() -> {
             String header = CookieManager.getInstance().getCookie(url);
@@ -433,12 +433,12 @@ public final class DalvikWebView {
         MAIN.post(() -> WebView.setWebContentsDebuggingEnabled(on));
     }
 
-    // Whether the image hears the page's console, read when the page logs
+    // Whether the image receives the page's console, read when the page logs
     static void setConsoleHandler(int id, boolean on) {
         onState(id, state -> state.consoleHandler = on);
     }
 
-    // Whether the image hears the page's scrolls, by a listener on the view only while on
+    // Whether the image receives the page's scrolls, through a listener on the view only while on
     static void setScrollHandler(int id, boolean on) {
         onState(id, state -> {
             state.scrollHandler = on;
@@ -498,7 +498,8 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one. False without activity
+    // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one. False without
+    // activity
     private static boolean clearCache() {
         for (State state : states.values()) {
             if (state.view != null) {
@@ -679,7 +680,7 @@ public final class DalvikWebView {
         hideFullscreen(state);
     }
 
-    // On the UI thread: closes the fullscreen window, whose hidden bars go with it, and hands the element back
+    // On the UI thread: closes the fullscreen window, whose hidden bars go with it, and passes the element back
     private static void hideFullscreen(State state) {
         android.app.Dialog dialog = state.fullscreen;
         if (dialog == null) {
@@ -768,7 +769,7 @@ public final class DalvikWebView {
     private static final class State {
 
         // On the UI thread: the container that holds the WebView, again in the next activity after a lost one, with its
-        // history, else its last url, else the image hears that the page is gone
+        // history, else its last url, else the image is told that the page is gone
         View create(Activity activity) {
             FrameLayout container = new FrameLayout(activity);
             WebView view = newWebView(activity);
@@ -1060,7 +1061,7 @@ public final class DalvikWebView {
             return view;
         }
 
-        // On the UI thread: the image hears the view's scrolls in CSS pixels while scrollHandler, by the page scale
+        // On the UI thread: the image receives the view's scrolls in CSS pixels while scrollHandler, by the page scale
         // from onScaleChanged, which includes the density, or by the density until the view reported one
         void watchScroll(WebView view) {
             if (!scrollHandler) {
@@ -1076,7 +1077,7 @@ public final class DalvikWebView {
             });
         }
 
-        // On the UI thread: hands the dialog to the image while it answers all three, else shows ours
+        // On the UI thread: passes the dialog to the image while it answers all three, else shows ours
         boolean dialog(int kind, String url, String message, String defaultValue, JsResult result) {
             if (dialogOn == 0) {
                 showDialog(kind, url, message, defaultValue, result);
@@ -1178,7 +1179,7 @@ public final class DalvikWebView {
         }
 
         // On the UI thread: denies a request without camera or microphone or without a handler, else keeps it and
-        // hands its camera and microphone part to the image
+        // passes its camera and microphone part to the image
         void permission(PermissionRequest request) {
             List<String> resources = new ArrayList<>();
             int kinds = 0;

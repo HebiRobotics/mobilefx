@@ -7,9 +7,9 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 
 /**
- * Asks for what Android only answers to the activity that asked, since the app's activities are
- * not ours: runtime permissions on behalf of the image, and an intent that runs for a result on
- * behalf of a module's Android classes. It shows nothing itself: the manifest of the generated
+ * Asks for what Android answers only to the asking activity, since the app's activities are not
+ * ours: runtime permissions on behalf of the image, and an intent that runs for a result on
+ * behalf of a module's Android classes. It shows nothing itself. The manifest of the generated
  * library declares it with a translucent theme, so the system's dialog or the other activity
  * appears over whatever the app shows. One instance serves one request of MobileHost.
  *
@@ -26,7 +26,7 @@ public final class RequestActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // A recreated instance, after a rotation for example, still gets the answer to the first one's question
+        // A recreated instance, after a rotation for example, still gets the answer to the first instance's question
         if (savedInstanceState != null) {
             return;
         }
@@ -66,7 +66,7 @@ public final class RequestActivity extends Activity {
     }
 
     // A new intent for a singleTask activity below finishes this one without an answer. After an answer
-    // nobody waits for the request any more
+    // nobody waits for the request anymore
     @Override
     protected void onDestroy() {
         super.onDestroy();

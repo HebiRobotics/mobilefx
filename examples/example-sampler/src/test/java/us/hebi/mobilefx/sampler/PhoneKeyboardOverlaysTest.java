@@ -222,7 +222,7 @@ public class PhoneKeyboardOverlaysTest {
     }
 
     // MaterialAlertDialog without a field leaves the IME up and the window panned (S20): the field keeps the focus
-    // while the alert shows above the keyboard and after OK, and the platform library hears of no focus change
+    // while the alert shows above the keyboard and after OK, and the platform library is told of no focus change
     @FxTest
     public void androidAlertLeavesTheKeyboardAndThePan() throws Exception {
         var phone = Phone.GALAXY_S20;

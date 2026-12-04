@@ -23,9 +23,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * IconButton as Material 3's icon button and UIButton with an image: a 48x48 touch target around a 24x24 icon,
- * e.g. back, the bulb in a row or the app bar actions. A
- * screen reader says the icon's text unless the app sets the accessible text.
+ * IconButton as Material 3's icon button and UIButton with an image: a 48x48 touch target around a 24x24 icon, such
+ * as back, the bulb in a row, or the app bar actions. A screen reader reads the icon's text unless the app sets the
+ * accessible text.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -61,7 +61,7 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * An action that gets the button, e.g. as the source of an {@link ActionSheet} or a {@link BottomSheet}
+     * An action that gets the button, for example as the source of an {@link ActionSheet} or a {@link BottomSheet}
      */
     public IconButton(Icon icon, Consumer<IconButton> action) {
         this();
@@ -84,7 +84,7 @@ public class IconButton extends StackPane {
 
     /**
      * Shown at the icon's top trailing corner as Compose's BadgedBox: null for none, "" for a dot, else the text,
-     * e.g. a count that the app formats
+     * such as a count formatted by the app
      */
     public final StringProperty badgeProperty() {
         return badge;
@@ -99,7 +99,7 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Whether a tap flips {@link #selectedProperty()} before the action, as Compose's IconToggleButton. Also the
+     * Whether a tap flips {@link #selectedProperty()} before the action, as Compose's IconToggleButton. Also sets the
      * pseudo-class :toggle, under which the style class filled has Compose's unselected container.
      */
     public final BooleanProperty toggleableProperty() {
@@ -115,8 +115,8 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * The pseudo-class :selected, the icon in the tint. The style classes filled, tonal and outlined are Compose's
-     * variants.
+     * The pseudo-class :selected, with the icon in the tint. The style classes filled, tonal, and outlined are
+     * Compose's variants.
      */
     public final BooleanProperty selectedProperty() {
         return selected;
@@ -146,8 +146,8 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire. A bound selectedProperty stays the
-     * model's, the action alone fires, as Compose's IconToggleButton(checked, onCheckedChange).
+     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire. A bound selectedProperty belongs to the
+     * model and stays, and only the action fires, as with Compose's IconToggleButton(checked, onCheckedChange).
      */
     public void fire() {
         if (isToggleable() && !selected.isBound()) {
@@ -177,15 +177,15 @@ public class IconButton extends StackPane {
         return label;
     }
 
-    // The badge's bottom leading corner on the icon's top trailing corner, and from there by its translate from the
-    // stylesheet as BadgedBox's offsets. Laid out from the left, which mirrors with the parent under RTL.
+    // The badge's bottom leading corner on the icon's top trailing corner, then moved by its translate from the
+    // stylesheet, as BadgedBox's offsets. Laid out from the left, which mirrors with the parent under RTL.
     static void layoutBadge(Label badge, Node icon) {
         badge.autosize();
         var box = icon.getLayoutBounds();
         badge.relocate(icon.getLayoutX() + box.getMaxX(), icon.getLayoutY() + box.getMinY() - badge.getHeight());
     }
 
-    // What a screen reader says for a text with a badge
+    // What a screen reader reads for a text with a badge
     static String withBadge(String text, String badge) {
         if (badge == null) {
             return text;

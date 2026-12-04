@@ -47,14 +47,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Skeleton as SwiftUI's redacted(reason: .placeholder): while it is loading, each line of text and each image or icon
- * of its content shows as a rounded fill (-mobile-placeholder-fill) in its place, and the rest of the content, e.g.
- * cards, rows and separators, as it is. A line's fill leaves -mobile-line-inset above and below and has corners of
- * -mobile-line-radius, an image's -mobile-image-radius. Compose has none, the Android theme adds the shimmer of
- * accompanist's placeholder and Facebook's Shimmer: a highlight of -mobile-shimmer-color, -mobile-shimmer-width
- * wide and at -mobile-shimmer-opacity, that sweeps over the fills, never under reduced motion. The fills and the
- * shimmer are drawn on a canvas after the layout pass. The content stays as it is underneath, so the app fills in
- * placeholder data while loading and the real data after.
+ * Skeleton as SwiftUI's redacted(reason: .placeholder). While it is loading, each line of text and each image or icon
+ * of its content shows as a rounded fill (-mobile-placeholder-fill) in its place. The rest of the content, such as
+ * cards, rows, and separators, shows as it is. A line's fill leaves -mobile-line-inset above and below and has
+ * corners of -mobile-line-radius, an image's has -mobile-image-radius.
+ * <p>
+ * Compose has no skeleton, so the Android theme adds the shimmer of accompanist's placeholder and Facebook's Shimmer.
+ * That is a highlight of -mobile-shimmer-color, -mobile-shimmer-width wide and at -mobile-shimmer-opacity, that sweeps
+ * over the fills, never under reduced motion. The fills and the shimmer are drawn on a canvas after the layout pass.
+ * The content stays as it is underneath, so the app fills in placeholder data while loading and the real data after.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -170,7 +171,8 @@ public class Skeleton extends Region {
         dirty = true;
     }
 
-    // the content's text and images fade before this pulse's CSS pass, those of a skin that it creates in the pass after
+    // The content's text and images fade before this pulse's CSS pass. Those of a skin created in that pass fade in
+    // the pass after.
     private void beforeCss() {
         if (marking || isLoading() && getContent() instanceof Parent parent && parent.isNeedsLayout()) {
             marking = false;
@@ -194,8 +196,8 @@ public class Skeleton extends Region {
         }
     }
 
-    // The skeleton's part within the scene and the clips above it, e.g. a scroll pane's viewport, in whole pixels, and
-    // the size it can grow to there. Whether the part changed.
+    // The skeleton's part within the scene and the clips above it, such as a scroll pane's viewport, in whole pixels,
+    // and the size it can grow to within those clips. Returns whether the part changed.
     private boolean measureVisible() {
         var scene = getScene();
         var bounds = Nodes.sceneBounds(this);
@@ -236,7 +238,7 @@ public class Skeleton extends Region {
         var before = redacted;
         var redacting = collect(lines, images);
         redact(redacting);
-        // text and images that came after the CSS pass, e.g. a skin's text or a list's new cells, hide in this frame
+        // text and images that came after the CSS pass, such as a skin's text or a list's new cells, hide in this frame
         for (Node node : redacting.keySet()) {
             if (!before.containsKey(node)) {
                 node.applyCss();
@@ -273,7 +275,7 @@ public class Skeleton extends Region {
     }
 
     // On a canvas over the visible part only, which a long list would otherwise make many times the screen's size. It
-    // grows to what can show at once and keeps that, so scrolling only moves it, and is released when loaded.
+    // grows to what can show at once and keeps that size, so scrolling only moves it. It is released when loaded.
     private void draw() {
         var graphics = canvas.getGraphicsContext2D();
         sweeping = isLoading() && loop.isRunning();
@@ -295,6 +297,7 @@ public class Skeleton extends Region {
         fillPlaceholders();
         if (sweeping) {
             // from before the start to past the end in the first part of the cycle, then out of sight until the next
+            // one
             double width = snapSizeX(shimmerWidth.get());
             double sweep = Math.min(1, loop.fraction() / SWEEP_FRACTION);
             double x = -width + sweep * (getWidth() + width);
@@ -308,7 +311,7 @@ public class Skeleton extends Region {
         graphics.restore();
     }
 
-    // a capsule's corner at most half its height, those off the canvas skipped
+    // a capsule's corner at most half its height, skipping those off the canvas
     private void fillPlaceholders() {
         var graphics = canvas.getGraphicsContext2D();
         double minX = canvas.getLayoutX(), minY = canvas.getLayoutY();
@@ -323,7 +326,7 @@ public class Skeleton extends Region {
         }
     }
 
-    // text by its lines, images and icons by their boxes, what is hidden not at all; only the nodes without lists
+    // Text by its lines, images and icons by their boxes, and hidden nodes not at all. Only the nodes without lists.
     private void collect(Node node, Map<Node, Boolean> redacting, List<Bounds> lines, List<Bounds> images) {
         if (!node.isVisible()) {
             return;
@@ -465,7 +468,7 @@ public class Skeleton extends Region {
     private boolean sweeping;
     private Map<Node, Boolean> redacted = Collections.emptyMap();
 
-    // a size or opacity that the drawing takes from the theme
+    // a size or opacity the drawing takes from the theme
     private final class Drawn extends SimpleStyleableDoubleProperty {
 
         Drawn(CssMetaData<Skeleton, Number> metaData, String name) {

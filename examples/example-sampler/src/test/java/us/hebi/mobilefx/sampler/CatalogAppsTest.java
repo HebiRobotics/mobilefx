@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The catalog's demo cards in two columns from a 360 dp phone to landscape, and in one at the largest text size, where two columns
- * cut their titles short, and section titles that wrap there
+ * cut their titles short, and section titles that wrap at that size
  *
  * @author Florian Enner
  * @since 29 Nov 2026

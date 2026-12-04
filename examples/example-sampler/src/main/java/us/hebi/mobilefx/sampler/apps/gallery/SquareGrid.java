@@ -6,7 +6,7 @@ import javafx.scene.layout.Pane;
 
 /**
  * Square tiles side by side, as many of the minimum size as fit and at least three, as a photo app's grid. The tiles'
- * size follows from the width in the layout itself, as a TilePane bound to its own width lags a layout behind.
+ * size follows from the width in the layout itself, since a TilePane bound to its own width lags a layout behind.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

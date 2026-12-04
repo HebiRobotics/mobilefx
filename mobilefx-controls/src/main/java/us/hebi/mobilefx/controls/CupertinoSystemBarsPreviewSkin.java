@@ -12,7 +12,7 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * SystemBarsPreview as the iPhone 14 Pro's status bar and home indicator: 9:41, full signal, full Wi-Fi and a full
+ * SystemBarsPreview as the iPhone 14 Pro's status bar and home indicator: 9:41, full signal, full Wi-Fi, and a full
  * battery around the Dynamic Island, and the indicator's capsule centered in the bottom band. The layout is the island
  * iPhone's at any width, moved up to the band's middle when the band is lower than the island's. The glyphs are
  * paths, not the OS's font and icons, so they look the same on every platform. Public for the stylesheet, not API.
@@ -33,14 +33,14 @@ public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         homeIndicator.setArcHeight(5);
         navigationBar.getChildren().add(fill(homeIndicator));
         navigationBar.setMouseTransparent(true);
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(statusBar, navigationBar);
     }
 
-    // [pt] measured on the iPhone 14 Pro simulator, iOS 27, demo mode, the island width from platform knowledge. A lower
-    // band centers the row on the battery's middle at 28.67. The home indicator as iOS 27's runtime reads: MaterialKit's
-    // MTLumaDodgePillSettings minimumWidthForUserInterfaceIdiom:screen: wide (0.3574 of the short side), phoneHeight
-    // high and phoneEdgeSpacing above the band's bottom, centered as SpringBoard's SBHomeGrabberView
+    // [pt] measured on the iPhone 14 Pro simulator, iOS 27, demo mode, the island width from platform knowledge. A
+    // lower band centers the row on the battery's middle at 28.67. The home indicator as iOS 27's runtime reads:
+    // MaterialKit's MTLumaDodgePillSettings minimumWidthForUserInterfaceIdiom:screen: wide (0.3574 of the short side),
+    // phoneHeight high and phoneEdgeSpacing above the band's bottom, centered as SpringBoard's SBHomeGrabberView
     @Override
     void layoutBars(double width, double height, Insets band) {
         row.setLayoutY(Math.min(0, band.getTop() / 2 - 28.67));

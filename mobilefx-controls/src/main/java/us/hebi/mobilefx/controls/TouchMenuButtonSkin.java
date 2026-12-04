@@ -31,12 +31,10 @@ import java.util.List;
 
 /**
  * MenuButton's and SplitMenuButton's own skin, with the label and the arrow button of the stock skins and the
- * phones' touch ({@link MenuTouch}): the menu opens at the press and takes that finger for -mobile-motion ios,
- * and opens when the finger lifts on the button for android. A SplitMenuButton's arrow takes that touch and its
- * label stays a button. With a {@link MobileRoot} above the button the menu shows in the scene
- * ({@link SceneMenu}), without one in the stock ContextMenu's window. The stock skins show that window from a
- * listener they keep private. Item accelerators and mnemonics are a desktop's and left out.
- * Public for the stylesheet, not API.
+ * phones' touch of {@link MenuTouch}. A SplitMenuButton's arrow gets that touch and its label stays a button. With a
+ * {@link MobileRoot} above the button the menu shows in the scene ({@link SceneMenu}), otherwise in the stock
+ * ContextMenu's window. The stock skins show that window from a private listener. Item accelerators and mnemonics
+ * are desktop features and left out. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -58,7 +56,7 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
         popup.getItems().setAll(control.getItems());
         registerListChangeListener(control.getItems(), change -> popup.getItems().setAll(control.getItems()));
         registerChangeListener(control.showingProperty(), observable -> showing());
-        // e.g. a hardware keyboard's Tab away from the open menu
+        // such as a hardware keyboard's Tab away from the open menu
         registerChangeListener(control.focusedProperty(), observable -> {
             if (!control.isFocused() && control.isShowing()) {
                 control.hide();
@@ -111,7 +109,7 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
         super.dispose();
     }
 
-    // In the scene on the root above the button, else in the stock menu's window as the stock skins show it
+    // In the scene on the root above the button, otherwise in the stock menu's window as the stock skins show it
     private void showing() {
         var button = getSkinnable();
         var root = button.isShowing() ? MobileRoot.of(button) : null;
@@ -120,7 +118,7 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
             if (sceneMenu == null) {
                 sceneMenu = new SceneMenu(button, false, button::hide);
             }
-            // UIMenu lies over its button, a SplitMenuButton's label is a button beside the arrow
+            // UIMenu lies over its button. A SplitMenuButton's label is a button beside the arrow.
             sceneMenu.show(root, button.getItems(), -1, !split && getMotion() == Motion.Scheme.IOS);
         } else if (sceneMenu != null) {
             sceneMenu.dismiss();
@@ -145,8 +143,8 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
         }
     }
 
-    // A hardware keyboard's Space and Enter open and close the menu at the press. A SplitMenuButton's arm it and
-    // fire its action at the release, as the stock behaviors.
+    // A hardware keyboard's Space and Enter open and close the menu at the press. On a SplitMenuButton they arm it and
+    // fire its action at the release, as the stock behaviors do.
     private void keyed(KeyEvent event) {
         if (event.getCode() != KeyCode.SPACE && event.getCode() != KeyCode.ENTER) {
             return;
@@ -166,8 +164,8 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
         event.consume();
     }
 
-    // A SplitMenuButton's label is a button as the stock ButtonBehavior's: armed while the finger is on it, and it
-    // fires at the lift
+    // A SplitMenuButton's label is a button as with the stock ButtonBehavior. It is armed while the finger is on it
+    // and fires at the lift.
     private void labelPressed(MouseEvent event) {
         var button = getSkinnable();
         if (button.isShowing()) {
@@ -237,7 +235,7 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
         if (attribute == AccessibleAttribute.MNEMONIC) {
             return label.queryAccessibleAttribute(AccessibleAttribute.MNEMONIC);
         }
-        // a MenuButton has no text attribute of its own, the label's is the text without the mnemonic's underscore
+        // A MenuButton has no text attribute of its own. The label's is the text without the mnemonic's underscore.
         if (attribute == AccessibleAttribute.TEXT) {
             String own = getSkinnable().getAccessibleText();
             return own != null && !own.isEmpty() ? own : label.queryAccessibleAttribute(AccessibleAttribute.TEXT);
@@ -246,8 +244,8 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
     }
 
     /**
-     * The button's text and graphic in a Label of its own with the style class label, which the themes pad and
-     * color, as the stock skins' LabeledImpl: it has the text properties that CSS or the app set on the button
+     * The button's text and graphic in a Label of its own with the style class label, padded and colored by the
+     * themes, as the stock skins' LabeledImpl. It has the text properties set on the button by CSS or the app.
      */
     private static final class ButtonLabel extends Label implements InvalidationListener {
 
@@ -302,7 +300,7 @@ public class TouchMenuButtonSkin extends MotionSkin<MenuButton> {
 
         private final Labeled button;
 
-        // Labeled's own, not a Region's, which would apply e.g. the button's padding and opacity a second time
+        // Labeled's own, not a Region's, which would apply the button's padding and opacity a second time
         private static final List<CssMetaData<? extends Styleable, ?>> MIRRORED;
 
         static {

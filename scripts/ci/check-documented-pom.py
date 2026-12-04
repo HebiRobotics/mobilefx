@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Fails when the pom in docs/your-own-project.md is not examples/example-hellofx/pom.xml, or that pom drifted from
 # the build: its versions from the root pom, its target profiles from examples/pom.xml, and the version table above it.
-# Versions and scopes in the profiles are left out, examples/pom.xml takes them from the root pom's dependency management.
+# Versions and scopes in the profiles are left out, since examples/pom.xml takes them from the root pom's dependency
+# management.
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -40,11 +41,11 @@ def canonical(profile):
                 for child in dependency.findall('m:' + name, NS):
                     dependency.remove(child)
         dependencies[:] = sorted(dependencies, key=lambda d: d.findtext('m:artifactId', namespaces=NS))
-    # examples/pom.xml keeps its own build out with a file condition, an app's pom has src/ and drops it
+    # examples/pom.xml keeps its own build out with a file condition. An app's pom has src/ and drops it.
     for activation in profile.findall('m:activation', NS):
         for condition in activation.findall('m:file', NS):
             activation.remove(condition)
-    # examples/pom.xml skips the sass of mobilefx-styles in its reactor, an app's build has no mobilefx-styles
+    # examples/pom.xml skips the sass of mobilefx-styles in its reactor, and an app's build has no mobilefx-styles
     for properties in profile.findall('m:properties', NS):
         for skip in properties.findall('m:sass.skip', NS):
             properties.remove(skip)

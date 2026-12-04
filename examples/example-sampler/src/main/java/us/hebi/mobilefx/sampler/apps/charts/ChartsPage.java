@@ -45,13 +45,14 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleFunction;
 
 /**
- * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points, live PID tuning and the gyroscope.
+ * The Live Charts demo: a 48 kHz microphone waveform, a random walk of 1M points, live PID tuning, and the gyroscope.
  * <p>
- * The waveform needs a phone that allows the microphone, the desktop and a refused permission show why in its place.
- * The walk streams at up to 500 kHz and zooms down to single samples. PID steps the position loop of hebi-charts'
- * example 05 at 200 Hz over the last 5 s, a segmented control picking its gains, target or plant below the chart. IMU
- * charts the gyroscope's x, y and z, its segment only where the phone has one. All but IMU open on a preview, each runs
- * only when started and stops its thread, capture or sensor and its timer when paused, switched or hidden.
+ * The waveform needs a phone that allows the microphone. The desktop and a refused permission show why it is missing
+ * instead. The walk streams at up to 500 kHz and zooms down to single samples. PID steps the position loop of
+ * hebi-charts' example 05 at 200 Hz over the last 5 s. A segmented control below the chart picks its gains, target, or
+ * plant. IMU charts the gyroscope's x, y, and z, and its segment shows only where the phone has one. All but IMU open
+ * on a preview. Each runs only when started, and stops its thread, capture or sensor, and its timer when paused,
+ * switched, or hidden.
  */
 @Reachable(resources = "charts.css")
 @Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
@@ -79,7 +80,8 @@ import java.util.function.DoubleFunction;
         SpectrogramView.ImageRenderer.class,
 }, resources = {
         "/io/fair_acc/chartfx/chart.css",
-        // TODO: remove when chart-fx's Zoomer no longer builds its hidden toolbar's icons; ikonli loads every pack's font
+        // TODO: remove when chart-fx's Zoomer no longer builds its hidden toolbar's icons. ikonli loads every pack's
+        // font
         "/META-INF/resources/ikonli/0.0.0/fonts/ikonli.ttf",
         "/META-INF/resources/fontawesome/4.7.0/fonts/fontawesome-webfont.ttf",
         "/META-INF/resources/fontawesome5/5.15.3/fonts/fa-brands-400.ttf",
@@ -149,7 +151,8 @@ public final class ChartsPage extends Page {
 
         HBox.setHgrow(chartsPane, Priority.ALWAYS);
         VBox.setVgrow(chartsPane, Priority.ALWAYS);
-        // in portrait the charts take the height the controls leave, down to their minimum, below which the page scrolls
+        // in portrait the charts take the height the controls leave, down to their minimum, below which the page
+        // scrolls
         scroll.setFitToHeight(true);
 
         chartsPane.getChildren().setAll(current().getChart());
@@ -372,8 +375,8 @@ public final class ChartsPage extends Page {
         };
     }
 
-    // a mostly horizontal drag zooms into an X band and a mostly vertical one into a
-    // Y band, and as touch has no secondary click a double tap or a long press zooms all the way out
+    // A mostly horizontal drag zooms into an X band and a mostly vertical one into a Y band. Touch has no secondary
+    // click, so a double tap or a long press zooms all the way out.
     static Zoomer addZoomer(XYChart chart, AxisMode mode) {
         return addZoomer(chart, mode, () -> false);
     }

@@ -8,12 +8,11 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 
 /**
- * Follows one finger on a control by its touch point id, so two thumbs can work two controls at
- * once. JavaFX synthesizes mouse events only for the primary touch, which is why {@link Gestures}
- * is not enough here. Mouse events remain the fallback for the desktop, the harness robot and
- * the device console. The mouse copy of a touch goes to the same node, where the touch either
- * already owns the drag or takes it over. Each touch point stays grabbed by the node it pressed,
- * so moves and the release arrive here even off the node.
+ * Follows one finger on a control by its touch point id, so two thumbs can work two controls at once. JavaFX
+ * synthesizes mouse events only for the primary touch, which is why {@link Gestures} is not enough here. Mouse events
+ * remain the fallback for the desktop, the harness robot, and the device console. The mouse copy of a touch goes to
+ * the same node, where the touch either already owns the drag or takes it over. Each touch point stays grabbed by the
+ * node it pressed, so moves and the release arrive here even off the node.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -43,23 +42,23 @@ public class Drag {
     }
 
     /**
-     * Tells {@link #isWithin} that the node follows a finger with handlers of its own, e.g. a slider's skin
+     * Tells {@link #isWithin} that the node follows a finger with handlers of its own, such as a slider's skin
      */
     static void mark(Node node) {
         mark(node, Boolean.TRUE);
     }
 
     /**
-     * As {@link #mark(Node)} by an owner, e.g. a skin, that takes the mark back with
-     * {@code getProperties().remove(Drag.class, owner)} and so leaves the mark of the skin after it
+     * As {@link #mark(Node)}, by an owner such as a skin. The owner removes the mark with
+     * {@code getProperties().remove(Drag.class, owner)}, which leaves the mark of the next skin in place
      */
     static void mark(Node node, Object owner) {
         node.getProperties().put(Drag.class, owner);
     }
 
     /**
-     * Whether the node or one of its parents follows a finger itself, e.g. a slider that the edge
-     * swipe back leaves alone
+     * Whether the node or one of its parents follows a finger itself, such as a slider that the edge swipe back
+     * leaves alone
      */
     static boolean isWithin(Node node) {
         for (var parent = node; parent != null; parent = parent.getParent()) {
@@ -75,7 +74,7 @@ public class Drag {
     }
 
     /**
-     * Ends the current drag without a release, e.g. when the page goes away under a finger
+     * Ends the current drag without a release, such as when the page goes away under a finger
      */
     public void cancel() {
         if (isActive()) {
@@ -98,7 +97,7 @@ public class Drag {
 
     private void touchPressed(TouchEvent event) {
         event.consume();
-        // a second finger on the same control is ignored, a touch takes over from a synthesized mouse press
+        // a second finger on the same control is ignored, and a touch takes over from a synthesized mouse press
         if (pointer == NONE || pointer == MOUSE) {
             press(event.getTouchPoint().getId(), local(event.getTouchPoint()));
         }

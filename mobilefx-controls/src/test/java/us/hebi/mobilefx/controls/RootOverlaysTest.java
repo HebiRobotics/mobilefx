@@ -38,10 +38,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
- * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
- * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under
- * a sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet over a shown one, and the error where there is no root.
+ * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape from the
+ * top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android without the
+ * keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under a
+ * sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet over a shown one, and the
+ * error where there is no root.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -281,8 +282,8 @@ public class RootOverlaysTest {
                 below.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
 
-                // over one that is still on its way out, which passes it on, and not by way of the field, whose keyboard
-                // would come up
+                // over one that is still on its way out, which passes it on, and not by way of the field, whose
+                // keyboard would come up
                 var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
                 scene.getPreferences().setReducedMotion(false);
                 leaving.hide();
@@ -550,7 +551,7 @@ public class RootOverlaysTest {
     }
 
     // The sheet counted the list's wrapped lines as one each, so it came out short and the list's end lay below it
-    // (sampler intros, phones nvd5)
+    // (sampler intros, on the phones)
     @FxTest
     public void sheetsListOfWrappedLinesFitsTheSheet() {
         FxTester.runAndWait(() -> {
@@ -654,7 +655,8 @@ public class RootOverlaysTest {
         });
     }
 
-    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
+    // either.
     @FxTest
     public void sideSheetFromANodeInNoSceneShowsNothing() {
         FxTester.runAndWait(() -> {
@@ -688,8 +690,8 @@ public class RootOverlaysTest {
         assertFalse(dismisses(views, 300, -50, 400), "on its way up");
     }
 
-    // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away on
-    // FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
+    // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away
+    // on FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
     @FxTest
     public void androidSheetSlidesAsTheScheme() {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
@@ -736,8 +738,9 @@ public class RootOverlaysTest {
         }
     }
 
-    // as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets: the new one comes up on top with
-    // its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top one
+    // as UIKit's sheet presented from a sheet. Compose's stacked ModalBottomSheets do the same: the new one comes up on
+    // top with its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top
+    // one
     @FxTest
     public void sheetOverAShownOneStacks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

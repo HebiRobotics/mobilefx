@@ -5,17 +5,20 @@ import UIKit
 ///     import MobileFxHost
 ///     MobileFxHost.run(application: "com.example.MyApp")
 ///
-/// and its Info.plist needs the scene manifest of Info.plist.sample, one scene with the delegate
-/// MobileFxHost.SceneDelegate (without INFOPLIST_KEY_UIApplicationSceneManifest_Generation, which would replace it).
-/// UIKit restores a scene from that entry, not from the app delegate. The host refuses a second window.
-/// Files of the document types that the Info.plist lists go to the file open listeners of MobilePlatform,
-/// URLs of its custom schemes and universal links of its associated domains to the URL open listeners,
-/// the app delegate's remote notifications to MobilePush.
-/// The entry points are found by name in the frameworks the app embeds, so the host fits every image
-/// that contains mobilefx-host.
+/// The app's Info.plist needs the scene manifest of Info.plist.sample, with one scene and the delegate
+/// MobileFxHost.SceneDelegate. Leave out INFOPLIST_KEY_UIApplicationSceneManifest_Generation, which would
+/// replace it. UIKit restores a scene from that entry, not from the app delegate. The host refuses a second
+/// window.
+///
+/// Files of the document types listed in the Info.plist go to the file open listeners of MobilePlatform.
+/// URLs of its custom schemes and universal links of its associated domains go to the URL open listeners,
+/// and the app delegate's remote notifications go to MobilePush.
+///
+/// The host finds the entry points by name in the embedded frameworks, so it works with every image that
+/// contains mobilefx-host.
 public enum MobileFxHost {
 
-    /// - Parameter application: dotted name of the app's main class, the image's
+    /// - Parameter application: dotted name of the app's main class in the image
     public static func run(application: String) -> Never {
         applicationClass = application
         let delegate: AnyClass = handlesRemoteNotifications() ? RemoteNotificationAppDelegate.self : AppDelegate.self
@@ -26,7 +29,7 @@ public enum MobileFxHost {
     fileprivate static var launched = false
     fileprivate static weak var scene: UIScene? // the one JavaFX runs in
 
-    // The image starts with the app, also in a launch to the background, which connects no scene or one in the background
+    // The image starts with the app, also in a launch to the background, which connects no scene or a background one
     fileprivate static func start() {
         let startPlatform: IsolateThread = symbol("mobile_platform_start")
         if startPlatform() == nil {
@@ -34,7 +37,8 @@ public enum MobileFxHost {
         }
     }
 
-    // Glass creates its window in the first connected scene, so JavaFX runs in that one, or in the next while it has not launched
+    // Glass creates its window in the first connected scene, so JavaFX runs in that scene, or in the next one while it
+    // has not launched
     fileprivate static func connect(_ connecting: UIScene) {
         if scene != nil || launched {
             return
@@ -42,7 +46,7 @@ public enum MobileFxHost {
         scene = connecting
     }
 
-    // JavaFX draws from its launch on, which iOS allows only in the foreground
+    // JavaFX draws from its launch on, and iOS allows that only in the foreground
     fileprivate static func launch() {
         if launched {
             return
@@ -68,7 +72,7 @@ public enum MobileFxHost {
         launcher.start()
     }
 
-    // Files another app opened this one with, which MobilePlatform's file open listeners get as copies
+    // Files that another app opened this one with. MobilePlatform's file open listeners get them as copies
     fileprivate static func opened(_ contexts: Set<UIOpenURLContext>) {
         if contexts.isEmpty {
             return
@@ -77,7 +81,7 @@ public enum MobileFxHost {
         openUrlContexts(contexts as NSSet)
     }
 
-    // A universal link, which goes to the URL open listeners of MobilePlatform as a custom scheme's URL does
+    // A universal link, which goes to the URL open listeners of MobilePlatform like a custom scheme's URL
     fileprivate static func continued(_ activity: NSUserActivity) {
         guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL else {
             return
@@ -86,7 +90,7 @@ public enum MobileFxHost {
         openUrl(url as NSURL, false)
     }
 
-    // The app delegate's remote notifications, which MobilePush gets
+    // The app delegate's remote notifications, which go to MobilePush
     fileprivate static func registeredForRemoteNotifications(_ deviceToken: Data) {
         let registered: RemoteToken = symbol("mobile_platform_did_register_for_remote_notifications")
         registered(deviceToken as NSData)
@@ -102,7 +106,7 @@ public enum MobileFxHost {
         received(userInfo as NSDictionary)
     }
 
-    // Only an image with MobilePush takes them, known at link time, so asked before UIApplicationMain
+    // Only an image with MobilePush takes them. This is known at link time, so it is queried before UIApplicationMain
     private static func handlesRemoteNotifications() -> Bool {
         let handles: RemoteHandled = symbol("mobile_platform_handles_remote_notifications")
         return handles()
@@ -163,7 +167,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        // Glass puts its window into the scene of the first window it finds, without one it makes a window no scene shows
+        // Glass puts its window into the scene of the first window it finds. Without one it makes a window that no
+        // scene shows
         if MobileFxHost.scene == nil, let windowScene = scene as? UIWindowScene {
             let window = UIWindow(windowScene: windowScene)
             window.rootViewController = UIViewController()
@@ -171,7 +176,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             self.window = window
         }
         MobileFxHost.connect(scene)
-        // Glass makes one window, another scene (an iPad's New Window, or one after the first is gone) would stay black
+        // Glass makes one window, so another scene (an iPad's New Window, or one after the first is gone) would stay
+        // black
         if MobileFxHost.scene !== scene {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
             return

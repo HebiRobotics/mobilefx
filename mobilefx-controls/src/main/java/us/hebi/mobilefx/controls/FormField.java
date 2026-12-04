@@ -28,12 +28,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * FormField after Compose's TextField with its label, slots and supporting text: a labeled text field with its
- * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
- * supporting text, which the problem replaces while there is one, and a counter of its characters. A prompt text in
- * the empty field, Compose's placeholder and UITextField's, takes the label's place as its prompt.
- * {@link #secure()} makes one for a password with Compose's eye button that shows it, {@link #multiline()} one for text
- * over several lines.
+ * FormField after Compose's TextField with its label, slots, and supporting text: a labeled text field with its
+ * problem underneath, such as a malformed address. The slots sit inside its outline: an icon before the text, a node
+ * such as an IconButton after it, and a prefix and suffix. Under the field are a supporting text, replaced by the
+ * problem while there is one, and a counter of its characters. A prompt text in the empty field, as Compose's
+ * placeholder and UITextField's, replaces the label as its prompt. {@link #secure()} makes a field for a password
+ * with Compose's eye button that shows it. {@link #multiline()} makes one for text over several lines.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -54,10 +54,10 @@ public class FormField extends VBox {
             pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
         });
         field.skinProperty().addListener(obs -> updatePrompt());
-        // a screen reader says the label as the field's label, not once more before it
+        // a screen reader reads the label as the field's label, not once more before it
         label.setLabelFor(field);
         field.getStyleClass().add(TextRole.BODY.getStyleClass());
-        // focus only on a tap, a focused field at start would open the keyboard
+        // focus only on a tap, since a focused field at start would open the keyboard
         field.setFocusTraversable(false);
         problem.getStyleClass().addAll("problem", TextRole.FOOTNOTE.getStyleClass());
         problem.setWrapText(true);
@@ -74,7 +74,8 @@ public class FormField extends VBox {
         counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
-        // consumed as TextField consumes Enter for its own onAction, the form fires its own as ComboBox does for its editor
+        // consumed as TextField consumes Enter for its own onAction. The form fires its own, as ComboBox does for its
+        // editor
         field.addEventHandler(ActionEvent.ACTION, event -> {
             if (getOnAction() != null) {
                 event.consume();
@@ -91,14 +92,14 @@ public class FormField extends VBox {
         Nodes.bindShown(footer,
                 problem.visibleProperty().or(supportingText.visibleProperty()).or(counter.visibleProperty()));
         box.getStyleClass().add("box");
-        // Pos is logical, the slots mirror under RTL
+        // Pos is logical, so the slots mirror under RTL
         box.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(field, Priority.ALWAYS);
         leading.getStyleClass().add("leading");
         trailing.getStyleClass().add("trailing");
         prefix.getStyleClass().addAll("prefix", TextRole.BODY.getStyleClass());
         suffix.getStyleClass().addAll("suffix", TextRole.BODY.getStyleClass());
-        // whole, the text shrinks instead, as Compose's OutlinedTextField measures them first
+        // whole, and the text shrinks instead, as Compose's OutlinedTextField measures them first
         prefix.setMinWidth(Region.USE_PREF_SIZE);
         suffix.setMinWidth(Region.USE_PREF_SIZE);
         trailing.setMinWidth(Region.USE_PREF_SIZE);
@@ -132,8 +133,8 @@ public class FormField extends VBox {
     }
 
     /**
-     * A field for text over several lines as Compose's TextField without singleLine and, on iOS, a UITextView in
-     * UITextField's rounded rect, one row until its text grows it, without a limit until {@link #setMaxRows}
+     * A field for text over several lines, as Compose's TextField without singleLine. On iOS it is a UITextView in
+     * UITextField's rounded rect. It has one row until its text grows it, without a limit until {@link #setMaxRows}
      */
     public static FormField multiline() {
         var form = new FormField(new TextArea());
@@ -142,14 +143,14 @@ public class FormField extends VBox {
     }
 
     /**
-     * The field inside, a TextField, a PasswordField for {@link #secure()} or a TextArea for {@link #multiline()}
+     * The field inside: a TextField, a PasswordField for {@link #secure()}, or a TextArea for {@link #multiline()}
      */
     public TextInputControl getField() {
         return field;
     }
 
     /**
-     * The label above the field, also its prompt without a prompt text
+     * The label above the field, which is also its prompt when there is no prompt text
      */
     public final StringProperty labelProperty() {
         return label.textProperty();
@@ -164,7 +165,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * A hint in the empty field, e.g. an example of the input, empty or null for the label there
+     * A hint in the empty field, such as an example of the input. Empty or null shows the label there
      */
     public final StringProperty promptTextProperty() {
         return promptText;
@@ -212,7 +213,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * A node after the text, e.g. an IconButton that clears it, null for none
+     * A node after the text, such as an IconButton that clears it, null for none
      */
     public final ObjectProperty<Node> trailingProperty() {
         return trailingNode;
@@ -227,7 +228,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * Right before the input, e.g. a currency, empty or null for none
+     * Right before the input, such as a currency, empty or null for none
      */
     public final StringProperty prefixProperty() {
         return prefix.textProperty();
@@ -242,7 +243,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * Right after the input, e.g. a unit, empty or null for none
+     * Right after the input, such as a unit, empty or null for none
      */
     public final StringProperty suffixProperty() {
         return suffix.textProperty();
@@ -257,7 +258,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * A hint under the field, e.g. what the input is for, empty or null for none
+     * A hint under the field, such as what the input is for, empty or null for none
      */
     public final StringProperty supportingTextProperty() {
         return supportingText.textProperty();
@@ -272,7 +273,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * Caps the input at that many characters, which a counter under the field shows, e.g. "3/10". 0 for no cap
+     * Caps the input at that many characters, shown by a counter under the field, such as "3/10". 0 for no cap
      * and no counter.
      */
     public final IntegerProperty maxLengthProperty() {
@@ -288,8 +289,9 @@ public class FormField extends VBox {
     }
 
     /**
-     * The rows a multiline field shows also with less text, Compose's minLines, 1 by default. Above the max rows it
-     * wins. A single-line field ignores it. The form owns its area's rows, so this replaces the area's pref row count.
+     * The rows a multiline field shows even with less text, as Compose's minLines, 1 by default. It wins over a lower
+     * max rows. A single-line field ignores it. The form owns its area's rows, so this replaces the area's pref row
+     * count.
      */
     public final IntegerProperty minRowsProperty() {
         return minRows;
@@ -304,8 +306,8 @@ public class FormField extends VBox {
     }
 
     /**
-     * The rows a multiline field grows to with its text before it scrolls, Compose's maxLines, Integer.MAX_VALUE for
-     * no limit, the default. A single-line field ignores it. The form owns its area's rows, so this replaces
+     * The rows a multiline field grows to with its text before it scrolls, as Compose's maxLines. Integer.MAX_VALUE
+     * for no limit, the default. A single-line field ignores it. The form owns its area's rows, so this replaces
      * InputTraits.setMaxRows on it.
      */
     public final IntegerProperty maxRowsProperty() {
@@ -329,8 +331,8 @@ public class FormField extends VBox {
     }
 
     /**
-     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one and
-     * the app's help again after
+     * What is wrong with the input, empty or null if nothing. While set it is also the field's accessible help,
+     * and the app's help comes back after
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -345,8 +347,9 @@ public class FormField extends VBox {
     }
 
     /**
-     * What Return runs, TextField.onAction on every kind of field and Compose's keyboard action. A multiline field
-     * keeps Return a new line until its return key, InputTraits.setReturnKey on {@link #getField()}, is an action.
+     * What Return runs, as TextField.onAction on every kind of field and Compose's keyboard action. In a multiline
+     * field Return stays a new line until its return key, InputTraits.setReturnKey on {@link #getField()}, is set to
+     * an action.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -386,7 +389,7 @@ public class FormField extends VBox {
         }
     }
 
-    // the box draws the outline while a slot shows, its pseudo-classes say which
+    // the box draws the outline while a slot shows, and its pseudo-classes tell which
     private void updateSlots() {
         show(leading, LEADING, !leading.getChildren().isEmpty());
         show(prefix, PREFIX, prefix.getText() != null && !prefix.getText().isEmpty());
@@ -404,15 +407,15 @@ public class FormField extends VBox {
     private final TextInputControl field;
     private final Label problem = new Label();
     private final HBox box = new HBox() {
-        // Compose's calculateVerticalPosition puts a prefix and a suffix without singleLine on the text's first line,
-        // the icons stay in the middle (androidx 0fdef378, material3/internal/TextFieldImpl.kt:1260-1291, 1867-1909)
+        // Compose's calculateVerticalPosition puts a prefix and a suffix without singleLine on the text's first line.
+        // The icons stay in the middle (androidx 0fdef378, material3/internal/TextFieldImpl.kt:1260-1291, 1867-1909)
         @Override
         protected void layoutChildren() {
             super.layoutChildren();
             if (field instanceof TextArea) {
                 double baseline = field.getLayoutY() + field.getBaselineOffset();
                 for (Label affix : List.of(prefix, suffix)) {
-                    // a translate, moving the layout position again would ask for the next layout
+                    // a translate, since moving the layout position again would request the next layout
                     affix.setTranslateY(snapPositionY(baseline - affix.getBaselineOffset()) - affix.getLayoutY());
                 }
             }
@@ -493,7 +496,7 @@ public class FormField extends VBox {
             writingHelp = false;
         }
     };
-    private String help; // the app's accessible help on the field, back when the problem clears
+    private String help; // the app's accessible help on the field, restored when the problem clears
     private boolean writingHelp;
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");

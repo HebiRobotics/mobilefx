@@ -37,7 +37,7 @@ final class OverlayState {
         runAfterHidden();
     }
 
-    // the action of hideThen, also when a new sheet took the content over, which is no hide to the app
+    // the action of hideThen, also when a new sheet took over the content, which is not a hide for the app
     void runAfterHidden() {
         var then = afterHidden;
         afterHidden = null;
@@ -47,8 +47,8 @@ final class OverlayState {
     }
 
     /**
-     * Closes the overlay and runs the action once it has gone, as a tapped row of a native sheet, at once without
-     * motion and when the overlay stays, e.g. a docked sheet
+     * Closes the overlay and runs the action once it has gone, as a tapped row of a native sheet does. Runs it at once
+     * without motion, and when the overlay stays, such as a docked sheet.
      */
     void hideThen(LayerEntry overlay, Runnable action) {
         if (overlay == null || !overlay.isShowing()) {

@@ -26,14 +26,14 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * FloatingActionButton as Material 3's FAB, on iOS, which has no FAB, the last button of the top bar: the main
- * action of a page, e.g. a new recording. A Button with the style class "fab" with the ripple of Android's buttons,
- * medium or large by {@link #sizeProperty()}, extended with a label, and small, which Material 3 Expressive
- * deprecates. The extended one collapses to the icon by {@link #expandedProperty()}, on Android also as the page
- * scrolls by {@link #collapsesOnScrollProperty()}. On iOS a {@link Shell} shows the
- * action in the top bar as the icon alone, and in a bottom app bar with the text as its title after the icon.
- * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
- * {@link Page} the shell controls its visibility.
+ * FloatingActionButton as Material 3's FAB. iOS has no FAB, so there it is the last button of the top bar. It holds
+ * the main action of a page, such as a new recording. A Button with the style class "fab" and the ripple of
+ * Android's buttons. It is medium or large by {@link #sizeProperty()}, extended with a label, or small, which
+ * Material 3 Expressive deprecates. The extended one collapses to the icon by {@link #expandedProperty()}, and on
+ * Android also as the page scrolls by {@link #collapsesOnScrollProperty()}. On iOS a {@link Shell} shows the action
+ * in the top bar as the icon alone, and in a bottom app bar with the text as its title after the icon. A screen
+ * reader reads the label, or the icon's text unless the app sets the accessible text. On a {@link Page} the shell
+ * controls its visibility.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -42,7 +42,7 @@ import java.util.List;
 public class FloatingActionButton extends Button {
 
     /**
-     * Material 3's sizes, each but REGULAR also a style class
+     * Material 3's sizes. Each but REGULAR is also a style class
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Size {SMALL, REGULAR, MEDIUM, LARGE}
@@ -84,7 +84,7 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * REGULAR by default, SMALL is deprecated by Material 3 Expressive
+     * REGULAR by default. SMALL is deprecated by Material 3 Expressive
      */
     public final ObjectProperty<Size> sizeProperty() {
         return size;
@@ -99,7 +99,7 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * True by default, false shows the icon alone at the regular size, as Compose's ExtendedFloatingActionButton with
+     * True by default. False shows the icon alone at the regular size, as Compose's ExtendedFloatingActionButton with
      * expanded false. On iOS the bottom app bar's item keeps its title.
      */
     public final BooleanProperty expandedProperty() {
@@ -115,9 +115,9 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * False by default, true collapses it once the page's ScrollPane leaves its top and expands it back there, on
-     * Android, as Compose's sample with the list's first visible item. Leaves {@link #expandedProperty()} to the app
-     * while false. On iOS nothing.
+     * False by default. On Android true collapses the button once the page's ScrollPane leaves its top. The button
+     * expands again once the ScrollPane is back at its top, as Compose's sample does with the list's first visible
+     * item. While false {@link #expandedProperty()} is up to the app. Does nothing on iOS.
      */
     public final BooleanProperty collapsesOnScrollProperty() {
         return collapsesOnScroll;
@@ -163,7 +163,7 @@ public class FloatingActionButton extends Button {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // the page's scroller, from the shell as it builds the page's view
+    // the page's scroller, set by the shell as it builds the page's view
     void collapseWith(ScrollPane scroll) {
         if (collapseScroll != null) {
             return;
@@ -184,8 +184,8 @@ public class FloatingActionButton extends Button {
         }
     }
 
-    // the same action as an icon button for the top bar or the toolbar on iOS, while the FAB has a text a bar item with
-    // it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon, except in the top bar
+    // the same action as an icon button for the top bar or the toolbar on iOS. While the FAB has a text, the bar item
+    // shows it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon, except in the top bar
     IconButton toolbarButton() {
         if (toolbarButton == null) {
             var title = new Label();
@@ -243,12 +243,12 @@ public class FloatingActionButton extends Button {
         return toolbarButton;
     }
 
-    // a text the bar item shows after its icon, which the theme hides in iOS's top bar
+    // a text shown by the bar item after its icon, hidden by the theme in iOS's top bar
     private static boolean shows(Label title) {
         return title.isManaged() && title.getContentDisplay() != ContentDisplay.GRAPHIC_ONLY;
     }
 
-    // the same action for the navigation rail on Android, extended with the label by the expanded rail
+    // the same action for the navigation rail on Android, extended with the label in the expanded rail
     FloatingActionButton railButton() {
         if (railButton == null) {
             railButton = new FloatingActionButton(null, this::fire);
@@ -261,8 +261,9 @@ public class FloatingActionButton extends Button {
     }
 
     // Compose's extendedFabExpandAnimation and extendedFabCollapseAnimation (FloatingActionButton.kt, androidx-main):
-    // fadeIn(DefaultEffects) + expandHorizontally(FastSpatial), fadeOut(FastEffects) + shrinkHorizontally(DefaultSpatial)
-    // as springs of the scheme, the Views scheme with standard's (Views' own motion not measured)
+    // fadeIn(DefaultEffects) + expandHorizontally(FastSpatial), fadeOut(FastEffects) +
+    // shrinkHorizontally(DefaultSpatial) as springs of the scheme, and the Views scheme with standard's (Views' own
+    // motion not measured)
     private void animateExpanded(boolean snap) {
         double target = isExpanded() ? 1 : 0;
         var motion = scheme.get() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme.get();
@@ -276,13 +277,13 @@ public class FloatingActionButton extends Button {
         updateExtended();
     }
 
-    // without motion, e.g. for the rail's twin as the rail shows or the window resizes
+    // without motion, such as for the rail's copy as the rail shows or the window resizes
     void snapExpanded(boolean value) {
         setExpanded(value);
         animateExpanded(true);
     }
 
-    // extended while it has a text and is expanded or on its way, :collapsed while narrower than its label
+    // extended while it has a text and is expanded or expanding, :collapsed while narrower than its label
     private void updateExtended() {
         boolean extended = !isEmpty(getText()) && (isExpanded() || width.getValue() > 0);
         if (!extended) {

@@ -3,8 +3,9 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Node;
 
 /**
- * Under its own class in the properties of a {@link ModalSheet}'s or {@link Popover}'s content that tells the app
- * itself whether it shows and when it has gone, as BottomSheet and ActionSheet do, which show through one of those
+ * Stored under its own class in the properties of a {@link ModalSheet}'s or {@link Popover}'s content. It lets the
+ * content itself learn whether it shows and when it has gone, as BottomSheet and ActionSheet do, which show through
+ * one of those.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -26,7 +27,7 @@ interface SheetContent {
     void removed();
 
     /**
-     * The sheet that held it has gone while a new one shows it again, which is no hide to the app
+     * The sheet that held it has gone while a new one shows it again, which is not a hide for the app
      */
     default void handedOver() {
     }

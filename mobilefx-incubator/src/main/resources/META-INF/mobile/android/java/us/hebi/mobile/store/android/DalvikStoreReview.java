@@ -12,7 +12,7 @@ import us.hebi.mobile.platform.android.MobileHost;
 
 /**
  * The review prompt of MobileStore, Play In-App Review, called by the image through JNI (mobile_store.c). Only an
- * app that asks for reviews has it and the Play library, which the module's metadata adds with it.
+ * app that asks for reviews has this class and the Play library, which the module's metadata adds with it.
  *
  * @author Florian Enner
  * @since 02 Dec 2026

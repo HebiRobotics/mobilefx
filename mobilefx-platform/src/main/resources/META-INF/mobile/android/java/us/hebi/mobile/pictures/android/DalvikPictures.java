@@ -33,10 +33,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Android API calls of MobilePictures, called by the image through JNI (mobile_pictures.c):
- * the camera app for one picture. A camera app cannot write to a file URI since Android 7, so
- * this is also the provider that hands it a content URI for the file of its picture (the support
- * library's FileProvider is not in the app). Not exported, the camera gets a write grant for that
- * URI, and no other file is served. The module's android-manifest.xml declares it.
+ * the camera app for one picture. Since Android 7 a camera app cannot write to a file URI, so
+ * this is also the provider that gives it a content URI for the file of its picture (the support
+ * library's FileProvider is not in the app). Not exported, so the camera gets a write grant for
+ * that URI, and no other file is served. Declared by the module's android-manifest.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -52,7 +52,7 @@ public final class DalvikPictures extends ContentProvider {
      * The camera app writes into the file through this provider. A picture for a directory
      * outside the app's data directory is taken in the cache and moved
      *
-     * @return false when no camera is shown, nativePicture is not called then
+     * @return false when no camera is shown. In that case nativePicture is not called
      */
     static boolean takePicture(final Context context, String path, final long request) {
         final File target = new File(path);
@@ -120,8 +120,8 @@ public final class DalvikPictures extends ContentProvider {
         return started;
     }
 
-    // Android throws a SecurityException at an app that starts the capture with the camera permission in its
-    // manifest, as MobileCamera's, and not granted. It would hit RequestActivity, so the check comes first
+    // Android throws a SecurityException when an app starts the capture with the camera permission in its manifest,
+    // such as MobileCamera's, but not granted. The exception would hit RequestActivity, so the check comes first
     private static boolean cameraRefused(Context context) {
         if (!requestsCamera(context) || context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             return false;
@@ -172,7 +172,7 @@ public final class DalvikPictures extends ContentProvider {
         return context.getFilesDir().getParentFile().getCanonicalPath() + File.separator;
     }
 
-    // Only the file of the camera that is up, a grant for anything else is a bug
+    // Only the file of the camera that is up. A grant for anything else is a bug
     private static File fileOf(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();
@@ -190,7 +190,7 @@ public final class DalvikPictures extends ContentProvider {
         return true;
     }
 
-    // In whatever mode the camera asks for, the file is its own
+    // In whatever mode the camera asks for, since the file is its own
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(fileOf(uri), ParcelFileDescriptor.parseMode(mode));
@@ -243,7 +243,7 @@ public final class DalvikPictures extends ContentProvider {
         throw new UnsupportedOperationException("one picture only");
     }
 
-    // Calls MobilePictures.onPicture in the image (mobile_pictures.c), on the main thread. A null path is no picture
+    // Calls MobilePictures.onPicture in the image (mobile_pictures.c), on the main thread. A null path means no picture
     private static native void nativePicture(long request, String path);
 
     private static final String TAG = "mobile-pictures";

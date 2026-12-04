@@ -11,10 +11,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * NativeHandles: the strong handles a kind's native wrappers hold to their Java objects, from any thread
+ * The strong handles that the native wrappers of a kind hold to their Java objects, from any thread
  * <p>
- * The native gets the handle at its create and passes it back in every upcall. Its close ends with an unregister
- * upcall that destroys the handle, so no callback sees a freed slot. Unclosed objects stay alive.
+ * The native gets the handle when the native is created and passes the handle back in every upcall. The native's
+ * close ends with an unregister upcall that destroys the handle, so no callback sees a freed slot. Unclosed objects
+ * stay alive.
  *
  * @author Florian Enner
  * @since 21 Nov 2026
@@ -42,7 +43,7 @@ public final class NativeHandles<T> {
         return handles().get(handle);
     }
 
-    /** Frees the handle, from the native close's unregister or after a create that made no native; nothing outside an image */
+    /** Frees the handle, from the native close's unregister or after a create that made no native. Nothing outside an image */
     public void destroy(ObjectHandle handle) {
         if (!ImageInfo.inImageRuntimeCode()) {
             return;

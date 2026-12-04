@@ -4,7 +4,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 
 /**
- * Something that shows above the app's content and goes again, as JavaFX's PopupWindow, e.g. a sheet or a dialog
+ * Something that shows above the app's content and goes away again, as JavaFX's PopupWindow, such as a sheet or a
+ * dialog
  *
  * @author Florian Enner
  * @since 17 Nov 2026

@@ -1,4 +1,4 @@
-// Android natives of NativeViewHandle, linked into the image. The views are Dalvik's (MobileNativeViews
+// Android natives of NativeViewHandle, linked into the image. The views are handled in Dalvik (MobileNativeViews
 // in the dalvik directory), which moves each call to the UI thread.
 
 #include <jni.h>
@@ -44,7 +44,7 @@ void mobile_platform_native_view_set_interactive(int id, int interactive) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// Android has no per-view style, a component styles its view through NativeViewHandle.setOnAppearance
+// Android has no per-view style, so a component styles its view through NativeViewHandle.setOnAppearance
 void mobile_platform_native_view_set_appearance(int id, int appearance) {
 }
 

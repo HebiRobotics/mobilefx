@@ -14,8 +14,8 @@ import us.hebi.mobile.platform.MobileNatives;
 /**
  * Presented frames and JavaFX's pulses per second in a label of the host over the app, a debug aid. The host
  * counts the presents at the native swap and shows both from its own timer, outside JavaFX, so the counter
- * never causes a pulse itself. The pulses are those of the first showing window's scene, so a second window, e.g. a
- * popup, does not count them twice.
+ * never causes a pulse itself. The pulses are those of the first showing window's scene, so a second window,
+ * e.g. a popup, does not count them twice.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -37,7 +37,8 @@ final class FrameCounter {
         frameCounter0(on ? 1 : 0);
     }
 
-    // A window is added again whenever it shows, a new scene of a window is taken at the next change of the windows
+    // Window.getWindows() adds a window each time it shows. A new scene of a window is taken at the next change of
+    // the windows
     private static void count() {
         Scene scene = null;
         if (shown) {

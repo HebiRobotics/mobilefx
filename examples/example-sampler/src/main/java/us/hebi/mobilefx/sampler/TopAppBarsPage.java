@@ -30,8 +30,8 @@ import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 
 /**
- * Top app bars, each over a row that names what its buttons did: title and actions, a subtitle
- * and status, the select mode of a list, a pushed page under a transparent bar, and overlays from a dark area
+ * Top app bars, each over a row that shows what its buttons did: title and actions, a subtitle and status, the select
+ * mode of a list, a pushed page under a transparent bar, and overlays from a dark area
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -68,8 +68,8 @@ final class TopAppBarsPage {
         return section("Subtitle and status", new VBox(bar, last));
     }
 
-    // the bar of a list in its editing state, as the Files app's select mode, over the rows it counts: a check box
-    // leads each row, UITableView's circle on iOS, and a checked row takes Compose's selected fill, none on iOS
+    // The bar of a list in its editing state, as the Files app's select mode, over the rows it counts. A check box
+    // leads each row, UITableView's circle on iOS. A checked row gets Compose's selected fill, none on iOS.
     private static Region selection() {
         var last = lastAction();
         var bar = new TopAppBar();
@@ -126,7 +126,7 @@ final class TopAppBarsPage {
         return back;
     }
 
-    // a row that names what the bar above it did
+    // a row that shows what the bar above it did
     private static ListItem lastAction() {
         var row = new ListItem();
         row.setTitle("Last action");
@@ -160,8 +160,8 @@ final class TopAppBarsPage {
         return section("Transparent top app bar", SamplerPages.column(open));
     }
 
-    // a pushed page of photos to the window's edges under the transparent bar, the last one scrolls clear of the home
-    // indicator or the navigation bar
+    // a pushed page of photos to the window's edges under the transparent bar, and the last one scrolls clear of the
+    // home indicator or the navigation bar
     private static Region underSystemBars() {
         var open = new Button("Under the system bars");
         open.setOnAction(event -> {
@@ -180,7 +180,7 @@ final class TopAppBarsPage {
         return section("Under the system bars", SamplerPages.column(open));
     }
 
-    // controls in a dark-scheme container, whose overlays take the scheme of where they come from
+    // controls in a dark-scheme container, whose overlays use the scheme of where they come from
     private static Region scopedScheme() {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Rename"), new MenuItem("Delete"));
         var details = new Button("Sheet");

@@ -10,8 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * A RIFF WAVE file of 16-bit PCM, whose two sizes are written again about every second of sound, so a file
- * whose app was killed keeps all but its last second
+ * A RIFF WAVE file of 16-bit PCM. Its two sizes are written again about every second of sound, so the file of
+ * a killed app keeps all but its last second
  *
  * @author Florian Enner
  * @since 3 Dec 2026

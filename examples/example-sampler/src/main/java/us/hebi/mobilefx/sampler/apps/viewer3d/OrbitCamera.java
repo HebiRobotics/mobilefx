@@ -18,9 +18,9 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.MobileTheme;
 
 /**
- * A turntable camera as in CAD: it circles a pivot on the floor's vertical (azimuth), looks at it from above or below the
- * floor (elevation) and keeps its distance, all in degrees and the scene's units, with y down as in JavaFX. A tilt may
- * also turn it over the top and roll it, and it levels when the tilt ends
+ * A turntable camera as in CAD. It circles a pivot about the floor's vertical (azimuth), looks at it from above or
+ * below the floor (elevation), and keeps its distance. All in degrees and the scene's units, with y down as in JavaFX.
+ * A tilt may also turn it over the top and roll it, and it levels when the tilt ends.
  */
 final class OrbitCamera {
 
@@ -124,7 +124,7 @@ final class OrbitCamera {
     }
 
     /**
-     * Straight to any rotation of the camera around the pivot as the phone tilts, also over the top and rolled, and
+     * Turns straight to any rotation of the camera around the pivot as the phone tilts, also over the top, rolled, and
      * below the floor
      */
     void lookAlong(Orientation view) {
@@ -135,7 +135,7 @@ final class OrbitCamera {
 
     /**
      * After a tilt, glides from where it left the view to the nearest view of the turntable, upright and within its
-     * elevation, at once without animations
+     * elevation. Without animations it gets there at once.
      */
     void level() {
         var from = getOrientation();
@@ -159,8 +159,9 @@ final class OrbitCamera {
     }
 
     /**
-     * [deg] the azimuth of the turntable's view nearest to the view: where it looks within the turntable's elevation,
-     * where its top points when it looks straight down (away from it straight up), and in between both
+     * [deg] the azimuth of the turntable's view nearest to the view. Within the turntable's elevation it is where the
+     * view looks. Looking straight down it is where the view's top points, and looking straight up the opposite. In
+     * between it blends both.
      */
     static double headingOf(Orientation view) {
         var ahead = view.apply(0, 0, 1);
@@ -274,16 +275,19 @@ final class OrbitCamera {
         distance.set(toDistance);
     }
 
-    // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range, a turn
-    // of the spin
+    // [deg] the view's width
     static final double FIELD_OF_VIEW = 40;
+    // [deg] the elevation's range
     static final double MIN_ELEVATION = -85;
     static final double MAX_ELEVATION = 85;
+    // [scene units] the distance's range
     static final double MIN_DISTANCE = 120;
     static final double MAX_DISTANCE = 1200;
+    // [deg/px] of a drag
     private static final double DEGREES_PER_PIXEL = 0.4;
     private static final Duration RESET = Duration.millis(350);
     private static final Duration TURN = Duration.millis(300);
+    // a turn of the spin
     private static final Duration SPIN = Duration.seconds(12);
     private static final Duration LEVEL = Duration.millis(250);
     // [1] the sine of the turntable's highest elevation, from which a view's top joins its heading
@@ -303,7 +307,8 @@ final class OrbitCamera {
     private final double homeDistance;
     private final ReadOnlyBooleanWrapper spinning = new ReadOnlyBooleanWrapper();
     private Timeline animation;
-    // after a tilt, apart from the animation so that a finger turns it on the way: the glide and the view it ends at [deg]
+    // after a tilt, apart from the animation so that a finger can turn it on the way: the glide, and the view it ends
+    // at [deg]
     private Timeline levelling;
     private double levelAzimuth;
     private double levelElevation;

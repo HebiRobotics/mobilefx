@@ -10,11 +10,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * MenuChip as Compose's filter chip with the ArrowDropDown trailing icon that opens a DropdownMenu, UIKit's pop-up
- * capsule button with chevron.up.chevron.down on iOS: a filter of several values, e.g. a size above a list. A
- * MenuButton with the style classes "chip" and "menu-chip", whose items open as any MenuButton's; the app sets the text
- * to the chosen value, as in Compose. Selected (the pseudo-class "selected") while a {@link CheckMenuItem} among its
- * items is.
+ * MenuChip as Compose's filter chip with the ArrowDropDown trailing icon that opens a DropdownMenu. On iOS it is
+ * UIKit's pop-up capsule button with chevron.up.chevron.down. It is a filter of several values, such as a size above a
+ * list. A MenuButton with the style classes "chip" and "menu-chip", whose items open as any MenuButton's do. The app
+ * sets the text to the chosen value, as in Compose. Selected (the pseudo-class "selected") while a
+ * {@link CheckMenuItem} among its items is selected.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

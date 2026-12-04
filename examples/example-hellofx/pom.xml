@@ -13,7 +13,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>HelloFx</app.name> <!-- names the image (lib<app.name in snake case>.so in target/android, <app.name>.framework) and the desktop's support directory -->
+        <app.name>HelloFx</app.name> <!-- sets the name of the image (lib<app.name in snake case>.so in target/android, <app.name>.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- the MobileFX libraries, not on Maven Central until the 0.1 release -->
         <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -27,7 +27,7 @@
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
         <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
-        <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir> <!-- holds android/ and ios/, which the image build writes the missing files of -->
+        <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir> <!-- holds android/ and ios/, whose missing files the image build writes -->
         <android.gradle/> <!-- the Gradle tasks -Pandroid runs in android/ after the image, such as installDebug -->
         <android.gradle.skip>true</android.gradle.skip> <!-- the android-gradle profile turns it off -->
     </properties>
@@ -318,7 +318,7 @@
                 </plugins>
             </build>
         </profile>
-        <!-- the Gradle step of -Pandroid, active when android.gradle names tasks -->
+        <!-- the Gradle step of -Pandroid, active when android.gradle lists tasks -->
         <profile>
             <id>android-gradle</id>
             <activation>

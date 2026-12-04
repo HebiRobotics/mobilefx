@@ -705,7 +705,8 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // as Android's back, which the app sees only once the keys are down, the text area keeps the focus there
+    // as Android's back, which the app sees only once the keys are down. When the keys go down, the text area keeps the
+    // focus
     @Test
     public void escapePutsTheKeysDownBeforeTheSheetGoes() throws Exception {
         var page = ControlTextTest.fx(StackPane::new);

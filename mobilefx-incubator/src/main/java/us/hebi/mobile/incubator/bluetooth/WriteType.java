@@ -9,6 +9,6 @@ package us.hebi.mobile.incubator.bluetooth;
 public enum WriteType {
     /** the device confirms the write */
     WITH_RESPONSE,
-    /** the system takes the value and the device does not answer */
+    /** the system accepts the value and the device does not answer */
     WITHOUT_RESPONSE
 }

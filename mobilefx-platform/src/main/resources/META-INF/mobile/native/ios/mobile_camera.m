@@ -1,9 +1,9 @@
 // iOS natives of MobileCamera, linked into the image: the back camera into an H.264 mp4, with AAC
-// from the microphone when asked for, and a preview layer in a view of a NativeViewHandle. The
+// from the microphone if requested, and a preview layer in a view of a NativeViewHandle. The
 // microphone joins the session only while such a video records.
-// AVCaptureVideoDataOutput instead of AVCaptureMovieFileOutput because only the data output hands
-// over the PTS per frame. Capture and writer run on one serial queue, which calls back into the
-// image per written frame, UIKit on the main thread.
+// AVCaptureVideoDataOutput instead of AVCaptureMovieFileOutput, since only the data output passes
+// on the PTS per frame. Capture and writer run on one serial queue, which calls back into the
+// image per written frame, and UIKit runs on the main thread.
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
@@ -11,16 +11,16 @@
 #include <stdio.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, whose header does not exist yet when this compiles
+// An entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
-// Entry points of the image, which mobile_camera_start hands over
+// Entry points of the image, passed by mobile_camera_start
 typedef void (*OnStarted)(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
 typedef void (*OnFrame)(void *thread, long long nanos);
 typedef void (*OnFailed)(void *thread, char *reason);
 typedef void (*OnStill)(void *thread, long long request, char *errorOrNull);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnStarted onStarted;
 static OnFrame onFrame;
 static OnFailed onFailed;
@@ -38,7 +38,7 @@ static const int AUDIO_SAMPLE_RATE = 48000; // [Hz] what the built-in microphone
 static const int64_t FINISH_TIMEOUT_NS = 5000000000LL;
 
 static dispatch_queue_t captureQueue; // frames and the writer
-static dispatch_queue_t sessionQueue; // starting and stopping, AVCaptureSession throws when stopped from the frame queue
+static dispatch_queue_t sessionQueue; // starting and stopping, since AVCaptureSession throws when stopped from the frame queue
 static AVCaptureSession *session;
 static AVCaptureDevice *camera;
 static AVCaptureDeviceInput *cameraInput; // session queue
@@ -53,12 +53,12 @@ static id interruptionObserver;
 static UIView *previewView; // main thread
 static atomic_bool previewOpen; // whether a preview view is open
 static AVCaptureVideoPreviewLayer *sessionLayer; // session queue, the session's preview once one was open
-static AVCaptureVideoPreviewLayer *previewLayer; // main thread, the running session's, also for a preview made later
+static AVCaptureVideoPreviewLayer *previewLayer; // main thread, the running session's layer, also for a preview made later
 static BOOL previewFill; // main thread, setPreviewFill
 static UIWindowScene *observedScene; // main thread, with its observer while the camera runs
 static id geometryObserver;
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
-// one more per start and stop asked, so a start that a stop followed neither runs nor shows its layer
+// one more per requested start and stop, so a start followed by a stop neither runs nor shows its layer
 static atomic_int requests;
 
 // capture queue only
@@ -121,7 +121,7 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
     if (videoState == VIDEO_IDLE) {
         return;
     }
-    // the writer's session starts at the first video frame, audio before it is dropped
+    // the writer's session starts at the first video frame, and audio before it is dropped
     if ([captureOutput isKindOfClass:AVCaptureAudioDataOutput.class]) {
         if (videoState == VIDEO_RECORDING && audioWriterInput != nil && audioWriterInput.readyForMoreMediaData) {
             [audioWriterInput appendSampleBuffer:buffer];
@@ -286,7 +286,7 @@ static BOOL createSession(void) {
     return YES;
 }
 
-// Session queue. Adds the microphone to the running session, NO when it is not there.
+// Session queue. Adds the microphone to the running session. NO when there is no microphone.
 static BOOL addAudio(void) {
     AVCaptureDevice *microphone = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeAudio];
     NSError *error;
@@ -336,7 +336,7 @@ static void updateInterfaceOrientation(void) {
     }
 }
 
-// The preview layer fills its view, upright for the interface, which a rotation lays out again
+// The preview layer fills its view, upright for the interface. A rotation lays it out again
 @interface MobileCameraPreviewView : UIView
 @end
 
@@ -370,8 +370,8 @@ static void updateInterfaceOrientation(void) {
 
 @end
 
-// Main thread, while the camera runs. A turn from one landscape to the other keeps the preview's size, so there is no
-// layout. iOS 16+ only, below it the preview stays turned
+// Main thread, while the camera runs. A turn from one landscape side to the other keeps the preview's size, so there
+// is no layout. iOS 16+ only, below it the preview stays turned
 static void observeGeometry(void) {
     UIWindowScene *scene = mobile_platform_app_window().windowScene;
     if (observedScene != nil || scene == nil) {
@@ -449,7 +449,7 @@ int mobile_camera_request(int microphone, long long request) {
     }
 }
 
-// Always 1, a start that fails reports from the session queue
+// Always 1. A start that fails reports from the session queue
 int mobile_camera_start(OnStarted startedUpcall, OnFrame frameUpcall, OnFailed failedUpcall, OnStill stillUpcall) {
     onStarted = startedUpcall;
     onFrame = frameUpcall;
@@ -491,8 +491,8 @@ void mobile_camera_stop(void) {
     }
     atomic_fetch_add(&requests, 1);
     dispatch_async(sessionQueue, ^{
-        // The layer is detached from the session queue after stopRunning, so it reaches the main thread after the preview of a
-        // start that ran before
+        // The layer is detached from the session queue after stopRunning, so it reaches the main thread after the
+        // preview of a start that ran before
         if (session != nil) {
             @try {
                 [session stopRunning];
@@ -523,7 +523,7 @@ void mobile_camera_stop(void) {
         frameDelegate = nil;
         camera = nil;
         cameraInput = nil;
-        // a recording that was not stopped gets its file finished all the same
+        // a recording that was not stopped still gets its file finished
         dispatch_async(captureQueue, ^{
             VideoState state = videoState;
             videoState = VIDEO_IDLE;
@@ -546,7 +546,7 @@ void mobile_camera_stop(void) {
     });
 }
 
-// MobileCamera.setPreviewFill in the image calls this from any thread
+// Called by MobileCamera.setPreviewFill from any thread
 void mobile_camera_set_preview_fill(int fill) {
     dispatch_async(dispatch_get_main_queue(), ^{
         previewFill = fill != 0;
@@ -557,8 +557,8 @@ void mobile_camera_set_preview_fill(int fill) {
     });
 }
 
-// MobileCamera.getPreview in the image calls this from any thread: the id of a new preview view,
-// which shows the running session and every later one. A session without a layer gets one
+// Called by MobileCamera.getPreview from any thread: the id of a new preview view,
+// which shows the running session and every later one. A session without a layer gets a layer
 int mobile_camera_preview(void) {
     return mobile_platform_native_view_add(^UIView *{
         previewView = [[MobileCameraPreviewView alloc] init];
@@ -641,8 +641,8 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
     videoState = VIDEO_WAITING;
 }
 
-// Without the microphone permission the video has no audio, onStarted says so. 0 before the first
-// start of the camera has the image report INTERNAL
+// Without the microphone permission the video has no audio, and onStarted says so. 0 before the
+// first start of the camera makes the image report INTERNAL
 int mobile_camera_start_recording(char *path, int fps, int audio) {
     // the queues exist from the first start of the camera
     if (captureQueue == nil) {
@@ -658,7 +658,7 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
             });
             return 1;
         }
-        // the session changes on its own queue, stopRecordingNative waits for it before the capture queue
+        // the session changes on its own queue, and stopRecordingNative waits for it before the capture queue
         dispatch_async(sessionQueue, ^{
             BOOL added = session != nil && addAudio();
             dispatch_async(captureQueue, ^{
@@ -669,8 +669,8 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
     return 1;
 }
 
-// MobileCamera.takeStill in the image calls this from any thread. 0 before the first start of the
-// camera has the image report it, otherwise onStill answers
+// Called by MobileCamera.takeStill from any thread. 0 before the first start of the
+// camera makes the image report it, otherwise onStill answers
 int mobile_camera_take_still(char *path, long long request) {
     if (captureQueue == nil) {
         return 0;
@@ -698,8 +698,8 @@ int mobile_camera_take_still(char *path, long long request) {
     return 1;
 }
 
-// Blocks the caller until the file is complete. A background task keeps the app alive for it
-// when this runs because the app went to the background.
+// Blocks the caller until the file is complete. When this runs because the app went to the
+// background, a background task keeps the app alive for it.
 void mobile_camera_stop_recording(void) {
     if (captureQueue == nil) {
         return;

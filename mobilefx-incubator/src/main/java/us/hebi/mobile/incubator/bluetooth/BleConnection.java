@@ -39,23 +39,24 @@ import java.util.function.Function;
 import java.util.function.LongConsumer;
 
 /**
- * A connection to a device as its central, which MobileBluetooth.connect opened: the device's
- * services, reads, writes and notifications. Android runs one operation at a time, so a request
- * waits for the ones before it; iOS queues them itself. A characteristic is the first of its UUID
+ * A connection to a device as its central, opened by MobileBluetooth.connect: the device's
+ * services, reads, writes, and notifications. Android runs one operation at a time, so a request
+ * waits for the ones before it. iOS queues them itself. A characteristic is the first of its UUID
  * in the first service of its UUID, after discoverServices found them.
  * <p>
  * The futures complete on the system's thread, the main thread on Android and the central's queue
- * on iOS, so what depends on them must not block there; thenAcceptAsync(..., Platform::runLater)
- * moves it to the JavaFX thread. They fail with a MobileServiceException of reason FAILED when the
- * device refused, the connection ended or was closed. A request the device does not answer stalls
- * the ones behind it until the connection ends, which fails them all: on Android after 10 seconds
- * without an answer, with reason FAILED and a message such as "disconnected, the device did not
- * answer the read of ...", on iOS when the system ends it after about 30 seconds. An app that
- * wants less uses orTimeout and close().
+ * on iOS, so code that depends on them must not block that thread. thenAcceptAsync(...,
+ * Platform::runLater) moves such code to the JavaFX thread. The futures fail with a
+ * MobileServiceException of reason FAILED when the device refused, or the connection ended or was
+ * closed. A request the device does not answer stalls the ones behind it until the connection ends,
+ * which fails them all. On Android that happens after 10 seconds without an answer, with reason
+ * FAILED and a message such as "disconnected, the device did not answer the read of ...". On iOS
+ * the system ends the connection after about 30 seconds. An app that wants a shorter wait uses
+ * orTimeout and close().
  * <p>
- * Notifications are polled, as a device may send hundreds a second: subscribe turns them on and
- * readNotifications drains them into the app's buffer, from a thread of its own or a timer. They
- * wait in a native ring per connection and never enter the app's threads one by one.
+ * Notifications are polled, since a device may send hundreds a second. subscribe turns them on, and
+ * readNotifications drains them into the app's buffer, from a thread of its own or a timer. The
+ * notifications wait in a native ring per connection and never enter the app's threads one by one.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -65,9 +66,9 @@ public final class BleConnection implements AutoCloseable {
     public interface DisconnectListener {
 
         /**
-         * The device or the system ended the connection, called once and never after close().
-         * DISABLED when Bluetooth was switched off, NOT_PERMITTED when iOS took the permission
-         * away, otherwise FAILED
+         * Called once when the device or the system ended the connection, never after close().
+         * DISABLED when Bluetooth was switched off, NOT_PERMITTED when iOS revoked the permission,
+         * otherwise FAILED
          */
         void onDisconnected(MobileServiceException reason);
 
@@ -91,14 +92,14 @@ public final class BleConnection implements AutoCloseable {
 
     /**
      * Finds the device's services and their characteristics, which the other requests need first.
-     * Discovering again gives what the device has now
+     * Discovering again returns what the device has now
      */
     public CompletableFuture<List<BleService>> discoverServices() {
         return request(BleService::services, request -> discover0(id, request));
     }
 
     /**
-     * @return the characteristic's value as the device answered. On iOS a read of a subscribed
+     * @return the characteristic's value as answered by the device. On iOS a read of a subscribed
      * characteristic is answered by its next value, read or notified, which also goes to the packets
      */
     public CompletableFuture<byte[]> read(UUID service, UUID characteristic) {
@@ -109,8 +110,8 @@ public final class BleConnection implements AutoCloseable {
 
     /**
      * Writes the value, which is copied inside the call. A write with response completes when the
-     * device confirmed it. One without completes when the system took it, which waits while the
-     * system's buffer is full, so a sender that waits for each future cannot overrun it.
+     * device confirmed it. A write without response completes when the system accepted it, which
+     * waits while the system's buffer is full. So a sender that waits for each future cannot overrun it.
      *
      * @param value up to getMaxWriteLength(type) bytes
      */
@@ -127,10 +128,10 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * @return the most bytes that one write takes: 512 with response, without it what the MTU
-     * allows, 20 bytes before the phone and the device agreed on a larger one. Android asks for
-     * the largest MTU when it connects, iOS on its own. 0 once closed. On iOS it waits for the
-     * central's queue, as each write does
+     * @return the most bytes one write accepts: 512 with response, and without response what the
+     * MTU allows, 20 bytes before the phone and the device agreed on a larger one. Android asks for
+     * the largest MTU when it connects, and iOS does so on its own. 0 once closed. On iOS it waits
+     * for the central's queue, as each write does
      */
     public int getMaxWriteLength(WriteType type) {
         Objects.requireNonNull(type, "type");
@@ -139,8 +140,8 @@ public final class BleConnection implements AutoCloseable {
 
     /**
      * Turns on the characteristic's notifications, or its indications when it has no
-     * notifications. They wait for readNotifications, marked with the caller's id, which may be
-     * the same for two characteristics.
+     * notifications. They wait for readNotifications, marked with the caller's id. Two
+     * characteristics may use the same id.
      *
      * @param packetId 0 to 65535, marks the characteristic's packets
      */
@@ -166,12 +167,12 @@ public final class BleConnection implements AutoCloseable {
     /**
      * Waits up to the timeout for notifications and moves the whole packets that fit into the
      * buffer, from one thread of the app at a time. The buffer is a direct one or one with an
-     * array, in little endian order, as Bluetooth's own numbers, and its position moves past the
-     * packets. Each packet is its time, the id that subscribe got and the value's length, a long
-     * and two unsigned shorts, then the value. The time [ns] on MobilePlatform.clockNanos() is when
-     * the app's process heard the packet, not when the device sent it, and the packets of one
-     * connection event share a few milliseconds. Packets that came before the device disconnected
-     * can still be read, at once and without waiting; none after close().
+     * array, in little endian order like Bluetooth's own numbers, and its position moves past the
+     * packets. Each packet has its time, the id passed to subscribe, and the value's length (a long
+     * and two unsigned shorts), then the value. The time [ns] on MobilePlatform.clockNanos() is when
+     * the app's process received the packet, not when the device sent it, and the packets of one
+     * connection event are within a few milliseconds. Packets that came before the device
+     * disconnected can still be read, at once and without waiting. None can be read after close().
      *
      * @param into         with room for at least MAX_PACKET bytes, so the longest value fits
      * @param timeoutNanos [ns] 0 reads what is there
@@ -203,15 +204,15 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * @return the notifications that did not fit into the waiting packets, as reads came too seldom
+     * @return the notifications that did not fit into the waiting packets, since reads came too seldom
      */
     public long getDroppedNotifications() {
         return ringDropped0(id);
     }
 
     /**
-     * @param listener called once when the device or the system ends the connection, at once when
-     *                 it ended already. Never after close()
+     * @param listener called once when the device or the system ends the connection, or at once when
+     *                 it already ended. Never after close()
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
      *                 the system's thread
      */
@@ -237,10 +238,10 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * Disconnects and frees what the system holds for the connection, and does nothing the second
-     * time. Requests that wait fail, the disconnect listeners are not called. A connection that
-     * disconnected keeps its ring of 64 KiB for the packets until this, so an app that connects again
-     * closes the old one first. getDroppedNotifications() is 0 afterwards
+     * Disconnects and frees what the system holds for the connection. Does nothing the second
+     * time. Waiting requests fail, and the disconnect listeners are not called. A disconnected
+     * connection keeps its ring of 64 KiB for the packets until this call, so an app that connects
+     * again should close the old one first. getDroppedNotifications() is 0 afterwards
      */
     @Override
     public void close() {
@@ -264,7 +265,7 @@ public final class BleConnection implements AutoCloseable {
             connection = new BleConnection(++lastId, deviceId);
             connections.put(connection.id, connection);
         }
-        // a cancel, a late connect is closed again
+        // a cancel. A late connect is closed again
         connection.opened.whenComplete((opened, failure) -> {
             if (failure != null) {
                 connection.close();
@@ -336,8 +337,8 @@ public final class BleConnection implements AutoCloseable {
         return MobileBluetooth.failure(code, reason != null ? reason : "the system failed");
     }
 
-    // Closes first and then fails what waits, so a handler that connects again finds the device free. With connecting
-    // only one that still connects
+    // Closes first and then fails the waiting requests, so a handler that connects again finds the device free. With
+    // connecting, only a connection that is still connecting
     private void close(MobileServiceException failure, boolean connecting) {
         List<Request<?>> failed;
         boolean connected;
@@ -419,7 +420,7 @@ public final class BleConnection implements AutoCloseable {
         }
     }
 
-    // Registers the request, then start hands its number to the natives outside the lock
+    // Registers the request, then start passes its number to the natives outside the lock
     private <T> CompletableFuture<T> request(Function<byte[], T> result, LongConsumer start) {
         Request<T> request = new Request<>(result);
         long number = 0;

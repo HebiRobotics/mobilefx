@@ -21,12 +21,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * SystemBarsPreview as a Pixel's status bar and gesture navigation handle or 3-button navigation: 9:30, full signal,
- * full Wi-Fi and a battery at 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the
- * bottom band, or back, home and recents across it with the Pixel's press ripple, of which back fires onBack, or down a
- * side band as in landscape, on AOSP's contrast scrim. The landscape status bar beside a cutout and the keys' shadow are
- * not modeled. The glyphs are paths, not the OS's font and icons, so they look the same on every platform. Public for
- * the stylesheet, not API.
+ * SystemBarsPreview as a Pixel's status bar and gesture navigation handle or 3-button navigation. The status bar
+ * shows 9:30, full signal, full Wi-Fi, and a battery at 83 %, with icons drawn after the Pixel's and Google Sans Flex.
+ * The handle is centered in the bottom band. 3-button navigation puts back, home, and recents across that band, or
+ * down a side band as in landscape, on AOSP's contrast scrim, with the Pixel's press ripple. Back fires onBack. The
+ * landscape status bar beside a cutout and the keys' shadow are not modeled. The glyphs are paths, not the OS's font
+ * and icons, so they look the same on every platform. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -55,14 +55,14 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         navigationBar.getChildren().addAll(handle, keys);
         registerChangeListener(control.navigationModeProperty(), obs -> showMode());
         showMode();
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(statusBar, navigationBar);
     }
 
     // [dp] the handle as AOSP's SystemUI at android-16.0.0_r4: NavigationHandle's pill navigation_home_handle_width
     // wide, twice navigation_handle_radius high and navigation_handle_bottom above the band's bottom, horizontally
     // centered. Launcher3's phone taskbar draws the same 108 x 4 in the middle of its 24 dp taskbar_stashed_size. The
-    // Pixel samples what is behind the handle, we key it on the scheme
+    // Pixel samples what is behind the handle, here it follows the scheme
     @Override
     void layoutBars(double width, double height, Insets band) {
         double center = band.getTop() / 2;
@@ -94,7 +94,8 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
 
     // [dp] NavigationBar.getBarLayoutParamsForRotation puts the bar on the right at ROTATION_90 and on the left at
     // ROTATION_270, navigation_bar_width wide, and NavigationBarView.onMeasure turns it vertical unless gestural. For
-    // the rotation we take a side band beside a bottom one under a pixel, the wider side, a tie the right as ROTATION_90
+    // the rotation a side band beside a bottom one under a pixel picks the wider side, and a tie picks the right as
+    // ROTATION_90
     @Override
     Side navigationSide(Insets band) {
         boolean buttons = getSkinnable().getNavigationMode() == SystemBarsPreview.NavigationMode.THREE_BUTTON;
@@ -111,11 +112,11 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     }
 
     // [dp] a key as AOSP's SystemUI at android-16.0.0_r4 lays it out: back.xml, home.xml and recent_apps.xml
-    // navigation_key_width wide and the bar's height high, the 20 x 20 vector centered in it (scaleType center). The keys
-    // sit at a quarter, half and three quarters of the width: config_navBarLayout
-    // "left[.5W],back[1WC];home;recent[1WC],right[.5W]" weighs back's and recents' centered frames 1 each against the ends'
-    // 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered center_group. The
-    // glyph stays upright in a vertical bar
+    // navigation_key_width wide and the bar's height high, the 20 x 20 vector centered in it (scaleType center). The
+    // keys sit at a quarter, half and three quarters of the width: config_navBarLayout
+    // "left[.5W],back[1WC];home;recent[1WC],right[.5W]" weighs back's and recents' centered frames 1 each against the
+    // ends' 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered
+    // center_group. The glyph stays upright in a vertical bar
     private static void place(Pane key, double x, double y, double width, double height) {
         key.resizeRelocate(x, y, width, height);
         var glyph = key.getChildren().getLast();
@@ -226,7 +227,7 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         return battery;
     }
 
-    // Shape's operations fill their result in code, which the user agent stylesheet does not override
+    // Shape's operations fill their result in code, and the user agent stylesheet does not override that
     private static Path styleable(Shape operation) {
         var result = (Path) operation;
         var path = new Path(result.getElements());

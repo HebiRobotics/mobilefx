@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * AAC-LC in an MPEG-4 file from the system's encoder: NDK MediaCodec and MediaMuxer on Android, an ExtAudioFile
- * on iOS. Only on the phones; the frames come from a direct buffer
+ * on iOS. Only on the phones. The frames come from a direct buffer
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -29,7 +29,7 @@ import java.util.Set;
 final class AacSink implements AudioSink {
 
     /**
-     * @return whether AAC-LC has the rate, as far as both systems' encoders take it
+     * @return whether AAC-LC supports the rate, as far as both systems' encoders accept it
      */
     static boolean hasRate(int sampleRate) {
         return RATES.contains(sampleRate);

@@ -69,9 +69,10 @@ final class DialogsPage {
                 group("Custom content in a sheet", "BottomSheet"), sheetContent());
     }
 
-    // A tooltip and rich tooltips that a long press on their button shows, whose actions name themselves in a row: one
-    // that goes below its button where it has no room above, a plain one, and one with a caret, which the snapshots show
-    // open over the rows above it. Between them a Tip that its button shows three times at most, or until its action.
+    // A tooltip and rich tooltips, each shown by a long press on its button. A rich tooltip's action puts the tooltip's
+    // title into the Last action row. One rich tooltip goes below its button where it has no room above, one is plain,
+    // and one has a caret. The snapshots show the one with the caret open over the rows above it. Between them is a
+    // Tip, shown by its button three times at most, or until its action.
     private static Region tooltips() {
         var last = new ListItem();
         last.setTitle("Last action");
@@ -116,8 +117,8 @@ final class DialogsPage {
     }
 
     private static Region overlays() {
-        // the look of a dialog without its window, so the snapshots show it, as a destructive alert without a
-        // preferred action
+        // The look of a dialog without its window, so the snapshots show it. It is a destructive alert without a
+        // preferred action.
         // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
         // layoutChildren then grows it past its slot
         var pane = new DialogPane() {
@@ -199,10 +200,9 @@ final class DialogsPage {
         return column(section("Scene dialogs", "SceneDialog"), host, longActions, withFields);
     }
 
-    // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that
-    // back and the keyboard go through the root: a snackbar, a sheet that opens a dialog and a snackbar over
-    // itself, a dialog, a popover, which is a sheet on a phone, and a side sheet. The rows fit both phones
-    // without scrolling.
+    // Overlays over one another and with a text field for the keyboard. Each opens from a row of a shell's page, so
+    // back and the keyboard go through the root. They are a snackbar, a sheet that opens a dialog and a snackbar over
+    // itself, a dialog, a popover (a sheet on a phone), and a side sheet. The rows fit both phones without scrolling.
     static Shell stackedOverlays() {
         var shell = new Shell();
         var snackbar = new ListItem("Snackbar");
@@ -240,7 +240,7 @@ final class DialogsPage {
         return shell;
     }
 
-    // opens a dialog over what shows the button
+    // opens a dialog over whatever shows the button
     private static Button alertButton(Shell shell) {
         var alert = new Button("Alert");
         alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));

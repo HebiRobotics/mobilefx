@@ -49,16 +49,17 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Root of the scene: the app as its content, usually a {@link Shell}, and above it one layer each for full-screen
- * content ({@link #showFullScreen}), sheets, dialogs, popovers, snackbars, menus and tooltips, in that order. A layer
- * is unmanaged and so a layout root of its own: an overlay that shows, moves or resizes never lays out the content,
- * and the content never lays out an overlay. An empty layer has no background and is not picked, so a touch goes
- * through to the content. A control finds its root with {@link #of}, and a sheet, dialog, popover or snackbar
- * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
- * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
- * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
- * the others ({@link Magnifier}), each with one set of nodes for the root, and what draws as the system's has the
- * topmost ({@link #showSystemOverlay}). With -mobile-tooltips false a long press shows no tooltip below it.
+ * Root of the scene. It holds the app as its content, usually a {@link Shell}. Above the content it has one layer
+ * each for full-screen content ({@link #showFullScreen}), sheets, dialogs, popovers, snackbars, menus, and tooltips,
+ * in that order. A layer is unmanaged and so a layout root of its own. An overlay that shows, moves, or resizes never
+ * lays out the content, and the content never lays out an overlay. An empty layer has no background and is not
+ * picked, so a touch goes through to the content. A control finds its root with {@link #of}. A sheet, dialog,
+ * popover, or snackbar shown from a node without a root throws. Escape closes the overlay shown last, as
+ * {@link #back} does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text
+ * control have a layer between the snackbars and the menus ({@link SelectionHandles}). The lens over its text has a
+ * layer above the others ({@link Magnifier}). Each has one set of nodes for the root. What draws as the system's
+ * has the topmost layer ({@link #showSystemOverlay}). With -mobile-tooltips false a long press shows no tooltip
+ * below the root.
  * {@link #overlayShowingProperty} tells an app when to hide a native view drawn above the scene.
  *
  * @author Florian Enner
@@ -88,7 +89,8 @@ public class MobileRoot extends Region {
         layers.get(Layer.FULL_SCREEN).children().addListener((InvalidationListener) obs -> cover());
         content.addListener((obs, old, node) -> {
             if (old != null) {
-                // a focus that left with the content would go to the scene's first control, e.g. the new content's field
+                // a focus that left with the content would go to the scene's first control, such as the new content's
+                // field
                 if (getScene() != null && isIn(old, getScene().getFocusOwner())) {
                     requestFocus();
                 }
@@ -97,8 +99,9 @@ public class MobileRoot extends Region {
             if (node != null) {
                 getChildren().add(0, node);
                 // styled now, so what its skins add in a second CSS pass is in the first frame instead of transitioned
-                // into, e.g. the outline and prompt of an outlined field on a new page: a skin from -fx-skin is styled
-                // a pulse late, only one from createDefaultSkin gets the second pass at once (Control.doProcessCSS)
+                // into, such as the outline and prompt of an outlined field on a new page. A skin from -fx-skin is
+                // styled a pulse late, only one from createDefaultSkin gets the second pass at once
+                // (Control.doProcessCSS)
                 node.applyCss();
             }
             cover();
@@ -139,11 +142,12 @@ public class MobileRoot extends Region {
                 if (MobileTheme.getSystemKeyboardOwner() != null) {
                     MobileTheme.getSystemKeyboardOwner().addListener(keyboardOwner);
                 }
-                // a node can join a scene after this pulse's pre-layout listeners, e.g. a skin's part created in the
+                // a node can join a scene after this pulse's pre-layout listeners, such as a skin's part created in the
                 // CSS pass or a node added during the layout
                 preLayoutHooks.run();
                 // JavaFX gives a scene without a focus owner its first control in the next pulse (Scene.focusInitial),
-                // e.g. a search field whose keyboard comes up: nothing has the focus on a native screen until a tap
+                // such as a search field, whose keyboard then comes up. On a native screen nothing has the focus until
+                // a tap
                 if (scene.getFocusOwner() == null) {
                     requestFocus();
                 }
@@ -186,8 +190,9 @@ public class MobileRoot extends Region {
 
     /**
      * Shows an app's own overlay above sheets and dialogs and below menus and tooltips. It gets the root's
-     * size and places what it shows in its layoutChildren, the keyboard through {@link #getKeyboardOverlap}. With
-     * pickOnBounds false a touch goes through to what is below where it draws nothing. Back leaves it alone.
+     * size and places what it shows in its layoutChildren, and finds the keyboard through
+     * {@link #getKeyboardOverlap}. With pickOnBounds false a touch goes through where it draws nothing. Back leaves
+     * it alone.
      */
     public void showOverlay(Region overlay) {
         show(Layer.POPOVER, overlay);
@@ -198,9 +203,9 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Shows what draws as the system does above the app, e.g. the bars in a screenshot, over all other layers at the
-     * root's size. It takes a touch where it picks one, so it has pickOnBounds false and mouse transparent nodes where
-     * it takes none, e.g. SystemBarsPreview but for 3-button navigation's keys, and throws with pickOnBounds true.
+     * Shows what draws as the system does above the app, such as the bars in a screenshot, over all other layers at
+     * the root's size. It takes every touch it picks. So it needs pickOnBounds false and mouse transparent nodes where
+     * it takes none, such as SystemBarsPreview except for 3-button navigation's keys. It throws with pickOnBounds true.
      * It leaves overlayShowing false, and back and the keyboard leave it alone.
      */
     public void showSystemOverlay(Region overlay) {
@@ -215,18 +220,19 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Shows a {@link SystemBarsPreview} as the system's bars where screenshots miss them: both bars in the desktop's
-     * preview of a phone's safe area (-Dmobilefx.safeArea), and on an iPhone Android's navigation bar under the Android
-     * theme, in 3-button navigation, whose keys take a band of the system's safe area. An Android phone draws its own.
+     * Shows a {@link SystemBarsPreview} as the system's bars where screenshots miss them. On the desktop's preview of a
+     * phone's safe area (-Dmobilefx.safeArea) it shows both bars. On an iPhone under the Android theme it shows
+     * Android's navigation bar in 3-button navigation, whose keys take a band of the system's safe area. An Android
+     * phone draws its own.
      *
-     * @return the preview, whose onBack the app sets to its system back and whose navigationMode it may pick
+     * @return the preview. The app sets its onBack to its system back and may pick its navigationMode
      */
     public SystemBarsPreview showSystemBarsPreview() {
         return showSystemBarsPreview(MobileOs.current());
     }
 
     /**
-     * The same as on the system given, e.g. a test's iPhone on the desktop. hideSystemOverlay gives the safe area back
+     * The same for the given system, such as a test's iPhone on the desktop. hideSystemOverlay restores the safe area
      */
     public SystemBarsPreview showSystemBarsPreview(MobileOs system) {
         var bars = new SystemBarsPreview();
@@ -236,10 +242,11 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Shows an app of its own over the whole root, e.g. a {@link Shell} with its own tabs, as SwiftUI's
-     * fullScreenCover and a full-screen Compose Dialog: up from the bottom edge on iOS, a little up as it fades in on
-     * Android. Its sheets, dialogs and menus show above it, the ones of the screen below close as on a navigation.
-     * Back goes back in its shell first, then hides it. The content draws its own background.
+     * Shows an app of its own over the whole root, such as a {@link Shell} with its own tabs, as SwiftUI's
+     * fullScreenCover does. A full-screen Compose Dialog does the same. It comes up from the bottom edge on iOS, and
+     * moves a little up as it fades in on Android. Its sheets, dialogs, and menus show above it. Those of the screen
+     * below close as on a navigation. Back goes back in the content's shell first, then hides the content. The content
+     * draws its own background.
      */
     public void showFullScreen(Region content) {
         FullScreenCover.show(this, content);
@@ -262,9 +269,9 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Whether a full-screen content, sheet, dialog, popover, menu or an app's own overlay is on the root, from its show
-     * until it left after its exit animation. An app hides or pauses a native view drawn above the scene while it is
-     * true, e.g. a camera preview, the library never touches one. A snackbar or a tooltip does not count.
+     * Whether a full-screen content, sheet, dialog, popover, menu, or an app's own overlay is on the root, from its
+     * show until its exit animation ends. While it is true, an app hides or pauses a native view drawn above the scene,
+     * such as a camera preview. The library never touches one. A snackbar or a tooltip does not count.
      */
     public final ReadOnlyBooleanProperty overlayShowingProperty() {
         return overlayShowing.getReadOnlyProperty();
@@ -275,11 +282,11 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Closes the tooltip, menu, popover, sheet or search view that was shown last, or cancels the dialog when that
-     * was the last, which may keep it. A sheet at its largest of several detents goes to the next smaller one instead
-     * with Compose's motion schemes. A snackbar stays. On Android a selection in the focused text ends before that.
-     * Without one the shell of the topmost full-screen content goes back, and the content hides when it has nothing
-     * left or no shell.
+     * Closes the tooltip, menu, popover, sheet, or search view shown last, or cancels the dialog when it was shown
+     * last. The dialog may stay open. With Compose's motion schemes a sheet at the largest of several detents goes to
+     * the next smaller one instead. A snackbar stays. On Android a selection in the focused text ends first. Without an
+     * overlay the shell of the topmost full-screen content goes back. The content hides when it has nothing left or
+     * no shell.
      *
      * @return false when none showed
      */
@@ -309,7 +316,7 @@ public class MobileRoot extends Region {
         return last != null || backFullScreen();
     }
 
-    // the topmost cover's shell, which the root's back reaches without its own back, as that would come back here
+    // the topmost cover's shell, reached without the shell's own back, since that would call back here
     private boolean backFullScreen() {
         var covers = layers.get(Layer.FULL_SCREEN).children();
         for (int i = covers.size() - 1; i >= 0; i--) {
@@ -324,9 +331,9 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Tells the overlays, shells and the ScrollPane around a focused field of the content about the keyboard in step
-     * with the system's own animation: on Android with the duration and curve, on iOS with UIKit's spring for the
-     * keyboard, which the notification's duration and curve do not describe
+     * Tells the overlays, shells, and the ScrollPane around a focused field of the content about the keyboard, in step
+     * with the system's own animation. On Android that uses the duration and curve. On iOS it uses UIKit's spring for
+     * the keyboard, which the notification's duration and curve do not describe
      *
      * @param overlap [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
@@ -347,8 +354,8 @@ public class MobileRoot extends Region {
         keyboardMotion.setOnFinished(e -> keyboardMotion = null);
     }
 
-    // InputTraits.setBlurOnKeyboardHide: the root takes the focus of the field that still has it, not of one that the
-    // focus moved to while the keyboard went down
+    // InputTraits.setBlurOnKeyboardHide: the root takes the focus from the field that still has it, not from one that
+    // got the focus while the keyboard went down
     private void blurOnKeyboardHide() {
         var scene = getScene();
         var focused = scene == null ? null : scene.getFocusOwner();
@@ -363,8 +370,9 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * [scene px] how far the keyboard covers this root, also during its animation and as the root moves: an overlap,
-     * not the keyboard's height (0 for the iPad's floating keyboard, with the home indicator or navigation bar)
+     * [scene px] how far the keyboard covers this root, also during its animation and as the root moves. This is an
+     * overlap, not the keyboard's height (0 for the iPad's floating keyboard, with the home indicator or navigation
+     * bar)
      */
     public final ReadOnlyDoubleProperty keyboardOverlapProperty() {
         return keyboardOverlap.getReadOnlyProperty();
@@ -379,7 +387,7 @@ public class MobileRoot extends Region {
         return keyboard.get();
     }
 
-    // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
+    // the keyboard covers the scene below the root first, such as the safe area the app pads the scene by
     private double coveredByKeyboard() {
         double overlap = keyboard.get();
         var scene = getScene();
@@ -412,8 +420,8 @@ public class MobileRoot extends Region {
         preLayoutHooks.remove(hook);
     }
 
-    // Whether the root already ran its hooks for the scene. A node gets its scene before the root above it, which
-    // runs them right after, so a hook added in between would run twice.
+    // Whether the root already ran its hooks for the scene. A node gets its scene before the root above it, and the
+    // root runs the hooks right after, so a hook added in between would run twice.
     boolean ranHooksFor(Scene scene) {
         return hookedScene == scene;
     }
@@ -429,8 +437,8 @@ public class MobileRoot extends Region {
         postLayoutHooks.remove(hook);
     }
 
-    // Runs once after the next layout pass, when sizes and places are final, e.g. to take back Gestures' :canceled
-    // that the CSS pass had to see
+    // Runs once after the next layout pass, when sizes and places are final, for example to clear Gestures' :canceled
+    // after the CSS pass saw it
     void afterNextLayout(Runnable action) {
         afterLayout.add(action);
         Platform.requestNextPulse();
@@ -458,7 +466,8 @@ public class MobileRoot extends Region {
 
     void show(Layer layer, Node overlay) {
         layers.get(layer).show(overlay);
-        // styled as it joins, as setContent does: a keyboard frame in the same event lays it out before the CSS pass
+        // styled as it joins, as in setContent, since a keyboard frame in the same event lays it out before the CSS
+        // pass
         overlay.applyCss();
     }
 
@@ -470,8 +479,8 @@ public class MobileRoot extends Region {
         return layers.get(layer);
     }
 
-    // a node right above the content or layer that holds the given node, where it places itself, e.g. the cut of a
-    // native view's hole
+    // a node right above the content or layer that holds the given node, where it places itself, such as the cut of
+    // a native view's hole
     void addCut(Node cut, Node over) {
         cut.setManaged(false);
         cut.setMouseTransparent(true);
@@ -503,7 +512,7 @@ public class MobileRoot extends Region {
         return magnifier;
     }
 
-    // After the next layout pass of the root above the node, or of its scene without one, at once outside a scene
+    // After the next layout pass of the root above the node, or of its scene without a root. At once outside a scene
     static void afterNextLayout(Node node, Runnable action) {
         var root = of(node);
         var scene = node.getScene();
@@ -523,8 +532,8 @@ public class MobileRoot extends Region {
         }
     }
 
-    // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
-    // app's mistake. A detached node gets null, the overlay then shows nothing.
+    // The layer of the root above the node. An overlay in the scene has no window to fall back on, so a missing root
+    // is the app's mistake. A detached node gets null, and the overlay then shows nothing.
     static LayerRegion host(Layer layer, Node from) {
         if (detached(from)) {
             return null;
@@ -537,15 +546,16 @@ public class MobileRoot extends Region {
         return root.layers.get(layer);
     }
 
-    // In no scene and under no root, e.g. a page that has left its shell, as Compose's gone scope and UIKit's view
-    // out of the window show nothing
+    // In no scene and under no root, such as a page that has left its shell. Compose's gone scope and UIKit's view out
+    // of the window show nothing either
     static boolean detached(Node node) {
         return node.getScene() == null && of(node) == null;
     }
 
-    // The overlay in the scheme of the anchor's nearest dark-scheme or light-scheme container, as UIKit's presented
-    // controller and a Compose popup take the style of where they come from, else in the scene's, and in its accent.
-    // It drops the class of a show from such a container, and an overlay with the app's own class keeps it alone.
+    // Gives the overlay the scheme of the nearest dark-scheme or light-scheme container from the anchor up, else the
+    // scene's scheme, and the accent of the anchor. UIKit's presented controller takes the style of where it comes
+    // from. A Compose popup does too. It drops the class of an earlier show from such a container. An overlay with the
+    // app's own class keeps it.
     static void inheritStyle(Node overlay, Node anchor) {
         takeStylesheets(overlay, anchor);
         if (overlay instanceof Parent part) {
@@ -570,9 +580,9 @@ public class MobileRoot extends Region {
         }
     }
 
-    // The stylesheets of the anchor and its parents below the root first in the overlay's, outermost first, as a Popup
-    // takes its owner's scene's, the ones of an earlier show replaced and the overlay's own ones left alone; the accent
-    // sheets are takeAccent's
+    // Puts the stylesheets of the anchor and its parents below the root first in the overlay's, outermost first, as a
+    // Popup takes the stylesheets of its owner's scene. It replaces those of an earlier show and leaves the overlay's
+    // own alone. The accent sheets are takeAccent's
     private static void takeStylesheets(Node overlay, Node anchor) {
         if (!(overlay instanceof Parent parent)) {
             return;
@@ -606,9 +616,10 @@ public class MobileRoot extends Region {
         return overlays;
     }
 
-    // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it. The root
-    // takes it, then the node that had it before the show, with iOS's motion with its keyboard if it had it then, with
-    // Android's without: the S20 leaves it down after a sheet until a tap on the field.
+    // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it. Instead
+    // the root takes the focus, then the node that had it before the show. With iOS's motion that node gets its
+    // keyboard back if it had the keyboard before the show. With Android's motion the node does not, since the S20
+    // keeps the keyboard down after a sheet until a tap on the field.
     static void returnFocus(LayerRegion host, Node before, Motion.Scheme style) {
         var scene = host.getScene();
         var caret = before == null ? null : before.getProperties().remove(MobileRoot.class);
@@ -628,9 +639,9 @@ public class MobileRoot extends Region {
         }
     }
 
-    // The scene's focus owner for returnFocus, with a text field's caret: the field drops it with the focus and
-    // selects all its text when the focus comes back other than by a touch (TextFieldBehavior). And whether it had
-    // the keyboard.
+    // The scene's focus owner for returnFocus, with a text field's caret and whether it had the keyboard. The field
+    // drops the caret with the focus and selects all its text when the focus comes back other than by a touch
+    // (TextFieldBehavior).
     static Node focusOwner(LayerRegion host) {
         var owner = host.getScene() == null ? null : host.getScene().getFocusOwner();
         if (owner instanceof TextField field) {
@@ -664,7 +675,7 @@ public class MobileRoot extends Region {
         }
     }
 
-    // What a cover at rest covers is not drawn, the content and the covers below it, again from the start of its hide
+    // The content and the covers below a cover at rest are not drawn, and are drawn again from the start of its hide
     void cover() {
         boolean covered = false;
         var covers = layers.get(Layer.FULL_SCREEN).children();
@@ -684,8 +695,8 @@ public class MobileRoot extends Region {
         }
     }
 
-    // Whether a cover that shows lies above the node, e.g. the content's shell, which leaves the snackbars to the
-    // cover's shell
+    // Whether a showing cover lies above the node, such as the content's shell, which then leaves the snackbars to
+    // the cover's shell
     boolean isCovered(Node node) {
         var covers = layers.get(Layer.FULL_SCREEN).children();
         for (int i = covers.size() - 1; i >= 0; i--) {
@@ -709,8 +720,8 @@ public class MobileRoot extends Region {
         }
     }
 
-    // A frame of the keyboard after the pulse's animations: the paddings of the overlays, shells and lifts, one
-    // layout, then the scroll positions. Before CSS, as StickyHeader and TopAppBar's :scrolled follow those.
+    // A frame of the keyboard after the pulse's animations: the paddings of the overlays, shells, and lifts, one
+    // layout, then the scroll positions. Before CSS, since StickyHeader and TopAppBar's :scrolled follow those.
     private void layKeyboardOut() {
         if (!keyboardChanged && keyboardShells.isEmpty() && !liftChanged) {
             return;
@@ -718,7 +729,8 @@ public class MobileRoot extends Region {
         boolean overlays = keyboardChanged && moveOverlays();
         var shells = new ArrayList<Shell>();
         for (Shell shell : keyboardShells) {
-            // one that moved to another root was laid out there, one that changed otherwise measures after its layout
+            // a shell that moved to another root was laid out by that root. One that changed otherwise measures after
+            // its layout
             if (of(shell) == this && shell.padPages(!shell.isNeedsLayout())) {
                 shells.add(shell);
             }
@@ -738,9 +750,9 @@ public class MobileRoot extends Region {
         }
     }
 
-    // The ScrollPane around the focused field of the content pads up to the keyboard, one it left drops its lift in
-    // the same frame. While the keyboard hides after the field lost the focus, the lifted one follows it down. The
-    // lifts that changed, for their reveal after the layout.
+    // The ScrollPane around the focused field of the content pads up to the keyboard. One the field left drops its
+    // lift in the same frame. While the keyboard hides after the field lost the focus, the lifted one follows it down.
+    // Returns the lifts that changed, for their reveal after the layout.
     private List<KeyboardLift> padScroll() {
         double height = keyboard.get();
         var focused = getScene() == null ? null : getScene().getFocusOwner();
@@ -766,9 +778,9 @@ public class MobileRoot extends Region {
         return lifts;
     }
 
-    // The ScrollPane nearest the field in the content or a full-screen cover, null for a field of an overlay, of a
-    // shell's pages, which the shell pads, or of another root with a keyboard of its own. Up from the field, a text
-    // control's own scroll pane is not on the way.
+    // The ScrollPane nearest the field in the content or a full-screen cover. Null for a field of an overlay, of a
+    // shell's pages, which the shell pads, or of another root with a keyboard of its own. The search goes up from the
+    // field, so a text control's own scroll pane is not on the way.
     private ScrollPane scrollOf(Node field) {
         ScrollPane scroll = null;
         Node child = field;
@@ -784,8 +796,8 @@ public class MobileRoot extends Region {
         return child == getContent() || child == layers.get(Layer.FULL_SCREEN) ? scroll : null;
     }
 
-    // A sheet stays a gap above the keyboard, a side sheet's body ends above it and a shell's snackbar pads for it,
-    // also when the shell is not laid out. Any other overlay places itself by the keyboard, and its layer would not
+    // A sheet stays a gap above the keyboard, a side sheet's body ends above it, and a shell's snackbar pads for it,
+    // also when the shell is not laid out. Any other overlay places itself by the keyboard, since its layer would not
     // lay it out again at the same size. False without one.
     private boolean moveOverlays() {
         double height = getKeyboardOverlap();
@@ -815,7 +827,8 @@ public class MobileRoot extends Region {
         }
     }
 
-    // the next field under the keyboard while it is up, one under another scroll pane moves the lift in the pre-layout
+    // the next field under the keyboard while it is up. One under another scroll pane moves the lift in the
+    // pre-layout
     private void onFocusOwner() {
         if (keyboard.get() > 0) {
             revealFocusOwner();
@@ -829,12 +842,12 @@ public class MobileRoot extends Region {
         }
     }
 
-    // The ContextMenu of the innermost control that has one, as a menu in the scene at the request's point. A text
+    // Shows the ContextMenu of the innermost control with one as a menu in the scene, at the request's point. A text
     // field keeps the request for its edit menu (TextTouch).
     private void onContextMenuRequested(ContextMenuEvent event) {
         var control = contextMenuOwner(event.getTarget() instanceof Node target ? target : null);
         if (control != null) {
-            // a long press that the glass reports too has opened it
+            // a long press also reported by the glass has opened it
             if (!contextMenuPress.isShown()) {
                 SceneMenu.show(control.getContextMenu(), control, event.getSceneX(), event.getSceneY());
             }
@@ -856,7 +869,7 @@ public class MobileRoot extends Region {
     }
 
     private void onKeyReleased(KeyEvent event) {
-        // not one that a filter before this one took
+        // not one taken by an earlier filter
         if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && (TooltipPress.hideRich(getScene()) || back())) {
             event.consume();
         }
@@ -875,7 +888,7 @@ public class MobileRoot extends Region {
         }
     }
 
-    // whether the parent lays the child out over all of its insides, as the root, its full-screen layer and a
+    // whether the parent lays the child out over all of its insides, as the root, its full-screen layer, and a
     // StackPane do
     static boolean fills(Region parent, Node child) {
         return parent instanceof MobileRoot || parent instanceof LayerRegion layer && layer.fills
@@ -883,8 +896,8 @@ public class MobileRoot extends Region {
                 && child.maxWidth(-1) == Double.MAX_VALUE && child.maxHeight(-1) == Double.MAX_VALUE;
     }
 
-    // A screen reader gets the full-screen content, sheet, dialog, popover or menu that shows on top and what lies
-    // above it, not the page below, as the platforms do with a modal view
+    // A screen reader gets the full-screen content, sheet, dialog, popover, or menu on top and what lies above it, not
+    // the page below, as the platforms do with a modal view
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.CHILDREN) {
@@ -907,8 +920,8 @@ public class MobileRoot extends Region {
         return super.queryAccessibleAttribute(attribute, parameters);
     }
 
-    // A sheet's, dialog's, menu's or page's answer to a screen reader: a pane with a title, which TalkBack says as the
-    // pane appears, as Compose's paneTitle. AccessibleTree in mobilefx-host takes the role description, null
+    // A sheet's, dialog's, menu's, or page's answer to a screen reader: a pane with a title, which TalkBack reads out
+    // as the pane appears, as Compose's paneTitle. AccessibleTree in mobilefx-host takes the role description, null
     // for another attribute
     static Object pane(AccessibleAttribute attribute, String title) {
         return switch (attribute) {
@@ -967,8 +980,8 @@ public class MobileRoot extends Region {
     static final class LayerRegion extends Region {
 
         /**
-         * @param fills false for a layer of nodes that keep their own size and place, e.g. a text handle, or take
-         *              their preferred size where they are managed, e.g. the magnifier's lens
+         * @param fills false for a layer of nodes that keep their own size and place, such as a text handle, or take
+         *              their preferred size where they are managed, such as the magnifier's lens
          */
         LayerRegion(boolean fills) {
             this.fills = fills;
@@ -1020,8 +1033,8 @@ public class MobileRoot extends Region {
 
     }
 
-    // One listener on the scene for many hooks, whose list the scene would copy at every change. A hook that is
-    // removed while they run is cleared and dropped after, one that is added runs from the next pulse.
+    // One listener on the scene for many hooks, since the scene would copy its list at every change. A hook removed
+    // while they run is cleared and dropped after. One added runs from the next pulse.
     private static final class Hooks implements Runnable {
 
         void add(Runnable hook) {
@@ -1084,7 +1097,7 @@ public class MobileRoot extends Region {
     private Scene hookedScene;
     private Animation keyboardMotion;
     private boolean keyboardUp;
-    // the last node that the system's keyboard was up for, see blurOnKeyboardHide
+    // the last node the system's keyboard was up for, see blurOnKeyboardHide
     private Node keyboardFor;
     private final ChangeListener<Node> keyboardOwner = (obs, old, owner) -> {
         if (owner != null) {
@@ -1116,7 +1129,7 @@ public class MobileRoot extends Region {
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
     // the layers of what covers the app, for overlayShowing
     private static final Layer[] COVERING = {Layer.FULL_SCREEN, Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.MENU};
-    // the layers of what an app shows, which the keyboard and a finished transition reach
+    // the layers of what an app shows, reached by the keyboard and a finished transition
     static final Layer[] OVERLAYS = {Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP};
 
 }

@@ -12,11 +12,11 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * The touch trigger for UIKit's Large Content Viewer of the shell's tab bar: on iOS from the first accessibility text
- * size (AX1) on, where the tab labels keep their fixed size, a finger that rests on a tab shows its icon and name
+ * The touch trigger for UIKit's Large Content Viewer of the shell's tab bar. On iOS from the first accessibility text
+ * size (AX1) on, the tab labels keep their fixed size. There a finger that rests on a tab shows its icon and name
  * large in the middle of the root ({@link LargeContentViewer}). While the finger stays down the viewer shows the tab
- * under it, pressed, and the page and the selection stay; the lift selects that tab as its tap does. A tap selects as
- * at any size. Compose has none, its labels scale, so Android shows none.
+ * under it, pressed, and the page and the selection stay. The lift selects that tab as its tap does. A tap selects as
+ * at any size. Compose has no such viewer, since its labels scale, so Android shows none.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -24,14 +24,14 @@ import java.util.List;
 final class LargeContentPress {
 
     /**
-     * Once per shell, the tabs as the shell keeps them
+     * Once per shell, with the tabs as the shell keeps them
      */
     static void follow(Region tabBar, List<Shell.Tab> tabs) {
         var press = new LargeContentPress(tabBar, tabs);
         tabBar.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
         tabBar.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
         tabBar.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.released());
-        // another gesture took the finger, not the one this press fires as it shows
+        // another gesture took over the touch, but not the cancel this press fires as the viewer shows
         tabBar.addEventFilter(Gestures.CANCELED, event -> {
             if (!Gestures.isCanceling(press)) {
                 press.cancel();
@@ -92,7 +92,8 @@ final class LargeContentPress {
         if (tab == null || root == null) {
             return;
         }
-        // the tab's Gestures lets go, so its own release fires nothing, and the tab stays pressed by this press
+        // the tab's Gestures releases the press, so its own release fires nothing, and the tab stays pressed by this
+        // press
         Gestures.cancelPress(this, target, tabBar);
         tab.button.pseudoClassStateChanged(Gestures.ACTIVE, true);
         viewer.show(root, tab);
@@ -120,7 +121,7 @@ final class LargeContentPress {
         return null;
     }
 
-    // the tab of the bar under the finger's x, else the nearest, as the finger may leave the bar
+    // the tab of the bar under the finger's x, else the nearest, since the finger may leave the bar
     private Shell.Tab tabAt(double sceneX) {
         Shell.Tab nearest = null;
         double distance = Double.POSITIVE_INFINITY;
@@ -143,7 +144,7 @@ final class LargeContentPress {
     private final List<Shell.Tab> tabs;
     private final LargeContentViewer viewer = new LargeContentViewer();
     private final PauseTransition longPress = new PauseTransition(DELAY);
-    // the tab the finger rests on or, while the viewer shows, the one under it, and the node it went down on
+    // the tab the finger rests on, or while the viewer shows the one under it, and the node it went down on
     private Shell.Tab tab;
     private Node target;
     // [scene px]

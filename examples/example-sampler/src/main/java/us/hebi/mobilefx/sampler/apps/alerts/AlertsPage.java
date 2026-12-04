@@ -36,7 +36,7 @@ public final class AlertsPage extends Page {
     enum Filter {ALL, UNREAD}
 
     /**
-     * An alert of a robot at a time of the last week, a short and a full text, and whether it starts unread
+     * An alert of a robot at a time of the last week, with a short and a full text, and whether it starts unread
      */
     record Alert(String robot, String time, String subject, String detail, String text, boolean unread) {
     }

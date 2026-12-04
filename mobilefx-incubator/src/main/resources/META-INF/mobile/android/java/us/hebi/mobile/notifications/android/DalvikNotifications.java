@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Android API calls of MobileNotifications, called by the image through JNI (mobile_notifications.c), and the
- * alarms and the store behind them, which DalvikNotificationReceiver uses without the image. The store has the
+ * The Android API calls of MobileNotifications, called by the image through JNI (mobile_notifications.c). Also the
+ * alarms and the store behind them, used by DalvikNotificationReceiver without the image. The store has the
  * notifications that have not shown yet, as the image's records, and the alarms show them.
  *
  * @author Florian Enner
@@ -66,7 +66,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // Android keeps the importance of a channel that exists and takes only the name
+    // Android keeps the importance of an existing channel and updates only the name
     static void createChannel(Context context, String id, String name, int importance) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
@@ -74,7 +74,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // One record of the image's. Null when it is scheduled, otherwise why not
+    // One of the image's records. Null when it is scheduled, otherwise the reason why not
     static String schedule(Context context, String record) {
         arm(context);
         String[] fields = fields(record);
@@ -90,7 +90,7 @@ public final class DalvikNotifications {
         } else if (manager.getNotificationChannel(channel) == null) {
             return "the app has no notification channel " + channel;
         }
-        // Stored before the alarm, which goes off at once for a time that passed, and kept only with the alarm
+        // Stored before the alarm, which goes off at once for a time in the past, and kept only with the alarm
         SharedPreferences store = store(context);
         String before = store.getString(fields[ID], null);
         if (!store.edit().putString(fields[ID], record).commit()) {
@@ -144,7 +144,7 @@ public final class DalvikNotifications {
         }
     }
 
-    // Kept for the process, MobileHost hands each tap to the image
+    // Kept for the process. MobileHost passes each tap to the image
     static void listenForTaps(Context context) {
         arm(context);
         MobileHost.takeNotificationTaps(new MobileHost.NotificationTaps() {
@@ -155,7 +155,8 @@ public final class DalvikNotifications {
         });
     }
 
-    // DalvikNotificationReceiver on the main thread: shows the notification of an alarm and drops it from the store
+    // Called by DalvikNotificationReceiver on the main thread: shows the notification of an alarm and drops it from the
+    // store
     static void show(Context context, String id) {
         SharedPreferences store = store(context);
         String record = store.getString(id, null);
@@ -184,8 +185,8 @@ public final class DalvikNotifications {
         manager.notify(id, NOTIFICATION, builder.build());
     }
 
-    // DalvikNotificationReceiver on the main thread after a restart, an update or a changed clock. Alarms whose time
-    // passed meanwhile go off at once
+    // Called by DalvikNotificationReceiver on the main thread after a restart, an update, or a changed clock. Alarms
+    // whose time passed meanwhile go off at once
     static void rescheduleAll(Context context) {
         for (Map.Entry<String, ?> record : store(context).getAll().entrySet()) {
             try {
@@ -210,7 +211,7 @@ public final class DalvikNotifications {
         rescheduleAll(context);
     }
 
-    // Null when the alarm is set, otherwise why not, as at Android's limit of 500 alarms of an app
+    // Null when the alarm is set, otherwise the reason why not, such as Android's limit of 500 alarms per app
     private static String setAlarm(Context context, String[] fields) {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         if (alarms == null) {
@@ -259,9 +260,9 @@ public final class DalvikNotifications {
         return data != null && SCHEME.equals(data.getScheme()) ? data.getSchemeSpecificPart() : null;
     }
 
-    // The app's launch activity directly, Android 12 starts no activity from a receiver in between. CLEAR_TOP with
-    // SINGLE_TOP hands a running activity the intent in onNewIntent, which a launch intent alone would only bring to
-    // the front. One per id through its data, as the alarms are, which the explicit component still resolves
+    // The app's launch activity directly, since Android 12 starts no activity from a receiver in between. CLEAR_TOP
+    // with SINGLE_TOP passes the intent to a running activity in onNewIntent. A launch intent alone would only bring it
+    // to the front. One per id through its data, as for the alarms, and the explicit component still resolves it
     private static PendingIntent tapIntent(Context context, String id, String payload) {
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch == null) {

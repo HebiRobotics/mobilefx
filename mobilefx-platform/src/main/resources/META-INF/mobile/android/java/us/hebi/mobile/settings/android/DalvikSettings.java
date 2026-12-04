@@ -8,9 +8,9 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * The SharedPreferences calls of MobileSettings, called by the image through JNI (mobile_settings.c)
- * from any thread. The file is the app's default one, which PreferenceManager would open, and a put
- * applies at once and writes to disk in the background. Android has no double, a double is kept as
- * its decimal text.
+ * from any thread. The file is the app's default one, which PreferenceManager would open. A put
+ * applies at once and writes to disk in the background. Android has no double, so a double is kept
+ * as its decimal text.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

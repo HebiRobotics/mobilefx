@@ -28,7 +28,7 @@ import java.util.Map;
 /**
  * Multi-touch for GTK glass in desktop Linux images. Glass selects no touch on its windows (GDK_FILTERED_EVENTS_MASK
  * in glass_general.h), so X turned the touchscreen into one pointer. A hook of glass_evloop.h selects touch on each
- * mapped window, in GDK and in X, and hands the touches to the view as Windows glass does, plus a mouse for the first
+ * mapped window, in GDK and in X, and passes the touches to the view as Windows glass does, plus a mouse for the first
  * one as Monocle's MouseInputSynthesizer. The JVM keeps the pointer.
  * <p>
  * Glass calls the hook only for enabled windows, so a window that maps while a modal disables it gets no touch.

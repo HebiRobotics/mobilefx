@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, English (US) and German, other languages as
- * LatinIME's: the letters in lower case until shifted, the top row's digits as hints, the enter key's icon by the
- * return key. Public for the stylesheet, not API.
+ * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, in English (US) and German, with other
+ * languages as LatinIME's. The letters are in lower case until shifted, the top row has digits as hints, and the
+ * enter key's icon follows the return key. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -31,7 +31,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return Page.LETTERS;
     }
 
-    // as TextInput hands the keys to Android: a date on the text keyboard, as Samsung's date keypad has no separator
+    // as TextInput passes the keys to Android: a date on the text keyboard, since Samsung's date keypad has no
+    // separator
     @Override
     List<List<Key>> rows(Keys keys, Page page, Form form) {
         return switch (keys) {
@@ -73,7 +74,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // unmeasured: the Tab S8's landscape shot on 9to5Google (Gboard 12.9, 1024x640) times 1.5 for a 1536x960 scene, the
-    // rows a third of its height and with the toolbar's strip 41%; the same keys narrower in portrait as XDA's crops
+    // rows a third of its height and with the toolbar's strip 41%. The same keys narrower in portrait as XDA's crops
     // of 12.3, and the pads widened to the letters' height
     private static Metrics tabletMetrics(Keys keys) {
         return switch (keys) {
@@ -125,7 +126,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, as measured
-    // for German, French, Swedish, Spanish and Turkish; Gboard's own where they differ
+    // for German, French, Swedish, Spanish and Turkish. Gboard's own where they differ
     @Override
     List<String> accents(Key key) {
         var list = new ArrayList<>(gboardAccents(key.text()));
@@ -151,8 +152,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // English e with an ė after LatinIME's, Swiss German a and u with two and six more letters
-    // after LatinIME's German ones, and no list on Turkish's i beside its ı
-    // key
+    // after LatinIME's German ones, and no list on Turkish's i key beside its ı key
     private List<String> gboardAccents(String letter) {
         var locale = locale();
         String tag = language(locale) + "-" + locale.getCountry();
@@ -166,7 +166,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // [dp] e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
-    // around, ~6 above the key row; at most 5 to a row as German's o of 9 in 5 and 4
+    // around, ~6 above the key row. At most 5 to a row as German's o of 9 in 5 and 4
     // unmeasured: other counts at the same cells, landscape and the tablet as portrait
     @Override
     AccentMetrics accentMetrics() {
@@ -205,10 +205,10 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // [pitch] shift, delete, ?123 and enter 1.5, space 4 beside the globe of several languages and the emoji key
-    // of one, the row between shift and delete without a gap; the key after ?123 is email's @, url's / and else the
+    // of one, the row between shift and delete without a gap. The key after ?123 is email's @, url's / and else the
     // emoji key's comma, with several languages marked with the emoji key the globe displaces. Eleven letters
     // to a row as LatinIME's rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift
-    // and delete; Türkçe-Q's twelve 0.833 each, its nine on row 3 0.862 (26.0 dp) with shift and delete in the rest
+    // and delete. Türkçe-Q's twelve 0.833 each, its nine on row 3 0.862 (26.0 dp) with shift and delete in the rest
     // (35.0 dp)
     private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
@@ -237,10 +237,10 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 : join(List.of(hints(first, "1234567890")), middle);
     }
 
-    // unmeasured: the Tab S8's docked keyboard on 9to5Google (Gboard 12.9, May 2023), a password's number row not shown
-    // there. [pitch] 12.4 a row: tab and delete 1.2, caps lock (a shift) 1.4 and enter 2, the shifts 1.9 and 1.5, ?123
-    // and emoji 1.45, space 6.5, the arrows and the second ?123 1; tab and emoji show the letters again, as no kind
-    // shows a label and types nothing
+    // unmeasured: the Tab S8's docked keyboard on 9to5Google (Gboard 12.9, May 2023), which does not show a password's
+    // number row. [pitch] 12.4 a row: tab and delete 1.2, caps lock (a shift) 1.4 and enter 2, the shifts 1.9 and 1.5,
+    // ?123 and emoji 1.45, space 6.5, the arrows and the second ?123 1. Tab and emoji show the letters again, as no
+    // kind shows a label and types nothing
     // unmeasured: a row's extra letters, in the room of its English letters, and the globe of several languages where
     // the emoji key is, as on the phone
     private static List<List<Key>> tabletLetters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
@@ -270,7 +270,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         }).toList();
     }
 
-    // the rows with the locale's currency on row 2; [pitch] the bottom row with ABC and enter 1.5 and the
+    // the rows with the locale's currency on row 2. [pitch] the bottom row with ABC and enter 1.5 and the
     // 1234 key 1 in the space's room
     private static List<List<Key>> numbers(String currency) {
         return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
@@ -281,10 +281,10 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         text(".").look("special"), enter().wide(1.5).look("special pill")));
     }
 
-    // [pitch] the 1234 page: the operators and % 1.5, the digits the rest; ABC, !?#, = and enter 42.7 dp with
+    // [pitch] the 1234 page: the operators and % 1.5, the digits the rest. ABC, !?#, = and enter 42.7 dp with
     // the gap, 0 the rest of the row
     // unmeasured: natively the operators are one strip over rows 1 to 3 with + - * / that scrolls, here a key a row and
-    // / on the ?123 page; !?#'s page, the ?123 one here
+    // / on the ?123 page. !?#'s page, the ?123 one here
     private static List<List<Key>> numpad() {
         double side = (42.7 + 4.7) / 35.4;
         return List.of(

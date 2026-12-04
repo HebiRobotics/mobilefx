@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
- * A local notification that MobileNotifications shows at its time, made with {@link #builder()}
+ * A local notification shown by MobileNotifications at its time, made with {@link #builder()}
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -18,7 +18,7 @@ public final class LocalNotification {
 
     public static final class Builder {
 
-        /** Names the notification for cancel and getPending, one with the same id replaces it. Required */
+        /** Identifies the notification for cancel and getPending. One with the same id replaces it. Required */
         public Builder id(String id) {
             this.id = id;
             return this;
@@ -35,15 +35,15 @@ public final class LocalNotification {
         }
 
         /**
-         * When it shows, to the millisecond, and a time that passed shows it at once. iOS shows it at the start of its
-         * second, so up to a second early, and one less than a second ahead at once. Required
+         * When it shows, to the millisecond. A time in the past shows it at once. iOS shows it at the start of its
+         * second, so up to a second early, and a notification less than a second ahead at once. Required
          */
         public Builder time(Instant time) {
             this.time = time;
             return this;
         }
 
-        /** What a tap hands to the app, null for nothing */
+        /** What a tap passes to the app, null for nothing */
         public Builder payload(String payload) {
             this.payload = payload;
             return this;
@@ -56,8 +56,8 @@ public final class LocalNotification {
         }
 
         /**
-         * Shows it at its time also in Doze, when MobileNotifications.canScheduleExact() is true at the schedule.
-         * Otherwise and by default Android may show it some minutes late. iOS always shows it on time
+         * Shows it at its time also in Doze, if MobileNotifications.canScheduleExact() is true when it is scheduled.
+         * Otherwise, and by default, Android may show it some minutes late. iOS always shows it on time
          */
         public Builder exact(boolean exact) {
             this.exact = exact;
@@ -144,7 +144,8 @@ public final class LocalNotification {
                 + ", channel=" + channel + ", exact=" + exact + "}";
     }
 
-    // Also MobileNotifications.decode's, which must not reach Builder.exact, the condition of SCHEDULE_EXACT_ALARM
+    // Also used by MobileNotifications.decode, which must not reach Builder.exact, the condition of
+    // SCHEDULE_EXACT_ALARM
     LocalNotification(String id, String title, String body, Instant time, String payload, String channel, boolean exact) {
         this.id = id;
         this.title = title == null ? "" : title;

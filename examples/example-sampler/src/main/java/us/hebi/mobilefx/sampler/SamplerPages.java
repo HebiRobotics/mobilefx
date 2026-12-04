@@ -63,8 +63,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * The pages of the sampler, each a column of controls at phone width, a pattern's page with bars of its own, or the
- * intro of a demo with a shell of its own, which opens full screen. The snapshot test renders the same pages.
+ * The pages of the sampler. A page is a column of controls at phone width, a pattern's page with bars of its own, or
+ * the intro of a demo, which opens full screen in a shell of its own. The snapshot test renders the same pages.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -113,15 +113,15 @@ public class SamplerPages {
         }
 
         /**
-         * [px] a phone's, or a tablet's for the demos made for one, which the snapshots show at that width
+         * [px] a phone's width, or a tablet's for the demos made for one. The snapshots show the page at that width.
          */
         public double getWidth() {
             return width;
         }
 
         /**
-         * A new node tree every time, so the sampler and the snapshots never share one. A demo's is its intro, which its
-         * info button shows in a sheet, a pattern's the content of a new page of it.
+         * A new node tree every time, so the sampler and the snapshots never share one. A demo's is its intro, which
+         * its info button shows in a sheet. A pattern's is the content of a new page of it.
          */
         public Region create() {
             return content.get();
@@ -142,8 +142,8 @@ public class SamplerPages {
         }
 
         /**
-         * A new page of the pattern as the Showcase shows it, beside its list or pushed, with the look's menu and an
-         * info button for its intro after its actions
+         * A new page of the pattern as the Showcase shows it, beside its list or pushed. It has the look's menu and an
+         * info button for its intro after its actions.
          */
         public Page createPattern() {
             var page = pattern.get();
@@ -188,7 +188,7 @@ public class SamplerPages {
             sheet.show(from);
         }
 
-        // what the demo or pattern shows, the open one's layers where given and the frame counter
+        // what the demo or pattern shows, the open one's layers where given, and the frame counter
         private Region intro(BooleanProperty layers) {
             var about = new Label(description);
             about.setWrapText(true);
@@ -215,16 +215,17 @@ public class SamplerPages {
         private final double width;
         // null for a demo or pattern without native views
         private List<String> surfaces;
-        // null for a page that is no demo
+        // null for a page that is not a demo
         private final Supplier<Shell> demo;
-        // null for a page that is no pattern
+        // null for a page that is not a pattern
         private final Supplier<Page> pattern;
 
     }
 
-    // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // pinned among its actions where the drawer's or the sidebar's button is, so the overflow takes the others, and the
-    // look's menu and the demo's intro behind an info button after its actions
+    // A way out of a demo on iOS, which has no system back. It is a close button at the start of each tab's first page.
+    // Where the bar has the drawer's or the sidebar's button, the close button is pinned among the actions, and the
+    // other actions go into the overflow. The look's menu and the demo's intro are behind an info button after the
+    // actions.
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
         boolean pinned = shell.getProperties().containsKey(CLOSE_PINNED);
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info, pinned));
@@ -296,8 +297,8 @@ public class SamplerPages {
         return new SamplerPage(group, name, description, null, width, demo, null);
     }
 
-    // a pattern, a page of its own that the Showcase shows as the Components tab shows its pages; its create() is for
-    // the snapshots and tests
+    // a pattern, a page of its own that the Showcase shows as the Components tab shows its pages. Its create() is for
+    // the snapshots and tests.
     static SamplerPage pattern(String group, String name, String description, Supplier<Page> pattern) {
         return new SamplerPage(group, name, description, () -> (Region) pattern.get().getContent(), PHONE_WIDTH, null,
                 pattern);
@@ -310,7 +311,8 @@ public class SamplerPages {
     }
 
     /**
-     * Group by group, the checks last: fixtures for one behavior each, which the tests and the device scripts open
+     * Group by group, the checks last. The checks are fixtures for one behavior each, opened by the tests and the
+     * device scripts.
      */
     public static List<SamplerPage> all() {
         var pages = new ArrayList<>(List.of(
@@ -447,8 +449,8 @@ public class SamplerPages {
         return button;
     }
 
-    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.
-    // Until the page or the dialog goes.
+    // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next. So
+    // it closes with the page, watched until the page or the dialog goes.
     static void closeWithPage(Node onPage, SceneDialog dialog) {
         var watch = new InvalidationListener() {
             @Override
@@ -532,7 +534,7 @@ public class SamplerPages {
 
     }
 
-    // list rows reach the page's sides, they bring the side inset themselves
+    // list rows reach the page's sides, and they bring the side inset themselves
     static Region column(Node... nodes) {
         var column = new VBox(8, nodes);
         column.setPadding(new Insets(16));
@@ -597,7 +599,7 @@ public class SamplerPages {
     private static final String SHOW_INFO = "sampler-show-info";
     private static final String CLOSE_PINNED = "sampler-close-pinned";
 
-    // the logs: robot and what, when and how long
+    // the logs: robot and what, when, and how long
     static final String[][] RECORDINGS = {{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},
             {"Arm, calibration", "Yesterday 16:15, 1 min"}, {"Gripper, grip force", "Yesterday 09:30, 5 min"},
             {"Arm, pick and place", "Tuesday 15:20, 4 min"}, {"Mobile base, docking", "Tuesday 10:05, 2 min"},

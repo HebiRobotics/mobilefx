@@ -1,15 +1,15 @@
-// Android natives of MobileLocation, linked into the image. The fixes are Dalvik's (DalvikLocation
+// Android natives of MobileLocation, linked into the image. The fixes come from Dalvik (DalvikLocation
 // in the dalvik directory) and arrive on Android's main thread, which calls back into the image.
 
 #include <jni.h>
 #include "mobile_platform.h"
 
-// Entry point of the image, which mobile_location_start hands over
+// Entry point of the image, passed by mobile_location_start
 typedef void (*OnLocation)(void *thread, long long nanos, long long utcMillis, double latitude, double longitude,
         double altitude, double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy, double speed,
         double heading);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnLocation onLocation;
 
 static jclass dalvikLocationClass; // a global ref in Dalvik
@@ -63,8 +63,8 @@ void mobile_location_stop(void) {
     callVoid("stop");
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. The altitude is Android 14's mean sea level one,
-// Location.getAltitude the ellipsoidal one
+// Called by Dalvik on Android's main thread, so env is Dalvik's. The altitude is Android 14's mean sea level
+// altitude, and Location.getAltitude the ellipsoidal one
 JNIEXPORT void JNICALL Java_us_hebi_mobile_location_android_DalvikLocation_nativeLocation(
         JNIEnv *env, jclass type, jlong nanos, jlong utcMillis, jdouble latitude, jdouble longitude, jdouble altitude,
         jdouble ellipsoidalAltitude, jdouble horizontalAccuracy, jdouble verticalAccuracy, jdouble speed, jdouble heading) {

@@ -7,16 +7,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holds that keep the library's own caches off above a node while they last, the viewport cache of a scroll pane
- * and a card's shadow cache, e.g. above a native view's hole, which inside a cached texture would only erase the
- * texture. Counted per node, so several holds need as many releases, and taken before a pane has its skin too.
+ * Holds that keep the library's own caches off above a node while they last: the viewport cache of a scroll pane and
+ * a card's shadow cache. For example above a native view's hole, which inside a cached texture would only erase the
+ * texture. Counted per node, so several holds need as many releases. A hold can also be taken before a pane has its
+ * skin.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 final class CacheHolds {
 
-    // every scroll pane and card at or above the node, which the caller keeps, as they may have left it at the release
+    // every scroll pane and card at or above the node, kept by the caller, since the node may have left them by the
+    // release
     static List<Node> hold(Node node) {
         var held = new ArrayList<Node>();
         for (Node parent = node; parent != null; parent = parent.getParent()) {

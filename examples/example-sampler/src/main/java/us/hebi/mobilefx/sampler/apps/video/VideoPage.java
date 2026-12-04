@@ -29,10 +29,10 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 /**
- * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player, with a play button, a
- * position slider that seeks on release and the time over it (video.css), and a spinner while it buffers. The overflow
- * menu picks the source, loops it and swaps these controls for the platform's, and an error shows its message over the
- * video
+ * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player (video.css). It has a play
+ * button, a position slider that seeks on release with the time over it, and a spinner while it buffers. The overflow
+ * menu picks the source, loops it, and swaps these controls for the platform's. An error shows its message over the
+ * video.
  */
 @Reachable(resources = {"video.css", "clip.mp4", "clip-thumb.jpg"})
 public final class VideoPage extends Page {
@@ -68,7 +68,7 @@ public final class VideoPage extends Page {
                 nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"),
                 fit(MediaView.Fit.CROP, "Crop"), fit(MediaView.Fit.STRETCH, "Stretch"));
 
-        // follows the player while not dragged and seeks once let go, also after a tap on the track
+        // follows the player while not dragged and seeks once released, also after a tap on the track
         position.valueProperty().addListener(obs -> {
             if (!following && !position.isValueChanging()) {
                 player.seek(Duration.seconds(position.getValue()));

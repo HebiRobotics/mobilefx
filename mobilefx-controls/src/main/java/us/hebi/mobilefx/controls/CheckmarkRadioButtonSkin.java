@@ -9,9 +9,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * RadioButton's own skin as a row of a UIKit list with a single choice: the text at the leading edge
- * and the mark ("radio"), which the iOS theme draws as a checkmark on the selected row, at the
- * trailing edge. Public for the stylesheet, not API.
+ * RadioButton's own skin as a row of a UIKit list with a single choice: the text at the leading edge and the mark
+ * ("radio") at the trailing edge. The iOS theme draws the mark as a checkmark on the selected row. Public for the
+ * stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -24,7 +24,7 @@ public class CheckmarkRadioButtonSkin extends RadioButtonSkin {
         radio = Skins.part(this, "radio");
     }
 
-    // RadioButtonSkin's with the sides swapped, the text takes what the mark leaves
+    // RadioButtonSkin's with the sides swapped. The text takes what the mark leaves
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double radioWidth = snapSizeX(radio.prefWidth(-1));

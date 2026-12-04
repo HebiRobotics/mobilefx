@@ -14,8 +14,8 @@ import android.util.Log;
 
 /**
  * The Android API calls of MobileLocation, called by the image through JNI (mobile_location.c):
- * LocationManager without Play services, its fused provider at high accuracy where the phone has
- * one (Android 12), GPS or the network before, about once a second.
+ * LocationManager without Play services, about once a second. Its fused provider at high accuracy
+ * where the phone has one (Android 12), and GPS or the network before.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -27,7 +27,7 @@ public final class DalvikLocation {
                 && context.getSystemService(Context.LOCATION_SERVICE) != null;
     }
 
-    // The settings' switch, which isLocationEnabled tells only from Android 9
+    // The settings' switch, which isLocationEnabled reports only from Android 9
     static boolean isEnabled(Context context) {
         LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         if (manager == null) {
@@ -40,13 +40,13 @@ public final class DalvikLocation {
                 || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
     }
 
-    // Approximate counts, the fused and the network provider work with it
+    // Approximate counts, since the fused and the network provider work with it
     static boolean isGranted(Context context) {
         return isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 || isGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
-    // A second call replaces the request of the first, the listener is the same
+    // A second call replaces the request of the first, since the listener is the same
     static void start(Context context) {
         LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         if (manager == null) {
@@ -82,7 +82,7 @@ public final class DalvikLocation {
         return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    // Main thread, the status methods are abstract before Android 11
+    // Main thread. The status methods are abstract before Android 11
     private static final LocationListener listener = new LocationListener() {
 
         @Override

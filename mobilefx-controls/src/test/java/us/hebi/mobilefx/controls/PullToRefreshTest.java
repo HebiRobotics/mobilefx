@@ -77,8 +77,8 @@ public class PullToRefreshTest {
         });
     }
 
-    // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until
-    // the last one is there. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
+    // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until the last
+    // spoke shows. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
     @FxTest
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);

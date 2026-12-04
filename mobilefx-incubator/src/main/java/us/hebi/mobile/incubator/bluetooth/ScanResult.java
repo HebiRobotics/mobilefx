@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * One advertisement that a scan heard. On iOS a result carries what the scan heard of the device
+ * One advertisement found by a scan. On iOS a result carries what the scan received from the device
  * so far, which may be older than this advertisement.
  *
  * @author Florian Enner
@@ -20,8 +20,8 @@ import java.util.UUID;
 public final class ScanResult {
 
     /**
-     * @return the device's id for this phone, opaque: a UUID that iOS makes up per phone and app,
-     * the Bluetooth address on Android. The same device has another id on another phone
+     * @return the device's opaque id for this phone: a UUID that iOS makes up per phone and app,
+     * and the Bluetooth address on Android. The same device has another id on another phone
      */
     public String getDeviceId() {
         return deviceId;
@@ -42,7 +42,7 @@ public final class ScanResult {
     }
 
     /**
-     * @return the advertised services, 16 and 32 bit ones as their full UUID on Bluetooth's base
+     * @return the advertised services, 16 and 32 bit ones as their full UUID on Bluetooth's base UUID
      */
     public List<UUID> getServices() {
         return services;
@@ -120,7 +120,8 @@ public final class ScanResult {
         this.clockNanos = clockNanos;
     }
 
-    // The natives' comma separated UUIDs, iOS's 16 and 32 bit ones in their short form. Leaves out what is none
+    // The natives' comma separated UUIDs, iOS's 16 and 32 bit ones in their short form. Leaves out empty and invalid
+    // ones
     static List<UUID> uuids(String joined) {
         List<UUID> uuids = new ArrayList<>();
         for (String text : joined.split(",")) {

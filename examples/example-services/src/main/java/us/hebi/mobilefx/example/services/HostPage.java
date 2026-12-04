@@ -31,7 +31,7 @@ import java.util.List;
  * mobilefx-host and the base: what the runtime says about itself, a button that proves touches
  * arrive, one that asks for a permission when it is pressed, a text field for the keyboard and a
  * spinner for its digits, what MobileFx says about the window, and a button for each further call
- * of the base. The text files other apps open with the app only show on the console.
+ * of the base. The text files that other apps open with the app show only on the console.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -122,7 +122,8 @@ class HostPage extends VBox {
         getChildren().add(scroll);
     }
 
-    // What the app prints from its start: the runtime, then the window, the power, the files other apps open and the app state as they change
+    // What the app prints from its start: the runtime, then the window, the power, the files other apps open, and the
+    // app state as they change
     static void listen() {
         System.out.println(runtime()); // what devicectl --console shows of a phone
         System.out.println("services: " + WINDOW.get().replace('\n', ','));

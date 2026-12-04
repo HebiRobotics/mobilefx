@@ -111,7 +111,7 @@ $year-role: body !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27; Android's disabled
+    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27. Android's disabled
     // colors are below
     @if platform.$ios {
       &:unavailable {

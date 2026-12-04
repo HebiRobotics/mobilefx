@@ -48,12 +48,19 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The T8 actuator standing on a floor grid in a 3D view over the page's surface (viewer3d.css): one finger or the mouse
- * turns it, two fingers, the secondary button or shift move it, a pinch or the wheel zooms, and a double tap or the
- * home button goes back to the home view. A card at the bottom turns it to the Front, Top or Iso preset at its
- * distance, Iso being the home view, until a finger turns it, and spins it as a turntable until anything else moves
- * it or the page is left. On a phone with an orientation sensor, tilt makes the phone a window onto it,
- * until a finger, a preset, home, the turntable or leaving the page ends it. A chip at the top opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
+ * The T8 actuator standing on a floor grid in a 3D view over the page's surface (viewer3d.css).
+ * <ul>
+ * <li>One finger or the mouse turns it.
+ * <li>Two fingers, the secondary button, or shift move it.
+ * <li>A pinch or the wheel zooms.
+ * <li>A double tap or the home button goes back to the home view.
+ * </ul>
+ * A card at the bottom turns it to the Front, Top, or Iso preset at its distance until a finger turns it. Iso is the
+ * home view. The card also spins it as a turntable until anything else moves it or the page is left. On a phone with
+ * an orientation sensor, tilt makes the phone a window onto it, until a finger, a preset, home, the turntable, or
+ * leaving the page ends it. A chip at the top opens a sheet of its specs.
+ * <p>
+ * The controls are the platform's, so iOS and Android differ in the stylesheets only.
  */
 @Reachable(resources = {"viewer3d.css", "t8-actuator.mesh"})
 final class ViewerPage extends Page {
@@ -186,13 +193,14 @@ final class ViewerPage extends Page {
     }
 
     /**
-     * Turns the view with the phone as a window onto the model, smoothed: the camera takes the phone's whole
-     * orientation, so it looks where the screen's back points with the screen's top up, from the side while the phone
-     * is upright, from above while it lies flat and on over the top, and the model stays level as the phone rolls.
-     * Only the turn about the vertical is relative, circling the model from the azimuth tilt started at.
+     * Turns the view with the phone as a window onto the model, smoothed. The camera takes the phone's whole
+     * orientation, so it looks where the screen's back points, with the screen's top up. It looks from the side while
+     * the phone is upright, from above while it lies flat, and on over the top. The model stays level as the phone
+     * rolls. Only the turn about the vertical is relative: it circles the model from the azimuth where the tilt
+     * started.
      *
-     * @param rotation [deg] the interface's turn on the phone, MobilePlatform.getDisplayRotation, so that the screen's
-     *                 top stays the view's whichever way the interface is turned
+     * @param rotation [deg] the interface's turn on the phone, MobilePlatform.getDisplayRotation. It keeps the screen's
+     *                 top as the view's top at any interface rotation.
      * @param w [1] the orientation's quaternion from the phone, x to the right, y up the screen and z out of it, to a
      *          frame with z up
      */
@@ -395,15 +403,23 @@ final class ViewerPage extends Page {
     }
 
     private static final String STYLESHEET = ViewerPage.class.getResource("viewer3d.css").toExternalForm();
-    // [mm/m], the floor's cells and lines [mm] just below the base, the home view [deg, deg, mm], [1/px] of the wheel
+    // [mm/m]
     private static final double MM = 1000;
+    // the floor's cells
     private static final int CELLS = 10;
+    // [mm] a floor cell
     private static final double CELL = 20;
+    // [mm] a floor line
     private static final double LINE = 0.6;
+    // [mm] the floor, just below the base
     private static final float FLOOR = 0.1f;
+    // [deg] the home view's azimuth
     private static final double HOME_AZIMUTH = 115;
+    // [deg] the home view's elevation
     private static final double HOME_ELEVATION = 55;
+    // [mm] the home view's distance
     private static final double HOME_DISTANCE = 200;
+    // [1/px] of the wheel
     private static final double ZOOM_PER_PIXEL = 0.004;
     private static final double TAP_SLOP = 8;
     // [deg, deg] Top as high as a finger turns it, Iso the home view
@@ -416,13 +432,15 @@ final class ViewerPage extends Page {
     // a phone between two arcs, rocking
     private static final Icon TILT = Icon.ofPath("tilt", "Tilt with phone", "M10 4h4a1.5 1.5 0 0 1 1.5 1.5v13"
             + "a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 10 4zM4.5 8.5a8 8 0 0 0 0 7M19.5 8.5a8 8 0 0 1 0 7");
-    // [Hz] of the orientation, [1] of the way to a new pose per sample, [deg] of a change too small to show
+    // [Hz] the orientation's rate
     private static final double TILT_HZ = 60;
+    // [1] the share of the way to a new pose per sample
     private static final double TILT_SMOOTHING = 0.25;
+    // [deg] a change too small to show
     private static final double TILT_REST = 0.05;
-    // the sensors' frame, z up, into the scene's, y down, and the screen's axes, x right, y up and z out of it, into
-    // the camera's, x right, y down and z where it looks
+    // the sensors' frame, z up, into the scene's, y down
     private static final Orientation SENSORS_TO_SCENE = Orientation.about(90, 1, 0, 0);
+    // the screen's axes, x right, y up and z out of it, into the camera's, x right, y down and z where it looks
     private static final Orientation CAMERA_TO_SCREEN = Orientation.about(180, 1, 0, 0);
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
@@ -432,10 +450,11 @@ final class ViewerPage extends Page {
     private final IconButton tilt = new IconButton(TILT, () -> {});
     // the sensors' latest quaternion as a whole, w first, null once taken
     private final AtomicReference<double[]> sample = new AtomicReference<>();
-    // the turn about the vertical that keeps the azimuth tilt started at, null before its first sample, the smoothed
-    // view and the one last shown
+    // the turn about the vertical that keeps the azimuth where the tilt started, null before its first sample
     private Orientation tiltTurn;
+    // the smoothed view
     private Orientation tiltView;
+    // the view last shown
     private Orientation tiltShown;
     private final AssistChip summary = new AssistChip();
     private final BottomSheet specs;

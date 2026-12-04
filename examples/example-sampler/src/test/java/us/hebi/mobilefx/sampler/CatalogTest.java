@@ -505,8 +505,8 @@ public class CatalogTest {
         }
     }
 
-    // what a pattern beside the list pushes stays in its pane, and back or the flow's end is the pattern beside the list
-    // again: Sign-in's code and welcome, an alert
+    // what a pattern beside the list pushes stays in its pane, and back or the flow's end is the pattern beside the
+    // list again: Sign-in's code and welcome, an alert
     @Test
     public void aPatternsPushFromThePaneComesBackToIt() throws Exception {
         var root = startSampler(1180, 820);
@@ -541,7 +541,8 @@ public class CatalogTest {
         });
     }
 
-    // on a phone a pattern is pushed on the Showcase as a component's page is on Components, and what it pushes above it
+    // on a phone a pattern is pushed on the Showcase as a component's page is on Components, and what it pushes above
+    // it
     @Test
     public void aPhonePushesAPatternOnTheShowcase() throws Exception {
         var root = startSampler(393, 852);
@@ -613,8 +614,8 @@ public class CatalogTest {
         FxTester.runAndWait(() -> assertNotNull(root.lookup(".gallery-viewer-play"), "back on the video's poster"));
     }
 
-    // Show layers in a pattern's intro stays on for the video it pushes in its pane, whose player and controls it outlines,
-    // and goes off once the pattern leaves for another
+    // Show layers in a pattern's intro stays on for the video it pushes in its pane, whose player and controls it
+    // outlines, and goes off once the pattern leaves for another
     @Test
     public void aPatternsLayersShowWhatItPushed() throws Exception {
         var root = startSampler(1180, 820);
@@ -753,7 +754,7 @@ public class CatalogTest {
     }
 
     /**
-     * Stops a demo that runs from its show, the Live Chart, so that it settles. Call on the FX thread.
+     * Stops a demo that runs from its show, the Live Chart, so that it comes to rest. Call on the FX thread.
      */
     static void stopRunning(Shell demo) {
         if (demo.getCurrentPage().getFab() instanceof FloatingActionButton fab && "Stop".equals(fab.getText())) {

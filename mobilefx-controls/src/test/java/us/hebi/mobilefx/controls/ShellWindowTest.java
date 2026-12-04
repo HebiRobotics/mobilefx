@@ -109,8 +109,8 @@ public class ShellWindowTest {
         assertEquals(List.of(), calls);
     }
 
-    // a scene that never had a window keeps its styles, so the push styles the page there, e.g. the outline and prompt
-    // an outlined field's skin adds
+    // a scene that never had a window keeps its styles, so the push styles the page in that scene, e.g. the outline and
+    // prompt an outlined field's skin adds
     @FxTest
     public void pagePushedInASceneWithoutWindowIsStyledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {

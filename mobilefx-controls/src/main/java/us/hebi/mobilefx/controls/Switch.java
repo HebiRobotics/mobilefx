@@ -6,9 +6,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Switch as UISwitch and Material 3's switch: the on/off state of a setting, a ToggleButton that the themes draw
- * as a switch ({@link SwitchSkin}).
- * Any ToggleButton with the style class "switch" looks the same.
+ * Switch as UISwitch and Material 3's switch: the on/off state of a setting. It is a ToggleButton drawn as a switch by
+ * the themes ({@link SwitchSkin}). Any ToggleButton with the style class "switch" looks the same.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -21,7 +20,7 @@ public class Switch extends ToggleButton {
     }
 
     /**
-     * Fires the action alone while selectedProperty is bound, as Compose's Switch(checked, onCheckedChange)
+     * While selectedProperty is bound, fires only the action, as Compose's Switch(checked, onCheckedChange)
      */
     @Override
     public void fire() {

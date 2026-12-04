@@ -4,8 +4,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 
 /**
- * A control's pre- and post-layout hooks on the {@link MobileRoot} above it, or on its scene without one, e.g. in a
- * Popup or a plain desktop scene. They follow the node from scene to scene, and the pre-layout hook also runs once
+ * A control's pre- and post-layout hooks on the {@link MobileRoot} above it, or on its scene without a root, such as
+ * in a Popup or a plain desktop scene. They follow the node from scene to scene. The pre-layout hook also runs once
  * when the node gets a scene, which may be after that pulse's pre-layout listeners.
  *
  * @author Florian Enner

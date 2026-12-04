@@ -1,24 +1,24 @@
-// Android natives of MobileBluetooth and BleConnection, linked into the image. The adapter's broadcast, the scan and
-// the connections are Dalvik's (DalvikBluetooth and DalvikBleConnection in the dalvik directory) and report on the main
-// thread, which calls back into the image.
+// Android natives of MobileBluetooth and BleConnection, linked into the image. The adapter's broadcast, the scan, and
+// the connections are handled in Dalvik (DalvikBluetooth and DalvikBleConnection in the dalvik directory). They report
+// on the main thread, which calls back into the image.
 
 #include <jni.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 #include "mobile_bluetooth_ring.h"
 
-// Entry points of the image, which mobile_bluetooth_watch and mobile_bluetooth_scan_start hand over
+// Entry points of the image, passed by mobile_bluetooth_watch and mobile_bluetooth_scan_start
 typedef void (*OnAdapterState)(void *thread, int state);
 typedef void (*OnScanResult)(void *thread, const char *deviceId, const char *name, int rssi, const char *services,
         const char *data, int length, long long nanos);
 typedef void (*OnScanFailed)(void *thread, int failure, const char *reason);
 
-// Entry points of the image, which mobile_bluetooth_connect hands over
+// Entry points of the image, passed by mobile_bluetooth_connect
 typedef void (*OnConnection)(void *thread, int connection, int code, const char *reason);
 typedef void (*OnResult)(void *thread, int connection, long long request, int code, const char *bytes, int length,
         const char *reason);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnAdapterState onAdapterState;
 static OnScanResult onScanResult;
 static OnScanFailed onScanFailed;
@@ -57,7 +57,7 @@ void mobile_bluetooth_unwatch(void) {
             mobile_platform_context());
 }
 
-// The comma separated service UUIDs, "" for all, which Dalvik copies into a string inside the call
+// The comma separated service UUIDs, "" for all, copied into a Dalvik string inside the call
 void mobile_bluetooth_scan_start(OnAdapterState stateUpcall, OnScanResult resultUpcall, OnScanFailed failedUpcall,
         const char *services) {
     onAdapterState = stateUpcall;
@@ -209,8 +209,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection
     free(bytes);
 }
 
-// Each notification of a subscribed characteristic with the time Dalvik took first, into the connection's ring, without
-// entering the image
+// Each notification of a subscribed characteristic, with the time taken first in Dalvik, goes into the connection's
+// ring without entering the image
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection_nativeNotification(JNIEnv *env,
         jclass type, jint connection, jint packetId, jlong nanos, jbyteArray value) {
     char bytes[MOBILE_BLUETOOTH_RING_MAX_VALUE];

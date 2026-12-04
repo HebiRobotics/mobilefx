@@ -1,5 +1,5 @@
 // Android natives of MobileSecureStorage, linked into the image. The Keystore and SharedPreferences
-// calls are Dalvik's (DalvikSecureStorage in the dalvik directory), on the calling thread.
+// calls run in Dalvik (DalvikSecureStorage in the dalvik directory), on the calling thread.
 
 #include <jni.h>
 #include "mobile_platform.h"
@@ -12,7 +12,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
             method, signature, id, attached);
 }
 
-// Copies up to capacity bytes and deletes the array. Its length, -1 for NULL
+// Copies up to capacity bytes and deletes the array. Returns its length, -1 for NULL
 static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capacity) {
     if (array == NULL) {
         return -1;
@@ -23,7 +23,7 @@ static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capac
     return length;
 }
 
-// MobileSecureStorage in the image calls these directly
+// Called by MobileSecureStorage
 int mobile_secure_storage_get(char *key, char *bytes, int capacity) {
     int attached;
     jmethodID id;

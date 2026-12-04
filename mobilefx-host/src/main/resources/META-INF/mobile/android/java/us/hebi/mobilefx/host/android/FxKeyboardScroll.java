@@ -11,10 +11,10 @@ import android.view.WindowInsetsController;
 import android.widget.Scroller;
 
 /**
- * The software keyboard that a drag in the image moves, as Compose's imeNestedScroll does through
- * WindowInsetsNestedScrollConnection (foundation-layout WindowInsetsConnection.android.kt): the drag sets the
- * keyboard's insets, the release flings them on with Android's spline past an end, else springs them to the nearer one.
- * The window's insets animation callback reports each frame to the image. UI thread only.
+ * The software keyboard moved by a drag in the image, as Compose's imeNestedScroll does through
+ * WindowInsetsNestedScrollConnection (foundation-layout WindowInsetsConnection.android.kt). The drag sets the
+ * keyboard's insets. The release flings them on with Android's spline past an end, or else animates them to the
+ * nearer end with a spring. The window's insets animation callback reports each frame to the image. UI thread only.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -47,7 +47,7 @@ final class FxKeyboardScroll implements WindowInsetsAnimationControlListener, Ch
         }
     }
 
-    // [dp/s] positive toward shown, 0 to settle where it is nearer. Waits for a controller that is still on its way
+    // [dp/s] positive toward shown, 0 to finish at the nearer end. Waits for a controller that is still on its way
     void released(double dpPerSecond) {
         stopSettling();
         partial = 0;

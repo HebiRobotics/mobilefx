@@ -1,15 +1,15 @@
-// iOS natives of MobilePush, linked into the image: APNs through UIApplication, whose token, messages and taps come
+// iOS natives of MobilePush, linked into the image: APNs through UIApplication. The token, messages, and taps come
 // from the app delegate and the notification center's delegate in mobile_notification_center.m.
 
 #import <UIKit/UIKit.h>
 #include "mobile_platform.h"
 #include "mobile_notification_center.h"
 
-// Entry points of the image, which mobile_push_listen hands over
+// Entry points of the image, passed by mobile_push_listen
 typedef void (*OnToken)(void *thread, char *token, char *error);
 typedef void (*OnMessage)(void *thread, char *record, int tapped, int foreground);
 
-// A field of MobileNotifications.encode in the image: the length in UTF-16 units, a colon and the chars, nil as -1:
+// A field of MobileNotifications.encode in the image: the length in UTF-16 units, a colon, and the chars, nil as -1:
 static void field(NSMutableString *record, NSString *value) {
     if (value == nil) {
         [record appendString:@"-1:"];
@@ -18,7 +18,7 @@ static void field(NSMutableString *record, NSString *value) {
     }
 }
 
-// A value of the payload as a string: strings as they are, numbers in decimal, the rest as JSON
+// A value of the payload as a string: strings as they are, numbers in decimal, and the rest as JSON
 static NSString *stringOf(id value) {
     if ([value isKindOfClass:NSString.class]) {
         return value;
@@ -68,14 +68,14 @@ static NSString *hexOf(NSData *token) {
     return hex;
 }
 
-// mobile_platform.m's weak one answers false: MobileFxHost picks the app delegate with the remote notification methods,
-// mobilefx_host.m adds them to glass's
+// mobile_platform.m's weak definition returns false. MobileFxHost then picks the app delegate with the remote
+// notification methods, and mobilefx_host.m adds them to glass's
 bool mobile_platform_handles_remote_notifications(void) {
     return true;
 }
 
-// MobilePush calls these directly, on any of its threads. The token follows through the upcall of mobile_push_listen,
-// which MobilePush called before
+// Called by MobilePush on any of its threads. The token follows through the upcall of mobile_push_listen, which
+// MobilePush called earlier
 void mobile_push_register_apns(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [UIApplication.sharedApplication registerForRemoteNotifications];
@@ -88,9 +88,9 @@ void mobile_push_unregister(void) {
     });
 }
 
-// The kept messages and taps go to the upcall on the calling thread before this returns, the later ones and the tokens
-// on the main thread. Code addresses in the image, valid for the process, so keeping them in the handlers is no
-// pointer the caller owns. MobilePush calls it once
+// The kept messages and taps go to the upcall on the calling thread before this returns, and the later ones and the
+// tokens on the main thread. The upcalls are function pointers into the image, valid for the whole process, so the
+// handlers can keep them. Called once by MobilePush
 void mobile_push_listen(OnToken tokenUpcall, OnMessage messageUpcall) {
     id modes = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIBackgroundModes"];
     if (![modes isKindOfClass:NSArray.class] || ![modes containsObject:@"remote-notification"]) {

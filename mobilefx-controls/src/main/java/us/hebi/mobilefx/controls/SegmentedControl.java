@@ -19,15 +19,16 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A row of mutually exclusive choices of equal width, UISegmentedControl on iOS and Material 3's
- * segmented buttons on Android. The segments are ToggleButtons with
- * the style class "segment" in the control's ToggleGroup, which keeps one selected once one is. A screen
- * reader gets each as a radio button, a selected button on iOS as UISegmentedControl's and a RadioButton on
- * Android as MaterialButtonToggleGroup's. With {@link SelectionMode#MULTIPLE} the segments leave the group and
- * each toggles on its own, Compose's MultiChoiceSegmentedButtonRow on Android and on iOS, which has no such
- * UISegmentedControl, one highlighted on its own as macOS NSSegmentedControl's selectAny tracking. A screen
- * reader then gets each as a toggle button, as UIButton's toggles and MaterialButtonToggleGroup's non-single mode.
- * A segment's graphic is its icon, UISegmentedControl's image and the icon slot of Compose's SegmentedButton.
+ * A row of mutually exclusive choices of equal width. On iOS it is UISegmentedControl. On Android it is Material 3's
+ * segmented buttons. The segments are ToggleButtons with the style class "segment" in the control's ToggleGroup, which
+ * keeps one selected once one is. A screen reader gets each as a radio button. On iOS it is a selected button, as
+ * UISegmentedControl's. On Android it is a RadioButton, as MaterialButtonToggleGroup's.
+ * <p>
+ * With {@link SelectionMode#MULTIPLE} the segments leave the group and each toggles on its own. On Android this is
+ * Compose's MultiChoiceSegmentedButtonRow. iOS has no such UISegmentedControl, so there each segment highlights on its
+ * own, as macOS NSSegmentedControl's selectAny tracking does. A screen reader then gets each as a toggle button, as
+ * UIButton's toggles. MaterialButtonToggleGroup's non-single mode does the same. A segment's graphic is its icon, as
+ * UISegmentedControl's image. Compose's SegmentedButton has an icon slot for it.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -78,7 +79,7 @@ public class SegmentedControl extends Control {
 
     /**
      * Whether one segment is selected at a time, the default, or any number of them, each read from its
-     * selectedProperty. A limit on how many is the app's, e.g. a listener that turns another one off. Back to
+     * selectedProperty. A limit on how many is up to the app, such as a listener that turns another one off. Back in
      * {@link SelectionMode#SINGLE} the first selected segment stays selected.
      */
     public final ObjectProperty<SelectionMode> selectionModeProperty() {
@@ -94,11 +95,11 @@ public class SegmentedControl extends Control {
     }
 
     /**
-     * The index of the selected segment, -1 without a selection. One past the segments selects nothing until that
-     * segment is added, e.g. from FXML, whose attributes come before the segments. With
-     * {@link SelectionMode#MULTIPLE} it is the lowest selected index, setting one selects that segment as well and
-     * -1 clears them all. While bound with {@link SelectionMode#SINGLE}, a tap fires the segment's action and leaves
-     * the selection to the model.
+     * The index of the selected segment, -1 without a selection. An index past the segments selects nothing until that
+     * segment is added, such as from FXML, whose attributes come before the segments. With
+     * {@link SelectionMode#MULTIPLE} it is the lowest selected index. Setting one also selects that segment, and -1
+     * clears them all. While bound with {@link SelectionMode#SINGLE}, a tap fires the segment's action and leaves the
+     * selection to the model.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -141,15 +142,15 @@ public class SegmentedControl extends Control {
     }
 
     private void onModeChanged() {
-        // a style class, as a pseudo-class only in the segments' selectors that the control had before its skin took
-        // the skin's -mobile-motion along once cleared (JavaFX 27)
+        // A style class, not a pseudo-class. A pseudo-class used only in the segments' selectors, set on the control
+        // before its skin, took the skin's -mobile-motion along once cleared (JavaFX 27).
         if (isMultiple()) {
             if (!getStyleClass().contains("multiple")) {
                 getStyleClass().add("multiple");
             }
         } else {
             getStyleClass().remove("multiple");
-            // the group would keep the last selected one that joins
+            // the group would keep the last selected segment that joins
             for (int i = firstSelected() + 1; i < segments.size(); i++) {
                 segments.get(i).setSelected(false);
             }
@@ -209,7 +210,7 @@ public class SegmentedControl extends Control {
 
     private void syncIndex() {
         if (selectedIndex.isBound() && !isMultiple()) {
-            // a bound index is the model's, a tapped segment goes back and still fires its action
+            // A bound index belongs to the model. A tapped segment goes back and still fires its action.
             int index = getSelectedIndex() < segments.size() ? getSelectedIndex() : -1;
             if (selected() != index) {
                 selectIndex(index);
@@ -240,14 +241,14 @@ public class SegmentedControl extends Control {
             onModeChanged();
         }
     };
-    // the lowest selected index, which no group reports with several
+    // the lowest selected index, which no group reports with several selected
     private final ChangeListener<Boolean> onSegmentSelected = (obs, old, selected) -> {
         if (isMultiple()) {
             syncIndex();
         }
     };
     private boolean syncing;
-    // a selection cleared through the index, which the tap guard lets go
+    // a selection cleared through the index, which the tap guard lets pass
     private boolean clearing;
 
 }

@@ -35,12 +35,12 @@ import java.util.function.BooleanSupplier;
 
 /**
  * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
- * the window JavaFX renders into with what an app asks of it. Use it from the FX thread once the
- * toolkit runs; earlier it throws. The first use starts the reports of the host. A desktop has no
- * safe area and no software keyboard, other than -Dmobilefx.keyboard's preview, its app is
- * always active, landscape follows the app's window, and the frame counter is a plain property
- * there. The desktop follows the first Stage that shows, also a splash shown before the app's, and
- * compares its scene's size, as the Stage's own includes the decorations.
+ * the window JavaFX renders into, with the requests an app makes of it. Use it from the FX thread
+ * once the toolkit runs. Earlier it throws. The first use starts the reports of the host. A desktop
+ * has no safe area and no software keyboard, other than the preview of -Dmobilefx.keyboard. On the
+ * desktop the app is always active, landscape follows the app's window, and the frame counter is a
+ * plain property. The desktop follows the first Stage that shows, also a splash shown before the app's, and
+ * compares its scene's size, since the Stage's own size includes the decorations.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -48,7 +48,7 @@ import java.util.function.BooleanSupplier;
 public final class MobileFx {
 
     /**
-     * Whether the app is in front and taking input, visible without input or in the background. Always ACTIVE on the
+     * Whether the app is in front and taking input, visible without input, or in the background. Always ACTIVE on the
      * desktop.
      */
     public static ReadOnlyObjectProperty<AppState> appStateProperty() {
@@ -57,7 +57,8 @@ public final class MobileFx {
     }
 
     /**
-     * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the app while shown; closing the node closes the handle
+     * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the
+     * app while shown. Closing the node closes the handle
      */
     public static NativeView nativeView(NativeViewHandle view) {
         return new NativeView(handleOf(view));
@@ -108,7 +109,7 @@ public final class MobileFx {
         betweenRenders(() -> view.setAppearance(appearance));
     }
 
-    // On iOS between two renders, so the next present takes the change along with the frame that shows it
+    // On iOS between two renders, so the next present carries the change along with the frame that shows it
     private static void betweenRenders(Runnable change) {
         if (MobilePlatform.isIos()) {
             QuantumToolkit.runWithRenderLock(() -> {
@@ -146,7 +147,7 @@ public final class MobileFx {
 
     /**
      * Whether a password field shows the last typed character for a moment: Android's Show passwords setting,
-     * always true on iOS, and on the desktop off unless the app calls setShowPasswords.
+     * always true on iOS, and on the desktop false unless the app calls setShowPasswords.
      */
     public static ReadOnlyBooleanProperty showPasswordsProperty() {
         start();
@@ -154,7 +155,7 @@ public final class MobileFx {
     }
 
     /**
-     * Lets a password field show the last typed character on the desktop and in kiosk mode, a no-op on Android and
+     * Lets a password field show the last typed character on the desktop and in kiosk mode. A no-op on Android and
      * iOS, where the system decides.
      */
     public static void setShowPasswords(boolean show) {
@@ -165,9 +166,9 @@ public final class MobileFx {
     }
 
     /**
-     * The system's text size over its default, which the theme follows: Android's font scale, on iOS Body's size over
-     * 17, 1.0 on the desktop. On iOS no factor for other sizes, the theme sizes each text role by the platform's own
-     * tables
+     * The system's text size relative to its default, which the theme follows: Android's font scale, on iOS the size
+     * of the Body text style divided by 17, and 1.0 on the desktop. On iOS it is not a factor for other sizes, since
+     * the theme sizes each text role by the platform's own tables
      */
     public static ReadOnlyDoubleProperty fontScaleProperty() {
         start();
@@ -183,7 +184,7 @@ public final class MobileFx {
     }
 
     /**
-     * [scene px] what the system bars, a display cutout and the home indicator cover of the scene
+     * [scene px] how much of the scene the system bars, a display cutout, and the home indicator cover
      * from its edges
      */
     public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
@@ -192,10 +193,10 @@ public final class MobileFx {
     }
 
     /**
-     * The software keyboard and how the system moves it there
+     * The software keyboard and how the system moves it into place
      *
      * @param overlap  [scene px] the keyboard's overlap of the scene from its bottom edge, not its height: 0 while
-     *                 hidden and for the iPad's floating keyboard, with the home indicator or navigation bar
+     *                 hidden and for the iPad's floating keyboard. Includes the home indicator or navigation bar
      * @param duration the system's own animation, zero for a jump
      * @param curve    the system's timing curve
      */
@@ -206,8 +207,8 @@ public final class MobileFx {
     }
 
     /**
-     * Changes when the keyboard starts to move, so the app can move along, and with a zero duration in each frame of a
-     * finger that moves it ({@code KeyboardDismissMode.INTERACTIVE})
+     * Changes when the keyboard starts to move, so the app can move along. Also changes with a zero duration in each
+     * frame while a finger moves the keyboard ({@code KeyboardDismissMode.INTERACTIVE})
      */
     public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
         start();
@@ -217,8 +218,8 @@ public final class MobileFx {
     /**
      * MobilePlatform.setBackHandler with the handler on the FX thread
      *
-     * @param handler called on the FX thread for Android's system back, true if the app went back
-     *                itself. Without one or on false the app goes to the background, as the system
+     * @param handler called on the FX thread for Android's system back. Returns true if the app went back
+     *                itself. Without a handler or on false the app goes to the background, as the system
      *                does for a launcher's root activity since Android 12. iOS has no system back
      */
     public static void setBackHandler(BooleanSupplier handler) {
@@ -238,7 +239,7 @@ public final class MobileFx {
     }
 
     /**
-     * Shows the presented frames and JavaFX's pulses per second over the app, which the host counts and draws
+     * Shows the presented frames and JavaFX's pulses per second over the app, counted and drawn by the host
      * outside JavaFX. A debug aid, off unless -Dmobilefx.frameCounter=true was set before the first use
      */
     public static BooleanProperty frameCounterProperty() {
@@ -247,8 +248,8 @@ public final class MobileFx {
     }
 
     /**
-     * Restores the light, dark or system appearance the user chose last and saves every later change in
-     * MobileSettings. Call it once at startup, a second call does nothing
+     * Restores the light, dark, or system appearance the user chose last and saves every later change in
+     * MobileSettings. Call it once at startup. A second call does nothing
      */
     public static void persistAppearance() {
         start();
@@ -271,7 +272,7 @@ public final class MobileFx {
 
     /**
      * Restores each Tip's display count and invalidation and saves every change in MobileSettings. Call it once at
-     * startup before the first tip, a second call does nothing
+     * startup before the first tip. A second call does nothing
      */
     public static void persistTips() {
         start();
@@ -292,7 +293,7 @@ public final class MobileFx {
         return MobilePlatform.isAndroid() || MobilePlatform.isIos();
     }
 
-    // Also for a test, as the desktop gets no display reports
+    // Also for a test, since the desktop gets no display reports
     static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
@@ -304,8 +305,8 @@ public final class MobileFx {
         landscape.set(MobilePlatform.isLandscape());
     }
 
-    // A window is added whenever it shows. JavaFX does not tell which stage is the primary, the first one that
-    // shows is taken for it, as in AndroidStageBounds, and the next one once it closed
+    // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so the
+    // first one that shows is taken for it, as in AndroidStageBounds, and the next one once it closed
     private static void followWindow(List<? extends Window> windows) {
         if (window != null && window.isShowing()) {
             return;
@@ -319,7 +320,7 @@ public final class MobileFx {
         followStage(null);
     }
 
-    // Also for a test's own window, as earlier tests may leave theirs open
+    // Also for a test's own window, since earlier tests may leave theirs open
     static void followStage(Stage stage) {
         if (window != null) {
             window.widthProperty().removeListener(windowResized);
@@ -378,7 +379,7 @@ public final class MobileFx {
         windowResized.invalidated(property);
     };
 
-    // On the first use, which throws off the FX thread and leaves the class usable for the next, as a failed static
+    // On the first use, which throws off the FX thread and leaves the class usable for the next use. A failed static
     // initializer would not
     private static void start() {
         if (started) {
@@ -400,7 +401,7 @@ public final class MobileFx {
         FrameCounter.show(frameCounter.get());
     }
 
-    // the package's own first use on the FX thread, such as a keyboard report, starts it too
+    // the package's own first use on the FX thread, such as a keyboard report, also starts it
     static {
         if (Platform.isFxApplicationThread()) {
             start();

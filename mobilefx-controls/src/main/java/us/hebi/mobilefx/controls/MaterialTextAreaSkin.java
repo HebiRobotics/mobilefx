@@ -12,9 +12,9 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * Material 3's outlined text field with several lines, as Compose's OutlinedTextField without singleLine: the floating
- * label of {@link MaterialTextFieldSkin} with the same -mobile-label-overhang and -mobile-label-float-x, at rest on the
- * first line of the text instead of the middle. Public for the stylesheet, not API.
+ * Material 3's outlined text field with several lines, as Compose's OutlinedTextField without singleLine. It has the
+ * floating label of {@link MaterialTextFieldSkin} with the same -mobile-label-overhang and -mobile-label-float-x,
+ * resting on the first line of the text instead of the middle. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -45,7 +45,7 @@ public class MaterialTextAreaSkin extends CaretTextAreaSkin {
         super.dispose();
     }
 
-    // at rest in the first line, inside the scroll pane's and the content's paddings: Compose's
+    // at rest in the first line, inside the scroll pane's and the content's paddings. Compose's
     // OutlinedTextFieldMeasurePolicy starts the label of a field without singleLine at the text's top padding
     // (androidx 0fdef378, material3/internal/TextFieldImpl.kt:1805-1810)
     @Override

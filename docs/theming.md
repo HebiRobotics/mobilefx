@@ -26,7 +26,7 @@ MobileTheme.setAnimations(MobileTheme.Animations.REDUCED);  // SYSTEM, FULL, RED
 MobileTheme.setPlatform(MobileOs.IOS);                      // the other platform's look, e.g. for a preview
 ```
 
-The accent does different things on the two platforms, because the platforms themselves treat it differently. On Android the seed becomes a whole Material 3 color scheme, including the neutrals, in the same way that Android's dynamic color derives one. On iOS the accent is used as the tint for text and fills exactly as given, and the system's grays stay. A light brand color is hard to read as text on a white iOS page, so pass a darker seed for the light scheme. `setAccent(null)` brings the stock colors back.
+The accent does different things on the two platforms, because the platforms themselves treat it differently. On Android the seed becomes a whole Material 3 color scheme, including the neutrals, in the same way as Android's dynamic color derives one. On iOS the accent is used as the tint for text and fills exactly as given, and the system's grays stay. A light brand color is hard to read as text on a white iOS page, so pass a darker seed for the light scheme. `setAccent(null)` brings the stock colors back.
 
 `MobileTheme.darkProperty()` tells the app's code whether the theme currently draws dark.
 
@@ -36,7 +36,7 @@ An app's own screens use the same vocabulary on both platforms, and each theme r
 
 **Text takes a role, not a font size.** A role is set with `TextRole.BODY.apply(label)` or with the style class `type-body`. These are the roles an app usually needs: `BODY` for running text, `SUBHEADLINE` for the line under a title, `TITLE_SMALL` for the header above a group, `CAPTION_1` for small notes, `TITLE_3` for a heading inside a card, and `HEADLINE` for a line that stands out. Text with a role follows the system's text size, while a font size in px or a `setFont` call does not.
 
-**Colors come from roles**, which are named after Material 3's roles on both platforms. On iOS each role holds the UIKit system color that plays the same part.
+**Colors come from roles**, which are named after Material 3's roles on both platforms. On iOS each role holds the UIKit system color with the same purpose.
 
 | Role | For |
 |---|---|
@@ -68,7 +68,7 @@ Spacing is the same on both platforms. We use 16 px from the page's edges and be
 
 The app's own rules go on top of the theme, in a stylesheet added to the root (`root.getStylesheets().add(...)`). Three things help them fit both platforms:
 
-- The root of the scene carries the pseudo-class `:ios` or `:android`, and also `:dark` while the theme draws dark. A rule can use them to differ where the app truly needs it:
+- The root of the scene carries the pseudo-class `:ios` or `:android`, and also `:dark` while the theme draws dark. A rule can use them where the app needs the platforms to differ:
 
   ```css
   .my-header { -fx-background-color: -color-surface-container-highest; }
@@ -85,7 +85,7 @@ The app's own rules go on top of the theme, in a stylesheet added to the root (`
   }
   ```
 
-  This sets exactly that one role. On Android the containers keep their stock tones, so `MobileTheme.setAccent` is the way to change the accent there.
+  This sets exactly that one role. On Android the containers keep their stock tones, so an Android app changes the accent with `MobileTheme.setAccent`.
 
 - The controls' own CSS properties start with `-mobile-`. The CSS reference lists them, together with the tokens that an app may rely on. All other tokens of the themes belong to their controls and may change.
 
@@ -95,7 +95,7 @@ A part of a screen can use the other scheme, for example a dark panel over a cam
 
 ## 5. The theme's SCSS
 
-Sizes, radii, and paddings are not tokens, because JavaFX looks up only colors. An app that wants another shape scale or density for a whole platform can compile the SCSS of `mobilefx-styles` with its own values for the variables that `src/ios.scss` and `src/android.scss` pass on. It then sets the result as its stylesheet. That amounts to a fork of the theme that has to keep up with releases, so most brands are better served by steps 2 to 4.
+Sizes, radii, and paddings are not tokens, because JavaFX looks up only colors. An app that wants another shape scale or density for a whole platform can compile the SCSS of `mobilefx-styles` with its own values for the variables passed on by `src/ios.scss` and `src/android.scss`. It then sets the result as its stylesheet. That is a fork of the theme, and it has to keep up with releases. So most brands are better served by steps 2 to 4.
 
 ## What does not follow by itself
 

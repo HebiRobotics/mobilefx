@@ -468,8 +468,8 @@ public class ShellContentInsetTest {
         });
     }
 
-    // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page that shows there. Material's
-    // bar is a surface and takes them all.
+    // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page under the row. Material's bar is a
+    // surface and takes them all.
     @FxTest
     public void pressBesideTheToolbarDiscsGoesToThePage() {
         FxTester.runAndWait(() -> {

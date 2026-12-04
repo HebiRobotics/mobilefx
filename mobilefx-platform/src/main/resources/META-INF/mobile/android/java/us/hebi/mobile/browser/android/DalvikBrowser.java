@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * The Android API calls of MobileBrowser, called by the image through JNI (mobile_browser.c): a
  * Custom Tab opened with a plain ACTION_VIEW intent, without the androidx.browser library, and the
- * sign-in in an Auth Tab or that Custom Tab.
+ * sign-in in an Auth Tab or such a Custom Tab.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -48,7 +48,7 @@ public final class DalvikBrowser {
                 }
                 Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 if (isAvailable(activity)) {
-                    // the session extra is what makes it a Custom Tab, a null binder asks for none
+                    // the session extra makes it a Custom Tab, and a null binder asks for no session
                     Bundle extras = new Bundle();
                     extras.putBinder(EXTRA_SESSION, null);
                     view.putExtras(extras);
@@ -73,7 +73,7 @@ public final class DalvikBrowser {
         });
     }
 
-    // The Custom Tab runs in the app's task: clearing the task down to the app's activity pops it, and
+    // The Custom Tab runs in the app's task, so clearing the task down to the app's activity pops it, and
     // the resume reports the close. Reordering the activity to the front would keep the tab behind it
     static void close() {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -156,8 +156,8 @@ public final class DalvikBrowser {
         });
     }
 
-    // Neither tab can be closed from outside, so it pops them as close does. RequestActivity's end reports the
-    // Auth Tab closed, the app's resume the Custom Tab
+    // Neither tab can be closed from outside, so this pops them as close does. RequestActivity's end reports the
+    // Auth Tab closed, and the app's resume the Custom Tab
     static void cancelAuthentication(final long request) {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
@@ -174,8 +174,8 @@ public final class DalvikBrowser {
         });
     }
 
-    // RedirectActivity on the main thread. The app's activity comes back over the Custom Tab, which stays otherwise.
-    // RedirectActivity is exported, so a start by another app or without a pending sign-in only finishes it
+    // Called by RedirectActivity on the main thread. The app's activity comes back over the Custom Tab, which stays
+    // otherwise. RedirectActivity is exported, so a start by another app or without a pending sign-in only finishes it
     static void redirected(Activity redirect, Uri data) {
         if (signInApplication == null || data == null || !signInScheme.equals(data.getScheme())) {
             return;
@@ -224,7 +224,8 @@ public final class DalvikBrowser {
         return false;
     }
 
-    // Calls MobileBrowser.authenticated in the image (mobile_browser.c), on the main thread. Both null for a closed sheet
+    // Calls MobileBrowser.authenticated in the image (mobile_browser.c), on the main thread. Both null means the sheet
+    // was closed
     private static native void nativeAuthenticated(long request, String redirect, String error);
 
     // The Auth Tab's sign-in while it shows, 0 for none, main thread
@@ -237,8 +238,8 @@ public final class DalvikBrowser {
     private static String signInScheme;
     private static boolean signInCovered;
 
-    // An activity of the app that resumes without a redirect, once the tab paused the app's, means the user closed the tab.
-    // A resume before that pause is the app's activity still on its way up when authenticate ran
+    // An activity of the app that resumes without a redirect, once the tab paused the app's, means the user closed the
+    // tab. A resume before that pause is the app's activity still on its way up when authenticate ran
     private static final Application.ActivityLifecycleCallbacks signInLifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override
@@ -279,7 +280,7 @@ public final class DalvikBrowser {
 
     };
 
-    // The application while a browser is open, the next resumed activity of the app closes it
+    // The application while a browser is open. The next resumed activity of the app closes it
     private static Application armed;
 
     private static final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {

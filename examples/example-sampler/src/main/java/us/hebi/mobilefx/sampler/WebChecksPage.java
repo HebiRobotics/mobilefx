@@ -33,8 +33,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * The web view's device checks: each row pushes a web view with one fixture (checks/web) or Java action, and every
- * result shows under the view and is logged as "sampler: web check result" for the device scripts
+ * The web view's device checks. Each row pushes a web view with one fixture (checks/web) or Java action. Every result
+ * shows under the view and is logged as "sampler: web check result" for the device scripts.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -120,7 +120,7 @@ final class WebChecksPage {
         webView.load(AUTH);
     }
 
-    // what the server saw of the request, echoed as the page text; a load replaced by another must stay loading
+    // what the server saw of the request, echoed as the page text. A load replaced by another must stay loading.
     private static void request(Check check) {
         var webView = check.webView;
         check.loaded = () -> check.outcome("echo", webView.executeScript(
@@ -306,7 +306,7 @@ final class WebChecksPage {
         check.load("scroll.html");
     }
 
-    // the fixture on the site's origin, or a site to switch on mid-page; Probe shows what must survive a switch
+    // the fixture on the site's origin, or a site to switch on mid-page. Probe shows what must survive a switch.
     private static void autoplay(Check check) {
         var webView = check.webView;
         webView.setUserAgent("MfxCheck/1");

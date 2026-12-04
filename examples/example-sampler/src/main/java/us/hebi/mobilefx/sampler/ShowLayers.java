@@ -29,9 +29,10 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The layers of an open demo or pattern while showing: an overlay over the shell with a dashed outline around each
- * native view, a solid one around each JavaFX surface over them, hugging its visible background or border, and a tag
- * on the first of each, made in events and placed after each layout (catalog-apps.css). Nothing of it exists while off
+ * The layers of an open demo or pattern while showing. An overlay over the shell has a dashed outline around each
+ * native view, and a solid one around each JavaFX surface over them that hugs its visible background or border. A tag
+ * marks the first of each kind. The outlines are made in events and placed after each layout (catalog-apps.css).
+ * Nothing of it exists while off.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -148,8 +149,8 @@ final class ShowLayers {
         }
     }
 
-    // just outside what the surface shows: the largest visible background or border in it, which a skin may draw on a
-    // part, else its bounds, turned with it, e.g. the camera's horizon; false where nothing of it can be shown
+    // Just outside what the surface shows: the largest visible background or border in it, which a skin may draw on a
+    // part, else its bounds. It turns with the node, e.g. the camera's horizon. False where nothing of it can be shown.
     private boolean hug(Rectangle outline, Node surface) {
         var shape = new double[5];
         var bounds = surface.getLayoutBounds();
@@ -186,8 +187,8 @@ final class ShowLayers {
         return true;
     }
 
-    // [px] x, y, width, height and corner radius of the largest visible background or border in the node, in the
-    // coordinates of the region that draws it, the area beaten so far and that region
+    // Finds the largest visible background or border in the node. shape gets its x, y, width, height, and corner
+    // radius [px] in the coordinates of the region that draws it, area the largest area so far, and shaped that region.
     private void largestShape(Node node, double[] shape, double[] area, Node[] shaped) {
         if (!node.isVisible()) {
             return;
@@ -285,8 +286,9 @@ final class ShowLayers {
     private Scene scene;
     private boolean growing;
 
-    // [px] the tag's inset into a surface or view and the width of a surface's outline, as layers-surface's stroke
+    // [px] the tag's inset into a surface or view
     private static final double TAG_INSET = 6;
+    // [px] a surface's outline, as layers-surface's stroke
     private static final double OUTLINE_WIDTH = 2;
 
 }

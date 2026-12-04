@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Shop demo: a collection's chip filters the grid, a card opens its product's sheet, the quantity goes into the
- * quote, and no text of it names a price
+ * quote, and none of its text mentions a price
  *
  * @author Florian Enner
  * @since 17 Nov 2026

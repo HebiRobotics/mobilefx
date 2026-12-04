@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
- * The traces of the Live Charts' IMU mode: the gyroscope's x, y and z over the last 1000 samples, 5 s at 200 Hz, which the sensors' thread hands
- * to the next frame
+ * The traces of the Live Charts' IMU mode: the gyroscope's x, y, and z over the last 1000 samples, 5 s at 200 Hz. The
+ * sensors' thread hands the samples to the next frame.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -67,7 +67,7 @@ final class ImuData {
         z.publish();
     }
 
-    // the rate asked of the OS, which gives the nearest it has, Android 12 and later at most this
+    // the rate asked of the OS, which gives the nearest it has. Android 12 and later give at most this.
     static final int HZ = 200;
     private static final int WINDOW_SAMPLES = 5 * HZ;
     // the gyroscope's samples of a frame, well above 200 Hz at 30 frames a second

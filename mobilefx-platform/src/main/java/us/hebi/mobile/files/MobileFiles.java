@@ -28,12 +28,12 @@ import java.util.function.LongToIntFunction;
 /**
  * The system's share sheet for files of the app or a text, and its document and photo pickers,
  * which copy what the user picks into a directory of the app. None needs a permission. On
- * Android the module brings a content provider that the receivers of a share read the files
- * through, its authority is the application id plus ".mobile.files".
+ * Android the module adds a content provider, through which the receivers of a share read the
+ * files. Its authority is the application id plus ".mobile.files".
  * <p>
- * Each method names the thread it calls back on, MobilePlatform's class doc has how to move a
- * future to another. In the background Android has no activity to show anything over, a share then
- * does nothing and a pick completes empty at once.
+ * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
+ * future to another thread. In the background Android has no activity to show anything over, so a
+ * share then does nothing and a pick completes empty at once.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -42,7 +42,7 @@ public final class MobileFiles {
 
     /**
      * @return whether files can be shared and picked. False on Android when the app's manifest
-     * lacks the module's provider, which the generated library's manifest brings, and on the desktop
+     * lacks the module's provider, which the generated library's manifest adds, and on the desktop
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
@@ -50,10 +50,10 @@ public final class MobileFiles {
 
     /**
      * Shows the system's share sheet over the app, from any thread. Returns at once and does not
-     * tell whether the user sent the files anywhere.
+     * report whether the user sent the files anywhere.
      *
-     * @param files   existing files. On Android only ones in the app's data directory, which the
-     *                support, documents, cache and temp directories of MobilePlatform are in, others
+     * @param files   existing files. On Android only files in the app's data directory, which holds
+     *                the support, documents, cache, and temp directories of MobilePlatform. Others
      *                reach no receiver. Nothing is shown there while the app has no activity in front
      * @param subject for receivers that have one, mail for example, may be empty
      */
@@ -87,17 +87,17 @@ public final class MobileFiles {
 
     /**
      * Shows the system's document picker over the app, from any thread, and copies the documents
-     * the user picks into the directory under their own names. A file of that name is replaced,
-     * two documents of one name in one pick both stay, the second as name-1.txt.
+     * the user picks into the directory under their own names. A file of that name is replaced.
+     * Two documents with the same name in one pick are both kept, the second as name-1.txt.
      *
      * @param directory  an existing directory of the app
      * @param extensions without the dot and in any case, "hrdf" for example. Documents with
      *                   another one are not copied, and iOS does not let the user pick them.
-     *                   An empty list takes any file
+     *                   An empty list accepts any file
      * @return the copies, completed on the host's main thread and never exceptionally. A document
-     * that could not be copied is left out. Empty on a cancel and when no picker could be shown,
-     * completed already on Android without an activity in front and on the desktop, later on iOS
-     * while another picker is up
+     * that could not be copied is left out. Empty on a cancel and when no picker could be shown:
+     * already completed on Android without an activity in front and on the desktop, and completed
+     * later on iOS while another picker is up
      */
     public static CompletableFuture<List<Path>> pickFiles(Path directory, List<String> extensions) {
         Objects.requireNonNull(directory, "directory");
@@ -116,16 +116,16 @@ public final class MobileFiles {
 
     /**
      * Shows the system's photo picker over the app, from any thread, and copies the photos the user
-     * picks into the directory as pickFiles does, under the names they have in the library where the
-     * system tells them. iOS hands over a HEIC photo as JPEG, since JavaFX cannot read HEIC.
-     * Needs no permission to the photo library.
+     * picks into the directory as pickFiles does. They keep their names in the library where the
+     * system reports them. iOS passes a HEIC photo as JPEG, since JavaFX cannot read HEIC.
+     * Needs no permission for the photo library.
      *
      * @param directory an existing directory of the app
      * @param maxCount  how many photos the user may pick, 1 for a single one. Android's photo picker
      *                  has a lower limit of its own, MediaStore.getPickImagesMaxLimit. Where Android
-     *                  has no photo picker, before 13 without the system update that brings it, the
-     *                  document picker for images picks instead and only the first maxCount are copied
-     * @return the copies, completed as pickFiles' are
+     *                  has no photo picker (before 13 without the system update that adds it), the
+     *                  document picker for images is used instead, and only the first maxCount are copied
+     * @return the copies, completed as in pickFiles
      */
     public static CompletableFuture<List<Path>> pickPhotos(Path directory, int maxCount) {
         Objects.requireNonNull(directory, "directory");
@@ -192,13 +192,13 @@ public final class MobileFiles {
         return 0;
     }
 
-    // 0 when no picker is shown, onPickDone is not called then
+    // 0 when no picker is shown. In that case onPickDone is not called
     private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
         MobileNatives.missing();
         return 0;
     }
 
-    // 0 when no picker is shown, onPickDone is not called then
+    // 0 when no picker is shown. In that case onPickDone is not called
     private static int pickPhotos0(CCharPointer directory, int maxCount, long request) {
         MobileNatives.missing();
         return 0;

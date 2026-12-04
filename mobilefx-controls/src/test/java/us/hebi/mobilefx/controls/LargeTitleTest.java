@@ -48,7 +48,7 @@ public class LargeTitleTest {
             assertEquals(34, ((Label) large.lookup(".label")).getFont().getSize());
             assertEquals("Modules", ((Label) large.lookup(".label")).getText());
 
-            // [px] scrolled, the bar's title's opacity
+            // [px] scrolled, the opacity of the bar's title
             double[][] steps = {{0, 0}, {20, 0}, {39, 0.5}, {53, 1}, {200, 1}};
             for (double[] step : steps) {
                 scrollTo(shell, page.scroll, step[0]);

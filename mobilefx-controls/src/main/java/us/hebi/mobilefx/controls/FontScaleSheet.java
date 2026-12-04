@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 
 /**
  * The platform's theme at the system's text size, as a data: URI for the application's user-agent stylesheet.
- * Each rule with a {@link TextRole}'s style class (_type.scss's type mixin) gets the role's size, each px of a rule
- * with -font-scale-symbol (its symbol mixin) grows as that symbol, the rest stays as is.
+ * Each rule with a {@link TextRole}'s style class (_type.scss's type mixin) gets the role's size. Each px of a rule
+ * with -font-scale-symbol (its symbol mixin) grows as that symbol does. The rest stays as is.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -31,7 +31,8 @@ final class FontScaleSheet {
         return lastSheet;
     }
 
-    // the platform's stylesheet with the size of each role's rule and the lengths of each symbol's rewritten in place
+    // the platform's stylesheet, with the size in each role's rule and the lengths in each symbol's rule rewritten in
+    // place
     private static String theme(MobileOs platform, double scale) {
         String name = MobileTheme.themeResource(platform);
         String css;
@@ -64,7 +65,7 @@ final class FontScaleSheet {
         return out.append(css, copied, css.length()).toString();
     }
 
-    // a symbol UIKit sizes on its own, else one that grows as the text of a role
+    // a symbol that UIKit sizes on its own, else one that grows as the text of a role
     private static double symbolScale(MobileOs platform, String name, double scale) {
         String constant = name.replace('-', '_').toUpperCase(Locale.ROOT);
         for (var symbol : FontScaleTables.IosSymbol.values()) {

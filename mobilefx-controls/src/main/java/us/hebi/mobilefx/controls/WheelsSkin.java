@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@link WheelPicker}s side by side in the middle of the control under one band ("selection") across
- * them all, like UIDatePicker's wheels. The stylesheet hides the band of each wheel, this one is
- * sized as their row and drawn past it by its insets, like a wheel's own.
+ * {@link WheelPicker}s side by side in the middle of the control under one band ("selection") across them all, like
+ * UIDatePicker's wheels. The stylesheet hides the band of each wheel. This band is sized as their row and drawn past
+ * it by its insets, like a wheel's own.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -64,8 +64,8 @@ abstract class WheelsSkin<C extends Control> extends SkinBase<C> {
         }
     }
 
-    // a narrow picker takes the wheels' side padding first, from all alike, then what is still missing from the
-    // widest wheel only, so a long month name shortens while the day and year keep their digits
+    // A narrow picker takes the wheels' side padding first, from all alike. Then it takes what is still missing only
+    // from the widest wheel, so a long month name shortens while the day and year keep their digits.
     private double[] wheelWidths(double width) {
         int count = wheels.size();
         double[] widths = new double[count];

@@ -16,12 +16,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * A ToggleButton as a switch: a track (style class "track") with a thumb ("thumb") that slides
- * across when the selection changes, on iOS with UISwitch's spring, which a quick second tap turns
- * around mid-way, on Android with MaterialSwitch's 250 ms. The text is not shown, the row around it
- * says what the switch does. The themes select it for the style class "switch". A screen reader calls
- * the toggle button a switch. With reduced motion the iOS knob slides without its stretch, as UISwitch's
- * does, without motion it jumps. Public for the stylesheet, not API.
+ * A ToggleButton as a switch: a track (style class "track") with a thumb ("thumb") that slides across when the
+ * selection changes. On iOS it slides with UISwitch's spring, which a quick second tap reverses midway. On Android it
+ * slides with MaterialSwitch's 250 ms. The text is not shown, as the row around it says what the switch does. The
+ * themes select this skin for the style class "switch". A screen reader calls the toggle button a switch. With
+ * reduced motion the iOS knob slides without its stretch, as UISwitch's does. Without motion it jumps. Public for the
+ * stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -44,7 +44,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         control.addEventHandler(KeyEvent.ANY, onKey);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
         Drag.mark(control, this);
-        // the iOS knob stretches while held, which a layout of the track alone does not follow
+        // the iOS knob stretches while held, which a layout of only the track does not follow
         thumb.widthProperty().addListener(onThumbResized);
     }
 
@@ -88,7 +88,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // the control's min height is the touch target, the track sits in its middle
+    // The control's min height is the touch target. The track sits in its middle.
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double trackWidth = snapSizeX(Skins.width(track));
@@ -154,20 +154,20 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // the knob has the finger, a scroller around the switch lets go of it and does not take it later
+    // The knob has the touch. A scroller around the switch releases it and does not take it later.
     private void cancelOthers(MouseEvent event) {
         Gestures.cancel(this, event.getTarget());
     }
 
-    // another gesture took the finger over
+    // another gesture took over the touch
     private void cancel(Event event) {
         if (!Gestures.isCanceling(this)) {
             getSkinnable().disarm();
         }
     }
 
-    // Disarmed in the middle of a drag, the knob goes back without a toggle. A scroller disarms the buttons
-    // under the finger before it cancels them.
+    // Disarmed in the middle of a drag, the knob goes back without a toggle. A scroller disarms the buttons under the
+    // finger before it cancels them.
     private void disarmed() {
         if (!getSkinnable().isArmed() && dragging) {
             dragging = false;
@@ -181,7 +181,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
         }
     }
 
-    // the user's toggle, which UISwitch tells with a tick
+    // the user's toggle, which UISwitch marks with a haptic tick
     private void toggle() {
         var control = getSkinnable();
         boolean before = control.isSelected();
@@ -203,7 +203,7 @@ public class SwitchSkin extends MotionSkin<ToggleButton> {
     private double pressY;
     private double pressPosition;
     private boolean dragging;
-    // past the slop in any direction, no longer a tap
+    // past the slop in any direction, so no longer a tap
     private boolean moved;
 
     // of the position from 0 to 1, about 0.05 px of the thumb's 20 px

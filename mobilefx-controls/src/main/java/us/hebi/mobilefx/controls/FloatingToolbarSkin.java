@@ -29,14 +29,14 @@ import java.util.Map;
 /**
  * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it, 8 dp
  * apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Spacers among the items of a
- * row split them into groups, each with a "group" region behind it. With -mobile-group-capsules, as UIToolbar's
- * floating bar, the groups are the capsules, the toolbar spans the width it is given and the spacers share what is
- * left; without it a spacer is space in the one pill at its preferred width. Collapsing narrows the pill toward the FAB
- * on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), the standard one's with the
- * Views scheme and on iOS, its items clipped inside its padding with the ones at its far end cut off (:1647-1691), so
- * that its shadow and rim stay, and takes the FAB from its min size to its max size with the same progress, as
- * Compose's goes from 56 to 80 dp (:1630). The toolbar keeps its size meanwhile: the pill's full length, the gap and
- * the FAB's min size along it, the FAB's max size across it (:1622, :1658-1662).
+ * row split them into groups, each with a "group" region behind it. With -mobile-group-capsules, as in UIToolbar's
+ * floating bar, the groups are the capsules. The toolbar then spans the width it is given and the spacers share what
+ * is left. Without -mobile-group-capsules a spacer is space in the one pill at its preferred width. Collapsing narrows
+ * the pill toward the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), or the
+ * standard scheme's with the Views scheme and on iOS. The pill's items are clipped inside its padding, and the ones at
+ * its far end are cut off (:1647-1691), so the pill's shadow and rim stay. With the same progress the FAB grows from
+ * its min size to its max size, as Compose's goes from 56 to 80 dp (:1630). The toolbar keeps its size meanwhile: the
+ * pill's full length, the gap, and the FAB's min size along it, and the FAB's max size across it (:1622, :1658-1662).
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -88,7 +88,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // as large when collapsed, as Compose's
+    // as large when collapsed, as in Compose
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = snapSizeX(container.prefWidth(-1));
@@ -109,7 +109,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return topInset + height + bottomInset;
     }
 
-    // as large as its items, as wide as it is given where its groups are capsules
+    // as large as its items, or as wide as it is given where its groups are capsules
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return fills() ? Double.MAX_VALUE : computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -139,7 +139,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             return;
         }
 
-        // the FAB from its min to its max size as the toolbar collapses, unclamped as Compose's lerp
+        // the FAB from its min to its max size as the toolbar collapses, unclamped as in Compose's lerp
         double collapse = 1 - progress.getValue();
         double fabWidth = snapSizeX(fabMinWidth(fab) + (fabMaxWidth(fab) - fabMinWidth(fab)) * collapse);
         double fabHeight = snapSizeY(fabMinHeight(fab) + (fabMaxHeight(fab) - fabMinHeight(fab)) * collapse);
@@ -147,7 +147,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             fab.resize(fabWidth, fabHeight);
         }
 
-        // the pill's end next to the FAB stays, its other end moves toward it
+        // the pill's end next to the FAB stays, and its other end moves toward it
         double shown = Math.clamp(progress.getValue(), 0, 1);
         if (isHorizontal()) {
             double pillWidth = snapSizeX(length * shown);
@@ -178,9 +178,9 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         progress.animateTo(Motion.Token.FAST_SPATIAL.spring(scheme, isReduced()), target);
     }
 
-    // :control-first and :control-last while an end item is not an icon item, which the iOS capsule insets as UIToolbar's,
-    // on each group with spacers, behind the items. Touches between the groups reach the content below, past the
-    // spacers, which are mouse transparent while they are items.
+    // :control-first and :control-last while an end item is not an icon item, which the iOS capsule insets as
+    // UIToolbar's does. Set on each group with spacers, behind the items. Touches between the groups pass the spacers
+    // and reach the content below, since the spacers are mouse transparent while they are items.
     private void updateItems() {
         var list = getSkinnable().getItems();
         boolean grouped = list.stream().anyMatch(FloatingToolbarSkin::isSpacer);
@@ -214,7 +214,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         getSkinnable().pseudoClassStateChanged(GROUPED, grouped);
     }
 
-    // the app's mouse transparency back on the spacers
+    // restores the app's mouse transparency on the spacers
     private void restoreSpacers() {
         spacers.forEach(Node::setMouseTransparent);
         spacers.clear();
@@ -279,8 +279,9 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
     }
 
-    // the items in a row or a column from its start, each centered across it, cut off at the end when it is shorter, in a
-    // row each group within its region's padding and the spacers sharing the width beyond the preferred one
+    // the items in a row or a column from the pane's start, each centered across the pane, and cut off at the end when
+    // the pane is shorter. In a row each group sits within its region's padding, and the spacers share the width beyond
+    // the preferred one
     private final Pane items = new Pane() {
         @Override
         protected double computePrefWidth(double height) {

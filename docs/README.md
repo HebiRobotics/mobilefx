@@ -34,7 +34,7 @@ Start with the [README](../README.md) to learn what MobileFX is. The pages below
 |---|---|
 | [Architecture](architecture.md) | the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, and rendering |
 | [Modules](modules.md) | what each module of the repository is for, and which packages are API |
-| [Writing a module with native code](native-modules.md) | how a jar brings natives, Android classes, permissions, and `Info.plist` entries |
+| [Writing a module with native code](native-modules.md) | how a jar brings native code, Android classes, permissions, and `Info.plist` entries |
 | [CSS reference](../mobilefx-controls/docs/css-reference.md) | the color tokens and the controls' CSS properties |
 | [Styles README](../mobilefx-styles/README.md) | the color roles in full, and building the themes from SCSS |
 | [Pulse notes](../mobilefx-controls/docs/architecture.md), [decisions and measurements](../mobilefx-controls/docs/README.md) | for people who change the controls |

@@ -38,8 +38,8 @@
             <artifactId>reachability-annotations</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- the tests load the controls from fxml. The fxml jar is not part of the mobile images, so it is a test dependency in
-             every profile, without its own JavaFX so the other jars stay the only ones -->
+        <!-- The tests load the controls from fxml. The fxml jar is not part of the mobile images, so it is a test dependency
+             in every profile. It comes without its own JavaFX, so the other jars stay the only ones. -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
@@ -92,7 +92,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Motion.ANDROID is fixed per JVM, Android's motion and the iOS look on Android are tested in a JVM of its own -->
+            <!-- Motion.ANDROID is fixed per JVM, so Android's motion and the iOS look on Android are tested in a JVM of their own -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -106,7 +106,7 @@
                     </systemPropertyVariables>
                 </configuration>
                 <executions>
-                    <!-- MobileTheme.install cannot be undone in a JVM, the classes that install it run in a JVM of their own -->
+                    <!-- MobileTheme.install cannot be undone in a JVM, so the classes that install it run in a JVM of their own -->
                     <execution>
                         <id>default-test</id>
                         <configuration>

@@ -1,5 +1,5 @@
 // iOS natives of MobileSensors, linked into the image: CoreMotion's handlers write records into
-// sensor_buffer, from where the image's pulling thread reads them.
+// sensor_buffer, and the image's pulling thread reads them from that buffer.
 
 #import <CoreMotion/CoreMotion.h>
 #import <Foundation/Foundation.h>
@@ -7,13 +7,13 @@
 #include "mobile_sensors.h"
 #include "sensor_buffer.h"
 
-// Entry point of the image, whose header does not exist yet when this compiles
+// Entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 static const double STANDARD_GRAVITY = 9.80665; // [m/s^2] per g
 
 // Starts and stops under @synchronized(lock). The handlers read the wanted periods without it, so
-// a stop never waits for one
+// a stop never waits for a handler
 static NSObject *lock;
 static CMMotionManager *motion;
 static CMAltimeter *altimeter;
@@ -54,8 +54,8 @@ int mobile_sensors_is_available(int kind) {
     }
 }
 
-// One device motion update has the accelerometer, the linear acceleration, the gyroscope and the
-// orientation, so the four share the shortest period that is wanted
+// One device motion update has the accelerometer, the linear acceleration, the gyroscope, and the
+// orientation, so the four share the shortest wanted period
 static void applyDeviceMotion(void) {
     static const int KINDS[] = {MOBILE_SENSORS_ACCELEROMETER, MOBILE_SENSORS_LINEAR_ACCELERATION, MOBILE_SENSORS_GYROSCOPE,
                                 MOBILE_SENSORS_ORIENTATION};
@@ -93,7 +93,7 @@ static void applyDeviceMotion(void) {
     }];
 }
 
-// Raw, device motion's calibrated field needs a north referenced attitude
+// Raw, since device motion's calibrated field needs a north referenced attitude
 static void applyMagnetometer(int periodMicros) {
     if (periodMicros == 0) {
         [motion stopMagnetometerUpdates];
@@ -180,7 +180,7 @@ static void answerRequests(int granted) {
 }
 
 // The pressure needs Motion & Fitness. 1 allowed, 0 not, otherwise -1 and mobile_platform_permission_result
-// follows on the main thread: the system has no call that asks, the first update shows the question and
+// follows on the main thread. The system has no call that asks, so the first update shows the question and
 // the first data or error is the answer
 int mobile_sensors_request_pressure(long long request) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
@@ -202,7 +202,7 @@ int mobile_sensors_request_pressure(long long request) {
         [pressureRequest startRelativeAltitudeUpdatesToQueue:NSOperationQueue.mainQueue withHandler:^(CMAltitudeData *data, NSError *error) {
             [pressureRequest stopRelativeAltitudeUpdates];
             pressureRequest = nil;
-            // an error is CMErrorMotionActivityNotAuthorized after a no, the status decides any other
+            // an error is CMErrorMotionActivityNotAuthorized after a no, and the status decides any other
             answerRequests(data != nil || CMAltimeter.authorizationStatus == CMAuthorizationStatusAuthorized);
         }];
     });

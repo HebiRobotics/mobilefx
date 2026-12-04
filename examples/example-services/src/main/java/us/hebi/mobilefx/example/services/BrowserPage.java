@@ -17,9 +17,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileBrowser: opens a page, with every option changed, or closes it after 5 s, and signs in against a server in
- * the app on 127.0.0.1 whose /login page has a Continue link that redirects to the callback scheme, or cancels the
- * sign-in after 5 s. The label shows the redirect, closed, cancelled or the error, and how often the browser closed.
+ * MobileBrowser: opens a page with every option changed, or closes it after 5 s. It also signs in against a server in
+ * the app on 127.0.0.1, whose /login page has a Continue link that redirects to the callback scheme, or cancels the
+ * sign-in after 5 s. The label shows the redirect, closed, cancelled, or the error, and how often the browser closed.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

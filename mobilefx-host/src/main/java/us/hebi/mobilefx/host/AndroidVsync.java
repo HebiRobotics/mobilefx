@@ -10,9 +10,9 @@ import org.graalvm.nativeimage.c.function.CFunction;
 
 /**
  * Pulses JavaFX once per frame of the display, from the Choreographer of FxActivity. Monocle has no vsync
- * timer, so quantum pulsed from a 60 Hz timer and again after each frame it rendered, which alternated
- * 4 and 12 ms apart on a 120 Hz display and moved animations in uneven steps. With a refresh period
- * quantum takes the system's vsync, starts its timer without a period and sends no pulses of its own.
+ * timer, so quantum would pulse from a 60 Hz timer and again after each frame it renders. On a 120 Hz display
+ * those pulses alternate 4 and 12 ms apart and move animations in uneven steps. With a refresh period, quantum
+ * takes the system's vsync, starts its timer without a period, and sends no pulses of its own.
  *
  * @author Florian Enner
  * @since 14 Oct 2026

@@ -12,8 +12,8 @@ import us.hebi.mobilefx.sampler.apps.web.WebApp;
 import java.util.Locale;
 
 /**
- * The leading tile of a page's row in the catalog, a glyph in the stroke of {@link Icons} on a colored rounded
- * square as iOS Settings draws its rows, on a secondaryContainer circle as Material's list items (catalog.css)
+ * The leading tile of a page's row in the catalog. It is a glyph in the stroke of {@link Icons}, on a colored rounded
+ * square as in the rows of iOS Settings, or on a secondaryContainer circle as in Material's list items (catalog.css).
  *
  * @author Florian Enner
  * @since 23 Oct 2026

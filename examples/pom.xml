@@ -14,7 +14,7 @@
     <packaging>pom</packaging>
 
     <name>mobile-examples</name>
-    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello and example-hellofx carry their own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in the Gradle library module target/android, on iOS &lt;app.name&gt;.framework</description>
+    <description>The example apps, the target profiles that build the JavaFX apps' images with JavaFX linked in, and the desktop profile. example-hello and example-hellofx carry their own profiles, and the libraries have none. An app sets one CamelCase name, app.name, which is the image's name on every target. The files for the host apps derive from it: lib&lt;snake_case&gt;.so in the Gradle library module target/android on Android, and &lt;app.name&gt;.framework on iOS.</description>
 
     <modules>
         <module>example-hello</module>
@@ -29,8 +29,8 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <!-- The languages of the app's texts, the fallback first (en,de), none for English -->
         <app.languages/>
-        <!-- The directory whose android/ and ios/ are the app's Android and Xcode projects, which the image builds write the
-             files of when they are missing -->
+        <!-- The directory whose android/ and ios/ hold the app's Android and Xcode projects. The image builds write their
+             missing files. -->
         <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir>
         <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug, none to stop at the image -->
         <android.gradle/>
@@ -49,7 +49,7 @@
                     </buildArgs>
                 </configuration>
             </plugin>
-            <!-- the JVM preview names the desktop's support directory after the app and shows its languages -->
+            <!-- the JVM preview gives the desktop's support directory the app's name and shows its languages -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -255,8 +255,8 @@
                 </plugins>
             </build>
         </profile>
-        <!-- The Gradle step of -Pandroid, active when android.gradle names tasks, in the apps and not in this pom, which has no
-             src/; not on android/gradlew, which the first image build writes -->
+        <!-- The Gradle step of -Pandroid, active when android.gradle lists tasks. It activates in the apps and not in this
+             pom, which has no src/. It does not test for android/gradlew, which the first image build writes. -->
         <profile>
             <id>android-gradle</id>
             <activation>

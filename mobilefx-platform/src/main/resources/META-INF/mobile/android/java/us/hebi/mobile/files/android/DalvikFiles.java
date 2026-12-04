@@ -39,11 +39,11 @@ import java.util.UUID;
 
 /**
  * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c): the
- * share sheet, the document picker and the photo picker. Receivers of a share cannot read file
- * URIs since Android 7, so this is also the provider that hands them a content URI for each
+ * share sheet, the document picker, and the photo picker. Since Android 7 receivers of a share
+ * cannot read file URIs, so this is also the provider that gives them a content URI for each
  * shared file in the app's data directory (the support library's FileProvider is not in the
- * app). Not exported, receivers get a read grant per URI. The module's android-manifest.xml
- * declares it.
+ * app). Not exported, so receivers get a read grant per URI. Declared by the module's
+ * android-manifest.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -54,7 +54,7 @@ public final class DalvikFiles extends ContentProvider {
         return context.getPackageManager().resolveContentProvider(context.getPackageName() + AUTHORITY_SUFFIX, 0) != null;
     }
 
-    // Without an activity the app is in the background, where Android 10 lets it start none
+    // Without an activity the app is in the background, where Android 10 lets it start no activity
     static void share(String[] paths, String subject) {
         Activity activity = MobileHost.current();
         if (activity == null) {
@@ -113,10 +113,10 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     /**
-     * Every document is offered: providers such as Downloads, Drive and mail report an extension
-     * without a registered type as octet-stream, so a type filter would hide those
+     * Every document is offered, since providers such as Downloads, Drive, and mail report an
+     * extension without a registered type as octet-stream, and a type filter would hide those
      *
-     * @return false without an activity in front, nativePickDone is not called then
+     * @return false without an activity in front. In that case nativePickDone is not called
      */
     static boolean pick(Context context, String directory, String[] extensions, long request) {
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -127,11 +127,11 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     /**
-     * The system's photo picker where Android has one, from 13 and on the 11 and 12 that system
-     * updates brought it to, else the document picker for images, which cannot be held to the
-     * limit, so only the first maxCount are copied. Not GET_CONTENT, its grant ends before the copies
+     * The system's photo picker where Android has one, from 13 and on 11 and 12 with the system
+     * update that adds it. Else the document picker for images, which cannot be held to the limit,
+     * so only the first maxCount are copied. Not GET_CONTENT, since its grant ends before the copies
      *
-     * @return false without an activity in front, nativePickDone is not called then
+     * @return false without an activity in front. In that case nativePickDone is not called
      */
     static boolean pickPhotos(Context context, String directory, int maxCount, long request) {
         Intent pick;
@@ -232,7 +232,7 @@ public final class DalvikFiles extends ContentProvider {
             staged.delete();
             return null;
         }
-        // Two documents of one name in one pick both stay, the second as name-1.txt
+        // Two documents with the same name in one pick are both kept, the second as name-1.txt
         String name = original;
         for (int n = 1; !names.add(name); n++) {
             name = dot > 0 ? original.substring(0, dot) + '-' + n + original.substring(dot) : original + '-' + n;
@@ -246,7 +246,7 @@ public final class DalvikFiles extends ContentProvider {
         return copy;
     }
 
-    // What the provider calls the document, which a content URI's path does not have to end with
+    // The provider's name for the document. A content URI's path does not have to end with it
     private static String nameOf(ContentResolver resolver, Uri uri, int index) {
         String name = null;
         try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
@@ -254,7 +254,7 @@ public final class DalvikFiles extends ContentProvider {
                 name = cursor.getString(0);
             }
         } catch (RuntimeException e) {
-            // a provider without the column, the copy tells whether it can be read
+            // a provider without the column. The copy shows whether it can be read
         }
         return name == null || name.isEmpty() ? "picked-" + index : name.replace('/', '_');
     }
@@ -266,7 +266,7 @@ public final class DalvikFiles extends ContentProvider {
         return type == null ? "application/octet-stream" : type;
     }
 
-    // Only the app's data directory, a grant for anything else is a bug
+    // Only the app's data directory. A grant for anything else is a bug
     private File fileOf(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();

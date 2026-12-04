@@ -19,7 +19,8 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * Material 3's floating label of a text input skin, as in {@link MaterialTextFieldSkin}, with its rest position overridable.
+ * Material 3's floating label of a text input skin, as in {@link MaterialTextFieldSkin}, with its rest position
+ * overridable.
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -52,18 +53,18 @@ class FloatingLabel {
     void layout(double x, double y, double width, double height) {
         double labelWidth = control.snapSizeX(Math.min(label.prefWidth(-1), width + label.snappedLeftInset() + label.snappedRightInset()));
         double labelHeight = control.snapSizeY(label.prefHeight(-1));
-        // the text where the field's text starts, the background's padding before it
+        // the text where the field's text starts, with the background's padding before it
         label.resizeRelocate(control.snapPositionX(x - label.snappedLeftInset()), control.snapPositionY(restY(y, height, labelHeight)), labelWidth, labelHeight);
         showLabel();
     }
 
-    // at rest on the text's line, in the middle of a filled field (style class "filled"), whose text lies under the
-    // floated label, as Compose's TextField
+    // at rest on the text's line, or in the middle of a filled field (style class "filled"), whose text lies under the
+    // floated label, as in Compose's TextField
     double restY(double y, double height, double labelHeight) {
         return control.getStyleClass().contains("filled") ? (control.getHeight() - labelHeight) / 2 : y + (height - labelHeight) / 2;
     }
 
-    // CSS cannot see the prompt, a field without one is as tall as its outline
+    // CSS cannot see the prompt. A field without one is as tall as its outline
     void updateLabeled() {
         String text = label.getText();
         control.pseudoClassStateChanged(LABELLED, text != null && !text.isEmpty());
@@ -103,7 +104,7 @@ class FloatingLabel {
         }
     }
 
-    // scaled from its left edge, its middle on the outline at the top
+    // scaled from its left edge, with its middle on the outline at the top
     void showLabel() {
         double progress = move.getValue();
         double scale = 1 - (1 - FLOATING_SCALE) * progress;
@@ -111,7 +112,7 @@ class FloatingLabel {
         label.setScaleY(scale);
         double translateX = -label.getWidth() * (1 - scale) / 2;
         if (!Double.isNaN(floatX.get())) {
-            // its text there, the padding before it as in the field
+            // the label's text at floatX, with the label's padding before the text as in the field
             translateX += (floatX.get() - label.snappedLeftInset() - control.getLayoutX() - label.getLayoutX()) * progress;
         }
         label.setTranslateX(translateX);

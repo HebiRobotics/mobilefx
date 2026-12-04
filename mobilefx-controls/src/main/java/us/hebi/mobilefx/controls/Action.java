@@ -22,7 +22,7 @@ public final class Action {
 
     /**
      * @param icon null for none
-     * @param hint null for none, a line that says more, e.g. why it is disabled
+     * @param hint null for none, a line that says more, such as why it is disabled
      */
     public Action(Icon icon, String text, String hint, Runnable onAction, ActionStyle... styles) {
         this.icon = icon;

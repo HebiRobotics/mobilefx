@@ -75,7 +75,7 @@ final class Css {
     }
 
     /**
-     * @return the base's metadata followed by the own, unmodifiable
+     * @return the base's metadata followed by its own, unmodifiable
      */
     @SafeVarargs
     static List<CssMetaData<? extends Styleable, ?>> merge(List<CssMetaData<? extends Styleable, ?>> base,

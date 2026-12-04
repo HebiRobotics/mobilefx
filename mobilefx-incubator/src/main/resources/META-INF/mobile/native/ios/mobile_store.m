@@ -1,17 +1,17 @@
 // iOS natives of MobileStore, linked into the image: the review prompt (SKStoreReviewController) over the
-// window scene in front, asked on the main thread. The store page goes through mobile_platform's openUrl.
+// window scene in front, requested on the main thread. The store page goes through mobile_platform's openUrl.
 
 #import <UIKit/UIKit.h>
 #import <StoreKit/StoreKit.h>
 #include "mobile_platform.h"
 
-// Entry point of the image, which mobile_store_request_review hands over
+// Entry point of the image, passed by mobile_store_request_review
 typedef void (*OnReviewed)(void *thread, long long request, char *error);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnReviewed onReviewed;
 
-// Main thread, a NULL error is a handled request
+// Main thread. A NULL error means the request was handled
 static void answer(long long request, const char *error) {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
@@ -33,7 +33,7 @@ int mobile_store_is_available(void) {
     return 1;
 }
 
-// MobileStore.requestReview in the image calls this directly, the upcall always follows on the main thread
+// Called by MobileStore.requestReview. The upcall always follows on the main thread
 int mobile_store_request_review(long long request, OnReviewed reviewedUpcall) {
     onReviewed = reviewedUpcall;
     dispatch_async(dispatch_get_main_queue(), ^{

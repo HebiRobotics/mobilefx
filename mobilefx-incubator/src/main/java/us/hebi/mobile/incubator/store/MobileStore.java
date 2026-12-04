@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * The app in its store: the system's review prompt (SKStoreReviewController on iOS, Play In-App
  * Review on Android) and the app's store page. Neither system tells the app whether
- * the prompt showed or the user wrote a review. On iOS the App Store id of the app comes from the
+ * the prompt showed or whether the user wrote a review. On iOS the App Store id of the app comes from the
  * build property mobile.app.appStoreId, the number in the app's App Store URL.
  *
  * @author Florian Enner
@@ -30,7 +30,7 @@ public final class MobileStore {
 
     /**
      * @return whether requestReview can ask the system: with the Play Store installed on Android,
-     * always on iOS, never on the desktop
+     * always on iOS, and never on the desktop
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
@@ -38,11 +38,12 @@ public final class MobileStore {
 
     /**
      * Asks the system to show its review prompt over the app, from any thread. The system decides
-     * whether it shows, iOS at most three times a year, Play by its own quota. On Android it shows only
-     * in a build installed from Play, on iOS always in a build run from Xcode and never in TestFlight.
+     * whether the prompt shows: iOS at most three times a year, and Play by its own quota. On
+     * Android it shows only in a build installed from Play. On iOS it always shows in a build run
+     * from Xcode, and never in TestFlight.
      *
      * @return completed on the host's main thread once the system handled the request. Completion does
-     * not mean that the prompt showed or a review was written, both systems hide that. Fails with a
+     * not mean that the prompt showed or a review was written, since both systems hide that. Fails with a
      * MobileServiceException of reason UNAVAILABLE at once on the desktop, and of reason FAILED when
      * the app has no activity or scene in front or Play's review service fails
      */
@@ -66,7 +67,7 @@ public final class MobileStore {
      * Asks the system to open the app's store page, from any thread, and returns at once: the Play
      * Store's on Android, its web page when the phone has no Play Store, and the App Store's review page
      * on iOS. On the desktop the browser shows the App Store's page when mobile.app.appStoreId is set.
-     * A page that does not open is logged, as MobilePlatform.openUrl does.
+     * A page that does not open is logged, as in MobilePlatform.openUrl.
      *
      * @throws IllegalStateException on iOS without a numeric mobile.app.appStoreId
      */
@@ -104,7 +105,8 @@ public final class MobileStore {
         }
     }
 
-    // Upcall on the host's main thread, once per requestReview0 that returned 1. A null error is a handled request
+    // Upcall on the host's main thread, once per requestReview0 that returned 1. A null error means the request was
+    // handled
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void reviewed(IsolateThread thread, long request, CCharPointer error) {
@@ -127,7 +129,7 @@ public final class MobileStore {
         return 0;
     }
 
-    // 0 when the system is not asked, reviewed is not called then
+    // 0 when the system is not asked. In that case reviewed is not called
     private static int requestReview0(long request) {
         MobileNatives.missing();
         return 0;

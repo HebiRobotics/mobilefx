@@ -260,7 +260,8 @@ public class Viewer3dAppTest {
             var q = turn(page, UPRIGHT, 0, 0, 1, 0, false, maxStep);
             maxStep[0] = 0;
 
-            // 50 degrees flatter, where a roll within the screen's plane rolls the view with it, the model staying level
+            // 50 degrees flatter, where a roll within the screen's plane rolls the view with it, the model staying
+            // level
             q = turn(page, q, -50, 1, 0, 0, false, maxStep);
             assertEquals(azimuth, orbit.getAzimuth(), 1e-9);
             assertEquals(50, orbit.getElevation(), 0.06);
@@ -381,7 +382,8 @@ public class Viewer3dAppTest {
             assertEquals(azimuth, orbit.getAzimuth());
             assertEquals(elevation, orbit.getElevation());
 
-            // and a turn of 10 degrees about the upright phone's y in steps of alternating sign turns it as one of a single sign
+            // and a turn of 10 degrees about the upright phone's y in steps of alternating sign turns it as one of a
+            // single sign
             for (int i = 1; i <= 60; i++) {
                 double half = Math.toRadians(Math.min(i, 2) * 5) / 2;
                 double sign = i % 2 == 0 ? 1 : -1;
@@ -509,8 +511,9 @@ public class Viewer3dAppTest {
         Touch.doubleTap(view, view.getWidth() / 2, view.getHeight() / 2);
     }
 
-    // the phone turned about its own axis, or the vertical's where world, in steps of at most 5 degrees and held until the
-    // view settles, w kept positive as in Android's rotation vector, with the view's largest move per sample [deg]
+    // the phone turned about its own axis, or the vertical's where world, in steps of at most 5 degrees and held until
+    // the view comes to rest, w kept positive as in Android's rotation vector, with the view's largest move per sample
+    // [deg]
     private static double[] turn(ViewerPage page, double[] q, double degrees, double axisX, double axisY, double axisZ,
                                  boolean world, double[] maxStep) {
         var orbit = page.getOrbit();
@@ -530,7 +533,7 @@ public class Viewer3dAppTest {
         return q;
     }
 
-    // the phone held still until the view settles
+    // the phone held still until the view comes to rest
     private static void settle(ViewerPage page, int rotation, double[] q) {
         for (int i = 0; i < 80; i++) {
             page.applyTiltSample(rotation, q[0], q[1], q[2], q[3]);

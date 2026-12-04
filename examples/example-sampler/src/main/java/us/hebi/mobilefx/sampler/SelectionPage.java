@@ -115,7 +115,7 @@ final class SelectionPage {
                 section("Menu chip", "MenuChip"), flow(size));
     }
 
-    // a muted caption over the control, as the Icons page's names, together so the caption is no section
+    // a muted caption over the control, as on the Icons page, kept together so the caption is not a section
     private static Node captioned(String caption, Node control) {
         var label = TextRole.CAPTION_1.label(caption);
         label.getStyleClass().add(Styles.TEXT_MUTED);

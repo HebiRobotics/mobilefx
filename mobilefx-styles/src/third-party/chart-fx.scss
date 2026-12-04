@@ -14,7 +14,7 @@
   -fx-padding: 2px 0 8px 0;
 }
 
-/* the accent first, then the theme's tints in their order; tint 1 is the stock accent */
+/* the accent first, then the theme's tints in their order. Tint 1 is the stock accent */
 .chart, .renderer {
   -color-dataset-1: -color-primary;
   -color-dataset-2: -color-tint-2;

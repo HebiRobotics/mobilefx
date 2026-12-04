@@ -3,7 +3,7 @@ package us.hebi.mobile.incubator.notifications;
 import java.util.Objects;
 
 /**
- * The address of the app on this phone that a server sends push messages to, through the service the provider names
+ * The address of the app on this phone that a server sends push messages to, through the provider's service
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -17,8 +17,8 @@ public final class PushToken {
     public static final String APNS = "apns";
 
     /**
-     * @param provider the service that delivers to the token, FCM, APNS or another one's name
-     * @param token    the address as the provider hands it out, an APNs device token in lowercase hex
+     * @param provider the service that delivers to the token: FCM, APNS, or another service's name
+     * @param token    the address as issued by the provider, an APNs device token in lowercase hex
      */
     public PushToken(String provider, String token) {
         this.provider = Objects.requireNonNull(provider, "provider");

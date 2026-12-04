@@ -1,15 +1,15 @@
-// iOS natives of MobileNotifications, linked into the image: UNUserNotificationCenter, whose delegate in
-// mobile_notification_center.m hands over the taps, also the one that started the app.
+// iOS natives of MobileNotifications, linked into the image: UNUserNotificationCenter. Its delegate in
+// mobile_notification_center.m passes on the taps, also the one that started the app.
 
 #import <Foundation/Foundation.h>
 #import <UserNotifications/UserNotifications.h>
 #include "mobile_platform.h"
 #include "mobile_notification_center.h"
 
-// An entry point of the image, whose header does not exist yet when this compiles
+// An entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
-// Entry points of the image, which the calls below hand over
+// Entry points of the image, passed by the calls below
 typedef void (*OnScheduled)(void *thread, long long request, char *error);
 typedef void (*OnPending)(void *thread, long long request, char *records);
 typedef void (*OnTap)(void *thread, char *id, char *payload);
@@ -17,7 +17,7 @@ typedef void (*OnTap)(void *thread, char *id, char *payload);
 // The key of the record of MobileNotifications.encode in a request's userInfo, which marks the requests of the class
 static NSString *const RECORD = @"us.hebi.mobile.notification";
 
-// What iOS keeps of an app's pending requests, the soonest ones
+// How many of an app's pending requests iOS keeps, the soonest ones
 #define LIMIT 64
 
 // The fields of a record in their order
@@ -27,8 +27,8 @@ static NSString *const RECORD = @"us.hebi.mobile.notification";
 #define TIME 3
 #define PAYLOAD 4
 
-// The fields of the one notification of a record, NSNull for null, nil for a record that is not one. Lengths count
-// UTF-16 units, as Java's do
+// The fields of the one notification of a record, NSNull for null, nil for an invalid record. Lengths count
+// UTF-16 units, as in Java
 static NSArray *fieldsOf(NSString *record) {
     NSMutableArray *fields = [NSMutableArray arrayWithCapacity:FIELDS];
     NSUInteger at = 0;
@@ -56,8 +56,8 @@ static NSString *recordOf(UNNotificationRequest *request) {
     return [record isKindOfClass:NSString.class] ? record : nil;
 }
 
-// The completion handler runs on a queue of the center, never the calling thread. The wait is bounded since the
-// caller may be the main or the FX thread and the notification daemon may not answer, which reads as not determined
+// The completion handler runs on a queue of the center, never on the calling thread. The wait is bounded, since the
+// caller may be the main or the FX thread and the notification daemon may not answer. No answer reads as not determined
 static UNAuthorizationStatus authorizationStatus(void) {
     __block UNAuthorizationStatus status = UNAuthorizationStatusNotDetermined;
     dispatch_semaphore_t read = dispatch_semaphore_create(0);
@@ -77,7 +77,7 @@ static int isGranted(UNAuthorizationStatus status) {
             || status == UNAuthorizationStatusEphemeral;
 }
 
-// MobileNotifications calls these directly, on any of its threads
+// Called by MobileNotifications on any of its threads
 int mobile_notifications_is_enabled(void) {
     return isGranted(authorizationStatus());
 }
@@ -119,8 +119,8 @@ static void answerScheduled(OnScheduled onScheduled, long long request, const ch
     }
 }
 
-// The upcall follows on a queue of the center. A time less than a second ahead shows at once, a later one through a
-// calendar trigger in UTC, which iOS matches to the second, so its floored second is always still ahead
+// The upcall follows on a queue of the center. A time less than a second ahead shows at once. A later one goes through
+// a calendar trigger in UTC, which iOS matches to the second, so its floored second is always still ahead
 void mobile_notifications_schedule(long long request, const char *recordChars, OnScheduled onScheduled) {
     @autoreleasepool {
         NSString *record = mobile_platform_copy_string(recordChars);
@@ -193,7 +193,7 @@ void mobile_notifications_cancel(const char *idChars) {
     }
 }
 
-// Only the class's, a push the app showed stays
+// Only the class's notifications. A push the app showed stays
 void mobile_notifications_cancel_all(void) {
     UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
     [center getPendingNotificationRequestsWithCompletionHandler:^(NSArray<UNNotificationRequest *> *pending) {
@@ -217,7 +217,7 @@ void mobile_notifications_cancel_all(void) {
 }
 
 // The taps that came before go to the upcall on the calling thread before this returns, the later ones on the main
-// thread. A code address in the image, valid for the process, so keeping it in the handler is no pointer the caller owns
+// thread. The upcall is a function pointer into the image, valid for the whole process, so the handler can keep it
 void mobile_notifications_listen_for_taps(OnTap tapUpcall) {
     mobile_notification_center_listen(MOBILE_CENTER_LOCAL_TAP, ^(NSString *identifier, NSDictionary *userInfo, BOOL visible) {
         id record = userInfo[RECORD];

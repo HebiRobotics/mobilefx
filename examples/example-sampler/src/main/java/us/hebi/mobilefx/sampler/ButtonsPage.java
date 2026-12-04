@@ -110,8 +110,8 @@ final class ButtonsPage {
         return column(page.toArray(Node[]::new));
     }
 
-    // a row with a FAB, which the button collapses into the FAB and back, a vibrant column of two as Apple Maps' Map
-    // Modes and Tracking, and a page whose toolbar leaves as its list scrolls down
+    // A row with a FAB, which the Collapse button folds into the FAB and back. A vibrant column of two, as Apple Maps'
+    // Map Modes and Tracking. A page whose toolbar goes off the screen as its list scrolls down.
     private static Node floatingToolbars() {
         var row = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
         row.setFab(new FloatingActionButton(Icons.ADD, () -> {
@@ -164,7 +164,7 @@ final class ButtonsPage {
         return button;
     }
 
-    // the size's name under it, as the Icons page's names, at the row's bottom so the names share a line
+    // the size's name under it, as on the Icons page, aligned to the row's bottom so the names share a line
     private static Node fab(FloatingActionButton.Size size, String name) {
         var fab = new FloatingActionButton(Icons.ADD, () -> {
         });

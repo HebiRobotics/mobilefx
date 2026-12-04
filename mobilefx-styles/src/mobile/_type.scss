@@ -82,7 +82,7 @@ $type-android: (
   time-input: 45px, // Display Medium, its text fields
 );
 
-// the roles that are not regular, as TextRole has them; on iOS 500 picks SF Medium and 600 the bold face,
+// the roles that are not regular, as TextRole has them. On iOS 500 picks SF Medium and 600 the bold face,
 // measured on iOS 27 (Typography)
 $weight-ios: (
   headline: semibold,

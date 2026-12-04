@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The style classes small and large of buttons and toggle buttons as UIButton.Configuration's small and large sizes on
- * iOS and Compose's ExtraSmall and Medium buttons on Android, the small capsule inside the same touch target
+ * iOS. On Android they are Compose's ExtraSmall and Medium buttons. The small capsule sits inside the same touch
+ * target.
  *
  * @author Florian Enner
  * @since 25 Oct 2026

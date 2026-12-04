@@ -40,12 +40,12 @@ import java.util.function.Consumer;
 import static us.hebi.mobilefx.host.internal.FxThread.checkThread;
 
 /**
- * MediaPlayer as AVPlayer and media3 ExoPlayer: plays audio or video from a source. The source is a URI with a scheme:
- * file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource's URL from
+ * Plays audio or video from a source, with AVPlayer on iOS and media3 ExoPlayer on Android. The source is a URI with
+ * a scheme: file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource's URL from
  * getClass().getResource("clip.mp4").toExternalForm(). Android recognizes HLS by an .m3u8 path, and both systems block
- * cleartext http by default. Use it from the FX thread only, other threads get an IllegalStateException. The
- * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
- * play() before the media is ready starts it once ready. Ready, playing and buffering follow the platform's player
+ * cleartext http by default. Use it from the FX thread only. Other threads get an IllegalStateException. The
+ * constructor prepares the media at once, paused, and first copies a classpath source into the cache directory. A
+ * play() before the media is ready starts it once ready. Ready, playing, and buffering follow the platform's player
  * rather than the calls, so a pause by the system (audio focus, a call, headphones unplugged) ends playing.
  * The player pauses when the app goes to the background, and at the end unless looping, where play() starts over. A
  * player stays open until close(). On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after
@@ -99,7 +99,7 @@ public final class MediaPlayer implements AutoCloseable {
         return headers;
     }
 
-    /** Plays from the current time, from the start once the media ended without looping */
+    /** Plays from the current time, or from the start once the media ended without looping */
     public void play() {
         checkThread();
         if (!usable()) {
@@ -140,7 +140,7 @@ public final class MediaPlayer implements AutoCloseable {
         seekTo(Math.max(0, millis));
     }
 
-    /** Stops and frees the native player, later calls and events do nothing. Idempotent */
+    /** Stops and frees the native player. Later calls and events do nothing. Idempotent */
     @Override
     public void close() {
         checkThread();
@@ -168,7 +168,7 @@ public final class MediaPlayer implements AutoCloseable {
         rate.set(value);
     }
 
-    /** The playback speed, at most 8. NaN and values not above zero are ignored */
+    /** The playback speed, at most 8. NaN and values of zero or less are ignored */
     public DoubleProperty rateProperty() {
         return rate;
     }
@@ -207,7 +207,7 @@ public final class MediaPlayer implements AutoCloseable {
         looping.set(value);
     }
 
-    /** Starts over at the end instead of pausing there */
+    /** Starts over at the end instead of pausing */
     public BooleanProperty loopingProperty() {
         return looping;
     }
@@ -408,7 +408,7 @@ public final class MediaPlayer implements AutoCloseable {
         seek0(id, Math.round(millis));
     }
 
-    // the player no longer makes sound, so it need not pause in the background
+    // the player no longer makes sound, so it does not need to pause in the background
     private void rested() {
         if (active) {
             active = false;

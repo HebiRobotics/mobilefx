@@ -3,7 +3,7 @@ package us.hebi.mobile.incubator.notifications;
 import java.util.Objects;
 
 /**
- * A tap on a notification of the app that opened it, see MobileNotifications.getLaunchTap
+ * A tap on one of the app's notifications that opened the app, see MobileNotifications.getLaunchTap
  *
  * @author Florian Enner
  * @since 2 Dec 2026

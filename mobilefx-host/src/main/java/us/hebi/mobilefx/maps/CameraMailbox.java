@@ -25,8 +25,9 @@ final class CameraMailbox {
     }
 
     /**
-     * Queues the camera while holding this lock, its corners then by corner() and the slots by send(). A move after
-     * a queued move takes its slot, and a full mailbox drops its oldest queued move, or grows when it holds none
+     * Queues the camera while holding this lock, then the camera's corners by corner() and the slots by send(). A move
+     * after a queued move takes that move's slot, and a full mailbox drops its oldest queued move, or grows when it
+     * holds none
      */
     void post(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
             boolean gesture, long sequence, int count) {

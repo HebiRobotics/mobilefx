@@ -7,9 +7,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The software keyboard's settings of a node, after UIKit's UITextInputTraits: which keys it offers, its return key,
- * corrections, capitalization, what the system fills in and whether iOS shows a bar with Done over them. The host reads them each time the node gets the focus, so a change takes effect
- * from the next time. In FXML they are attributes of the node, as GridPane's, e.g.
- * {@code <TextField InputTraits.keyboard="NUMBER"/>}.
+ * corrections, capitalization, what the system fills in, and whether iOS shows a bar with Done over the keys. The host
+ * reads them each time the node gets the focus, so a change takes effect from the next time. In FXML they are
+ * attributes of the node, as GridPane's are, for example {@code <TextField InputTraits.keyboard="NUMBER"/>}.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -18,13 +18,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public final class InputTraits {
 
     /**
-     * What a node's text is typed with, for a software keyboard that offers those keys. It is the keys the user
-     * is offered, not a limit on what the node takes
+     * The keys a software keyboard offers for a node's text. They do not limit what the node accepts
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Keys {
         /**
-         * No software keyboard, for a node that the app has its own keys for
+         * No software keyboard, for a node with the app's own keys
          */
         NONE,
         TEXT,
@@ -41,26 +40,26 @@ public final class InputTraits {
          */
         DECIMAL,
         /**
-         * Digits, the decimal separator and a sign. iOS has no number pad with a minus, there it is
-         * the numbers page of the full keyboard
+         * Digits, the decimal separator, and a sign. iOS has no number pad with a minus, so it uses the numbers page of
+         * the full keyboard
          */
         SIGNED_DECIMAL,
         /**
-         * The phone pad, with the number from the contact card offered: iOS's telephone number content type,
+         * The phone pad, which offers the number from the contact card: iOS's telephone number content type and
          * Android's phone autofill hint
          */
         PHONE,
         EMAIL,
         URL,
         /**
-         * Digits and the separators of a date. On Android the text keyboard, Samsung's date keypad has digits only,
-         * without the separator. iOS has no date pad, there it is the numbers page of the full keyboard
+         * Digits and the separators of a date. Android uses the text keyboard, since Samsung's date keypad has digits
+         * only, without the separator. iOS has no date pad, so it uses the numbers page of the full keyboard
          */
         DATE,
         /**
-         * Digits of a code sent by message, the number pad with the code offered from the message: on iOS the content
-         * type oneTimeCode, on Android the autofill hint smsOTPCode. The iPad shows the full keyboard, as its number
-         * pad has no room for the code. Hosts that do not know it yet show the text keyboard
+         * Digits of a code sent by message. The number pad offers the code from the message, through the content type
+         * oneTimeCode on iOS and the autofill hint smsOTPCode on Android. The iPad shows the full keyboard, as its
+         * number pad has no room for the code. Hosts that do not support it yet show the text keyboard
          */
         ONE_TIME_CODE,
         /**
@@ -71,10 +70,11 @@ public final class InputTraits {
     }
 
     /**
-     * The return key of a node's keyboard, UIKit's UIReturnKeyType and Compose's ImeAction. Each sends Enter, which
-     * fires a text field's action, and puts the keyboard down, except {@link #NEXT}. A text area's is a new line by default,
-     * one set to an action fires an ActionEvent at the area instead, which a multiline FormField runs its action for. A
-     * text area keeps the keyboard for Go, Search and Send, only Done puts it down, as Compose's default actions
+     * The return key of a node's keyboard, as UIKit's UIReturnKeyType. Compose calls it ImeAction. Each sends Enter,
+     * which fires a text field's action, and puts the keyboard down, except {@link #NEXT}. A text area's return key is
+     * a new line by default. One set to an action fires an ActionEvent at the area instead, and a multiline FormField
+     * runs its action for it. A text area keeps the keyboard for Go, Search, and Send. Only Done puts it down, as with
+     * Compose's default actions
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ReturnKey {
@@ -93,8 +93,8 @@ public final class InputTraits {
     }
 
     /**
-     * What a node's keyboard starts in upper case, UIKit's UITextAutocapitalizationType and Compose's
-     * KeyboardCapitalization
+     * What a node's keyboard starts in upper case, as UIKit's UITextAutocapitalizationType. Compose calls it
+     * KeyboardCapitalization.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Capitalization {
@@ -105,15 +105,15 @@ public final class InputTraits {
     }
 
     /**
-     * What a node's text is, for the system to offer it from the user's passwords, contact card and messages:
-     * UIKit's UITextContentType and Android's autofill hints. Android has no hint for a web address
+     * What a node's text is, so the system can offer it from the user's passwords, contact card, and messages. These
+     * are UIKit's UITextContentType and Android's autofill hints. Android has no hint for a web address
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ContentType {
         USERNAME,
         PASSWORD,
         /**
-         * A password the user makes up, for which iOS suggests a strong one
+         * A new password chosen by the user, for which iOS suggests a strong one
          */
         NEW_PASSWORD,
         ONE_TIME_CODE,
@@ -129,9 +129,9 @@ public final class InputTraits {
     }
 
     /**
-     * The keys a node's text is typed with, null for the default: text, or the password keyboard for a password
-     * field. A control whose text is a number, a date or a code sets its own, e.g. an editable Spinner, a DatePicker,
-     * a OneTimeCodeField and a field with one of the InputMasks.
+     * The keys a node's text is typed with, null for the default. The default is text, or the password keyboard for a
+     * password field. A control whose text is a number, a date, or a code sets its own, such as an editable Spinner, a
+     * DatePicker, a OneTimeCodeField, and a field with one of the InputMasks.
      */
     public static void setKeyboard(Node node, Keys keys) {
         if (keys != null) {
@@ -162,8 +162,8 @@ public final class InputTraits {
 
     /**
      * Whether a node's keyboard corrects and predicts words, UIKit's autocorrectionType and Compose's
-     * autoCorrectEnabled. Null for the default: on for {@link Keys#TEXT}, off for every other keys. Off also takes
-     * away iOS's spell checking, smart quotes and dashes and Android's suggestions.
+     * autoCorrectEnabled. Null for the default, which is on for {@link Keys#TEXT} and off for all other keys. Off also
+     * turns off iOS's spell checking, smart quotes, and dashes, and Android's suggestions.
      */
     public static void setAutocorrect(Node node, Boolean autocorrect) {
         if (autocorrect != null) {
@@ -178,9 +178,9 @@ public final class InputTraits {
     }
 
     /**
-     * What a node's keyboard starts in upper case, null for the default: {@link Capitalization#CHARACTERS} for
-     * {@link Keys#CHARACTERS}, and for {@link Keys#TEXT} the platform's, sentences on iOS and none on Android
-     * as Compose's. Android capitalizes the text keys only.
+     * What a node's keyboard starts in upper case, null for the default. The default is
+     * {@link Capitalization#CHARACTERS} for {@link Keys#CHARACTERS}. For {@link Keys#TEXT} it is the platform's:
+     * sentences on iOS, and none on Android as in Compose. Android capitalizes the text keys only.
      */
     public static void setCapitalization(Node node, Capitalization capitalization) {
         if (capitalization != null) {
@@ -195,9 +195,9 @@ public final class InputTraits {
     }
 
     /**
-     * What a node's text is, null for the default: that of the keys {@link Keys#PASSWORD}, {@link Keys#PHONE},
-     * {@link Keys#EMAIL}, {@link Keys#URL} and {@link Keys#ONE_TIME_CODE}, none for the others. iOS offers saved
-     * passwords only to an app with the associated domains entitlement of its website.
+     * What a node's text is, null for the default. The keys {@link Keys#PASSWORD}, {@link Keys#PHONE},
+     * {@link Keys#EMAIL}, {@link Keys#URL}, and {@link Keys#ONE_TIME_CODE} set their own, the others none. iOS offers
+     * saved passwords only to an app with the associated domains entitlement of its website.
      */
     public static void setContentType(Node node, ContentType contentType) {
         if (contentType != null) {
@@ -212,10 +212,10 @@ public final class InputTraits {
     }
 
     /**
-     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus as
-     * {@link #setBlurOnKeyboardHide} says. On iOS only, Android's keyboards have their action key. Null for the
-     * default: the bar for the keys without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL},
-     * {@link Keys#PHONE} and {@link Keys#ONE_TIME_CODE}, which has the full keyboard on the iPad and no bar there.
+     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus as set by
+     * {@link #setBlurOnKeyboardHide}. iOS only, since Android's keyboards have their action key. Null for the default,
+     * which shows the bar for the keys without a return key: {@link Keys#NUMBER}, {@link Keys#DECIMAL},
+     * {@link Keys#PHONE}, and {@link Keys#ONE_TIME_CODE}. On the iPad the last has the full keyboard and no bar.
      */
     public static void setKeyboardAccessory(Node node, Boolean accessory) {
         if (accessory != null) {
@@ -230,10 +230,10 @@ public final class InputTraits {
     }
 
     /**
-     * Whether a node gives up the focus when its software keyboard goes down, by the Done key, the system's back or a
-     * swipe, so that no caret is left. Null for the default: on iOS, where a field resigns first responder with its
-     * keyboard, not on Android, where the field keeps the focus, e.g. true for a messenger's composer on Android. Read
-     * when the keyboard goes down.
+     * Whether a node gives up the focus when its software keyboard goes down by the Done key, the system's back, or a
+     * swipe, so that no caret is left. Null for the default. The default is on for iOS, where a field resigns first
+     * responder with its keyboard. It is off for Android, where the field keeps the focus. A messenger's composer
+     * on Android sets it to true, for example. Read when the keyboard goes down.
      */
     public static void setBlurOnKeyboardHide(Node node, Boolean blur) {
         if (blur != null) {
@@ -253,11 +253,11 @@ public final class InputTraits {
     }
 
     /**
-     * What a finger that scrolls a ScrollPane or a ListView does to the software keyboard, as UIScrollView's
-     * keyboardDismissMode. ON_DRAG hands the focus of the field with the keyboard to the scene's root, which keeps its
-     * text. Null for the default: ON_DRAG on iOS, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its
-     * ScrollView and List, where UIKit's default is none; NONE on Android, as Compose's scrolling. Read when the drag
-     * starts.
+     * What a drag that scrolls a ScrollPane or a ListView does to the software keyboard, as UIScrollView's
+     * keyboardDismissMode. ON_DRAG hands the focus of the field with the keyboard to the scene's root, and the field
+     * keeps its text. Null for the default. On iOS that is ON_DRAG, as SwiftUI's scrollDismissesKeyboard automatic of
+     * iOS 16 for its ScrollView and List. UIKit's default is none. On Android it is NONE, as in Compose's scrolling.
+     * Read when the drag starts.
      */
     public static void setKeyboardDismissMode(Node node, KeyboardDismissMode mode) {
         if (mode != null) {
@@ -277,8 +277,9 @@ public final class InputTraits {
     }
 
     /**
-     * The rows a text area grows to with its text before it scrolls, from its pref row count, as a chat composer: the
-     * UITextView of iOS's Messages, Compose's maxLines. 0 for none, the default, where it keeps its pref row count.
+     * The rows a text area grows to with its text before it scrolls, starting from its pref row count, as a chat
+     * composer does. Compare the UITextView of iOS's Messages. Compose has maxLines for it. 0 for none, the default,
+     * where it keeps its pref row count.
      */
     public static void setMaxRows(TextArea area, int rows) {
         if (rows > 0) {
@@ -294,19 +295,19 @@ public final class InputTraits {
     }
 
     /**
-     * Gives a node the focus with its software keyboard up, e.g. for a reply that a tap elsewhere starts. The keyboard
-     * comes up by itself only for a tap on the node or a tap that moved the focus to it, and for the Next key's move to
-     * the next field. A focus that the app or JavaFX moves, by requestFocus or to the first control once the focus
-     * owner left the scene, leaves it down, as both platforms never move the focus to a text implicitly. On the
-     * desktop the node's requestFocus.
+     * Gives a node the focus with its software keyboard up, for example for a reply started by a tap elsewhere. The
+     * keyboard comes up by itself only for a tap on the node or a tap that moved the focus to it, and for the Next
+     * key's move to the next field. When the app or JavaFX moves the focus, by requestFocus or to the first control
+     * after the focus owner left the scene, the keyboard stays down. Neither platform moves the focus to a text
+     * implicitly. On the desktop this is the node's requestFocus.
      */
     public static void showKeyboard(Node node) {
         MobileTheme.showKeyboard(node);
     }
 
     /**
-     * Puts the software keyboard away if the node or a node in it has it, e.g. after sending a message. Does nothing on
-     * the desktop.
+     * Puts the software keyboard away if the node or a node in it has it, for example after sending a message. Does
+     * nothing on the desktop.
      */
     public static void hideKeyboard(Node node) {
         MobileTheme.hideKeyboard(node);

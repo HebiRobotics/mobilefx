@@ -40,21 +40,21 @@ import java.util.regex.Pattern;
 
 /**
  * What the host app tells the image: where it may write, which device and screen it runs on,
- * and whether it is in the foreground. The host's start (MobileHost.start on Android,
- * mobile_platform_start on iOS) creates the isolate and calls mobile_platform_init before any
- * other Java code runs.
+ * and whether it is in the foreground. The host creates the isolate at its start (MobileHost.start
+ * on Android, mobile_platform_start on iOS) and calls mobile_platform_init before any other Java
+ * code runs.
  * <p>
- * The platform's thread, which calls the listeners and completes the futures, is the main thread on
- * both systems: UIKit's on iOS and the app's UI thread on Android. A listener added with an executor
- * runs on that instead, Platform::runLater for an FX app, and a future moves on with
- * thenAcceptAsync(action, executor).
+ * Listeners are called and futures are completed on the platform's thread. That is the main thread
+ * on both systems, UIKit's on iOS and the app's UI thread on Android. A listener added with an
+ * executor runs on that executor instead, such as Platform::runLater in an FX app. A future moves to
+ * another thread with thenAcceptAsync(action, executor).
  *
  * @author Florian Enner
  * @since 10 Oct 2026
  */
 public final class MobilePlatform {
 
-    /** What getAppState answers, in the order of mobile_platform_app_state's codes */
+    /** Values of getAppState, in the order of the codes of mobile_platform_app_state */
     public enum AppState {
         /** in front and taking input */
         ACTIVE,
@@ -68,7 +68,7 @@ public final class MobilePlatform {
     }
 
     /**
-     * What getBatteryState answers, UNKNOWN while the system does not tell, as in a simulator
+     * Values of getBatteryState. UNKNOWN while the system does not report it, as in a simulator
      */
     public enum BatteryState {
         UNKNOWN,
@@ -83,8 +83,8 @@ public final class MobilePlatform {
     }
 
     /**
-     * What getThermalState answers, on the scale of iOS's NSProcessInfoThermalState. Android's
-     * light and moderate are fair, its severe is serious and all above is critical
+     * Values of getThermalState, on the scale of iOS's NSProcessInfoThermalState. On Android, light
+     * and moderate map to FAIR, severe to SERIOUS, and everything above to CRITICAL
      */
     public enum ThermalState {
         NOMINAL,
@@ -98,14 +98,14 @@ public final class MobilePlatform {
     }
 
     /**
-     * Whether this is an Android image, constant while the image is built
+     * Whether this is an Android image, a constant at image build time
      */
     public static boolean isAndroid() {
         return inImage() && Platform.includedIn(Platform.ANDROID.class);
     }
 
     /**
-     * Whether this is an iOS image, constant while the image is built
+     * Whether this is an iOS image, a constant at image build time
      */
     public static boolean isIos() {
         return inImage() && Platform.includedIn(Platform.IOS.class);
@@ -118,8 +118,8 @@ public final class MobilePlatform {
         return isAndroid() || isIos();
     }
 
-    // ImageInfo.inImageCode of a phone's image, which a desktop class path without the provided nativeimage jar can
-    // call. True by MobilePlatformSubstitutions
+    // ImageInfo.inImageCode for phone images, callable on a desktop class path without the provided nativeimage jar.
+    // MobilePlatformSubstitutions makes it true
     static boolean inImage() {
         return false;
     }
@@ -133,9 +133,9 @@ public final class MobilePlatform {
     }
 
     /**
-     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library. The desktop's
-     * data directory named after mobile.app.name (%APPDATA%, ~/Library/Application Support or
-     * $XDG_DATA_HOME), which it creates, or user.dir without it
+     * App-private storage that persists, also user.home: Android's filesDir, iOS's Library. On the
+     * desktop the data directory named after mobile.app.name (%APPDATA%, ~/Library/Application Support,
+     * or $XDG_DATA_HOME), created if missing, or user.dir without mobile.app.name
      */
     public static Path getSupportDirectory() {
         Path directory = supportDirectory;
@@ -177,9 +177,9 @@ public final class MobilePlatform {
     }
 
     /**
-     * Storage for the user's files: Documents on iOS, which the Files app shows when the app's
+     * Storage for the user's files. On iOS it is Documents, shown in the Files app when the app's
      * Info.plist has UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace. Android has no
-     * such folder for an app, there it is the support directory. user.home on the desktop
+     * such folder for an app, so on Android it is the support directory. user.home on the desktop
      */
     public static Path getDocumentsDirectory() {
         return orProperty(documentsDirectory, "user.home");
@@ -240,7 +240,7 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return "iOS", "iPadOS" or "Android". Empty on the desktop
+     * @return "iOS", "iPadOS", or "Android". Empty on the desktop
      */
     public static Optional<String> getOsName() {
         return Optional.ofNullable(osName);
@@ -273,7 +273,7 @@ public final class MobilePlatform {
         return build == null || build.isEmpty() ? Optional.empty() : Optional.of(build);
     }
 
-    // The Implementation-Version of the java launcher's -jar file or main class, of sun.java.command. Empty for none
+    // The Implementation-Version of the -jar file or main class in sun.java.command. Empty for none
     static String manifestVersion(String command) {
         Matcher jarFile = JAR_COMMAND.matcher(command);
         String main = command.split(" ", 2)[0];
@@ -285,7 +285,7 @@ public final class MobilePlatform {
                     version = manifest == null ? null : manifest.getMainAttributes().getValue("Implementation-Version");
                 }
             } else if (!main.isEmpty() && !main.equals(MAVEN_LAUNCHER)) {
-                // -m names module/class
+                // -m passes module/class
                 String name = main.substring(main.indexOf('/') + 1);
                 version = Class.forName(name, false, ClassLoader.getSystemClassLoader()).getPackage().getImplementationVersion();
             }
@@ -296,14 +296,14 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return [px] width of the whole screen the way it is turned now
+     * @return [px] width of the whole screen in its current orientation
      */
     public static int getScreenWidth() {
         return screenWidth;
     }
 
     /**
-     * @return [px] height of the whole screen the way it is turned now
+     * @return [px] height of the whole screen in its current orientation
      */
     public static int getScreenHeight() {
         return screenHeight;
@@ -317,15 +317,16 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return the system's text size setting, unclamped: Android's Configuration.fontScale, on iOS Body's point
-     * size over 17. 1.0 on the desktop and before the first report
+     * @return the system's text size setting, unclamped: Android's Configuration.fontScale, on iOS the point
+     * size of the Body text style divided by 17. 1.0 on the desktop and before the first report
      */
     public static double getFontScale() {
         return fontScale;
     }
 
     /**
-     * Whether the app's interface is turned sideways, which a phone lying flat does not tell
+     * Whether the app's interface is turned sideways. It follows the interface, since a phone lying flat
+     * does not report an orientation
      */
     public static boolean isLandscape() {
         return landscape;
@@ -363,7 +364,7 @@ public final class MobilePlatform {
 
     /**
      * Whether a password field shows the last typed character for a moment: Android's Show passwords setting,
-     * always true on iOS which has no such setting, false on the desktop.
+     * always true on iOS, which has no such setting, and false on the desktop.
      */
     public static boolean isShowPasswords() {
         return showPasswords;
@@ -371,7 +372,7 @@ public final class MobilePlatform {
 
     /**
      * @param listener called after the screen size, the density, the text size, the orientation, the display
-     *                 rotation, the dark appearance, reduced motion, cross-fade or show passwords changed, with the
+     *                 rotation, the dark appearance, reduced motion, cross-fade, or show passwords changed, with the
      *                 getters already updated
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
      *                 platform's thread
@@ -385,21 +386,21 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return [%] charge of the battery from 0 to 100, NaN while the system does not tell, as in a simulator
+     * @return [%] charge of the battery from 0 to 100, NaN while the system does not report it, as in a simulator
      */
     public static double getBatteryLevel() {
         return batteryLevel;
     }
 
     /**
-     * Whether the battery charges, UNKNOWN while the system does not tell, as in a simulator
+     * Whether the battery charges, UNKNOWN while the system does not report it, as in a simulator
      */
     public static BatteryState getBatteryState() {
         return batteryState;
     }
 
     /**
-     * How far the system is into slowing the phone down for its heat. NOMINAL before Android 10
+     * How much the system slows the phone down because of heat. NOMINAL before Android 10
      */
     public static ThermalState getThermalState() {
         return thermalState;
@@ -420,7 +421,8 @@ public final class MobilePlatform {
     }
 
     /**
-     * The orientations the app keeps to. A landscape side is named by the way the phone is turned from portrait
+     * The orientations the app stays in. A landscape side is named after the direction the phone is turned from
+     * portrait
      */
     public enum OrientationLock {
         /**
@@ -446,7 +448,7 @@ public final class MobilePlatform {
          */
         ALL
 
-        // MobileHost and mobile_platform.m know these by their order
+        // MobileHost and mobile_platform.m use the ordinals
     }
 
     /**
@@ -463,7 +465,7 @@ public final class MobilePlatform {
         keepScreenOn0(on ? 1 : 0);
     }
 
-    /** What setAppearance takes */
+    /** Values for setAppearance */
     public enum Appearance {
         SYSTEM,
         LIGHT,
@@ -471,9 +473,9 @@ public final class MobilePlatform {
     }
 
     /**
-     * For an app with its own light or dark setting, from any thread: the icons of the status and the
-     * navigation bar on Android, on iOS the style of the windows, which their status bar, the keyboard
-     * and the system's sheets follow. isDark keeps telling what the system is set to
+     * For an app with its own light or dark setting, from any thread. On Android it sets the icons of the
+     * status and the navigation bar. On iOS it sets the style of the windows, which their status bar, the
+     * keyboard, and the system's sheets follow. isDark still reports the system's setting
      *
      * @param appearance SYSTEM follows the system, as without a call
      */
@@ -488,9 +490,9 @@ public final class MobilePlatform {
     /**
      * Apps with JavaFX use MobileFx.setBackHandler, which calls the handler on the FX thread
      *
-     * @param handler called on the platform's thread for Android's system back, true if the app went back
-     *                itself. Without one or on false the app goes to the background, as the system does for
-     *                a launcher's root activity since Android 12. iOS has no system back
+     * @param handler called on the platform's thread for Android's system back. Returns true if the app went
+     *                back itself. Without a handler or on false the app goes to the background, as the system
+     *                does for a launcher's root activity since Android 12. iOS has no system back
      */
     public static void setBackHandler(BooleanSupplier handler) {
         backHandler = handler;
@@ -505,7 +507,7 @@ public final class MobilePlatform {
     }
 
     /**
-     * What a haptic feedback tells, played as the system plays it for its own controls. On Android
+     * Kinds of haptic feedback, played as the system plays them for its own controls. On Android
      * they follow the system's touch feedback setting and need no VIBRATE permission
      */
     public enum Haptic {
@@ -515,7 +517,7 @@ public final class MobilePlatform {
         SELECTION,
         /** a long press that opened a menu: UIImpactFeedbackGenerator medium, LONG_PRESS */
         LONG_PRESS,
-        /** a drag went past the point where letting go acts: UIImpactFeedbackGenerator medium, GESTURE_THRESHOLD_ACTIVATE from Android 14 */
+        /** a drag went past the point where releasing it acts: UIImpactFeedbackGenerator medium, GESTURE_THRESHOLD_ACTIVATE from Android 14 */
         THRESHOLD,
         /** a switch turned on: UIImpactFeedbackGenerator light, TOGGLE_ON from Android 14 */
         TOGGLE_ON,
@@ -530,15 +532,15 @@ public final class MobilePlatform {
     }
 
     /**
-     * Plays the feedback from any thread. The kinds that an older Android lacks play its nearest
+     * Plays the feedback from any thread. On older Android versions a missing kind plays the nearest one
      */
     public static void haptic(Haptic kind) {
         haptic0(kind.ordinal());
     }
 
     /**
-     * The OS's monotonic clock that stamps sensor samples, locations and camera frames, and touches
-     * on iOS. Not System.nanoTime's
+     * The OS's monotonic clock used for the timestamps of sensor samples, locations, camera frames, and
+     * touches on iOS. Not the clock of System.nanoTime
      *
      * @return [ns] now: elapsedRealtimeNanos on Android, which counts deep sleep, and
      * mach_absolute_time in ns on iOS, which stops while the phone sleeps. System.nanoTime on the desktop
@@ -548,18 +550,18 @@ public final class MobilePlatform {
     }
 
     /**
-     * Opens the app's page of the system's settings, where the user grants a permission that an
-     * earlier question was denied
+     * Opens the app's page in the system's settings, where the user can grant a permission that was
+     * denied earlier
      */
     public static void openAppSettings() {
         openAppSettings0();
     }
 
     /**
-     * The pattern of the system's formatter for a date, a time or both in the user's locale and settings, from
-     * any thread. iOS's NSDateFormatter, which UIKit's controls write with, has a table of the styles of its own,
-     * e.g. "dd.MM.y" for the medium date of English in Austria where the JDK's CLDR has "d MMM y". Android's
-     * controls format with CLDR as the JDK does, so it has none.
+     * The pattern of the system's formatter for a date, a time, or both in the user's locale and settings, from
+     * any thread. iOS's NSDateFormatter, used by UIKit's controls, has its own table of styles, e.g. "dd.MM.y" for
+     * the medium date of English in Austria where the JDK's CLDR has "d MMM y". Android's controls format with
+     * CLDR like the JDK, so there is no pattern on Android.
      *
      * @param dateStyle null for no date
      * @param timeStyle null for no time
@@ -572,10 +574,10 @@ public final class MobilePlatform {
     }
 
     /**
-     * Whether the user's times are on a 24-hour clock: Android's and iOS's 24-hour setting, which the hosts hand to
-     * the image at its start as the format locale's hour cycle, user.extensions.format's u-hc. A later change of the
-     * setting shows after a restart, as in the JDK's formats. On the desktop the default format locale's hour cycle,
-     * else the hours of its short time
+     * Whether the user's times are on a 24-hour clock. On Android and iOS the hosts pass the 24-hour setting to the
+     * image at its start as the hour cycle of the format locale (u-hc in user.extensions.format). A later change of
+     * the setting shows after a restart, as in the JDK's formats. On the desktop it is the hour cycle of the default
+     * format locale, or else the hours of its short time
      */
     public static boolean is24HourFormat() {
         return is24HourFormat(Locale.getDefault(Locale.Category.FORMAT));
@@ -607,8 +609,8 @@ public final class MobilePlatform {
 
     /**
      * Opens a URL in the app the system has for it, from any thread: the browser for https, mail
-     * for mailto and the phone for tel. On a phone it returns at once and does not tell whether an
-     * app took it, the host logs when none could. On the desktop java.awt.Desktop browses to it.
+     * for mailto, and the phone for tel. On a phone it returns at once and does not report whether an
+     * app opened it. The host logs when none could. On the desktop java.awt.Desktop browses to it.
      *
      * @return false on a desktop that cannot browse or did not take the URL, else true
      */
@@ -625,16 +627,17 @@ public final class MobilePlatform {
 
     /**
      * Files that another app hands to this one: Open with and Share on Android, Open in and AirDrop
-     * on iOS, for the types the app's manifest or Info.plist takes. The host copies each into the
-     * temp directory's "opened" while the system lets it read the original, under the original's
-     * name, so a later file of that name replaces it. Of two that arrive together the second is
-     * name-1.pdf. The copies are the listener's to move or delete.
+     * on iOS, for the types the app's manifest or Info.plist accepts. The host copies each file into
+     * the folder "opened" in the temp directory while the system allows reading the original. A copy
+     * keeps the original's name, so a later file of that name replaces it. Of two files with the same
+     * name that arrive together, the second becomes name-1.pdf. The listener owns the copies and may
+     * move or delete them.
      *
-     * @param listener called with the copies of one share together once the last is done, one for a
-     *                 single file. In the order of the share on Android, in any order on iOS. One that
-     *                 could not be copied is logged and left out, and without any there is no call.
-     *                 Files that arrived before the first listener, as those the app was started with,
-     *                 go to that one right here, still a call per share
+     * @param listener called once per share with all its copies, after the last one is copied. In the
+     *                 order of the share on Android, in any order on iOS. A file that could not be copied
+     *                 is logged and left out, and a share without any copies gets no call. Files that
+     *                 arrived before the first listener, such as those the app was started with, go to
+     *                 that listener when it is added, still one call per share
      * @param executor runs the listener, also for the files that arrived before. Platform::runLater for the
      *                 JavaFX thread or Runnable::run for the platform's thread
      */
@@ -659,13 +662,13 @@ public final class MobilePlatform {
     }
 
     /**
-     * URLs that open the app: one of a custom scheme that the app's Info.plist (CFBundleURLTypes)
-     * or its manifest (an intent filter of the activity for VIEW, DEFAULT and BROWSABLE with the
-     * scheme) declares, and a universal link or an Android App Link of a domain associated with
-     * the app. Files go to the file open listeners.
+     * URLs that open the app. These are URLs of a custom scheme declared in the app's Info.plist
+     * (CFBundleURLTypes) or manifest (an intent filter of the activity for VIEW, DEFAULT, and BROWSABLE
+     * with the scheme), and universal links or Android App Links of a domain associated with the app.
+     * Files go to the file open listeners.
      *
      * @param listener called with the URL as the system gave it. URLs that arrived before the first
-     *                 listener, as the one the app was started with, go to that one right here
+     *                 listener, such as the one the app was started with, go to that listener when it is added
      * @param executor runs the listener, also for the URLs that arrived before. Platform::runLater for the
      *                 JavaFX thread or Runnable::run for the platform's thread
      */
@@ -712,11 +715,11 @@ public final class MobilePlatform {
         supportDirectory = Path.of(CTypeConversion.toJavaString(files));
         cacheDirectory = Path.of(CTypeConversion.toJavaString(cache));
         documentsDirectory = Path.of(CTypeConversion.toJavaString(documents));
-        // Android has no /tmp an app can write. The JDK's temp files keep the value from startup, which
-        // System.setProperty does not change
+        // Android has no /tmp that an app can write. The JDK's temp files keep the value from startup, and
+        // System.setProperty does not change it
         SystemPropertiesSupport.singleton().initializeProperty("java.io.tmpdir", tempDirectory.toString());
         SystemPropertiesSupport.singleton().initializeProperty("user.home", supportDirectory.toString());
-        // The app's language for a background handler as well, which runs before main
+        // Also sets the app's language for a background handler, which runs before main
         AppLanguages.setDefaultLocale();
         observe0();
     }
@@ -782,8 +785,8 @@ public final class MobilePlatform {
         appStateListeners.deliver(listener -> listener.accept(state));
     }
 
-    // A host that takes the files itself calls it with the copies of one share in the app's own storage, the others
-    // leave it to MobileHost.opened, mobile_platform_open_url and mobile_platform_open_url_contexts
+    // Called with the copies of one share in the app's own storage by a host that copies the files itself. The other
+    // hosts leave this to MobileHost.opened, mobile_platform_open_url, and mobile_platform_open_url_contexts
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened")
     static void opened(IsolateThread thread, CCharPointerPointer paths, int count) {
@@ -804,8 +807,8 @@ public final class MobilePlatform {
         openListeners.deliver(listener -> listener.accept(files));
     }
 
-    // mobile_platform_open_url and mobile_platform_open_url_contexts on iOS and MobileHost.opened on Android, with a URL
-    // that is no file
+    // Called by mobile_platform_open_url and mobile_platform_open_url_contexts on iOS and by MobileHost.opened on
+    // Android, with a URL that is not a file
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_opened_url")
     static void openedUrl(IsolateThread thread, CCharPointer chars) {
@@ -829,7 +832,8 @@ public final class MobilePlatform {
         }
     }
 
-    // MobileHost.back on Android. What the handler throws is logged, as for the listeners, and the app stays
+    // Called by MobileHost.back on Android. An exception of the handler is logged, as for the listeners, and the app
+    // stays in front
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_back")
     static void back(IsolateThread thread) {
@@ -851,7 +855,7 @@ public final class MobilePlatform {
     private static volatile Path cacheDirectory;
     private static volatile Path documentsDirectory;
     private static volatile AppState appState = AppState.ACTIVE;
-    // the host's name for it
+    // the host's name for the device kind
     private static volatile String deviceKind;
     private static volatile String deviceModel;
     private static volatile String osName;
@@ -873,22 +877,22 @@ public final class MobilePlatform {
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;
     // [dp] the smallest width of an Android tablet, Compose's medium width
     private static final double TABLET_WIDTH = 600;
-    // a path, which may have spaces, up to .jar and the arguments
+    // a path up to .jar, which may contain spaces, then the arguments
     private static final Pattern JAR_COMMAND = Pattern.compile("^(.+?\\.jar)(?: |$)");
-    // the main class of exec:java, which runs the app inside Maven, whose version it would report
+    // the main class of exec:java, which runs the app inside Maven. Its version would be Maven's
     private static final String MAVEN_LAUNCHER = "org.codehaus.plexus.classworlds.launcher.Launcher";
     private static final Listeners<Runnable> displayListeners = new Listeners<>();
     private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
     private static final Listeners<Runnable> powerListeners = new Listeners<>();
     private static final Listeners<Consumer<List<Path>>> openListeners = new Listeners<>();
-    private static final List<List<Path>> openedBefore = new ArrayList<>(); // guarded by itself, as is the first listener's arrival
+    private static final List<List<Path>> openedBefore = new ArrayList<>(); // its lock also guards the first listener's arrival
     private static final Listeners<Consumer<String>> urlListeners = new Listeners<>();
     private static final List<String> urlsBefore = new ArrayList<>(); // as openedBefore
     private static volatile BooleanSupplier backHandler;
 
     // ================== NATIVE SECTION ==================
 
-    // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
+    // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes later as mobile_platform_permission_result
     private static int requestPermissions0(CCharPointerPointer names, int count, long request) {
         MobileNatives.missing();
         return -1;
@@ -951,7 +955,7 @@ public final class MobilePlatform {
         MobileNatives.missing();
     }
 
-    // From any thread: 1 dark, 0 light, -1 as the system
+    // From any thread: 1 dark, 0 light, -1 follows the system
     private static void appDark0(int dark) {
         MobileNatives.missing();
     }

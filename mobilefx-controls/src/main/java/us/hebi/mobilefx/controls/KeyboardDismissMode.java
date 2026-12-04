@@ -9,17 +9,18 @@ package us.hebi.mobilefx.controls;
  */
 public enum KeyboardDismissMode {
     /**
-     * The keyboard stays, as UIKit's default and Compose's scrolling
+     * The keyboard stays, as with UIKit's default. Compose's scrolling does the same.
      */
     NONE,
     /**
-     * The keyboard goes down as soon as the drag starts, the iOS default here, as SwiftUI's
+     * The keyboard goes down as soon as the drag starts. The iOS default here, as in SwiftUI
      */
     ON_DRAG,
     /**
-     * The keyboard follows a finger that drags into it and goes down or back up on release, as a messenger's list.
-     * On Android a drag down closes it before the content scrolls and a drag up at the end opens it, as Compose's
-     * imeNestedScroll. Puts it down as ON_DRAG where the host cannot move it, before Android 11
+     * The keyboard follows a finger that drags into it, and goes down or back up on release, as in a messenger's
+     * list. On Android a drag down closes the keyboard before the content scrolls, and a drag up at the end opens the
+     * keyboard, as Compose's imeNestedScroll does. Where the host cannot move the keyboard, before Android 11, it hides
+     * as with ON_DRAG
      */
     INTERACTIVE
 }

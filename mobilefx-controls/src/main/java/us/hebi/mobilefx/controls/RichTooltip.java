@@ -14,13 +14,13 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Compose's RichTooltip on Android, TipKit's popover tip on iOS, which has no rich tooltip: a title, the tooltip's
- * text as the body and an optional action in a card ("rich-tooltip") with a caret at its node. Set it as any
- * tooltip, a long press under a {@link MobileRoot} shows it, or {@link #showInScene}. It stays until a tap outside
- * or on its node, its action, Escape, its node leaving the scene or {@link #hideInScene}. An outside tap goes on to
- * the page on Android and not on iOS, and back leaves it, as the Android popup takes no focus. {@link #isShowing()}
- * and {@link #show(Node, double, double)} are the stock tooltip window's, and the card uses none of Tooltip's
- * graphic, wrapText or sizes.
+ * Compose's RichTooltip on Android. iOS has no rich tooltip, so there it is TipKit's popover tip. It shows a title,
+ * the tooltip's text as the body, and an optional action in a card ("rich-tooltip") with a caret at its node. Set it
+ * as any tooltip. A long press under a {@link MobileRoot} shows it, or {@link #showInScene} does. It stays until a
+ * tap outside or on its node, its action, Escape, its node leaving the scene, or {@link #hideInScene}. An outside tap
+ * goes on to the page on Android but not on iOS. Back leaves it, as the Android popup takes no focus.
+ * {@link #isShowing()} and {@link #show(Node, double, double)} are the stock tooltip window's. The card uses none of
+ * Tooltip's graphic, wrapText, or sizes.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -37,9 +37,9 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * Above the node on the root's tooltip layer, in place of a tooltip that shows. Tooltip's show methods open
-     * its window, which a root does not use. A node in no scene, e.g. of a page that has left its shell, shows
-     * nothing.
+     * Shows it above the node on the root's tooltip layer, in place of a tooltip that shows. Tooltip's show methods
+     * open its window, which a root does not use. A node without a scene, such as one of a page that has left its
+     * shell, shows nothing.
      *
      * @throws IllegalStateException in a scene without a {@link MobileRoot} above the node, or in a scene that
      *                               {@link MobileTheme#install} does not follow yet

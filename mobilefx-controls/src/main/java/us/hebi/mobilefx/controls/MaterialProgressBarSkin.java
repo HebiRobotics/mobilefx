@@ -10,10 +10,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Arrays;
 
 /**
- * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the
- * progress, a gap, the track ("track") with a stop dot ("stop") at its end. Indeterminate, two bars
- * run across with the timing of Compose's LinearProgressIndicator with the standard and expressive schemes,
- * of Views' LinearProgressIndicator (Material Components 1.13) with the Views scheme.
+ * ProgressBar as Material 3's linear progress indicator: the bar (style class "bar") up to the progress, a gap, and
+ * the track ("track") with a stop dot ("stop") at its end. When indeterminate, two bars run across. They use the
+ * timing of Compose's LinearProgressIndicator with the standard and expressive schemes, and of Views'
+ * LinearProgressIndicator (Material Components 1.13) with the Views scheme.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -24,7 +24,7 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
 
     public MaterialProgressBarSkin(ProgressBar control) {
         super(control, Motion.LINEAR_INDETERMINATE);
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().clear();
         for (int i = 0; i < tracks.length; i++) {
             tracks[i] = part("track");
@@ -130,12 +130,12 @@ public class MaterialProgressBarSkin extends ProgressSkin<ProgressBar> {
     // from and to of each bar along the track, from its left end
     final double[] ends = new double[4];
 
-    // ProgressBarSkin's, the bar usually fills its row
+    // ProgressBarSkin's, since the bar usually fills its row
     private static final double PREF_WIDTH = 100;
     // 4 dp between a bar and the track, Compose's LinearProgressIndicatorTokens.TrackActiveSpace
     private static final double GAP = 4;
-    // Views' LinearIndeterminateDisjointAnimatorDelegate with the Views scheme, the tail and the head of the bar that comes
-    // second, then of the first. Its path interpolators are approximated by FastOutSlowIn.
+    // Views' LinearIndeterminateDisjointAnimatorDelegate with the Views scheme: the tail and the head of the second
+    // bar, then of the first. Its path interpolators are approximated by FastOutSlowIn.
     private static final double[] DELAYS_MILLIS = {1267, 1000, 333, 0};
     private static final double[] DURATIONS_MILLIS = {533, 567, 850, 750};
     // Compose's LinearAnimationDuration and its lines' heads and tails in the same order: the second line's tail and

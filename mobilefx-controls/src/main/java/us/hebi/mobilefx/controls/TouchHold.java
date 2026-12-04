@@ -15,13 +15,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps a touch one primary press, drag and release for the node it went down on. iOS's glass takes a finger
- * held still for 0.5 s for a right click (handleLongPressGesture in GlassViewDelegate.m): it sends MOUSE_ENTERED
- * without a button, which ends the scene's press-drag-release, then a right press with a context menu request,
- * and no MOUSE_RELEASED at the lift, which leaves the scene without a press-drag-release for the next touch
- * too. Here the right press and its menu are dropped, the touch's release makes the missing mouse release and
- * click, and from the long press until glass's next release the drags and releases that the scene sends to the
- * node under the finger go to the pressed one.
+ * Keeps a touch one primary press, drag, and release for the node it went down on. iOS's glass takes a finger held
+ * still for 0.5 s for a right click (handleLongPressGesture in GlassViewDelegate.m). It sends MOUSE_ENTERED without a
+ * button, which ends the scene's press-drag-release. Then it sends a right press with a context menu request, and no
+ * MOUSE_RELEASED at the lift. That also leaves the scene without a press-drag-release for the next touch.
+ * <p>
+ * Here the right press and its menu are dropped. The touch's release makes the missing mouse release and click.
+ * From the long press until glass's next release, the drags and releases sent by the scene to the node under the
+ * finger go to the pressed node.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -57,10 +58,10 @@ final class TouchHold {
             start = new Point2D(event.getSceneX(), event.getSceneY());
             rightPressed = false;
         } else if (target != null) {
-            // iOS's long press, the finger is still down
+            // iOS's long press, while the finger is still down
             rightPressed = true;
             rerouting = true;
-            // the touch's release goes to the pressed node also once it left the window, past the window's filter
+            // The touch's release goes to the pressed node also once it left the window, past the window's filter.
             if (held == null && target instanceof Node node) {
                 held = node;
                 held.addEventFilter(TouchEvent.TOUCH_RELEASED, onLifted);
@@ -95,7 +96,7 @@ final class TouchHold {
         }
     }
 
-    // glass sends the mouse's release after the touch's, and none after a long press
+    // Glass sends the mouse's release after the touch's, and none after a long press.
     private void lifted(TouchEvent event) {
         if (!rightPressed || event.getTouchCount() > 1) {
             return;
@@ -129,8 +130,8 @@ final class TouchHold {
         Event.fireEvent(pressed, event);
     }
 
-    // the pressed node, or once it left the window its nearest parent still there, as the scene's press-drag-release
-    // goes on with it, e.g. a list's row that scrolled out under the finger
+    // The pressed node, or once it left the window its nearest parent still in the window, as the scene's
+    // press-drag-release goes on with it. For example a list's row that scrolled out under the finger.
     private EventTarget inWindow(EventTarget pressed) {
         if (!(pressed instanceof Node node) || isIn(node)) {
             return pressed;
@@ -155,7 +156,7 @@ final class TouchHold {
         return node.getScene() != null && node.getScene().getWindow() == window;
     }
 
-    // the scene's click goes to what the pressed node and the one under the lift have in common
+    // the scene's click goes to the nearest node shared by the pressed node and the one under the lift
     private EventTarget clicked(EventTarget pressed, Node lifted) {
         for (Node node = pressed instanceof Node at ? at : null; node != null; node = node.getParent()) {
             for (Node under = lifted; under != null; under = under.getParent()) {

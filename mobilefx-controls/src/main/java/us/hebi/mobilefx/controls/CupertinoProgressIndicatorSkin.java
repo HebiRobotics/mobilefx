@@ -27,7 +27,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
         getChildren().setAll(track, indicator);
         for (int i = 0; i < spokes.length; i++) {
             spokes[i] = new Region();
@@ -66,7 +66,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
     }
 
     /**
-     * Shows only the first spokes from the top on, which then stand still, as UIRefreshControl's come one by one
+     * Shows only the first spokes from the top, which then stand still, as UIRefreshControl's appear one by one
      * with the pull
      *
      * @param fraction of the spokes, 1 for all of them
@@ -106,7 +106,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
         }
     }
 
-    // each from the edge towards the middle, the head opaque and the ones behind it fading
+    // each from the edge toward the middle, the head opaque and the ones behind it fading
     private void placeSpokes(double centerX, double centerY, double radius, int head) {
         for (int i = 0; i < spokes.length; i++) {
             var spoke = spokes[i];
@@ -138,7 +138,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
     private final Region[] spokes = new Region[8];
     private int shown = spokes.length;
 
-    // of the spoke that the head reaches next, the ones behind the head in between, not measured
+    // of the spoke the head reaches next, with the ones behind the head in between. Not measured
     private static final double MIN_OPACITY = 0.3;
 
 }

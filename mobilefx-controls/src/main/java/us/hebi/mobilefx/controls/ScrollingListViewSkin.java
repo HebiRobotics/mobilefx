@@ -27,13 +27,13 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ListView's own skin whose cells a finger scrolls like a Shell page ({@link Scrolling}), and a tap
- * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
- * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
- * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
- * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing. With
- * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's.
- * Public for the stylesheet, not API.
+ * ListView's own skin, whose cells a finger scrolls like a Shell page ({@link Scrolling}). A tap selects its cell even
+ * when the finger moved a little. As a {@link Page}'s content its rows show on under a bar that floats over its end,
+ * and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
+ * ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at the list's top, as in a plain
+ * UITableView. Compose has stickyHeader for it. A tap on a header or its pinned copy selects nothing. With
+ * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. Public for the stylesheet,
+ * not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -70,9 +70,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     /**
-     * Whether the last row shows at the end and stays there as rows come in, as a chat's check of UIScrollView's
-     * contentOffset against its bottom, or LazyListState's canScrollForward turning false, e.g. to hide a jump to the
-     * latest message. With {@link Scrolling#setStackFromEnd stackFromEnd} only, true without it.
+     * Whether the last row shows at the end and stays there as rows come in. A chat checks UIScrollView's
+     * contentOffset against its bottom, or LazyListState's canScrollForward turning false, for this. For example to
+     * hide a jump to the latest message. Only with {@link Scrolling#setStackFromEnd stackFromEnd}, true without it.
      */
     public final ReadOnlyBooleanProperty atEndProperty() {
         return atEnd.getReadOnlyProperty();
@@ -83,8 +83,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     /**
-     * Called after the user moved the rows by a finger, its fling or a wheel, as UIScrollViewDelegate's scrollViewDidScroll
-     * while isDragging or isDecelerating, and not after the app or the list's own layout moved them
+     * Called after the user moved the rows by a finger, its fling, or a wheel, as UIScrollViewDelegate's
+     * scrollViewDidScroll while isDragging or isDecelerating. Not after the app or the list's own layout moved them.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onUserScrollProperty() {
         return onUserScroll;
@@ -126,7 +126,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         super.dispose();
     }
 
-    // UIScrollView's adjustedContentInset: the flow ends above the page's floating bar and shows its rows on under it
+    // UIScrollView's adjustedContentInset. The flow ends above the page's floating bar and shows its rows on under it.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
@@ -194,13 +194,14 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    // The row at the top as the cells still show it keeps its place, followed through the change, as Compose's by its key
-    // (lazy/LazyListScrollPosition.kt:95 at androidx 0fdef378). The stock skin keeps the index at the top, so a row
-    // that comes in above would push the rows in view down. A list at its top shows the new row, as UITableView's.
+    // The row at the top, as the cells still show it, keeps its place and is followed through the change, as Compose
+    // follows it by its key (lazy/LazyListScrollPosition.kt:95 at androidx 0fdef378). The stock skin keeps the index at
+    // the top, so a row that comes in above would push the rows in view down. A list at its top shows the new row, as
+    // UITableView's does.
     private void itemsChanged(ListChangeListener.Change<? extends T> change) {
         boolean all = replacedAll(change);
         int index = followTop(change);
-        // not for older rows that came in above the top row, as a chat's, or a short batch would stop the paging
+        // Not for older rows that came in above the top row, as in a chat, or a short batch would stop the paging.
         if (all && index < 0) {
             Scrolling.itemsReplaced(getSkinnable());
         }
@@ -214,7 +215,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             return -1;
         }
         ListCell<T> top = flow.getFirstVisibleCell();
-        // a list that loads older rows at its start keeps the rows in view, or it would reach the start again at once
+        // A list that loads older rows at its start keeps the rows in view, or it would reach the start again at once.
         if (!stackFromEnd && top.getIndex() == 0 && start(top) >= 0
                 && getSkinnable().getProperties().get(Scrolling.START_REACHED) == null) {
             return -1;
@@ -249,7 +250,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return all;
     }
 
-    // the row at index after the change, in the rows that replaced it by identity, -1 once removed
+    // the row at index after the change, found by identity in the rows that replaced it, -1 once removed
     private static int movedIndex(ListChangeListener.Change<?> change, int index, Object item) {
         while (change.next() && index >= 0) {
             if (change.getFrom() > index) {
@@ -312,7 +313,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         jitter = cellAt(event) != null;
     }
 
-    // the cell itself or its text, a control in it may take its own drags, e.g. a slider
+    // the cell itself or its text, as a control in it may take its own drags, such as a slider
     private ListCell<?> cellAt(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getSkinnable(); node = node.getParent()) {
             if (node instanceof ListCell<?> cell) {
@@ -335,8 +336,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    // ListViewBehavior focuses the list at a press, which took the focus and the keyboard from a field, e.g. a chat's
-    // composer under its messages, where UIKit's and Compose's lists leave both under a touch. The press ends at the
+    // ListViewBehavior focuses the list at a press, which took the focus and the keyboard from a field, such as a
+    // chat's composer under its messages. UIKit's and Compose's lists leave both under a touch. The press ends at the
     // flow, after the cell's behavior saw it, so the row still selects at the lift.
     private void keepTextFocus(MouseEvent event) {
         var scene = getSkinnable().getScene();

@@ -37,7 +37,7 @@ public final class WebAuthEvent extends Event {
         return host;
     }
 
-    /** The realm the server names, null for none */
+    /** The realm sent by the server, null for none */
     public String getRealm() {
         return realm;
     }

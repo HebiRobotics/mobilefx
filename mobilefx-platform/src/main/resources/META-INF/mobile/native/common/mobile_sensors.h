@@ -1,4 +1,4 @@
-// The record both systems' natives write and SensorRecords.java reads
+// The record written by the natives of both systems and read by SensorRecords.java
 #ifndef MOBILE_SENSORS_H
 #define MOBILE_SENSORS_H
 
@@ -20,7 +20,7 @@ typedef struct {
     int64_t nanos;    // the OS's timestamp of the sample
     int32_t kind;
     int32_t reserved; // keeps the values aligned
-    double values[4]; // x, y, z of a vector, w, x, y, z of the orientation, the pressure alone
+    double values[4]; // x, y, z of a vector, w, x, y, z of the orientation, or the pressure alone
 } mobile_sensors_record;
 
 #endif

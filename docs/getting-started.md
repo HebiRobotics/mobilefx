@@ -47,7 +47,7 @@ myapp/
 
 [Your own project](your-own-project.md) explains every line of the pom. On GitHub, `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app with the commands from the next steps. This works once `android/` and `ios/` are committed.
 
-`MyApp.java` shows a counter on a page inside a _Shell_, with a reset item in the menu of the page's app bar:
+`MyApp.java` shows a counter on a page inside a _Shell_, with a reset item in the menu of its app bar:
 
 ```java
 package com.example.myapp;
@@ -104,11 +104,11 @@ This is where you develop an app. You can also run the main class from the IDE i
 
 <img src="images/getting-started-android.png" width="200" alt="The app with the Android theme after two taps, its menu open">
 
-*The app with the Android theme after two taps, with its menu open. `MyAppTest` writes it with a preview of Android's system bars as they look on a Pixel with Android 16 (`SystemBarsPreview`).*
+*The app with the Android theme after two taps, with its menu open. `MyAppTest` writes this picture with a preview of Android's system bars as they look on a Pixel with Android 16 (`SystemBarsPreview`).*
 
 ## 3. Run it on an Android phone
 
-The app's image builds on Linux x86_64. Windows and Macs build it in a container that has the same toolchain.
+The app's image builds on Linux x86_64. Windows and Macs build it in a container with the same toolchain.
 
 ### On Linux x86_64, also in WSL
 
@@ -133,7 +133,7 @@ Build the container image in `docker/android` once, from the checkout of this re
 docker build -t mobilefx-android docker/android
 ```
 
-Then build the app in it from `myapp/`, and install it with a phone connected and USB debugging on. The lines are written for PowerShell, but they also work as they are in a Mac's shell:
+Then build the app in the container from `myapp/`, and install the app with a phone connected and USB debugging on. The lines are written for PowerShell, but they also work as they are in a Mac's shell:
 
 ```
 docker run --rm -v "${PWD}:/app" -v mobilefx-m2:/root/.m2 -v mobilefx-gradle:/root/.gradle -v mobilefx-android-home:/root/.android mobilefx-android mvn -Pandroid package "-Dandroid.gradle=assembleDebug"
@@ -142,18 +142,22 @@ adb install android/app/build/outputs/apk/debug/app-debug.apk
 
 The image is about 6 GB. Building it downloads Oracle GraalVM under the GraalVM Free Terms and Conditions and accepts the Android SDK's licenses. The volumes `mobilefx-m2` and `mobilefx-gradle` keep the downloads between runs. The volume `mobilefx-android-home` keeps the debug key that signs the apk. Without it, every run signs with a new key, so `adb install` refuses to replace the app installed before, and a Google Maps key registered for the old certificate stops working. Building the image and the app's first build may each take several minutes.
 
-A container cannot see a phone, so it only builds the apk, and `adb` on the host installs it. The image is x86_64, so a Mac runs it through Rosetta, and Docker warns that the platform does not match the host. Rosetta has to be installed (`softwareupdate --install-rosetta`) and turned on in Docker: in Docker Desktop with "Use Rosetta for x86_64/amd64 emulation", in Colima with `colima start --vm-type vz --vz-rosetta`. Without it, Docker falls back to QEMU without saying so. On an M1 with 8 cores and 12 GB for the virtual machine, the sampler's Android image took 7 minutes with Rosetta and more than two hours with QEMU. Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set. The container sees only the folders that Docker shares with its virtual machine. Docker Desktop shares `/Users` on a Mac and every drive on Windows, while Colima shares only the home directory unless its `mounts` list names others. A folder outside of them shows up empty in the container.
+A container cannot see a phone, so it only builds the apk, and `adb` on the host installs it.
+
+The image is x86_64, so a Mac runs it through Rosetta, and Docker warns that the platform does not match the host. Rosetta has to be installed (`softwareupdate --install-rosetta`) and turned on in Docker: in Docker Desktop with "Use Rosetta for x86_64/amd64 emulation", in Colima with `colima start --vm-type vz --vz-rosetta`. Without Rosetta, Docker silently falls back to QEMU. On an M1 with 8 cores and 12 GB for the virtual machine, the sampler's Android image took 7 minutes with Rosetta and more than two hours with QEMU.
+
+Git Bash on Windows rewrites the path `/app` unless `MSYS_NO_PATHCONV=1` is set. The container sees only the folders shared by Docker with its virtual machine. Docker Desktop shares `/Users` on a Mac and every drive on Windows, while Colima shares only the home directory unless others are added to its `mounts` list. A folder outside of the shared ones shows up empty in the container.
 
 ### What the build writes
 
 Either way, the build writes two directories:
 
-- `target/android` is a Gradle library module that every build writes again. It contains the app as the native library `libmy_app.so` (the `app.name` in snake_case), the Android classes of the modules, their permissions, and the launcher activity that starts `com.example.myapp.MyApp`.
-- `android/` is the app's Gradle project, which includes that module as `:mobile`. Only the first build writes it.
+- `target/android` is a Gradle library module, written again by every build. It contains the app as the native library `libmy_app.so` (the `app.name` in snake_case), the Android classes of the modules, their permissions, and the launcher activity that starts `com.example.myapp.MyApp`.
+- `android/` is the app's Gradle project. It includes that module as `:mobile`. Only the first build writes it.
 
 `android/gradle.properties` holds `applicationId` and `label`. The `applicationId` starts as the package of the main class, `com.example.myapp`. The `label` is the name under the launcher icon, and it starts as `MyApp`. Passing `-Dmobile.app.id` and `-Dmobile.app.label` to the first build sets other values. After that, the file is yours to change.
 
-Commit `android/`. Later builds write only the files that are missing, so deleting a file brings back the current default.
+Commit `android/`. Later builds write only the missing files, as [Building](building.md#android) describes.
 
 The Gradle step runs on any system. You can therefore build the image on Linux and open the project in Android Studio elsewhere, as long as `target/android` comes along next to `android/`.
 
@@ -175,7 +179,7 @@ Each build also writes the Swift package `MobileFxHost` to `target/mobile/ios`. 
 - `ios/App/main.swift` starts `com.example.myapp.MyApp`.
 - `ios/Info.plist` has the scene manifest with `MobileFxHost.SceneDelegate`.
 
-Commit `ios/`. Later builds write only the files that are missing, so deleting a file brings back the current default.
+Commit `ios/`. As with `android/`, later builds write only the missing files.
 
 Open `ios/App.xcodeproj`, select your team under Signing & Capabilities, and run the app on the phone or a simulator. If the app later adds a module that needs a usage description, the build writes the new entries to `target/mobile/ios/Info.plist.sample`, and you copy them into `ios/Info.plist`.
 

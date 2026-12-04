@@ -3,7 +3,7 @@
 # xcodebuild archive and -exportArchive with the app's ios/ExportOptions.plist. Runs on an Apple Silicon Mac with
 # Xcode from any directory, for example
 #   APPLE_TEAM_ID=ABCDE12345 scripts/ci/ios-release.sh examples/example-sampler
-# Needs JAVA_HOME, the GraalVM of the root pom. APPLE_TEAM_ID is the team that signs. ASC_KEY_PATH, ASC_KEY_ID and
+# Needs JAVA_HOME, the GraalVM of the root pom. APPLE_TEAM_ID is the team that signs. ASC_KEY_PATH, ASC_KEY_ID, and
 # ASC_ISSUER_ID are an App Store Connect API key, without which Xcode uses the accounts it is signed in to.
 # IOS_UPLOAD_TOOL is xcodebuild (the default) to upload in the export, altool to export an .ipa and upload it with
 # xcrun altool, or none to only export the .ipa. IOS_BUNDLE_ID, when set, has to be the archive's bundle id.
@@ -28,7 +28,7 @@ build="$ios/build"
 archive="$build/$scheme.xcarchive"
 echo "Building $app $MARKETING_VERSION ($BUILD_NUMBER), scheme $scheme"
 
-# The API key signs in for automatic signing, without it Xcode takes the accounts of its settings
+# The API key signs in for automatic signing. Without it, Xcode uses the accounts of its settings.
 set --
 if [ -n "${ASC_KEY_PATH:-}" ]; then
     set -- -authenticationKeyPath "$ASC_KEY_PATH" \
@@ -51,7 +51,7 @@ if [ -n "${IOS_BUNDLE_ID:-}" ] && [ "$bundle" != "$IOS_BUNDLE_ID" ]; then
     exit 1
 fi
 
-# Apple asks for a privacy manifest entry for each of these, the ones found here have to be in PrivacyInfo.xcprivacy
+# Apple asks for a privacy manifest entry for each of these, so the ones found here have to be in PrivacyInfo.xcprivacy
 for binary in "$archive"/Products/Applications/*.app/"$scheme" "$archive"/Products/Applications/*.app/Frameworks/*.framework/*; do
     [ -f "$binary" ] && [ -x "$binary" ] || continue
     found=$( (nm -u "$binary" 2>/dev/null || true) | awk '{ print $NF }' | grep -Ex \

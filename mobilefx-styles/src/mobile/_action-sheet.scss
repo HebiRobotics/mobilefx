@@ -1,6 +1,6 @@
 // ActionSheet: UIAlertController's action sheet of iOS 27 on iOS, the alert's card with the actions as
-// stacked capsules and Cancel as the last one, from a source the same card in a popover without Cancel;
-// Material's modal bottom sheet of rows on Android, without Cancel. -color-action-sheet-bg is the card's
+// stacked capsules and Cancel as the last one, from a source the same card in a popover without Cancel.
+// On Android, Material's modal bottom sheet of rows, without Cancel. -color-action-sheet-bg is the card's
 // fill on iOS and the sheet's on Android.
 @use "type" as *;
 @use "shape";

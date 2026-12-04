@@ -1,5 +1,5 @@
-// iOS natives of NativeViewHandle, linked into the image: a table of platform views by id, which only
-// the main thread touches. Frames are in points, as the scene's pixels are.
+// iOS natives of NativeViewHandle, linked into the image: a table of platform views by id, touched only
+// by the main thread. Frames are in points, as the scene's pixels are.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -50,8 +50,8 @@ static void onMain(dispatch_block_t block) {
     }
 }
 
-// Origin and size snapped to the device's pixels apart, and hidden while not shown or empty. Nested in a caller's transaction it
-// commits with that one
+// Origin and size snapped to the device's pixels separately, and hidden while not shown or empty. Nested in a caller's
+// transaction, the change commits with that transaction
 static void apply(MobilePlatformNativeView *entry) {
     UIView *view = entry.view;
     if (view == nil) {
@@ -66,7 +66,7 @@ static void apply(MobilePlatformNativeView *entry) {
         CGFloat top = round(frame.origin.y * scale) / scale;
         CGSize size = CGSizeMake(round(frame.size.width * scale) / scale, round(frame.size.height * scale) / scale);
         if (CGSizeEqualToSize(view.bounds.size, size) && CGAffineTransformIsIdentity(view.transform)) {
-            // a move only, as a frame write makes MKMapView refit its region
+            // a move only, since a frame write makes MKMapView refit its region
             view.center = CGPointMake(left + size.width * view.layer.anchorPoint.x, top + size.height * view.layer.anchorPoint.y);
         } else {
             view.frame = CGRectMake(left, top, size.width, size.height);
@@ -174,7 +174,7 @@ UIView *mobile_platform_native_view_get(int viewId) {
     return views[@(viewId)].view;
 }
 
-// The latest added is the topmost, as each goes in above the ones before
+// The latest added is the topmost, since each goes in above the ones before
 int mobile_platform_native_view_at(UIView *in, double x, double y) {
     CGPoint point = CGPointMake(x, y);
     int found = 0;
@@ -188,8 +188,8 @@ int mobile_platform_native_view_at(UIView *in, double x, double y) {
     return found;
 }
 
-// An id's add is queued before anyone knows it, so a call that misses on the main thread goes after
-// it. Unknown and closed ids are a no-op
+// An id's add is queued before anyone knows the id, so a call that misses on the main thread is queued
+// after it. Unknown and closed ids are a no-op
 static void withEntry(int viewId, void (^block)(MobilePlatformNativeView *entry)) {
     if (NSThread.isMainThread && views[@(viewId)] != nil) {
         block(views[@(viewId)]);
@@ -203,7 +203,7 @@ static void withEntry(int viewId, void (^block)(MobilePlatformNativeView *entry)
     });
 }
 
-// NativeViewHandle in the image calls these directly
+// Called by NativeViewHandle
 void mobile_platform_native_view_set_frame(int viewId, double x, double y, double width, double height) {
     if (atomic_load(&deferred)) {
         os_unfair_lock_lock(&pendingLock);
@@ -235,7 +235,7 @@ void mobile_platform_native_view_set_shown(int viewId, int shown) {
     });
 }
 
-// Only the touches read it, the view stays as it is
+// Only the touches read it, and the view stays as it is
 void mobile_platform_native_view_set_interactive(int viewId, int interactive) {
     if (atomic_load(&deferred)) {
         os_unfair_lock_lock(&pendingLock);

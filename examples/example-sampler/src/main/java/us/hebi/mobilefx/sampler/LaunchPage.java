@@ -11,9 +11,9 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Debug hook of the phone sampler: the page that sampler-launch.properties of the support directory names, by its
- * catalog name or its export's file name, opens at the start as a tap on its row would, so the device scripts need no
- * taps to reach it. The file stays for the next start.
+ * Debug hook of the phone sampler. sampler-launch.properties in the support directory sets a page by its catalog name
+ * or its export's file name. The page opens at the start as a tap on its row would, so the device scripts need no taps
+ * to reach it. The file stays for the next start.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -69,7 +69,7 @@ final class LaunchPage {
     }
 
     // as a tap on its row: a demo over the tab that shows, a test page pushed by the Settings tab's catalog, a pattern
-    // shown by the Showcase, any other shown by the Components tab's catalog
+    // shown by the Showcase, and any other page shown by the Components tab's catalog
     private static void show(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settings, SamplerPage page) {
         if (page.isDemo()) {
             page.openDemo(shell);

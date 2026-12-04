@@ -14,7 +14,7 @@ typedef struct Ring {
     struct Ring *next;
 } Ring;
 
-// The open rings, few, so a list. Everything below with the lock
+// The open rings, few, so a list. Everything below runs with the lock
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static Ring *rings;
 

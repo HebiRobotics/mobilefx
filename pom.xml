@@ -11,7 +11,7 @@
     <packaging>pom</packaging>
 
     <name>mobilefx-parent</name>
-    <description>MobileFX's parent: OS integration for Java shared libraries on Android and iOS, an app built with mvn -Pandroid|ios|ios-simulator package -pl examples/example-hello -am, a JavaFX app also with -Pdesktop for the build host</description>
+    <description>MobileFX's parent: OS integration for Java shared libraries on Android and iOS. An app is built with mvn -Pandroid|ios|ios-simulator package -pl examples/example-hello -am, and a JavaFX app also with -Pdesktop for the build host.</description>
 
     <url>https://github.com/HebiRobotics/mobilefx</url>
     <inceptionYear>2026</inceptionYear>
@@ -58,11 +58,11 @@
     </modules>
 
     <properties>
-        <!-- the deploy stops validated and is published by hand in the Portal, -DautoPublish=true publishes -->
+        <!-- the deploy stops at validated and is published by hand in the Portal. -DautoPublish=true publishes. -->
         <autoPublish>false</autoPublish>
         <!-- where the jars take their LICENSE from -->
         <license.directory>${project.basedir}/..</license.directory>
-        <!-- README.md "Your own project" repeats these versions in its table, examples/example-hellofx/pom.xml pins them -->
+        <!-- README.md "Your own project" repeats these versions in its table, and examples/example-hellofx/pom.xml pins them -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -93,7 +93,7 @@
                 <artifactId>nativeimage</artifactId>
                 <version>${graalvm.version}</version>
             </dependency>
-            <!-- MobileLinkFeature. Maven Central has svm only for the 25.0 line: the 25.0.x in the name of the GraalVM archive (graalvm-jdk-25i6-25.0.5.1), which moves with graalvm.version -->
+            <!-- MobileLinkFeature. Maven Central has svm only for the 25.0 line, so this is the 25.0.x in the name of the GraalVM archive (graalvm-jdk-25i6-25.0.5.1). It moves with graalvm.version. -->
             <dependency>
                 <groupId>org.graalvm.nativeimage</groupId>
                 <artifactId>svm</artifactId>
@@ -259,7 +259,7 @@
                         </systemPropertyVariables>
                     </configuration>
                 </plugin>
-                <!-- the libraries name their modules in the manifest -->
+                <!-- the libraries set their module names in the manifest -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
@@ -341,7 +341,7 @@
                         <artifactId>maven-javadoc-plugin</artifactId>
                         <version>3.12.0</version>
                         <configuration>
-                            <legacyMode>true</legacyMode> <!-- the class path the compiler uses, svm's module exports nothing to the manifest's module names -->
+                            <legacyMode>true</legacyMode> <!-- the class path the compiler uses, since svm's module exports nothing to the manifest's module names -->
                             <doclint>none</doclint> <!-- the javadoc is one line by design, without @param and @return -->
                             <skip>${maven.deploy.skip}</skip>
                         </configuration>
@@ -399,7 +399,7 @@
                             </execution>
                         </executions>
                     </plugin>
-                    <!-- takes over the deploy phase, the modules that skip deploying stay out of the bundle -->
+                    <!-- takes over the deploy phase, and the modules that skip deploying stay out of the bundle -->
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>

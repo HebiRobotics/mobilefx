@@ -6,7 +6,7 @@
   -fx-padding: 16px 16px 24px 16px;
 }
 
-/* iOS names the field by the heading and the placeholder, Android keeps M3's label */
+/* iOS labels the field with the heading and the placeholder, and Android keeps M3's label */
 .root:ios .sign-in .form-field > .name {
   -fx-min-height: 0;
   -fx-pref-height: 0;

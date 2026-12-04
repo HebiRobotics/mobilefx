@@ -73,8 +73,8 @@ final class AudioMode extends ChartMode {
         }
 
         var audioX = new DefaultNumericAxis("Time", "s");
-        // relative to full scale, without SI prefixes on its small values, and with a label on either side of 0 where
-        // chart-fx rounds the unit past the range's end, as with three labels at a phone's larger text
+        // Relative to full scale and without SI prefixes on its small values. Where chart-fx rounds the unit past the
+        // range's end, as with three labels at a phone's larger text, it gets a label on either side of 0.
         var audioY = new DefaultNumericAxis("Amplitude", "FS") {
             @Override
             public double computePreferredTickUnit(double axisLength) {
@@ -85,14 +85,14 @@ final class AudioMode extends ChartMode {
         audioY.setAutoRangePadding(0.05);
         audioChart = new XYChart(audioX, audioY);
         audioChart.setTitle("Microphone");
-        // its one series, which the title names
+        // no legend for its one series, which the title already gives
         audioChart.setLegendVisible(false);
         audioChart.getRenderers().setAll(new AudioWaveRenderer(audioData));
         audioZoomer = addZoomer(audioChart, AxisMode.XY);
         spectrogramChart = spectrogram.createChart();
         spectrogramChart.setTitle("Spectrogram");
         spectrogramZoomer = addZoomer(spectrogramChart, AxisMode.XY, spectrogram::zoomOut);
-        // beside each chart's plot what the other one has more there, see alignPlots
+        // beside each chart's plot, the extra width that the other chart has beside its plot, see alignPlots
         addLeftInset(audioChart, audioLeftInset);
         addLeftInset(spectrogramChart, spectrogramLeftInset);
         audioChart.getAxesAndCanvasPane().addSide(Side.RIGHT, audioRightInset);
@@ -240,8 +240,8 @@ final class AudioMode extends ChartMode {
         return microphone.isSupported() && refusal == null;
     }
 
-    // a request's DENIED or BLOCKED answer or a check's BLOCKED counts until a grant; a check's DENIED is also the
-    // status before the first question, which leaves Start to ask
+    // A request's DENIED or BLOCKED answer, or a check's BLOCKED, counts until a grant. A check's DENIED is also the
+    // status before the first question, which leaves Start to ask.
     private void notePermission(PermissionStatus status, boolean answer) {
         if (status == PermissionStatus.GRANTED) {
             refusal = null;
@@ -258,8 +258,8 @@ final class AudioMode extends ChartMode {
         }));
     }
 
-    // the waveform where the microphone may capture or Start may ask for it, else the reason and its way out in the chart's
-    // place and Start disabled in Audio
+    // The waveform where the microphone may capture or Start may ask for it. Otherwise the reason and its way out take
+    // the chart's place, and Start is disabled in Audio.
     private void updateAvailable() {
         if (microphone.isSupported()) {
             notePermission(microphone.checkPermission(), false);
@@ -284,8 +284,8 @@ final class AudioMode extends ChartMode {
         audioChart.getStyleClass().add("audio-chart");
         spectrogramChart.getStyleClass().add("spectrogram-chart");
         var stack = new VBox(audioCard, spectrogramCard) {
-            // the cards laid out here, as a request from the spectrogram's layout to the waveform's, laid out before
-            // it, would get lost in this pass
+            // Lays out the cards here. A request from the spectrogram's layout to the waveform's, which is laid out
+            // before it, would get lost in this pass.
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
@@ -305,8 +305,8 @@ final class AudioMode extends ChartMode {
         return stack;
     }
 
-    // the wider y axis' extra width left of the other chart's y axis and the color bar's right of the waveform's plot,
-    // so both plots' edges line up, true if an inset changed
+    // Puts the wider y axis' extra width left of the other chart's y axis, and the color bar's width right of the
+    // waveform's plot, so the edges of both plots line up. True if an inset changed.
     private boolean alignPlots() {
         double wider = ((Region) spectrogramChart.getYAxis()).getWidth() - ((Region) audioChart.getYAxis()).getWidth();
         double audioLeft = Math.max(0, wider);

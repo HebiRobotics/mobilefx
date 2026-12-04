@@ -4,7 +4,7 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * The 3D viewer demo: HEBI's T8 actuator on a floor grid, turned, moved and zoomed with the fingers or the mouse
+ * The 3D viewer demo: HEBI's T8 actuator on a floor grid, turned, moved, and zoomed with the fingers or the mouse
  *
  * @author Florian Enner
  * @since 17 Nov 2026

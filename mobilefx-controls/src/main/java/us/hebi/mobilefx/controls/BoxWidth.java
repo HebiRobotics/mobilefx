@@ -9,21 +9,21 @@ import javafx.scene.control.Control;
 import java.util.function.Function;
 
 /**
- * The value of -mobile-width on a ComboBox and a ChoiceBox: how wide the closed box is, by default the
- * platform's (WIDEST on Android, SELECTED on iOS). An editable ComboBox is a text field and keeps its width
- * on both platforms. On a DatePicker that is not editable SELECTED is its text, WIDEST its field's width.
+ * The value of -mobile-width on a ComboBox and a ChoiceBox: how wide the closed box is, by default the platform's
+ * (WIDEST on Android, SELECTED on iOS). An editable ComboBox is a text field and keeps its width on both platforms.
+ * On a DatePicker that is not editable, SELECTED sizes it to its text and WIDEST to its field's width.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
 enum BoxWidth {
-    // the selected value and the arrow, UIKit's pop-up button, which resizes with the selection
+    // the selected value and the arrow, as UIKit's pop-up button, which resizes with the selection
     SELECTED,
-    // the widest item and the arrow, Android's Spinner, which keeps its width
+    // the widest item and the arrow, as Android's Spinner, which keeps its width
     WIDEST;
 
     /**
-     * -mobile-width for a skin's CSS metadata, by default the phone's system's
+     * -mobile-width for a skin's CSS metadata, by default the value of the phone's system
      *
      * @param property the skin's own property, from {@link #property}, null once the control has another skin
      */

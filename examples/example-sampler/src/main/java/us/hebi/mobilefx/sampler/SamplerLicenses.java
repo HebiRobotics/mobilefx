@@ -7,9 +7,9 @@ import us.hebi.mobilefx.controls.LicensesPage.License;
 import java.util.List;
 
 /**
- * The licenses the sampler adds to the library's: ChartFX, which the Module app's chart uses, and what it brings
- * along, and androidx.webkit of the web view demo and AndroidX Media3 of the video demo on Android, with the copyright
- * lines, notices and texts that their jars and sources ship
+ * The licenses the sampler adds to the library's, with the copyright lines, notices, and texts shipped in their jars
+ * and sources. They cover ChartFX, used by the Module app's chart, and what it brings along. On Android they also cover
+ * androidx.webkit of the web view demo and AndroidX Media3 of the video demo.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

@@ -24,9 +24,9 @@ import java.util.List;
 
 /**
  * Android's touch ripple (style class "ripple", the circle "wave") as Android 16 plays AOSP's
- * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of
- * the control's background. It is "showing" while a wave plays, the stylesheet hides it otherwise
- * so that an idle ripple costs no render pass.
+ * RippleAnimationSession, solid without the sparkle of AOSP's shader. Clipped to the outer shape of the control's
+ * background. It is "showing" while a wave plays. The stylesheet hides it otherwise, so that an idle ripple costs no
+ * render pass.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -51,8 +51,8 @@ final class Ripple extends Region {
     }
 
     /**
-     * Plays while the button is armed, from the touch point by a finger, from the middle by a key. For
-     * the button's skin, which places it with {@link #layoutIn} and stops it with {@link #unfollow}.
+     * Plays while the button is armed, from the touch point for a finger and from the middle for a key. For the
+     * button's skin, which places it with {@link #layoutIn} and stops it with {@link #unfollow}.
      */
     void follow(ButtonBase button) {
         this.button = button;
@@ -69,8 +69,8 @@ final class Ripple extends Region {
     }
 
     /**
-     * First among the skin's children, which LabeledSkinBase replaces when the graphic or the content
-     * display changes, over the whole button
+     * First among the skin's children, which LabeledSkinBase replaces when the graphic or the content display changes.
+     * Over the whole button.
      */
     void layoutIn(List<Node> children) {
         if (children.isEmpty() || children.get(0) != this) {
@@ -93,7 +93,7 @@ final class Ripple extends Region {
             radii = fill.getRadii();
         }
         if (!radii.isUniform()) {
-            // corners that differ, e.g. a grouped row's, drawn as the control draws its fill
+            // corners that differ, such as a grouped row's, drawn as the control draws its fill
             var outline = new Background(new BackgroundFill(Color.BLACK, radii, insets));
             if (!outline.equals(shapedClip.getBackground())) {
                 shapedClip.setBackground(outline);
@@ -122,7 +122,7 @@ final class Ripple extends Region {
     }
 
     /**
-     * Starts the wave at a point in the control, without motion it just covers the control
+     * Starts the wave at a point in the control. Without motion it just covers the control.
      */
     void press(double x, double y, boolean animated) {
         released = false;
@@ -153,7 +153,7 @@ final class Ripple extends Region {
     }
 
     /**
-     * Gone at once when another gesture takes the finger, e.g. a scroll, instead of finishing the enter first
+     * Gone at once when another gesture takes the touch, such as a scroll, instead of finishing the enter first
      */
     void cancel() {
         release(false);
@@ -206,7 +206,7 @@ final class Ripple extends Region {
     private static final Interpolator SPREADING = Interpolator.SPLINE(0.3, 0, 0.4, 0.8);
     private static final Duration SPREAD = Duration.millis(240);
     private static final Duration FADE_IN = Duration.millis(90);
-    // RippleAnimationSession's enter and exit, the fade out waits for the enter
+    // RippleAnimationSession's enter and exit. The fade out waits for the enter.
     private static final Duration ENTER = Duration.millis(450);
     private static final Duration FADE_OUT = Duration.millis(375);
     private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");

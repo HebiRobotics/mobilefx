@@ -65,14 +65,15 @@ final class ListsPage {
         return content;
     }
 
-    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both platforms
+    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both
+    // platforms
     private static Region refreshing(Region page) {
         page.getProperties().put(PullToRefresh.class, Boolean.TRUE);
         return page;
     }
 
-    // A row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
-    // borrowed idiom: five of the eight rows, so a lifted one scrolls the rest in at the edge
+    // A row that swipes either way, and UITableView's reorder in its editing state. Android gets the same drag handle,
+    // taken over from iOS. The list shows five of the eight rows, so a lifted row scrolls the rest in at the edge.
     private static Region swipeAndReorder() {
         var swipeContent = new ListItem("SwipeRow", "Drag it either way");
         // a stock button that a swipe from it must not fire
@@ -100,7 +101,7 @@ final class ListsPage {
         return content;
     }
 
-    // UITableView's section index over rows by letter, on Android the strip as a borrowed idiom
+    // UITableView's section index over rows by letter. Android gets the same strip, taken over from iOS.
     private static Region sectionIndex() {
         var sections = new ArrayList<ListSection>();
         var rows = new VBox();

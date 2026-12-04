@@ -8,9 +8,9 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 
 /**
- * ClockDial as the ClockFace of Compose Material 3's TimePicker: the hours or the minutes on a ring with the selector
- * on the picked one, on a 24 hour clock the hours 12 to 23 on an inner ring. A tap picks the nearest hour or five
- * minutes, a drag any hour or minute in the minute step, and after an hour the dial turns to the minutes
+ * ClockDial as the ClockFace of Compose Material 3's TimePicker: the hours or the minutes on a ring, with the selector
+ * on the picked one. On a 24 hour clock the hours 12 to 23 sit on an inner ring. A tap picks the nearest hour or five
+ * minutes, and a drag any hour or minute in the minute step. After an hour the dial turns to the minutes
  * ({@link ClockDialSkin}). Part of {@link TimePickerDialog}.
  *
  * @author Florian Enner

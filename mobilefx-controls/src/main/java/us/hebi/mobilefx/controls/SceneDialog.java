@@ -42,21 +42,25 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * SceneDialog as UIAlertController's alert and Material 3's basic dialog: a DialogPane over a scrim inside the
- * scene, instead of the window that Dialog and Alert open, so it moves like the platform's alert and stays inside
- * the app's bounds on the phones. A button
- * closes it with its ButtonType, back or Escape through {@link MobileRoot#back} with the cancel button's or
- * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
- * the focus, on iOS with its first text field, which goes back to the node that had it before the show, or to
- * the root without one. On Android one without a text field leaves the focus and the keyboard with a text
- * field that has it. UIAlertController's preferredAction is the pane's default button:
- * {@link Button#setDefaultButton} on {@code lookupButton(type)}, and false on the one its ButtonData made default.
- * The fields in a box with the style class alert-fields have the pseudo-classes first and last as it shows, which
- * iOS joins into one block as UIAlertController's.
- * The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
- * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
- * It finds its root from the node given to show, so a service made before the first scene keeps no target and
- * passes a node of the scene when it shows one.
+ * SceneDialog as UIAlertController's alert. On Android it is Material 3's basic dialog. It is a DialogPane over a scrim
+ * inside the scene, instead of the window opened by Dialog and Alert. So it moves like the platform's alert and stays
+ * inside the app's bounds on the phones.
+ * <p>
+ * A button closes it with its ButtonType. Back or Escape through {@link MobileRoot#back} closes it with the cancel
+ * button's type, or null without one. On Android a tap on the scrim does the same. Back and the scrim only close a
+ * cancelable dialog. It takes the focus, on iOS with its first text field. The focus goes back to the node that had
+ * it before the show, or to the root without one. On Android a dialog without a text field leaves the focus and the
+ * keyboard with the text field that has it.
+ * <p>
+ * UIAlertController's preferredAction is the pane's default button. Call {@link Button#setDefaultButton} on
+ * {@code lookupButton(type)}, and set it false on the one its ButtonData made default. The fields in a box with the
+ * style class alert-fields have the pseudo-classes first and last as it shows. iOS joins them into one block, as
+ * UIAlertController does.
+ * <p>
+ * The node ("scene-dialog") fills the root's dialog layer, and the scrim ("scrim") lies under the pane. An app's own
+ * Dialog or Alert shows in a SceneDialog through {@link #show(Node, Dialog, Consumer)} and closes by its own rules. The
+ * SceneDialog finds its root from the node given to show. So a service made before the first scene keeps no target and
+ * passes a node of the scene when it shows a dialog.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -120,7 +124,7 @@ public class SceneDialog extends StackPane implements Overlay {
                 closeOnButtons();
             }
         });
-        // only while it shows, an app may show one pane in a new dialog each time
+        // only while it shows, as an app may show one pane in a new dialog each time
         parentProperty().addListener((obs, old, parent) -> {
             if (pane != null) {
                 pane.getButtonTypes().removeListener(buttonsChanged);
@@ -135,7 +139,7 @@ public class SceneDialog extends StackPane implements Overlay {
 
     /**
      * Shows a message with buttons, like an Alert without a graphic, for a message whose buttons need no answer. OK
-     * without any.
+     * when none are given.
      *
      * @param title null for none
      */
@@ -144,8 +148,8 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows a message with buttons as {@link #alert(Node, String, String, ButtonType...)} does, for one whose
-     * answer counts
+     * Shows a message with buttons as {@link #alert(Node, String, String, ButtonType...)} does, for one whose answer
+     * matters
      *
      * @param title    null for none
      * @param onResult receives what {@link #show(Node, Consumer)} gives once it closed
@@ -168,7 +172,7 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows a prompt as {@link #prompt(Node, String, String, Consumer)} does with the field's text at first, as
+     * Shows a prompt as {@link #prompt(Node, String, String, Consumer)} does, with the field's initial text, as
      * TextInputDialog's default value
      *
      * @param value null for an empty field
@@ -190,8 +194,8 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows a secure prompt as {@link #securePrompt(Node, String, String, Consumer)} does with the field's prompt
-     * text and buttons of the app's labels, as UIAlertController's placeholder and UIAlertAction's titles
+     * Shows a secure prompt as {@link #securePrompt(Node, String, String, Consumer)} does, with the field's prompt
+     * text and the app's button labels, as UIAlertController's placeholder and UIAlertAction's titles
      *
      * @param placeholder null for none
      * @param cancel      null for the stock Cancel
@@ -244,9 +248,9 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows a message with an action and a cancel button of the app's labels, as UIAlertAction's: a destructive
-     * one has the error color on iOS and the cancel button is the preferred action in its place, so Enter takes the
-     * safe one, Material's keeps its text button. A cancel does not call onAction.
+     * Shows a message with an action and a cancel button with the app's labels, as UIAlertAction's. On iOS a
+     * destructive action has the error color, and the cancel button becomes the preferred action instead, so Enter
+     * picks the safe one. Material's keeps its text button. A cancel does not call onAction.
      *
      * @param title  null for none
      * @param cancel null for the stock Cancel
@@ -300,7 +304,7 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     // A radio button per choice and Cancel, as Material's single-choice dialog of a ListPreference, for ListItem.choice
-    // on Android. A tap on a choice closes it and calls onChoice, a cancel does not. Selected -1 checks none.
+    // on Android. A tap on a choice closes the dialog and calls onChoice, a cancel does not. Selected -1 checks none.
     static SceneDialog choose(Node from, String title, List<String> choices, int selected, Consumer<Integer> onChoice) {
         var dialog = new SceneDialog(title, null, ButtonType.CANCEL);
         var group = new ToggleGroup();
@@ -324,18 +328,18 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result
-     * converter and filters, and gives the pane back afterwards. dialog.isShowing() stays false, the pane's
-     * window is the app's, and there is no showAndWait().
+     * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result converter, and
+     * filters. It gives the pane back afterwards. dialog.isShowing() stays false, the pane's window is the app's, and
+     * there is no showAndWait().
      *
-     * @param from     a node below the {@link MobileRoot} that shows it, e.g. the shell
+     * @param from     a node below the {@link MobileRoot} that shows it, such as the shell
      * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it or it was
      *                 shown from a page that has left
      */
     public static <R> SceneDialog show(Node from, Dialog<R> dialog, Consumer<R> onResult) {
         var pane = dialog.getDialogPane();
-        // JavaFX leaves a root that moves into a parent as its scene's root, and the Dialog's close would then
-        // take the pane out of the host's scene
+        // JavaFX leaves a root that moves into a parent as its scene's root. The Dialog's close would then take the
+        // pane out of the host's scene.
         if (pane.getScene() != null && pane.getScene().getRoot() == pane) {
             pane.getScene().setRoot(new Region());
         }
@@ -363,8 +367,8 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * False keeps it on back and on Android's scrim tap, as Android's setCancelable(false), so only a
-     * button closes it
+     * False keeps the dialog open on back and on Android's scrim tap, as Android's setCancelable(false). Then only a
+     * button closes it.
      */
     public final BooleanProperty cancelableProperty() {
         return cancelable;
@@ -386,11 +390,11 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows it on the dialog layer of the {@link MobileRoot} above the node, replacing a dialog that shows
-     * there already. A node in no scene and under no root, e.g. of a page that has left its shell, shows
-     * nothing and reports null. One in a scene without a root above it throws.
+     * Shows the dialog on the dialog layer of the {@link MobileRoot} above the node. It replaces a dialog already on
+     * that layer. A node without a scene or root, such as one of a page that has left its shell, shows nothing and
+     * reports null. A node in a scene without a root above it throws.
      *
-     * @param from     a node below the root, e.g. the shell
+     * @param from     a node below the root, such as the shell
      * @param onResult receives the ButtonType that closed it, null when it was canceled without a
      *                 cancel button or another dialog replaced it before it was closing
      */
@@ -407,7 +411,7 @@ public class SceneDialog extends StackPane implements Overlay {
         replacing = true;
         for (var node : host.snapshot()) {
             if (node instanceof SceneDialog previous) {
-                // its caller learns that it went without a choice, or the choice of one on its way out
+                // Its caller learns that it went without a choice, or the choice made on its way out.
                 var result = previous.closing ? previous.closingWith : null;
                 previous.stopMotion();
                 previous.closing = false;
@@ -426,8 +430,9 @@ public class SceneDialog extends StackPane implements Overlay {
         MobileRoot.inheritStyle(this, from);
         host.show(this);
         placeFields();
-        // Styled as it joins, since the next lines read its styled values: its motion style decides its motion. The stock ButtonBarSkin gives its default button the
-        // focus as this pass makes it, which a hidden one cannot take.
+        // Styled as it joins, since the next lines read its styled values. Its motion style decides its motion. The
+        // stock ButtonBarSkin gives its default button the focus when this pass creates it, which a hidden one cannot
+        // take.
         pane.setVisible(!(focusReturn.before() instanceof TextInputControl));
         applyCss();
         pane.setVisible(true);
@@ -460,7 +465,7 @@ public class SceneDialog extends StackPane implements Overlay {
         }
         // UIAlertController's first text field, so that the keyboard rises with the alert
         var field = motion.get() == Motion.Scheme.IOS ? pane.lookup(".text-input") : null;
-        // also without a default button, a text field under the scrim would keep its keyboard up
+        // Also without a default button. Otherwise a text field under the scrim would keep its keyboard up.
         var button = defaultButton();
         if (field != null) {
             MobileTheme.showKeyboard(field);
@@ -480,9 +485,9 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Closes it with the cancel button's type, or with null without one, like Android's back. A Dialog
-     * closes by its own rule, which keeps one that has several buttons and no cancel button. One that is not
-     * cancelable or that its Dialog keeps stays.
+     * Closes it with the cancel button's type, or with null without one, like Android's back. A Dialog closes by its
+     * own rule, which keeps one that has several buttons and no cancel button. A dialog that is not cancelable, or
+     * that its Dialog keeps, stays.
      */
     @Override
     public void hide() {
@@ -498,7 +503,7 @@ public class SceneDialog extends StackPane implements Overlay {
         close(cancelType(pane));
     }
 
-    // Dialog.close's: the first CANCEL_CLOSE, else the last that counts as a cancel button, null without one
+    // Dialog.close's: the first CANCEL_CLOSE, otherwise the last that counts as a cancel button, null without one
     static ButtonType cancelType(DialogPane pane) {
         ButtonType cancel = null;
         for (ButtonType type : pane.getButtonTypes()) {
@@ -585,7 +590,7 @@ public class SceneDialog extends StackPane implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // the header, else Compose's pane title of an AlertDialog
+    // the header, otherwise Compose's pane title of an AlertDialog
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         String header = pane == null ? null : pane.getHeaderText();
@@ -602,8 +607,8 @@ public class SceneDialog extends StackPane implements Overlay {
         return CSS_META_DATA;
     }
 
-    // The scrim over everything, the pane in the middle of what the keyboard leaves, at a width that fits and the
-    // height for that width. One taller than that room gives up its margins and then its top, so that its
+    // The scrim over everything, and the pane in the middle of the room the keyboard leaves, at a width that fits and
+    // the height for that width. A pane taller than that room gives up its margins and then its top, so that its
     // buttons end above the keyboard.
     @Override
     protected void layoutChildren() {
@@ -633,15 +638,14 @@ public class SceneDialog extends StackPane implements Overlay {
                 if (dialog == null) {
                     button.setOnAction(event -> close(type));
                 }
-                // Escape comes through the root's back on its release, a press must not close the dialog before
+                // Escape comes through the root's back on its release, so a press must not close the dialog before
                 button.setCancelButton(false);
             }
         }
     }
 
-    // As the close button of the Dialog's window, by JavaFX's rule: the cancel button's type, or it stays
-    // without one. A result left from an earlier show would close it again as it is, clearing it closes
-    // by the same rule.
+    // As the close button of the Dialog's window, by JavaFX's rule: the cancel button's type, or it stays without
+    // one. A result left from an earlier show would close it again as it is. Clearing it closes by the same rule.
     private void closeDialog() {
         if (dialog.getResult() != null) {
             dialog.setResult(null);
@@ -667,8 +671,8 @@ public class SceneDialog extends StackPane implements Overlay {
         }
     }
 
-    // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field and typing goes
-    // on after it (S20), so the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
+    // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field, and typing goes on
+    // after it (S20). So the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
     private boolean leavesKeyboard() {
         return motion.get() == Motion.Scheme.ANDROID && focusReturn.before() instanceof TextInputControl
                 && pane.lookupAll(".text-input").isEmpty();
@@ -678,7 +682,7 @@ public class SceneDialog extends StackPane implements Overlay {
         untraversable.forEach(button -> button.setFocusTraversable(true));
         untraversable.clear();
         focusReturn.restore(host, motion.get());
-        // a dialog that the app keeps would hold on to the page's node
+        // a dialog kept by the app would hold on to the page's node
         focusReturn.clear();
     }
 
@@ -697,7 +701,7 @@ public class SceneDialog extends StackPane implements Overlay {
         return byData;
     }
 
-    // UIAlertController's one spring for the dim and the alpha, on the way in also for the scale
+    // UIAlertController's single spring for the dim and the alpha, on the way in also for the scale
     private SpringTransition spring(double from, double to, double scaleFrom) {
         var spring = new SpringTransition(PRECISION, shown -> {
             double scale = scaleFrom + (1 - scaleFrom) * shown;
@@ -729,7 +733,7 @@ public class SceneDialog extends StackPane implements Overlay {
 
     private final ObjectProperty<DialogPane> dialogPane = new SimpleObjectProperty<>(this, "dialogPane");
     private DialogPane pane;
-    // the Dialog whose pane it shows, which then decides about closing, otherwise null
+    // the Dialog whose pane it shows, which then decides about closing, null otherwise
     private final Dialog<?> dialog;
     private final EventHandler<DialogEvent> dialogHidden = event -> {
         hidden = true;

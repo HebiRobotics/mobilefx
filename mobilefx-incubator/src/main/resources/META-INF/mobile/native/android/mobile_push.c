@@ -1,15 +1,15 @@
-// Android natives of MobilePush, linked into the image. Firebase Cloud Messaging is Dalvik's (DalvikPush in the dalvik
-// directory), which only an app that registers has, and MobileHost hands over the taps.
+// Android natives of MobilePush, linked into the image. Firebase Cloud Messaging is handled in Dalvik (DalvikPush in
+// the dalvik directory), which only an app that registers has, and MobileHost passes on the taps.
 
 #include <jni.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobile_push_listen hands over
+// Entry points of the image, passed by mobile_push_listen
 typedef void (*OnToken)(void *thread, char *token, char *error);
 typedef void (*OnMessage)(void *thread, char *record, int tapped, int foreground);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnToken onToken;
 static OnMessage onMessage;
 
@@ -17,13 +17,13 @@ static OnMessage onMessage;
 
 static jclass dalvikPushClass; // a global ref in Dalvik
 
-// MobilePush calls these directly, on any of its threads. False without DalvikPush
+// Called by MobilePush on any of its threads. False without DalvikPush
 int mobile_push_is_available(void) {
     return mobile_platform_call_dalvik_boolean(PUSH_CLASS, &dalvikPushClass, "isAvailable",
             "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
-// The token follows through the upcall of mobile_push_listen, which MobilePush called before
+// The token follows through the upcall of mobile_push_listen, which MobilePush called earlier
 void mobile_push_register_firebase(const char *applicationId, const char *apiKey, const char *projectId,
         const char *senderId) {
     mobile_platform_call_dalvik(PUSH_CLASS, &dalvikPushClass, "register",
@@ -36,7 +36,7 @@ void mobile_push_unregister(void) {
             mobile_platform_context());
 }
 
-// The messages that DalvikPush kept and the taps that MobileHost kept go to the upcall before this returns
+// The messages kept by DalvikPush and the taps kept by MobileHost go to the upcall before this returns
 void mobile_push_listen(OnToken tokenUpcall, OnMessage messageUpcall) {
     onToken = tokenUpcall;
     onMessage = messageUpcall;

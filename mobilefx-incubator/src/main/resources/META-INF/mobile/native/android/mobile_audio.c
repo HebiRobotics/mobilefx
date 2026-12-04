@@ -1,6 +1,6 @@
-// Android natives of MobileAudio, linked into the image: an AAudio input stream of 16-bit PCM whose callback
-// writes into the ring, and whose error callback marks the ring interrupted, so the next read opens it again.
-// AAudio comes through dlopen, so the image links no extra library (API 28 for the input preset, minSdk is 28).
+// Android natives of MobileAudio, linked into the image: an AAudio input stream of 16-bit PCM. Its callback writes
+// into the ring, and its error callback marks the ring interrupted, so the next read opens the stream again.
+// AAudio is loaded through dlopen, so the image links no extra library (API 28 for the input preset, minSdk is 28).
 #include "mobile_audio_ring.h"
 
 #include <dlfcn.h>
@@ -60,7 +60,7 @@ static fn_stream_op p_close;
 static fn_get_int p_get_sample_rate;
 static fn_get_int p_get_channel_count;
 
-// Once, as isAvailable and start may come from two threads first
+// Once, since isAvailable and start may first come from two threads
 static void load_aaudio_once(void) {
     aaudio_lib = dlopen("libaaudio.so", RTLD_NOW);
     if (aaudio_lib == NULL) {
@@ -93,7 +93,7 @@ static int load_aaudio(void) {
     return aaudio_loaded;
 }
 
-// Android's real-time audio thread: the frames into the ring, nothing else
+// Android's real-time audio thread: writes the frames into the ring and nothing else
 static aaudio_data_callback_result_t on_audio_data(
         AAudioStream *stream, void *userData, void *audioData, int32_t numFrames) {
     (void) stream;
@@ -157,7 +157,7 @@ static AAudioStream *open_stream(int sample_rate, int channels, int preset) {
 }
 
 // The actual sample rate, 0 when no stream of the channels opened. processing is the ordinal of
-// AudioFormat.Processing: RAW unprocessed, or voice recognition on a phone without, VOICE for voice calls
+// AudioFormat.Processing: RAW for unprocessed, or voice recognition on a phone without it, and VOICE for voice calls
 int mobile_audio_start(int sample_rate, int channels, int processing) {
     mobile_audio_stop();
     if (!load_aaudio()) {

@@ -10,7 +10,7 @@ import java.util.Arrays;
 
 /**
  * MobileSecureStorage: puts a token, bytes and an empty value, reads them back, lists the keys,
- * and removes or clears them. Put, kill the app and get again for persistence.
+ * and removes or clears them. Put, kill the app, and get again to check persistence.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

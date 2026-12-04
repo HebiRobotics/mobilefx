@@ -49,15 +49,24 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, as the last export picked them,
- * then in each style with animations off the Settings tab and the catalog's pages, and in dev mode the test pages after them if
- * picked, shown in turn on the Components tab, back on the tab it started from after, and written into one zip of the
- * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
- * the screen with the system's bars drawn ({@link SystemBarsPreview}, iOS's without the home indicator as in its own
- * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings, the
- * Showcase tab as showcase and the Components tab's catalog as components. A pattern's page is the screen it shows on. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
- * without the bars, once the screen keeps to its lock, its intro only with the test pages, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
- * in the documents directory yet, the same with the test pages and without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
+ * Export pages... of the {@link SettingsPage}. A sheet picks the styles and kinds, preset to the last export's picks.
+ * The export then shows the pages in turn with animations off, writes them into one zip in the documents directory, and
+ * returns to the tab it started from. In each style it writes
+ * <ul>
+ * <li>the Settings tab as settings, the Showcase tab as showcase, and the Components tab's catalog as components,
+ * <li>the catalog's pages, shown on the Components tab,
+ * <li>in dev mode the test pages after them, if picked,
+ * <li>and each demo, opened from the root and written as &lt;page&gt;-demo once the screen keeps to its lock. This is
+ * the demo's whole page without the bars. The demo's intro is written only with the test pages.
+ * </ul>
+ * A full page goes to &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the file names used by SamplerSnapshotTest. If
+ * picked, the screen with the system's bars drawn ({@link SystemBarsPreview}) goes to
+ * screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. iOS's bars leave out the home indicator, as its own screenshots
+ * do. A pattern's page is the screen it shows on. At the end a snackbar shares the zip.
+ * <p>
+ * In dev mode the app or its image can set the name of a zip. If that zip is not in the documents directory yet, the
+ * same export runs at the start, with the test pages and without the sheet, at each text size, as
+ * &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -119,10 +128,10 @@ final class SamplerExport {
     }
 
     /**
-     * Exports the catalog's pages and, as it runs in dev mode only, the test pages in every style at every text size into
-     * the zip that mobilefx.sampler.autoExport names, the app's or a desktop's -D over the image's, after the first
-     * layout, unless the zip is there already, and on a phone once the window fills the screen, and returns whether it
-     * runs
+     * Exports the catalog's pages and the test pages in every style at every text size, and returns whether it runs. It
+     * runs in dev mode only. The zip is set by mobilefx.sampler.autoExport, where a -D of the app or the desktop wins
+     * over the image's. The export starts after the first layout, on a phone once the window fills the screen. It does
+     * not run when the zip is there already.
      */
     static boolean autoExport(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settings,
             SystemBarsPreview bars, boolean phone) {
@@ -156,7 +165,7 @@ final class SamplerExport {
                     return;
                 }
                 scene.removePostLayoutPulseListener(this);
-                // under the name only once it is whole, so an export cut short runs again at the next start
+                // renamed to the zip's name only once it is whole, so an export cut short runs again at the next start
                 Platform.runLater(() -> new Run(shell, showcase, components, settings, bars, STYLES, pages, sizes, true,
                         false, false, false, true, true, file.resolveSibling(name + ".part"), name).start());
             }
@@ -170,7 +179,7 @@ final class SamplerExport {
         return Run.number(width) + "x" + Run.number(height);
     }
 
-    // the last export's, empty without one or when it cannot be read
+    // the last export's picks, empty without one or when they cannot be read
     private static Properties loadPicks() {
         var picks = new Properties();
         try (var reader = Files.newBufferedReader(picksFile())) {
@@ -207,7 +216,7 @@ final class SamplerExport {
         return directory != null ? directory : MobilePlatform.getSupportDirectory();
     }
 
-    // a file per run would pile up, the share sends it before the next one
+    // a file per run would pile up, and the share sends it before the next one
     private static Path file() {
         return documents().resolve("sampler-pages.zip");
     }
@@ -216,15 +225,15 @@ final class SamplerExport {
         return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
     }
 
-    // both bars shown or hidden: drawn on a screen export, and the ones the sampler shows live, e.g. the desktop's or
-    // Android's handle on an iPhone, left out of the rest
+    // Both bars shown or hidden. A screen export draws them. The rest leave out the bars the sampler shows live, e.g.
+    // the desktop's or Android's handle on an iPhone.
     static void showBars(SystemBarsPreview bars, boolean visible) {
         bars.setStatusBarVisible(visible);
         bars.setNavigationBarVisible(visible);
     }
 
-    // Each page shown, laid out in the next pulse and written after it, then the next page replaces it. A demo opens the
-    // same way, after its intro page only with the test pages
+    // Each page is shown, laid out in the next pulse, and written after it. Then the next page replaces it. A demo
+    // opens the same way. Its intro page comes first only with the test pages.
     private static final class Run {
 
         Run(Shell shell, Shell.Tab showcase, Shell.Tab components, Shell.Tab settingsTab, SystemBarsPreview bars,
@@ -252,12 +261,12 @@ final class SamplerExport {
         }
 
         void start() {
-            // the last run's, or every screen of this one would show it
+            // the last run's snackbar, or every screen of this run would show it
             if (saved != null) {
                 saved.hide();
                 saved = null;
             }
-            // Android's gesture handle and the iPhone's own inset whatever the settings pick
+            // Android's gesture handle and the iPhone's own inset, whatever the settings picked
             navigationMode = bars.getNavigationMode();
             bars.setNavigationMode(SystemBarsPreview.NavigationMode.GESTURE);
             var window = shell.getScene().getWindow();
@@ -363,7 +372,7 @@ final class SamplerExport {
                     return;
                 }
                 SamplerPage page = pages.get(index % pages.size());
-                // a demo's page is the intro that its info button shows, opened and written with the test pages only
+                // a demo's page is the intro shown by its info button, written only with the test pages
                 if (page.isDemo() && !tests) {
                     writeDemo(style, page, shell);
                     return;
@@ -379,7 +388,7 @@ final class SamplerExport {
                     shell.replace(detail, true);
                 }
                 afterPulse(() -> {
-                    // the phone turned under it, shown again once it is back
+                    // the phone turned under the page, which is shown again once the phone is back
                     if (!isAtRunSize()) {
                         atRunSize(this::next);
                         return;
@@ -400,7 +409,7 @@ final class SamplerExport {
             }
         }
 
-        // the demo opened over the root of the node, written once the screen keeps to its lock, then the next page
+        // opens the demo over the node's root and writes it once the screen keeps to its lock, then the next page
         private void writeDemo(String style, SamplerPage page, Node from) {
             long demoNanos = System.nanoTime();
             var demo = page.openDemo(from);
@@ -442,8 +451,9 @@ final class SamplerExport {
                     atRunSize(this::next);
                     return;
                 }
-                // its Animations row as the app had it, not the run's off, only once the style is in: in the style's
-                // pulse it would fade the scrolled bar from the last style's color, black from ios-dark on an iPhone
+                // The Animations row shows the app's setting, not the run's off. It is set only once the style is
+                // applied. In the style's pulse it would fade the scrolled bar from the last style's color, black after
+                // ios-dark on an iPhone.
                 MobileTheme.setAnimations(animations);
                 try {
                     write(style, "settings", ((SettingsPage) shell.getCurrentPage()).getRows());
@@ -509,7 +519,7 @@ final class SamplerExport {
             }
         }
 
-        // the sheet's under the style alone, the auto export's under the text size first
+        // the sheet's export files a page under its style, the auto export under the text size first
         private String directory(String style) {
             return auto == null ? style : sizes.get(sizeIndex).name().toLowerCase(Locale.ROOT) + "/" + style;
         }
@@ -528,8 +538,8 @@ final class SamplerExport {
             return Color.WHITE;
         }
 
-        // with the status bar in the safe area's top and Android's navigation handle in its bottom, as an app cannot
-        // snapshot the system's; iOS's own screenshots leave its home indicator out
+        // With the status bar in the safe area's top and Android's navigation handle in its bottom, as an app cannot
+        // snapshot the system's bars. iOS's own screenshots leave its home indicator out.
         private void writeScreen(String style, String name) {
             var root = shell.getScene().getRoot();
             var safeArea = Shell.safeArea(root);
@@ -542,7 +552,7 @@ final class SamplerExport {
             writer.write(name, root);
         }
 
-        // the bars stay hidden for the next write, a run without screens hides them once
+        // the bars stay hidden for the next write, and a run without screens hides them once
         private void writeWithoutBars(String name, Node node) {
             showBars(bars, false);
             writer.write(name, node);
@@ -568,7 +578,7 @@ final class SamplerExport {
         private static long gcCount;
         private static long gcMillis;
 
-        // once the window is at the run's size again, a phone turns back a while after a demo's lock lets go
+        // once the window is at the run's size again, since a phone turns back a while after a demo's lock is released
         private void atRunSize(Runnable action) {
             if (isAtRunSize()) {
                 action.run();
@@ -589,8 +599,9 @@ final class SamplerExport {
             window.heightProperty().addListener(turned);
         }
 
-        // Once the screen keeps to the lock of the page that shows, true. A phone turns a while after the lock, false
-        // if it did not within TURN_PULSES, and the desktop's window, where nothing turns, takes the turned size here
+        // Passes true once the screen keeps to the lock of the page that shows. A phone turns a while after the lock,
+        // and false is passed if it did not turn within TURN_PULSES. The desktop's window, where nothing turns, gets
+        // the turned size here.
         private void atLock(String name, int pulses, Consumer<Boolean> action) {
             var window = shell.getScene().getWindow();
             var lock = MobileTheme.getAppliedOrientationLock();
@@ -618,8 +629,8 @@ final class SamplerExport {
             return window.getWidth() == width && window.getHeight() == height;
         }
 
-        // in the next pulse once its CSS and layout passes ran, from an async snapshot's callback, so the writes see the
-        // frame that pulse shows
+        // in the next pulse once its CSS and layout passes ran, from an async snapshot's callback, so the writes see
+        // the frame that pulse shows
         private void afterPulse(Runnable action) {
             var probe = new SnapshotParameters();
             probe.setViewport(new Rectangle2D(0, 0, 1, 1));
@@ -731,7 +742,7 @@ final class SamplerExport {
         private boolean finished;
         // the desktop's window at the turned size of a demo's lock, see atLock
         private boolean swapped;
-        // the screen did not turn to a demo's lock, as an iPad's, the next ones are not waited for
+        // the screen did not turn to a demo's lock, as on an iPad, so the next demos are not waited for
         private boolean unturned;
 
     }

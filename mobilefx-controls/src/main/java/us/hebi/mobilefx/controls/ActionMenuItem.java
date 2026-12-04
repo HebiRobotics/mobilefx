@@ -11,9 +11,9 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ToggleButton;
 
 /**
- * The menu form of an app bar action that moves into the overflow menu, as the items of Compose's AppBarRow and
- * UIBarButtonItem's in the ellipsis menu carry their icon and label: an icon button's icon and words, a toggle as a
- * check item that follows its selection both ways
+ * The menu form of an app bar action that moves into the overflow menu. As the items of Compose's AppBarRow and
+ * UIBarButtonItem's in the ellipsis menu do, it carries the icon and label: an icon button's icon and words, and a
+ * toggle as a check item that follows its selection both ways
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -31,7 +31,7 @@ final class ActionMenuItem {
                     button.accessibleTextProperty(), button.iconProperty()));
             item.graphicProperty().bind(Bindings.createObjectBinding(
                     () -> button.getIcon() != null ? button.getIcon().create() : null, button.iconProperty()));
-            // the check item flipped the selection already, as the button's own tap does before its action
+            // the check item already flipped the selection, as the button's own tap does before its action
             item.setOnAction(event -> button.fireEvent(new ActionEvent(button, button)));
             item.disableProperty().bind(button.disableProperty());
             return item;
@@ -51,7 +51,7 @@ final class ActionMenuItem {
         return null;
     }
 
-    // both ways while the selection is not bound, a bound one stays the model's and the item's action alone fires
+    // both ways while the selection is not bound. A bound one belongs to the model, and only the item's action fires
     private static CheckMenuItem check(BooleanProperty selected) {
         var item = new CheckMenuItem();
         item.setSelected(selected.get());

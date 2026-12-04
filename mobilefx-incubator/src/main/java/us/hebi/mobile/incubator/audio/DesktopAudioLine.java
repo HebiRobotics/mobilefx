@@ -16,8 +16,8 @@ import java.nio.ShortBuffer;
 
 /**
  * MobileAudio's microphone on the desktop, a TargetDataLine of javax.sound. Called with MobileAudio's lock.
- * While a recording runs, its reads are the line's only ones and keep a copy of their frames, which read
- * drains instead of the line, as the phones' audio thread fills two rings.
+ * While a recording runs, only its reads read the line, and they keep a copy of their frames. read drains
+ * that copy instead of the line, as the phones' audio thread fills two rings.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -52,7 +52,7 @@ final class DesktopAudioLine {
         }
     }
 
-    // Frames not read are gone, a recording stays on for the next start
+    // Frames not read are lost. A recording stays on for the next start
     static void stop() {
         if (line != null) {
             line.close();
@@ -99,7 +99,7 @@ final class DesktopAudioLine {
         recording = false;
     }
 
-    // The recording's read of the line, whose frames read gets as well, as far as the copy has room
+    // The recording's read of the line. read gets its frames as well, as far as the copy has room
     static int recordRead(ShortBuffer into, int frames, int channels) {
         if (line == null) {
             return 0;
@@ -122,7 +122,7 @@ final class DesktopAudioLine {
         return MobilePlatform.clockNanos() - Math.round(queued * 1E9 / line.getFormat().getSampleRate());
     }
 
-    // The capture time of the first frame of the last read that returned frames, as far as the queue tells
+    // The capture time of the first frame of the last read that returned frames, as far as the queue shows
     static long readNanos() {
         return readNanos;
     }
@@ -151,10 +151,10 @@ final class DesktopAudioLine {
 
     static Lines lines = AudioSystem::getTargetDataLine;
 
-    // Never set by the desktop's line, which does not tell when it ends; a test's restart until the next start
+    // Never set by the desktop's line, which does not report when it ends. Set by a test's restart until the next start
     static volatile boolean interrupted;
 
-    // Samples, as the phones' rings
+    // Samples, as in the phones' rings
     private static final int TEED_SAMPLES = 65536;
     private static TargetDataLine line;
     private static byte[] bytes;

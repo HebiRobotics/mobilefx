@@ -1,4 +1,4 @@
-// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no text;
+// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no text.
 // Android has none and gets the same anatomy in Material 3's colors. The base has a hairline ring so it shows on a
 // card, an axis lock makes it a pill the thumb slides in, and a held stick fills the base one step stronger and grows
 // its thumb. .on-media is for a stick over a camera view, .small and .large for other sizes. The colors are
@@ -105,7 +105,7 @@ $color-thumb: -color-on-surface-variant !default;
     }
   } @else {
     // M3's disabled container and content, onSurface at 0.12 and 0.38, the thumb composited over the surface as
-    // Compose's slider handle; over a camera view the white at 0.4 of its alpha
+    // Compose's slider handle. Over a camera view, the white at 0.4 of its alpha
     &:disabled {
       -color-joystick-base: -color-container-disabled;
       -color-joystick-ring: -color-container-disabled;

@@ -27,13 +27,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Android API calls of BleConnection, called by the image through JNI (mobile_bluetooth.c): one BluetoothGatt per
- * connection, which runs one operation at a time, so the requests queue and each completes from the callback of its
- * operation. The image's calls return at once and run on the main thread, where the GATT callbacks come as well, so
- * the state below is the main thread's, except the MTU. A connection asks for the largest MTU before it reports itself
- * connected, and reports itself with the default when the device does not answer within MTU_WAIT_MS, but starts no
- * operation before the answer. An MTU request unanswered for MTU_ANSWER_MS or an operation unanswered for
- * ANSWER_WAIT_MS ends the connection.
+ * The Android API calls of BleConnection, called by the image through JNI (mobile_bluetooth.c). There is one
+ * BluetoothGatt per connection, which runs one operation at a time, so the requests queue and each completes from the
+ * callback of its operation. The image's calls return at once and run on the main thread, where the GATT callbacks
+ * arrive as well, so the state below belongs to the main thread, except the MTU. A connection asks for the largest MTU
+ * before it reports itself connected. It reports itself with the default MTU when the device does not answer within
+ * MTU_WAIT_MS, but starts no operation before the answer. An MTU request unanswered for MTU_ANSWER_MS or an operation
+ * unanswered for ANSWER_WAIT_MS ends the connection.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -81,7 +81,7 @@ public final class DalvikBleConnection {
         });
     }
 
-    // Without a report, the image forgot the connection already
+    // Without a report, since the image already forgot the connection
     static void disconnect(int connection) {
         main.post(() -> {
             DalvikBleConnection closed = connections.remove(connection);
@@ -115,8 +115,8 @@ public final class DalvikBleConnection {
         queue(connection, subscribe);
     }
 
-    // From any thread: 512 with response, which Android splits into a long write, without it what the MTU allows, at
-    // most the 512 that an attribute holds
+    // From any thread: 512 with response, which Android splits into a long write. Without response what the MTU
+    // allows, at most the 512 bytes that an attribute holds
     static int maxWriteLength(int connection, boolean withResponse) {
         DalvikBleConnection open = connections.get(connection);
         return open == null ? 0 : withResponse ? MAX_VALUE : Math.min(MAX_VALUE, open.mtu - ATT_HEADER);
@@ -153,7 +153,7 @@ public final class DalvikBleConnection {
         this.adapter = adapter;
     }
 
-    // Starts the next operation while none runs and the MTU is settled, answering those that cannot start
+    // Starts the next operation while none runs and the MTU is known, and answers those that cannot start
     private void next() {
         while (running == null && !mtuAsked && !operations.isEmpty()) {
             Operation operation = operations.poll();
@@ -161,7 +161,7 @@ public final class DalvikBleConnection {
             try {
                 refused = start(operation);
             } catch (RuntimeException e) {
-                refused = e.toString(); // Android 13 on throws for some values it refuses
+                refused = e.toString(); // from Android 13 it throws for some values it refuses
             }
             if (refused == null) {
                 running = operation;
@@ -261,7 +261,7 @@ public final class DalvikBleConnection {
         DalvikBluetooth.updateReceiver(context);
     }
 
-    // The device, the system or the adapter ended the connection, which the image hears once
+    // The device, the system, or the adapter ended the connection, and the image is told once
     private void ended(String reason) {
         boolean was = connected;
         connections.remove(id);
@@ -352,7 +352,7 @@ public final class DalvikBleConnection {
             }
         }
 
-        // Android 13 on, with the value read
+        // from Android 13, with the value read
         @Override
         public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic characteristic, byte[] value,
                                          int status) {
@@ -369,7 +369,7 @@ public final class DalvikBleConnection {
             }
         }
 
-        // Also for a write without response, once the system took it
+        // Also for a write without response, once the system accepted it
         @Override
         public void onCharacteristicWrite(BluetoothGatt from, BluetoothGattCharacteristic characteristic, int status) {
             if (from == gatt) {
@@ -384,14 +384,14 @@ public final class DalvikBleConnection {
             }
         }
 
-        // Android 13 on, with the value of this notification
+        // from Android 13, with the value of this notification
         @Override
         public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic,
                                             byte[] value) {
             notified(from, characteristic, value);
         }
 
-        // before Android 13, the characteristic's value may already be the next one's
+        // before Android 13 the characteristic's value may already be the next notification's
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic characteristic) {
@@ -400,9 +400,9 @@ public final class DalvikBleConnection {
 
     };
 
-    // Some devices answer the MTU request late (a Philips Hue light 6 s after the link came up), and the image's
-    // connect timeout would end the connection. The late answer still sets the MTU. The S20 gave a discovery started
-    // before it no callback, and one started after it completed in 12 ms, so the operations wait for it
+    // Some devices answer the MTU request late (a Philips Hue light 6 s after the link came up), which would hit the
+    // image's connect timeout. The late answer still sets the MTU. On the S20 a discovery started before the answer got
+    // no callback, and one started after it completed in 12 ms, so the operations wait for the answer
     private final Runnable mtuUnanswered = new Runnable() {
 
         @Override
@@ -427,7 +427,7 @@ public final class DalvikBleConnection {
 
     };
 
-    // The running operation got no callback, which Android never gives for a request it dropped
+    // The running operation got no callback, which Android never sends for a request it dropped
     private final Runnable unanswered = new Runnable() {
 
         @Override
@@ -464,7 +464,7 @@ public final class DalvikBleConnection {
 
     private static native void nativeResult(int connection, long request, int code, byte[] value, String reason);
 
-    // Into the connection's ring without entering the image, the time [ns] on elapsedRealtimeNanos's clock
+    // Into the connection's ring without entering the image, with the time [ns] on elapsedRealtimeNanos's clock
     private static native void nativeNotification(int connection, int packetId, long nanos, byte[] value);
 
     private static final class Operation {
@@ -507,9 +507,9 @@ public final class DalvikBleConnection {
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     private static final int MTU = 517, DEFAULT_MTU = 23, ATT_HEADER = 3, MAX_VALUE = 512;
     private static final long MTU_WAIT_MS = 2000; // an answer takes a few connection intervals, well below a second
-    // An operation's callback that has not come by then never comes, short of the stack's 30 s ATT timeout
+    // An operation's callback that has not come by then never comes, apart from the stack's 30 s ATT timeout
     private static final long ANSWER_WAIT_MS = 10_000;
-    // The stack's own ATT bound, as the weak Hue light answered the MTU request only after 6.3 s
+    // The stack's own ATT bound, since the weak Hue light answered the MTU request only after 6.3 s
     private static final long MTU_ANSWER_MS = 30_000;
 
     // Operation kinds

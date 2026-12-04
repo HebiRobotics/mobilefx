@@ -11,9 +11,9 @@ import us.hebi.mobile.incubator.notifications.LocalNotification;
 import java.time.Instant;
 
 /**
- * MobileNotifications: asks for the permission, schedules a notification in ten seconds, inexact or exact and on a
- * channel of its own, lists and cancels the pending ones and opens Android's page for exact alarms. A tap on one
- * prints its payload, also the one that started the app, and the page shows them when it opens.
+ * MobileNotifications: asks for the permission and schedules a notification in ten seconds, inexact or exact and on a
+ * channel of its own. It lists and cancels the pending ones, and opens Android's page for exact alarms. A tap on a
+ * notification prints its payload, also the one that started the app, and the page shows them when it opens.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

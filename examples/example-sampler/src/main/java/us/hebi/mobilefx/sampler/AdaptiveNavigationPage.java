@@ -21,9 +21,9 @@ import static us.hebi.mobilefx.sampler.SamplerPages.PHONE_WIDTH;
 import static us.hebi.mobilefx.sampler.SamplerPages.TABLET_WIDTH;
 
 /**
- * A shell's tabs by width, which its first tab changes live: the tab bar on a phone, the iPad's tab bar at the top and
- * its tab sidebar, Material's rail, a navigation drawer modal or beside the pages, pushed pages under sticky headers and
- * a large title
+ * A shell's tabs at different widths, switched live on its first tab. It shows the tab bar on a phone, the iPad's tab
+ * bar at the top and its tab sidebar, Material's rail, and a navigation drawer, modal or beside the pages. The other
+ * tabs have pushed pages under sticky headers and a large title.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -33,8 +33,8 @@ final class AdaptiveNavigationPage {
     // iPad Pro 11-inch in landscape in points, wide enough for the iPad's sidebar
     static final double WIDTH = 1210;
 
-    // The tabs open as UITabBarController's .tabSidebar and Compose's expanded rail, the drawer comes and goes with the
-    // first tab's options
+    // The tabs open as UITabBarController's .tabSidebar and Compose's expanded rail. The drawer comes and goes with the
+    // first tab's options.
     static Shell create() {
         var shell = new Shell();
         var groups = new VBox();
@@ -100,7 +100,8 @@ final class AdaptiveNavigationPage {
         return SamplerPages.closePinned(shell);
     }
 
-    // two sections under headers that pin to the top, as UITableView's plain style and Compose's stickyHeader
+    // two sections under headers that pin to the top, as UITableView's plain style does. Compose's stickyHeader does
+    // the same
     private static Page stickyHeadersPage(String title) {
         var page = new SamplePage(title, 0);
         for (String section : new String[]{"First section", "Second section"}) {

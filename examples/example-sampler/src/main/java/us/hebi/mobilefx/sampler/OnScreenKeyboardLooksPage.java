@@ -16,8 +16,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
- * The on-screen keyboard's return keys, the Done strip of iOS's number pad, the globe of two languages and a held key with
- * its long-press list
+ * The on-screen keyboard's return keys, the Done strip of iOS's number pad, the globe of two languages, and a held key
+ * with its long-press list
  *
  * @author Florian Enner
  * @since 24 Nov 2026

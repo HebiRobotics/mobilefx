@@ -16,14 +16,14 @@ import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
 /**
- * The durations and curves of every animation in the app. Pages, sheets and switches move like the
- * platform's own as measured on iOS 27 and Android 13 (motion-curves and wheel-fling in docs/measurements): springs
- * for -mobile-motion ios, Material 3's curves for android, or where Compose has them Material's springs of the
- * scheme that {@link MobileTheme#androidMotionProperty()} picks ({@link Token}). Smaller motions follow Material 3's motion
- * tokens, things that enter decelerate, things that leave accelerate. The transitions in the themes
- * use the same values. The progress indicators always run, everything else by the level of
- * {@link MobileTheme#animationsProperty()}: reduced motion leaves out what stretches or zooms, cross-fade also
- * fades pages and sheets in place of their slide, and with none everything changes at once.
+ * The durations and curves of every animation in the app. Pages, sheets, and switches move like the
+ * platform's own, as measured on iOS 27 and Android 13 (motion-curves and wheel-fling in docs/measurements).
+ * -mobile-motion ios uses springs. android uses Material 3's curves, or Material's springs where Compose has them,
+ * from the scheme picked by {@link MobileTheme#androidMotionProperty()} ({@link Token}). Smaller motions follow
+ * Material 3's motion tokens: things that enter decelerate, and things that leave accelerate. The transitions in
+ * the themes use the same values. The progress indicators always run. Everything else follows the level of
+ * {@link MobileTheme#animationsProperty()}. Reduced motion leaves out what stretches or zooms, cross-fade also
+ * fades pages and sheets instead of sliding them, and with none everything changes at once.
  *
  * @author Florian Enner
  * @since 08 Oct 2026
@@ -31,9 +31,9 @@ import java.util.function.Function;
 public class Motion {
 
     /**
-     * True while things move: with full motion and with the reduced levels, under which {@link #isReduced} and
-     * {@link #isCrossFade} say what changes. False with {@link MobileTheme.Animations#OFF}, for a reduced motion
-     * preference that the app set on the scene itself, and outside of a scene.
+     * True while things move, with full motion and with the reduced levels. Under those, {@link #isReduced} and
+     * {@link #isCrossFade} tell what changes. False with {@link MobileTheme.Animations#OFF}, for a reduced motion
+     * preference set by the app on the scene itself, and outside of a scene.
      */
     public static boolean isOn(Node node) {
         var scene = node.getScene();
@@ -42,8 +42,8 @@ public class Motion {
 
     /**
      * True where {@link MobileTheme} gives the node's scene {@link MobileTheme.Animations#REDUCED} or
-     * {@link MobileTheme.Animations#CROSS_FADE}, as iOS's Reduce Motion: what stretches, zooms or overshoots does
-     * not, the rest moves as with full motion
+     * {@link MobileTheme.Animations#CROSS_FADE}, as iOS's Reduce Motion. Nothing stretches, zooms, or overshoots,
+     * and the rest moves as with full motion
      */
     public static boolean isReduced(Node node) {
         var scene = node.getScene();
@@ -53,17 +53,17 @@ public class Motion {
 
     /**
      * True where {@link MobileTheme} gives the node's scene {@link MobileTheme.Animations#CROSS_FADE}, as iOS's
-     * Prefer Cross-Fade Transitions: pages, sheets and overlays fade in place of their slide, a finger still drags them
+     * Prefer Cross-Fade Transitions. Pages, sheets, and overlays fade instead of sliding, but a finger still drags them
      */
     public static boolean isCrossFade(Node node) {
         return isReduced(node) && node.getScene().getRoot().getPseudoClassStates().contains(MobileTheme.MOTION_CROSS_FADE);
     }
 
     /**
-     * The phone's system, whose back gesture the shell follows whatever the theme: Android, otherwise
-     * iOS, on the desktop the one {@link MobileOs#family} plays. Scrolling past an edge,
-     * swipe rows and the motion of the controls' look come from -mobile-motion ({@link Scheme}). Also the default of
-     * the themes' per-platform CSS properties in a scene without a theme.
+     * The phone's system. The shell follows its back gesture whatever the theme. Android, otherwise iOS, and on the
+     * desktop the one that {@link MobileOs#family} plays. Scrolling past an edge, swipe rows, and the motion of the
+     * controls' look come from -mobile-motion ({@link Scheme}). Also the default of the themes' per-platform CSS
+     * properties in a scene without a theme.
      */
     static final boolean ANDROID = MobileOs.family() == MobileOs.ANDROID;
 
@@ -95,7 +95,7 @@ public class Motion {
 
     /**
      * -mobile-motion-scheme for a styleable's CSS metadata, inherited, by default STANDARD. The themes set it on every
-     * node from {@link MobileTheme#androidMotionProperty()}, only android's motion reads it.
+     * node from {@link MobileTheme#androidMotionProperty()}. Only android's motion reads it.
      *
      * @param property as for {@link #styleMetaData}
      */
@@ -132,10 +132,10 @@ public class Motion {
 
     // push and pop, both pages
     static final Spring PAGE = new Spring(0.24, 1.1);
-    // the page after an edge swipe let go of it, with the finger's velocity
+    // the page after the finger lifts from an edge swipe, with the finger's velocity
     static final Spring EDGE_SWIPE = new Spring(0.30, 0.85);
-    // present, dismiss and the release of a drag. Under Prefer Cross-Fade Transitions sheet and dim fade along it in
-    // place of the slide, measured on iOS 27 as 10, 50 and 90 % at 0.09, 0.15 and 0.275 s after the tap in and 0.07,
+    // present, dismiss, and the release of a drag. Under Prefer Cross-Fade Transitions the sheet and dim fade along it
+    // instead of sliding, measured on iOS 27 as 10, 50 and 90 % at 0.09, 0.15 and 0.275 s after the tap in and 0.07,
     // 0.13 and 0.26 s out, here 0.03, 0.09 and 0.21 s after a tap delay of 0.04 to 0.06 s
     static final Spring SHEET = new Spring(0.344, 1.0);
     static final Spring SWITCH = new Spring(0.30, 1.0);
@@ -151,7 +151,7 @@ public class Motion {
     // push and pop under Prefer Cross-Fade Transitions: the old page fades out while the new one fades in, measured on
     // iOS 27 as 10, 50 and 90 % at 0.07, 0.20 and 0.35 s of a 0.40 s ease-in-out, here 0.07, 0.20 and 0.33 s
     static final Duration PAGE_CROSS_FADE = Duration.millis(400);
-    // menus, banners and side sheets fade in place of their motion with cross-fade, not measured
+    // menus, banners, and side sheets fade instead of moving with cross-fade, not measured
     // UIKit's under Prefer Cross-Fade Transitions is not measured on iOS 27
     static final Duration CROSS_FADE = Duration.millis(250);
     // UIKit's loupe over the text under a finger rises from the line to its place while its height grows, and its width
@@ -170,8 +170,8 @@ public class Motion {
     static final int STEPPER_REPEATS = 5;
     static final Duration STEPPER_REPEAT_FAST = Duration.millis(100);
     // UIScrollView back to the edge after a pull past it, measured on iOS 27 from a release at rest as an exponential
-    // with a time constant of 104 to 108 ms from about 8 ms after the release. A spring that takes the finger's speed,
-    // fitted to that with 106 ms with an rms of 0.003, 99 % in 0.51 s
+    // with a time constant of 104 to 108 ms from about 8 ms after the release. The spring takes the release speed and
+    // is fitted to that curve (106 ms, rms 0.003, 99 % in 0.51 s)
     static final Spring BOUNCE = new Spring(0.186, 1.92);
     // a half-collapsed large title to the nearer end, not measured
     static final Spring TITLE_SNAP = new Spring(0.40, 1.0);
@@ -190,7 +190,8 @@ public class Motion {
     static final double SCROLL_DECAY_MIN = 100;
     // a banner in and out from the top edge, not measured
     static final Spring BANNER = new Spring(0.40, 0.85);
-    // UITabBar's capsule to the minimized one of iOS 26 and back, not measured, under Reduce Motion without the overshoot
+    // UITabBar's capsule to the minimized one of iOS 26 and back, not measured, under Reduce Motion without the
+    // overshoot
     static final Spring TAB_BAR_MINIMIZE = new Spring(0.40, 0.85);
     static final Spring TAB_BAR_MINIMIZE_REDUCED = new Spring(0.40, 1.0);
     // UITabBar under a pushed page that hides it fades out in place, measured on iOS 27 as 1.00 until about 90 ms after
@@ -205,12 +206,12 @@ public class Motion {
     static final Duration LARGE_CONTENT_OUT = SHORT;
     // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar
     // buttons on one spring, measured on the iPhone 14 Pro, iOS 27 at 30 fps as about 200 ms to the target with a
-    // 1.5 % overshoot and settled after about 480 ms, here a response and damping from that, not a fit
+    // 1.5 % overshoot and at rest after about 480 ms, here a response and damping from that, not a fit
     static final Spring SEARCH = new Spring(0.30, 0.80);
     // under Reduce Motion without the overshoot, as the other overlays drop it, not measured
     static final Spring SEARCH_REDUCED = new Spring(0.30, 1.0);
-    // UIAlertController's present and dismiss: the dim and the alpha, on the way in also the scale from 1.2, which
-    // Reduce Motion leaves out, measured on iOS 27 with the same 0.404 s alpha spring
+    // UIAlertController's present and dismiss: the dim and the alpha, and on the way in also the scale from 1.2,
+    // which Reduce Motion leaves out. Measured on iOS 27 with the same 0.404 s alpha spring
     static final Spring ALERT = new Spring(0.275, 1.0);
     // UIAlertController's action sheet from a source, a popover: its alpha and its scale out of the arrow's tip and
     // back, Reduce Motion only the alpha, measured on iOS 27 as stiffness 331.9 and damping 29.15 (0.494 s) in,
@@ -258,8 +259,8 @@ public class Motion {
     // a section that opens or closes, SwiftUI's default spring of a DisclosureGroup (duration 0.5, no bounce) from
     // memory, on Android LONG with STANDARD for Compose's expandVertically, not measured
     static final Spring DISCLOSURE = new Spring(0.50, 1.0);
-    // a row that its list deletes slides out while its height closes, UITableView's deleteRows, and one that it
-    // inserts fades in while its height opens, insertRows with .fade, both from memory, not measured
+    // a deleted row slides out while its height closes, as UITableView's deleteRows. An inserted row fades in while
+    // its height opens, as insertRows with .fade. Both from memory, not measured
     static final Duration ROW_DELETE = LONG;
     // a photo viewer's zoom after a pinch or a double tap, its drag down back or away, its show and close, not measured
     static final Spring PHOTO_ZOOM = new Spring(0.35, 1.0);
@@ -282,8 +283,8 @@ public class Motion {
     // fade through between tabs, the new one also grows a little
     static final Duration FADE_THROUGH_OUT = Duration.millis(70);
     static final Duration FADE_THROUGH_IN = Duration.millis(365);
-    // a row that its list removes fades out, then the rows below move up, and one that it adds fades in after they
-    // moved down, RecyclerView's DefaultItemAnimator (remove and add 120 ms, move 250 ms in the AOSP source), not measured
+    // a removed row fades out, then the rows below move up. An added row fades in after they moved down.
+    // RecyclerView's DefaultItemAnimator (remove and add 120 ms, move 250 ms in the AOSP source), not measured
     static final Duration ROW_FADE = Duration.millis(120);
     static final Duration ROW_CLOSE = Duration.millis(250);
     // BottomSheetDialog's window animations and its linear dim, the Views scheme's sheet
@@ -311,7 +312,7 @@ public class Motion {
     static final Duration SWITCH_SLIDE = Duration.millis(250);
     // its handle to the pressed size before it leaves, in the themes, measured on the S20 as about 70 ms
     static final Duration SWITCH_HANDLE_GROW = Duration.millis(70);
-    // the text in the lens of UIKit's loupe and Android's Magnifier, measured as 1.23 to 1.27 on both
+    // the text in the lens of UIKit's loupe, measured as 1.23 to 1.27. Android's Magnifier measured the same.
     static final double MAGNIFIER_ZOOM = 1.25;
     // Android's text handle to its size under the finger that drags it and back at the lift, 170 to 180 ms and
     // 190 to 225 ms on the S20 (Android 13), both easing out
@@ -350,7 +351,7 @@ public class Motion {
     // of what fills the screen (medium4 and short4) on the emphasized curves, not measured
     static final Duration FULL_SCREEN_IN = Duration.millis(400);
     static final Duration FULL_SCREEN_OUT = Duration.millis(200);
-    // the indeterminate progress indicators, four times grow and shrink of the circular one, two segments of the linear one
+    // the indeterminate progress indicators: four grows and shrinks of the circular one, two segments of the linear one
     static final Duration CIRCULAR_INDETERMINATE = Duration.millis(5400);
     static final Duration LINEAR_INDETERMINATE = Duration.millis(1800);
     // a skeleton's highlight across it and its cycle with the pause after, linear, accompanist's
@@ -391,7 +392,7 @@ public class Motion {
     /**
      * The springs of Compose Material3's MotionScheme, by which a component moves under
      * {@link MobileTheme.AndroidMotion#STANDARD} and {@link MobileTheme.AndroidMotion#EXPRESSIVE}: spatial for what
-     * moves or changes its bounds, effects for color and opacity, which never overshoot. Damping ratio and
+     * moves or changes its bounds, and effects for color and opacity, which never overshoot. Damping ratio and
      * stiffness of MotionScheme.standard() and expressive() (Compose Material3 androidx-main, MotionSchemeKeyTokens
      * and the spring tokens of StandardMotionTokens and ExpressiveMotionTokens, fetched 2026-10-15), here with a
      * response of 2 pi / sqrt(stiffness).
@@ -604,8 +605,9 @@ public class Motion {
     }
 
     /**
-     * Where a paged release comes to rest, unclamped: on iOS the page before or after the finger wherever a paged
-     * scroll view's deceleration would stop, on Android on in the direction of a fling, otherwise the nearer page
+     * Where a paged release comes to rest, unclamped. On iOS it is the page before or after the finger, wherever a
+     * paged scroll view's deceleration would stop. On Android it is the next page in the direction of a fling,
+     * otherwise the nearer page
      *
      * @param at       [items] the position at the release
      * @param velocity [items/s] positive toward the end

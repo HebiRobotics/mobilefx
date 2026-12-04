@@ -7,16 +7,16 @@ import javafx.scene.layout.StackPane;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * An app of its own over the whole {@link MobileRoot}, from {@link MobileRoot#showFullScreen}: on iOS it slides up from
- * the bottom edge on the sheet's spring as UIKit's full-screen cover, on Android it comes up a little and fades in as
- * Material 3's full-screen dialog. With cross-fade it only fades.
+ * An app of its own over the whole {@link MobileRoot}, from {@link MobileRoot#showFullScreen}. On iOS it slides up
+ * from the bottom edge on the sheet's spring, as UIKit's full-screen cover. On Android it comes up a little and fades
+ * in, as Material 3's full-screen dialog. With cross-fade it only fades.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
  */
 final class FullScreenCover extends StackPane {
 
-    // the content's cover shown before goes at once, and the new one gives the focus back in its place
+    // the cover shown before with this content goes at once, and the new one gives the focus back in its place
     static void show(MobileRoot root, Region content) {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         Node focusBefore = null;
@@ -70,7 +70,7 @@ final class FullScreenCover extends StackPane {
         animate(0, this::remove);
     }
 
-    // a cover that shows above the node, whose page has the phone's orientation lock and screen-on
+    // a showing cover above the node, whose page sets the phone's orientation lock and screen-on
     static boolean isCovered(MobileRoot root, Node node) {
         Node own = node;
         while (own != null && !(own instanceof FullScreenCover) && own != root.getContent()) {
@@ -100,7 +100,7 @@ final class FullScreenCover extends StackPane {
         return 0;
     }
 
-    // the page that shows below takes the phone's orientation lock and screen-on back, as on a navigation
+    // the page showing below takes back the phone's orientation lock and screen-on, as on a navigation
     private void followBelow() {
         Node below = root.getContent();
         for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
@@ -136,7 +136,7 @@ final class FullScreenCover extends StackPane {
         if (material) {
             progress.animateTo(shown, shown == 1 ? Motion.FULL_SCREEN_IN : Motion.FULL_SCREEN_OUT, shown == 1 ? Motion.ENTER : Motion.EXIT);
         } else {
-            // from where it is with the speed it has, e.g. while still coming up
+            // from where it is with its current speed, such as while still coming up
             progress.animateTo(Motion.SHEET, shown);
         }
         if (progress.getStatus() == Animation.Status.STOPPED) {

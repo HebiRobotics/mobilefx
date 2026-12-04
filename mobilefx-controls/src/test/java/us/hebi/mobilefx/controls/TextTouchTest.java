@@ -541,7 +541,7 @@ public class TextTouchTest {
         }
     }
 
-    // Not measured: UIKit's loupe as over a dragged end, on the end that moves and 20.8 pt above its line, Android's
+    // Not measured: UIKit's loupe as over a dragged end, on the end that moves and 20.8 pt above its line. Android's
     // lens as over a held finger, from the first move on and over text only
     @FxTest
     public void doubleTapDragShowsTheLens() throws Exception {
@@ -1761,9 +1761,9 @@ public class TextTouchTest {
         }
     }
 
-    // The iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came
-    // up to the area. The tap was not seen there, so a second one was no double tap, and the long press fired about
-    // 0.45 s after the finger had lifted.
+    // The iPhone: TextAreaSkin's content consumes the release that its behavior handled, which never came up to the
+    // area. The area did not see the tap, so a second one was no double tap, and the long press fired about 0.45 s
+    // after the finger had lifted.
     @FxTest
     public void tapPickedByTheSceneEndsThePress() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

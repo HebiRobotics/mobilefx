@@ -22,7 +22,7 @@ import java.util.Arrays;
 public final class MobileNatives {
 
     /**
-     * First line of a native's plain-Java stub: throws on a phone, whose image should have linked the native
+     * First line of a native's plain-Java stub. Throws on a phone, since its image should have linked the native
      */
     public static void missing() {
         if (inImage()) {
@@ -37,14 +37,14 @@ public final class MobileNatives {
 
     /**
      * @return CTypeConversion.toCString in an image. On a JVM a holder of null, which the services'
-     * plain Java methods take without reading it
+     * plain Java methods accept without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
         return inImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
     }
 
     /**
-     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as toCString's
+     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as in toCString
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
         return inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
@@ -80,8 +80,8 @@ public final class MobileNatives {
     }
 
     /**
-     * @return what the writer wrote into a buffer of capacity bytes, again into one of the length it
-     * returned when that was more. Null for none and on a JVM
+     * @return what the writer wrote into a buffer of capacity bytes. When it returned a larger length,
+     * it writes again into a buffer of that length. Null for none and on a JVM
      */
     public static byte[] toJavaBytes(int capacity, BytesWriter writer) {
         if (!inImage()) {
@@ -103,7 +103,7 @@ public final class MobileNatives {
         }
     }
 
-    // HotSpot's Word is no CCharPointer, so the holders' get() returns null there
+    // On HotSpot, Word is not a CCharPointer, so the holders' get() returns null
     private static <T extends PointerBase> T nullPointer() {
         return ImageInfo.inImageCode() ? WordFactory.nullPointer() : null;
     }

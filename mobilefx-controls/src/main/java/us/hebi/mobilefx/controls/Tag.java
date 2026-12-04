@@ -7,8 +7,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Tag, an invented control that neither platform ships: a short status label in a tinted box, e.g. a
- * temperature warning in a device row. Material 3's badge is the dot or count on an icon instead
+ * Tag, an invented control that neither platform ships: a short status label in a tinted box, such as a temperature
+ * warning in a device row. Material 3's badge is the dot or count on an icon instead.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -38,7 +38,7 @@ public class Tag extends Label {
     }
 
     /**
-     * The tint, also a style class, null for none
+     * The tint, also set as a style class, null for none
      */
     public final ObjectProperty<Kind> kindProperty() {
         return kind;

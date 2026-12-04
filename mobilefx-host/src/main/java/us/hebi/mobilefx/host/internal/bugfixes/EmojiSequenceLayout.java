@@ -12,12 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Emoji sequences (a family, a skin tone, a flag, a keycap) draw as their parts. GlyphLayout.breakRuns() (javafx.graphics
- * com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) gives every emoji a simple run of its own and leaves
- * joiners, selectors and keycaps in the text's runs, so no shaper sees a sequence.
+ * Emoji sequences (a family, a skin tone, a flag, a keycap) draw as their parts. GlyphLayout.breakRuns()
+ * (javafx.graphics com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) gives every emoji a simple run of
+ * its own and leaves joiners, selectors and keycaps in the text's runs, so no shaper sees a sequence.
  * <p>
  * This makes each grapheme of several code points with an emoji, a regional indicator or a keycap a complex run of its
- * own, for the Android layout. Not reported upstream yet. This only fixes native images, JVM runs keep the bug.
+ * own, for the Android layout. Not reported upstream yet. This only fixes native images, and JVM runs keep the bug.
  * TODO: delete once jfx keeps an emoji grapheme in one run upstream
  *
  * @author Florian Enner

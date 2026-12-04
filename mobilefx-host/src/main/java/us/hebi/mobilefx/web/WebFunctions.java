@@ -56,7 +56,7 @@ final class WebFunctions {
     }
 
     /**
-     * Runs the function of the page's request and hands the reply to the consumer, later for a CompletionStage
+     * Runs the function of the page's request and passes the reply to the consumer, later for a CompletionStage
      *
      * @param message {"c":call,"f":name,"a":argument} with the argument absent for null
      */

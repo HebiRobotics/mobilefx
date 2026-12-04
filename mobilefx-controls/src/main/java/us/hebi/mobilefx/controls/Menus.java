@@ -8,8 +8,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The menus that the themes draw in the scene in place of a ContextMenu's window, UIMenu on iOS and Material 3's menu
- * on Android: an app's own ContextMenu at a point, the preview of a long press and a section's title
+ * The menus that the themes draw in the scene instead of a ContextMenu's window, UIMenu on iOS and Material 3's menu
+ * on Android: an app's own ContextMenu at a point, the preview of a long press, and a section's title
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -18,21 +18,21 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public final class Menus {
 
     /**
-     * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. It is
-     * what the root shows for the ContextMenu of a control, and what an app calls in place of
-     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing,
-     * onShown, onHiding and onHidden run as for its window, its isShowing() stays false. Without a root above the
-     * node the stock window shows.
+     * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. The root
+     * shows this for the ContextMenu of a control. An app calls it instead of
+     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing, onShown,
+     * onHiding, and onHidden run as for its window, but its isShowing() stays false. Without a root above the node the
+     * stock window shows.
      *
-     * @param sceneX [scene px] where the menu starts, e.g. a ContextMenuEvent's, as sceneY
+     * @param sceneX [scene px] where the menu starts, such as a ContextMenuEvent's, as sceneY
      */
     public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
         SceneMenu.show(menu, anchor, sceneX, sceneY);
     }
 
     /**
-     * The preview that a long press on the control lifts with its ContextMenu on iOS, as UIKit's previewProvider,
-     * shown at its preferred size around the control's middle; null, the default, for a picture of the control
+     * The preview lifted by a long press on the control with its ContextMenu on iOS, as UIKit's previewProvider. It
+     * shows at its preferred size around the control's middle. Null, the default, uses a picture of the control
      */
     public static void setPreview(Control control, Node preview) {
         if (preview == null) {
@@ -47,8 +47,8 @@ public final class Menus {
     }
 
     /**
-     * A section's caption above its rows, e.g. "Appearance": a disabled item with the style class title, which
-     * the themes draw small and muted and no tap chooses
+     * A section's caption above its rows, such as "Appearance". It is a disabled item with the style class title,
+     * drawn small and muted by the themes, and no tap chooses it
      */
     public static MenuItem title(String text) {
         var item = new MenuItem(text);

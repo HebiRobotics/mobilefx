@@ -31,8 +31,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The nodes that a phone draws by a per-frame Prism slow path of docs/performance.md, as the phones' pipeline draws
- * them, so the native substitutions count (RegionEdgeRadii). Counted on the JVM, after CSS and layout. FX thread only.
+ * The nodes a phone draws by a per-frame Prism slow path of docs/performance.md, as the phones' pipeline draws them,
+ * so the native substitutions count (RegionEdgeRadii). Counted on the JVM, after CSS and layout. FX thread only.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -52,7 +52,7 @@ public final class SlowPaths {
     }
 
     /**
-     * What the window shows from the node and all of a scroll pane's content, a hit per node and rule in walk order
+     * What the window shows from the node and all of a scroll pane's content. A hit per node and rule, in walk order.
      */
     public static List<SlowPath> find(Node from) {
         if (from.getScene() == null) {
@@ -82,8 +82,8 @@ public final class SlowPaths {
         }
     }
 
-    // what the window shows, and all of a scroll pane's content; a node in a still cache costs only when it rebuilds,
-    // a scroll pane's viewport cache rebuilds every scrolled frame
+    // What the window shows, and all of a scroll pane's content. A node in a still cache costs only when it rebuilds.
+    // A scroll pane's viewport cache rebuilds every scrolled frame.
     private static void walk(Node node, Scene scene, boolean scrolled, boolean cached, boolean effect, List<SlowPath> hits) {
         if (!node.isVisible() || node.getOpacity() == 0) {
             return;
@@ -95,7 +95,7 @@ public final class SlowPaths {
         // ScrollingScrollPaneSkin drops the viewport cache on an iPhone, by OS rather than theme
         boolean cache = node.isCache() && !(viewport && MobileTheme.getPlatform() == MobileOs.IOS);
         boolean still = cached || node.isCache() && !viewport;
-        // NGNode.renderOpacity: an effect, a cache or a clip takes the opacity along
+        // NGNode.renderOpacity: an effect, a cache, or a clip takes the opacity along
         if (!still && node.getOpacity() < 1 && node.getEffect() == null && node.getClip() == null && overlaps(node)) {
             hit(hits, "opacity", node);
         }
@@ -186,8 +186,8 @@ public final class SlowPaths {
         }
     }
 
-    // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands, clipped
-    // at their seam where too short for them and drawn axis-aligned
+    // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands. They
+    // are clipped at their seam where too short for them, and drawn axis-aligned.
     private static boolean bands(Paint paint, CornerRadii radii, double w, double h, Region region) {
         if (!(paint instanceof Color color) || color.getOpacity() < 1) {
             return false;
@@ -211,7 +211,7 @@ public final class SlowPaths {
                 && radii.getBottomLeftHorizontalRadius() == bottomLeft && radii.getBottomLeftVerticalRadius() == bottomLeft;
     }
 
-    // Region.normalize, the radii that NGRegion draws: percentages of the size, scaled down to fit it
+    // Region.normalize, the radii NGRegion draws: percentages of the size, scaled down to fit it
     private static CornerRadii normalized(CornerRadii radii, Insets insets, double width, double height) {
         width -= insets.getLeft() + insets.getRight();
         height -= insets.getTop() + insets.getBottom();
@@ -233,7 +233,7 @@ public final class SlowPaths {
     }
 
     private static void shape(Shape shape, List<SlowPath> hits) {
-        // Prism draws these directly, all others as a path that CachingShapeRep keeps as a mask
+        // Prism draws these directly, and all others as a path that CachingShapeRep keeps as a mask
         boolean direct = shape instanceof Rectangle || shape instanceof Circle || shape instanceof Ellipse;
         if (direct && shape.getStroke() != null && !shape.getStrokeDashArray().isEmpty()) {
             hit(hits, "dashed-stroke", shape);

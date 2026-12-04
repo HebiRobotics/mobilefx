@@ -14,12 +14,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
- * A month of days to pick a date from, like UICalendarView and the inline UIDatePicker on iOS and
- * Material 3's date picker on Android, one implementation for both. The
- * chevrons and a sideways swipe change the month, a tap on the month and year shows wheels for both on
- * iOS and a grid of the years on Android.
- * Named after UICalendarView and Android's CalendarView, the stock DatePicker is the field that opens
- * one in its popup ({@link CalendarDatePickerSkin}).
+ * A month of days to pick a date from, with one implementation for both platforms. On iOS it is like UICalendarView and
+ * the inline UIDatePicker. On Android it is like Material 3's date picker. The chevrons and a sideways swipe change the
+ * month. A tap on the month and year shows wheels for both on iOS and a grid of the years on Android. Named after
+ * UICalendarView and Android's CalendarView. The stock DatePicker is the field that opens one in its popup
+ * ({@link CalendarDatePickerSkin}).
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -96,7 +95,7 @@ public class CalendarView extends Control {
     }
 
     /**
-     * The month on screen, the month of the value until the user moves on
+     * The month on screen, which is the month of the value until the user changes it
      */
     public final ObjectProperty<YearMonth> displayedMonthProperty() {
         return displayedMonth;
@@ -111,7 +110,7 @@ public class CalendarView extends Control {
     }
 
     /**
-     * Called when the user picks a day, also the one that was already picked, e.g. to close the popup it is in
+     * Called when the user picks a day, also the one already picked, for example to close the popup it is in
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;

@@ -80,8 +80,8 @@ public class FloatingToolbarScrollTest {
         });
     }
 
-    // a pinned one and a snackbar above it go down with Android's tab bar as it scrolls away, iOS's stays above the
-    // capsule that minimizes in place
+    // a pinned one and a snackbar above it go down with Android's tab bar as the tab bar scrolls away. iOS's stays
+    // above the capsule that minimizes in place
     @FxTest
     public void followsTheTabBarDown() {
         FxTester.runAndWait(() -> {

@@ -1,6 +1,6 @@
 // iOS natives of MobileSecureStorage, linked into the image: generic passwords of the service
-// "mobile-secure-storage" in the app's Keychain, on the calling thread. Readable after the first unlock
-// since a start, so a background refresh can use them, and never synced or restored onto another device.
+// "mobile-secure-storage" in the app's Keychain, on the calling thread. They are readable after the first
+// unlock since a start, so a background refresh can use them, and never synced or restored onto another device.
 
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
@@ -20,7 +20,7 @@ static NSMutableDictionary *query(char *key) {
     return query;
 }
 
-// Copies up to capacity bytes. Their length
+// Copies up to capacity bytes. Returns their length
 static int copyBytes(NSData *data, char *bytes, int capacity) {
     int length = (int) data.length;
     if (length > 0) {
@@ -29,7 +29,7 @@ static int copyBytes(NSData *data, char *bytes, int capacity) {
     return length;
 }
 
-// MobileSecureStorage in the image calls these directly
+// Called by MobileSecureStorage
 int mobile_secure_storage_get(char *key, char *bytes, int capacity) {
     @autoreleasepool { // a thread of the image has none
         NSMutableDictionary *search = query(key);
@@ -75,7 +75,7 @@ void mobile_secure_storage_remove(char *key) {
     }
 }
 
-// On iOS a delete takes every item that matches
+// On iOS a delete removes every item that matches
 void mobile_secure_storage_clear(void) {
     @autoreleasepool {
         SecItemDelete((__bridge CFDictionaryRef) query(NULL));

@@ -1,6 +1,6 @@
-// JNI side of FxActivity (this module's Gradle library), linked into the image's library: hands the
-// Activity's surface, touches and keys to glass_monocle's Android bridge (nativeBridge.c) and runs
-// the JavaFX application on the launch thread.
+// JNI side of FxActivity, linked into the image's library. FxActivity is a Dalvik source of this module, which
+// MobilePackageFeature puts into the app's generated library module. Passes the Activity's surface, touches,
+// and keys to glass_monocle's Android bridge (nativeBridge.c) and runs the JavaFX application on the launch thread.
 
 #include <jni.h>
 #include <dlfcn.h>
@@ -24,8 +24,8 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AutofillForm.java, AndroidVsync.java and
-// ScreenReader.java, whose header does not exist yet when this compiles
+// Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AutofillForm.java, AndroidVsync.java, and
+// ScreenReader.java, declared here since the image's header is generated after this file compiles
 int mobilefx_host_launch(void *thread, char *applicationClass);
 void mobilefx_host_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
@@ -48,7 +48,7 @@ static jmethodID activityMethod(JNIEnv *env, const char *method, const char *sig
     return activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
 }
 
-// Calls a static void method of FxActivity from a thread of the image, with or without the one boolean or int
+// Calls a static void method of FxActivity from a thread of the image, with or without one boolean or int
 static void callActivity(const char *method, const char *signature, jint argument) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -62,12 +62,12 @@ static void callActivity(const char *method, const char *signature, jint argumen
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// HostBridge in the image calls this directly. Dalvik finds the image's thread itself
+// Called by HostBridge. Dalvik finds the image's thread itself
 void mobilefx_host_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }
 
-// TextInput in the image calls these directly, on the FX thread
+// Called by TextInput on the FX thread
 // Android has no bar over the keyboard
 void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     int attached;
@@ -87,7 +87,7 @@ void mobilefx_host_text_show(void) {
     callActivity("textShow", "()V", 0);
 }
 
-// iOS's Writing Tools, which Android has no counterpart of
+// iOS's Writing Tools, which have no counterpart on Android
 int mobilefx_host_writing_tools_available(void) {
     return 0;
 }
@@ -110,7 +110,7 @@ void mobilefx_host_text_state(int version, const jchar *chars, int length, int s
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// AutofillForm in the image calls these directly, on the FX thread
+// Called by AutofillForm on the FX thread
 void mobilefx_host_autofill_form(const jchar *chars, int length) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -130,7 +130,7 @@ void mobilefx_host_autofill_commit(void) {
     callActivity("autofillCommit", "()V", 0);
 }
 
-// AndroidVsync in the image calls this directly, from JavaFX's threads
+// Called by AndroidVsync from JavaFX's threads
 void mobilefx_host_frames(int on) {
     callActivity("frames", "(Z)V", on != 0);
 }
@@ -142,7 +142,7 @@ static atomic_bool counting;
 static atomic_bool presented;
 
 // Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts,
-// and the first one takes FxActivity's cover off the window
+// and the first one removes FxActivity's cover from the window
 __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
     static unsigned int (*swap)(void *, void *);
     if (swap == NULL) {
@@ -158,7 +158,7 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
     return swapped;
 }
 
-// FrameCounter in the image calls these directly, on the FX thread
+// Called by FrameCounter on the FX thread
 void mobilefx_host_pulsed(void) {
     atomic_fetch_add(&pulses, 1);
 }
@@ -173,7 +173,7 @@ JNIEXPORT jlong JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeFram
     return presented << 32 | (jlong) atomic_exchange(&pulses, 0);
 }
 
-// ScreenReader in the image calls these directly, on the FX thread
+// Called by ScreenReader on the FX thread
 void mobilefx_host_reader_observe(void) {
     callActivity("readerObserve", "()V", 0);
 }
@@ -208,7 +208,7 @@ static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const flo
     return *text != NULL && (matrix == NULL || *values != NULL);
 }
 
-// AndroidGlyphs in the image calls these directly, measure from the FX thread and render from the render thread.
+// Called by AndroidGlyphs, measure from the FX thread and render from the render thread.
 // out: advance x64, left, top, width, height
 int mobilefx_host_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
     int attached;
@@ -261,7 +261,7 @@ void mobilefx_host_glyph_render(const jchar *chars, int length, float sizePx, co
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// A glyph id of a font of FxShaper's, from the render thread
+// A glyph id of one of FxShaper's fonts, from the render thread
 void mobilefx_host_glyph_render_id(int font, int glyph, float sizePx, const float *matrix, int flags, int left, int top,
                                    int width, int height, jbyte *into, int size) {
     int attached;
@@ -293,8 +293,8 @@ void mobilefx_host_glyph_render_id(int font, int glyph, float sizePx, const floa
 
 static jclass shaperClass; // FxShaper
 
-// AndroidShaper in the image calls this directly, from the FX thread. The glyph count, -1 below Android 12 or on a
-// failure. ints and floats are filled only when the glyphs fit: fonts, glyph ids and clusters, then x, y and the advance
+// Called by AndroidShaper from the FX thread. Returns the glyph count, -1 below Android 12 or on a failure. ints
+// and floats are filled only when the glyphs fit: fonts, glyph ids, and clusters, then x, y, and the advance
 int mobilefx_host_shape(const jchar *chars, int length, int rtl, const jchar *file, int fileLength, float size, int style,
                         int *ints, int intCount, float *floats, int floatCount) {
     int attached;
@@ -329,7 +329,7 @@ int mobilefx_host_shape(const jchar *chars, int length, int rtl, const jchar *fi
 
 static jclass clipboardClass; // FxClipboard
 
-// AndroidClipboard in the image calls these directly, from the FX thread. The new clip's timestamp, 0 on a failure
+// Called by AndroidClipboard from the FX thread. Returns the new clip's timestamp, 0 on a failure
 long long mobilefx_host_clipboard_set(const jchar *chars, int length) {
     int attached;
     jmethodID id;
@@ -405,7 +405,7 @@ int mobilefx_host_clipboard_text(jchar *chars, int capacity) {
     return length;
 }
 
-// HostBridge in the image calls this directly, on the FX thread, with the answer to nativePickNativeView
+// Called by HostBridge on the FX thread, with the answer to nativePickNativeView
 void mobilefx_host_native_view_picked(int id) {
     callActivity("nativeViewPicked", "(I)V", id);
 }
@@ -424,7 +424,7 @@ static void callActivityDouble(const char *method, jdouble argument) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-// HostBridge in the image calls these directly, on the FX thread, while a drag moves the keyboard
+// Called by HostBridge on the FX thread, while a drag moves the keyboard
 void mobilefx_host_keyboard_scrolled(double dp) {
     callActivityDouble("keyboardScrolled", dp);
 }
@@ -433,7 +433,7 @@ void mobilefx_host_keyboard_released(double dpPerSecond) {
     callActivityDouble("keyboardReleased", dpPerSecond);
 }
 
-// HostBridge in the image calls this directly, on the FX thread, as a drag takes the keyboard: [dp] its overlap once shown
+// Called by HostBridge on the FX thread, as a drag takes over the keyboard: [dp] its overlap once shown
 double mobilefx_host_keyboard_shown(void) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
@@ -488,7 +488,7 @@ JNIEXPORT jint JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeLaunc
     return status;
 }
 
-static ANativeWindow *window; // the host owns the reference ANativeWindow_fromSurface acquired, glass only borrows it
+static ANativeWindow *window; // the host owns the reference acquired by ANativeWindow_fromSurface, glass only borrows it
 
 // Glass sizes its screen from the window's width and height, which after a resize report the old size until the
 // next buffer is queued. Set, they report the surface's size
@@ -535,7 +535,7 @@ static void describeException(const char *call) {
     }
 }
 
-// Glass has nothing to send keys to before the first touch, which is an exception there
+// Before the first touch Glass has nothing to send keys to, and a key sent before that throws an exception in Glass
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKey(
         JNIEnv *env, jclass type, jint action, jint key, jcharArray jchars, jint modifiers) {
     jchar *chars = (*env)->GetCharArrayElements(env, jchars, NULL);
@@ -544,15 +544,15 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKey(
     (*env)->ReleaseCharArrayElements(env, jchars, chars, JNI_ABORT);
 }
 
-// A sample of the finger that JavaFX's mouse follows, which FxActivity sends before the event it is part of
+// A sample of the finger that JavaFX's mouse follows, sent by FxActivity before the event it is part of
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTouchSample(
         JNIEnv *env, jclass type, jint phase, jlong nanos, jdouble x, jdouble y) {
     mobilefx_host_touch(mobile_platform_thread(), phase, nanos, x, y);
 }
 
-// Monocle takes the points as the ones down and of primary only reads -1, for none, which the lift of the last
-// one sends (AndroidInputDeviceRegistry.gotTouchEventFromNative). Android still lists a finger in its own lift,
-// which is left out here, or Monocle would release it only with the next move of a finger that stays. Otherwise
+// Monocle takes the points as the ones down, and of primary it only reads -1, for none, which the lift of the last
+// one sends (AndroidInputDeviceRegistry.gotTouchEventFromNative). Android still lists a finger in its own lift. That
+// finger is left out here, or Monocle would release it only with the next move of a finger that stays down. Otherwise
 // primary is the point that changed
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTouch(
         JNIEnv *env, jclass type, jint count, jintArray jactions, jintArray jids, jintArray jxs, jintArray jys) {

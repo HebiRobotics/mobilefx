@@ -22,10 +22,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
- * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
- * edit menu ({@link TextTouch}), iOS's inline prediction like the placeholder ({@link PredictionPaint}) and the rows
- * that grow with the text up to {@link InputTraits#setMaxRows}. Public for the stylesheet, not API.
+ * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}). It has the phones'
+ * handles at the ends of a selection ({@link SelectionHandles}), their touch editing with the edit menu
+ * ({@link TextTouch}), iOS's inline prediction drawn like the placeholder ({@link PredictionPaint}), and rows that
+ * grow with the text up to {@link InputTraits#setMaxRows}. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -47,7 +47,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return CSS_META_DATA;
     }
 
-    // Caret blinks instead, the stock Timeline ran on caret moves, unfocused too (jfx27u TextInputControlSkin.java:812)
+    // Caret blinks instead. The stock Timeline ran on caret moves, unfocused too (jfx27u TextInputControlSkin.java:812)
     @Override
     public void setCaretAnimating(boolean value) {
         super.setCaretAnimating(false);
@@ -71,14 +71,15 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
     }
 
-    // the text's own height, the content's pref holds the viewport's and never shrinks
-    // rows as empty lines in the text's bounds type, TextAreaSkin's predate the CSS (jfx27u TextAreaSkin.java:1044)
+    // the text's own height, since the content's pref holds the viewport's and never shrinks
+    // rows as empty lines in the text's bounds type, since TextAreaSkin's predate the CSS
+    // (jfx27u TextAreaSkin.java:1044)
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
         TextArea area = getSkinnable();
         int maxRows = InputTraits.getMaxRows(area);
-        // the text before the first layout too, a parent asks for the pref before it and keeps the answer
+        // the text before the first layout too, since a parent asks for the pref before it and keeps the answer
         if (text == null) {
             text = SelectionHandles.findText(getChildren());
         }
@@ -101,7 +102,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return chrome + content.snappedTopInset() + rows + content.snappedBottomInset();
     }
 
-    // the first line's baseline below the scroll pane's padding too, which TextAreaSkin leaves out
+    // the first line's baseline also below the scroll pane's padding, which TextAreaSkin leaves out
     @Override
     public double computeBaselineOffset(double topInset, double rightInset, double bottomInset, double leftInset) {
         double baseline = super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset);
@@ -115,7 +116,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return Math.min(min, computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 
-    // one row as computePrefHeight measures it, also for an area whose pref was never asked
+    // one row as computePrefHeight measures it, also for an area whose pref was never requested
     double rowHeight() {
         if (text == null) {
             text = SelectionHandles.findText(getChildren());
@@ -154,8 +155,8 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return touch;
     }
 
-    // Compose's rule without singleLine: an action return key makes Return its action
-    // Shift+Return stays a new line, JavaFX binds only an unshifted Enter (jfx27u TextAreaBehavior.java:99)
+    // Compose's rule without singleLine: an action return key makes Return its action.
+    // Shift+Return stays a new line, since JavaFX binds only an unshifted Enter (jfx27u TextAreaBehavior.java:99)
     private void returnPressed(KeyEvent event) {
         TextArea area = getSkinnable();
         InputTraits.ReturnKey returnKey = InputTraits.getReturnKey(area);

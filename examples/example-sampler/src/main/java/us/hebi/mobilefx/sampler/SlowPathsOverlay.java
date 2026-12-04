@@ -33,9 +33,9 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Outlines what the root shows that a phone draws by a per-frame Prism slow path ({@link SlowPaths}), each with its
- * rule, a debug aid of the settings. It looks again once a page or an overlay that showed, or what a tap moved, stopped
- * moving, never at rest. Outlines stay where the nodes were, e.g. while a page scrolls.
+ * Outlines the parts of the root that a phone draws through a per-frame Prism slow path ({@link SlowPaths}), each
+ * with its rule. A debug aid of the settings. It looks again once a page or an overlay that showed, or what a tap
+ * moved, stops moving, never at rest. Outlines stay where the nodes were, e.g. while a page scrolls.
  *
  * @author Florian Enner
  * @since 15 Nov 2026

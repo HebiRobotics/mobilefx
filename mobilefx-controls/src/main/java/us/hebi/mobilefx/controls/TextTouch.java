@@ -41,17 +41,22 @@ import java.util.function.LongSupplier;
 
 /**
  * The phones' touch editing over the stock behavior of a text skin. A tap places the caret, on iOS at the start
- * or the end of the word as UIKit does. A long press moves the caret under the finger on iOS, unless it rests near
- * the caret, and on Android selects the word there or puts the caret on the empty space after the text. A double
- * tap selects the word, and dragging its second tap extends the selection word by word. A triple tap selects the
- * paragraph. The {@link SelectionHandles} drag the ends of a selection. A handle dragged past the other end crosses
- * to the far side unless -mobile-handles-cross is false. Android's insertion handle, shown for a few seconds after
- * a tap, drags the caret. The {@link Magnifier} shows the text under a held finger and a dragged handle. The
- * {@link TextMenu} comes up when the finger lifts, on iOS from a long press only where that left the caret in its
- * place, and for a tap on the caret. It goes with typing, a scroll (on Android while the text moves), a tap elsewhere
- * and the loss of the focus. A drag past the edge of the text scrolls it. A finger focuses a field when it lifts as a
- * tap, where the stock behavior does at the press, so a scroll that starts on a field leaves the keyboard down. iOS's
- * glass turns a long press into a right press and leaves out the release, so the touch's release ends a gesture too.
+ * or the end of the word as UIKit does. On iOS a long press moves the caret under the finger, unless the finger rests
+ * near the caret. On Android a long press selects the word under the finger, or puts the caret on the empty space after
+ * the text. A double tap selects the word, and dragging its second tap extends the selection word by word. A triple tap
+ * selects the paragraph.
+ * <p>
+ * The {@link SelectionHandles} drag the ends of a selection. A handle dragged past the other end crosses to the far
+ * side, unless -mobile-handles-cross is false. Android's insertion handle, shown for a few seconds after a tap, drags
+ * the caret. The {@link Magnifier} shows the text under a held finger and a dragged handle.
+ * <p>
+ * The {@link TextMenu} comes up when the finger lifts. On iOS it comes up after a long press only where that left
+ * the caret in its place, and for a tap on the caret. It goes away with typing, a scroll (on Android while the text
+ * moves), a tap elsewhere, and the loss of the focus. A drag past the edge of the text scrolls it.
+ * <p>
+ * A finger focuses a field when it lifts as a tap, where the stock behavior does at the press. So a scroll that
+ * starts on a field leaves the keyboard down. iOS's glass turns a long press into a right press and leaves out the
+ * release, so the touch's release ends a gesture too.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -109,8 +114,8 @@ final class TextTouch {
     }
 
     /**
-     * Android's back ends the selection of the focused text first, as it ends TextView's selection mode, also
-     * where the host's editor has none: a read-only text or a field focused without the keyboard
+     * Android's back ends the selection of the focused text first, as it ends TextView's selection mode. This also
+     * applies where the host's editor has none, such as a read-only text or a field focused without the keyboard.
      *
      * @return false where there was none to end
      */
@@ -130,8 +135,8 @@ final class TextTouch {
     }
 
     /**
-     * -mobile-handles-cross for a text skin's CSS metadata, by default true: a dragged handle goes past the
-     * other one. False stops it a character before, as Android's EditText does.
+     * -mobile-handles-cross for a text skin's CSS metadata, by default true. A dragged handle then goes past the other
+     * one. False stops it one character before, as Android's EditText does.
      *
      * @param property the skin's own property, from {@link #crossProperty}, null once the control has another skin
      */
@@ -175,7 +180,7 @@ final class TextTouch {
 
     private enum Mode {NONE, PRESSED, LONG_PRESS, WORDS, HANDLE}
 
-    // a handle on the root's layer is not below the control, whose filters see nothing of its finger
+    // a handle on the root's layer is not below the control, so the control's filters see nothing of its touch
     private void onHandle(Event event) {
         if (!handles.isOnLayer()) {
             return;
@@ -220,7 +225,7 @@ final class TextTouch {
         moved = false;
         long now = nanoTime.getAsLong();
         int count = byFinger ? tapCount(event, now) : 1;
-        // by the taps on the text alone, the scene also counts those on a handle
+        // only by the taps on the text, as the scene also counts those on a handle
         thirdTap = byFinger && ownTaps(now) == 3;
         dragged = control.isFocused() ? handles.handleAt(event.getPickResult().getIntersectedNode(), finger) : null;
         if (dragged != null) {
@@ -238,14 +243,14 @@ final class TextTouch {
         wasFocused = control.isFocused();
         caretBefore = control.getCaretPosition();
         hadRange = control.getSelection().getLength() > 0;
-        // The behavior focuses the control at the press, also at one that goes on to scroll the page. A finger's
-        // press is kept from it, the tap focuses. An area's own scroll pane needs the press, its content below
-        // the pane keeps it from the behavior there.
+        // The behavior focuses the control at the press, also at one that goes on to scroll the page. A finger's press
+        // is kept from the behavior, and the tap focuses. A text area's own scroll pane needs the press. The area's
+        // content below the pane keeps the press from the behavior.
         unfocused = event.isSynthesized() && !wasFocused;
         if (unfocused && !(control instanceof TextArea)) {
             event.consume();
         }
-        // a second tap that stays down may go on by words, which a scroller that saw its drag first would take
+        // A second tap that stays down may extend by words. A scroller that saw its drag first would take it.
         secondTap = wasFocused && count == 2;
         if (secondTap) {
             cancelOthers();
@@ -298,15 +303,15 @@ final class TextTouch {
             event.consume();
             takeClick();
         } else if (taken && areaContent == null) {
-            // an area's own scroll pane below still needs it, and its behavior leaves the selection
+            // an area's own scroll pane below still needs it, and its behavior leaves the selection alone
             event.consume();
         } else if (mode == Mode.LONG_PRESS || mode == Mode.WORDS || mode == Mode.HANDLE) {
             event.consume();
             takeClick();
             lifted();
         } else if (mode == Mode.PRESSED) {
-            // The press ends here, since not every release comes on to tapped(): one on a handle on the root's layer
-            // does not pass the control
+            // The press ends here, since not every release reaches tapped(). One on a handle on the root's layer does
+            // not pass the control.
             stop();
             mode = Mode.NONE;
             tap = true;
@@ -317,9 +322,9 @@ final class TextTouch {
         }
     }
 
-    // The scene's own count, within Monocle's 500 ms and 20 px, or a finger's next tap that missed those, each within
-    // the double tap's time and slop of the one before. On Android only the latter within the touch slop, as Compose's
-    // text field counts (ClicksCounter). A fourth tap and on count as the third (not measured).
+    // The scene's own count, within Monocle's 500 ms and 20 px, or a finger's next tap that missed those. Each within
+    // the double tap's time and slop of the one before. On Android only the latter, within the touch slop, as Compose's
+    // text field counts (ClicksCounter). A fourth tap and later count as the third (not measured).
     private int tapCount(MouseEvent event, long now) {
         return Math.min(3, Math.max(isMaterial() ? 1 : event.getClickCount(), ownTaps(now)));
     }
@@ -337,8 +342,8 @@ final class TextTouch {
         }
     }
 
-    // The click that the scene makes of the press and release is no tap, taken in the window before the scene's
-    // filters, such as the keyboard bridge's that brings back a keyboard the user hid
+    // The click made by the scene from the press and release is not a tap. It is taken in the window before the
+    // scene's filters, such as the keyboard bridge's filter that brings back a keyboard the user hid.
     private void takeClick() {
         Window window = control.getScene() == null ? null : control.getScene().getWindow();
         if (window != null && clickWindow == null) {
@@ -359,8 +364,8 @@ final class TextTouch {
         }
     }
 
-    // After the behavior placed the caret, which it does on the release with INPUT_TOUCH: on the control, or on the
-    // node below it that consumed the release, as TextAreaSkin's content does after its behavior
+    // After the behavior placed the caret, which it does on the release with INPUT_TOUCH. On the control, or on the
+    // node below it that consumed the release, as TextAreaSkin's content does after its behavior.
     private void tapped(MouseEvent event) {
         boolean focuses = unfocused;
         unfocused = false;
@@ -376,8 +381,8 @@ final class TextTouch {
         if (!control.isFocused()) {
             return;
         }
-        // UIKit puts the caret of a tap on an end of the word, a held finger takes it to a character. Not
-        // in a password, whose words a tap would show.
+        // UIKit puts the caret of a tap on an end of the word, and a held finger moves it to a character. Not in a
+        // password, whose words a tap would reveal.
         if (!isMaterial() && byFinger && taps == 1 && !(control instanceof PasswordField)) {
             control.positionCaret(wordEdge(finger));
         }
@@ -391,8 +396,8 @@ final class TextTouch {
         } else if (isMaterial()) {
             showInsertion(control.getLength() > 0 && control.getSelection().getLength() == 0);
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
-            // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
-            // 0.45 s after the finger went down
+            // A tap on the caret, unless a second one makes it a double tap for the word. UIKit's bar comes about
+            // 0.45 s after the finger went down.
             caretMenu.start(Gestures.DOUBLE_TAP);
         }
     }
@@ -412,8 +417,8 @@ final class TextTouch {
         heldWord = false;
         grab = Point2D.ZERO;
         if (!isMaterial()) {
-            // UIKit leaves the caret alone under a finger that rests near it, and a drag then moves the caret by as
-            // much as the finger. A mouse's press has moved it from there.
+            // UIKit leaves the caret alone under a finger that rests near it, and a drag then moves the caret as far as
+            // the finger. A mouse's press has already moved the caret away from that place.
             Bounds caret = wasFocused && !hadRange ? handles.line(caretBefore) : null;
             Bounds line = handles.line(index);
             boolean near = caret != null && line != null && line.getMinY() == caret.getMinY()
@@ -434,9 +439,9 @@ final class TextTouch {
         magnify();
     }
 
-    // The word of a double tap whose second tap drags, and on from it by words as Android's hold-drag, with the
-    // handles and the menu at the lift as after the double tap. On both platforms, from the first move past the slop
-    // (not measured).
+    // The word of a double tap whose second tap drags, extended by words as in Android's hold-drag. The handles and
+    // the menu come at the lift, as after the double tap. On both platforms, from the first move past the slop (not
+    // measured).
     private void dragWords() {
         longPress.stop();
         mode = Mode.WORDS;
@@ -448,15 +453,15 @@ final class TextTouch {
         wordEnd = control.getSelection().getEnd();
     }
 
-    // the finger's lift, a handle whose knob or stem it only tapped toggles the menu, Android's insertion handle shows
-    // it only then
+    // The finger's lift. A handle whose knob or stem was only tapped toggles the menu. Android's insertion handle shows
+    // the menu only on such a tap.
     private void lifted() {
         var was = mode;
         stop();
         mode = Mode.NONE;
         if (was == Mode.HANDLE && !moved && thirdTap) {
-            // UIKit's handles of the word that the second tap selected lie over its ends: a third tap that only
-            // touched one is the text's (not measured)
+            // UIKit's handles of the word selected by the second tap lie over its ends. A third tap that only touched
+            // one goes to the text (not measured).
             taps = 3;
             lastTap = start;
             lastTapNanos = nanoTime.getAsLong();
@@ -464,8 +469,8 @@ final class TextTouch {
             showMenu();
         } else if (was == Mode.HANDLE && !moved && !isMaterial() && dragged != SelectionHandles.Kind.INSERTION
                 && !handles.isOnDrawn(dragged, control.sceneToLocal(start))) {
-            // UIKit's handle targets reach over the text beside them, where a tap beside the knob and stem is the
-            // text's: it ends the selection and may start a double tap (not measured)
+            // UIKit's handle targets reach over the text beside them. A tap beside the knob and stem goes to the text.
+            // It ends the selection and may start a double tap (not measured).
             taps = 1;
             lastTap = start;
             lastTapNanos = nanoTime.getAsLong();
@@ -481,7 +486,7 @@ final class TextTouch {
                 showMenu();
             }
         } else if (isMaterial()) {
-            // Android's handles and toolbar come with the lift, at a caret its insertion handle with the popup
+            // Android's handles and toolbar come with the lift. At a caret its insertion handle comes with the popup.
             if (control.getSelection().getLength() == 0) {
                 showInsertion(true);
             }
@@ -492,7 +497,7 @@ final class TextTouch {
         }
     }
 
-    // the long press's caret or word, the double tap's word, or the dragged handle, under the finger and on past the edge
+    // the long press's caret or word, the double tap's word, or the dragged handle, under the finger and past the edge
     private void follow() {
         Point2D at = finger.add(grab);
         Point2D onLine = onLines(at);
@@ -502,8 +507,8 @@ final class TextTouch {
         } else if (mode != Mode.HANDLE) {
             selectWords(onLine);
         } else {
-            // On the other end a handle keeps one character, on the side it came from. Past it the selection is on
-            // the far side of that end and the handle is the other kind, as UIKit's and Android's.
+            // On the other end a handle keeps one character, on the side it came from. Past it the selection is on the
+            // far side of that end, and the handle is the other kind, as in UIKit and Android.
             boolean start = dragged == SelectionHandles.Kind.START;
             if (!cross.getValue()) {
                 // Android's EditText (Android 16): the handle stops a character before the other end
@@ -527,7 +532,7 @@ final class TextTouch {
         magnify();
     }
 
-    // a character before or after the fixed end, an emoji's surrogate pair or a letter with its marks as one
+    // a character before or after the fixed end, with an emoji's surrogate pair or a letter with its marks as one
     private int besideFixed(boolean before) {
         var characters = BreakIterator.getCharacterInstance();
         characters.setText(control.getText());
@@ -546,10 +551,10 @@ final class TextTouch {
         return new Point2D(local.getX(), Math.max(first.getCenterY(), Math.min(local.getY(), last.getCenterY())));
     }
 
-    // UIKit's loupe over a held finger and a dragged end of a selection, above the top of their line.
-    // Android's Magnifier over a handle from its press on and over a held finger from its first move on, not on the
-    // empty space beside the text, above the line's middle. A double tap's drag has UIKit's as a dragged
-    // end, on the end that moves, and Android's as a held finger (not measured).
+    // UIKit's loupe over a held finger and a dragged end of a selection, above the top of their line. Android's
+    // Magnifier over a handle from its press on, and over a held finger from its first move on, above the line's
+    // middle. Not on the empty space beside the text. On iOS a double tap's drag gets the loupe of a dragged end, on
+    // the end that moves. On Android it gets the Magnifier of a held finger (not measured).
     private void magnify() {
         boolean material = isMaterial();
         boolean end = mode == Mode.WORDS && !material;
@@ -565,13 +570,13 @@ final class TextTouch {
         magnifier.show(shown, material ? shown : new Point2D(shown.getX(), line.getMinY()), handle || end, !material);
     }
 
-    // UIKit drops the loupe with the finger a line below the text and keeps it to 200 pt above it
+    // UIKit drops the loupe when the finger is a line below the text, and keeps it up to 200 pt above the text
     private boolean isBelowText() {
         Bounds last = handles.line(control.getLength());
         return last == null || finger.getY() > last.getMaxY() + last.getHeight();
     }
 
-    // sideways, a finger that slipped off its line is still over it
+    // sideways, as a finger that slipped off its line is still over it
     private boolean isOverText() {
         Point2D onLine = onLines(finger);
         return control.getLength() > 0 && handles.isOnText(onLine, index(onLine));
@@ -586,8 +591,8 @@ final class TextTouch {
         // the platforms offer neither for a password
         boolean secret = control instanceof PasswordField;
         boolean editable = control.isEditable();
-        // iOS's glass reads the pasteboard's items to tell, which asks the user to allow the paste, so iOS
-        // offers it like UIKit does when the pasteboard has strings, which glass cannot ask for
+        // iOS's glass would have to read the pasteboard's items to tell, which asks the user to allow the paste. So iOS
+        // always offers Paste, as UIKit does when the pasteboard has strings. Glass cannot ask for that.
         boolean paste = editable && (!material || Clipboard.getSystemClipboard().hasString());
         var items = new LinkedHashMap<String, Runnable>();
         if (range) {
@@ -600,7 +605,7 @@ final class TextTouch {
             if (paste) {
                 items.put(Strings.get("edit.paste", !material), control::paste);
             }
-            // the host's, where the system has them. UIKit has it after Look Up and Translate, which ours lacks
+            // The host's, where the system has them. UIKit has it after Look Up and Translate, which ours lacks.
             if (!material && editable && !secret && control.getProperties().get(WRITING_TOOLS_PROPERTY) instanceof Runnable writingTools) {
                 items.put(Strings.get("edit.writing-tools.ios"), writingTools);
             }
@@ -637,7 +642,7 @@ final class TextTouch {
         shownText = control.getText();
     }
 
-    // Android leaves the caret at the end of what it copied, iOS keeps the selection
+    // Android leaves the caret at the end of what it copied. iOS keeps the selection.
     private void copy() {
         control.copy();
         if (isMaterial()) {
@@ -645,8 +650,8 @@ final class TextTouch {
         }
     }
 
-    // the menu after the layout, in which an area scrolls the caret at the end into view, which would take it away;
-    // not if a press or another menu came first
+    // The menu after the layout, in which an area scrolls the caret at the end into view, which would hide the menu.
+    // Not if a press or another menu came first.
     private void selectAll() {
         control.selectAll();
         var before = mode;
@@ -657,9 +662,9 @@ final class TextTouch {
         });
     }
 
-    // The start of the word under the finger in its first part and its end in the rest, and the start of the next
-    // word on the space before it. A word narrower than twice that part is split in its middle, a mark between
-    // words counts as a word, and after the text or the end of a line it is the index there (those not measured).
+    // The start of the word under the finger in its first part, and its end in the rest. The start of the next word
+    // on the space before it. A word narrower than twice that part is split in its middle. A mark between words counts
+    // as a word. After the text or the end of a line it is the index there (those not measured).
     private int wordEdge(Point2D local) {
         String text = control.getText();
         int index = index(local);
@@ -708,8 +713,8 @@ final class TextTouch {
         control.selectRange(begin, end == BreakIterator.DONE ? text.length() : end);
     }
 
-    // A triple tap's paragraph on both platforms: the run between the line breaks around the index, without them,
-    // which is all of a field's text (not measured)
+    // A triple tap's paragraph on both platforms: the run between the line breaks around the index, without the
+    // breaks. In a field that is all of its text (not measured).
     private void selectParagraph(int index) {
         String text = control.getText();
         int begin = text.lastIndexOf('\n', index - 1) + 1;
@@ -717,9 +722,8 @@ final class TextTouch {
         control.selectRange(begin, end < 0 ? text.length() : end);
     }
 
-    // Android 16 extends the held word by whole words, to the one under the finger and not yet from the space next
-    // to it (the S20 went by characters). A double tap's drag goes by the same rule on both platforms (not
-    // measured).
+    // Android 16 extends the held word by whole words, to the one under the finger, but not yet from the space next
+    // to it (the S20 went by characters). A double tap's drag follows the same rule on both platforms (not measured).
     private void selectWords(Point2D local) {
         String text = control.getText();
         if (text == null || text.isEmpty()) {
@@ -748,7 +752,7 @@ final class TextTouch {
         }
     }
 
-    // a scroller or the edge swipe under the finger lets go of it
+    // a scroller or the edge swipe under the finger released it
     private void cancelOthers() {
         Gestures.cancel(this, pressTarget);
     }
@@ -761,7 +765,7 @@ final class TextTouch {
         }
     }
 
-    // Looked at after the event: the keyboard's composition of the word at the caret replaces it with itself
+    // Checked after the event, as the keyboard's composition of the word at the caret replaces it with itself
     private void edited() {
         if (!checking) {
             checking = true;
@@ -781,7 +785,7 @@ final class TextTouch {
     }
 
     // Android's FloatingActionMode hides the toolbar while the text moves and shows it again once it rests (the S20,
-    // Android 13), UIKit's edit menu the same once the finger let go of the page
+    // Android 13). UIKit's edit menu does the same once the finger released the page.
     private void scrolled() {
         if (menu.isShowing() || menuRest.isPending() || menuOffScreen) {
             menuOffScreen = false;
@@ -790,8 +794,8 @@ final class TextTouch {
         menu.hide();
     }
 
-    // UIKit's only for a selection on the screen, else at the rest that brings it back. Not measured: editmenu sel on
-    // iOS 27 scrolled by a tap on a bar button, which itself ends the menu.
+    // UIKit's only for a selection on the screen, otherwise at the rest that brings it back. Not measured: editmenu
+    // sel on iOS 27 scrolled by a tap on a bar button, which itself ends the menu.
     private void rested() {
         if (mode != Mode.NONE || !control.getSelection().equals(menuSelection) || !Objects.equals(control.getText(), shownText)) {
             return;
@@ -831,8 +835,8 @@ final class TextTouch {
         }
     }
 
-    // another gesture took the finger, e.g. the edge swipe back or the page's scroll, whose release the behavior
-    // would take for a tap that puts the caret there (F.3 on iOS: native keeps the selection)
+    // Another gesture took the touch, such as the edge swipe back or the page's scroll. The behavior would take its
+    // release for a tap that puts the caret there (F.3 on iOS: native keeps the selection).
     private void canceled() {
         if (!Gestures.isCanceling(this)) {
             taken = mode != Mode.NONE;
@@ -845,7 +849,7 @@ final class TextTouch {
         }
     }
 
-    // past the edge of the text: a field's sides, also the top and bottom of an area
+    // past the edge of the text: a field's sides, and also the top and bottom of an area
     private boolean isOutside(Point2D local) {
         return local.getX() < control.snappedLeftInset() || local.getX() > control.getWidth() - control.snappedRightInset()
                 || control instanceof TextArea && (local.getY() < control.snappedTopInset()
@@ -900,8 +904,8 @@ final class TextTouch {
     // [scene px] where the finger went down
     private Point2D start;
     private Node pressTarget;
-    // [control px] the finger now, and from it to the line's middle at the handle's end or at the caret that a held
-    // finger left in its place
+    // [control px] the finger now, and the offset from it to the line's middle, at the handle's end or at the caret a
+    // held finger left in its place
     private Point2D finger;
     private Point2D grab;
     // the end of the selection that the dragged handle is not on
@@ -929,7 +933,7 @@ final class TextTouch {
     // the held or twice tapped word, which stays selected
     private int wordStart;
     private int wordEnd;
-    // a release that ended a press as a tap, for tapped() after the behavior, and which one it was in a row of up to three
+    // a release that ended a press as a tap, for tapped() after the behavior, and its place in a row of up to three
     private boolean tap;
     private int taps;
     private Point2D lastTap;
@@ -976,10 +980,10 @@ final class TextTouch {
     // Our own radius between the taps on iOS, not measured
     private static final double DOUBLE_TAP_SLOP = 32;
     // [px] how far from the caret a held finger leaves it in its place: between 39 and 43 pt on iOS 27, sideways on
-    // the caret's line, a radius is not measured
+    // the caret's line. A radius is not measured.
     private static final double IOS_CARET_REACH = 41;
-    // [px] the first part of a word, where a tap puts the caret on its start: the result flips 12 to 16 pt into three
-    // words of a UITextField and 10 to 13 pt into one of a UITextView on iOS 27
+    // [px] the first part of a word, where a tap puts the caret on its start. The result flips 12 to 16 pt into three
+    // words of a UITextField, and 10 to 13 pt into one of a UITextView, on iOS 27.
     private static final double IOS_WORD_START = 14;
 
     // us.hebi.mobilefx.host.ControlText.WRITING_TOOLS_PROPERTY, the same

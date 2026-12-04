@@ -25,14 +25,13 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * ChoiceBox's own skin whose menu shows in the scene with a {@link MobileRoot} above the box
- * ({@link SceneMenu}): it drops below the box like a ComboBox's and a pull-down button's, or opens above
- * it without room below, and for -mobile-motion ios it lies over the box as UIMenu over its button, like
- * {@link ScrollingComboBoxSkin}'s list. Without a root the stock skin shows its menu in a window over
- * the box with the selected item on it, as a desktop's popup button does. The closed box is as wide as
- * -mobile-width says ({@link BoxWidth}). With -mobile-group-titles false the menu leaves out the groups' titles
- * (a SeparatorMenuItem whose content has the style class title), as Material's menu, whose groups only a
- * divider parts. Public for the stylesheet, not API.
+ * ChoiceBox's own skin whose menu shows in the scene with a {@link MobileRoot} above the box ({@link SceneMenu}). The
+ * menu drops below the box like a ComboBox's and a pull-down button's, or opens above it without room below. For
+ * -mobile-motion ios it lies over the box as UIMenu does over its button, like {@link ScrollingComboBoxSkin}'s list.
+ * Without a root the stock skin shows its menu in a window over the box with the selected item on it, as a desktop's
+ * popup button does. The closed box is as wide as set by -mobile-width ({@link BoxWidth}). With -mobile-group-titles
+ * false the menu leaves out the groups' titles (a SeparatorMenuItem whose content has the style class title), as in
+ * Material's menu, where only a divider separates the groups. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -44,7 +43,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         super(control);
         label = (Label) Skins.part(this, "label");
         openButton = Skins.part(this, "open-button");
-        // The stock skin's shows its menu in a window over the box. With a MobileRoot above the box the menu shows
+        // The stock skin shows its menu in a window over the box. With a MobileRoot above the box the menu shows
         // in the scene instead.
         var stock = unregisterChangeListeners(control.showingProperty());
         registerChangeListener(control.showingProperty(), observable -> {
@@ -85,8 +84,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         super.dispose();
     }
 
-    // The stock behavior opens the menu at any release that finds it closed, also at the one of a touch that went
-    // down on the box of the open menu when something closed it since (JDK-8118434 for ComboBox)
+    // The stock behavior opens the menu at any release that finds it closed. That includes the release of a touch that
+    // went down on the box of the open menu, when something has closed the menu since (JDK-8118434 for ComboBox)
     private void released(MouseEvent event) {
         if (openAtPress) {
             openAtPress = false;
@@ -104,8 +103,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return leftInset + label.minWidth(-1) + openButton.minWidth(-1) + rightInset;
     }
 
-    // As wide as its label and arrow, the label with the selected item or as with its widest one. The stock skin
-    // takes the menu window's width, shadow included, once the menu has a skin, so the box grew the first time it
+    // As wide as its label and arrow, with the label sized for the selected item or for the widest one. The stock
+    // skin takes the menu window's width, shadow included, once the menu has a skin. So the box grew the first time it
     // opened, which a menu that drops below it does not need.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
@@ -122,7 +121,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return leftInset + width + rightInset;
     }
 
-    // The label ends at the arrow, the stock skin lays it across the box under the arrow
+    // The label ends at the arrow. The stock skin lays it across the box under the arrow
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
@@ -135,13 +134,13 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
             sceneMenu = new SceneMenu(control, true, control::hide);
         }
         var items = items();
-        // the selected item's row, the rows count neither the separators nor the titles among the box's items
+        // the selected item's row. The rows count neither the separators nor the titles among the box's items
         var choices = items.stream().filter(RadioMenuItem.class::isInstance).map(RadioMenuItem.class::cast).toList();
         int selected = IntStream.range(0, choices.size()).filter(i -> choices.get(i).isSelected()).findFirst().orElse(-1);
         sceneMenu.show(root, items, selected, motion.get() == Motion.Scheme.IOS);
     }
 
-    // The box's items as the rows of the stock skin's menu, which keeps its own private
+    // The box's items as the rows of the stock skin's menu, which keeps its own rows private
     private List<MenuItem> items() {
         var control = getSkinnable();
         var selection = control.getSelectionModel();
@@ -190,7 +189,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
     // the menu in the scene, once it showed there
     private SceneMenu sceneMenu;
 
-    // the property is the skin's, which only the current skin of a control has
+    // the property belongs to the skin, and only the current skin of a control has it
     private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.width : null);
     private static final CssMetaData<ChoiceBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(

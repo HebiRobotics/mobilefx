@@ -18,9 +18,9 @@ import java.util.Locale;
 
 /**
  * DesktopKeyboard's keys as an OnScreenKeyboard, one per MobileRoot, shown over the outermost root of the keyboard's
- * node across its width, Gboard's between the safe area's sides, with its top where the root's keyboard overlap puts
- * it, so it moves with the lift. It goes once the overlap is back at 0 after a hide. Keys that the skin shows in a
- * popover at the node get the whole root and no overlap, and go once they shrank away.
+ * node. The keys span the root's width, Gboard's only the part between the safe area's sides. Their top is where the
+ * root's keyboard overlap puts it, so the keys move with the lift. They go once the overlap is back at 0 after a hide.
+ * Keys that the skin shows in a popover at the node get the whole root and no overlap, and go once they shrank away.
  *
  * @author Florian Enner
  * @since 24 Nov 2026
@@ -120,7 +120,8 @@ final class OnScreenKeyboardView implements KeyboardView {
             keyboard.setOnReturn(DesktopKeyboard::enter);
             keyboard.setOnDone(DesktopKeyboard::done);
             keyboard.shiftedProperty().addListener((obs, was, now) -> userShifted = now);
-            // its first layout gives it its height, which the overlap waits for, its skin whether it is a popover
+            // the keyboard's first layout gives it its height, which the overlap waits for, and its skin tells whether
+            // it is a popover
             keyboard.heightProperty().addListener(obs -> Platform.runLater(DesktopKeyboard::resized));
             keyboard.popupShowingProperty().addListener(obs -> {
                 requestLayout();

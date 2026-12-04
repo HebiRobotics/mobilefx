@@ -40,12 +40,12 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 /**
- * A panel ("panel") from a side of the root over a scrim, inside the scene: Material 3's modal side sheet
- * at the end edge with a title and a close button, and the base of the {@link NavigationDrawer} at the
- * start edge. It slides with Material's curves on Android, the drawer with Compose's springs where the motion
- * scheme has them, and with the sheet's spring on iOS, which has no side sheet. A tap on the scrim, back through
- * {@link MobileRoot#back} or a swipe towards its edge closes it. The root's keyboard shortens the body, so content
- * in a ScrollPane scrolls the focused field above it.
+ * A panel ("panel") from a side of the root over a scrim, inside the scene. At the end edge it is Material 3's modal
+ * side sheet with a title and a close button. At the start edge it is the base of the {@link NavigationDrawer}. On
+ * Android it slides with Material's curves, and the drawer with Compose's springs where the motion scheme has them.
+ * iOS has no side sheet, so there it slides with the sheet's spring. A tap on the scrim, back through
+ * {@link MobileRoot#back}, or a swipe towards its edge closes it. The root's keyboard shortens the body, so content in
+ * a ScrollPane scrolls the focused field above the keyboard.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -55,7 +55,7 @@ import java.util.function.LongSupplier;
 public class SideSheet extends StackPane implements LayerEntry, Overlay {
 
     /**
-     * A sheet at the end edge, e.g. filters beside a list on a tablet
+     * A sheet at the end edge, such as filters beside a list on a tablet
      */
     public SideSheet() {
         this(false);
@@ -81,7 +81,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * The heading of a sheet at the end edge, a drawer's headline above its items
+     * The heading of a sheet at the end edge, or a drawer's headline above its items
      */
     public final StringProperty titleProperty() {
         return heading.textProperty();
@@ -96,7 +96,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * Below the heading of a sheet at the end edge, below a drawer's items
+     * Below the heading of a sheet at the end edge, or below a drawer's items
      */
     public final ObjectProperty<Node> contentProperty() {
         return content;
@@ -131,12 +131,12 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
-     * drawer there. A shell above the node keeps its body out of the safe area. A node in no scene and under no
-     * root, e.g. of a page that has left its shell, shows nothing. One in a scene without a root above it
-     * throws. Nothing for a drawer that its shell tiles.
+     * Shows the sheet on the sheet layer of the {@link MobileRoot} above the node. It replaces another side sheet or
+     * drawer on that layer. A shell above the node keeps its body out of the safe area. A node without a scene or root,
+     * such as one of a page that has left its shell, shows nothing. A node in a scene without a root above it throws.
+     * Does nothing for a drawer tiled by its shell.
      *
-     * @param from a node below the root, e.g. the shell
+     * @param from a node below the root, such as the shell
      */
     public void show(Node from) {
         if (tiled || !attach(from)) {
@@ -156,7 +156,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * False once it closes, also while it slides out, and for a drawer that its shell tiles
+     * False once it closes, also while it slides out, and for a drawer tiled by its shell
      */
     @Override
     public final boolean isShowing() {
@@ -200,7 +200,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
+    // The title, otherwise Compose's pane title of a navigation drawer, the only side sheet Compose has.
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         Object pane = MobileRoot.pane(attribute, getTitle() == null || getTitle().isBlank() ? Strings.get("pane.drawer") : getTitle());
@@ -242,7 +242,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     // In the shell's frame beside the pages (:tiled), where it neither slides nor closes. One that shows on its layer
-    // leaves it at once.
+    // leaves the layer at once.
     void setTiled(boolean tiled) {
         stopMotion();
         if (tiled && getParent() instanceof MobileRoot.LayerRegion) {
@@ -256,7 +256,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         overlayState.update();
     }
 
-    // [px] the keyboard's overlap from the bottom, the body ends above it and the panel stays full height
+    // [px] the keyboard's overlap from the bottom. The body ends above it and the panel stays full height.
     void setKeyboard(double height) {
         if (keyboard != height) {
             keyboard = height;
@@ -297,10 +297,10 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         }
     }
 
-    // a fling decides, otherwise whether more than half of it shows, as DrawerLayout and Compose's modal rail
-    // (WideNavigationRail.kt:1319-1324) do
+    // A fling decides, otherwise whether more than half of it shows, as in DrawerLayout and Compose's modal rail
+    // (WideNavigationRail.kt:1319-1324).
     void dragReleased() {
-        // [px/s] towards opening, none left of a finger that stopped before it lifted
+        // [px/s] towards opening, none for a finger that stopped before it lifted
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
         double fling = isModalRail() ? MODAL_RAIL_MIN_FLING_VELOCITY : MIN_FLING_VELOCITY;
         boolean open = Math.abs(velocity) >= fling ? velocity > 0 : progress.get() > 0.5;
@@ -343,8 +343,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         }
         var root = MobileRoot.of(host);
         setKeyboard(root == null ? 0 : root.getKeyboardOverlap());
-        // styled as it joins, since the next lines read its styled values: its motion style decides its motion and how
-        // the focus goes back, also for a sheet that closes before the next pulse
+        // Styled as it joins, since the next lines read its styled values. Its motion style decides its motion and how
+        // the focus goes back, also for a sheet that closes before the next pulse.
         applyCss();
         return true;
     }
@@ -359,7 +359,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         return start && motion.get() == Motion.Scheme.ANDROID && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
     }
 
-    // The modal rail's scrim on DefaultEffects towards its target state, apart from the panel (WideNavigationRail.kt:688-700)
+    // The modal rail's scrim on DefaultEffects towards its target state, separate from the panel
+    // (WideNavigationRail.kt:688-700)
     private void fadeScrim(double target) {
         if (target == scrimTarget) {
             return;
@@ -392,7 +393,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         };
         double way = Math.abs(target - progress.get()) * panel.getWidth();
         boolean fades = Motion.isCrossFade(this) && Double.isNaN(pixelsPerSecond);
-        // one that the pulse has not laid out yet leaves at once, its way in needs no width
+        // One not laid out by the pulse yet leaves at once. Its way in needs no width.
         if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0 && target == 0) {
             progress.set(target);
             snapScrim(target);
@@ -400,13 +401,13 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             return;
         }
         motionTarget = target;
-        // Compose's modal rail settles a released drag on DefaultSpatial from the release's speed
+        // Compose's modal rail finishes a released drag on DefaultSpatial from the release's speed
         boolean released = isModalRail() && !Double.isNaN(pixelsPerSecond);
         if (isModalRail() && !fades) {
             fadeScrim(target);
         }
         if (fades) {
-            // a fade in place of the slide with cross-fade, a released drag slides on with the finger, not measured
+            // A fade in place of the slide with cross-fade. A released drag slides on with the finger. Not measured.
             double from = progress.get();
             progress.set(1);
             panel.setOpacity(from);
@@ -432,8 +433,9 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
                 duration = target == 1 ? Motion.SIDE_SHEET_OPEN : Motion.SIDE_SHEET_CLOSE;
                 curve = Motion.EMPHASIZED;
             } else {
-                // DrawerLayout lets its ViewDragHelper settle the released drawer and, without a speed or below its
-                // minimum fling, the one it closes: 512 ms for the whole way, measured on the S20 at 91 % after 200 ms
+                // DrawerLayout lets its ViewDragHelper finish the released drawer, and without a speed or below its
+                // minimum fling also the one it closes. 512 ms for the whole way, measured on the S20 at 91 % after
+                // 200 ms.
                 double speed = Double.isNaN(pixelsPerSecond) || Math.abs(pixelsPerSecond) < MIN_FLING_VELOCITY ? 0 : pixelsPerSecond;
                 duration = Motion.settleDuration(way, speed, getWidth(), panel.getWidth());
                 curve = Motion.QUINTIC_OUT;
@@ -477,7 +479,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         focusReturn.clear();
     }
 
-    // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it except the modal rail's
+    // 0 has the panel just outside its edge, 1 shows it. The scrim follows it, except the modal rail's.
     private void place() {
         double p = progress.get();
         panel.setTranslateX((start ? -1 : 1) * (1 - p) * panel.getWidth());
@@ -486,7 +488,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         }
     }
 
-    // the width from the stylesheet within its minimum and maximum, and never over the strip of scrim
+    // the width from the stylesheet within its minimum and maximum, never over the strip of scrim
     private double panelWidth() {
         double available = getWidth() - snappedLeftInset() - snappedRightInset();
         double width = Math.max(panel.minWidth(-1), Math.min(panel.prefWidth(-1), panel.maxWidth(-1)));
@@ -523,11 +525,11 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
                 return;
             }
             if (-opening(event.getSceneX() - pressedAt.getX()) <= Math.abs(event.getSceneY() - pressedAt.getY())) {
-                // a scroll or the other way, the content keeps the finger
+                // a scroll or the other way, so the content keeps the touch
                 pressedAt = null;
                 return;
             }
-            // not consumed, so an item under the finger sees it leave the touch slop and lets go
+            // not consumed, so an item under the finger sees it leave the touch slop and releases
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             dragging = true;
             dragStarted(event.getSceneX(), event.isSynthesized());
@@ -584,7 +586,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     private double dragOrigin;
     private double dragFrom;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
-    // the modal rail's scrim, which fades apart from the panel
+    // the modal rail's scrim, which fades separately from the panel
     private final Timeline scrimFade = new Timeline();
     private double scrimTarget;
     // the ControlClock's, a test's own clock in its place

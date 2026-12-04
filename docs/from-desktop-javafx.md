@@ -1,6 +1,6 @@
 # Coming from desktop JavaFX
 
-MobileFX is JavaFX. The scene graph, properties and bindings, CSS, FXML, the stock controls, and the application thread are the ones you already know, so the views and models of a desktop app carry over. This page lists what is different on a phone, so that the first port holds no surprises.
+MobileFX is JavaFX. The scene graph, properties and bindings, CSS, FXML, the stock controls, and the application thread are the ones you already know, so the views and models of a desktop app carry over. This page lists what is different on a phone, so that the first port has no surprises.
 
 ## What stays the same
 
@@ -26,21 +26,21 @@ A phone has only one surface, so nothing opens in a window of its own.
 - Use `SceneDialog` instead of an `Alert` or `Dialog`. It takes a JavaFX `DialogPane` and reports a `ButtonType`, so the code for the content stays the same.
 - `ContextMenu`, `MenuButton`, `ChoiceBox`, `ComboBox`, `DatePicker`, and `Tooltip` keep their API. When there is a _MobileRoot_ above them, they show inside the scene by themselves. Their `isShowing()` then stays false, but the handlers from `onShowing` to `onHidden` still run.
 - The app's own `Popup` or `PopupControl` becomes an overlay on the root (`MobileRoot.showOverlay`) or a `Popover`.
-- There is no `MenuBar`. Actions go into a `TopAppBar`, which moves whatever does not fit into an overflow menu, or into a `BottomAppBar`.
+- There is no `MenuBar`. Actions go into a `TopAppBar` or into a `BottomAppBar`. A `TopAppBar` moves whatever does not fit into an overflow menu.
 - `ToolBar`, `SplitPane`, and `ColorPicker` are not styled. Instead, `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places.
 
 ## Input
 
-- **There is no hover.** A finger is either down or not there, so nothing can depend on a pointer that rests over a node. Whatever a desktop shows on hover needs another place. For example, a tooltip shows on a long press, and a row's actions go behind a swipe (`SwipeRow`) or into its menu.
+- **There is no hover.** A finger is either on the screen or not, so nothing can depend on a pointer resting over a node. Whatever a desktop shows on hover needs another place. For example, a tooltip shows on a long press, and a row's actions go behind a swipe (`SwipeRow`) or into its menu.
 - **A right click is a long press.** A control's `ContextMenu` opens on a long press.
-- **Touches arrive as mouse events**, so `setOnAction` and `setOnMouseClicked` keep working. For a tap, a long press, or a swipe on your own node, use `Gestures`, which also handles a finger that slides off. Use `Drag` to follow a finger.
+- **Touches arrive as mouse events**, so `setOnAction` and `setOnMouseClicked` keep working. For a tap, a long press, or a swipe on your own node, use `Gestures`. It also handles a finger that slides off. Use `Drag` to follow a finger.
 - **Scrolling is handled by the skins.** `ScrollPane` and `ListView` scroll with the finger, with the platform's fling and its edge effect. Code that moved content from scroll events or dragged a scroll bar's thumb is no longer needed.
 - **The keyboard is on the screen.** It comes up when the user taps a field, but not for `requestFocus()`. It covers the lower part of the scene, and the pages of a _Shell_ and the sheets move out of its way by themselves. `InputTraits` picks the keys (`NUMBER`, `EMAIL`), the return key, and autofill for each field. Accelerators and mnemonics have no keys to press.
 - **Touch targets are larger.** The themes give controls the minimum sizes of the platforms, and rows are taller than on a desktop. A dense desktop form needs fewer fields per screen, not smaller controls.
 
 ## Lifecycle
 
-A desktop app runs until the user closes it. A phone app is put into the background all the time, and the system may end it there without notice.
+A desktop app runs until the user closes it. A phone app is put into the background all the time, and the system may end a background app without notice.
 
 - `MobileApplication` has `background()`, `foreground()`, `active()`, and `inactive()`. Save what must survive in `background()`. `stop()` may never be called on a phone.
 - Nothing runs in the background. There is no background service or fetch. iOS suspends the app soon after the user leaves it, and the app continues when the user comes back.
@@ -56,13 +56,13 @@ A desktop app runs until the user closes it. A phone app is put into the backgro
 
 ## The image
 
-On a phone the app does not run on a JVM. Instead, GraalVM compiles it ahead of time into a native library that contains only the code that the build could see being used.
+On a phone the app does not run on a JVM. Instead, GraalVM compiles it ahead of time into a native library. The library contains only the code the build could see being used.
 
 - **Reflection, resources, and `Class.forName` need metadata.** This affects, for example, the controller classes of FXML, a stylesheet or a picture loaded with `getResource`, and a class named in a configuration file. The usual way to add the metadata is the `@Reachable` annotation on the class that uses them. The metadata for JavaFX itself and for the controls comes with the libraries.
 - **No classes are loaded at run time**, so there are no plugins, no scripting engines, and no agents.
-- **What is missing** are AWT and Swing (and with them `SwingFXUtils` and `ImageIO`), JavaFX's `WebView`, and image formats beyond PNG, JPEG, GIF, and BMP. Instead, `mobilefx-host` has a `WebView` built on the platform's own web view, and `MobilePlatform.openUrl` opens a page in the browser.
-- **Locales and languages are chosen at build time.** The image includes only English (US) unless the build names more.
-- **Startup and memory are those of a native app.** There is no warm-up and no JIT. The garbage collector is a serial one whose pauses fall on the UI thread, so code that runs every frame should not allocate.
+- **Missing** are AWT and Swing (and with them `SwingFXUtils` and `ImageIO`), JavaFX's `WebView`, and image formats beyond PNG, JPEG, GIF, and BMP. Instead, `mobilefx-host` has a `WebView` built on the platform's own web view, and `MobilePlatform.openUrl` opens a page in the browser.
+- **Locales and languages are chosen at build time.** The image includes only English (US) unless the build adds more.
+- **Startup and memory are those of a native app.** There is no warm-up and no JIT. The garbage collector is the serial one, and its pauses stop the UI thread, so code that runs every frame should not allocate.
 
 Because of these differences, test the behavior on the desktop JVM, and test on a phone for what only the image has, such as the metadata above, the system's keyboard, fonts, and speed.
 
@@ -70,7 +70,7 @@ Because of these differences, test the behavior on the desktop JVM, and test on 
 
 - `TableView` and `TreeView` are styled but keep JavaFX's skins, so they have no fling and no edge effect. `TreeTableView` is not styled. A phone rarely has room for a table anyway. The usual form is a `ListView` of `ListItem`s, with the secondary columns shown as a subtitle or a value.
 - `Spinner` is a stepper with minus and plus buttons, like `UIStepper`.
-- On iOS, `RadioButton` is a row with a checkmark that is as wide as its parent allows.
+- On iOS, `RadioButton` is a row with a checkmark, as wide as its parent allows.
 - `TabPane` provides the tabs inside a page. The app's main tabs belong to the _Shell_.
 - `Pagination` is styled for iOS only. The mobile form is a `Pager` with a `PageIndicator`.
 - On Android, `Hyperlink` is underlined accent text, because Material has no link component.

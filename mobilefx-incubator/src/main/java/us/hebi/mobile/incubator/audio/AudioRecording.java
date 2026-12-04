@@ -13,9 +13,9 @@ import java.util.concurrent.locks.LockSupport;
 /**
  * A file of the running capture, from MobileAudio.record, while the app's reads go on. A thread of its own
  * takes the frames about every 20 ms and writes them. The recording ends with close, MobileAudio's stop or
- * start, or when the system restarted the capture at another rate or could not restart it, and the file is
- * then complete up to that point. After a restart at the same rate it goes on in the same file, without the
- * gap.
+ * start, or when the system restarted the capture at another rate or could not restart it. The file is
+ * then complete up to that point. After a restart at the same rate it continues in the same file, without
+ * the gap.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -62,8 +62,8 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * Leaves out the frames from now on until resume, both within about 20 ms, when the recording's
-     * thread next takes them. The capture and the app's reads go on
+     * Leaves out the frames from now on until resume. Both take effect within about 20 ms, when the
+     * recording's thread next takes frames. The capture and the app's reads go on
      */
     public void pause() {
         paused = true;
@@ -88,7 +88,7 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * @return the frames the recording's ring had no room for, as its thread came too seldom or
+     * @return the frames the recording's ring had no room for, since its thread came too seldom or
      * stalled across a restart
      */
     public long getDroppedFrames() {
@@ -96,9 +96,9 @@ public final class AudioRecording implements AutoCloseable {
     }
 
     /**
-     * Ends the recording and returns once the file is complete. Does nothing the second time. From the
-     * recording's own thread, as from a format listener run there, it returns before the file is
-     * complete and does not report a failure
+     * Ends the recording and returns once the file is complete. Does nothing the second time.
+     * Called on the recording's own thread, such as from a format listener run on that thread, it
+     * returns before the file is complete and does not report a failure
      *
      * @throws MobileServiceException FAILED when writing or completing the file failed, as with a full disk
      */
@@ -186,7 +186,7 @@ public final class AudioRecording implements AutoCloseable {
         return ByteBuffer.allocateDirect(RING_SAMPLES * Short.BYTES).order(ByteOrder.nativeOrder()).asShortBuffer();
     }
 
-    // Samples, as the rings
+    // Samples, as in the rings
     static final int RING_SAMPLES = 65536;
     private static final long TAKE_NANOS = 20_000_000;
     private final Path file;

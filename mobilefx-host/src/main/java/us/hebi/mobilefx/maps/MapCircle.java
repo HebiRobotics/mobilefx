@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * MapCircle as Google's Circle and MapKit's MKCircle: a filled area of the map within a distance of its center.
+ * A filled area of the map within a distance of its center, Google's Circle and MapKit's MKCircle.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

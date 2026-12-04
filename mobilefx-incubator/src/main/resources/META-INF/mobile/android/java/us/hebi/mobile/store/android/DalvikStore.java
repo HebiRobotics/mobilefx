@@ -18,7 +18,8 @@ import us.hebi.mobile.platform.android.MobileHost;
  */
 public final class DalvikStore {
 
-    // Seeing the Play Store needs the <queries> entry of the module's store.xml since Android 11. A disabled one fails the request
+    // Since Android 11, seeing the Play Store needs the <queries> entry of the module's store.xml. A disabled Play
+    // Store fails the request
     static boolean isAvailable(Context context) {
         try {
             return context.getPackageManager().getApplicationInfo(PLAY_STORE, 0).enabled;
@@ -27,7 +28,8 @@ public final class DalvikStore {
         }
     }
 
-    // The Play Store's page, its web page without the Play Store, on any thread. Another store app takes market:// otherwise
+    // The Play Store's page, or its web page without the Play Store, on any thread. Otherwise another store app would
+    // take market://
     static void openListing(Context context) {
         String id = context.getPackageName();
         if (!open(context, new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id)).setPackage(PLAY_STORE))) {

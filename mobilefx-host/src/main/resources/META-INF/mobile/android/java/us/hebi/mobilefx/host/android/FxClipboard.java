@@ -21,7 +21,8 @@ final class FxClipboard {
     }
 
     // When the clip was copied, 0 for none and while the app has no focus, which Android 10 hides the clipboard from.
-    // It and hasText read only the clip's description, which unlike the clip Android 12 does not show a paste toast for
+    // stamp and hasText read only the clip's description, since Android 12 shows a paste toast for the clip, not for its
+    // description
     static long stamp(Context context) {
         ClipDescription description = clipboard(context).getPrimaryClipDescription();
         return description == null ? 0 : description.getTimestamp();

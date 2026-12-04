@@ -1,10 +1,10 @@
-// FilterChip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal
-// with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
-// middle of the touch target, growing with its text. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
-// each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
-// class, Material 3's assist and input chips: an icon before the text, a close button after it. The style class
-// elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS and InputChip ignore it. MenuChip
-// is a MenuButton with the classes chip and menu-chip, a filter chip with its menu's arrow at the end.
+// FilterChip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal with a check
+// while selected. A capsule on iOS, gray and in the tint while selected. 32 px tall in the middle of the touch target,
+// growing with its text. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border, each with a -selected
+// variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the class, Material 3's assist and input
+// chips: an icon before the text, a close button after it. The style class elevated is Compose's elevated chips on
+// Android, a fill without the outline over a shadow. iOS and InputChip ignore it. MenuChip is a MenuButton with the
+// classes chip and menu-chip, a filter chip with its menu's arrow at the end.
 @use "sass:math";
 @use "icons";
 @use "type" as *;
@@ -37,7 +37,7 @@ $color-fg-input: $color-fg !default;
 $color-bg-selected: -color-primary !default;
 $color-fg-selected: -color-on-primary !default;
 // a menu chip's arrow after the text and the space after it, UIButton's pop-up indicator 4 pt after its title by
-// default; the icon's size on Android, where the arrow is ArrowDropDown's triangle, 10 x 5 of the icon's 24
+// default. On Android the icon's size, where the arrow is ArrowDropDown's triangle, 10 x 5 of the icon's 24
 $menu-gap: 4px !default;
 $menu-padding-end: $padding-x !default;
 $menu-icon-size: 18px !default;

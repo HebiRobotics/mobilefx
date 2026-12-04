@@ -25,24 +25,28 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The segments side by side at equal widths over an indicator ("indicator") under the selected one,
- * with a separator ("separator") between two segments. The indicator springs to a new selection on
- * iOS, UISegmentedControl's softer spring after a tap, or fades in there with reduced motion, and jumps
- * on Android, where Compose's SegmentedButton changes its container color at once and, with the standard and
- * expressive schemes, grows a check ("check") in before the selected label and moves the label aside for it, which
- * Views' MaterialButtonToggleGroup of the Views scheme does not. On iOS a finger that drags sideways selects
- * where it lifts, on whichever segment it went down,
- * as UISegmentedControl: from the selected segment it takes the indicator along, from another one the segment
- * under it is :armed and the indicator moves at the lift. The indicator and the end segments
- * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
- * round the ends or hide the separators by CSS alone. A disabled segment of an enabled control has :dimmed, and so
- * has the check on it, for Android's own disabled colors of the label and the check, and the control has
- * :has-dimmed meanwhile, or :dimmed when every segment is. Android draws one outline for the control and only then
- * one per segment, for Compose's 12 % outline of the dimmed one, as per-segment rounded ends cost a path per frame
- * (docs/performance.md). With {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no
- * indicator and no drag, each
- * selected segment has its own fill and on Android its own check, which comes and goes at once. A segment's icon gives
- * the check its place on Android, as Compose's SegmentedButtonDefaults.Icon crossfades the two.
+ * The segments side by side at equal widths over an indicator ("indicator") under the selected one, with a
+ * separator ("separator") between two segments.
+ * <p>
+ * On iOS the indicator springs to a new selection, with UISegmentedControl's softer spring after a tap. With reduced
+ * motion it fades in at the new selection instead. On Android it jumps, as Compose's SegmentedButton changes its
+ * container color at once. With the standard and expressive schemes it also grows a check ("check") in before the
+ * selected label and moves the label aside for it. Views' MaterialButtonToggleGroup of the Views scheme does not.
+ * <p>
+ * On iOS a finger that drags sideways selects where it lifts, whichever segment it went down on, as in
+ * UISegmentedControl. From the selected segment it takes the indicator along. From another segment, the segment
+ * under it is :armed and the indicator moves at the lift.
+ * <p>
+ * The indicator and the end segments have :first and :last at the ends, and a separator has :beside-selected next to
+ * the selection. So a theme can round the ends or hide the separators by CSS alone. A disabled segment of an enabled
+ * control has :dimmed, and so does the check on it, for Android's own disabled colors of the label and the check.
+ * The control then has :has-dimmed, or :dimmed when every segment is. Android draws one outline for the control, and
+ * only then one per segment, for Compose's 12 % outline of the dimmed one. Per-segment rounded ends cost a path per
+ * frame (docs/performance.md).
+ * <p>
+ * With {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no indicator and no drag. Each
+ * selected segment has its own fill, and on Android its own check, which comes and goes at once. On Android a
+ * segment's icon makes room for the check, as Compose's SegmentedButtonDefaults.Icon crossfades the two.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -107,8 +111,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 cleared = false;
             } else {
                 cleared = true;
-                // UISegmentedControl at noSegment and Compose's SegmentedButton with none selected show no fill, and
-                // nothing lays the indicator out again to hide it
+                // UISegmentedControl at noSegment and Compose's SegmentedButton with none selected show no fill.
+                // Nothing lays the indicator out again to hide it.
                 dissolve.stop();
                 indicator.setOpacity(1);
                 position.set(position.get());
@@ -137,7 +141,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         super.dispose();
     }
 
-    // whole pixels per segment, which the layout splits the width into, so no label is a fraction short and cut off
+    // Whole pixels per segment, as the layout splits the width into them. So no label is a fraction short and cut off.
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = 0;
@@ -156,7 +160,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return leftInset + width * getSkinnable().getSegments().size() + rightInset;
     }
 
-    // SkinBase's would count where the last layout put the segments, 2 px more after the first frame
+    // SkinBase's would count where the last layout put the segments, which is 2 px more after the first frame
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -206,9 +210,10 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         placeCheck();
     }
 
-    // Compose's SegmentedButton shows the check at once when selected, grows it from its lower left corner and fades it
-    // in, and moves the label aside. The label of the one that lost it moves back, the check is gone at once. In place
-    // of a segment's icon the check fades in without growing, and the icon of the one that lost it fades back.
+    // Compose's SegmentedButton shows the check at once when selected. The button grows the check from its lower left
+    // corner, fades the check in, and moves the label aside. The label of the segment that lost the check moves back,
+    // and the check is gone at once. In place of a segment's icon the check fades in without growing, and the icon of
+    // the segment that lost the check fades back.
     private void moveCheck(int index) {
         uncheckedShift.set(checkedShift.get());
         uncheckedFade.set(1 - checkFade.get());
@@ -268,7 +273,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         check.setOpacity(checkFade.get());
     }
 
-    // one check before each selected label with several, there and gone at once
+    // with several, one check before each selected label, which comes and goes at once
     private void placeChecks(double room) {
         var segments = getSkinnable().getSegments();
         check.setVisible(false);
@@ -323,7 +328,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return graphic != null && graphic.getParent() == segment ? graphic : null;
     }
 
-    // the segment's text, found again once its skin made it, as the platform's theme swaps the segment's skin
+    // the segment's text, found again once its skin created it, as the platform's theme swaps the segment's skin
     private Node label(ToggleButton segment) {
         var label = labels.get(segment);
         if (label == null || label.getParent() != segment) {
@@ -350,8 +355,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return segment.getGraphic() != null && segment.getContentDisplay() != ContentDisplay.TEXT_ONLY ? 0 : checkRoom();
     }
 
-    // the check and its gap before the label with Compose's schemes, which every segment leaves room for, none with
-    // the Views scheme as Views' MaterialButtonToggleGroup
+    // The check and its gap before the label with Compose's schemes, which every segment leaves room for. None with the
+    // Views scheme, as in Views' MaterialButtonToggleGroup.
     private double checkRoom() {
         var segments = getSkinnable().getSegments();
         if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
@@ -371,7 +376,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private void pressed(MouseEvent event) {
         tapped = true;
         grab = null;
-        // the drag picks one, a tap toggles each of several
+        // the drag picks one, and a tap toggles each of several
         if (getMotion() == Motion.Scheme.IOS && !isMultiple() && event.getButton() == MouseButton.PRIMARY
                 && !getSkinnable().getSegments().isEmpty()) {
             grab = new Point2D(event.getSceneX(), event.getSceneY());
@@ -393,7 +398,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                 grab = null;
                 return;
             }
-            // a scroller around it forgets the press, the pressed segment lets go and fires nothing
+            // A scroller around it forgets the press. The pressed segment releases and fires nothing.
             var pressed = getSkinnable().getSegments().get(segmentAt(grab.getX(), grab.getY()));
             Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED));
             pressed.disarm();
@@ -432,7 +437,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         if (index == getSkinnable().getSelectedIndex()) {
             position.animateTo(index, Motion.SEGMENT_TAP);
         } else if (getSkinnable().getSegments().get(index).isDisabled()) {
-            // a disabled segment is never picked, the indicator goes back to the selected one
+            // A disabled segment is never picked. The indicator goes back to the selected one.
             if (following) {
                 position.animateTo(getSkinnable().getSelectedIndex(), Motion.SEGMENT_TAP);
             }
@@ -457,8 +462,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
     }
 
-    // The segment under a finger that came from another one looks pressed like the one a press went down on, a
-    // disabled one not, -1 for none. The release is the skin's, so an armed segment does not fire.
+    // The segment under a finger that came from another one looks pressed, like the one a press went down on. A
+    // disabled one does not. -1 for none. The release is the skin's, so an armed segment does not fire.
     private void armOnly(int index) {
         var segments = getSkinnable().getSegments();
         for (int i = 0; i < segments.size(); i++) {
@@ -524,8 +529,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         updateDimmed();
     }
 
-    // a disabled segment of an enabled control and its check, where a disabled control dims as a whole, and so does one
-    // with every segment dimmed
+    // A disabled segment of an enabled control and its check. A disabled control dims as a whole, and so does one with
+    // every segment dimmed.
     private void updateDimmed() {
         var segments = getSkinnable().getSegments();
         boolean enabled = !getSkinnable().isDisabled();
@@ -569,8 +574,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final Scale checkScale = new Scale(1, 1);
     // each segment's with several
     private final List<Region> checks = new ArrayList<>();
-    // the check's growth and the selected label's way aside on FastSpatial, the check's fade on DefaultEffects, and the
-    // way back of the label that lost it
+    // The check's growth and the selected label's move aside on FastSpatial. The check's fade on DefaultEffects, and
+    // the move back of the label that lost it.
     private final Value checkedShift = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
             PRECISION, shift -> placeCheck());
     private final Value uncheckedShift = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
@@ -602,7 +607,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     // where a press went down on iOS, until it drags or lifts
     private Point2D grab;
     private boolean dragging;
-    // whether the drag takes the indicator along, which one from the selected segment does
+    // whether the drag takes the indicator along, as a drag from the selected segment does
     private boolean following;
     // the segment under a dragging finger
     private int under;

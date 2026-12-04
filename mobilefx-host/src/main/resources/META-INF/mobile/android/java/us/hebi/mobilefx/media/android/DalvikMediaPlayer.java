@@ -170,8 +170,8 @@ public final class DalvikMediaPlayer {
         }
     }
 
-    // On the UI thread, after a view was created: builds the player if it waited for an activity and
-    // shows it there
+    // On the UI thread, after a view was created: builds the player if the player waited for an activity,
+    // and shows the player in the new view
     static void viewCreated(int id) {
         State state = states.get(id);
         if (state != null) {

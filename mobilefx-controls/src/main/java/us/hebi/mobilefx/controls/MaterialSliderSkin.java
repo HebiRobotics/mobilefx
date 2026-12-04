@@ -19,15 +19,14 @@ import java.text.NumberFormat;
 import java.util.List;
 
 /**
- * Slider's own skin as Material 3's slider: an active track (style class "active-track") up to the
- * handle, a gap on each side of it, the inactive track ("inactive-track") after it with a stop dot
- * ("stop") at its end. Slider's track stays as the invisible touch area, together with the rest of
- * the slider as Material's, and its thumb is the handle, so pressing, dragging and keys work as
- * before. Like Material's the value jumps to a tap on the track, where SliderSkin would slide the
- * thumb there in 200 ms. A slider that snaps to its ticks has the value it will snap to in a bubble
- * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the Views scheme as
- * Views' Slider and hides with the standard and expressive ones, as Compose's Slider has none by default.
- * Public for the stylesheet, not API.
+ * Slider's own skin as Material 3's slider: an active track (style class "active-track") up to the handle, a gap on
+ * each side of it, and the inactive track ("inactive-track") after it with a stop dot ("stop") at its end. Slider's
+ * track stays as the invisible touch area, together with the rest of the slider as in Material. Its thumb is the
+ * handle, so pressing, dragging, and keys work as before. As in Material, the value jumps to a tap on the track,
+ * where SliderSkin would slide the thumb to the tap in 200 ms. A slider that snaps to its ticks shows the value it will
+ * snap to in a bubble ("value-indicator", :showing while pressed) over the handle. The theme shows the bubble with the
+ * Views scheme, as Views' Slider does. The theme hides the bubble with the standard and expressive schemes, as
+ * Compose's Slider has none by default. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -107,7 +106,7 @@ public class MaterialSliderSkin extends SliderSkin {
         placeBubble(horizontal);
     }
 
-    // over the handle, before it on a vertical slider
+    // over the handle, or before it on a vertical slider
     private void placeBubble(boolean horizontal) {
         double width = snapSizeX(Math.max(bubble.minWidth(-1), bubble.prefWidth(-1)));
         double height = snapSizeY(Math.max(bubble.minHeight(-1), bubble.prefHeight(-1)));
@@ -139,7 +138,7 @@ public class MaterialSliderSkin extends SliderSkin {
         return Math.clamp(slider.getMin() + ticks * spacing, slider.getMin(), slider.getMax());
     }
 
-    // SliderBehavior.trackPress without the slide, a drag on the track stays with SliderSkin
+    // SliderBehavior.trackPress without the slide. A drag on the track stays with SliderSkin
     private void pressTrack(MouseEvent event) {
         var slider = getSkinnable();
         boolean horizontal = slider.getOrientation() == Orientation.HORIZONTAL;
@@ -149,27 +148,28 @@ public class MaterialSliderSkin extends SliderSkin {
         event.consume();
     }
 
-    // a press anywhere in the slider drags the handle, on the track from where the value jumped to
+    // a press anywhere in the slider drags the handle. On the track it drags from where the value jumped to
     private void handleMouse(MouseEvent event) {
         var type = event.getEventType();
         boolean horizontal = getSkinnable().getOrientation() == Orientation.HORIZONTAL;
         double along = horizontal ? event.getSceneX() : event.getSceneY();
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressAlong = along;
-            // the page would take a drag along a vertical one at the slop, Compose's VerticalSlider gets the touch first
+            // the page would take a drag along a vertical one at the slop. Compose's VerticalSlider gets the touch
+            // first
             if (!horizontal) {
                 Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
-            // past the slop along the track the finger is the handle's until the lift, wherever it strays
+            // past the slop along the track the finger belongs to the handle until the lift, wherever it strays
             if (Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
                 Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_RELEASED) {
             getSkinnable().getProperties().remove(Scrolling.class);
         }
-        // Material's touch area is the whole slider: a press beside the track and the handle, e.g. on the handle's
-        // 44 dp across the 16 dp track, goes on as one on the track
+        // Material's touch area is the whole slider. A press beside the track and the handle, such as on the handle's
+        // 44 dp across the 16 dp track, counts as one on the track
         if (event.getTarget() == getSkinnable()) {
             if (type == MouseEvent.MOUSE_PRESSED) {
                 pressTrack(event.copyFor(track, track));
@@ -192,8 +192,8 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // SliderSkin replaces its children when the tick marks come or go, the parts go above its track
-    // and the bubble above everything
+    // SliderSkin replaces its children when the tick marks come or go. The parts go above its track and the bubble
+    // above everything
     private void addParts() {
         if (!getChildren().contains(active)) {
             getChildren().addAll(getChildren().indexOf(track) + 1, List.of(active, inactive, stop));
@@ -201,7 +201,7 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // the clear leaves no track to go above, so the parts return with the track and the tick marks
+    // the clear leaves no track to go above, so the parts come back with the track and the tick marks
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addParts();

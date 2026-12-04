@@ -7,7 +7,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * Listeners of a service's callbacks, each run by its own executor or on the thread that delivers
+ * Listeners of a service's callbacks, each run by its own executor or on the delivering thread
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -36,10 +36,10 @@ public final class Listeners<T> {
     }
 
     /**
-     * Hands each listener to the call through its executor. What one throws is logged, as the
-     * natives deliver on the host's threads, which have no Java frame below to catch it. Only the
-     * direct calls and the hand-over are caught, what a listener throws on its executor is the
-     * executor's to handle
+     * Hands each listener to the call through its executor. An exception of a listener is logged,
+     * since the natives deliver on the host's threads, which have no Java frame below to catch it.
+     * Only the direct calls and the hand-over are caught. What a listener throws on its executor is
+     * left to the executor
      */
     public void deliver(Consumer<? super T> call) {
         for (Registration<T> registration : registrations) {

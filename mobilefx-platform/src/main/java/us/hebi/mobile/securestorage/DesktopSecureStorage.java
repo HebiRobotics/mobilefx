@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * MobileSecureStorage on the desktop: a properties file of the values in Base64, unencrypted, read at
+ * MobileSecureStorage on the desktop: an unencrypted properties file of the values in Base64, read at
  * the first call and written whole on every change. Only the owner may read it where the file system
  * has POSIX permissions
  *

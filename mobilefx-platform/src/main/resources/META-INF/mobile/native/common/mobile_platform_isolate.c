@@ -16,8 +16,8 @@
 #define LOG_ERROR(...) os_log_error(OS_LOG_DEFAULT, "mobile-platform: " __VA_ARGS__)
 #endif
 
-// The image's graal_isolate.h does not exist yet when this compiles. Its functions carry this
-// library's prefix (-H:APIFunctionPrefix in native-image.properties), the graal_ ones are the same
+// The image's graal_isolate.h is generated after this file compiles. The header's functions carry this
+// library's prefix (-H:APIFunctionPrefix in native-image.properties), and the graal_ ones are the same
 // in every image. The struct is graal_create_isolate_params_t up to version 4
 typedef struct {
     int version;
@@ -38,8 +38,8 @@ int mobile_platform_detach_thread(graal_isolatethread_t *thread);
 // Entry point of MobilePlatform.java
 void mobile_platform_init(graal_isolatethread_t *thread, char *tmp, char *files, char *cache, char *documents, char *nativeLibDir);
 
-// One isolate per process. Each thread that calls into it gets its handle on first use and gives it
-// back when it exits
+// One isolate per process. Each thread that calls into it gets its handle on first use and returns it
+// when the thread exits
 static _Atomic(void *) isolate;
 static pthread_key_t attachedThread;
 static __thread graal_isolatethread_t *isolateThread;
@@ -57,7 +57,7 @@ static void detachThread(void *thread) {
 }
 
 void mobile_platform_add_start_param(const char *param) {
-    // The image fails on an unknown -X or -XX: option, but drops anything else without a word
+    // The image fails on an unknown -X or -XX: option, but silently drops anything else
     if (strncmp(param, "-D", 2) != 0 && strncmp(param, "-X", 2) != 0) {
         LOG_ERROR("dropped a start parameter that is neither -D, -X nor -XX:");
         return;
@@ -100,7 +100,7 @@ static void createIsolate(const char *tmp, const char *files, const char *cache,
         code = mobile_platform_create_isolate(&params, &created, &thread);
     }
     if (code != 0) {
-        // 22 is a start parameter the image does not take, which it names on stderr
+        // 22 is a start parameter the image does not accept, which it prints on stderr
         LOG_ERROR("could not create the isolate, code %d", code);
         startFailed = 1;
         return;
@@ -128,7 +128,7 @@ graal_isolatethread_t *mobile_platform_start_isolate(const char *tmp, const char
 graal_isolatethread_t *mobile_platform_thread(void) {
     if (isolateThread == NULL) {
 #ifdef __APPLE__
-        // Android cannot start by itself, the directories come from the Context of MobileHost.start
+        // Android cannot start by itself, since the directories come from the Context of MobileHost.start
         if (atomic_load(&isolate) == NULL) {
             return mobile_platform_start();
         }

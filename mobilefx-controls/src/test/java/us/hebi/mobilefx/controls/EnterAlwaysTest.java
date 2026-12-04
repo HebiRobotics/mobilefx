@@ -198,7 +198,7 @@ public class EnterAlwaysTest {
     }
 
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
-    // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps there without motion
+    // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps to that end without motion
     @FxTest
     public void snapsToTheNearerEndAtRest() {
         FxTester.runAndWait(() -> {

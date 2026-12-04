@@ -1,5 +1,5 @@
-// Android: Material 3's baseline scheme (material-components 1.13) and its roles; a CSS -color-primary recolors the
-// primary only, MobileTheme.setAccent sets the exact tones from the seed's palettes
+// Android: Material 3's baseline scheme (material-components 1.13) and its roles. A CSS -color-primary recolors the
+// primary only, and MobileTheme.setAccent sets the exact tones from the seed's palettes.
 @use "sass:map";
 @use "palette";
 
@@ -62,7 +62,7 @@ $light: map.merge((
   pressed-primary: rgba(103, 80, 164, 0.1), // the primary at PressedStateLayerOpacity, a checked box's
   // an unchecked box's: Compose's Color.Transparent ripple, whose alpha the ripple replaces, so black in both schemes
   pressed-black: rgba(0, 0, 0, 0.1),
-  map-fill: rgba(103, 80, 164, 0.25), // a map shape's default fill, the primary at 25 %; neither SDK has a default fill
+  map-fill: rgba(103, 80, 164, 0.25), // a map shape's default fill, the primary at 25 %. Neither SDK has a default fill
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
   stepper-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at 38 % of disabled content

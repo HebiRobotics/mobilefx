@@ -23,7 +23,7 @@ import android.util.Log;
 public final class DalvikConnectivity {
 
     // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app it blocks, so only
-    // the deprecated NetworkInfo tells that apart, then without the network's capabilities
+    // the deprecated NetworkInfo can tell that case apart, and then without the network's capabilities
     static int state(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
@@ -40,8 +40,8 @@ public final class DalvikConnectivity {
     }
 
     // Android refuses the same callback twice, so a second start does nothing. Without a default network Android
-    // calls nothing, so that is reported as 0 unless a callback came first. Since Android 10 a blocked one is called
-    // back like any other
+    // calls nothing, so that is reported as 0 unless a callback came first. Since Android 10 a blocked network gets
+    // callbacks like any other
     static synchronized void start(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         if (manager == null || registered) {
@@ -110,7 +110,7 @@ public final class DalvikConnectivity {
                 && !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED)) {
             flags |= CONSTRAINED;
         }
-        // hasTransport is false for numbers a version does not know, so later ones count as other
+        // hasTransport is false for numbers a version does not know, so later transports count as other
         for (int transport = 0; transport < 32; transport++) {
             if (capabilities.hasTransport(transport)) {
                 flags |= transportBit(transport);

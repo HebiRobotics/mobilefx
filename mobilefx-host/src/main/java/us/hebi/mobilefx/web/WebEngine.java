@@ -325,7 +325,7 @@ final class WebEngine {
         }
     }
 
-    // the page's request, answered with the reply on the FX thread unless closed by then
+    // the page's request, answered with the reply on the FX thread unless the engine closed first
     void functionCalled(long call, String message) {
         if (closed) {
             return;
@@ -346,7 +346,7 @@ final class WebEngine {
         }
     }
 
-    // the page's alert, confirm or prompt, kind 0, 1 or 2, answered once unless closed by then
+    // the page's alert, confirm or prompt, kind 0, 1 or 2, answered once unless the engine closed first
     void dialogRequested(long call, int kind, String message, String defaultValue) {
         if (closed) {
             return;
@@ -361,7 +361,8 @@ final class WebEngine {
         });
     }
 
-    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is reported
+    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is
+    // reported
     void requestDialog(EventType<WebDialogEvent> type, String message, String defaultValue, BiConsumer<Boolean, String> answer) {
         var event = new WebDialogEvent(view, type, message, type == WebDialogEvent.PROMPT ? defaultValue : null, answer);
         var handler = view.getOnDialog();
@@ -431,7 +432,8 @@ final class WebEngine {
         scrollChanged(x, y);
     }
 
-    // the page's navigation, answered exactly once unless closed, and the natives report what a denial does to a running load
+    // the page's navigation, answered exactly once unless closed, and the natives report what a denial does to a
+    // running load
     void navigationRequested(long call, String url, boolean userGesture) {
         if (closed) {
             return;
@@ -456,7 +458,8 @@ final class WebEngine {
         }
     }
 
-    // the page's permission request, denied at once without a handler, unless answered for one that throws, which is reported
+    // the page's permission request, denied at once without a handler, unless answered for one that throws, which is
+    // reported
     void permissionRequested(long call, String origin, int kinds) {
         if (closed) {
             return;
@@ -477,7 +480,7 @@ final class WebEngine {
         }
     }
 
-    // the server's login request, answered once unless closed by then
+    // the server's login request, answered once unless the engine closed first
     void httpAuthRequested(long call, String host, String realm) {
         if (closed) {
             return;
@@ -492,7 +495,8 @@ final class WebEngine {
         });
     }
 
-    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is reported
+    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is
+    // reported
     void requestHttpAuth(String host, String realm, BiConsumer<String, String> answer) {
         var event = new WebAuthEvent(view, WebAuthEvent.HTTP_AUTH_REQUEST, host, realm, answer);
         var handler = view.getOnHttpAuthRequest();
@@ -1014,7 +1018,7 @@ final class WebEngine {
         MobileNatives.missing();
     }
 
-    // goes back for -1 and forward for 1, nothing without a page there
+    // goes back for -1 and forward for 1, nothing without a page in that direction
     private static void go0(int id, int direction) {
         MobileNatives.missing();
     }
@@ -1064,12 +1068,12 @@ final class WebEngine {
         MobileNatives.missing();
     }
 
-    // onConsole hears the page's console while on = 1
+    // onConsole receives the page's console while on = 1
     private static void setConsoleHandler0(int id, int on) {
         MobileNatives.missing();
     }
 
-    // onScroll hears the page's scrolls while on = 1
+    // onScroll receives the page's scrolls while on = 1
     private static void setScrollHandler0(int id, int on) {
         MobileNatives.missing();
     }

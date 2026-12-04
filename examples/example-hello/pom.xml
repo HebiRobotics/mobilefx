@@ -19,8 +19,8 @@
         <app.name>Hello</app.name>
         <maven.install.skip>true</maven.install.skip> <!-- examples are only built -->
         <maven.deploy.skip>true</maven.deploy.skip>
-        <!-- The directory whose android/ is the app's Android project, which the Android image build writes the files of
-             when they are missing -->
+        <!-- The directory whose android/ holds the app's Android project. The Android image build writes its missing
+             files. -->
         <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir>
         <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug, none to stop at the image -->
         <android.gradle/>
@@ -47,7 +47,7 @@
                     <imageName>${app.name}</imageName>
                 </configuration>
             </plugin>
-            <!-- the JVM preview names the desktop's support directory after the app -->
+            <!-- the JVM preview gives the desktop's support directory the app's name -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -179,7 +179,7 @@
                 </plugins>
             </build>
         </profile>
-        <!-- The Gradle step of -Pandroid, active when android.gradle names tasks -->
+        <!-- The Gradle step of -Pandroid, active when android.gradle lists tasks -->
         <profile>
             <id>android-gradle</id>
             <activation>

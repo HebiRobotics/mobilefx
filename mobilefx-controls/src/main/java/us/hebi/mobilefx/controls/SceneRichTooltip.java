@@ -28,11 +28,11 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * A {@link RichTooltip} on the tooltip layer of a {@link MobileRoot}, above its menus, where only its card takes
- * taps: its title, text and action in a card with a caret ("caret", which points down at the node and is turned over below it).
- * On Android it is Compose's, centered above the node, else below, inside the root. On iOS it is TipKit's popover,
- * as wide as the root less its margins, with its arrow at the node. Not a {@link LayerEntry}, so back passes it by,
- * {@link TooltipPress} hides it.
+ * A {@link RichTooltip} on the tooltip layer of a {@link MobileRoot}, above its menus, where only its card takes taps.
+ * It shows its title, text, and action in a card with a caret ("caret"). The caret points down at the node and is
+ * turned over below it. On Android it is Compose's, centered above the node, otherwise below, inside the root. On iOS
+ * it is TipKit's popover, as wide as the root less its margins, with its arrow at the node. It is not a
+ * {@link LayerEntry}, so back skips it. {@link TooltipPress} hides it.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -96,7 +96,7 @@ final class SceneRichTooltip extends Region {
         owner.localToSceneTransformProperty().addListener(ownerMoved);
         owner.layoutBoundsProperty().addListener(ownerMoved);
         tooltip.inScene = this;
-        // fades and scales together, Compose's from 0.8, TipKit's out of the arrow's tip
+        // fades and scales together. Compose's grows from 0.8. TipKit's grows out of the arrow's tip.
         boolean moves = Motion.isOn(this);
         size.set(moves && !Motion.isReduced(this) ? (ios ? 0 : COMPOSE_FROM) : 1);
         alpha.set(moves ? 0 : 1);
@@ -199,7 +199,7 @@ final class SceneRichTooltip extends Region {
         double height = Math.min(snapSizeY(card.prefHeight(width)), getHeight());
         Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
         double gap = ios ? IOS_EDGE : GAP;
-        // above only where it stays out of the status bar, else below (the sampler's tips, on the S20)
+        // above only where it stays out of the status bar, otherwise below (the sampler's tips, on the S20)
         var safe = Shell.safeArea(owner);
         double above = bounds.getMinY() - gap - height;
         boolean below = above < (safe == null ? 0 : safe.getTop());
@@ -212,7 +212,7 @@ final class SceneRichTooltip extends Region {
         double caretX = Math.max(0, Math.min(bounds.getCenterX() - x - caretWidth / 2, width - caretWidth));
         caret.resizeRelocate(snapPositionX(caretX), below ? -caretHeight : height, caretWidth, caretHeight);
         caret.setScaleY(below ? -1 : 1);
-        // it grows out of the caret's tip, without one out of the middle of the node's edge
+        // It grows out of the caret's tip, or without one out of the middle of the node's edge.
         if (caret.isVisible()) {
             grown.setPivotX(caretX + caretWidth / 2);
             grown.setPivotY(below ? -caretHeight : height + caretHeight);
@@ -249,7 +249,8 @@ final class SceneRichTooltip extends Region {
     static final double GAP = 8;
     static final double CARET_WIDTH = 16;
     static final double CARET_HEIGHT = 8;
-    // TipKit's popover tip, measured on the iOS 27 simulator: 10 from the screen's edges, 14 from the anchor with its 28 x 12 arrow
+    // TipKit's popover tip, measured on the iOS 27 simulator: 10 from the screen's edges, and 14 from the anchor with
+    // its 28 x 12 arrow
     static final double IOS_MARGIN = 10;
     static final double IOS_EDGE = 14;
     static final double IOS_ARROW_WIDTH = 28;
@@ -275,7 +276,7 @@ final class SceneRichTooltip extends Region {
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(Region.getClassCssMetaData(),
             SCHEME);
 
-    // its -mobile-action-gap above the action, so that a tap in it stays on the card
+    // its -mobile-action-gap above the action, so that a tap in the gap stays on the card
     private static final class Card extends VBox {
 
         Card(Node action) {

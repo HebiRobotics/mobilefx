@@ -27,8 +27,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The palette button in the bars of the catalog, the pages and the demos: its sheet sets the platform, the appearance,
- * the accent and the text size, and follows them while it shows
+ * The palette button in the bars of the catalog, the pages, and the demos. Its sheet sets the platform, the
+ * appearance, the accent, and the text size, and follows them while it shows.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -97,7 +97,7 @@ public final class LookMenu {
         return sheet;
     }
 
-    // the segments' index both ways with the property's value among the values
+    // the segments' index, bound both ways to the property's value among the values
     private static <T> void follow(SegmentedControl segments, ObjectProperty<T> property, List<T> values, List<Runnable> removals) {
         segments.setMaxWidth(Double.MAX_VALUE);
         InvalidationListener sync = obs -> segments.setSelectedIndex(values.indexOf(property.get()));

@@ -40,15 +40,22 @@ import java.time.temporal.WeekFields;
 import java.util.Locale;
 
 /**
- * The sampler: a shell whose Showcase tab has the demos ({@link Showcase}), each with a shell of its own full screen
- * over it, and the patterns beside or above the one that shows, whose Components tab lists the pages in the
- * {@link Catalog} beside or above the page that shows, and whose
- * Settings tab is the {@link SettingsPage}, in a phone-sized window on the desktop. On a phone with the system's dark
- * mode, reduced motion and touches from the platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
- * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
- * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion, and a stylesheet pushed into the theme directory of its files
- * replaces the theme's ({@link CssReload}), a page named in its files opens at the start ({@link LaunchPage}) and the
- * web inspectors may attach to its web pages.
+ * The sampler, a shell with three tabs, in a phone-sized window on the desktop. The Showcase tab has the demos
+ * ({@link Showcase}). A demo opens full screen in a shell of its own, and a pattern opens beside the list or above it.
+ * The Components tab lists the pages of the {@link Catalog}, with the picked page beside the list or pushed above it.
+ * The Settings tab is the {@link SettingsPage}.
+ * <p>
+ * On a phone, dark mode, reduced motion, and touches come from the platform library. The settings toggle the host's
+ * frame counter and the outlines of the slow paths. The stock texts of JavaFX and the controls are in the phone's
+ * language where the library has it, and dates and numbers use the phone's format.
+ * <p>
+ * In {@link DevMode} the sampler
+ * <ul>
+ * <li>logs the locale and time zone at the start, then every change of the color scheme and reduced motion,
+ * <li>replaces the theme's stylesheet with one pushed into the theme directory of its files ({@link CssReload}),
+ * <li>opens the page set in its files at the start ({@link LaunchPage}),
+ * <li>and lets the web inspectors attach to its web pages.
+ * </ul>
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -70,7 +77,7 @@ public class Sampler implements MobileApplication {
         this(system, DevMode.ON);
     }
 
-    // in dev mode or as the store build, e.g. a test's of the store build
+    // in dev mode or as the store build, e.g. for a test of the store build
     Sampler(MobileOs system, boolean dev) {
         this.system = system;
         this.dev = dev;
@@ -94,7 +101,7 @@ public class Sampler implements MobileApplication {
             MobileFx.persistAppearance();
         }
         if (dev) {
-            // replaces the launcher's, logged for the device scripts, which cannot feel it
+            // replaces the launcher's haptics and logs each one for the device scripts, which cannot feel it
             MobileTheme.Host.setSystemHaptics(kind -> {
                 log("sampler: haptic " + kind);
                 MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
@@ -111,7 +118,8 @@ public class Sampler implements MobileApplication {
         var slowPaths = new SlowPathsOverlay(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
-        // the settings' pick, which an export leaves for the handle while it runs
+        // the navigation mode picked in the settings, apart from the bars' because an export sets the gesture handle
+        // while it runs
         var navigation = new SimpleObjectProperty<>(bars.getNavigationMode());
         navigation.addListener((obs, old, mode) -> bars.setNavigationMode(mode));
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
@@ -137,8 +145,8 @@ public class Sampler implements MobileApplication {
         logLocale();
     }
 
-    // the demos' cards and the patterns beside the first of them, Onboarding, until one is picked, or alone with the
-    // pattern pushed above them
+    // The demos' cards beside the first demo, Onboarding, until one is picked. Without room beside them, the picked
+    // pattern is pushed above them.
     private static Page showcase() {
         var demos = SamplerPages.all().stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList();
         var placeholder = detail(demos.stream().filter(page -> page.getName().equals("Onboarding")).findFirst().orElseThrow());
@@ -149,7 +157,8 @@ public class Sampler implements MobileApplication {
         return split;
     }
 
-    // the catalog of the pages that are neither demos nor checks beside a placeholder, or alone with the page pushed above it
+    // The catalog of the pages that are neither demos nor checks, beside a placeholder. Without room beside it, the
+    // picked page is pushed above it.
     private static Page components() {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
         var catalog = new Catalog("Components", SamplerPages.all().stream()
@@ -171,8 +180,8 @@ public class Sampler implements MobileApplication {
         return look;
     }
 
-    // The page in a scroll, a demo's intro too, and the menu that shows it in the other platform's look and appearance,
-    // a pattern's own page with the menu
+    // The page in a scroll, for a demo with its intro, and the menu that shows it in the other platform's look and
+    // appearance. A pattern brings its own page with the menu.
     static Page detail(SamplerPage sample) {
         return sample.isPattern() ? sample.createPattern() : detail(sample, sample.create());
     }

@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A themed ListView whose rows stack from the end like a chat's: short rows sit at its end, new rows keep the end in
- * view until a scroll leaves it, and away from it rows that come in above leave the rows in view where they are
+ * view until a scroll leaves the end, and away from the end rows that come in above leave the rows in view where they
+ * are
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -54,7 +55,7 @@ public class ListStackFromEndTest {
         }
     }
 
-    // the flag is the list's, so a skin set after it, as on a change of the theme's CSS, keeps it
+    // the flag is the list's, so a skin set after the flag, as on a change of the theme's CSS, keeps it
     @FxTest
     public void aNewSkinKeepsTheFlag() throws Exception {
         for (MobileOs platform : PLATFORMS) {

@@ -1,5 +1,5 @@
 // BottomAppBar: Material 3's flexible bottom app bar on Android, 64 dp on the surface container with the actions
-// spaced between its ends, which Shell pads for the safe area; UIKit's toolbar on iOS, since
+// spaced between its ends, which Shell pads for the safe area. UIKit's toolbar on iOS, since
 // iOS 27 an item on a disc of its own with no bar behind them, which float over the home indicator where
 // the row's padding puts them. The row ("items") carries the height. The color is -color-bottom-app-bar-bg.
 $height: 64px !default;

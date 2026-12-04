@@ -1,5 +1,5 @@
 // ListItem: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
-// separator inset to the text and the trailing chevron of a row that navigates; Material 3's list item
+// separator inset to the text and the trailing chevron of a row that navigates. Material 3's list item
 // on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
 // class dividers. Heights by lines: one, two (a subtitle or an overline) or three (both, or a line below the
 // subtitle). The overline ("overline") is a small muted line above the title.
@@ -29,8 +29,8 @@ $value-stacks: false !default;
 $row-toggles: true !default;
 // the value label's fill, null for the foreground
 $value-color: null !default;
-// the overline in Caption 2, in the medium weight where true; iOS has no overline cell, its size and weight are
-// provisional, see native-gaps-to-measure.md
+// the overline in Caption 2, in the medium weight where true. iOS has no overline cell, so the overline's size and
+// weight there are provisional, see native-gaps-to-measure.md
 $overline-medium: false !default;
 $divider-width: 0.5px !default;
 // of the divider's fill, e.g. 0 16px 0 0 to end it before the trailing edge
@@ -374,8 +374,8 @@ $index-padding-y: 1px !default;
 .list-group {
   -fx-padding: 0 $group-inset $group-spacing $group-inset;
 
-  // the air above its header that a group before would give it, also under a top bar, which has none below it (Compose's
-  // AppBarWithSearch ends 4 dp below its field)
+  // the air above its header that a group before would give it, also under a top bar, which has none below it
+  // (Compose's AppBarWithSearch ends 4 dp below its field)
   &:first {
     -fx-padding: $group-spacing $group-inset $group-spacing $group-inset;
   }
@@ -454,7 +454,7 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // rows that touch draw one card, and only a press or a selection fills a row; one in a SwipeRow keeps its fill
+  // rows that touch draw one card, and only a press or a selection fills a row. A row in a SwipeRow keeps its fill
   // to cover the actions
   @if $group-inner-radius == 0 and $group-gap == 0 {
     > .rows {
@@ -512,10 +512,11 @@ $index-padding-y: 1px !default;
 }
 
 @if not $ios {
-  // Compose's disabled ListItem in place of AtlantaFX's faded labels (androidx-main 0fdef378, ListItemDefaults.kt:217-230,
-  // ListTokens.kt:63-83): headline, overline, supporting and trailing text and the icons in onSurface at 0.38. A tag
-  // in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52). A selected or checked row
-  // drops its fill, as Compose gives a disabled one the plain or segmented container (ListItemDefaults.kt:215, 372).
+  // Compose's disabled ListItem in place of AtlantaFX's faded labels (androidx-main 0fdef378,
+  // ListItemDefaults.kt:217-230, ListTokens.kt:63-83): headline, overline, supporting and trailing text and the icons
+  // in onSurface at 0.38. A tag in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52). A
+  // selected or checked row drops its fill, as Compose gives a disabled one the plain or segmented container
+  // (ListItemDefaults.kt:215, 372).
   .list-item:disabled {
     -color-list-item-bg-selected: -color-surface;
 
@@ -575,7 +576,7 @@ $index-padding-y: 1px !default;
 }
 
 // SectionIndex: UITableView's index, short titles in the tint color at the trailing edge, semibold Caption 2 from
-// memory (not measured); on Android, which has none, the same strip in Label Small and the primary color
+// memory (not measured). On Android, which has none, the same strip in Label Small and the primary color
 .section-index {
   -fx-alignment: center;
   -fx-padding: 0 $index-padding-x;

@@ -1,12 +1,13 @@
-// Android natives of the media player and view, linked into the image. The players are Dalvik's (DalvikMediaPlayer
-// and DalvikMediaView in the dalvik directory), whose main thread calls back into the image with the player's events.
+// Android natives of the media player and view, linked into the image. The players are handled in Dalvik
+// (DalvikMediaPlayer and DalvikMediaView in the dalvik directory), whose main thread calls back into the image with
+// the player's events.
 
 #include <jni.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobilefx_media_player_create and mobilefx_media_view_create hand over
+// Entry points of the image, passed by mobilefx_media_player_create and mobilefx_media_view_create
 typedef void (*OnReady)(void *thread, void *handle, long long durationMs);
 typedef void (*OnVideoSize)(void *thread, void *handle, int width, int height);
 typedef void (*OnState)(void *thread, void *handle, int state);
@@ -30,7 +31,7 @@ typedef struct {
     OnUnregister unregister;
 } PlayerUpcalls;
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static PlayerUpcalls playerUpcalls;
 static OnFullscreen onViewFullscreen;
 static OnUnregister onViewUnregister;
@@ -41,7 +42,7 @@ static jclass viewClass; // a global ref in Dalvik
 #define PLAYER_CLASS "us.hebi.mobilefx.media.android.DalvikMediaPlayer"
 #define VIEW_CLASS "us.hebi.mobilefx.media.android.DalvikMediaView"
 
-// The player's create in the image calls this directly: the id of a new paused player, whose upcalls pass the
+// Called by the player's create: the id of a new paused player, whose upcalls pass the
 // handle, 0 without Dalvik. The headers are "Name: value" lines, empty for none
 int mobilefx_media_player_create(void *handle, const char *url, const char *headers, const PlayerUpcalls *upcalls) {
     playerUpcalls = *upcalls;
@@ -91,7 +92,7 @@ void mobilefx_media_player_close(int player) {
     mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "close", "(I)V", (jint) player);
 }
 
-// The media view's create in the image calls this directly: the id of a new view, whose upcalls pass the handle, 0
+// Called by the media view's create: the id of a new view, whose upcalls pass the handle, 0
 // without Dalvik
 int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUnregister unregisterUpcall) {
     onViewFullscreen = fullscreenUpcall;
@@ -199,7 +200,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
     free(messageChars);
 }
 
-// The close's last step: the image releases the handle, no upcall passes it after this
+// The close's last step: the image releases the handle, and no upcall passes it after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -219,7 +220,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativ
     onViewFullscreen(thread, (void *) (intptr_t) handle, fullscreen ? 1 : 0);
 }
 
-// The view's close's last step: the image releases the handle, no upcall passes it after this
+// The last step of the view's close: the image releases the handle, and no upcall passes it after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();

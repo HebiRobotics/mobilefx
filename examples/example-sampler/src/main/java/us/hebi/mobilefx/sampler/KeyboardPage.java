@@ -31,8 +31,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
 
 /**
- * The interactive on-screen keyboard and its Done strip, globe and held key, plus the checks of a fixed page that pans
- * for the keyboard and of the focus and keyboard kept through a dialog and tabs
+ * The interactive on-screen keyboard with its Done strip, globe, and held key. Also the checks of a fixed page that
+ * pans for the keyboard, and of the focus and keyboard kept through a dialog and tabs.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -64,8 +64,8 @@ final class KeyboardPage {
         return column(nodes.toArray(Node[]::new));
     }
 
-    // a field above a dialog's button and a tab pane, which keep the focus and the keyboard through a tap on the button,
-    // on a tab or on a tab's blank
+    // a field above a dialog's button and a tab pane, which keep the focus and the keyboard through a tap on the
+    // button, on a tab, or on a tab's blank
     static Region focusAndKeyboard() {
         var field = new TextField();
         field.setPromptText("Focus, then open the dialog");
@@ -81,12 +81,12 @@ final class KeyboardPage {
         return column(section("Dialog over the keyboard"), field, dialog, section("Tabs beside a focused field"), tabsField, tabs);
     }
 
-    // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
-    // UIKit leaves in place. The first field stays above the keyboard of both phones. The margin above Name puts Note
-    // under the iPhone's keyboard, the space under the S20's, where Note's bottom lies above the tab bar and the pan by
-    // that overlap leaves Name below the status bar: Name to Note 434 dp at most, the S20's 458 less its status bar.
-    // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on Android
-    // with the keyboard left down.
+    // A page that cannot scroll. For a field covered by the keyboard, Android moves the page up, bars and all, and
+    // UIKit leaves it in place. The first field stays above the keyboard on both phones. The margin above Name puts
+    // Note under the iPhone's keyboard, and the space above Note puts it under the S20's. There Note's bottom lies
+    // above the tab bar, and the pan by that overlap leaves Name below the status bar. So Name to Note is 434 dp at
+    // most, the S20's 458 less its status bar. The rows open a sheet and a dialog over the focused field. The field
+    // gets the focus back when they close, on Android with the keyboard left down.
     static Shell keyboardPan() {
         var name = nameField();
         VBox.setMargin(name, new Insets(32, 16, 16, 16));

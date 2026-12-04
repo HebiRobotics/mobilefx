@@ -8,7 +8,7 @@ import us.hebi.mobile.settings.MobileSettings;
 
 /**
  * MobileSettings: puts one value of each type, reads them back with wrong-type gets mixed in,
- * lists the keys, and removes or clears them. Put, kill the app and get again for persistence.
+ * lists the keys, and removes or clears them. Put, kill the app, and get again to check persistence.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

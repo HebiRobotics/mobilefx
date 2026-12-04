@@ -19,15 +19,15 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.List;
 
 /**
- * ScrollPane's own skin that a finger scrolls like a Shell page ({@link Scrolling}), sideways when
- * only the horizontal bar may show by the policies the skin is created with, or when both may and the
- * content overflows only sideways. A pane that scrolls
- * already keeps its own, e.g. a sheet's, one whose drags are its own by {@link Scrolling#ownsDrags(javafx.scene.Node)}
- * gets none, e.g. for an app's own drag scrolling, and a text area's scrolls by the finger.
- * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
- * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
- * bar scrolled away. A list header with the style class sticky pins at its top, as in a plain UITableView.
- * Public for the stylesheet, not API.
+ * ScrollPane's own skin, scrolled by a finger like a Shell page ({@link Scrolling}). It scrolls sideways when only the
+ * horizontal bar may show by the policies the skin is created with, or when both may and the content overflows only
+ * sideways. A pane that scrolls already, such as a sheet's, keeps its own. A pane whose drags are its own by
+ * {@link Scrolling#ownsDrags(javafx.scene.Node)} gets none, such as for an app's own drag scrolling. A text area's
+ * pane scrolls by the finger. Either goes past an edge by the skin's -mobile-motion.
+ * <p>
+ * As a {@link Page}'s content it shows on under a bar that floats over its end, and scrolls the end clear of the
+ * bar. It also shows above its top where Material's top app bar scrolled away. A list header with the style class
+ * sticky pins at its top, as in a plain UITableView. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -38,15 +38,15 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     public ScrollingScrollPaneSkin(ScrollPane control) {
         super(control);
         if (control.getParent() instanceof TextArea) {
-            // A text area's finger scrolls its text first and the page at its ends, as a UITextView's in a UIScrollView
-            // (measured) and a Compose text field's in a verticalScroll do, also on the Views scheme, where an
-            // EditText in a ScrollView never scrolls by the finger (measured)
+            // A finger on a text area scrolls its text first and the page at its ends. A UITextView in a UIScrollView
+            // (measured) and a Compose text field in a verticalScroll do the same. Also on the Views scheme, where an
+            // EditText in a ScrollView never scrolls by the finger (measured).
             scrolling = install(control).asTextField();
         } else if (!control.getProperties().containsKey(Scrolling.class)) {
             scrolling = install(control);
         }
         // Rebuilding the stock skin's viewport cache every scrolled frame costs the iPhone more than drawing the page,
-        // the S20 less (autoscrolling a page: iOS +5 to 12 fps without it, the S20 -3 to 7)
+        // and the S20 less (autoscrolling a page: iOS +5 to 12 fps without it, the S20 -3 to 7).
         cacheViewport();
         // over the viewport, under the bars
         getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());
@@ -78,17 +78,17 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return scheme.get();
     }
 
-    // UIScrollView's adjustedContentInset: the viewport ends above the page's floating bar, and with it the way
-    // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar. The same at
-    // the top below the status bar, whose room the shell pads, for a page under the system bars.
+    // UIScrollView's adjustedContentInset. The viewport ends above the page's floating bar, and with it the content's
+    // scroll range and the bar's indicator. The clip lets the content show on under the bar. The same at the top below
+    // the status bar, whose room the shell pads, for a page under the system bars.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         layoutOverBar(x, y, w, h - inset);
         updateSticky();
         var control = getSkinnable();
-        // With both bars allowed the finger goes the way the content overflows. The desktop's horizontal bar takes its
-        // height from the viewport, which alone made a row of chips as tall as the pane overflow downward too.
+        // With both bars allowed the finger scrolls the way the content overflows. The desktop's horizontal bar takes
+        // its height from the viewport. That alone made a row of chips as tall as the pane overflow downward too.
         if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
             scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflowsDown(h - inset));
         }
@@ -106,10 +106,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         clip.setHeight(clip.getHeight() + inset + above + under);
     }
 
-    // Without a touch screen the stock skin narrows the viewport by the vertical bar (Properties.IS_TOUCH_SUPPORTED),
-    // which left a page's rows 6 to 8 px short of the page. Laid out as wide as with the bar where the bar shows, the
-    // content takes the pane's width as on a phone and the bar goes over its end by its translation. One layout at one
-    // width: the content resized twice in a pass, or the bar moved twice, would ask for another in every pulse.
+    // Without a touch screen the stock skin narrows the viewport by the vertical bar (Properties.IS_TOUCH_SUPPORTED).
+    // That left a page's rows 6 to 8 px short of the page. Here it lays out as wide as with the bar where the bar
+    // shows. So the content takes the pane's width as on a phone, and the bar goes over its end by its translation.
+    // One layout at one width, as the content resized twice in a pass, or the bar moved twice, would ask for another
+    // layout in every pulse.
     private void layoutOverBar(double x, double y, double w, double h) {
         var control = getSkinnable();
         var bar = getVerticalScrollBar();
@@ -121,8 +122,8 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         bar.setTranslateX(bar.isVisible() ? -width : 0);
     }
 
-    // the stock skin's test for its vertical bar without a touch screen (determineVerticalSBVisible), at the width it
-    // lays the content out at first
+    // the stock skin's test for its vertical bar without a touch screen (determineVerticalSBVisible), at the width at
+    // which it first lays out the content
     private boolean barShows(double width, double height) {
         var control = getSkinnable();
         var content = control.getContent();
@@ -187,7 +188,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     }
 
     // With INPUT_TOUCH the stock skin shows and places its bar only for 1 s after a press on the viewport
-    // (determineVerticalSBVisible). It gets the stock box here and takes no touch, a tap on its track would page.
+    // (determineVerticalSBVisible). It gets the stock box here and takes no touch, as a tap on its track would page.
     private void showVerticalBar(double w, double h) {
         var control = getSkinnable();
         var bar = getVerticalScrollBar();
@@ -226,7 +227,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return bar.getVisibleAmount() > 0 && bar.getVisibleAmount() * (bar.getMax() - bar.getMin()) < 1;
     }
 
-    // the content's height by the same measure, rounded to a pixel, against a height with the horizontal bar's
+    // the content's height by the same measure, rounded to a pixel, against a height that includes the horizontal bar's
     private boolean overflowsDown(double height) {
         var bar = getVerticalScrollBar();
         return overflows(bar) && snapPositionY(viewport().getHeight() / (bar.getVisibleAmount() * (bar.getMax() - bar.getMin()))) > height;

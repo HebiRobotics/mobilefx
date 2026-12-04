@@ -1,8 +1,7 @@
 /*
- * Adapted in parts from Compose Material 3's ClockFace and drawSelector, the onTap, rotateTo and moveSelector rules in androidx
- * (compose/material3/.../TimePicker.kt and tokens/TimePickerTokens.kt),
- * Copyright 2023 The Android Open Source Project, licensed under the Apache License, Version 2.0,
- * http://www.apache.org/licenses/LICENSE-2.0
+ * Adapted in parts from Compose Material 3's ClockFace and drawSelector, the onTap, rotateTo and moveSelector rules in
+ * androidx (compose/material3/.../TimePicker.kt and tokens/TimePickerTokens.kt), Copyright 2023 The Android Open Source
+ * Project, licensed under the Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
  */
 package us.hebi.mobilefx.controls;
 
@@ -25,11 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The dial ("face") of a {@link ClockDial} with its numbers ("number") on a ring, Compose's 101 of 256 dp from the
- * middle, the hours 12 to 23 of a 24 hour clock on the inner ring at 69 of 256, and the selector over them: the track
- * ("track") from the dot in the middle ("center") to the handle ("handle"), where the numbers show in the handle's
- * text color ("selected-numbers"). The hours and the minutes cross-fade, the selector springs to the picked value
- * and follows a dragging finger, without a tick for the values it passes, as Compose's.
+ * The dial ("face") of a {@link ClockDial} with its numbers ("number") on a ring, at Compose's 101 of 256 dp from the
+ * middle. The hours 12 to 23 of a 24 hour clock sit on the inner ring at 69 of 256. The selector lies over them: the
+ * track ("track") from the dot in the middle ("center") to the handle ("handle"), where the numbers show in the
+ * handle's text color ("selected-numbers"). The hours and the minutes cross-fade. The selector springs to the picked
+ * value and follows a dragging finger, without a tick for the values it passes, as in Compose.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -114,7 +113,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         return topInset + face.prefHeight(-1) + bottomInset;
     }
 
-    // the face's size, which the numbers' targets of a small dial overhang
+    // the face's size, which the number targets of a small dial overhang
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -194,9 +193,9 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         minutes.numbers.setVisible(minutesShown > 0);
     }
 
-    // The value at a point of the dial, Compose's rule (onTap, rotateTo, moveSelector): the nearest hour, inside 74 of
-    // 256 dp of the middle the inner ring's on a 24 hour clock, the nearest five minutes for a tap and any minute for a
-    // drag, then the nearest of the minute step
+    // The value at a point of the dial, by Compose's rule (onTap, rotateTo, moveSelector). It is the nearest hour, on
+    // the inner ring within 74 of 256 dp of the middle on a 24 hour clock. For minutes it is the nearest five minutes
+    // for a tap and any minute for a drag, then the nearest of the minute step
     private void pick(Point2D local, boolean tap) {
         var control = getSkinnable();
         double degrees = degrees(local);
@@ -234,7 +233,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         }
     }
 
-    // a value set from outside, e.g. by the text fields, moves the selector without motion
+    // a value set from outside, such as by the text fields, moves the selector without motion
     private void moved() {
         if (!picking && !dragging) {
             hand.set(nearest(valueDegrees()));
@@ -281,7 +280,8 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         }
     }
 
-    // Compose's isTheSelectedValue: the hour, on a 12 hour clock in either half of the day, and the nearest five minutes
+    // Compose's isTheSelectedValue: the hour, on a 12 hour clock in either half of the day, and the nearest five
+    // minutes
     private boolean isSelected(boolean hoursFace, int value) {
         var control = getSkinnable();
         if (!hoursFace) {
@@ -290,7 +290,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
         return control.isUse24Hour() ? value == control.getHour() : value == control.getHour() % 12;
     }
 
-    // A tap on it for a screen reader, which reads it as "9 o'clock" and whether it is picked
+    // A tap on a value for a screen reader, which reads the value as "9 o'clock" and whether that value is picked
     private void fire(boolean hoursFace, int value) {
         var control = getSkinnable();
         picking = true;
@@ -394,7 +394,7 @@ class ClockDialSkin extends MotionSkin<ClockDial> {
     private static final double INNER_RATIO = 69.0 / 256;
     private static final double MAX_DISTANCE_RATIO = 74.0 / 256;
     private static final Duration SWITCH_DELAY = Duration.millis(100);
-    // Compose's DefaultSpatial and DefaultEffects springs of the standard scheme, on iOS too, which has no dial
+    // Compose's DefaultSpatial and DefaultEffects springs of the standard scheme, also on iOS, which has no dial
     private static final Spring SPRING = Motion.Token.DEFAULT_SPATIAL.spring(MobileTheme.AndroidMotion.STANDARD, false);
     private static final Spring FADE_SPRING = Motion.Token.DEFAULT_EFFECTS.spring(MobileTheme.AndroidMotion.STANDARD, false);
 

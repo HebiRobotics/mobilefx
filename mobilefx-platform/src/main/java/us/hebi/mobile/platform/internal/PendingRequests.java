@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Futures of calls that the natives answer later by an id, as the permission questions do
+ * Futures of calls answered later by the natives through an id, as for the permission questions
  *
  * @author Florian Enner
  * @since 17 Oct 2026

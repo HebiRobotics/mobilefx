@@ -123,7 +123,7 @@ final class MapProjection {
         return longitude + 360 * Math.rint((reference - longitude) / 360);
     }
 
-    /** Gaussian elimination with partial pivoting on an augmented n x (n + 1) system; null when singular */
+    /** Gaussian elimination with partial pivoting on an augmented n x (n + 1) system. Null when singular */
     private static double[] solve(double[][] system) {
         int n = system.length;
         double largest = 0;
@@ -163,7 +163,7 @@ final class MapProjection {
         return solution;
     }
 
-    /** The inverse of a row-major 3x3 matrix; null when singular */
+    /** The inverse of a row-major 3x3 matrix. Null when singular */
     private static double[] invert(double[] m) {
         double[] adjugate = {
                 m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],

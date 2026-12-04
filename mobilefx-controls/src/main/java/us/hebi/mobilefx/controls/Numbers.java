@@ -13,7 +13,7 @@ final class Numbers {
         return from + (to - from) * fraction;
     }
 
-    /** the value kept within min and max, min when they cross, which Math.clamp throws for */
+    /** the value kept within min and max, min when they cross, where Math.clamp would throw */
     static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }

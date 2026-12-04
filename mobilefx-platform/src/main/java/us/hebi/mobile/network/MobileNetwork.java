@@ -12,10 +12,10 @@ import java.net.SocketException;
 
 /**
  * What UDP on the local network needs from the OS, and the http and https URL handlers of an image.
- * Its multicast and buffer calls bring Android's CHANGE_WIFI_MULTICAST_STATE permission and the local network
- * usage description of iOS, every app has INTERNET.
+ * Its multicast and buffer calls add Android's CHANGE_WIFI_MULTICAST_STATE permission and the local network
+ * usage description of iOS. Every app has INTERNET.
  * <p>
- * Its methods run on the caller's thread and call nothing back, MobilePlatform's class doc has the
+ * Its methods run on the caller's thread and call nothing back. MobilePlatform's class doc describes the
  * threads of the modules that do.
  *
  * @author Florian Enner
@@ -24,32 +24,32 @@ import java.net.SocketException;
 public final class MobileNetwork {
 
     /**
-     * Puts the http and https URL handlers into a native image, which URL.openConnection, openStream and
-     * JavaFX Image(url) need there for http and https. HttpClient works without. Costs the TLS code in the
-     * image, does nothing on the JVM
+     * Puts the http and https URL handlers into a native image. URL.openConnection, openStream, and
+     * JavaFX Image(url) need them there for http and https. HttpClient works without them. Adds the TLS
+     * code to the image. Does nothing on the JVM
      */
     public static void enableUrlProtocols() {
         UrlProtocols.enabled = true;
     }
 
     /**
-     * Lets multicast and broadcast packets through Android's WiFi filter, which some phones drop
-     * without it, by holding its multicast lock. It costs battery while
-     * enabled. Not counted, a second call changes nothing. Does nothing on iOS and the desktop
+     * Lets multicast and broadcast packets through Android's WiFi filter by holding its multicast
+     * lock. Without the lock some phones drop those packets. The lock costs battery while enabled.
+     * Not counted, so a second call changes nothing. Does nothing on iOS and the desktop
      */
     public static void setMulticastEnabled(boolean enabled) {
         setMulticastLock0(enabled ? 1 : 0);
     }
 
     /**
-     * Sets SO_RCVBUF, which DatagramSocket.setReceiveBufferSize alone can't do on iOS: the JDK
-     * caps it at 64 KB there (its BSD code finds no kern.ipc.maxsockbuf). That is about 40 full
-     * packets, so a burst such as a video key frame or the feedback of many devices is dropped
-     * by the system while the reader is busy. iOS therefore sets it on the socket's descriptor,
-     * and with a quarter of the size where the system refuses the whole. Android and the desktop
-     * go through the JDK, Android clamps to net.core.rmem_max.
+     * Sets SO_RCVBUF, which DatagramSocket.setReceiveBufferSize alone cannot do on iOS, where the
+     * JDK caps the buffer at 64 KB (its BSD code finds no kern.ipc.maxsockbuf). That is about 40
+     * full packets, so the system drops a burst, such as a video key frame or the feedback of many
+     * devices, while the reader is busy. So on iOS this sets it on the socket's descriptor, with a
+     * quarter of the size if the system refuses the whole. Android and the desktop go through the
+     * JDK, and Android clamps to net.core.rmem_max.
      *
-     * @return [bytes] the size the OS reports afterwards, on Android twice what was asked for as
+     * @return [bytes] the size the OS reports afterwards, on Android twice the requested size, as
      * on every Linux
      */
     public static int setReceiveBufferSize(DatagramSocket socket, int bytes) throws SocketException {
@@ -77,7 +77,7 @@ public final class MobileNetwork {
         return -1; // refused
     }
 
-    // The open socket's descriptor, which the JDK keeps private, -1 for a socket without a channel
+    // The open socket's descriptor, which the JDK keeps private. -1 for a socket without a channel
     // (a DatagramSocketImplFactory), which keeps the JDK's buffer
     private static int fd0(DatagramSocket socket) {
         return -1;

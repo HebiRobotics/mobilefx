@@ -1,16 +1,16 @@
 // iOS natives of MobileAudio, linked into the image: AVAudioEngine's input into a sink node, which gets each IO
-// buffer (10 ms asked, where a tap got 4800 frames whatever its bufferSize). Its block converts the floats to
-// 16-bit PCM and writes them into the ring, with no contact to the image. The session is the app's: its category,
-// mode, options and preferred rate and buffer change only while a stream is open, and an engine configuration
-// change or an interruption marks the ring interrupted, so the next read opens it again. The functions run on the
-// app's reading thread, which has no autorelease pool.
+// buffer (10 ms requested, where a tap got 4800 frames whatever its bufferSize). Its block converts the floats to
+// 16-bit PCM and writes them into the ring, without touching the image. The session belongs to the app. Its category,
+// mode, options, preferred rate, and buffer change only while a stream is open. An engine configuration change or an
+// interruption marks the ring interrupted, so the next read opens the stream again. The functions run on the app's
+// reading thread, which has no autorelease pool.
 @import AVFoundation;
 #include <mach/mach_time.h>
 #include <math.h>
 #include "mobile_platform.h"
 #include "mobile_audio_ring.h"
 
-// An entry point of the image, whose header does not exist yet when this compiles
+// An entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Frames converted per ring write, on the audio thread only
@@ -28,7 +28,7 @@ static AVAudioSessionMode savedMode = nil;
 static AVAudioSessionCategoryOptions savedOptions = 0;
 static double savedSampleRate = 0;
 static NSTimeInterval savedBufferDuration = 0;
-static BOOL sessionActivated = NO; // by the stream, which then deactivates it at the stop
+static BOOL sessionActivated = NO; // by the stream, which then deactivates it when it stops
 
 static int16_t to_pcm16(float sample) {
     float scaled = sample * 32768.0f;
@@ -57,7 +57,7 @@ static void stop_stream(void) {
     }
     AVAudioSession *session = [AVAudioSession sharedInstance];
     if (sessionActivated) {
-        // lets another app's audio that the capture interrupted resume
+        // lets another app's audio resume after the capture interrupted it
         [session setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
         sessionActivated = NO;
     }
@@ -85,7 +85,7 @@ static long long host_nanos(uint64_t hostTime) {
     return (long long) ((__int128) hostTime * timebase.numer / timebase.denom);
 }
 
-// The actual sample rate, 0 when the engine did not start. A mono microphone gives both channels the same.
+// The actual sample rate, 0 when the engine did not start. A mono microphone gives both channels the same samples.
 // processing is the ordinal of AudioFormat.Processing: RAW in the measurement mode, VOICE in the voice chat mode
 static int start_stream(int sample_rate, int channels, int processing) {
     stop_stream();
@@ -114,7 +114,7 @@ static int start_stream(int sample_rate, int channels, int processing) {
 
     AVAudioEngine *engine = [[AVAudioEngine alloc] init];
     AVAudioInputNode *input = engine.inputNode;
-    // echo cancellation, noise suppression and gain control come from the voice processing unit, not the mode
+    // echo cancellation, noise suppression, and gain control come from the voice processing unit, not the mode
     if (processing != 0 && ![input setVoiceProcessingEnabled:YES error:&error]) {
         stop_stream();
         return 0;

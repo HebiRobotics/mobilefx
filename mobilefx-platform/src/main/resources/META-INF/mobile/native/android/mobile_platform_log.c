@@ -1,6 +1,6 @@
 // System.Logger of the image in logcat, see MobileLogger. The logger's name is the tag
 
-// __android_log_is_loggable is Android 11's, the image's API level is lower
+// __android_log_is_loggable needs Android 11, and the image's API level is lower
 #define __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +22,7 @@ void *mobile_platform_log_open(char *name) {
     return strdup(name);
 }
 
-// INFO and up unless setprop log.tag.<name> says otherwise, which the NDK reads from Android 11 on
+// INFO and up unless setprop log.tag.<name> says otherwise, which the NDK reads from Android 11
 int mobile_platform_log_enabled(void *log, int level) {
     if (__builtin_available(android 30, *)) {
         return __android_log_is_loggable(priorityOf(level), log, ANDROID_LOG_INFO);

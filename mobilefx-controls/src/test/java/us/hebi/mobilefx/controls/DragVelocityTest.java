@@ -64,8 +64,8 @@ public class DragVelocityTest {
 
     @FxTest
     public void slowingFinger() {
-        // 1120 px/s that fall to 750 px/s over the last 40 ms, as the finger of the iPhone's test drags: UIPickerView
-        // coasted from 903 to 940 pt/s then
+        // 1120 px/s that fall to 750 px/s over the last 40 ms, as the finger of the iPhone's test drags. In that test
+        // UIPickerView coasted from 903 to 940 pt/s
         var finger = new DragVelocity(Orientation.VERTICAL);
         finger.press(0, 0, true);
         for (int i = 1; i <= 15; i++) {
@@ -81,8 +81,8 @@ public class DragVelocityTest {
     @FxTest
     public void bunchedDrags() {
         for (Motion.Scheme style : Motion.Scheme.values()) {
-            // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with
-            // where the finger is by then, and nothing for 31 ms, once for 43.4 ms
+            // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with where
+            // the finger is a millisecond later, and nothing for 31 ms, once for 43.4 ms
             var bunched = new DragVelocity(Orientation.VERTICAL);
             bunched.press(0, 0, true);
             double t = 60;

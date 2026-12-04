@@ -9,9 +9,9 @@ import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
 /**
- * The widest of a ComboBox's or ChoiceBox's items for a box as wide as that ({@link BoxWidth#WIDEST}),
- * measured by a text of its own, so that the box keeps showing the selected item, and again after the
- * items, the converter or the font changed
+ * The widest of a ComboBox's or ChoiceBox's items, for a box as wide as that ({@link BoxWidth#WIDEST}). It is
+ * measured by a text of its own, so that the box keeps showing the selected item. It is measured again after the
+ * items, the converter, or the font changed.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -19,7 +19,7 @@ import javafx.util.StringConverter;
 final class WidestItem<T> {
 
     /**
-     * @param onChange after the items changed, e.g. to measure the box again
+     * @param onChange after the items changed, such as to measure the box again
      */
     WidestItem(Runnable onChange) {
         this.onChange = onChange;
@@ -41,7 +41,7 @@ final class WidestItem<T> {
     }
 
     /**
-     * @param converter names each item, null for its toString
+     * @param converter gives each item's text, null for its toString
      * @return [px] of the widest item's text in the font, without the items that are nodes or separators
      */
     double textWidth(Font font, StringConverter<T> converter) {

@@ -1761,7 +1761,7 @@ public class OnScreenKeyboardTest {
         assertEquals(255, android.prefHeight(360), 0.5);
     }
 
-    // the press layer's icon's style class or its glyph's text, whichever shows
+    // the style class of the press layer's icon or the text of its glyph, whichever shows
     private static String shown(Parent press) {
         var icon = press.lookup(".symbol");
         return icon != null && icon.isVisible() ? icon.getStyleClass().get(1) : ((Text) press.lookup(".glyph")).getText();

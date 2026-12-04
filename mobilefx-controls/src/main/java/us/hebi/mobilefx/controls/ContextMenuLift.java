@@ -19,13 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The lift of a control's ContextMenu on iOS, as UIContextMenuInteraction's: a preview of the control grows a
- * little in the control's place while what lies under the menu layer blurs and dims, and goes back into that place
- * as the menu closes. A picture of the control has only a shadow in its own shape, the app's own preview
- * ({@link Menus#setPreview}) a platter with the menu's fill and corners too. The control stays in its place at
- * opacity 0, so it keeps its focus, and its press has ended at once before the lift ({@link ContextMenuPress}). What
- * it blurs is cached with the blur, which so renders once at rest unless something in it changes, until the lift
- * drops and it goes back to its own effect and cache.
+ * The lift of a control's ContextMenu on iOS, as UIContextMenuInteraction's. A preview of the control grows a little
+ * in the control's place while what lies under the menu layer blurs and dims. It goes back into that place as the
+ * menu closes. A picture of the control has only a shadow in its own shape. The app's own preview
+ * ({@link Menus#setPreview}) also gets a platter with the menu's fill and corners. The control stays in its place at
+ * opacity 0, so it keeps its focus, and its press ended at once before the lift ({@link ContextMenuPress}). What the
+ * lift blurs is cached with the blur, so the blurred content renders once at rest unless something in it changes. When
+ * the lift ends, that content goes back to its own effect and cache.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -43,7 +43,7 @@ final class ContextMenuLift {
         preview.setCache(true);
     }
 
-    // the platter that moves, which the menu shows between its scrim and its rows
+    // the platter that moves, shown by the menu between its scrim and its rows
     StackPane getPreview() {
         return preview;
     }
@@ -55,7 +55,7 @@ final class ContextMenuLift {
 
     /**
      * Blurs the content and the layers of the root below its menus, hides the control and shows its preview in its
-     * place, from the size that the press shrank it to
+     * place, starting from the size the press shrank it to
      */
     void lift(MobileRoot root) {
         if (custom != null) {
@@ -90,7 +90,7 @@ final class ContextMenuLift {
     }
 
     /**
-     * From now on back toward the control's place and size
+     * Moves back toward the control's place and size from now on
      */
     void returning() {
         returning = true;
@@ -98,7 +98,7 @@ final class ContextMenuLift {
     }
 
     /**
-     * Shows the control again and leaves what was blurred as it was, once
+     * Shows the control again and restores what was blurred, once
      */
     void drop() {
         for (Blurred each : blurred) {
@@ -108,8 +108,8 @@ final class ContextMenuLift {
         }
         blurred.clear();
         if (hidden) {
-            // the value at once, then the theme's origin back, so that its rules dim the control on a press again, and
-            // the theme's own value in the next CSS pass without a fade
+            // the value at once, then the theme's origin back, so its rules dim the control on a press again. The
+            // theme's own value comes in the next CSS pass without a fade
             owner.setOpacity(opacity);
             ((StyleableProperty<Number>) owner.opacityProperty()).applyStyle(opacityOrigin, opacity);
             Gestures.endFades(owner);
@@ -119,8 +119,8 @@ final class ContextMenuLift {
     }
 
     /**
-     * Places the preview at rest over the control's place, the picture as large as the control and the app's own at
-     * its preferred size around the control's middle, at most as wide as the menu's area
+     * Places the preview at rest over the control's place. The picture is as large as the control. The app's own
+     * preview has its preferred size around the control's middle, at most as wide as the menu's area
      *
      * @param source the control's bounds in the menu
      * @param maxWidth [px] of the menu's area
@@ -150,7 +150,7 @@ final class ContextMenuLift {
     }
 
     /**
-     * @param progress from the control's place (0) to the lift (1), may pass it with the spring
+     * @param progress from the control's place (0) to the lift (1), may pass 1 with the spring
      * @param dim of what lies under the menus, from none (0) to the full blur (1), as the scrim's
      */
     void apply(double progress, double dim) {
@@ -161,14 +161,14 @@ final class ContextMenuLift {
         update();
     }
 
-    // a cached picture scales while it moves, at rest it renders again at its size
+    // a cached picture scales while it moves. At rest it renders again at its size
     void setMoving(boolean moving) {
         preview.setCacheHint(moving ? CacheHint.SCALE : CacheHint.DEFAULT);
     }
 
     private void update() {
         double to = custom == null ? LIFT_SCALE : 1;
-        // the picture from the size that the press shrank the control to
+        // the picture starts from the size the press shrank the control to
         double from = custom == null && !returning ? ContextMenuPress.PRESS_SCALE : rest;
         double scale = from + (to - from) * progress;
         preview.setScaleX(scale);

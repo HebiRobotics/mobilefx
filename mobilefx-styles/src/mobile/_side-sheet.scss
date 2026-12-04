@@ -3,8 +3,8 @@
 // hideOnCollapse. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
 // neither, the items are the rows of the iPad's sidebar. The panel's color is -color-side-sheet-bg,
 // Shell pads the panel for its safe area (:safe-area), the iOS default of controls stands in for one without it.
-// From the iPad's sidebar width, Shell tiles the drawer beside the pages as the iPad's tab sidebar (:tiled); Android
-// shows the items on the rail there.
+// From the iPad's sidebar width, Shell tiles the drawer beside the pages as the iPad's tab sidebar (:tiled). At that
+// width Android shows the items on the rail.
 @use "type" as *;
 @use "shape";
 @use "controls";

@@ -1,16 +1,16 @@
 # Lists
 
-Rows with their groups and sections, scrolling, and the carousels, pagers, images and avatars that go into them.
+Rows with their groups and sections, scrolling, and the carousels, pagers, images, and avatars that go into them.
 
 Each picture shows iOS and Android, light and dark.
 
 ## ListItem
 
-A list row with an optional leading node, a title over a muted subtitle, a trailing node such as a tag or a switch, several of them in an `HBox`, and an accessory at the end. The whole row is the touch target while it has an `onAction` handler or its `gestures()` are used, a plain row leaves the taps to its buttons, and a tap runs the tap of `gestures()` and fires `onAction`. `setContent` puts a node under the text, e.g. a slider or a progress bar, several of them in a `VBox`.
+A list row with an optional leading node, a title over a muted subtitle, a trailing node such as a tag or a switch (several in an `HBox`), and an accessory at the end. The whole row is the touch target while it has an `onAction` handler or uses its `gestures()`. A plain row leaves the taps to its buttons. A tap runs the tap of `gestures()` and fires `onAction`. `setContent` puts a node under the text, for example a slider or a progress bar, or several in a `VBox`.
 
 ![ListItem](../images/controls/lists--disclosure-and-switch.png)
 
-On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is iOS's chevron of a row that opens a page and shows nothing on Android, `CHECKMARK` is a check in the accent and `DETAIL` an info button that fires `onDetail`.
+On iOS it is a UITableViewCell, with a gray highlight that fades after the release and a separator inset to the text. On Android it is Material 3's list item with the ripple and without dividers, unless the row or an ancestor has the style class `dividers`. The `DISCLOSURE` accessory is the iOS chevron for a row that opens a page, and shows nothing on Android. `CHECKMARK` is a check in the accent color, and `DETAIL` is an info button that fires `onDetail`.
 
 ```java
 var row = new ListItem();
@@ -23,7 +23,7 @@ row.setOnAction(event -> shell.push(new ArmPage()));
 
 ## ListGroup
 
-Rows under an optional header, inset from the sides with rounded outer corners: UITableView's inset grouped section on iOS and Compose's segmented list items on Android, as SwiftUI's `Section`. `setFooter` adds a muted text under the rows, which wraps. A page of groups goes into `Page.groupedScrollPane` for the grouped background.
+Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.groupedScrollPane` for the grouped background.
 
 ```java
 var robot = new ListGroup("Robot", ListItem.toggle("Connected", connected), new ListItem("Firmware", "1.4.2"));
@@ -33,7 +33,7 @@ page.setContent(Page.groupedScrollPane(new VBox(robot, about)));
 
 ## ListSection
 
-The header of a section of rows, UITableView's section header and the header of Compose's lists. `setSticky(true)` pins it at the top of a scrolling pane until the next one pushes it up. As an item of a `ListView` its cell is no list item, so a tap on it selects nothing.
+The header of a section of rows, like UITableView's section header. Compose's lists have such a header too. `setSticky(true)` pins it at the top of a scrolling pane until the next header pushes it up. As an item of a `ListView` its cell is not a list item, so a tap on it selects nothing.
 
 ```java
 var arms = new ListSection("Arms");
@@ -43,7 +43,7 @@ rows.getChildren().addAll(arms, new ListItem("Arm 1"), new ListItem("Arm 2"));
 
 ## SectionIndex
 
-A narrow strip of the sections' titles at the trailing edge of a list, UITableView's section index on iOS, where a tap or a drag along it picks the section under the finger, with a haptic for each new one. Android has none, so there it is a borrowed idiom in Material's type and colors. Given a `ScrollPane` and its `ListSection`s it jumps the pane to each header, given only titles it runs `onAction` with `getSelectedIndex()`. The app places it over the list's trailing edge.
+A narrow strip of section titles at the trailing edge of a list, UITableView's section index on iOS. A tap or a drag along it picks the section under the finger, with a haptic for each new one. Android has no section index, so it uses the same strip in Material's type and colors. Given a `ScrollPane` and its `ListSection`s it jumps the pane to each header. Given only titles it runs `onAction`, and `getSelectedIndex()` tells which one. The app places it over the list's trailing edge.
 
 ```java
 var index = new SectionIndex(scroll, arms, grippers, bases);
@@ -55,11 +55,11 @@ StackPane.setAlignment(index, Pos.CENTER_RIGHT);
 
 ## SwipeRow
 
-A row that a finger drags to the left to uncover actions behind it, like the mail lists of both platforms. Let go past half of the actions or with a flick and it stays open, otherwise it goes back, and a tap on the open row closes it. So does a touch anywhere else: on iOS that is all the touch does, as in a UITableView, on Android it also taps or scrolls what it hit. A button in the row lets go of its press once the row swipes.
+A row dragged to the left by a finger to uncover actions behind it, like the mail lists of both platforms. Released past half of the actions or with a flick, it stays open. Otherwise it goes back. A tap on the open row closes it, and so does a touch anywhere else. On iOS that touch does nothing else, as in a UITableView. On Android it also taps or scrolls what is under it. A pressed button in the row is released when the row starts to swipe.
 
 ![SwipeRow](../images/controls/lists--swipe-and-reorder.png)
 
-On iOS the row follows the finger past its actions, and let go past about half of its width it runs the first action, the one at the edge, like UIKit's full swipe. On iOS it settles with a spring that keeps the finger's speed, on Android in 200 ms on Material's standard curve. `ActionStyle.DESTRUCTIVE` draws an action red, a swipe action cannot be `DISABLED`. `setSwipeEnabled(false)` closes the row and ignores drags, e.g. while the list selects. `reset()` closes the row with its motion, `reset(false)` at once, e.g. in a list cell that takes another item.
+On iOS the row follows the finger past its actions. Released past about half of its width, it runs the first action, the one at the edge, like UIKit's full swipe. On iOS the row then moves into place with a spring that starts at the finger's speed. On Android it takes 200 ms on Material's standard curve. `ActionStyle.DESTRUCTIVE` draws an action red. A swipe action cannot be `DISABLED`. `setSwipeEnabled(false)` closes the row and ignores drags, for example while the list is in selection mode. `reset()` closes the row with its animation, `reset(false)` at once, for example in a list cell that gets another item.
 
 ```java
 var swipe = new SwipeRow(row)
@@ -67,7 +67,7 @@ var swipe = new SwipeRow(row)
         .action(Icons.CLOSE, "Delete", this::delete, ActionStyle.DESTRUCTIVE);
 ```
 
-The actions are the lists `getActions()` and `getLeadingActions()` of `Action`, from the edge inwards, and `action` and `leadingAction` add to them. A change closes the row and the next swipe shows the new actions, as UIKit asks for a row's actions at each swipe, so an action can come and go with the state of what the row shows.
+The actions are the lists `getActions()` and `getLeadingActions()` of `Action`, ordered from the edge inwards. `action` and `leadingAction` add to them. A change closes the row, and the next swipe shows the new actions, as UIKit asks for a row's actions on each swipe. An action can therefore come and go with the state of what the row shows.
 
 ```java
 var remove = new Action(Icons.CLOSE, "Remove", this::remove, ActionStyle.DESTRUCTIVE);
@@ -82,9 +82,12 @@ module.onlineProperty().subscribe(online -> {
 
 ## PullToRefresh
 
-Pulling a list down past its top shows a refresh indicator, UIRefreshControl's plain spinner on iOS, whose spokes show one by one as the pull goes on, and Material's disc with an arrow on Android, and letting go past the threshold refreshes. The indicator follows the finger at half its speed. On iOS the list goes down with it, as under a UIRefreshControl, on Android the list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout.
+Pulling a list down past its top shows a refresh indicator. Releasing it past the threshold refreshes. The indicator follows the finger at half its speed.
 
-The refresh returns false when it cannot run right now, and the second constructor's `busy` keeps the indicator turning until a longer refresh is done. The pull is a `StackPane` with the scroll pane and the indicator, and takes the place of the scroll pane in the layout, e.g. as the page's content. The scroll pane has its content already. A `ListView` goes in the same way, with the theme's list skin.
+- On iOS it is UIRefreshControl's plain spinner, whose spokes appear one by one as the pull goes on. The list moves down with it, as with a UIRefreshControl.
+- On Android it is Material's disc with an arrow. The list stays where it is and the indicator comes down over it, as in a SwipeRefreshLayout.
+
+The refresh returns false when it cannot run right now. The second constructor's `busy` keeps the indicator turning until a longer refresh is done. `PullToRefresh` is a `StackPane` that holds the scroll pane and the indicator, and it replaces the scroll pane in the layout, for example as the page's content. Give the scroll pane its content first. A `ListView` works the same way, with the theme's list skin.
 
 ```java
 var scroll = new ScrollPane(rows);
@@ -94,21 +97,21 @@ setContent(pull);
 
 ## ScrollPane and ListView
 
-A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` `ScrollingListViewSkin`, which a finger scrolls once a drag passes the touch slop, go on after the release as far and as long as the platform's fling, UIScrollView's on iOS and RecyclerView's on Android, and show a thin scroll bar only while they move. On iOS the bar is UIScrollView's indicator, a thumb of 3 pt that stays 3 pt off the edge, with no track behind it. On Android the fling is the one of AOSP's OverScroller, and a vendor's own lists on the same phone may differ, as One UI's go farther after a slow flick. A press during a fling stops it and is no tap, and a tap on a list cell selects it even when the finger moved a little.
+A plain `ScrollPane` gets `ScrollingScrollPaneSkin` and a plain `ListView` gets `ScrollingListViewSkin`. A finger scrolls them once a drag passes the touch slop. After the release they keep moving as far and as long as the platform's fling. On iOS that is the fling of UIScrollView. On Android it is the fling of RecyclerView. They show a thin scroll bar only while they move. On iOS the bar is UIScrollView's indicator, a 3 pt thumb that stays 3 pt off the edge, with no track behind it. On Android the fling is AOSP's OverScroller. A vendor's own lists on the same phone may differ, for example One UI's go farther after a slow flick. A press during a fling stops it and does not count as a tap. A tap on a list cell selects it even when the finger moved a little.
 
-Past an edge iOS has UIScrollView's rubber band and bounce, also for content shorter than the pane, and Android the stretch of Android 12's edge effect, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show or when its content overflows only sideways, e.g. a plot in a page, and leaves a drag up or down to the page around it. A list inside a list of the same direction scrolls by itself while it overflows, a drag that starts at its end goes to the outer one, and a `TextArea` keeps its stock scrolling, since its drags select text. A pane whose drags the app handles itself, e.g. plots it pages through, goes without the finger scrolling with `Scrolling.ownsDrags(pane)`, before or after its skin is made.
+Past an edge, iOS has UIScrollView's rubber band and bounce, even for content shorter than the pane. Android has the stretching edge effect of Android 12, only when the content overflows. A `ScrollPane` scrolls sideways when only its horizontal bar may show, or when its content overflows only sideways, such as a plot in a page. It then leaves vertical drags to the page around it. A list inside a list of the same direction scrolls on its own while it overflows, and a drag that starts at its end goes to the outer list. A `TextArea` keeps its stock scrolling, since its drags select text. For a pane whose drags the app handles itself, such as plots it pages through, `Scrolling.ownsDrags(pane)` turns off finger scrolling. It can be called before or after the skin is created.
 
-On iOS a `ListView` looks like a plain UITableView, without a frame and with a line under each row that starts and ends at the margins like the text. On Android it keeps its outline and has no dividers. Its rows are as wide as the list, as UITableView's and LazyColumn's, so a long line ends in an ellipsis instead of pushing what trails it out of view. A cell that shows a `ListItem`, as its graphic or in a `SwipeRow`, takes the row's height and divider in place of the list's row height and line.
+On iOS a `ListView` looks like a plain UITableView, without a frame and with a line under each row that starts and ends at the text margins. On Android it keeps its outline and has no dividers. Its rows are as wide as the list, as in UITableView and LazyColumn, so a long line ends in an ellipsis instead of pushing trailing content out of view. A cell that shows a `ListItem`, as its graphic or in a `SwipeRow`, uses the row's height and divider instead of the list's row height and line.
 
-A row with an `onAction`, e.g. one that opens a page, takes no selection by itself, as Compose's clickable ListItem, so a tapped row is not still selected on the way back, and the `ListItem` shows the press. A row without one still selects.
+A row with an `onAction`, such as one that opens a page, is not selected by a tap, like Compose's clickable ListItem. That way a tapped row is not still selected when the user comes back, and the `ListItem` shows the press instead. A row without `onAction` still gets selected.
 
-`Scrolling.setOnEndReached(scroll, handler)` runs the handler once the scroll comes within one viewport of the end of its content, as React Native's onEndReached, e.g. to load the next page of a feed. It runs once per approach, again after the content got longer or the scroll came back, and also for a first page shorter than the screen. A `ListView` gets the same by its items with the theme's list skin, at a distance estimated from the rows that show.
+`Scrolling.setOnEndReached(scroll, handler)` runs the handler once the scroll comes within one viewport of the end of its content, like React Native's onEndReached, for example to load the next page of a feed. It runs once per approach, and again after the content grew or the scroll moved away and came back. It also runs for a first page shorter than the screen. A `ListView` with the theme's list skin gets the same for its items, with the distance estimated from the visible rows.
 
-`Scrolling.setOnStartReached(scroll, handler)` is its twin at the start, e.g. for a chat that loads older messages above. It runs once the scroll has left the start and comes within one viewport of it again, so a list or page that simply starts at its top does not run it, and again after more came in above. Items that come in above the rows in view leave those rows where they are, as Compose's LazyColumn keeps its first visible item, and a list whose rows stack from the end, as a chat's, counts from its start also when its rows are shorter than the list. A `ScrollPane` keeps its offset instead, so content added above moves what shows.
+`Scrolling.setOnStartReached(scroll, handler)` does the same at the start, for example for a chat that loads older messages above. It runs once the scroll has left the start and comes back within one viewport of it, so a list or page that just starts at its top does not run it. It runs again after more content came in above. In a list, items added above the visible rows leave those rows where they are, as Compose's LazyColumn keeps its first visible item. In a list whose rows stack from the end, as in a chat, rows shorter than the list still count as being at the start. A `ScrollPane` keeps its offset instead, so content added above moves what is visible.
 
 ## Carousel
 
-A row of items, e.g. image cards, that a finger scrolls sideways, Material 3's carousel on both platforms. `MULTI_BROWSE` shows large items from the start, then a medium and a small one, which grow and shrink as they scroll, `HERO` one large item and a small one, and both come to rest on an item. `UNCONTAINED` items have the same width and come to rest anywhere, after a flick as far on as a scrolling page of the platform. Each item is clipped to its shape, not scaled. iOS has no carousel of its own and gets this one with its radius and the paging of its scroll views. `indexProperty()` is the first large item and scrolls there when set.
+A row of items, such as image cards, scrolled sideways by a finger. It is Material 3's carousel on both platforms. `MULTI_BROWSE` shows large items from the start, then a medium and a small one, which grow and shrink as they scroll. `HERO` shows one large item and a small one. Both stop on an item. `UNCONTAINED` items all have the same width and can stop anywhere, after a flick as far as a native scroll view would go. Each item is clipped to its shape, not scaled. iOS has no carousel of its own, so it gets this one with the iOS corner radius and the paging of iOS scroll views. `indexProperty()` is the first large item, and setting it scrolls to that item.
 
 ```java
 var carousel = new Carousel(cards);
@@ -119,11 +122,11 @@ carousel.setLayout(Carousel.Layout.HERO);
 
 ## Pager
 
-Pages as wide as the pager, one at a time, that a finger drags sideways onto the next, as Compose's `HorizontalPager` and the scroll style of UIPageViewController. A release comes to rest on the page before or after the finger, on iOS where a paged UIScrollView's deceleration would stop and on Android on in the direction of a flick or else on the nearer page, and either moves a page at most. `selectedIndexProperty()` is the page on screen and moves there when set or by `select`, on the same spring as after a release, in place with a cross-fade under `CROSS_FADE` and at once with animations `OFF`.
+Pages as wide as the pager, one at a time, dragged sideways to the next by a finger, like Compose's `HorizontalPager`. On iOS it matches the scroll style of UIPageViewController. After a release the pager stops on the page before or after the finger. On iOS it stops where a paged UIScrollView would. On Android it moves one page in the direction of a flick, or otherwise to the nearer page. Either way it moves at most one page. `selectedIndexProperty()` is the page on screen. Setting it or calling `select` moves to that page on the same spring as after a release, with a cross-fade in place under `CROSS_FADE`, and at once with animations `OFF`.
 
 ![Pager](../images/controls/carousels--pager-with-page-dots.png)
 
-Unlike JavaFX's `Pagination`, which builds a page when it shows, every page stays in the scene at the full size and the ones out of sight are hidden, so e.g. the axes of plots on hidden pages keep up. `setPannable(false)` leaves sideways drags to the content, e.g. a plot that a finger scrubs, and the pages then move only by code. A `PageIndicator` shows the dots, and a screen reader reads the page that shows and scrolls a page at a time.
+Unlike JavaFX's `Pagination`, which builds a page when it shows, every page stays in the scene at full size, and the pages out of view are hidden. That way, for example, plot axes on hidden pages keep updating. `setPannable(false)` leaves sideways drags to the content, such as a plot the finger scrubs, and the pages then only change from code. A `PageIndicator` shows the dots. A screen reader reads the visible page and scrolls one page at a time.
 
 ```java
 var pager = new Pager(charts);
@@ -133,7 +136,7 @@ next.setOnAction(event -> pager.setSelectedIndex(pager.getSelectedIndex() + 1));
 
 ## ImageRegion
 
-An image that fills a region, as UIImageView and Compose's Image, e.g. an item of a `Carousel` or a `Pager` or a tile of a photo grid. `CROP`, the default, scales it to fill the region and cuts it around its middle, and `FIT` fits it inside in the middle with the background around it. The corners follow the region's background radius. It has no size of its own and takes the one its parent or its pref size gives it, and until the image is loaded the background shows (`-color-image-region-bg`).
+An image that fills a region, like UIImageView and Compose's Image, for example as an item of a `Carousel` or a `Pager` or as a tile of a photo grid. `CROP`, the default, scales the image to fill the region and crops it around its center. `FIT` fits it inside, centered, with the background around it. The corners follow the region's background radius. It has no size of its own and takes the size from its parent or its pref size. Until the image is loaded the background shows (`-color-image-region-bg`).
 
 ```java
 var picture = new ImageRegion(product.picture());
@@ -143,13 +146,13 @@ picture.setPrefHeight(160);
 
 ## Avatar
 
-A person's picture in a circle, or without one the initials of their name on a tint, after Material 3's avatar and the iOS Contacts monogram: gray with white initials on iOS, Material's primary container on Android. The initials are those of the first and the last word of the name, or `initials` of the app's own, a short text such as a device's model ("T25"), and a screen reader says the name. A text of three letters takes the pseudo-class `:long`, which the theme gives a smaller type that fits the circle at each size.
+A person's picture in a circle, or without a picture the initials of their name on a tint, modeled on Material 3's avatar and the iOS Contacts monogram. On iOS it is gray with white initials. On Android it is Material's primary container. The initials come from the first and the last word of the name. `initials` sets the app's own, a short text such as a device's model ("T25"). A screen reader reads the name. Three-letter initials get the pseudo-class `:long`, for which the theme uses a smaller font that fits the circle at each size.
 
 ![Avatar](../images/controls/avatars-and-tags--sizes-and-initials.png)
 
-The tint is `-color-avatar-bg` with initials in `-color-avatar-fg`, which an app sets in its stylesheet or on one avatar. The property `colorByName` (`-mobile-color-by-name` in a stylesheet) picks one of the theme's eight tones by the name instead (`-color-avatar-1` to `-color-avatar-8` and their `-fg`), the same for the same name, while an app's own `-color-avatar-bg` still wins. `Avatar.Size` is `SMALL`, `MEDIUM` or `LARGE`, which the theme sizes.
+The tint is `-color-avatar-bg` with initials in `-color-avatar-fg`, which an app sets in its stylesheet or on a single avatar. The property `colorByName` (`-mobile-color-by-name` in a stylesheet) picks one of the theme's eight tones from the name instead (`-color-avatar-1` to `-color-avatar-8` and their `-fg`). The same name always gets the same tone. An app's own `-color-avatar-bg` still wins. `Avatar.Size` is `SMALL`, `MEDIUM` or `LARGE`, and the theme sets the sizes.
 
-An `AvatarGroup` overlaps its avatars, each with a ring of the background, and shows a "+N" avatar for the people past `maxShown`.
+An `AvatarGroup` overlaps its avatars, each with a ring in the background color, and shows a "+N" avatar for the people beyond `maxShown`.
 
 ```java
 row.setLeading(new Avatar("Ada Lovelace", photo));

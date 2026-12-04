@@ -1,7 +1,8 @@
-// RichTooltip: Compose's rich tooltip on Android, a card of surfaceContainer with a title, text and a text button,
-// its caret on request; TipKit's popover tip on iOS, its arrow always at the node. SceneRichTooltip sizes and places
-// the card and the caret, the caret's shape points down from a card above its node, the card turns it over below. The card's
-// colors are -color-rich-tooltip-bg, -color-rich-tooltip-title, -color-rich-tooltip-fg and -color-rich-tooltip-action.
+// RichTooltip: Compose's rich tooltip on Android, a card of surfaceContainer with a title, text and a text button, its
+// caret on request. TipKit's popover tip on iOS, its arrow always at the node. SceneRichTooltip sizes and places the
+// card and the caret. The caret's shape points down from a card above its node, and the card turns it over below. The
+// card's colors are -color-rich-tooltip-bg, -color-rich-tooltip-title, -color-rich-tooltip-fg and
+// -color-rich-tooltip-action.
 @use "type" as *;
 
 @use "platform";

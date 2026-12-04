@@ -91,9 +91,9 @@ final class MenusPage {
         return column(section("Menus with 40 items", "MenuButton · ChoiceBox"), flow(menu, choice));
     }
 
-    // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
-    // button, which iOS lifts, on the second one with a preview of the app's, shown by the third one's action at its
-    // left bottom corner
+    // An app's ContextMenu, which shows in the scene. A long press or a right click opens it on the first button, which
+    // iOS lifts, and on the second one with the app's preview. The third button's action shows it at the button's
+    // bottom left corner.
     static Region contextMenu() {
         var delete = new MenuItem("Delete");
         delete.getStyleClass().add(Styles.DESTRUCTIVE);

@@ -67,7 +67,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // UIKit's large() reaches up to the status bar whatever the content, Compose's ModalBottomSheet is as tall as it
+    // UIKit's large() reaches up to the status bar whatever the content. Compose's ModalBottomSheet is as tall as its
+    // content
     @FxTest
     public void shortSheetAtLargeFillsTheScreenOnlyOnIos() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -179,7 +180,8 @@ public class SheetDetentsTest {
         }
     }
 
-    // new detents while it shows size it anew, at the largest where its detent went, and none once it closed
+    // new detents while the sheet shows size the sheet anew, at the largest where its detent went, and none once the
+    // sheet closed
     @FxTest
     public void detentsChangedWhileItShows() {
         FxTester.runAndWait(() -> {
@@ -455,7 +457,7 @@ public class SheetDetentsTest {
         }
     }
 
-    // a finger that catches it while it comes up takes it from there, up to its largest detent
+    // a finger that catches the sheet while it comes up takes the sheet from that point, up to its largest detent
     @FxTest
     public void caughtOnItsWay() {
         for (var kind : Kind.values()) {

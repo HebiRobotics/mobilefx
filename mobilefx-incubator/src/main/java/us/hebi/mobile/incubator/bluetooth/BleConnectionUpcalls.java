@@ -9,8 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to BleConnection's upcalls for mobile_bluetooth_connect, so only an image that connects has them,
- * and the connection's natives that take C strings, which BleConnectionSubstitutions converts
+ * Function pointers to BleConnection's upcalls for mobile_bluetooth_connect, so only an image that connects has them.
+ * Also the connection's natives that take C strings, converted by BleConnectionSubstitutions
  *
  * @author Florian Enner
  * @since 2 Dec 2026

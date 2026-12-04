@@ -53,9 +53,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
  * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
- * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's and RecyclerView's, at the
- * speed of the finger's samples. A drag that scrolls a page puts the keyboard down. The scroller's clock is the
- * test's and its fling is played by hand.
+ * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's, at the speed of the finger's
+ * samples. On Android it matches RecyclerView's. A drag that scrolls a page puts the keyboard down. The scroller's
+ * clock is the test's and its fling is played by hand.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -878,8 +878,8 @@ public class ScrollingTest {
         });
     }
 
-    // the content passes the end with the speed the fling has there: UIScrollView's goes out and back on a spring
-    // from that speed, EdgeEffect's onAbsorb takes 13 times it for its stretch
+    // the content passes the end with the speed the fling has at the end. UIScrollView's goes out and back on a spring
+    // from that speed. EdgeEffect's onAbsorb takes 13 times it for its stretch
     @FxTest
     public void flingIntoTheEndCarriesItsSpeed() throws Exception {
         FxTester.startOrAttach();
@@ -1064,8 +1064,8 @@ public class ScrollingTest {
         });
     }
 
-    // UIScrollView of iOS 27 after a fling into the edge goes past it by 0.033 s times the speed it had there, at about
-    // 90 ms, within 3 %. A release past the edge from rest still springs back with BOUNCE.
+    // UIScrollView of iOS 27 after a fling into the edge goes past it by 0.033 s times the speed it had at the edge, at
+    // about 90 ms, within 3 %. A release past the edge from rest still springs back with BOUNCE.
     @FxTest
     public void iosFlingIntoTheEndPeaksLikeUIScrollView() throws Exception {
         FxTester.startOrAttach();
@@ -2418,9 +2418,9 @@ public class ScrollingTest {
         });
     }
 
-    // A drag that scrolls the page hands a field's focus to the root, which takes the keyboard down, and leaves its text,
-    // by default on iOS as SwiftUI's of iOS 16. One set to NONE keeps it, as UIKit's default and Compose's scrolling do,
-    // the default on Android.
+    // A drag that scrolls the page hands a field's focus to the root, which takes the keyboard down, and leaves its
+    // text, by default on iOS as SwiftUI's of iOS 16. One set to NONE keeps it, as UIKit's default does. NONE is the
+    // default on Android, as in Compose's scrolling.
     @FxTest
     public void scrollPutsTheKeyboardDown() throws Exception {
         FxTester.startOrAttach();
@@ -2766,8 +2766,8 @@ public class ScrollingTest {
         }
     }
 
-    // Compose's onPreFling of imeNestedScroll: a flick down whose spline takes the keyboard past hidden finishes it there,
-    // and the list flings on from then with the speed the spline still had
+    // Compose's onPreFling of imeNestedScroll: a flick down whose spline takes the keyboard past hidden finishes the
+    // keyboard at hidden, and the list flings on from that point with the speed the spline still had
     @FxTest
     public void flickThatClosesTheKeyboardFlingsTheListOnOnAndroid() throws Exception {
         FxTester.startOrAttach();
@@ -2928,9 +2928,10 @@ public class ScrollingTest {
     }
 
     // A text area that the caret scrolled, e.g. after a tap into its text, follows every drag inside its edges, as a
-    // UITextView and a Compose text field do, also once it got shorter, as under a keyboard. Its skin rounds the
-    // position through the area's scroll top, which left a drag a hair past an edge in the middle of the text, and with
-    // UIKit's motion a rubber band there that took the following drags (Android 16, Edit menu page).
+    // UITextView does, also once it got shorter, as under a keyboard. A Compose text field does the same. Its skin
+    // rounds the position through the area's scroll top, which left a drag a hair past an edge in the middle of the
+    // text, and with UIKit's motion a rubber band at that edge that took the following drags (Android 16, Edit menu
+    // page).
     @FxTest
     public void textAreaScrolledByTheCaretFollowsTheFinger() throws Exception {
         FxTester.startOrAttach();
@@ -3318,7 +3319,7 @@ public class ScrollingTest {
             assertEquals(height, peak, 0, "never past a viewport");
             assertTrue(at > 0, "held at the viewport");
 
-            // and recedes from rest from there, as a fresh spring from the viewport would
+            // and recedes from rest at the viewport, as a fresh spring from the viewport would
             double later = at + 0.05;
             SpringTransitions.interpolate(bounce[0], later / cycle);
             assertEquals(Motion.STRETCH.displacement(height, 0, later - at), bounce[0].getValue(), 1);

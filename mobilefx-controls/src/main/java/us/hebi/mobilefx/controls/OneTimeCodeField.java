@@ -27,12 +27,12 @@ import java.util.List;
 
 /**
  * OneTimeCodeField: a box per digit ("box", :filled once it has one, :current where the next goes) of a code sent by
- * message, as the six boxes of Apple's two-factor sign-in; neither UIKit nor Compose ships one. The boxes show one
- * text field over them, so typing, pasting and the system keyboard work as in any field: the keyboard is the number
- * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.Keys#ONE_TIME_CODE}),
- * a digit goes after the last one, backspace takes the last one, and a whole code pasted or filled in replaces the
- * digits there. A filled field calls {@link #onCompleteProperty}, and :invalid marks a wrong code until the next edit,
- * with the {@link #problemProperty} under the boxes to say what is wrong.
+ * message, as the six boxes of Apple's two-factor sign-in. Neither UIKit nor Compose ships one. The boxes show one
+ * text field over them, so typing, pasting, and the system keyboard work as in any field. The keyboard is the number
+ * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.Keys#ONE_TIME_CODE}). A
+ * digit goes after the last one, and backspace removes the last one. A whole code pasted or filled in replaces the
+ * digits. A filled field calls {@link #onCompleteProperty}. :invalid marks a wrong code until the next edit, with the
+ * {@link #problemProperty} under the boxes to say what is wrong.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -52,7 +52,7 @@ public class OneTimeCodeField extends Region {
         problem.setTextAlignment(TextAlignment.CENTER);
         Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         field.setTextFormatter(new TextFormatter<String>(this::filter));
-        // focus only on a tap, a focused field at start would open the keyboard
+        // Focus only on a tap. A focused field at start would open the keyboard.
         field.setFocusTraversable(false);
         field.accessibleTextProperty().bind(accessibleTextProperty());
         field.textProperty().addListener((obs, old, text) -> {
@@ -148,8 +148,8 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one and
-     * the app's help again after
+     * What is wrong with the input, empty or null if nothing. It is also the field's accessible help while there is
+     * one, and the app's help comes back after.
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -193,8 +193,8 @@ public class OneTimeCodeField extends Region {
         return snappedTopInset() + boxes.prefHeight(-1) + problemHeight + snappedBottomInset();
     }
 
-    // the boxes in the middle with the field over them and the problem under them, the caret in the box that the next
-    // digit goes into
+    // The boxes in the middle with the field over them and the problem under them. The caret is in the box the next
+    // digit goes into.
     @Override
     protected void layoutChildren() {
         double width = boxes.prefWidth(-1);
@@ -218,7 +218,7 @@ public class OneTimeCodeField extends Region {
         }
     }
 
-    // digits only, after the last one, as many as there are boxes; a whole code replaces them
+    // Digits only, after the last one, as many as there are boxes. A whole code replaces them.
     private TextFormatter.Change filter(TextFormatter.Change change) {
         if (!change.isContentChange()) {
             return change;
@@ -278,7 +278,7 @@ public class OneTimeCodeField extends Region {
         requestLayout();
     }
 
-    // the theme's skin blinks the field's own caret, which the stylesheet hides, as this one in the box
+    // The theme's skin blinks the field's own caret, which the stylesheet hides, like this one in the box.
     private void blinkWithTheField() {
         caret.opacityProperty().unbind();
         if (field.getProperties().get(Caret.class) instanceof Path path) {

@@ -7,10 +7,11 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * FilterChip as Material 3's filter chip, a capsule token on iOS, which has no chips: a compact on/off filter, e.g.
- * one of several categories in a row above a list. A ToggleButton with the style class "chip", on Android with the
- * check ("check") in front while selected. A chip without the check is setGraphic(null), as Compose's FilterChip
- * without a leading icon. {@link AssistChip} and {@link InputChip} are the chips that are buttons.
+ * FilterChip as Material 3's filter chip. iOS has no chips, so on iOS it is a capsule token. It is a compact on/off
+ * filter, such as one of several categories in a row above a list. A ToggleButton with the style class "chip", on
+ * Android with the check ("check") in front while selected. A chip without the check is setGraphic(null), as
+ * Compose's FilterChip without a leading icon. {@link AssistChip} and {@link InputChip} are the chips that are
+ * buttons.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -23,7 +24,7 @@ public class FilterChip extends ToggleButton {
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
-        // cached while the theme gives it a shadow (elevated), as the card. A chip the app caches stays cached.
+        // cached while the theme gives it a shadow (elevated), as the card. A chip cached by the app stays cached.
         effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 

@@ -7,17 +7,17 @@
 #import <AuthenticationServices/AuthenticationServices.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobile_browser_open and mobile_browser_authenticate hand over
+// Entry points of the image, passed by mobile_browser_open and mobile_browser_authenticate
 typedef void (*OnClosed)(void *thread);
 typedef void (*OnAuthenticated)(void *thread, long long request, const char *redirect, const char *error);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnClosed onClosed;
 static OnAuthenticated onAuthenticated;
 
 static __weak SFSafariViewController *shownBrowser; // main thread
 
-// Main thread, once per shown browser: Done dismisses it with didFinish, close without
+// Main thread, once per shown browser. Done dismisses it with didFinish, and close without
 static void browserClosed(SFSafariViewController *browser) {
     if (browser == nil || browser != shownBrowser) {
         return;
@@ -71,7 +71,7 @@ int mobile_browser_is_available(void) {
     return 1;
 }
 
-// Drops the alpha: the bars are opaque, and so are the buttons on them
+// Drops the alpha, since the bars are opaque, and so are the buttons on them
 static UIColor *opaqueColor(int argb) {
     return [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
                            green:((argb >> 8) & 0xFF) / 255.0
@@ -107,7 +107,7 @@ static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL read
     [front presentViewController:browser animated:YES completion:nil];
 }
 
-// MobileBrowser.open in the image calls this directly, from any thread. showTitle and showShareButton are Android's only
+// Called by MobileBrowser.open from any thread. showTitle and showShareButton apply only on Android
 void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
         int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton,
         OnClosed closedUpcall) {
@@ -135,7 +135,7 @@ void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, 
     }
 }
 
-// MobileBrowser.close in the image calls this directly, from any thread
+// Called by MobileBrowser.close from any thread
 void mobile_browser_close(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         SFSafariViewController *browser = shownBrowser;
@@ -148,7 +148,7 @@ void mobile_browser_close(void) {
     });
 }
 
-// Shows the sign-in over the window of the view controller in front, the front window when that has none
+// Shows the sign-in over the window of the view controller in front, or the front window when that has none
 @interface MobileBrowserSignInPresenter : NSObject <ASWebAuthenticationPresentationContextProviding>
 @end
 
@@ -161,14 +161,14 @@ void mobile_browser_close(void) {
 
 @end
 
-static ASWebAuthenticationSession *shownSignIn; // main thread, held until its handler ran, which Apple asks for
+static ASWebAuthenticationSession *shownSignIn; // main thread, held until its handler ran, as Apple requires
 static long long shownSignInRequest; // main thread, the request of shownSignIn
 static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps a weak reference
 
 // Main thread, once per request
 static void signedIn(long long request, NSURL *redirect, NSError *error) {
     if (request == shownSignInRequest) {
-        shownSignIn = nil; // a cancelled session's late handler keeps the next one
+        shownSignIn = nil; // the late handler of a cancelled session keeps the next one
     }
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
@@ -186,7 +186,7 @@ static NSError *failure(NSString *message) {
     return [NSError errorWithDomain:@"mobile-browser" code:0 userInfo:@{NSLocalizedDescriptionKey: message}];
 }
 
-// MobileBrowser.authenticate in the image calls this directly, from any thread. The upcall always follows
+// Called by MobileBrowser.authenticate from any thread. The upcall always follows
 int mobile_browser_authenticate(const char *url, const char *callbackScheme, long long request,
         OnAuthenticated authenticatedUpcall) {
     onAuthenticated = authenticatedUpcall;
@@ -220,8 +220,8 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
     return 1;
 }
 
-// MobileBrowser.authenticate's cancelled future calls this directly, from any thread. A cancelled session calls no
-// handler (iPhone, native4), so the close is reported here; a late handler finds no request
+// Called by the cancelled future of MobileBrowser.authenticate, from any thread. A cancelled session calls no
+// handler (seen on the iPhone), so the close is reported here. A late handler finds no request
 void mobile_browser_cancel_authentication(long long request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (shownSignIn == nil || shownSignInRequest != request) {

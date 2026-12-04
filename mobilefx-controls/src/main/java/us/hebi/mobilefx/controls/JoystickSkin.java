@@ -9,10 +9,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The base ("base") and the thumb ("thumb") of a {@link Joystick}, both sized by the stylesheet, under a
- * transparent area that follows one finger by its touch point ({@link Drag}). The thumb's middle reaches
- * the base's rim, along an axis lock's pill (":horizontal", ":vertical") its end. A held stick is ":active".
- * A lifted thumb springs back to the middle, under reduced motion it jumps, and a dynamic stick is gone at once.
+ * The base ("base") and the thumb ("thumb") of a {@link Joystick}, both sized by the stylesheet, under a transparent
+ * area that follows one finger by its touch point ({@link Drag}). The thumb's middle reaches the base's rim. Along an
+ * axis lock's pill (":horizontal", ":vertical") its end reaches the rim. A held stick is ":active". A released thumb
+ * springs back to the middle, or jumps under reduced motion, and a dynamic stick disappears at once.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -100,7 +100,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         return topInset + Skins.height(base) + bottomInset;
     }
 
-    // a dynamic stick's area grows, a fixed one is its base
+    // a dynamic stick's area grows, and a fixed one's area is its base
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return getSkinnable().isDynamic() ? Double.MAX_VALUE : computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -123,7 +123,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         placeParts();
     }
 
-    // without a layout, which a press or a lift would wait a pulse for
+    // without a layout, which would make a press or a lift wait a pulse
     private void placeParts() {
         base.relocate(snapPositionX(centerX - base.getWidth() / 2), snapPositionY(centerY - base.getHeight() / 2));
         placeThumb();
@@ -198,7 +198,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
         atRim = fraction >= 1 || atRim && fraction > RIM_REARM;
     }
 
-    // the values go to 0 at once, the thumb follows
+    // the values go to 0 at once, and the thumb follows
     private void release() {
         var stick = getSkinnable();
         stick.setValues(0, 0, false);
@@ -211,7 +211,7 @@ class JoystickSkin extends MotionSkin<Joystick> {
     }
 
     // From the middle to the rim of the base, the smaller half where it is not round. Along an axis lock's pill the
-    // thumb stays inside as a slider's handle, on a round base without the pill it reaches the rim.
+    // thumb stays inside as a slider's handle does. On a round base without the pill it reaches the rim.
     private double reach() {
         double width = Skins.width(base);
         double height = Skins.height(base);
@@ -224,11 +224,11 @@ class JoystickSkin extends MotionSkin<Joystick> {
 
     private final Region base = new Region();
     private final Region thumb = new Region();
-    // over both, the finger's
+    // over both, follows the finger
     private final Region area = new Region();
     private final Drag drag;
     private final EventHandler<Event> onCanceled;
-    // of the thumb at the press, lifted it springs back to the middle from where it was
+    // of the thumb at the press. When released it springs back to the middle from where it was
     private final Value back = value(Motion.JOYSTICK, Motion.MEDIUM, Motion.STANDARD, Motion.Token.FAST_SPATIAL, PRECISION,
             factor -> placeThumb());
     private double centerX;
@@ -239,8 +239,8 @@ class JoystickSkin extends MotionSkin<Joystick> {
     private boolean insideDeadZone = true;
     private boolean atRim;
 
-    // a thumb that left the rim ticks again once it came back this far in, so a finger that trembles at the rim
-    // ticks once, not measured
+    // a thumb that left the rim ticks again once it comes back this far in, so a finger that trembles at the rim
+    // ticks once. Not measured
     private static final double RIM_REARM = 0.9;
     // of the factor from 1 to 0, about 0.1 px of a 60 px reach
     private static final double PRECISION = 0.002;

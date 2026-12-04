@@ -1,5 +1,5 @@
-// Android natives of MobileSensors, linked into the image: the NDK's sensor queue on the looper of
-// the image's pulling thread. No Dalvik on the way of a sample.
+// Android natives of MobileSensors, linked into the image: the NDK's sensor queue, on the looper of
+// the pulling thread in the image. A sample does not pass through Dalvik.
 
 #include <jni.h>
 #include <pthread.h>
@@ -16,7 +16,7 @@
 #define MAX_EVENTS 64
 #define KILOPASCALS_PER_HECTOPASCAL 0.1
 
-// Linear acceleration first, the S20's is a fusion that sets the accelerometer of the same connection to 100 Hz
+// Linear acceleration first, since the S20's is a fusion that sets the accelerometer of the same connection to 100 Hz
 static const int REGISTRATION_ORDER[MOBILE_SENSORS_KINDS] = {
         MOBILE_SENSORS_LINEAR_ACCELERATION,
         MOBILE_SENSORS_ACCELEROMETER,
@@ -36,7 +36,7 @@ static const int SENSOR_TYPES[MOBILE_SENSORS_KINDS] = {
         [MOBILE_SENSORS_PRESSURE] = ASENSOR_TYPE_PRESSURE
 };
 
-// Guards the wanted periods and the looper, which any thread wakes. The queue and the applied
+// Guards the wanted periods and the looper, which any thread may wake. The queue and the applied
 // periods belong to the pulling thread
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static int wantedMicros[MOBILE_SENSORS_KINDS]; // 0 while stopped
@@ -44,7 +44,7 @@ static ALooper *looper;
 static ASensorEventQueue *queue;
 static int appliedMicros[MOBILE_SENSORS_KINDS];
 
-// The manager wants the app's package name, which Dalvik knows. Asked once
+// The manager needs the app's package name, which Dalvik knows. Queried once
 static ASensorManager *sensorManager(void) {
     static ASensorManager *manager;
     if (manager != NULL) {
@@ -203,7 +203,7 @@ int mobile_sensors_read(mobile_sensors_record *records, int capacity) {
     return count;
 }
 
-// Pulling thread, before it ends: the next one makes its own queue on its own looper
+// Pulling thread, before it ends. The next pulling thread makes its own queue on its own looper
 void mobile_sensors_close(void) {
     if (queue == NULL) {
         return;

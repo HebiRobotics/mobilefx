@@ -14,7 +14,7 @@ public final class AudioFormat {
     public enum Processing {
         /** Nothing: iOS's measurement mode, Android's UNPROCESSED input or VOICE_RECOGNITION on a phone without one */
         RAW,
-        /** Echo cancellation, noise suppression and gain control for a call: iOS's voice processing in the voice chat mode, Android's VOICE_COMMUNICATION input */
+        /** Echo cancellation, noise suppression, and gain control for a call: iOS's voice processing in the voice chat mode, Android's VOICE_COMMUNICATION input */
         VOICE
     }
 
@@ -31,7 +31,7 @@ public final class AudioFormat {
     /**
      * @param sampleRate [Hz] frames per second
      * @param channels   1 for mono, 2 for stereo
-     * @param processing ignored on the desktop, whose line is as the system has it
+     * @param processing ignored on the desktop, whose line is as the system configures it
      */
     public AudioFormat(int sampleRate, int channels, Processing processing) {
         if (sampleRate <= 0) {

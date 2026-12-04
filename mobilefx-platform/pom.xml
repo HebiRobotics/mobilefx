@@ -12,7 +12,7 @@
 
     <artifactId>mobilefx-platform</artifactId>
     <name>mobilefx-platform</name>
-    <description>The base every mobile app needs: the host's directories and app state, settings and secure storage, the network, sensors, camera, location, files, pictures and browser services, and MobileLinkFeature, which compiles the natives of every jar into the image</description>
+    <description>The base every mobile app needs: the host's directories and app state, settings, secure storage, network, sensors, camera, location, files, pictures, and browser services. Also MobileLinkFeature, which compiles the native code of every jar into the image</description>
 
     <properties>
         <maven.deploy.skip>false</maven.deploy.skip>

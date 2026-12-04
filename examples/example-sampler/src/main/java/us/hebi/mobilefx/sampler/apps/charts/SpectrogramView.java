@@ -27,11 +27,11 @@ import java.util.Locale;
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.labels;
 
 /**
- * Scrolling spectrogram image in a chart's plot, as spectrogram apps draw it: a fixed image of {@link #ROWS} log
+ * Scrolling spectrogram image in a chart's plot, as spectrogram apps draw it. It is a fixed image of {@link #ROWS} log
  * frequency rows by {@link #COLUMNS} hops, the same on every device, drawn on the chart's canvas without smoothing. The
- * image is a ring of columns in a {@link PixelBuffer} that the FX thread fills from a {@link SpectrogramAnalysis} each
- * frame, uploading only the new columns, and draws in two parts split at the ring's head, so the newest column sits at
- * the right edge.
+ * image is a ring of columns in a {@link PixelBuffer}. Each frame the FX thread fills it from a
+ * {@link SpectrogramAnalysis} and uploads only the new columns. It draws the ring in two parts split at its head, so
+ * the newest column sits at the right edge.
  */
 final class SpectrogramView {
 
@@ -177,8 +177,8 @@ final class SpectrogramView {
         return image;
     }
 
-    // only the new columns, one strip that stops at the right edge: Prism uploads a dirty rectangle on its own only when
-    // it is the image's single change since the last upload, else the whole image (BaseResourceFactory.getCachedTexture)
+    // Only the new columns, as one strip that stops at the right edge. Prism uploads only a dirty rectangle when it is
+    // the image's only change since the last upload, otherwise the whole image (BaseResourceFactory.getCachedTexture).
     private Rectangle2D copyColumns(PixelBuffer<ByteBuffer> buffer) {
         int x = head;
         int count = analysis.drainColumns(pixels, COLUMNS, x);
@@ -214,7 +214,7 @@ final class SpectrogramView {
             double width = xAxis.getDisplayPosition(0) - left;
             double top = yAxis.getDisplayPosition(SpectrogramAnalysis.MAX_HZ);
             double height = yAxis.getDisplayPosition(SpectrogramAnalysis.MIN_HZ) - top;
-            // the split at whole device pixels, so the columns do not shimmer between frames, both parts meeting there
+            // the split at whole device pixels, where both parts meet, so the columns do not shimmer between frames
             var scene = gc.getCanvas().getScene();
             var stage = scene == null ? null : scene.getWindow();
             double scale = stage == null ? 1 : stage.getRenderScaleX();
@@ -274,7 +274,7 @@ final class SpectrogramView {
     private XYChart chart;
     private DefaultNumericAxis xAxis;
     private DefaultNumericAxis yAxis;
-    // 5 s rather than the image's 469 hops, 2.7 ms longer, whose range rounded the tick unit to 2.5 s
+    // 5 s rather than the image's 469 hops, which are 2.7 ms longer and whose range rounded the tick unit to 2.5 s
     private double window = (double) WINDOW / AudioMode.TARGET_SAMPLE_RATE;
     private SpectrogramAnalysis analysis;
     private int head;
@@ -327,7 +327,7 @@ final class SpectrogramView {
                 ticks[i].setLayoutY(Math.clamp(fromTop * height, half, Math.max(half, height - half)));
                 labels = Math.max(labels, ticks[i].getLayoutBounds().getWidth());
             }
-            // rotated about its center, as the axes' names
+            // rotated about its center, like the axes' names
             var bounds = unit.getLayoutBounds();
             unit.setLayoutX(GAP + BAR_WIDTH + GAP + labels + GAP + bounds.getHeight() / 2 - bounds.getWidth() / 2);
             unit.setLayoutY(height / 2);

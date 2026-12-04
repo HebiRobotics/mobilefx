@@ -30,9 +30,9 @@ import java.util.Map;
 
 /**
  * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c): the adapter's state
- * and its broadcast, which DalvikBleConnection's connections hear as well, and BluetoothLeScanner. The image's calls
- * return at once and run on the main thread, where the scan's and the broadcast's callbacks come as well, so the state
- * below is the main thread's.
+ * and its broadcast, which DalvikBleConnection's connections receive as well, and BluetoothLeScanner. The image's calls
+ * return at once and run on the main thread, where the callbacks of the scan and the broadcast arrive as well, so the
+ * state below belongs to the main thread.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -43,7 +43,7 @@ public final class DalvikBluetooth {
         return adapter(context) != null;
     }
 
-    // The ordinal of MobileBluetooth.AdapterState, from any thread. Android tells it without the permission
+    // The ordinal of MobileBluetooth.AdapterState, from any thread. Android reports it without the permission
     static int state(Context context) {
         BluetoothAdapter adapter = adapter(context);
         if (adapter == null) {
@@ -81,12 +81,12 @@ public final class DalvikBluetooth {
                 fail(UNSUPPORTED_SCAN, "no Bluetooth LE");
                 return;
             }
-            // before Android 12 a scan without the location permission throws nothing, it hears nothing
+            // before Android 12 a scan without the location permission throws nothing, but finds nothing
             if (!permitted(context)) {
                 fail(UNAUTHORIZED_SCAN, "not permitted");
                 return;
             }
-            // before Android 12 a scan hears nothing without the location
+            // before Android 12 a scan finds nothing without the location
             if (Build.VERSION.SDK_INT < 31 && !locationOn(context)) {
                 fail(LOCATION_OFF, "the location is off");
                 return;
@@ -138,13 +138,13 @@ public final class DalvikBluetooth {
         }
     }
 
-    // The scan ended, which the image hears after its calls before
+    // The scan ended. The image is told after its earlier calls
     private static void fail(int failure, String reason) {
         Log.w(TAG, "scan failed: " + reason);
         nativeFailed(failure, reason);
     }
 
-    // The state's broadcast while watching, scanning or connected, before Android 12 the location's as well
+    // The state's broadcast while watching, scanning, or connected, and before Android 12 the location's as well
     static void updateReceiver(Context context) {
         boolean wanted = watching || scanner != null || DalvikBleConnection.any();
         if (wanted == registered) {
@@ -191,7 +191,7 @@ public final class DalvikBluetooth {
         return manager != null && manager.isLocationEnabled();
     }
 
-    // At most one result per device in MIN_GAP_NS, as the result's own time tells
+    // At most one result per device in MIN_GAP_NS, by the result's own time
     private static void heard(ScanResult result) {
         String id = result.getDevice().getAddress();
         long nanos = result.getTimestampNanos();
@@ -199,7 +199,7 @@ public final class DalvikBluetooth {
         if (result.getRssi() == 127 || before != null && nanos - before < MIN_GAP_NS) { // 127: not available
             return;
         }
-        // addresses nearby change every few minutes, so an open scan meets ever new ones
+        // addresses nearby change every few minutes, so an open scan keeps finding new ones
         if (seen.size() >= MAX_SEEN) {
             seen.values().removeIf(time -> nanos - time >= MIN_GAP_NS);
         }
@@ -256,7 +256,7 @@ public final class DalvikBluetooth {
             }
         }
 
-        // SCAN_FAILED_SCANNING_TOO_FREQUENTLY is not reported, Android just hears nothing then
+        // SCAN_FAILED_SCANNING_TOO_FREQUENTLY is not reported. When scans start too often, Android just delivers no results
         @Override
         public void onScanFailed(int errorCode) {
             if (scanner != null) {
@@ -268,8 +268,8 @@ public final class DalvikBluetooth {
 
     };
 
-    // The main thread, only while registered. A scan stops with the adapter, before Android 12 with the location too,
-    // and the connections end as it turns off
+    // The main thread, only while registered. A scan stops with the adapter, and before Android 12 with the location
+    // too. The connections end as the adapter turns off
     private static final BroadcastReceiver receiver = new BroadcastReceiver() {
 
         @Override

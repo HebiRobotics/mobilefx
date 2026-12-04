@@ -44,8 +44,8 @@ public enum Icons implements Icon {
     MORE("more", "M12 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 18a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"),
     // SF Symbols' ellipsis, three dots side by side, the overflow of iOS
     MORE_HORIZ("more", "M5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM19 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"),
-    // Material's visibility and visibility_off, SF Symbols' eye and eye.slash: the eye that shows a password and the
-    // one struck through that hides it again
+    // Material's visibility and visibility_off, SF Symbols' eye and eye.slash: the eye that shows a password, and the
+    // struck-through one that hides it again
     VISIBILITY("show-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
             + "M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"),
     VISIBILITY_OFF("hide-password", "M2.5 12C4.5 8 8 5.5 12 5.5S19.5 8 21.5 12C19.5 16 16 18.5 12 18.5S4.5 16 2.5 12z"
@@ -71,7 +71,8 @@ public enum Icons implements Icon {
     // Material's shopping_bag, SF Symbols' bag: a bag that narrows to its bottom and its handle
     BAG("shopping-bag", "M5 8h14l-1 12.5H6zM9 8V6.5a3 3 0 0 1 6 0V8"),
     WARNING("warning", "M12 4l9 15.5H3zM12 10v4M12 16.5v.5"),
-    // Material's notifications and notifications_off, SF Symbols' bell and bell.slash, struck through like VISIBILITY_OFF
+    // Material's notifications and notifications_off, SF Symbols' bell and bell.slash, struck through like
+    // VISIBILITY_OFF
     BELL("notifications", "M12 3v1.5M18 15.5v-5a6 6 0 0 0-12 0v5L4.5 17h15zM10 19a2 2 0 0 0 4 0"),
     BELL_OFF("notifications-off", "M12 3v1.5M18 15.5v-5a6 6 0 0 0-12 0v5L4.5 17h15zM10 19a2 2 0 0 0 4 0M4 4l16 16"),
     // INFO turned upside down
@@ -95,7 +96,8 @@ public enum Icons implements Icon {
     // a Wi-Fi fan and the Bluetooth rune
     WIFI("wifi", "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 20.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"),
     BLUETOOTH("bluetooth", "M7 7.5l10 9-5 4.5v-18l5 4.5-10 9"),
-    // Material's battery_full turned on its side, SF Symbols' battery.100: the outline with its tip, a stroke does not fill it
+    // the outline with its tip, after Material's battery_full turned on its side, since a stroke does not fill it. It
+    // also follows SF Symbols' battery.100.
     BATTERY("battery", "M4 7h13.5A1.5 1.5 0 0 1 19 8.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 7z"
             + "M20.5 10.5v3"),
     // the switches of a call, struck through like VISIBILITY_OFF when they are off
@@ -105,7 +107,7 @@ public enum Icons implements Icon {
             + "A1.5 1.5 0 0 1 4.5 7zM12 16.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM4 4l16 16"),
     MIC("microphone", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"),
     MIC_OFF("microphone-off", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6M4 4l16 16"),
-    // the outlines of the media buttons, a stroke does not fill them
+    // the outlines of the media buttons, since a stroke does not fill them
     PLAY("play", "M7.5 4.5v15l12-7.5z"),
     PAUSE("pause", "M7 5h3v14H7zM14 5h3v14h-3z"),
     STOP("stop", "M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6z"),
@@ -154,7 +156,7 @@ public enum Icons implements Icon {
                 MobileTheme.platformProperty()));
     }
 
-    /** UIKit's chevron and Material's arrow of a back button, the theme shows the one of its platform */
+    /** UIKit's chevron and Material's arrow of a back button. The theme shows the one of its platform */
     public static Node backArrow() {
         var arrow = new StackPane(BACK.create(), ARROW_BACK.create());
         arrow.getStyleClass().add("back-arrow");

@@ -9,14 +9,14 @@ import java.util.function.UnaryOperator;
 
 /**
  * Input masks: formatters that put a pattern's separators into a text field while it is typed in, as the card number
- * and IBAN fields of banking apps; neither UIKit nor Compose ships one (apps build them on UITextFieldDelegate and
- * Compose's VisualTransformation). In a pattern "#" takes a digit, "A" a letter and "*" a letter or a digit, letters
- * in upper case, and any other character is a separator that shows once a slot after it is filled. Typed and pasted
- * text keeps the characters that fit their slots, a backspace over a separator takes the character before it, the
- * caret stays after the same character, and text past the last slot is cut. The formatter's value is the text without
- * the separators, which a TextFormatter sets when the field commits. {@link #install} also asks for the number keyboard
- * where the pattern takes digits only, and for upper case letters without corrections where it takes letters.
- * {@link #phone()} has no pattern, it takes a number of any country as typed.
+ * and IBAN fields of banking apps do. Neither UIKit nor Compose ships one. Apps build them on UITextFieldDelegate and
+ * Compose's VisualTransformation. In a pattern "#" takes a digit, "A" a letter, and "*" a letter or a digit, with
+ * letters in upper case. Any other character is a separator that shows once a slot after it is filled. Typed and
+ * pasted text keeps the characters that fit their slots. A backspace over a separator deletes the character before
+ * it. The caret stays after the same character, and text past the last slot is cut. The formatter's value is the
+ * text without the separators, set by a TextFormatter when the field commits. {@link #install} also asks for the
+ * number keyboard where the pattern takes digits only, and for upper case letters without corrections where it
+ * takes letters. {@link #phone()} has no pattern and takes a number of any country as typed.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -24,8 +24,8 @@ import java.util.function.UnaryOperator;
 public final class InputMasks {
 
     /**
-     * A card number of up to 19 digits (ISO/IEC 7812) in groups of four, e.g. "4111 1111 1111 1111", and American
-     * Express' 15 digits in groups of four, six and five, e.g. "3782 822463 10005"
+     * A card number of up to 19 digits (ISO/IEC 7812) in groups of four, such as "4111 1111 1111 1111", and American
+     * Express' 15 digits in groups of four, six, and five, such as "3782 822463 10005"
      */
     public static TextFormatter<String> card() {
         return formatter(new Mask(digits -> digits.startsWith("34") || digits.startsWith("37")
@@ -33,18 +33,18 @@ public final class InputMasks {
     }
 
     /**
-     * An IBAN of up to 34 characters in groups of four as printed, e.g. "DE89 3704 0044 0532 0130 00": the country's
-     * letters, two check digits and the letters and digits of the account
+     * An IBAN of up to 34 characters in groups of four as printed, such as "DE89 3704 0044 0532 0130 00". It holds the
+     * country's letters, two check digits, and the letters and digits of the account
      */
     public static TextFormatter<String> iban() {
         return pattern("AA## **** **** **** **** **** **** **");
     }
 
     /**
-     * A phone number as the phone pad types it, free like iOS Contacts' field; UITextContentType.telephoneNumber and
-     * Android's phone autofill hint fill it in. Takes digits, a "+" in front, and spaces, dashes, dots and parentheses
-     * where they are typed, at most 15 digits (E.164), so a number from the contact card lands unchanged. The value is
-     * "+" and the digits for a number with a "+", the digits otherwise, not validated.
+     * A phone number as typed on the phone pad, free-form as in iOS Contacts. UITextContentType.telephoneNumber and
+     * Android's phone autofill hint fill it in. It takes digits, a "+" in front, and spaces, dashes, dots, and
+     * parentheses where they are typed, at most 15 digits (E.164). So a number from the contact card stays unchanged.
+     * The value is "+" and the digits for a number with a "+", otherwise the digits. It is not validated.
      */
     public static TextFormatter<String> phone() {
         var phone = new Phone();
@@ -52,7 +52,7 @@ public final class InputMasks {
     }
 
     /**
-     * A form for one country, e.g. "(###) ###-####" for the US, where {@link #phone()} takes any
+     * A form for one country, such as "(###) ###-####" for the US, where {@link #phone()} takes any
      *
      * @param pattern "#" a digit, "A" a letter, "*" either, anything else a separator
      */
@@ -65,8 +65,8 @@ public final class InputMasks {
     }
 
     /**
-     * Sets the mask on the field with its text in the mask's form, and its keyboard: the number pad where the pattern
-     * takes digits only, Keys.CHARACTERS where it takes letters, Keys.PHONE for {@link #phone()}
+     * Sets the mask on the field, with its text in the mask's form, and its keyboard. That is the number pad where the
+     * pattern takes digits only, Keys.CHARACTERS where it takes letters, and Keys.PHONE for {@link #phone()}
      *
      * @param mask from one of the factories here
      */
@@ -101,8 +101,8 @@ public final class InputMasks {
             return change;
         }
 
-        // The phone pad's characters, a "+" only in front, without the separators before it, and digits up to the 15th,
-        // before which a cut ends
+        // The phone pad's characters, a "+" only in front without the separators before it, and digits up to the 15th,
+        // where a cut ends
         String kept(String before, String typed, String after) {
             if (before.isEmpty() && after.startsWith("+")) {
                 return "";
@@ -165,7 +165,7 @@ public final class InputMasks {
 
     private static final class Mask implements UnaryOperator<TextFormatter.Change> {
 
-        // patterns gives the pattern for the characters so far, which the first ones may change
+        // patterns gives the pattern for the characters so far, which the first characters may change
         Mask(Function<String, String> patterns) {
             String first = patterns.apply("");
             if (first.chars().noneMatch(Mask::isSlot)) {
@@ -183,7 +183,7 @@ public final class InputMasks {
             String pattern = patterns.apply(typed(old));
             int start = change.getRangeStart();
             int end = change.getRangeEnd();
-            // a backspace over separators only takes the character before them
+            // a backspace over separators only deletes the character before them
             if (change.getText().isEmpty() && end > start && kept(pattern, old, start, end).isEmpty()) {
                 while (start > 0 && kept(pattern, old, start - 1, start).isEmpty()) {
                     start--;
@@ -201,7 +201,7 @@ public final class InputMasks {
             return change;
         }
 
-        // a text in the mask's form by its slots, any other by its letters and digits
+        // a text in the mask's form is read by its slots, any other by its letters and digits
         String unmasked(String text) {
             String kept = kept(patterns.apply(typed(text)), text, 0, text.length());
             return mask(kept, new int[]{0}).equals(text) ? kept : typed(text);
@@ -211,7 +211,7 @@ public final class InputMasks {
             return patterns.apply("").chars().filter(Mask::isSlot).allMatch(slot -> slot == DIGIT);
         }
 
-        // the characters of the field's text in its slots, those of a separator's place left out
+        // the characters of the field's text in its slots, leaving out those in a separator's place
         private static String kept(String pattern, String text, int from, int to) {
             var kept = new StringBuilder();
             for (int i = from; i < to; i++) {
@@ -233,8 +233,8 @@ public final class InputMasks {
             return typed.toString();
         }
 
-        // The characters into the slots in order, those that do not fit theirs left out, with the separators up to
-        // the last filled slot. The caret moves from after that many characters to its place in the masked text.
+        // Puts the characters into the slots in order, leaving out those that do not fit theirs, with the separators up
+        // to the last filled slot. The caret moves from after that many characters to its place in the masked text.
         private String mask(String characters, int[] caret) {
             String pattern = patterns.apply(characters);
             var masked = new StringBuilder();

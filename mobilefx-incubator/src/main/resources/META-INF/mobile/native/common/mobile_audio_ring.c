@@ -3,7 +3,7 @@
 #include <stdatomic.h>
 #include <string.h>
 
-// One writer and one reader: the writer owns head, the reader tail, both counting samples and wrapping
+// One writer and one reader: the writer owns head and the reader tail, both counting samples and wrapping
 // with the unsigned difference
 typedef struct {
     int16_t samples[MOBILE_AUDIO_RING_SAMPLES];
@@ -12,7 +12,7 @@ typedef struct {
     _Atomic long long dropped;
 } audio_ring;
 
-// MobileAudio.read's, and the recording's, which the writer fills only while recording is set
+// The ring of MobileAudio.read, and the recording's, which the writer fills only while recording is set
 static audio_ring stream_ring;
 static audio_ring file_ring;
 static _Atomic int recording = 0;
@@ -21,8 +21,8 @@ static int ring_channels = 1;
 static int ring_rate = 48000;
 static _Atomic int interrupted = 0;
 
-// The sample index and capture time of the stream ring's last write's first frame, under a sequence count that
-// is odd while the writer changes them
+// The sample index and capture time of the first frame of the stream ring's last write, under a sequence count
+// that is odd while the writer changes them
 static _Atomic uint32_t stamp_sequence = 0;
 static _Atomic uint32_t stamp_index = 0;
 static _Atomic long long stamp_nanos = 0;
@@ -37,7 +37,7 @@ void mobile_audio_ring_reset(int channels, int sample_rate) {
     atomic_store_explicit(&stream_ring.head, 0, memory_order_relaxed);
     atomic_store_explicit(&stream_ring.tail, 0, memory_order_relaxed);
     atomic_store_explicit(&stream_ring.dropped, 0, memory_order_relaxed);
-    // the file ring's dropped frames count for the whole recording, which goes on after a restart
+    // the file ring's dropped frames count for the whole recording, which continues after a restart
     atomic_store_explicit(&file_ring.head, 0, memory_order_relaxed);
     atomic_store_explicit(&file_ring.tail, 0, memory_order_relaxed);
     atomic_store_explicit(&stamp_index, 0, memory_order_relaxed);

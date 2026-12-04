@@ -1,16 +1,16 @@
 // Android natives of MobileFiles, linked into the image. The share sheet, the document and photo
-// pickers and the provider behind a share are Dalvik's (DalvikFiles in the dalvik directory), which reports the
-// picked copies on Android's main thread.
+// pickers, and the provider behind a share are handled in Dalvik (DalvikFiles in the dalvik directory), which
+// reports the picked copies on Android's main thread.
 
 #include <jni.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobile_files_pick and mobile_files_pick_photos hand over
+// Entry points of the image, passed by mobile_files_pick and mobile_files_pick_photos
 typedef void (*OnPicked)(void *thread, long long request, char *path);
 typedef void (*OnPickDone)(void *thread, long long request);
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them
 static OnPicked onPicked;
 static OnPickDone onPickDone;
 
@@ -34,7 +34,7 @@ static jobjectArray toDalvikArray(JNIEnv *dalvikEnv, char **strings, int count) 
     return result;
 }
 
-// MobileFiles.isAvailable in the image calls this directly
+// Called by MobileFiles.isAvailable
 int mobile_files_is_available(void) {
     int attached;
     jmethodID id;
@@ -47,7 +47,7 @@ int mobile_files_is_available(void) {
     return result;
 }
 
-// MobileFiles.shareFiles in the image calls this directly
+// Called by MobileFiles.shareFiles
 void mobile_files_share(char **paths, int count, char *subject) {
     int attached;
     jmethodID id;
@@ -63,7 +63,7 @@ void mobile_files_share(char **paths, int count, char *subject) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MobileFiles.shareText in the image calls this directly
+// Called by MobileFiles.shareText
 void mobile_files_share_text(char *text, char *subject) {
     int attached;
     jmethodID id;
@@ -79,7 +79,7 @@ void mobile_files_share_text(char *text, char *subject) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// MobileFiles.pickFiles in the image calls this directly
+// Called by MobileFiles.pickFiles
 int mobile_files_pick(char *directory, char **extensions, int count, long long request,
         OnPicked pickedUpcall, OnPickDone pickDoneUpcall) {
     onPicked = pickedUpcall;
@@ -103,7 +103,7 @@ int mobile_files_pick(char *directory, char **extensions, int count, long long r
     return shown;
 }
 
-// MobileFiles.pickPhotos in the image calls this directly
+// Called by MobileFiles.pickPhotos
 int mobile_files_pick_photos(char *directory, int maxCount, long long request,
         OnPicked pickedUpcall, OnPickDone pickDoneUpcall) {
     onPicked = pickedUpcall;

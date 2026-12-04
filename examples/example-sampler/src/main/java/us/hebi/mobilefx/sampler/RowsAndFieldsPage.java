@@ -26,9 +26,13 @@ import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 
 /**
- * Edge cases of bars, rows and fields: pushed pages with a title graphic, a contextual bar and a subtitle below a large
- * title, a FormField with a placeholder and without, ListItem content and wide trailing nodes beside long titles and
- * values, and overlays from a dark-scheme container and from outside it
+ * Edge cases of bars, rows, and fields:
+ * <ul>
+ * <li>pushed pages with a title graphic, a contextual bar, and a subtitle below a large title,
+ * <li>a FormField with a placeholder and without,
+ * <li>ListItem content and wide trailing nodes beside long titles and values,
+ * <li>and overlays from a dark-scheme container and from outside it.
+ * </ul>
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -40,8 +44,8 @@ final class RowsAndFieldsPage {
         return page;
     }
 
-    // pushed pages: a graphic before the title, a graphic in place of an empty title, a switch that turns the bar
-    // contextual, which hides the graphic, and a subtitle below a large title that collapses into the bar's
+    // Pushed pages: a graphic before the title, a graphic in place of an empty title, a switch that turns the bar
+    // contextual and hides the graphic, and a subtitle below a large title that collapses into the bar's subtitle.
     private static Region titleGraphics() {
         var withTitle = new Button("Graphic and title");
         withTitle.setOnAction(event -> {
@@ -134,7 +138,7 @@ final class RowsAndFieldsPage {
         return section("ListItem content and trailing", new VBox(update, two, range, wifi, volume, speed));
     }
 
-    // the same row in a dark-scheme container and outside it, whose overlays take the scheme of where they come from
+    // the same row in a dark-scheme container and outside it, each with overlays in the scheme of where they come from
     private static Region scopedScheme() {
         var dark = new Card(Card.Kind.FILLED, schemeRow("In a dark container"));
         dark.getStyleClass().add(Styles.DARK_SCHEME);

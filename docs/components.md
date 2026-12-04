@@ -4,10 +4,10 @@ This page lists every MobileFX control with its closest counterpart in UIKit, Sw
 
 How to read the tables:
 
-- Each control covers one concept on both platforms. Where a platform has a matching component, the control takes that platform's form. Where it has none, the control takes the nearest form that still feels native, and the Notes column says which platform the idea was borrowed from.
-- **Stock** marks a plain JavaFX control from `javafx.scene.control` that the theme restyles. All other names are classes in `us.hebi.mobilefx.controls`.
+- Each control covers one concept on both platforms. Where a platform has a matching component, the control takes that platform's form. Where it has none, the control takes the nearest form that still feels native, and the Notes column says which platform that form comes from.
+- **Stock** marks a plain JavaFX control from `javafx.scene.control`, restyled by the theme. All other names are classes in `us.hebi.mobilefx.controls`.
 - A `-` means that the toolkit has no such component, and `~` marks the closest match where there is no exact equivalent.
-- The Flutter column names the Material widget first and the Cupertino widget after the slash.
+- The Flutter column lists the Material widget first and the Cupertino widget after the slash.
 
 The pictures show the sampler's page for each group, with iOS on the left and Android on the right. The sampler exported all of them on an iPhone 14 Pro, so the Android pictures have an iPhone's screen size and status bar. Each control's own picture is in the [controls reference](../mobilefx-controls/README.md).
 
@@ -88,9 +88,9 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ComboBox` (stock) | pop-up `UIButton` | `Picker` with the menu style | `ExposedDropdownMenuBox` | `DropdownMenu` / - | |
 | `ChoiceBox` (stock) | pop-up `UIButton` | `Picker` with the menu style | `ExposedDropdownMenuBox` | `DropdownButton` / - | |
 | `ContextMenu` (stock), `Menus` | `UIMenu`, `UIContextMenuInteraction` | `Menu`, `contextMenu` | `DropdownMenu`, `DropdownMenuItem` | `MenuAnchor` / `CupertinoContextMenu` | shown inside the scene, also with a preview of the pressed node |
-| `Spinner` (stock) | `UIStepper` | `Stepper` | - | - | minus and plus around the value. Android borrows it |
-| `WheelPicker` | `UIPickerView` | `Picker` with the wheel style | - | `ListWheelScrollView` / `CupertinoPicker` | iOS's. Android borrows it |
-| `ColorGrid` | the grid of `UIColorPickerViewController` | `ColorPicker` | - | - | iOS's. Android borrows it |
+| `Spinner` (stock) | `UIStepper` | `Stepper` | - | - | minus and plus around the value, also on Android |
+| `WheelPicker` | `UIPickerView` | `Picker` with the wheel style | - | `ListWheelScrollView` / `CupertinoPicker` | iOS's, also on Android |
+| `ColorGrid` | the grid of `UIColorPickerViewController` | `ColorPicker` | - | - | iOS's, also on Android |
 
 ## Date and time
 
@@ -103,7 +103,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `DatePickerDialog` | - | - | `DatePickerDialog` | `showDatePicker` / - | Material's. The `DatePicker` opens it on Android |
 | `TimePicker` | `UIDatePicker` in time mode | `DatePicker` with hour and minute | `TimePicker`, `TimeInput` | `showTimePicker` / `CupertinoDatePicker` in time mode | wheels on iOS, a field that opens the dial on Android |
 | `TimePickerDialog` | - | - | `TimePickerDialog` | `showTimePicker` / - | Material's |
-| `WheelDatePicker` | `UIDatePicker` with wheels | `DatePicker` with the wheel style | - | - / `CupertinoDatePicker` | iOS's. Android borrows it |
+| `WheelDatePicker` | `UIDatePicker` with wheels | `DatePicker` with the wheel style | - | - / `CupertinoDatePicker` | iOS's, also on Android |
 
 ## Sliders and progress
 
@@ -120,7 +120,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ProgressIndicator` (stock) | `UIActivityIndicatorView` | `ProgressView` | `CircularProgressIndicator` | `CircularProgressIndicator` / `CupertinoActivityIndicator` | |
 | `PullToRefresh` | `UIRefreshControl` | `refreshable` | `PullToRefreshBox` | `RefreshIndicator` / `CupertinoSliverRefreshControl` | |
 | `Skeleton` | - | `redacted(reason: .placeholder)` | - | - | SwiftUI's. Placeholders in place of text and pictures that still load |
-| `EmptyState` | `UIContentUnavailableConfiguration` | `ContentUnavailableView` | - | - | iOS's. Android borrows it |
+| `EmptyState` | `UIContentUnavailableConfiguration` | `ContentUnavailableView` | - | - | iOS's, also on Android |
 
 ## Lists
 
@@ -135,7 +135,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ListSection` | the section header of `UITableView` | the header of a `Section` | `stickyHeader` | - | stays at the top while its rows scroll |
 | `SwipeRow` | swipe actions (`UIContextualAction`) | `swipeActions` | `SwipeToDismissBox` | `Dismissible` / - | |
 | `ListReorder` | the reorder control of `UITableView` | `onMove` | - | `ReorderableListView` / - | |
-| `SectionIndex` | `sectionIndexTitles` | - | - | - | iOS's A to Z strip. Android borrows it |
+| `SectionIndex` | `sectionIndexTitles` | - | - | - | iOS's A to Z strip, also on Android |
 
 ## Content
 
@@ -159,8 +159,8 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `Avatar`, `AvatarGroup` | the Contacts monogram | - | - | `CircleAvatar` / - | an extra: a picture or initials in a circle |
 | `Tag` | - | - | ~ `Badge` | ~ `Chip` / - | an extra: a small tinted status label |
 | `LicensesPage` | the Acknowledgements page of iOS apps | - | Android's open source licenses screen | `LicensePage` / - | after Flutter's |
-| `Tooltip` (stock) | - | `help` | `PlainTooltip` in a `TooltipBox` | `Tooltip` / - | Material's plain tooltip on a long press. An iPhone has none, so iOS borrows it |
-| `NativeView` | - | `UIViewRepresentable` | `AndroidView`, and `UIKitView` in Compose Multiplatform | `AndroidView` / `UiKitView` | a view of the platform below the scene, which shows through a hole at the node's place, such as `MapView`, `WebView`, `CameraView` and `MediaView` of `mobilefx-host` |
+| `Tooltip` (stock) | - | `help` | `PlainTooltip` in a `TooltipBox` | `Tooltip` / - | Material's plain tooltip on a long press. An iPhone has none, so iOS uses it too |
+| `NativeView` | - | `UIViewRepresentable` | `AndroidView`, and `UIKitView` in Compose Multiplatform | `AndroidView` / `UiKitView` | a view of the platform below the scene, showing through a hole at the node's place, such as `MapView`, `WebView`, `CameraView` and `MediaView` of `mobilefx-host` |
 
 ## Navigation
 
@@ -172,13 +172,13 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
-| `MobileApplication` | `UIApplicationDelegate` | `App` | the `Activity` that calls `setContent` | `runApp` | in `us.hebi.mobilefx.host`. `start(MobileRoot)` fills the root once. The host wires the theme to the phone's settings, keyboard, back and app state |
-| `MobileRoot` | the window's root view controller | the root of a `WindowGroup` | the content of `setContent` | `MaterialApp` / `CupertinoApp` | the root of the scene, with the layers that sheets, dialogs and menus show on |
+| `MobileApplication` | `UIApplicationDelegate` | `App` | the `Activity` that calls `setContent` | `runApp` | in `us.hebi.mobilefx.host`. `start(MobileRoot)` fills the root once. The host connects the theme to the phone's settings, keyboard, back, and app state |
+| `MobileRoot` | the window's root view controller | the root of a `WindowGroup` | the content of `setContent` | `MaterialApp` / `CupertinoApp` | the root of the scene, with the layers for sheets, dialogs, and menus |
 | `Shell` | `UITabBarController` with a `UINavigationController` per tab | `TabView` with a `NavigationStack` per tab | `NavigationBar` over a `NavHost` | `NavigationBar` with a `Navigator` / `CupertinoTabScaffold` | tabs, a stack of pages per tab, the transitions and the back gesture. A rail on wide screens |
 | `Page` | `UIViewController` | a view with `navigationTitle` and `toolbar` | `Scaffold` | `Scaffold` / `CupertinoPageScaffold` | one screen: top bar, content, bottom bar, floating action button. Built once and shown many times |
-| `TopAppBar` | `UINavigationBar` | `toolbar`, `navigationTitle` | `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar` | `AppBar`, `SliverAppBar` / `CupertinoNavigationBar`, `CupertinoSliverNavigationBar` | large title that collapses, subtitle, actions with overflow, selection mode |
+| `TopAppBar` | `UINavigationBar` | `toolbar`, `navigationTitle` | `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar` | `AppBar`, `SliverAppBar` / `CupertinoNavigationBar`, `CupertinoSliverNavigationBar` | collapsing large title, subtitle, actions with overflow, selection mode |
 | `BottomAppBar` | `UIToolbar` | `ToolbarItemGroup` at the bottom bar | `BottomAppBar` | `BottomAppBar` / - | |
-| `NavigationDrawer` | ~ the sidebar of `UISplitViewController` | ~ `NavigationSplitView` | `ModalNavigationDrawer`, `NavigationDrawerItem` | `NavigationDrawer` / - | Material's. iOS borrows it |
+| `NavigationDrawer` | ~ the sidebar of `UISplitViewController` | ~ `NavigationSplitView` | `ModalNavigationDrawer`, `NavigationDrawerItem` | `NavigationDrawer` / - | Material's, also on iOS |
 | `ListDetailPage` | `UISplitViewController` | `NavigationSplitView` | `ListDetailPaneScaffold` | - | a list beside its detail on a wide screen, one after the other on a phone |
 
 ## Dialogs, sheets and messages
@@ -189,8 +189,8 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 |---|---|---|---|---|---|
 | `SceneDialog` | `UIAlertController` as an alert | `alert` | `AlertDialog`, `BasicAlertDialog` | `AlertDialog` / `CupertinoAlertDialog` | takes a JavaFX `DialogPane`, also with fields |
 | `ActionSheet` | `UIAlertController` as an action sheet | `confirmationDialog` | `ModalBottomSheet` with a list of actions | `showModalBottomSheet` / `CupertinoActionSheet` | on iOS a popover from its button, on Android a bottom sheet |
-| `BottomSheet` | `UISheetPresentationController` | `sheet` with `presentationDetents` | `ModalBottomSheet` | `showModalBottomSheet` / `CupertinoSheetRoute` | detents, a drag handle, content that scrolls |
-| `SideSheet` | - | - | - | - | Material 3's modal side sheet, which Compose has no composable for. iOS borrows it |
+| `BottomSheet` | `UISheetPresentationController` | `sheet` with `presentationDetents` | `ModalBottomSheet` | `showModalBottomSheet` / `CupertinoSheetRoute` | detents, a drag handle, scrolling content |
+| `SideSheet` | - | - | - | - | Material 3's modal side sheet. Compose has no composable for it. Also on iOS |
 | `Popover` | `UIPopoverPresentationController` | `popover` | ~ a menu's surface | - | iOS's. At a phone's width it shows as a bottom sheet, as UIKit adapts its own |
 | `Snackbar` | - | - | `Snackbar`, `SnackbarHost` | `SnackBar` / - | Material's. On iOS a banner that slides down from the top |
 
@@ -198,7 +198,7 @@ All of these show inside the app's scene, on the layers of _MobileRoot_, and fol
 
 ## Building blocks
 
-These are not components of a native toolkit but the parts that the controls are made of. They are public so that an app can build its own controls from them:
+These are the parts the controls are built from. They are public so that an app can build its own controls from them:
 
 | MobileFX | Closest native idea | What it is |
 |---|---|---|
@@ -224,7 +224,7 @@ var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://exa
 
 ## Which skin a stock control gets
 
-The two stylesheets pick the skin of every control with `-fx-skin`. A stock control that is not listed below keeps JavaFX's own skin and is restyled by CSS alone. This is the case for `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu`, and `Tooltip`.
+The two stylesheets pick the skin of every control with `-fx-skin`. A stock control not listed below keeps JavaFX's own skin and is restyled by CSS alone. This is the case for `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu`, and `Tooltip`.
 
 | Control | iOS | Android |
 |---|---|---|
@@ -248,13 +248,13 @@ The two stylesheets pick the skin of every control with `-fx-skin`. A stock cont
 | `ScrollPane` | `ScrollingScrollPaneSkin` | `ScrollingScrollPaneSkin` |
 | `DialogPane` | `CupertinoButtonBarSkin` for its buttons | `MaterialButtonBarSkin` |
 
-`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView`, and `MenuBar` are not styled, because `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's. They then show in the theme's colors with Modena's shapes.
+`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView`, and `MenuBar` are not styled, because `TopAppBar` and `BottomAppBar`, `ListDetailPage`, and `ColorGrid` take their places. A view that uses these controls anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's. The controls then show in the theme's colors with Modena's shapes.
 
 ## Not covered yet
 
-The controls cover what a phone app is commonly made of in both toolkits, but not every component of either. These are the known gaps that an app is most likely to miss first:
+The controls cover what a phone app is commonly made of in both toolkits, but not every component of either. These are the known gaps an app is most likely to miss first:
 
-- Chrome for tablets and foldables, such as the wide navigation rail, the permanent and dismissible drawers, and a side sheet that is not modal. The regular rail does exist, and the _Shell_ shows it from the medium width on.
+- Chrome for tablets and foldables, such as the wide navigation rail, the permanent and dismissible drawers, and a non-modal side sheet. The regular rail does exist, and the _Shell_ shows it from the medium width on.
 - A step indicator for wizards, which Material calls a stepper. _Spinner_ is a different control, the minus and plus buttons of UIStepper.
 - A date range picker, a combined date and time picker, and a countdown timer.
 - A data table. `TableView` is styled but keeps JavaFX's skin, and `TreeTableView` is not styled.

@@ -39,8 +39,8 @@ final class AvatarsPage {
         return content;
     }
 
-    // a robot lab's robots and actuators with their pictures and a new robot with its initials: the sizes, a robot's
-    // row, and a stack of more robots than it shows
+    // A robot lab's robots and actuators with their pictures, and a new robot with its initials. The rows show the
+    // sizes, a robot's row, and a stack of more robots than it shows.
     private static Region avatars() {
         var small = avatar("Tready");
         small.setSize(Avatar.Size.SMALL);

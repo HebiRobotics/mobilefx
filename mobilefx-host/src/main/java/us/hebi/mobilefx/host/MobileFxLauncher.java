@@ -11,8 +11,8 @@ import us.hebi.mobilefx.host.internal.HostApplication;
 import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
- * Starts a JavaFX application in a library the host app loaded. The host calls mobilefx_host_launch
- * on a thread of its own after the start, with the name of the app's main class, the image's.
+ * Starts a JavaFX application in a library loaded by the host app. After the start the host calls
+ * mobilefx_host_launch on a thread of its own, with the name of the app's main class in the image.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -20,8 +20,8 @@ import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 public final class MobileFxLauncher {
 
     /**
-     * Launches the app from its main on every OS, blocks for the lifetime of the application. The default locale
-     * becomes the app's language of -Dmobile.app.languages for the phone's, English when it declares none
+     * Launches the app from its main on every OS, and blocks for the lifetime of the application. The default locale
+     * becomes the app's language from -Dmobile.app.languages for the phone's languages, English when it declares none
      */
     public static void launch(MobileApplication app, String[] args) {
         // A phone's mobile_platform_init sets it, before a background handler runs
@@ -57,7 +57,7 @@ public final class MobileFxLauncher {
     }
 
     // 0 once the application exited, 1 when it could not be loaded or the launch threw. Not an overload of
-    // launch, whose callers would need the types of the image's API on their class path
+    // launch, since its callers would need the types of the image's API on their class path
     @CEntryPoint(name = "mobilefx_host_launch")
     static int launchByName(IsolateThread thread, CCharPointer mainClass) {
         String name = CTypeConversion.toJavaString(mainClass);
@@ -78,11 +78,11 @@ public final class MobileFxLauncher {
         System.setProperty("glass.platform", "Monocle");
         // Skips the probes of the boards that come first in Monocle's default list
         System.setProperty("monocle.platform", "Android");
-        // No window manager, Prism presents after the last window and offsets each one itself
+        // No window manager, so Prism presents after the last window and offsets each one itself
         System.setProperty("use.egl", "true");
         // PlatformUtil.isEmbedded, read by Prism's texture settings and the skins' caching
         System.setProperty("com.sun.javafx.isEmbedded", "true");
-        // Monocle's touch device registers later, until then controls would see no touch
+        // Monocle's touch device registers later, and until then controls would see no touch
         System.setProperty("com.sun.javafx.touch", "true");
         // Quantum recognizes these gestures from touches only when asked
         System.setProperty("com.sun.javafx.gestures.zoom", "true");
@@ -92,7 +92,8 @@ public final class MobileFxLauncher {
         System.setProperty("monocle.input.touchRadius", "1");
         // MonocleGLDrawable clears to transparent instead of black after the swap, for the native views below
         System.setProperty("com.sun.javafx.transparentFramebuffer", "true");
-        // Text above the limit, 80 device px by default, is filled as paths every frame, M3's display sizes pass it at 3x
+        // Text above the limit, 80 device px by default, is filled as paths every frame. M3's display sizes pass it at
+        // 3x
         if (System.getProperty("prism.fontSizeLimit") == null) {
             System.setProperty("prism.fontSizeLimit", "200");
         }
@@ -100,7 +101,7 @@ public final class MobileFxLauncher {
 
     // Glass makes its own window in the host's scene and always reports touch
     private static void setIosProperties() {
-        // MobileOs, JavaFX itself knows iOS from os.name
+        // MobileOs, since JavaFX itself knows iOS from os.name
         System.setProperty("javafx.platform", "ios");
         // PlatformUtil.isEmbedded, read by Prism's texture settings and the skins' caching
         System.setProperty("com.sun.javafx.isEmbedded", "true");
@@ -108,7 +109,7 @@ public final class MobileFxLauncher {
         System.setProperty("com.sun.javafx.gestures.zoom", "true");
         System.setProperty("com.sun.javafx.gestures.rotate", "true");
         System.setProperty("com.sun.javafx.gestures.scroll", "true");
-        // Text above the limit, 80 device px by default, is filled as paths every frame, large titles pass it at 3x
+        // Text above the limit, 80 device px by default, is filled as paths every frame. Large titles pass it at 3x
         if (System.getProperty("prism.fontSizeLimit") == null) {
             System.setProperty("prism.fontSizeLimit", "200");
         }

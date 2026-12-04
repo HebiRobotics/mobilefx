@@ -10,10 +10,10 @@ import javafx.scene.layout.Region;
 import javafx.stage.WindowEvent;
 
 /**
- * A long-press tooltip on the tooltip layer of a {@link MobileRoot} instead of in its window: the stock
- * Tooltip's text and graphic in a label with its style classes, centered above its node, else below it,
- * inside the root, where {@link TooltipPress} puts the window. The Tooltip hears showing, shown, hiding and
- * hidden as from its window, its isShowing() stays false.
+ * A long-press tooltip on the tooltip layer of a {@link MobileRoot} instead of in its window. It shows the stock
+ * Tooltip's text and graphic in a label with its style classes. The label is centered above its node, otherwise
+ * below it, inside the root, where {@link TooltipPress} puts the window. The Tooltip still fires its showing, shown,
+ * hiding, and hidden events as from its window, but its isShowing() stays false.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -35,7 +35,7 @@ final class SceneTooltip extends Region implements LayerEntry {
 
     void show(MobileRoot root) {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWING));
-        // as the label of its window (TooltipSkin), less the font, which CSS sets on the label itself here
+        // as the label of its window (TooltipSkin), except for the font, which CSS sets on the label itself here
         label.getStyleClass().setAll(tooltip.getStyleClass());
         label.getStyleClass().add(TextRole.FOOTNOTE.getStyleClass());
         label.setStyle(tooltip.getStyle());
@@ -87,7 +87,7 @@ final class SceneTooltip extends Region implements LayerEntry {
         Bounds bounds = sceneToLocal(Nodes.sceneBounds(owner));
         double above = bounds.getMinY() - TooltipPress.GAP - height;
         double x = bounds.getCenterX() - width / 2;
-        // above only where it stays out of the status bar, else below
+        // above only where it stays out of the status bar, otherwise below
         var safe = Shell.safeArea(owner);
         double y = above >= (safe == null ? 0 : safe.getTop()) ? above : bounds.getMaxY() + TooltipPress.GAP;
         // inside the root, as the window stays on the screen

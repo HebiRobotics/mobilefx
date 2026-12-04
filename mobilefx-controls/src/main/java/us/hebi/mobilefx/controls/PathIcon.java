@@ -39,15 +39,15 @@ final class PathIcon implements Icon {
         // A shape the region scales gets an inner stroke, which leaves nothing of an open line (JDK-8088335)
         icon.setScaleShape(false);
         icon.setCenterShape(false);
-        // Prism rasterizes a stroked shape again for every frame, 2 to 3 ms an icon on the S20's Mali, a cached one
-        // draws a texture
+        // Prism rasterizes a stroked shape again for every frame, 2 to 3 ms an icon on the S20's Mali. A cached one
+        // draws a texture.
         icon.setCache(true);
         icon.widthProperty().addListener(observable -> shape.setContent(scaled(path, icon.getWidth() / VIEW_BOX)));
         icon.getStyleClass().addAll("icon", "icon-" + name);
         return icon;
     }
 
-    // The path with its lengths times the factor, an arc's rotation and flags stay as they are
+    // The path with its lengths times the factor. An arc's rotation and flags stay as they are.
     private static String scaled(String path, double factor) {
         var scaled = new StringBuilder();
         var tokens = TOKEN.matcher(path);

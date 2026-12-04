@@ -7,8 +7,8 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * A scan that MobileBluetooth.scan started. The system scans while any session is open, and
- * close() of the last one stops it.
+ * A scan started by MobileBluetooth.scan. The system scans while any session is open, and
+ * closing the last one stops it.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -27,8 +27,8 @@ public final class ScanSession implements AutoCloseable {
     }
 
     /**
-     * Stops reporting, also after a failure, and does nothing the second time. The listener is
-     * called no more, except by a call that its executor runs already
+     * Stops reporting, also after a failure. Does nothing the second time. The listener is not
+     * called again, except by a call its executor is already running
      */
     @Override
     public void close() {
@@ -54,7 +54,7 @@ public final class ScanSession implements AutoCloseable {
         }
     }
 
-    // Once, the session ends with it
+    // Once, and the session ends with it
     void fail(MobileServiceException failure) {
         if (open) {
             open = false;
@@ -62,7 +62,7 @@ public final class ScanSession implements AutoCloseable {
         }
     }
 
-    // As Listeners.deliver, whose threads have no Java frame below to catch what a listener throws
+    // As in Listeners.deliver, whose threads have no Java frame below to catch what a listener throws
     private void execute(Runnable call) {
         try {
             executor.execute(call);

@@ -19,9 +19,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * MobileAudio: asks for the microphone, starts 48 kHz mono on a reader thread and shows the
- * frames, the peak level, the dropped frames and the format, and records the capture into a WAV
- * or an AAC file meanwhile. The capture stops when the page leaves the scene.
+ * MobileAudio: asks for the microphone and starts 48 kHz mono on a reader thread. It shows the frames, the peak level,
+ * the dropped frames, and the format, and meanwhile records the capture into a WAV or an AAC file. The capture stops
+ * when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

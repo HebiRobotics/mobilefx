@@ -62,8 +62,8 @@ final class DateAndTimePage {
         return column(section("Inline calendar", "CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
     }
 
-    // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the
-    // snapshots do, first so that its calendar opens below it
+    // The variants of the pickers. The DatePicker whose calendar the phone checks open whole on the screen, as the
+    // snapshots do, comes first so that its calendar opens below it.
     static Region dateAndTimePickers() {
         var open = new DatePicker(LocalDate.of(2026, 10, 14));
         open.setId(OPEN);
@@ -77,7 +77,7 @@ final class DateAndTimePage {
         clock12.setUse24Hour(false);
         var date = new DatePicker();
         date.setValue(LocalDate.of(2026, 12, 31));
-        // Compose's dialog of Android's TimePicker by itself, on both platforms
+        // Compose's dialog for the Android TimePicker, by itself, on both platforms
         var dial = new Button("Pick a time");
         dial.setOnAction(event -> {
             var dialog = new TimePickerDialog(LocalTime.of(21, 45));

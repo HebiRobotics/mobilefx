@@ -1,7 +1,7 @@
 package us.hebi.mobile.platform;
 
 /**
- * Why a service could not do what was asked, for what the app cannot rule out before the call
+ * Why a service could not do what was asked, for failures the app cannot rule out before the call
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -9,13 +9,13 @@ package us.hebi.mobile.platform;
 public class MobileServiceException extends RuntimeException {
 
     public enum Reason {
-        /** the permission is not granted, checkPermission() says whether a request still asks */
+        /** the permission is not granted. checkPermission() tells whether a request still asks */
         NOT_PERMITTED,
-        /** the user switched it off in the system's settings, isEnabled() is false */
+        /** the user switched it off in the system's settings, so isEnabled() is false */
         DISABLED,
-        /** this phone, OS version or the desktop does not have it, isAvailable() is false */
+        /** this phone, OS version, or the desktop does not have it, so isAvailable() is false */
         UNAVAILABLE,
-        /** the system tried and did not succeed, the message is the system's and only for a log */
+        /** the system tried and did not succeed. The message is the system's and only for a log */
         FAILED
     }
 
@@ -25,7 +25,7 @@ public class MobileServiceException extends RuntimeException {
         this.reason = reason;
     }
 
-    /** A failure for the reason that another exception caused */
+    /** A failure for the reason, caused by another exception */
     public MobileServiceException(Reason reason, String message, Throwable cause) {
         super(message, cause);
         this.reason = reason;

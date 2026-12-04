@@ -22,7 +22,7 @@ import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.internal.gtk.GtkTouch;
 
 /**
- * The JavaFX application of a {@link MobileApplication}, which MobileFxLauncher hands over before the launch.
+ * The JavaFX application of a {@link MobileApplication}, passed by MobileFxLauncher before the launch.
  * Public with its constructor for Application.launch, not API.
  *
  * @author Florian Enner
@@ -82,9 +82,10 @@ public final class HostApplication extends Application {
         MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));
     }
 
-    // Monocle makes the focused window full screen only when the surface is redrawn (MonocleWindowManager.repaintFromNative),
-    // a first launch's redraws can all come before the stage shows and leave it at the scene's preferred size.
-    // A scene without a size of its own is laid out at that size once even when the stage has one
+    // Monocle makes the focused window full screen only when the surface is redrawn
+    // (MonocleWindowManager.repaintFromNative), a first launch's redraws can all come before the stage shows and leave
+    // it at the scene's preferred size. A scene without a size of its own is laid out at that size once even when the
+    // stage has one
     static void coverScreen(Stage stage, MobileRoot root, Rectangle2D screen) {
         stage.setScene(new Scene(root, screen.getWidth(), screen.getHeight()));
         stage.setX(screen.getMinX());
@@ -122,7 +123,7 @@ public final class HostApplication extends Application {
         });
     }
 
-    // [scene px] -Dmobilefx.safeArea's preview of a phone's, null for none
+    // [scene px] the preview of a phone's safe area from -Dmobilefx.safeArea, null for none
     static Insets safeArea(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -151,7 +152,7 @@ public final class HostApplication extends Application {
         return new IllegalArgumentException("mobilefx.safeArea takes iphone, android-tall or top,right,bottom,left in scene px, not '" + value + "'");
     }
 
-    // the start passes BACKGROUND and INACTIVE on iOS, the app hears of changes once it was active
+    // the start passes BACKGROUND and INACTIVE on iOS, so the app is told of changes once it was active
     static void changed(AppState old, AppState state) {
         if (!wasActive) {
             wasActive = state == AppState.ACTIVE;

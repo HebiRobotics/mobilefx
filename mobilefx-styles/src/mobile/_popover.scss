@@ -1,5 +1,5 @@
 // Popover: UIPopoverPresentationController's bubble with its arrow on iOS, about 13 pt corners and a
-// 26 x 13 pt arrow; on Android, where Material 3 has no popover, a menu's surface without the arrow
+// 26 x 13 pt arrow. On Android, where Material 3 has no popover, a menu's surface without the arrow
 // ($arrow-height 0). The layer's padding is the margin to the shell's edges, its scrim stays transparent.
 // -color-popover-bg fills the bubble and the arrow. At the compact width the content shows in a bottom
 // sheet ("popover-sheet") instead.

@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 
 /**
  * Looks up the nodes a user sees: in a scene, visible with all their parents, and of some size. Each byX returns the
- * one such node and throws with the matches on none or several, each allByX lists them in the scene graph's order.
+ * one such node, and throws with the matches for none or several. Each allByX lists them in the scene graph's order.
  * Each lays out the scene first, as a pulse does before a touch. FX thread only.
  *
  * @author Florian Enner
@@ -34,7 +34,7 @@ public final class Find {
     }
 
     /**
-     * Of the type only, e.g. the Button and not a Label with the same text
+     * Of the type only, such as the Button and not a Label with the same text
      */
     public static <T extends Node> T byText(Node root, String text, Class<T> type) {
         return one(root, type, "text \"" + text + "\"", matches(layOut(root), hasText(text)));
@@ -53,7 +53,7 @@ public final class Find {
     }
 
     /**
-     * By a CSS selector of {@link Node#lookupAll}, e.g. ".action-sheet .destructive"
+     * By a CSS selector of {@link Node#lookupAll}, such as ".action-sheet .destructive"
      */
     public static Node byStyle(Node root, String selector) {
         return byStyle(root, selector, Node.class);
@@ -80,7 +80,7 @@ public final class Find {
     }
 
     /**
-     * By {@link Node#getAccessibleText()}, e.g. of an icon button that a screen reader names
+     * By {@link Node#getAccessibleText()}, such as the text a screen reader reads for an icon button
      */
     public static Node byAccessibleText(Node root, String text) {
         return byAccessibleText(root, text, Node.class);
@@ -165,7 +165,8 @@ public final class Find {
                 + (laidOut != null && laidOut.isNeedsLayout() ? ", not laid out" : "");
     }
 
-    // the scene's CSS and layout as a pulse runs them before a touch, so a node added since the last one has its bounds
+    // the scene's CSS and layout as a pulse runs them before a touch, so a node added since the last pulse has its
+    // bounds
     private static Node layOut(Node root) {
         checkFxThread();
         if (root.getScene() != null) {

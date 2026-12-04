@@ -13,17 +13,17 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The platform views behind NativeViewHandle in the image: a module's Android class adds one and hands
- * the id to its Java side, the image places it in dp. Each view sits where the host's Parent puts it,
- * by default in the activity's content frame after the children it had. A view that goes with its activity is
- * created again in the app's next one, a Maps view at the position of its factory.
+ * The platform views behind NativeViewHandle in the image. A module's Android class adds a view and passes
+ * the id to its Java side, and the image places the view in dp. Each view sits where the host's Parent puts it,
+ * by default in the activity's content frame after its existing children. A view that goes away with its
+ * activity is created again in the app's next one, a Maps view at the position of its factory.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 public final class MobileNativeViews {
 
-    /** Creates the view on the UI thread, again in the next activity when it went with its own */
+    /** Creates the view on the UI thread, again in the next activity when the view went away with its activity */
     public interface Factory {
 
         View create(Activity activity);
@@ -35,7 +35,7 @@ public final class MobileNativeViews {
 
         void close(View view);
 
-        /** The view went with its activity, on the UI thread. The id stays and the factory runs again in the next activity */
+        /** The view went away with its activity, on the UI thread. The id stays and the factory runs again in the next activity */
         default void lost(View view) {
         }
 
@@ -48,14 +48,14 @@ public final class MobileNativeViews {
 
     }
 
-    /** Where the views go that are created from now on. On the UI thread, before the image adds any */
+    /** Where views created from now on go. On the UI thread, before the image adds any */
     public static void setParent(Parent parent) {
         MobileNativeViews.parent = parent;
     }
 
     /**
-     * Adds a view that the factory creates on the UI thread, right away when called there, once the app
-     * has an activity. The closer, null for none, runs once when the id is closed. On any thread.
+     * Adds a view that the factory creates on the UI thread once the app has an activity, right away
+     * when called on the UI thread. The closer, null for none, runs once when the id is closed. On any thread.
      *
      * @return the view's id at once, which starts at 1 and is never reused
      */
@@ -92,7 +92,7 @@ public final class MobileNativeViews {
         return false;
     }
 
-    // NativeViewHandle.setFrame in the image, on any of its threads
+    // Called by NativeViewHandle.setFrame in the image, on any of its threads
     static void setFrame(final int id, final double x, final double y, final double width, final double height) {
         afterAdd(id, new Runnable() {
             @Override
@@ -106,7 +106,7 @@ public final class MobileNativeViews {
         });
     }
 
-    // NativeViewHandle.setShown in the image, on any of its threads
+    // Called by NativeViewHandle.setShown in the image, on any of its threads
     static void setShown(final int id, final boolean shown) {
         afterAdd(id, new Runnable() {
             @Override
@@ -120,7 +120,7 @@ public final class MobileNativeViews {
         });
     }
 
-    // NativeViewHandle.setInteractive in the image, on any of its threads. Only the touches read it
+    // Called by NativeViewHandle.setInteractive in the image, on any of its threads. Only the touches read it
     static void setInteractive(final int id, final boolean interactive) {
         afterAdd(id, new Runnable() {
             @Override
@@ -133,7 +133,7 @@ public final class MobileNativeViews {
         });
     }
 
-    // NativeViewHandle.close in the image, on any of its threads
+    // Called by NativeViewHandle.close in the image, on any of its threads
     static void close(final int id) {
         afterAdd(id, new Runnable() {
             @Override
@@ -152,7 +152,7 @@ public final class MobileNativeViews {
         });
     }
 
-    // MobileHost's current activity resumed: creates the views that wait for one
+    // MobileHost's current activity resumed: creates the views waiting for one
     static void activityResumed() {
         for (int id : new ArrayList<>(entries.keySet())) { // a factory may add or close views
             Entry entry = entries.get(id);
@@ -170,7 +170,7 @@ public final class MobileNativeViews {
                 return; // waits for a later call
             }
             entry.view = entry.factory.create(activity);
-            // the view goes with its activity's window, the entry waits for the next activity
+            // the view goes away with its activity's window, and the entry waits for the next activity
             entry.view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View view) {
@@ -178,7 +178,7 @@ public final class MobileNativeViews {
 
                 @Override
                 public void onViewDetachedFromWindow(View view) {
-                    // gone with its activity, close already removed the entry and ran the closer
+                    // gone with its activity, and close already removed the entry and ran the closer
                     Entry gone = entries.get(id);
                     if (gone == null || gone.view != view) {
                         return;
@@ -190,7 +190,8 @@ public final class MobileNativeViews {
                     update(id, gone); // at once when another activity resumed before this one went, else on the next
                 }
             });
-            // the whole content size until the first frame: a WebView that lays its page out at 1x1 keeps it zoomed in
+            // the whole content size until the first frame, since a WebView that lays its page out at 1x1 keeps it
+            // zoomed in
             parent.add(activity, entry.view, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -218,7 +219,7 @@ public final class MobileNativeViews {
         }
     }
 
-    // An add from another thread is posted before its id is known, so a call that misses here goes after it
+    // An add from another thread is posted before its id is known, so a call that misses here is posted after it
     private static void afterAdd(int id, Runnable task) {
         if (Looper.myLooper() == Looper.getMainLooper() && entries.containsKey(id)) {
             task.run();

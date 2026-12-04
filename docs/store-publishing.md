@@ -4,7 +4,7 @@ This page describes the sampler's own release process. It shows how this reposit
 
 Two scripts build the sampler for the stores, and two reusable GitHub workflows upload it. `scripts/ci/android-release.sh` builds the Android image with Maven and the release bundle with Gradle, and then checks the bundle for 16 KB pages. `scripts/ci/ios-release.sh` builds the iOS framework with Maven, archives the app with Xcode, and hands it to App Store Connect.
 
-`.github/workflows/publish-android.yml` and `publish-ios.yml` run these scripts on GitHub's runners and upload the results. `publish-sampler.yml` calls both for `examples/example-sampler` when it is run by hand. The pipeline has not shipped a build yet, and the `v*` tag trigger returns after a first green manual run. The same scripts also run on a workstation, so a release build looks the same wherever it was made.
+`.github/workflows/publish-android.yml` and `publish-ios.yml` run these scripts on GitHub's runners and upload the results. `publish-sampler.yml` calls both for `examples/example-sampler` when it is run by hand. The pipeline has not shipped a build yet. A trigger on `v*` tags will be added after the first successful manual run. The same scripts also run on a workstation, so a release build looks the same wherever it was made.
 
 Some of the setup happens once by hand in Play Console and App Store Connect, because neither store lets you create a new app from CI. This guide walks through the setup in order: the ids, Google Play, App Store Connect, GitHub, and cutting a release.
 
@@ -12,9 +12,9 @@ Some of the setup happens once by hand in Play Console and App Store Connect, be
 
 The Android build runs on Linux x86_64 with the Oracle GraalVM of `graalvm.version` in the root pom (25.6), the Android NDK r29 in `ANDROID_NDK_HOME`, and an Android SDK in `ANDROID_HOME`, as [Building](building.md#android) describes. The iOS build runs on an Apple Silicon Mac with the same GraalVM for macOS and with Xcode 26 or later, which App Store Connect requires for uploads.
 
-The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs`, and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the one the pom names, because jdk-mobile-libs only fits the GraalVM it was built for.
+The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs`, and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the one set in the pom, because jdk-mobile-libs only fits the GraalVM it was built for.
 
-The workflows use the larger runners of the HebiRobotics organization. These are `ubuntu-22.04-8core` for Android and `macos-15-xlarge` for iOS. On the Mac runner, the workflow selects Xcode 26.3, because the image's default is still Xcode 16. GraalVM comes from `graalvm/setup-graalvm`, and the NDK comes from the runner's `sdkmanager`. A fork outside the organization changes `runs-on` to runners it has.
+The workflows use the larger runners of the HebiRobotics organization. These are `ubuntu-22.04-8core` for Android and `macos-15-xlarge` for iOS. On the Mac runner, the workflow selects Xcode 26.3, because the runner image's default is still Xcode 16. GraalVM comes from `graalvm/setup-graalvm`, and the NDK comes from the runner's `sdkmanager`. A fork outside the organization changes `runs-on` to runners it has.
 
 Locally, the scripts take the same environment variables as in CI:
 
@@ -31,7 +31,7 @@ Without an upload key, the Android bundle is signed with the debug key. Play rej
 
 ## Picking the ids
 
-Play knows an app by its application id, and Apple knows it by its bundle id. Both are permanent once the first build is uploaded, so pick them before anything else. The sampler uses `us.hebi.mobilefx.sampler` for both. The id lives in the app's build files, as `applicationId` in `android/app/build.gradle.kts` and as `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project. The workflows take the same id from the repository variables `ANDROID_APPLICATION_ID` and `IOS_BUNDLE_ID`. The Android upload uses it to name the Play app, and the iOS build stops when the archive's bundle id differs.
+Play knows an app by its application id, and Apple knows it by its bundle id. Both are permanent once the first build is uploaded, so pick them before anything else. The sampler uses `us.hebi.mobilefx.sampler` for both. The id is set in the app's build files, as `applicationId` in `android/app/build.gradle.kts` and as `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project. The workflows take the same id from the repository variables `ANDROID_APPLICATION_ID` and `IOS_BUNDLE_ID`. The Android upload uses it to name the Play app, and the iOS build stops when the archive's bundle id differs.
 
 ## Google Play
 
@@ -46,7 +46,7 @@ keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096
 Then, in Play Console:
 
 1. Create the app under All apps, Create app. Give it a name, a default language, app or game, and free or paid.
-2. Build a signed bundle locally with the upload key, and upload it by hand to a new internal testing release. Play only knows the application id after this first upload, and the API that the workflow uses cannot create an app.
+2. Build a signed bundle locally with the upload key, and upload it by hand to a new internal testing release. Play only knows the application id after this first upload, and the API used by the workflow cannot create an app.
 3. Accept Play App Signing when the first release asks for it. Google then keeps the app signing key, and the upload key becomes the one registered for uploads.
 4. Add testers to the internal track, either up to 100 email addresses or a Google group, and share the opt-in link.
 
@@ -72,7 +72,7 @@ gcloud iam service-accounts add-iam-policy-binding play-publisher@PROJECT.iam.gs
   --member=principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/HebiRobotics/mobilefx
 ```
 
-The provider's full name, `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/mobilefx`, goes into the variable `GCP_WORKLOAD_IDENTITY_PROVIDER`, and the service account's email goes into `GCP_SERVICE_ACCOUNT`. The simpler way is a JSON key of the service account, which you create under its Keys tab. Its content goes into the secret `PLAY_SERVICE_ACCOUNT_JSON`. The workflow uses workload identity when `GCP_WORKLOAD_IDENTITY_PROVIDER` is set, and the JSON key otherwise.
+The provider's full name, `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/mobilefx`, goes into the variable `GCP_WORKLOAD_IDENTITY_PROVIDER`, and the service account's email goes into `GCP_SERVICE_ACCOUNT`. The simpler way is a JSON key of the service account, created under the service account's Keys tab. The key's content goes into the secret `PLAY_SERVICE_ACCOUNT_JSON`. The workflow uses workload identity when `GCP_WORKLOAD_IDENTITY_PROVIDER` is set, and the JSON key otherwise.
 
 Play has the tracks internal, alpha (closed testing), beta (open testing), and production. A manual run of `publish-sampler.yml` uploads to the track it is given, which is internal by default. As long as the app has never been published, Play only accepts releases as drafts. Until then, set the variable `ANDROID_RELEASE_STATUS` to `draft`, and roll the drafts out by hand. When the production upload fails with "Precondition check failed", the app still lacks either a release on an earlier track or a part of its store listing.
 
@@ -84,7 +84,7 @@ Publishing for iOS requires a membership in the Apple Developer Program, and the
 2. Create the app record in App Store Connect under Apps, New App, with that bundle id, a name, the primary language, and a SKU of your choice.
 3. Create an API key under Users and Access, Integrations, App Store Connect API, as a team key with the Admin role. Download the `.p8` file, which is offered only once, and note the key id and the issuer id shown above the list.
 
-The workflow signs with Xcode's automatic signing and the API key, so no certificate or provisioning profile is kept in GitHub. Xcode creates the profiles it needs. The export signs the app with a cloud-managed distribution certificate that Apple keeps, and that requires a key with access to it, as an Admin key has. If the export's upload fails on a runner, setting `IOS_UPLOAD_TOOL` to `altool` exports an `.ipa` and uploads it with `xcrun altool` instead.
+The workflow signs with Xcode's automatic signing and the API key, so no certificate or provisioning profile is kept in GitHub. Xcode creates the profiles it needs. The export signs the app with a cloud-managed distribution certificate kept by Apple. That requires a key with access to it, such as an Admin key. If the export's upload fails on a runner, setting `IOS_UPLOAD_TOOL` to `altool` exports an `.ipa` and uploads it with `xcrun altool` instead.
 
 An uploaded build appears in TestFlight once App Store Connect has processed it. Internal testers are users of the App Store Connect team, up to 100, and they get builds without a review. External testers, up to 10,000, are invited by email or a public link. The first build of each version goes through Beta App Review before they get it. A public link belongs to an external group, and it works once a build of the group has passed that review. A group with automatic distribution gets each new build without a click.
 
@@ -94,7 +94,7 @@ Testing runs send the sampler to TestFlight testers. A production run also submi
 
 ## GitHub
 
-The workflows keep the store credentials in four environments, which a repository admin creates under Settings, Environments:
+The workflows keep the store credentials in four environments. A repository admin creates them under Settings, Environments:
 
 - `android-internal`, for uploads to the internal, alpha, and beta tracks.
 - `android-production`, for uploads to production, with required reviewers.
@@ -131,7 +131,7 @@ The organization has to allow the repository to use its larger runners. This is 
 
 ## Cutting a release
 
-A release starts from a tag on a commit whose root pom carries the release version. The tag is `v` followed by exactly that version. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix. A tag therefore has one to three numbers, such as `v0.1.0` or `v0.1.0-rc1`. A tag that does not match the root pom's version fails the run. A run without a tag takes the root pom's version as it is, which is `0.1.0-SNAPSHOT` today, and `scripts/ci/version.sh` reduces it to `0.1.0` for iOS.
+A release starts from a tag on a commit whose root pom carries the release version. The tag is `v` followed by exactly that version. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix. A tag therefore has one to three numbers, such as `v0.1.0` or `v0.1.0-rc1`. A tag that does not match the root pom's version fails the run. A run without a tag takes the root pom's version as it is, currently `0.1.0-SNAPSHOT`, and `scripts/ci/version.sh` reduces it to `0.1.0` for iOS.
 
 The version code on Android and the build number on iOS are the workflow's run number plus `VERSION_CODE_OFFSET`. Both stores refuse a number they have seen before. When the workflow is recreated, or the numbers collide for another reason, raise the offset past the highest uploaded number.
 
@@ -147,7 +147,7 @@ gh workflow run publish-sampler.yml --ref v0.1.0 -f track=production
 gh workflow run publish-sampler.yml --ref v0.1.0 -f track=beta -f platforms=android
 ```
 
-A production run waits for the reviewers of `android-production` and `app-store`. On Android, the release goes out with the status in `ANDROID_RELEASE_STATUS`. On iOS, the build lands in App Store Connect, where you submit it for review by hand. Each run keeps the bundle and the `.ipa` as artifacts for 30 days, and the R8 mapping and the dSYMs for 90 days.
+A production run waits for the reviewers of `android-production` and `app-store`. On Android, the release goes out with the status in `ANDROID_RELEASE_STATUS`. On iOS, the build goes to App Store Connect, where you submit it for review by hand. Each run keeps the bundle and the `.ipa` as artifacts for 30 days, and the R8 mapping and the dSYMs for 90 days.
 
 ## An app of your own
 
@@ -183,10 +183,10 @@ android {
 
 The image links with 16 KB pages through `-H:NativeLinkerOption=-Wl,-z,max-page-size=16384` in the pom's android profile. Google Play requires this of apps for Android 15 and later. `check-16kb.sh` checks every library of a bundle, APK, or AAR for it.
 
-The Xcode project needs an `ios/ExportOptions.plist` like the sampler's, in which `ios-release.sh` fills in the team. It also needs a `PrivacyInfo.xcprivacy` in the app target's resources. Apple rejects uploads that use an API from its list of required-reason APIs without declaring a reason for it. These are the ones that the modules and the image bring:
+The Xcode project needs an `ios/ExportOptions.plist` like the sampler's. `ios-release.sh` fills in the team. The project also needs a `PrivacyInfo.xcprivacy` in the app target's resources. Apple rejects uploads that use an API from its list of required-reason APIs without declaring a reason for it. These are the ones brought by the modules and the image:
 
-- The JDK's file natives in every image call `stat` and `statfs`. They need `NSPrivacyAccessedAPICategoryFileTimestamp` with reason `C617.1` and `NSPrivacyAccessedAPICategoryDiskSpace` with reason `E174.1`.
+- The JDK's native file code in every image calls `stat` and `statfs`. They need `NSPrivacyAccessedAPICategoryFileTimestamp` with reason `C617.1` and `NSPrivacyAccessedAPICategoryDiskSpace` with reason `E174.1`.
 - `mobilefx-platform` and the GraalVM runtime read `mach_absolute_time`, and _MobileLocation_ reads the system uptime. Both need `NSPrivacyAccessedAPICategorySystemBootTime` with reason `35F9.1`.
 - _MobileSettings_ in `mobilefx-platform` keeps its values in `NSUserDefaults`. The native code of `mobilefx-platform` is linked into every image in full, whether or not the app uses the settings. Every app therefore declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
 
-An app's own code may add more. `ios-release.sh` lists the required-reason C functions and classes that it finds in the archived app and its frameworks. That list shows the file and disk space APIs, `mach_absolute_time`, and `NSUserDefaults`. Methods such as the system uptime do not appear there.
+An app's own code may add more. `ios-release.sh` lists the required-reason C functions and classes it finds in the archived app and its frameworks. That list shows the file and disk space APIs, `mach_absolute_time`, and `NSUserDefaults`. Calls such as the one for the system uptime do not appear in it.

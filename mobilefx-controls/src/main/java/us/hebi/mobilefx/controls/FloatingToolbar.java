@@ -16,20 +16,20 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar and UIToolbar's floating bar of
- * iOS 26 (UIKit's _UIFloatingBarContainerView, one glass capsule per item group): a few actions of a page, usually
- * IconButtons, in one pill over the content, a row or by {@link #orientationProperty()} a column, with an optional FAB
- * after it, to the right or below. IconButtons and icon-only MenuButtons take the toolbar's item size and colors,
- * other items keep their own. A ToolBar with its own skin and the style class "floating-toolbar": it has no overflow
- * menu, the pill is as long as its items. A spacer among the items of a row, an empty Region but no Control with
- * {@code HBox.setHgrow(spacer, Priority.ALWAYS)} as in a ToolBar, splits them into groups and makes the toolbar
- * :grouped: on iOS each group is its own capsule and the toolbar spans the width it is given, the capsules 28 pt inside
- * its ends as UIToolbar's, on Android the spacer is space in the one pill at its preferred width. Collapsed by
- * {@link #expandedProperty()} the pill shrinks into the FAB and leaves it alone, on Android the FAB grows to the medium
- * size meanwhile as Compose's. {@link Styles#VIBRANT} takes Material 3's vibrant colors, iOS keeps its capsule.
- * Touches beside the pill and the FAB reach the content below. A spacer's hgrow counts as it is added. A
- * {@link Page#floatingToolbarProperty() page's} floating toolbar can leave the screen as the page scrolls by
- * {@link #scrollBehaviorProperty()}.
+ * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar. On iOS it is UIToolbar's floating
+ * bar of iOS 26 (UIKit's _UIFloatingBarContainerView, one glass capsule per item group). It holds a few actions of a
+ * page, usually IconButtons, in one pill over the content. The pill is a row, or a column by
+ * {@link #orientationProperty()}, with an optional FAB after it, to the right or below. IconButtons and icon-only
+ * MenuButtons take the toolbar's item size and colors, other items keep their own. A ToolBar with its own skin and the
+ * style class "floating-toolbar". It has no overflow menu, and the pill is as long as its items. A spacer splits the
+ * items of a row into groups and makes the toolbar :grouped. A spacer is an empty Region, not a Control, with
+ * {@code HBox.setHgrow(spacer, Priority.ALWAYS)} as in a ToolBar. On iOS each group is its own capsule, and the toolbar
+ * spans the width it is given, with the capsules 28 pt inside its ends as in UIToolbar. On Android the spacer is space
+ * in the one pill at its preferred width. Collapsed by {@link #expandedProperty()}, the pill shrinks into the FAB and
+ * leaves only the FAB. On Android the FAB meanwhile grows to the medium size, as in Compose. {@link Styles#VIBRANT}
+ * takes Material 3's vibrant colors, while iOS keeps its capsule. Touches beside the pill and the FAB reach the content
+ * below. A spacer's hgrow is read when it is added. A {@link Page#floatingToolbarProperty() page's} floating toolbar
+ * can leave the screen as the page scrolls, by {@link #scrollBehaviorProperty()}.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -39,10 +39,10 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 public class FloatingToolbar extends ToolBar {
 
     /**
-     * Material 3's scroll behaviors of the floating toolbar: PINNED stays, EXIT_ALWAYS goes down off the screen with
-     * the finger as the page scrolls down and comes back with it on any scroll up, and at rest shows or hides whole,
-     * whichever is nearer, as Compose's exitAlwaysScrollBehavior (FloatingToolbar.kt:722-735, androidx-main 0fdef378),
-     * after going on with a fling that the page's end stopped. iOS keeps its toolbar pinned.
+     * Material 3's scroll behaviors of the floating toolbar. PINNED stays. EXIT_ALWAYS moves down off the screen with
+     * the finger as the page scrolls down, and comes back with the finger on any scroll up. At rest it shows or hides
+     * whole, whichever is nearer, as Compose's exitAlwaysScrollBehavior (FloatingToolbar.kt:722-735, androidx-main
+     * 0fdef378), after following a fling until the page's end stopped it. iOS keeps its toolbar pinned.
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum ScrollBehavior {PINNED, EXIT_ALWAYS}
@@ -77,7 +77,7 @@ public class FloatingToolbar extends ToolBar {
     }
 
     /**
-     * True by default, false shrinks the items into the FAB, as Compose's expanded, and makes the toolbar :collapsed.
+     * True by default. False shrinks the items into the FAB, as Compose's expanded, and makes the toolbar :collapsed.
      * Without a FAB the items stay as they are.
      */
     public final BooleanProperty expandedProperty() {
@@ -121,7 +121,7 @@ public class FloatingToolbar extends ToolBar {
         }
     }
 
-    // The page's ScrollPane that EXIT_ALWAYS follows from the shell, null for none, which brings the toolbar back
+    // The page's ScrollPane followed by EXIT_ALWAYS, set by the shell. Null for none, which brings the toolbar back
     void exitWith(ScrollPane scroll) {
         if (exit.getScroll() != null && exit.getScroll() != scroll) {
             Scrolling.removeBarSettle(exit.getScroll(), this);
@@ -145,7 +145,7 @@ public class FloatingToolbar extends ToolBar {
         return material && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
-    // as Compose's offsetLimit, from its top to the end of what it floats over, its offset from the bottom with it
+    // as Compose's offsetLimit, from its top to the end of what it floats over, including its offset from the bottom
     private double exitDistance() {
         return getParent() instanceof Region parent ? parent.getHeight() - getLayoutY() : getHeight();
     }
@@ -154,7 +154,7 @@ public class FloatingToolbar extends ToolBar {
         return exit.getHeightOffset();
     }
 
-    // down off the screen, unclipped as Compose's, and a snackbar above it where it is now
+    // down off the screen, unclipped as in Compose, and a snackbar above it at its current place
     private void moved() {
         setTranslateY(-exit.getHeightOffset());
         requestLayout();

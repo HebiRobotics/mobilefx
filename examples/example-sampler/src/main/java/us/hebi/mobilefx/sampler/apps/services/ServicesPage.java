@@ -33,7 +33,7 @@ import java.util.Enumeration;
 import java.util.List;
 
 /**
- * The Platform Services pattern: grouped rows for {@link MobileFiles}, sharing, {@link MobileBrowser}, network status
+ * The Platform Services pattern: grouped rows for {@link MobileFiles}, sharing, {@link MobileBrowser}, network status,
  * and a {@link MobilePlatform#haptic(Haptic)} pad
  *
  * @author Florian Enner

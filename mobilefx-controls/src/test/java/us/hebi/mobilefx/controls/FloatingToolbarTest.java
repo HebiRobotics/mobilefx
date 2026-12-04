@@ -128,7 +128,7 @@ public class FloatingToolbarTest {
         });
     }
 
-    // UIToolbar's floating bar splits its items at a spacer into capsules across the width, 28 pt inside its ends,
+    // UIToolbar's floating bar splits its items at a spacer into capsules across the width, 28 pt inside its ends.
     // Compose's keeps the one pill
     @FxTest
     public void spacerSplitsTheCapsulesOnIos() {

@@ -43,16 +43,16 @@ import java.util.Objects;
 import java.util.function.LongSupplier;
 
 /**
- * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track
- * ("track") behind the tabs: under the label for -mobile-tab-indicator label as Material 3's primary
- * tabs, under the whole tab for underline as its secondary tabs (the style class "secondary"), over the
- * whole tab for tab as UISegmentedControl. A press plays the ripple ("ripple"). On Android
- * a tab is selected when the finger lifts on it as TabLayout's, and a sideways swipe on the content goes
- * on to the next or previous tab as with ViewPager2, the indicator follows the finger and the content
- * changes once it lifts. iOS has no such swipe between segments. For -mobile-tab-mode fixed the tabs on
- * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label
- * on Android at least -mobile-tab-scrollable-min-width with its padding in a row that scrolls with
- * -mobile-tab-scrollable-padding at its ends and brings the selected tab to the middle, as Compose's ScrollableTabRow.
+ * TabPane's own skin with an indicator ("indicator") that slides to the selected tab over a track ("track") behind
+ * the tabs. For -mobile-tab-indicator label it sits under the label, as Material 3's primary tabs. For underline it
+ * sits under the whole tab, as its secondary tabs (the style class "secondary"). For tab it covers the whole tab, as
+ * UISegmentedControl. A press plays the ripple ("ripple"). On Android a tab is selected when the finger lifts on it,
+ * as in TabLayout. A sideways swipe on the content goes on to the next or previous tab as with ViewPager2. The
+ * indicator follows the finger, and the content changes once it lifts. iOS has no such swipe between segments. For
+ * -mobile-tab-mode fixed the tabs on top share the header's width, as Material 3's fixed tabs. For scrollable each
+ * tab is as wide as its label, and on Android at least -mobile-tab-scrollable-min-width with its padding. The tabs
+ * then sit in a row that scrolls, with -mobile-tab-scrollable-padding at its ends, and brings the selected tab to
+ * the middle, as Compose's ScrollableTabRow.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -62,7 +62,7 @@ import java.util.function.LongSupplier;
 public class IndicatorTabPaneSkin extends TabPaneSkin {
 
     /**
-     * The value of -mobile-tab-indicator, what the indicator spans
+     * The value of -mobile-tab-indicator, which sets what the indicator spans
      */
     public enum Span {
         LABEL,
@@ -147,7 +147,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         super.dispose();
     }
 
-    // A screen reader reads tabs on top before their content, as TabLayout's above a ViewPager, TabPaneSkin has
+    // A screen reader reads tabs on top before their content, as TabLayout's above a ViewPager. TabPaneSkin has
     // the content first
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -164,7 +164,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         int count = headers.getChildrenUnmodifiable().size();
-        // on top only: the header of another side is turned, where the room below would lie at the pane's start
+        // on top only. The header of another side is rotated, so the room below would lie at the pane's start
         boolean top = getSkinnable().getSide() == Side.TOP && count > 0;
         boolean fixed = mode.get() == Mode.FIXED && top;
         // Compose's scrollable tabs scroll as one row with the padding at both ends
@@ -178,12 +178,12 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         super.layoutChildren(x, y, w, h);
         if (fixed) {
-            // TabPaneSkin's header takes tabs that leave it less than its 10 px spacer as too many, shows its menu of
-            // tabs and scrolls to the selected one. It gets that room, and the menu's while it shows, past the pane's
-            // edge, where its clip ends.
+            // TabPaneSkin's header treats tabs that leave the header less than its 10 px spacer as too many. In that
+            // case the header shows its menu of tabs and scrolls to the selected tab. So the header gets that room, and
+            // the menu's while the menu shows, past the pane's edge, outside the pane's clip.
             headerArea.resize(w + HEADER_SPACER + 1 + tabsMenu.prefWidth(-1), headerArea.getHeight());
         }
-        // the padding at the row's ends, the tabs from after the first
+        // the padding at the row's ends, and the tabs after the first
         double edge = rowScrolls ? snapSizeX(edgePadding.get()) : 0;
         headers.setTranslateX(edge);
         rowWidth = rowScrolls ? snapSizeX(headerArea.snappedLeftInset() + 2 * edge + headers.prefWidth(-1) + headerArea.snappedRightInset()) : 0;
@@ -217,8 +217,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
-    // The selected tab to the middle as far as the row goes, as Compose's ScrollableTabRow, on its DefaultSpatial or
-    // with the Views scheme as the indicator
+    // Scrolls the selected tab to the middle as far as the row goes, as Compose's ScrollableTabRow. Moves on its
+    // DefaultSpatial, or with the Views scheme like the indicator
     private void scrollToSelected(int index, boolean animate) {
         var tabs = headers.getChildrenUnmodifiable();
         if (rowWidth <= 0 || index < 0 || index >= tabs.size()) {
@@ -240,7 +240,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
-    // a finger on the row scrolls it sideways, without Compose's fling, a page's scroll stays with Scrolling
+    // a finger on the row scrolls it sideways, without Compose's fling. A page's scroll stays with Scrolling
     private void scrolled(ScrollEvent event) {
         if (rowWidth > 0 && event.getDeltaX() != 0) {
             scroll.stop();
@@ -258,7 +258,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             paneMaxWidth = pane.getTabMaxWidth();
         }
         var tab = (Region) headers.getChildrenUnmodifiable().getFirst();
-        // down to a pixel, the tabs never add up to more than the header
+        // down to a pixel, so the tabs never add up to more than the header
         double width = Math.max(0, -snapSizeX(tab.snappedLeftInset() + tab.snappedRightInset() - tabWidth));
         pane.setTabMinWidth(width);
         pane.setTabMaxWidth(width);
@@ -272,7 +272,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
-    // the header area lays its tabs out on its own, without a layout of the tab pane, so the parts follow after every layout
+    // the header area lays its tabs out on its own, without a layout of the tab pane, so the parts follow after every
+    // layout
     private void follow(Scene scene) {
         if (this.scene != null) {
             this.scene.removePostLayoutPulseListener(onLayout);
@@ -321,7 +322,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             to = index;
             easing.playFromStart();
         } else {
-            // a running spring keeps its velocity, a new one starts where the curve left the indicator
+            // a running spring keeps its velocity. A new one starts where the curve left the indicator
             if (spring.getStatus() != Animation.Status.RUNNING) {
                 spring.set(position);
             }
@@ -368,7 +369,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         indicator.resizeRelocate(left, top, snapPositionX(maxX) - left, snapPositionY(maxY) - top);
     }
 
-    // in the header area, the label's content for LABEL, its whole height either way
+    // in the header area, the label's content for LABEL, and its whole height either way
     private Bounds spanOf(Node tab) {
         Bounds bounds = headers.localToParent(tab.getBoundsInParent());
         if (span.get() == Span.LABEL && labels.computeIfAbsent(tab, IndicatorTabPaneSkin::labelIn) instanceof Region label) {
@@ -430,8 +431,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             return;
         }
         tapped = true;
-        // TabLayout selects a tab when the finger lifts on it, the stock header at the press. Its close button and a
-        // drag that reorders the tabs need the press.
+        // TabLayout selects a tab when the finger lifts on it, the stock header at the press. The stock header's close
+        // button and a drag that reorders the tabs need the press.
         pressedTab = null;
         if (motion.get() == Motion.Scheme.ANDROID && event.getButton() == MouseButton.PRIMARY
                 && getSkinnable().getTabDragPolicy() != TabPane.TabDragPolicy.REORDER && !isOnCloseButton(event.getTarget(), tab)) {
@@ -454,7 +455,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         ripple.release(Motion.isOn(getSkinnable()));
         Node tab = pressedTab;
         pressedTab = null;
-        // not where a scroll of the page took the finger, nor on a tab that the strip's own scroll moved
+        // not where a scroll of the page took over the touch, nor on a tab moved by the strip's own scroll
         if (tab != null && tab.getProperties().get(Tab.class) instanceof Tab lifted && !lifted.isDisable()
                 && tab.getLayoutBounds().contains(tab.sceneToLocal(event.getSceneX(), event.getSceneY()))
                 && pressedAt.distance(tab.localToScene(0, 0)) <= Gestures.TOUCH_SLOP) {
@@ -463,9 +464,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
-    // TabPaneBehavior focuses the pane at a press, which took the focus and the keyboard from a field, where UIKit's
+    // TabPaneBehavior focuses the pane at a press, which took the focus and the keyboard from a field. UIKit's
     // segments and Compose's tabs leave both under a touch. The press ends at the header area, after the tab's header
-    // selected it.
+    // selected the tab.
     private void keepTextFocus(MouseEvent event) {
         var scene = getSkinnable().getScene();
         if (event.isSynthesized() && scene != null && scene.getFocusOwner() instanceof TextInputControl) {
@@ -473,7 +474,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
-    // the same on each tab's content, where a press on a control that takes the focus has taken it by then
+    // the same on each tab's content, where a control that takes the focus has taken it on the press by then
     private void keepTextFocusInContent() {
         for (var child : getChildren()) {
             if (child.getStyleClass().contains("tab-content-area")) {
@@ -549,7 +550,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         moveTo(Math.max(0, Math.min(getSkinnable().getTabs().size() - 1, neighbors)));
     }
 
-    // PagerSnapHelper's: a fling goes on that way, otherwise to the nearer tab
+    // PagerSnapHelper's: a fling goes on in its direction, otherwise to the nearer tab
     private void swipeReleased(MouseEvent event) {
         if (Double.isNaN(pressX)) {
             return;
@@ -636,7 +637,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     // [px] the scrolling row with the padding at its ends and how far it is scrolled, 0 for TabPaneSkin's own header
     private double rowWidth;
     private double rowScroll;
-    // the tab that the row was scrolled to, -1 before it showed
+    // the tab the row was scrolled to, -1 before it showed
     private int rowTarget = -1;
     private Scene scene;
     // what the parts were placed for after the last layout
@@ -647,7 +648,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private double from;
     private double to;
     private boolean tapped;
-    // the header that a finger went down on for -mobile-motion android, and where [scene px]
+    // the header a finger went down on for -mobile-motion android, and where [scene px]
     private Node pressedTab;
     private Point2D pressedAt;
     private double pressX = Double.NaN;

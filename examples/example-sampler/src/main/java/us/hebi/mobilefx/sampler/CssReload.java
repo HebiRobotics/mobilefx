@@ -14,10 +14,10 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Debug hook of the phone sampler: an ios.css or android.css pushed into the directory replaces the
- * stylesheet of that platform's theme until it is removed, and is loaded again whenever its time or size
- * changes, so a stylesheet change shows on a phone without a build. Logs one line per reload with the
- * file's CSS parse errors after it.
+ * Debug hook of the phone sampler. An ios.css or android.css pushed into the directory replaces the stylesheet of that
+ * platform's theme until it is removed. The pushed file is loaded again whenever its time or size changes, so a
+ * stylesheet change shows on a phone without a build. Each reload logs one line, followed by the file's CSS parse
+ * errors.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -42,7 +42,7 @@ class CssReload {
     CssReload(Path directory, Consumer<String> log) {
         this.directory = directory;
         this.log = log;
-        // MobileTheme's own listener has set the theme's stylesheet by then
+        // by the time this listener runs, MobileTheme's own listener has set the theme's stylesheet
         MobileTheme.platformProperty().addListener((obs, old, platform) -> {
             applied = null;
             check();
@@ -52,8 +52,8 @@ class CssReload {
     }
 
     /**
-     * Loads the platform's file when it is new or has changed and the theme's own stylesheet once the file
-     * is gone, on the FX thread
+     * Loads the platform's file when it is new or has changed, and the theme's own stylesheet once the file is gone.
+     * On the FX thread.
      */
     void check() {
         MobileOs platform = MobileTheme.getPlatform();
@@ -64,8 +64,8 @@ class CssReload {
             return;
         }
         applied = version;
-        // JavaFX keeps a loaded stylesheet by its URL and reads a file again only when its MD5 changed,
-        // after the theme's own the file is a new one in any case
+        // JavaFX caches a stylesheet by its URL and reads a file again only when its MD5 changed. After the theme's own
+        // stylesheet, the file always counts as new.
         Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         if (attributes == null) {
             log.accept("sampler: css reload " + file.getFileName() + " removed, back to the theme's own");
@@ -80,8 +80,8 @@ class CssReload {
         errors.subList(known, errors.size()).forEach(error -> log.accept("sampler css: " + error));
     }
 
-    // The file times and sizes are read off the FX thread, which only hears of a change. No Timeline, a
-    // running animation asks for a pulse every frame and the phone surveys count the frames at rest.
+    // The file times and sizes are read off the FX thread, which is only told about a change. No Timeline, since a
+    // running animation requests a pulse every frame and the phone surveys count the frames at rest.
     private void watch() {
         try {
             String seen = versions();
@@ -90,7 +90,7 @@ class CssReload {
             while (true) {
                 Thread.sleep(POLL_MILLIS);
                 String now = versions();
-                // a copy that is still being written differs from poll to poll, it is read once it rests
+                // a copy that is still being written differs from poll to poll, so it is read once it rests
                 if (!now.equals(seen)) {
                     changing = true;
                 } else if (changing) {
@@ -113,7 +113,7 @@ class CssReload {
         return platform == MobileOs.IOS ? "ios.css" : "android.css";
     }
 
-    // null without the file, an empty one counts as none for a host that can copy files but not remove them
+    // null without the file. An empty file counts as none, for a host that can copy files but not remove them.
     static BasicFileAttributes attributes(Path file) {
         try {
             var attributes = Files.readAttributes(file, BasicFileAttributes.class);

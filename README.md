@@ -9,7 +9,7 @@ MobileFX is a JavaFX library for writing Android and iOS apps in Java using Graa
 </picture>
 </p>
 
-All controls are drawn by JavaFX and styled by stylesheets that follow the latest designs of Android's Compose and iOS's UIKit and SwiftUI libraries. Each stylesheet sets the look, the behavior (skin), as well as the matching motion (animations). That allows a single component tree to look native on either platform without any OS branches in the app's code:
+All controls are drawn by JavaFX and styled by stylesheets that follow the latest designs of Android's Compose and iOS's UIKit and SwiftUI libraries. Each stylesheet sets the look, the behavior (skin), and the matching motion (animations). That allows a single component tree to look native on either platform without any OS branches in the app's code:
 
 ```css
 /* android.css */
@@ -98,9 +98,9 @@ _MobileRoot_ stacks everything in the scene in a fixed order: the app's content 
   <img src="docs/graphics/layers-light.png" width="800" alt="The layers of the scene pulled apart: content at the bottom, then sheets, dialogs, snackbars, menus and tooltips, and the system overlay">
 </picture>
 
-Empty layers are omitted from drawing and touch handling, so a touch event gets forwarded to the first visible component at the touch site. Each layer can contain multiple items that follow the standard z-order. The back action closes the last-shown overlay before popping the content page.
+Empty layers are skipped for drawing and touch handling, so a touch goes to the topmost visible component under the finger. Within a layer, items stack in the usual z-order. The back action closes the last-shown overlay before popping the content page.
 
-The only exception is a _NativeView_ used for showing native content. During rendering, it clears the area in the resulting JavaFX frame ("hole punching") and lets any native component drawn behind the app show through. Everything that JavaFX draws above the native node stays visible. This lets us integrate with optimized native components like maps, browser windows, or camera views while overlaying a custom menu:
+The only exception is a _NativeView_ used for showing native content. During rendering, it clears the area in the resulting JavaFX frame ("hole punching") and lets any native component drawn behind the app show through. Everything drawn by JavaFX above the native node stays visible. This lets us integrate with optimized native components like maps, browser windows, or camera views while overlaying a custom menu:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/graphics/native-view-dark.png">
@@ -109,7 +109,7 @@ The only exception is a _NativeView_ used for showing native content. During ren
 
 ## Getting started
 
-Each app depends on `mobilefx-host`, which adds the controls and native code for platform integration. The experimental services, such as Bluetooth, notifications, and the microphone, come with `mobilefx-incubator` ([its README](mobilefx-incubator/README.md)).
+Each app depends on `mobilefx-host`. It adds the controls and native code for platform integration. The experimental services, such as Bluetooth, notifications, and the microphone, come with `mobilefx-incubator` ([its README](mobilefx-incubator/README.md)).
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. -->
 
@@ -171,7 +171,7 @@ GraalVM does not support full cross-compilation, so Android images can only be b
 
 </div>
 
-The outputs land in `target/`. On Android, `android/` is a Gradle library module that gets included by the app's Gradle project. On iOS, the Xcode project under `ios/` embeds `target/iphoneos/<App>.framework` together with the `MobileFxHost` Swift package. Users are responsible for handling the Android Studio and Xcode projects with their manifest, `Info.plist`, and signing.
+The build writes its output to `target/`. On Android, `android/` is a Gradle library module included by the app's Gradle project. On iOS, the Xcode project under `ios/` embeds `target/iphoneos/<App>.framework` together with the `MobileFxHost` Swift package. Users are responsible for handling the Android Studio and Xcode projects with their manifest, `Info.plist`, and signing.
 
 The sampler's [pom](examples/example-sampler/pom.xml) and the [CI workflows](.github/workflows) show a complete setup that builds and publishes to both stores.
 
@@ -179,7 +179,7 @@ For reference, a small mobile app is currently about 12-15 MB compressed (30-40 
 
 ## Internal hooks
 
-Viewed from the Android or iOS app, the whole JavaFX app is contained in a native library and looks similar to a game engine. The host app creates a surface and hands it to the library to draw into. Touches and other input get converted to JavaFX events. The host also keeps the touch samples with their native timestamps to time the platform's scrolling and fling behavior. The frame pulses use adaptive VSync, so we get 0 fps when idle and 120 fps during animation.
+Viewed from the Android or iOS app, the whole JavaFX app is contained in a native library and looks similar to a game engine. The host app creates a surface and hands it to the library to draw into. Touches and other input get converted to JavaFX events. The host also passes on the touch samples with their native timestamps. The controls use them to match the platform's scrolling and fling. The frame pulses use adaptive VSync, so we get 0 fps when idle and 120 fps during animation.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/graphics/runtime-host-dark.svg">
@@ -208,15 +208,15 @@ Substitutions target internal classes, so they may break between releases. Most 
 
 ## Didn't Gluon move away from GraalVM?
 
-MobileFX takes the same closed-world approach as Gluon's [legacy stack](https://docs.gluonhq.com/) (GluonFX, Substrate, Attach, and Glisten), which Gluon used before moving its efforts to [Java on Mobile](https://openjdk-mobile.github.io/), a standard JDK with the Zero interpreter and Project Leyden's ahead-of-time compilation. The main issues with the earlier stack were the closed-world assumption, which left every app to collect its own reflection, JNI, and resource metadata, and the moving targets: according to Gluon, "_every new release of iOS, Android, the AOT compiler, the JVM components or the JDK required patches and adjustments_", and each of those had to go through several layers of custom tools ([more background](https://ennerf.github.io/2026/09/18/JavaFX-27-Native-Image-on-a-Raspberry-Pi-5.html)).
+MobileFX takes the same closed-world approach as Gluon's [legacy stack](https://docs.gluonhq.com/) (GluonFX, Substrate, Attach, and Glisten), which Gluon used before moving its efforts to [Java on Mobile](https://openjdk-mobile.github.io/), a standard JDK with the Zero interpreter and Project Leyden's ahead-of-time compilation. The earlier stack had two main issues. The first was the closed-world assumption, which left every app to collect its own reflection, JNI, and resource metadata. The second was keeping up with new releases. According to Gluon, "_every new release of iOS, Android, the AOT compiler, the JVM components or the JDK required patches and adjustments_", and each of those had to go through several layers of custom tools ([more background](https://ennerf.github.io/2026/09/18/JavaFX-27-Native-Image-on-a-Raspberry-Pi-5.html)).
 
-While we agree with their assessment, we think that these issues can be mitigated by leaving more to the user, and by leveraging advancements that GraalVM has made since then. Instead of being limited to a custom fork of the Community Edition (CE), we are now able to use a stock Oracle GraalVM (free under the GFTC license since 2023), with only the JDK's static libraries rebuilt from a small patch set. We also managed to implement all build system extensions as [GraalVM Features](https://www.graalvm.org/sdk/javadoc/org/graalvm/nativeimage/hosted/Feature.html), so we can run the build using the stock `native-maven-plugin` and further reduce the number of parts we'd have to maintain ourselves.
+While we agree with their assessment, we think that these issues can be mitigated by leaving more to the user, and by leveraging GraalVM's advancements since then. Instead of being limited to a custom fork of the Community Edition (CE), we are now able to use a stock Oracle GraalVM (free under the GFTC license since 2023), with only the JDK's static libraries rebuilt from a small patch set. We also managed to implement all build system extensions as [GraalVM Features](https://www.graalvm.org/sdk/javadoc/org/graalvm/nativeimage/hosted/Feature.html), so we can run the build using the stock `native-maven-plugin` and further reduce the number of parts we'd have to maintain ourselves.
 
 The main hurdle remains the closed-world assumption, especially for reflection-heavy third-party libraries. However, when combining the exhaustive metadata for JavaFX supplied by [StaticFX](https://github.com/HebiRobotics/staticfx) with [Reachability Annotations](https://github.com/HebiRobotics/reachability-annotations) that automatically generate metadata for FXML/CSS and user apps at compile time, we expect that most JavaFX applications will no longer need to rely on the tracing agent for metadata.
 
 Additionally, GraalVM's recently introduced [Project Crema](https://github.com/oracle/graal/issues/11327) adds an interpreter to the native image for an open-world model, and we have already successfully experimented with hot-reload of class files on Android.
 
-Lastly, we stop one step short of providing the full deployable application and leave the most brittle step, the final assembly and signing, to the user. While this provides a worse user experience, we think that it is better to rely on stock Android Studio and Xcode projects rather than shipping a new MobileFX release every time a required SDK level or permission model changes.
+Lastly, we do not ship the final assembly and signing, which is the most brittle step. That step is left to the user. While this provides a worse user experience, we think that it is better to rely on stock Android Studio and Xcode projects rather than shipping a new MobileFX release every time a required SDK level or permission model changes.
 
 ## Beta status
 

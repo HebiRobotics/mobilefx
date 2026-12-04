@@ -19,9 +19,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileSensors: starts every sensor at a rate, with a listener or pulled by a reader thread,
- * and shows once a second what arrived of each, the rate, the shortest and longest gap between
- * the OS's timestamps and the last sample. The sensors stop when the page leaves the scene.
+ * MobileSensors: starts every sensor at a rate, with a listener or pulled by a reader thread. Once a second it shows
+ * what arrived of each: the rate, the shortest and longest gap between the OS's timestamps, and the last sample. The
+ * sensors stop when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

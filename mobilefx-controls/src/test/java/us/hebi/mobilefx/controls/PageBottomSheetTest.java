@@ -69,7 +69,8 @@ public class PageBottomSheetTest {
         }
     }
 
-    // from a page that has left, as Compose's gone scope and UIKit's view out of the window show nothing
+    // from a page that has left, as Compose's gone scope shows nothing. UIKit's view out of the window shows nothing
+    // either.
     @FxTest
     public void nodeInNoSceneShowsNoSheet() {
         FxTester.runAndWait(() -> {
@@ -144,7 +145,7 @@ public class PageBottomSheetTest {
     }
 
     // UIKit's sheet up to its largestUndimmedDetentIdentifier at large() reaches up to the status bar over the
-    // navigation bar as a shown one does, below it the bar takes taps
+    // navigation bar as a shown one does, below the sheet the bar takes taps
     @FxTest
     public void coversTheTopAppBarAtLargeOnIos() {
         for (var platform : PLATFORMS) {
@@ -801,7 +802,7 @@ public class PageBottomSheetTest {
     private static final double PEEK = 120;
     private static final double SAFE_TOP = 59;
     private static final PseudoClass CARD = PseudoClass.getPseudoClass("card");
-    // UIKit's medium() card's top on the iPhone 14 Pro, of its screen's height
+    // the top of UIKit's medium() card on the iPhone 14 Pro, as a fraction of the screen's height
     private static final double MEDIUM_TOP = 403.69 / 852;
     private static final List<EventType<MouseEvent>> GESTURE = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED,
             MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED);

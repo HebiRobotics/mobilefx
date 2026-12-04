@@ -23,10 +23,10 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * MapShape as Google's shapes and MapKit's overlays: an outline on the map, drawn in the order of one MapView's shapes
- * at a time. Its changes reach the platform's shape together, one runLater after the first. CSS styles it as a child
- * of its map with -map-stroke, -map-stroke-width and the polygon's and circle's -map-fill, in the theme's primary
- * color by default, the fill translucent.
+ * An outline on the map, Google's shapes and MapKit's overlays, drawn in the order of the shapes of one MapView at a
+ * time. Its changes reach the platform's shape together, one runLater after the first change. CSS styles it as a child
+ * of its map with -map-stroke, -map-stroke-width, and the polygon's and circle's -map-fill. By default it uses the
+ * theme's primary color, with a translucent fill.
  *
  * @author Florian Enner
  * @since 23 Nov 2026

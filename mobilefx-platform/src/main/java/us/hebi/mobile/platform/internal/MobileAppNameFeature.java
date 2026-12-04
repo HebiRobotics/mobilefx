@@ -4,12 +4,13 @@ import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeSystemProperties;
 
 /**
- * Carries the build's -Dmobile.app.name, -Dmobile.app.languages, -Dmobile.app.appStoreId and the four
+ * Carries the build's -Dmobile.app.name, -Dmobile.app.languages, -Dmobile.app.appStoreId, and the four
  * -Dmobile.push.firebase.* into the image's system properties, which a -D of native-image does not reach on its own.
- * The desktop's support directory is named after the first, the texts' language comes from the second, MobileStore's
- * App Store page from the third, MobilePush's Firebase project on Android from the others.
+ * mobile.app.name sets the name of the support directory on the desktop, mobile.app.languages the language of the
+ * texts, mobile.app.appStoreId MobileStore's App Store page, and mobile.push.firebase.* MobilePush's Firebase
+ * project on Android.
  * <p>
- * Named in --features, not API.
+ * Not API. Enabled with --features.
  *
  * @author Florian Enner
  * @since 12 Nov 2026

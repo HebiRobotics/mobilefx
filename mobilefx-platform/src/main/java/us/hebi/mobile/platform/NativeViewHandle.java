@@ -11,11 +11,11 @@ import us.hebi.mobile.platform.internal.NativeHandles;
 import java.util.function.Consumer;
 
 /**
- * NativeViewHandle: a view of the platform below the app's, placed in scene px
+ * A view of the platform below the app's, placed in scene px
  * <p>
  * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
- * module's own natives call and hand the id back from. Its owner closes it once the view is no longer
- * needed, which frees the native view; an unclosed view stays.
+ * module's own natives call and pass the id back from. The handle's owner closes the handle once
+ * the view is no longer needed, which frees the native view. An unclosed view stays.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -23,8 +23,8 @@ import java.util.function.Consumer;
 public final class NativeViewHandle implements AutoCloseable {
 
     /**
-     * @return the one handle of the view with that id, 0 for none, whose calls do nothing (the desktop).
-     * A second handle of the same id would close the view under the first
+     * @return the one handle of the view with that id. For 0 (the desktop) a handle whose calls do
+     * nothing. A second handle of the same id would close the view under the first
      */
     public static NativeViewHandle of(int id) {
         return new NativeViewHandle(id);
@@ -51,7 +51,7 @@ public final class NativeViewHandle implements AutoCloseable {
         }
     }
 
-    /** Light or dark for the view, the handler's if one is set, else iOS's overrideUserInterfaceStyle and nothing on Android */
+    /** Light or dark for the view, through the handler if one is set, else iOS's overrideUserInterfaceStyle and nothing on Android */
     public void setAppearance(MobilePlatform.Appearance appearance) {
         if (id == 0) {
             return;
@@ -68,12 +68,12 @@ public final class NativeViewHandle implements AutoCloseable {
         });
     }
 
-    /** For a view that styles its own contents: gets setAppearance's value on the caller's thread instead of the default */
+    /** For a view that styles its own contents: receives the value of setAppearance on the caller's thread instead of the default */
     public void setOnAppearance(Consumer<MobilePlatform.Appearance> handler) {
         onAppearance = handler;
     }
 
-    /** Removes the view, every later call does nothing */
+    /** Removes the view. Every later call does nothing */
     @Override
     public void close() {
         int closing;
@@ -93,7 +93,7 @@ public final class NativeViewHandle implements AutoCloseable {
         return closed;
     }
 
-    /** The id the view was added with, which the platform's natives know it by. 0 for none and once closed */
+    /** The id the view was added with, which the platform's natives use for it. 0 for none and once closed */
     public int getId() {
         return id;
     }

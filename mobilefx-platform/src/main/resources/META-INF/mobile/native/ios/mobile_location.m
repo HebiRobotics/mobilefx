@@ -1,19 +1,19 @@
-// iOS natives of MobileLocation, linked into the image: a CLLocationManager on the main thread,
-// whose delegate calls back into the image.
+// iOS natives of MobileLocation, linked into the image: a CLLocationManager on the main thread.
+// Its delegate calls back into the image.
 
 #import <CoreLocation/CoreLocation.h>
 #import <Foundation/Foundation.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, whose header does not exist yet when this compiles
+// An entry point of the image, declared here since the image's header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
-// Entry point of the image, which mobile_location_start hands over
+// Entry point of the image, passed by mobile_location_start
 typedef void (*OnLocation)(void *thread, long long nanos, long long utcMillis, double latitude, double longitude,
         double altitude, double ellipsoidalAltitude, double horizontalAccuracy, double verticalAccuracy, double speed,
         double heading);
 
-// A code address in the image, valid for the process, so keeping it past the return is no pointer the caller owns
+// A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnLocation onLocation;
 
 // Main thread only
@@ -45,7 +45,7 @@ static void answerRequests(CLAuthorizationStatus status) {
 
 @implementation MobileLocationDelegate
 
-// Also called once when the manager is created, so only a decision answers the requests
+// Also called once when the manager is created, so only a decision of the user answers the requests
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager {
     if (pendingRequests.count > 0 && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
         answerRequests(manager.authorizationStatus);
@@ -59,7 +59,7 @@ static void answerRequests(CLAuthorizationStatus status) {
     if (thread == NULL) {
         return;
     }
-    // the fix's wall clock time on the uptime clock of CoreMotion's samples
+    // the wall clock time of the fix on the uptime clock used by CoreMotion's samples
     long long nanos = (long long) ((NSProcessInfo.processInfo.systemUptime + fix.timestamp.timeIntervalSinceNow) * 1e9);
     long long utcMillis = (long long) (fix.timestamp.timeIntervalSince1970 * 1e3);
     BOOL vertical = fix.verticalAccuracy > 0;
@@ -84,7 +84,7 @@ static void createLocationManager(void) {
     }
 }
 
-// Every iPhone and iPad has a location, WiFi-only ones from the network
+// Every iPhone and iPad has a location, the WiFi-only ones from the network
 int mobile_location_is_available(void) {
     return 1;
 }

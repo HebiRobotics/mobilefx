@@ -737,7 +737,7 @@ public class ShellNavigationTest {
                 assertClosed(shell, drawer);
                 assertEquals("First", shell.getSelectedTab().getName(), "the item under the finger let go");
 
-                // from the start edge of a tab's first page on iOS, Compose's modal rail opens by its button only
+                // from the start edge of a tab's first page on iOS. Compose's modal rail opens by its button only
                 boolean ios = platform == MobileOs.IOS;
                 var content = page.getContent();
                 double y = content.localToScene(0, 20).getY();
@@ -858,7 +858,7 @@ public class ShellNavigationTest {
 
     /**
      * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles, on
-     * Android with the Views scheme's DrawerLayout, the one there that opens by a swipe
+     * Android with the Views scheme's DrawerLayout, the Android drawer that opens by a swipe
      *
      * @param release  [px/s, drags of 8 ms] of the finger
      * @param batch    drags that are handled together, when the last of them happens

@@ -10,9 +10,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The time of the controls' own timers, Delay and the caret's blink: System.nanoTime and one timer thread, or the
- * stepped time of a test, which runs them only when it steps past them, as Compose's MainTestClock. Public for an
- * app's tests, e.g. a harness on a fixed pulse. FX thread only, apart from the timer thread.
+ * The time of the controls' own timers, Delay and the caret's blink. It is System.nanoTime with one timer thread, or
+ * the stepped time of a test, which runs the timers only when it steps past them, as Compose's MainTestClock. Public
+ * for an app's tests, such as a harness on a fixed pulse. FX thread only, apart from the timer thread.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -27,7 +27,7 @@ public final class ControlClock {
     }
 
     /**
-     * Runs the action on the FX thread once the delay has passed, and returns what cancels it
+     * Runs the action on the FX thread once the delay has passed, and returns a handle that cancels it
      */
     static Runnable schedule(Runnable action, long delayNanos) {
         if (stepped) {
@@ -40,8 +40,8 @@ public final class ControlClock {
     }
 
     /**
-     * A test's time from now on, standing still until {@link #advance}, or the system's again. The timers of the
-     * other time are dropped.
+     * Switches to a test's time from now on, which stands still until {@link #advance}, or back to the system's. The
+     * timers of the other time are dropped.
      */
     public static void step(boolean on) {
         stepped = on;
@@ -50,7 +50,7 @@ public final class ControlClock {
     }
 
     /**
-     * Moves the stepped time on and runs the timers it passes, in their order, each at its own time
+     * Moves the stepped time forward and runs the timers it passes, in their order, each at its own time
      */
     public static void advance(long nanos) {
         long end = steppedNanos + nanos;

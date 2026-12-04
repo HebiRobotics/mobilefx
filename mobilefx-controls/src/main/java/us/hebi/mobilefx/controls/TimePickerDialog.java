@@ -48,14 +48,21 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * TimePickerDialog as Compose Material 3's TimePickerDialog around its TimePicker on a phone: a {@link SceneDialog}
- * with the title ("title"), in picker mode the hour and minute selectors ("hour", "minute") over a {@link ClockDial},
- * in input mode Compose's TimeInput, a text field each for the hour and the minute ("hour-field", "minute-field"),
- * on a 12 hour clock with the AM/PM toggle ("period") beside them, and the button bottom left that switches the mode
- * ("mode"). On a screen wider than tall the dial has the title, the selectors and the toggle in a column ("side")
- * beside it, Compose's horizontal layout. After an hour the dial turns to the minutes. OK closes it with the time as
- * {@link #getValue}, Cancel, back and a tap on the scrim without. The Android theme's TimePicker opens one ({@link DialTimePickerSkin}).
- * iOS has no dial, so there it is a borrowed Android idiom, and the iOS theme's TimePicker keeps the wheels.
+ * TimePickerDialog as Compose Material 3's TimePickerDialog around its TimePicker on a phone. It is a
+ * {@link SceneDialog} with these parts:
+ * <ul>
+ * <li>the title ("title")
+ * <li>in picker mode, the hour and minute selectors ("hour", "minute") over a {@link ClockDial}
+ * <li>in input mode, Compose's TimeInput with a text field each for the hour and the minute ("hour-field",
+ * "minute-field")
+ * <li>on a 12 hour clock, the AM/PM toggle ("period") beside them
+ * <li>the button bottom left that switches the mode ("mode")
+ * </ul>
+ * On a screen wider than tall, the title, the selectors, and the toggle sit in a column ("side") beside the dial, as
+ * in Compose's horizontal layout. After an hour the dial turns to the minutes. OK closes it with the time as
+ * {@link #getValue}. Cancel, back, and a tap on the scrim close it without. The Android theme's TimePicker opens this
+ * dialog ({@link DialTimePickerSkin}). iOS has no dial, so there this copies the Android idiom. The iOS theme's
+ * TimePicker keeps the wheels.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -87,8 +94,8 @@ public class TimePickerDialog extends SceneDialog {
         getStyleClass().add("time-picker-dialog");
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         var periods = DateTimeFormatter.ofPattern("a", locale);
-        // the capitals of the wheels' AM and PM (WheelTimePickerSkin), Compose's own words are uneven, e.g. "AM" and
-        // "Nachmittags" in German
+        // The capitals of the wheels' AM and PM (WheelTimePickerSkin). Compose's own words are uneven, such as "AM" and
+        // "Nachmittags" in German.
         boolean english = "en".equals(locale.getLanguage());
         am.setText(english ? periods.format(LocalTime.MIDNIGHT).toUpperCase(locale) : periods.format(LocalTime.MIDNIGHT));
         pm.setText(english ? periods.format(LocalTime.NOON).toUpperCase(locale) : periods.format(LocalTime.NOON));
@@ -173,7 +180,7 @@ public class TimePickerDialog extends SceneDialog {
         dial.minuteStepProperty().bind(minuteStep);
         use24Hour.addListener(obs -> update());
         this.value.addListener(obs -> update());
-        // the screen's shape while it shows, which turns before the pulse that lays it out
+        // the screen's shape while it shows, which rotates before the pulse that lays it out
         sceneProperty().addListener((obs, previous, scene) -> {
             if (previous != null) {
                 previous.widthProperty().removeListener(screenResized);
@@ -189,7 +196,7 @@ public class TimePickerDialog extends SceneDialog {
     }
 
     /**
-     * The picked time, never null: setting null picks midnight
+     * The picked time, never null. Setting null picks midnight.
      */
     public final ObjectProperty<LocalTime> valueProperty() {
         return value;
@@ -220,7 +227,7 @@ public class TimePickerDialog extends SceneDialog {
 
     /**
      * The minutes a drag on the dial steps by, as {@link TimePicker#minuteStepProperty}. A tap picks the nearest five
-     * minutes in it, typed minutes are taken as they are.
+     * minutes in it. Typed minutes are taken as they are.
      */
     public final IntegerProperty minuteStepProperty() {
         return minuteStep;
@@ -235,7 +242,7 @@ public class TimePickerDialog extends SceneDialog {
     }
 
     /**
-     * The dial or the text fields, which the button bottom left switches
+     * The dial or the text fields, switched by the button bottom left
      */
     public final ObjectProperty<DisplayMode> displayModeProperty() {
         return displayMode;
@@ -250,7 +257,7 @@ public class TimePickerDialog extends SceneDialog {
     }
 
     /**
-     * On the hour, the hour's text field with the keyboard in input mode
+     * Opens on the hours. In input mode the hour's text field gets the keyboard.
      *
      * @param onResult receives OK or the cancel button's type, null when another dialog replaced it
      *                 or it was shown from a page that has left
@@ -259,7 +266,7 @@ public class TimePickerDialog extends SceneDialog {
     public void show(Node from, Consumer<ButtonType> onResult) {
         dial.setShowingMinutes(false);
         super.show(from, onResult);
-        // with its margins styled by the show, the pulse's CSS pass styles the parts it moved
+        // with its margins styled by the show. The pulse's CSS pass styles the parts it moved.
         if (arrange()) {
             update();
         }
@@ -271,7 +278,7 @@ public class TimePickerDialog extends SceneDialog {
     private void updateMode() {
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
         title.setText(Strings.get(picker ? "time.title" : "time.input-title"));
-        // the pane's title for a screen reader, the header node shows in its place
+        // the pane's title for a screen reader. The header node shows in its place.
         getDialogPane().setHeaderText(title.getText());
         mode.setIcon(picker ? Icons.KEYBOARD : Icons.SCHEDULE);
         mode.setAccessibleText(Strings.get(picker ? "time.to-input" : "time.to-clock"));
@@ -293,11 +300,11 @@ public class TimePickerDialog extends SceneDialog {
         update();
     }
 
-    // Compose's TimePickerLayoutType.Horizontal on a screen wider than tall, in picker mode only as
-    // TimePickerCustomLayout has it: the title, the selectors and the AM/PM toggle in a column beside the dial, which
-    // is smaller on a lower screen (ClockFaceSizeModifier). It fills the root, so its shape is the scene's, and the
-    // dial's room the scene's height less its margins. Both sides each time, a rotation sets one after the other.
-    // True when the parts moved.
+    // Compose's TimePickerLayoutType.Horizontal on a screen wider than tall, in picker mode only, as
+    // TimePickerCustomLayout has it. The title, the selectors, and the AM/PM toggle sit in a column beside the dial.
+    // The dial is smaller on a lower screen (ClockFaceSizeModifier). It fills the root, so its shape is the scene's,
+    // and the dial's room is the scene's height less its margins. Both sides are read each time, as a rotation sets
+    // one after the other. True when the parts moved.
     private boolean arrange() {
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
         var scene = getScene();
@@ -322,7 +329,7 @@ public class TimePickerDialog extends SceneDialog {
         return true;
     }
 
-    // The value on the selectors, the fields, the toggle and the dial, as one changes it
+    // The value on the selectors, the fields, the toggle, and the dial, as one of them changes it
     private void update() {
         var time = getValue() == null ? LocalTime.MIDNIGHT : getValue();
         syncing = true;
@@ -397,8 +404,8 @@ public class TimePickerDialog extends SceneDialog {
         update();
     }
 
-    // Compose's TimeInputTransformation for the hour: an empty field is the first hour of the half day, a valid
-    // hour is the value, two digits or a 12 hour clock's 2 to 9 go on to the minutes, else the field shows an error
+    // Compose's TimeInputTransformation for the hour. An empty field is the first hour of the half day. A valid hour
+    // is the value. Two digits, or a 12 hour clock's 2 to 9, go on to the minutes. Otherwise the field shows an error.
     private void typedHour(String text, String old) {
         if (syncing || typing) {
             return;
@@ -493,10 +500,10 @@ public class TimePickerDialog extends SceneDialog {
 
     }
 
-    // A half of the AM/PM toggle on one line as Compose's PeriodToggleAutoSize: its label at the role's size or, where
-    // that does not fit, the largest of 1 sp steps down to 6 sp. Still too wide there, Compose's first line shows from
-    // the text's start: the words that fit, or the graphemes of the first. A Text graphic, which the skin never clips
-    // or ellipsizes
+    // A half of the AM/PM toggle on one line as Compose's PeriodToggleAutoSize. Its label is at the role's size or,
+    // where that does not fit, the largest of 1 sp steps down to 6 sp. If the label is still too wide at 6 sp,
+    // Compose's first line shows from the text's start: the words that fit, or the graphemes of the first word. A Text
+    // graphic, which the skin never clips or ellipsizes.
     private static class Half extends ToggleButton {
 
         Half() {
@@ -546,8 +553,8 @@ public class TimePickerDialog extends SceneDialog {
             return ((MoveTo) label.caretShape(index, true)[0]).getX();
         }
 
-        // the end of the first line where the character at limit no longer fits: after the last word that fits, or
-        // in the first word after its last whole grapheme
+        // The end of the first line, where the character at limit no longer fits. That is after the last word that
+        // fits, or in the first word after its last whole grapheme.
         private static int lineEnd(String text, int limit) {
             var lines = BreakIterator.getLineInstance();
             lines.setText(text);

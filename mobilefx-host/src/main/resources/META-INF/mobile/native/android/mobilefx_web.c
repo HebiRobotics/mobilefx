@@ -1,12 +1,12 @@
-// Android natives of the web view, linked into the image. The WebView is Dalvik's (DalvikWebView in the dalvik
-// directory), whose main thread calls back into the image with the page's events.
+// Android natives of the web view, linked into the image. The WebView is handled in Dalvik (DalvikWebView in the
+// dalvik directory), whose main thread calls back into the image with the page's events.
 
 #include <jni.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
-// Entry points of the image, which mobilefx_web_create hands over
+// Entry points of the image, passed by mobilefx_web_create
 typedef void (*OnLoadStarted)(void *thread, void *handle, const char *url);
 typedef void (*OnProgress)(void *thread, void *handle, double progress);
 typedef void (*OnLoadFinished)(void *thread, void *handle, const char *url);
@@ -55,11 +55,12 @@ typedef struct {
     OnUnregister unregister;
 } EngineUpcalls;
 
-// Code addresses in the image, valid for the process, so keeping them past the return is no pointer the caller owns.
+// Function pointers into the image. They stay valid for the whole process, so the native code can keep them.
 // Every upcall comes from a view that a create made, so none runs before the first create sets them
 static EngineUpcalls engine;
 
-// Entry points of the image, which the WebData natives hand over, apart from the engine's as WebData needs no web view
+// Entry points of the image, passed by the WebData natives. They are separate from the engine's, since WebData needs
+// no web view
 typedef void (*OnCookies)(void *thread, long long call, const char *json);
 typedef void (*OnDataDone)(void *thread, long long call, int ok);
 
@@ -75,7 +76,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik(WEB_CLASS, &webViewClass, method, signature, id, attached);
 }
 
-// The web view's create in the image calls this directly: the id of a new web view, whose upcalls pass the handle,
+// Called by the web view's create: the id of a new web view, whose upcalls pass the handle,
 // 0 without Dalvik
 int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
     engine = *upcalls;
@@ -152,7 +153,7 @@ void mobilefx_web_set_font_scale(int id, double scale) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setFontScale", "(ID)V", (jint) id, (jdouble) scale);
 }
 
-// Goes back for -1 and forward for 1 if there is a page there, called directly by the image
+// Goes back for -1 and forward for 1 if there is a page in that direction, called directly by the image
 void mobilefx_web_go(int id, int direction) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "go", "(II)V", (jint) id, (jint) direction);
 }
@@ -245,13 +246,13 @@ void mobilefx_web_set_inspectable(int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setInspectable", "(Z)V", (jboolean) (on != 0));
 }
 
-// Sets whether the image hears the page's console, called directly by the image
+// Sets whether the image receives the page's console, called directly by the image
 void mobilefx_web_set_console_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setConsoleHandler", "(IZ)V", (jint) id,
             (jboolean) (on != 0));
 }
 
-// Sets whether the image hears the page's scrolls, called directly by the image
+// Sets whether the image receives the page's scrolls, called directly by the image
 void mobilefx_web_set_scroll_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setScrollHandler", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
@@ -506,7 +507,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeScr
     engine.scroll(thread, (void *) (intptr_t) handle, x, y);
 }
 
-// The close's last step: the image releases the handle, no upcall passes it after this
+// The close's last step: the image releases the handle, and no upcall passes it after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();

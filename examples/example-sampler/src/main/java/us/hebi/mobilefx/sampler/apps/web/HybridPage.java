@@ -16,10 +16,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * A page of the app's own in a web view (page.html): its buttons await the app's deviceInfo and show the platform's
- * alert, confirm and prompt. The page has no background of its own, so the web view's fill shows, and it follows the
+ * A page of the app's own in a web view (page.html). Its buttons await the app's deviceInfo and show the platform's
+ * alert, confirm, and prompt. The page has no background of its own, so the web view's fill shows. The page follows the
  * app's light or dark through its setTheme, which runs after each load and on a change. The top bar's Ask runs the
- * page's taps() and shows what it returns. The desktop has no web view, so it shows why instead
+ * page's taps() and shows what it returns. The desktop has no web view, so it shows why instead.
  */
 @Reachable(resources = "page.html")
 public final class HybridPage extends Page {
@@ -39,8 +39,8 @@ public final class HybridPage extends Page {
         getTopAppBar().getActions().add(ask);
         webView.loadContent(SamplerPages.readText(HybridPage.class, "page.html"));
 
-        // follows the app's light or dark while the page shows: beside a list the shell moves the panes into new views,
-        // e.g. on a tab switch
+        // Follows the app's light or dark while the page shows. Beside a list the shell moves the panes into new views,
+        // e.g. on a tab switch.
         webView.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 MobileTheme.darkProperty().removeListener(dark);

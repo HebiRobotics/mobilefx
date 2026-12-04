@@ -32,10 +32,10 @@ import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastLineRenderer;
 import us.hebi.mobilefx.sampler.apps.charts.LatencyData.FastPointsRenderer;
 
 /**
- * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1
+ * The Wakeup latency check: {@link Thread#sleep(long, int)} and a tiered spin wait against a target interval of 0.5, 1,
  * or 2 ms in a scatter chart above their HdrHistogram percentiles and the target line.
  * <p>
- * It opens on a preview, samples only when started and stops its thread and timer when paused or hidden.
+ * It opens on a preview, samples only when started, and stops its thread and timer when paused or hidden.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -111,7 +111,8 @@ public final class LatencyPage extends Page {
 
         HBox.setHgrow(charts, Priority.ALWAYS);
         VBox.setVgrow(charts, Priority.ALWAYS);
-        // in portrait the charts take the height the controls leave, down to their minimum, below which the page scrolls
+        // in portrait the charts take the height the controls leave, down to their minimum, below which the page
+        // scrolls
         scroll.setFitToHeight(true);
         column.getChildren().setAll(charts, controls);
 
@@ -200,7 +201,7 @@ public final class LatencyPage extends Page {
         layout.pseudoClassStateChanged(LANDSCAPE, landscape);
     }
 
-    // the invented samples of LatencyData.loadPreview, named so in the title until a start measures real ones
+    // the invented samples of LatencyData.loadPreview, labeled as such in the title until a start measures real ones
     private void loadPreview() {
         latencyData.loadPreview();
         scopeChart.setTitle("Wakeup latency (preview)");

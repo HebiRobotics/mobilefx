@@ -22,9 +22,9 @@ import us.hebi.mobilefx.web.WebView;
 import java.net.URI;
 
 /**
- * HEBI's site in a web view: the top bar shows the page's title, goes back and forward through the history and
- * reloads, a thin bar along the top shows the progress while a load runs, and the overflow menu sets the text
- * size. A failed load shows the platform's message and a button to try again
+ * HEBI's site in a web view. The top bar shows the page's title, goes back and forward through the history, and
+ * reloads. A thin bar along the top shows the progress while a load runs, and the overflow menu sets the text size. A
+ * failed load shows the platform's message and a button to try again.
  */
 public final class BrowsePage extends Page {
 

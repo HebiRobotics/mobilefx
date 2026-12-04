@@ -32,8 +32,8 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Writes one picture per control in iOS and Android light to target/control-pictures/&lt;os&gt;/&lt;control&gt;.png, cut
- * from its sampler page from the section's caption to the next one, for the controls README. Runs only on request,
+ * Writes one picture per control in iOS and Android light to target/control-pictures/&lt;os&gt;/&lt;control&gt;.png,
+ * cut from its sampler page from the section's caption to the next one, for the controls README. Runs only on request,
  * with -Dmobilefx.controlPictures=true. A page or caption that is gone fails that control by name.
  *
  * @author Florian Enner
@@ -103,7 +103,7 @@ public class SamplerControlPicturesTest {
         snapshots.write(picture.control(), image);
     }
 
-    // a section caption is a muted label in the page's column, or a header whose api tag names the control
+    // a section caption is a muted label in the page's column, or a header whose api tag mentions the control
     private static Node find(Node node, String caption) {
         if (node instanceof Label label && isSection(label) && caption.equals(label.getText())) {
             return label;

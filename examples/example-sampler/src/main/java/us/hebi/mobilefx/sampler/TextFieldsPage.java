@@ -112,7 +112,7 @@ final class TextFieldsPage {
                 section("Growing text area", "TextArea"), composer);
     }
 
-    // the masks of a payment's fields, a card number that switches to American Express' groups and an IBAN, and a phone
+    // the masks of a payment's fields: a card number that switches to American Express' groups, an IBAN, and a phone
     static Region inputMasks() {
         var card = new FormField("Card number", "");
         InputMasks.install(card.getField(), InputMasks.card());
@@ -135,7 +135,7 @@ final class TextFieldsPage {
     private static Region forms() {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
-        // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
+        // Compose's filled TextField on Android, iOS's one field. Last, so the rows above stay where they are.
         var filledName = new TextField("Text");
         filledName.setPromptText("Label");
         var filledEmail = new TextField();

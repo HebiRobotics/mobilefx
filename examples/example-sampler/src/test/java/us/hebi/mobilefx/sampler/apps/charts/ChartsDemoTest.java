@@ -226,8 +226,8 @@ public class ChartsDemoTest {
         assertTrue(blankColumns > 0, "a blank edge");
     }
 
-    // a late chunk holds the drawn now a chunk and a quarter past the newest sample, a stall's backlog resyncs it on the
-    // newest
+    // a late chunk holds the drawn now a chunk and a quarter past the newest sample, a stall's backlog resyncs it on
+    // the newest
     @Test
     public void theDrawnNowHoldsForALateChunkAndResyncsOnTheNewestAfterAStall() {
         var audio = new AudioDataSet("audio");
@@ -240,7 +240,7 @@ public class ChartsDemoTest {
             long nanos = frame * 1_000_000_000L / 120;
             while (nextChunk <= nanos) {
                 audio.append(chunk, chunk.length);
-                // the chunk due at 1 s lands 50 ms late
+                // the chunk due at 1 s arrives 50 ms late
                 nextChunk += nextChunk == 900_000_000L ? 150_000_000L : 100_000_000L;
             }
             audio.advance(1_000_000_000L + nanos);
@@ -253,7 +253,7 @@ public class ChartsDemoTest {
         }
         assertTrue(held, "held for the late chunk");
 
-        // no samples for 300 ms, then no frames for 100 ms, and the four chunks land at once
+        // no samples for 300 ms, then no frames for 100 ms, and the four chunks arrive at once
         for (int frame = 240; frame < 276; frame++) {
             audio.advance(1_000_000_000L + frame * 1_000_000_000L / 120);
         }
@@ -1055,8 +1055,8 @@ public class ChartsDemoTest {
         }
     }
 
-    // at font scale 1.15, about the S20's text in its shots, chart-fx fit three labels into the plot, so the padded range over three
-    // rounded the tick unit up past the axis' end and only 0 was left
+    // at font scale 1.15, about the S20's text in its shots, chart-fx fit three labels into the plot, so the padded
+    // range over three rounded the tick unit up past the axis' end and only 0 was left
     @FxTest
     public void theAmplitudeAxisShowsAPositiveANegativeAndZeroAtAPhonesTextSize() throws Exception {
         var host = FxTester.runAndWait(FakeHost::install);

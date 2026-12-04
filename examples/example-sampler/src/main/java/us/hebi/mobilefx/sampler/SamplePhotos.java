@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * HEBI's robots and actuators for the photo, carousel and avatar pages, the robots as photos and square avatars and
- * the actuators as avatars (sources in assets/README.md). Loaded once, on the FX thread.
+ * HEBI's robots and actuators for the photo, carousel, and avatar pages. The robots come as photos and square
+ * avatars, the actuators as avatars (sources in assets/README.md). Loaded once, on the FX thread.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -39,7 +39,8 @@ public final class SamplePhotos {
     }
 
     /**
-     * The square picture of a robot of {@link #captions()} or of an actuator of {@link #ACTUATORS}, as large as the largest avatar
+     * The square picture of a robot of {@link #captions()} or of an actuator of {@link #ACTUATORS}, as large as the
+     * largest avatar
      */
     public static Image avatar(String name) {
         return avatars.computeIfAbsent(name, key -> load(small(ACTUATORS.contains(key)

@@ -9,13 +9,14 @@ import org.graalvm.nativeimage.Platforms;
 
 /**
  * Text on Android draws a box for every emoji and every character the app's font lacks (CJK, symbols).
- * FTFactory.getFallbacks() (javafx.graphics com/sun/javafx/font/freetype/FTFactory.java:138 in jfx 27) lists
- * fallback fonts only on Linux through fontconfig, and Android is not Linux there, so a composite font has no slot
- * after the app's font. FreeType could not draw Android's color emoji fonts either (CBDT bitmaps, Samsung's emoji font).
+ * FTFactory.getFallbacks() (javafx.graphics com/sun/javafx/font/freetype/FTFactory.java:138 in jfx 27) lists fallback
+ * fonts only on Linux through fontconfig, and that code does not take Android for Linux, so a composite font has no
+ * slot after the app's font. FreeType could not draw Android's color emoji fonts either (CBDT bitmaps, Samsung's emoji
+ * font).
  * <p>
  * This gives every font one fallback slot, AndroidFallbackFont, which draws through Android's own fonts and caches
- * each glyph. Not reported upstream: jfx has no maintained Android port. This only fixes native images, JVM runs
- * keep the box. There is no JVM test of the bridge, only of AndroidFallbackFont.
+ * each glyph. Not reported upstream, since jfx has no maintained Android port. This only fixes native images, and
+ * JVM runs keep the box. There is no JVM test of the bridge, only of AndroidFallbackFont.
  * TODO: delete once jfx falls back to Android's fonts itself
  *
  * @author Florian Enner

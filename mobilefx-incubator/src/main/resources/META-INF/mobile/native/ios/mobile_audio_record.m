@@ -1,5 +1,5 @@
-// iOS natives of AacSink, linked into the image: an ExtAudioFile of AAC-LC in an MPEG-4 file, whose converter
-// takes the ring's interleaved 16-bit PCM, written from the recording's thread. The file's index is written at the
+// iOS natives of AacSink, linked into the image: an ExtAudioFile of AAC-LC in an MPEG-4 file. Its converter takes
+// the ring's interleaved 16-bit PCM, written from the recording's thread. The file's index is written at the
 // dispose, so a killed app leaves no playable file. The recording's thread has no autorelease pool.
 @import AudioToolbox;
 @import Foundation;
@@ -16,7 +16,7 @@ static void put_error(char *error, int error_size, const char *what, OSStatus st
 }
 
 // An encoder into a new or replaced file at path, NULL with the system's text in error when it did not open. The
-// bit rate goes to the file's converter, and the encoder's own stays when it refuses it
+// bit rate goes to the file's converter. A converter that refuses the rate keeps its own
 void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int bit_rate, char *error, int error_size) {
     @autoreleasepool {
         NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
@@ -61,7 +61,7 @@ void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int
         if (ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioConverter, &size, &converter) == noErr && converter != NULL) {
             UInt32 bits = (UInt32) bit_rate;
             if (AudioConverterSetProperty(converter, kAudioConverterEncodeBitRate, sizeof(bits), &bits) == noErr) {
-                // the file takes a changed converter only with its configuration set again
+                // the file accepts a changed converter only when its configuration is set again
                 CFArrayRef config = NULL;
                 ExtAudioFileSetProperty(file, kExtAudioFileProperty_ConverterConfig, sizeof(config), &config);
             }

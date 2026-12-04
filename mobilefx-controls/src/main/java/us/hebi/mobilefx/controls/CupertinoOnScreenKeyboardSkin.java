@@ -11,9 +11,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * OnScreenKeyboard as the iPhone 14 Pro's keyboard on iOS 27, English (US) and German, other languages as LatinIME's:
- * the letters in lower case until shifted, the keys inset to the landscape's safe area; on a tablet the iPad 11"'s,
- * its number, decimal and phone pads in a popover at the field. Public for the stylesheet, not API.
+ * OnScreenKeyboard as the iPhone 14 Pro's keyboard on iOS 27, in English (US) and German, with other languages as
+ * LatinIME's. The letters are in lower case until shifted, and the keys are inset to the landscape's safe area. On a
+ * tablet it is the iPad 11"'s, with its number, decimal, and phone pads in a popover at the field. Public for the
+ * stylesheet, not API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -25,7 +26,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         super(control);
     }
 
-    // iOS has no pad with a minus or a date's separators, there it is the full keyboard's numbers
+    // iOS has no pad with a minus or a date's separators, so it uses the full keyboard's numbers
     @Override
     Page firstPage(Keys keys) {
         return keys == Keys.SIGNED_DECIMAL || keys == Keys.DATE ? Page.NUMBERS : Page.LETTERS;
@@ -43,7 +44,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 case NUMBERS, NUMPAD -> numbers(landscape, currency());
                 case SYMBOLS -> symbols(landscape, currency());
             };
-            // the iPad's popover the same pad
+            // the same pad in the iPad's popover
             case NUMBER -> pad(gap(1));
             // the iPad's docked letters
             case ONE_TIME_CODE -> form.tablet() ? rows(Keys.TEXT, page, form) : pad(gap(1));
@@ -55,8 +56,8 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // [pt] with several languages the globe in the strip below the rows, 26 pt at 42.3 from the
-    // left edge and 31.2 below the last row; the dictation key opposite is left out
-    // unmeasured: its touch area; in landscape, in the left margin beside the bottom row
+    // left edge and 31.2 below the last row. The dictation key opposite is left out
+    // unmeasured: its touch area. In landscape, in the left margin beside the bottom row
     @Override
     Under under(Keys keys, Form form) {
         if (!switchesLanguage() || form.tablet()) {
@@ -92,9 +93,9 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
             case ONE_TIME_CODE -> form.tablet() ? tablet(landscape)
                     : landscape ? new Metrics(7.7, 34, 6, 9.3, 0, 3, 136, 6)
                     : new Metrics(24, 48, 6, 68, 2.5, 3, Double.MAX_VALUE, 6);
-            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle; the iPad's popover 267.5 x 243 pt
-            // without its arrow in both, 75 x 50 pt keys 6 apart, 12.5 from its top and bottom and 15 and 15.5 from its
-            // sides, here 15.25 each
+            // 302 pt in portrait, 171 in landscape with 130 pt keys in the middle. The iPad's popover 267.5 x 243 pt
+            // without its arrow in both, 75 x 50 pt keys 6 apart, the keys 12.5 from the popover's top and bottom and
+            // 15 and 15.5 from its sides, here 15.25 each
             case NUMBER, DECIMAL, PHONE -> form.tablet() ? new Metrics(12.5, 50, 6, 12.5, 12.25, 3, 81, 6)
                     : landscape ? new Metrics(7.7, 34, 6, 9.3, 0, 3, 136, 6)
                     : new Metrics(24, 48, 6, 68, 2.5, 3, Double.MAX_VALUE, 6);
@@ -146,7 +147,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return family(locale()) == Family.AZERTY ? List.of(rows.get(0), rows.get(1), letters("wxcvbn")) : rows;
     }
 
-    // the lists with the letter among them, measured in English, German, French and Spanish; English a's
+    // the lists with the letter among them, measured in English, German, French and Spanish. English a's
     // two rows from the bottom
     // unverified: the other letters and languages, LatinIME's lists after the letter
     @Override
@@ -203,7 +204,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // [pt] a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the
-    // key row; 11 entries across the keyboard's width, English a's 12 in two rows of 6
+    // key row. 11 entries across the keyboard's width, English a's 12 in two rows of 6
     // unmeasured: other counts at the same pitch, the rows' height, landscape and the iPad as portrait
     @Override
     AccentMetrics accentMetrics() {
@@ -211,7 +212,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // a pad's letters under its digit, the digit raised for them also where there are none, and the iPad's hint over
-    // its letter, both measured at 0.26 and 0.68 of the key; the space's language in its corner, "EN" 5.7 pt
+    // its letter, both measured at 0.26 and 0.68 of the key. The space's language in its corner, "EN" 5.7 pt
     // from its right and 6 from its bottom
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
@@ -247,7 +248,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     // [pitch] the iPad's, 12.5 to a row: tab and delete 1.25, caps 1.55 and return 1.95, the shifts 2 and 1.5, the
-    // digits and symbols as hints; the bottom row's globe, .?123 and dictation 1 in landscape and 1.05 in portrait, its
+    // digits and symbols as hints. The bottom row's globe, .?123 and dictation 1 in landscape and 1.05 in portrait, its
     // right .?123 and hide 1.425 and 1.5, email's hide and url's globe, .?123 and domain 1.5 and 1.58
     // unmeasured: a row's extra letters, in the room of its English letters and without hints
     private static List<List<Key>> tabletLetters(Keys keys, boolean landscape, List<List<Key>> letters, String domain,
@@ -281,7 +282,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
 
     // [pitch] shift and delete 1.3 with the rest of the row to the letters, 0.2 in English and 0.52 (26 pt) in German,
     // 123 and return 2.5 in portrait and 2 in landscape, email's @ and . 1.24 and 1, url's three keys in thirds of the
-    // rest; the letters of a row of eleven share its 10, 29.0 pt keys in German; with several languages, a language on
+    // rest. The letters of a row of eleven share its 10, 29.0 pt keys in German. With several languages, a language on
     // space, the inert emoji key and 123 halves of its room, 1.25 each in portrait
     // unmeasured: the halves in landscape
     private static List<List<Key>> letters(Keys keys, boolean landscape, List<List<Key>> letters, String domain,
@@ -314,7 +315,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                 bottom(landscape));
     }
 
-    // unmeasured: not captured, the symbols as iOS 26 lays them out; German's $ in place of € measured, another
+    // unmeasured: not captured, the symbols as iOS 26 lays them out. German's $ in place of € measured, another
     // currency's $ as German's
     private static List<List<Key>> symbols(boolean landscape, String currency) {
         return List.of(texts("[]{}#%^*+="), texts("_\\|~<>" + (currency.equals("$") ? "€" : "$") + "£¥•"),

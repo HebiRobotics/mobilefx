@@ -25,7 +25,7 @@ import java.util.List;
  */
 final class Skins {
 
-    // the themes size the parts with min and max, which a pref size alone ignores
+    // the themes size the parts with min and max, which a pref size alone would ignore
     static double width(Region part) {
         return Math.max(part.minWidth(-1), Math.min(part.prefWidth(-1), part.maxWidth(-1)));
     }
@@ -39,7 +39,7 @@ final class Skins {
     }
 
     /**
-     * The part with the style class that the stock skin, which the skin extends, created
+     * The part with the style class, created by the stock skin that the skin extends
      */
     static Region part(SkinBase<?> skin, String styleClass) {
         for (Node child : skin.getChildren()) {
@@ -51,7 +51,7 @@ final class Skins {
     }
 
     /**
-     * The control's first background fill, which the themes draw inside its bounds by the fill's insets, e.g.
+     * The control's first background fill, drawn by the themes inside its bounds by the fill's insets, such as
      * UIButton's capsule in the touch target. The bounds of a control without a background.
      *
      * @return in the control's own coordinates
@@ -68,8 +68,8 @@ final class Skins {
     }
 
     /**
-     * For the CSS metadata of a skin's property once the control has another skin, through which a stylesheet change
-     * still resets what the old skin had from CSS. Without a style origin it resets nothing.
+     * For the CSS metadata of a skin's property once the control has another skin. A stylesheet change still resets
+     * through it what the old skin had from CSS. Without a style origin it resets nothing.
      */
     static <T> StyleableProperty<T> detached(CssMetaData<? extends Styleable, T> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData);
@@ -102,9 +102,9 @@ final class Skins {
     }
 
     /**
-     * Has a drag of SliderSkin's thumb on a slider that snaps to its ticks set the nearest tick, as Compose's
-     * Slider(steps) and Views' Slider with a stepSize do, where SliderSkin's drag snaps only on the release. A press
-     * snaps as well, and the drag follows the finger from the press as SliderSkin's.
+     * Makes a drag of SliderSkin's thumb, on a slider that snaps to its ticks, set the nearest tick, as Compose's
+     * Slider(steps) and Views' Slider with a stepSize do. SliderSkin's drag snaps only on the release. A press snaps as
+     * well, and the drag follows the finger from the press as in SliderSkin.
      */
     static void snapDragsToTicks(Slider slider, Region thumb) {
         var press = thumb.getOnMousePressed();
@@ -141,9 +141,9 @@ final class Skins {
     }
 
     /**
-     * Runs SliderSkin's layout and puts the thumb at the minimum of a slider without a range, where SliderSkin puts
-     * it at NaN, which differs from itself and asks the slider for another pass every pass. Such a thumb sits out
-     * the slider's layout requests.
+     * Runs SliderSkin's layout and puts the thumb at the minimum of a slider without a range. SliderSkin puts it at
+     * NaN, which differs from itself and asks the slider for another pass every pass. Such a thumb ignores the
+     * slider's layout requests.
      */
     static void layOutSlider(Slider slider, Region thumb, double x, double y, double height, Runnable layout) {
         boolean empty = !(slider.getMax() > slider.getMin());

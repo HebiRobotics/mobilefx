@@ -68,7 +68,7 @@
   -fx-min-height: 14em;
 }
 
-/* the PID and IMU cards' headers name the chart, its axes stay unnamed as chart-fx.css leaves them */
+/* the PID and IMU cards' headers give the chart's name, and its axes stay unlabeled as chart-fx.css leaves them */
 .charts-demo .chart.pid-chart .axis .axis-label,
 .charts-demo .chart.imu-chart .axis .axis-label {
   visibility: hidden;
@@ -121,7 +121,7 @@
 }
 
 /* room for the walk's last sample label, 0, which chart-fx hides where it overhangs the chart's right edge (the audio
-   plots have their color bar and its inset there) */
+   plots have their color bar and its inset at that edge) */
 .charts-demo .chart.walk-chart .chart-content {
   -fx-padding: 0 0.5em 0 0;
 }
