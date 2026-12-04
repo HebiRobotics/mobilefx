@@ -246,7 +246,7 @@ Against the platforms:
 - On iOS a menu closes with its open motion played backward, and a submenu replaces the rows without motion. On Android the tooltip appears without Material's fade.
 - The long-press tooltip on iOS comes from the library. UIKit has none on an iPhone, and `-mobile-tooltips: false` on the root switches it off.
 - On Android a triple tap selects the paragraph, which the EditText of Android 16 does not do.
-- The calendar of a `DatePicker` opens and closes like a menu on both platforms. Material's date picker is a dialog. UIKit's compact one is a popover.
+- On iOS the calendar of a `DatePicker` opens and closes like a menu. UIKit's compact date picker shows it in a popover.
 - On Android the section title of a menu comes from the library, as a caption like a list's section header. Material 3's menu has none.
 - `Icons.MORE` is Material's three vertically stacked dots on both platforms. On iOS the dots of "more" lie side by side.
 

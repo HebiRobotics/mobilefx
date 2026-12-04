@@ -16,7 +16,7 @@ void mobile_platform_permission_result(void *thread, long long request, int gran
 
 // Entry points of the image, passed by mobile_camera_start
 typedef void (*OnStarted)(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
-typedef void (*OnFrame)(void *thread, long long nanos);
+typedef void (*OnFrame)(void *thread, long long timestampNanos, int source);
 typedef void (*OnFailed)(void *thread, char *reason);
 typedef void (*OnStill)(void *thread, long long request, char *errorOrNull);
 
@@ -68,6 +68,7 @@ static AVAssetWriterInput *writerInput;
 static AVAssetWriterInput *audioWriterInput;
 static int videoFps;
 static int videoRotation;
+static int timestampSource; // ordinal of MobileCamera.TimestampSource, CLOCK if the session runs on the host clock
 
 // "camera-error <code>" or "camera-interrupted <code>" to the failure listener, from a thread the
 // image did not start
@@ -137,6 +138,7 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
             return;
         }
         [writer startSessionAtSourceTime:pts];
+        NSLog(@"mobile-camera: frame times on the %@ clock", timestampSource == 0 ? @"host" : @"session's own");
     }
     // only frames that made it into the file get a time, so the times match the mp4 one to one
     if (!writerInput.readyForMoreMediaData || ![writerInput appendSampleBuffer:buffer]) {
@@ -151,7 +153,7 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
         }
     }
     if (thread != NULL) {
-        onFrame(thread, toNanos(pts));
+        onFrame(thread, toNanos(pts), timestampSource);
     }
 }
 
@@ -322,6 +324,20 @@ static void removeAudio(void) {
     [session commitConfiguration];
     audioInput = nil;
     audioOutput = nil;
+}
+
+// Ordinal of MobileCamera.TimestampSource. Runs on the session queue
+static int timestampSourceOf(void) {
+    if (session == nil) {
+        return 1;
+    }
+    CMClockRef clock;
+    if (@available(iOS 15.4, *)) {
+        clock = session.synchronizationClock;
+    } else {
+        clock = session.masterClock;
+    }
+    return clock != NULL && CFEqual(clock, CMClockGetHostTimeClock()) ? 0 : 1;
 }
 
 static void updateInterfaceOrientation(void) {
@@ -591,7 +607,7 @@ int mobile_camera_preview(void) {
 }
 
 // Capture queue
-static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
+static void createWriter(NSURL *url, int fps, int rotation, BOOL audio, int source) {
     if (session == nil) {
         sendFailure("camera-error", -1);
         return;
@@ -638,6 +654,7 @@ static void createWriter(NSURL *url, int fps, int rotation, BOOL audio) {
     }
     videoFps = fps;
     videoRotation = rotation;
+    timestampSource = source;
     videoState = VIDEO_WAITING;
 }
 
@@ -652,17 +669,12 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
         NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
         int rotation = rotationOf(interfaceOrientation);
         BOOL withAudio = audio && [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] == AVAuthorizationStatusAuthorized;
-        if (!withAudio) {
-            dispatch_async(captureQueue, ^{
-                createWriter(url, fps, rotation, NO);
-            });
-            return 1;
-        }
         // the session changes on its own queue, and stopRecordingNative waits for it before the capture queue
         dispatch_async(sessionQueue, ^{
-            BOOL added = session != nil && addAudio();
+            BOOL added = withAudio && session != nil && addAudio();
+            int source = timestampSourceOf();
             dispatch_async(captureQueue, ^{
-                createWriter(url, fps, rotation, added);
+                createWriter(url, fps, rotation, added, source);
             });
         });
     }
@@ -710,7 +722,7 @@ void mobile_camera_stop_recording(void) {
             [app endBackgroundTask:task];
             task = UIBackgroundTaskInvalid;
         }];
-        // a start with audio sets up the writer from the session queue
+        // waits for a start that is still setting up the writer
         dispatch_sync(sessionQueue, ^{
         });
         dispatch_sync(captureQueue, ^{

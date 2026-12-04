@@ -27,7 +27,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
 import android.util.Size;
@@ -624,14 +623,6 @@ public final class DalvikCamera {
     private final CameraCaptureSession.CaptureCallback captureCallback = new CameraCaptureSession.CaptureCallback() {
 
         @Override
-        public void onCaptureStarted(CameraCaptureSession session, CaptureRequest request, long timestamp, long frameNumber) {
-            // the closest look at elapsedRealtimeNanos when the camera's own clock is unknown
-            if (request.getTag() == RECORD && firstFrame && !realtimeTimestamps) {
-                unknownClockOffset = SystemClock.elapsedRealtimeNanos() - timestamp;
-            }
-        }
-
-        @Override
         public void onCaptureCompleted(CameraCaptureSession session, CaptureRequest request, TotalCaptureResult result) {
             if (request.getTag() != RECORD || recorder == null) {
                 return;
@@ -644,7 +635,7 @@ public final class DalvikCamera {
                 firstFrame = false;
                 nativeStarted(WIDTH, HEIGHT, videoFps, videoRotation, videoAudio);
             }
-            nativeFrame(realtimeTimestamps ? timestamp : timestamp + unknownClockOffset);
+            nativeFrame(timestamp, realtimeTimestamps ? 0 : 1);
         }
 
         // a still that failed without an image gets none from the reader
@@ -790,7 +781,7 @@ public final class DalvikCamera {
     // Call MobileCamera.onStarted, onFrame, onFailed and onStill in the image (mobile_camera.c)
     private static native void nativeStarted(int width, int height, int fps, int rotationDegrees, boolean audio);
 
-    private static native void nativeFrame(long nanos);
+    private static native void nativeFrame(long timestampNanos, int source);
 
     private static native void nativeFailed(String reason);
 
@@ -810,7 +801,6 @@ public final class DalvikCamera {
     private MediaRecorder recorder;
     private int sensorOrientation;
     private boolean realtimeTimestamps;
-    private long unknownClockOffset;
     private boolean firstFrame;
     private int videoFps;
     private int videoRotation;

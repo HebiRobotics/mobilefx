@@ -242,9 +242,9 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             }
             control.hide();
         });
-        // No keyboard shows over Material's date picker. Where the field kept the focus, as while OK waits for a date,
-        // its keyboard is hidden. This runs after the touch that opened it, whose click on the field's button asks for
-        // the keyboard.
+        // Where the field kept the focus, as while OK waits for a date, its keyboard is hidden, since the dialog covers
+        // the field. This runs after the touch that opened the dialog, whose click on the field's button asks for the
+        // keyboard.
         if (owner != null) {
             Platform.runLater(() -> {
                 if (dialog.getParent() != null && owner.getScene() != null && owner.getScene().getFocusOwner() == owner) {

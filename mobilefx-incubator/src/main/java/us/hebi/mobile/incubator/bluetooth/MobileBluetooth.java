@@ -97,8 +97,8 @@ public final class MobileBluetooth {
      *
      * @param listener called with the current state and each new one
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
-     *                 the OS's thread. That is the central's queue on iOS and the main thread on
-     *                 Android, so the listener must not block
+     *                 the OS's thread (iOS: central's queue, Android: Bluetooth thread), so the
+     *                 listener must not block
      */
     public static void addAdapterStateListener(AdapterStateListener listener, Executor executor) {
         Objects.requireNonNull(executor, "executor");
@@ -186,8 +186,8 @@ public final class MobileBluetooth {
      *
      * @param listener gets the results until the session is closed or fails, then onScanFailed once
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
-     *                 the OS's thread. That is the central's queue on iOS and the main thread on
-     *                 Android, so the listener must not block
+     *                 the OS's thread (iOS: central's queue, Android: Bluetooth thread), so the
+     *                 listener must not block
      * @return the session, which close() stops
      */
     public static ScanSession scan(ScanFilter filter, ScanListener listener, Executor executor) {
@@ -206,11 +206,16 @@ public final class MobileBluetooth {
      * connection is for the foreground, as scans are.
      * <p>
      * The future fails with a MobileServiceException: UNAVAILABLE without Bluetooth LE and on the
-     * desktop, NOT_PERMITTED without the permission, DISABLED with Bluetooth switched off, and FAILED
-     * when the system does not know the device or it did not connect within about 10 seconds. It
-     * never asks for the permission. cancel() ends the attempt.
+     * desktop, NOT_PERMITTED without the permission, DISABLED with Bluetooth switched off, and
+     * FAILED when iOS does not know the device, or when Android gives up early, e.g., for a device
+     * out of range. It fails with a TimeoutException if the device does not connect within about 10
+     * seconds. In both cases, scan again and connect to the result. It never asks for the
+     * permission. cancel() ends the attempt.
      *
-     * @return completes on the OS's thread, the central's queue on iOS and the main thread on Android
+     * @return completes on the OS's thread (iOS: central's queue, Android: Bluetooth thread), or
+     * on a CompletableFuture.delayedExecutor thread after a timeout
+     * @throws IllegalArgumentException for a malformed device id (Android: Bluetooth address, iOS:
+     * UUID)
      * @throws IllegalStateException while a connection to the device is open or under way
      */
     public static CompletableFuture<BleConnection> connect(String deviceId) {
@@ -218,9 +223,10 @@ public final class MobileBluetooth {
     }
 
     /**
-     * Connects as connect(deviceId) does, and fails with FAILED when it did not connect within the timeout
+     * Same as connect(deviceId) with a custom timeout
      *
-     * @throws IllegalArgumentException for a timeout that is not positive or above Long.MAX_VALUE ns, about 292 years
+     * @throws IllegalArgumentException if the timeout is not positive or exceeds Long.MAX_VALUE
+     * ns
      */
     public static CompletableFuture<BleConnection> connect(String deviceId, Duration timeout) {
         Objects.requireNonNull(deviceId, "deviceId");
@@ -231,7 +237,37 @@ public final class MobileBluetooth {
         if (!MobilePlatform.isMobile()) {
             return CompletableFuture.failedFuture(failure(FAILURE_UNSUPPORTED, null));
         }
+        checkDeviceId(deviceId, MobilePlatform.isAndroid());
         return BleConnection.open(deviceId, timeout);
+    }
+
+    // A Bluetooth address on Android, the system's UUID on iOS
+    static void checkDeviceId(String id, boolean android) {
+        if (android ? !isAddress(id) : !isIdentifier(id)) {
+            throw new IllegalArgumentException("device id " + id);
+        }
+    }
+
+    private static boolean isAddress(String id) {
+        if (id.length() != 17) {
+            return false;
+        }
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            boolean valid = i % 3 == 2 ? c == ':' : c >= '0' && c <= '9' || c >= 'A' && c <= 'F';
+            if (!valid) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isIdentifier(String id) {
+        try {
+            return id.length() == 36 && UUID.fromString(id).toString().equalsIgnoreCase(id);
+        } catch (IllegalArgumentException notUuid) {
+            return false;
+        }
     }
 
     static void start(ScanSession session) {

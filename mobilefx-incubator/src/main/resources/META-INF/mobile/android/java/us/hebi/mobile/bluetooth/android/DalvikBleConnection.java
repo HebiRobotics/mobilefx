@@ -13,8 +13,6 @@ import android.bluetooth.BluetoothStatusCodes;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.SparseIntArray;
@@ -29,11 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The Android API calls of BleConnection, called by the image through JNI (mobile_bluetooth.c). There is one
  * BluetoothGatt per connection, which runs one operation at a time, so the requests queue and each completes from the
- * callback of its operation. The image's calls return at once and run on the main thread, where the GATT callbacks
- * arrive as well, so the state below belongs to the main thread, except the MTU. A connection asks for the largest MTU
- * before it reports itself connected. It reports itself with the default MTU when the device does not answer within
- * MTU_WAIT_MS, but starts no operation before the answer. An MTU request unanswered for MTU_ANSWER_MS or an operation
- * unanswered for ANSWER_WAIT_MS ends the connection.
+ * callback of its operation. The image's calls return at once and run on the Bluetooth thread
+ * (DalvikBluetooth.handler), where the GATT callbacks arrive as well, so the state below belongs to the Bluetooth
+ * thread, except the MTU. A connection asks for the largest MTU before it reports itself connected. It reports itself
+ * with the default MTU when the device does not answer within MTU_WAIT_MS, but starts no operation before the answer.
+ * An MTU request unanswered for MTU_ANSWER_MS or an operation unanswered for ANSWER_WAIT_MS ends the connection.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -41,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class DalvikBleConnection {
 
     static void connect(Context context, int connection, String address) {
-        main.post(() -> {
+        DalvikBluetooth.handler.post(() -> {
             BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
             BluetoothAdapter adapter = manager == null
                     || !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
@@ -67,7 +65,7 @@ public final class DalvikBleConnection {
             DalvikBleConnection opened = new DalvikBleConnection(connection, context, adapter);
             try {
                 opened.gatt = adapter.getRemoteDevice(address).connectGatt(context, false, opened.callback,
-                        BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, main);
+                        BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, DalvikBluetooth.handler);
             } catch (SecurityException e) {
                 nativeConnection(connection, UNAUTHORIZED, e.getMessage());
                 return;
@@ -83,7 +81,7 @@ public final class DalvikBleConnection {
 
     // Without a report, since the image already forgot the connection
     static void disconnect(int connection) {
-        main.post(() -> {
+        DalvikBluetooth.handler.post(() -> {
             DalvikBleConnection closed = connections.remove(connection);
             if (closed != null) {
                 closed.release();
@@ -134,7 +132,7 @@ public final class DalvikBleConnection {
     }
 
     private static void queue(int connection, Operation operation) {
-        main.post(() -> {
+        DalvikBluetooth.handler.post(() -> {
             DalvikBleConnection open = connections.get(connection);
             if (open == null || !open.connected) {
                 nativeResult(connection, operation.request, FAILED, null, "not connected");
@@ -145,7 +143,7 @@ public final class DalvikBleConnection {
         });
     }
 
-    /* main thread from here on */
+    /* the Bluetooth thread from here on */
 
     private DalvikBleConnection(int id, Context context, BluetoothAdapter adapter) {
         this.id = id;
@@ -165,7 +163,7 @@ public final class DalvikBleConnection {
             }
             if (refused == null) {
                 running = operation;
-                main.postDelayed(unanswered, ANSWER_WAIT_MS);
+                DalvikBluetooth.handler.postDelayed(unanswered, ANSWER_WAIT_MS);
             } else {
                 nativeResult(id, operation.request, FAILED, null, refused);
             }
@@ -239,7 +237,7 @@ public final class DalvikBleConnection {
             return;
         }
         running = null;
-        main.removeCallbacks(unanswered);
+        DalvikBluetooth.handler.removeCallbacks(unanswered);
         if (status == BluetoothGatt.GATT_SUCCESS) {
             nativeResult(id, operation.request, DONE, value, null);
         } else {
@@ -250,9 +248,9 @@ public final class DalvikBleConnection {
 
     // Frees the client slot, which Android does not do on a disconnect
     private void release() {
-        main.removeCallbacks(mtuUnanswered);
-        main.removeCallbacks(mtuNeverAnswered);
-        main.removeCallbacks(unanswered);
+        DalvikBluetooth.handler.removeCallbacks(mtuUnanswered);
+        DalvikBluetooth.handler.removeCallbacks(mtuNeverAnswered);
+        DalvikBluetooth.handler.removeCallbacks(unanswered);
         gatt.disconnect();
         gatt.close();
         operations.clear();
@@ -303,7 +301,7 @@ public final class DalvikBleConnection {
         }
     }
 
-    // The main thread, through the handler that connectGatt got
+    // Runs on the Bluetooth thread (handler passed to connectGatt)
     private final BluetoothGattCallback callback = new BluetoothGattCallback() {
 
         @Override
@@ -314,8 +312,8 @@ public final class DalvikBleConnection {
             if (newState == BluetoothGatt.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 if (from.requestMtu(MTU)) {
                     mtuAsked = true;
-                    main.postDelayed(mtuUnanswered, MTU_WAIT_MS);
-                    main.postDelayed(mtuNeverAnswered, MTU_ANSWER_MS);
+                    DalvikBluetooth.handler.postDelayed(mtuUnanswered, MTU_WAIT_MS);
+                    DalvikBluetooth.handler.postDelayed(mtuNeverAnswered, MTU_ANSWER_MS);
                 } else {
                     reportConnected();
                 }
@@ -337,9 +335,9 @@ public final class DalvikBleConnection {
                 mtu = negotiated;
             }
             mtuAsked = false;
-            main.removeCallbacks(mtuNeverAnswered);
+            DalvikBluetooth.handler.removeCallbacks(mtuNeverAnswered);
             if (!connected) {
-                main.removeCallbacks(mtuUnanswered);
+                DalvikBluetooth.handler.removeCallbacks(mtuUnanswered);
                 reportConnected();
             }
             next();
@@ -485,8 +483,6 @@ public final class DalvikBleConnection {
         boolean on;
 
     }
-
-    private static final Handler main = new Handler(Looper.getMainLooper());
 
     // The image's connections that have a GATT client, read by maxWriteLength from any thread
     private static final Map<Integer, DalvikBleConnection> connections = new ConcurrentHashMap<>();

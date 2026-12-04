@@ -106,21 +106,47 @@ public final class MobileCamera {
     }
 
     /**
+     * Time source of a frame's timestamp
+     */
+    public enum TimestampSource {
+
+        /**
+         * Same clock as MobilePlatform.clockNanos()
+         */
+        CLOCK,
+
+        /**
+         * Unknown time source. Only comparable with frames within the same recording
+         */
+        UNKNOWN
+
+    }
+
+    /**
      * One frame of a recording
      */
     public static final class Frame {
 
         /**
-         * @return [ns] start of exposure on MobilePlatform.clockNanos()
+         * @return [ns] start of exposure as reported by the system (Android SENSOR_TIMESTAMP, iOS
+         * presentation time)
          */
-        public long getClockNanos() {
-            return nanos;
+        public long getTimestampNanos() {
+            return timestampNanos;
+        }
+
+        /**
+         * @return time source of getTimestampNanos(), the same for all frames of a recording
+         */
+        public TimestampSource getTimestampSource() {
+            return source;
         }
 
         private Frame() {
         }
 
-        private long nanos;
+        private long timestampNanos;
+        private TimestampSource source;
 
     }
 
@@ -278,13 +304,6 @@ public final class MobileCamera {
         return still.future;
     }
 
-    /**
-     * @return [ns] now on the clock of the frame times, MobilePlatform.clockNanos()
-     */
-    public static long getClockNanos() {
-        return MobilePlatform.clockNanos();
-    }
-
     // Upcall on the OS's thread for the camera, which the natives attach to the isolate
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
@@ -304,13 +323,14 @@ public final class MobileCamera {
     // Upcall on the OS's thread for the camera, once per frame in the file
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void onFrame(IsolateThread thread, long nanos) {
+    static void onFrame(IsolateThread thread, long timestampNanos, int source) {
         RecordingListener current = recordingListener;
         if (current == null) {
             return;
         }
         try {
-            frame.nanos = nanos;
+            frame.timestampNanos = timestampNanos;
+            frame.source = SOURCES[source];
             current.onFrame(frame);
         } catch (Throwable t) {
             System.getLogger("mobile-camera").log(System.Logger.Level.ERROR, "the recording listener threw", t);
@@ -407,6 +427,7 @@ public final class MobileCamera {
     private static volatile RecordingListener recordingListener;
     private static NativeViewHandle preview; // getPreview()
     private static final Frame frame = new Frame(); // the camera's thread
+    private static final TimestampSource[] SOURCES = TimestampSource.values();
     private static final Listeners<Consumer<Failure>> failureListeners = new Listeners<>();
     private static final String NOT_RUNNING = "not running";
     private static final AtomicLong stillRequests = new AtomicLong();

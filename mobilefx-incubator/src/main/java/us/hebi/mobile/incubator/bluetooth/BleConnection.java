@@ -34,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
@@ -44,8 +45,8 @@ import java.util.function.LongConsumer;
  * waits for the ones before it. iOS queues them itself. A characteristic is the first of its UUID
  * in the first service of its UUID, after discoverServices found them.
  * <p>
- * The futures complete on the system's thread, the main thread on Android and the central's queue
- * on iOS, so code that depends on them must not block that thread. thenAcceptAsync(...,
+ * The futures complete on the system's thread (iOS: central's queue, Android: Bluetooth thread),
+ * so code that depends on them must not block that thread. thenAcceptAsync(...,
  * Platform::runLater) moves such code to the JavaFX thread. The futures fail with a
  * MobileServiceException of reason FAILED when the device refused, or the connection ended or was
  * closed. A request the device does not answer stalls the ones behind it until the connection ends,
@@ -282,7 +283,7 @@ public final class BleConnection implements AutoCloseable {
     void timedOut(Duration timeout) {
         String within = timeout.getNano() == 0 ? timeout.getSeconds() + " s"
                 : timeout.toMillis() + (timeout.getNano() % 1_000_000 == 0 ? 0 : 1) + " ms";
-        close(new MobileServiceException(Reason.FAILED, "not connected within " + within), true);
+        close(new TimeoutException("not connected within " + within), true);
     }
 
     // The connections that the natives may report on, see the upcalls
@@ -339,7 +340,7 @@ public final class BleConnection implements AutoCloseable {
 
     // Closes first and then fails the waiting requests, so a handler that connects again finds the device free. With
     // connecting, only a connection that is still connecting
-    private void close(MobileServiceException failure, boolean connecting) {
+    private void close(Throwable failure, boolean connecting) {
         List<Request<?>> failed;
         boolean connected;
         synchronized (lock) {

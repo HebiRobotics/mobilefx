@@ -8,7 +8,7 @@
 
 // Entry points of the image, passed by mobile_camera_start
 typedef void (*OnStarted)(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
-typedef void (*OnFrame)(void *thread, long long nanos);
+typedef void (*OnFrame)(void *thread, long long timestampNanos, int source);
 typedef void (*OnFailed)(void *thread, char *reason);
 typedef void (*OnStill)(void *thread, long long request, char *errorOrNull);
 
@@ -109,12 +109,12 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeSta
 
 // One call per frame sent to the recorder
 JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeFrame(
-        JNIEnv *env, jclass type, jlong nanos) {
+        JNIEnv *env, jclass type, jlong timestampNanos, jint source) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    onFrame(thread, nanos);
+    onFrame(thread, timestampNanos, source);
 }
 
 // On Dalvik's camera thread

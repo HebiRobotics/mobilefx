@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -208,7 +209,7 @@ public class BleConnectionTest {
         List<CompletableFuture<BleConnection>> retries = new ArrayList<>();
         timedOut.whenComplete((opened, failure) -> retries.add(BleConnection.open("a", BleConnection.CONNECT_TIMEOUT)));
         connection.timedOut(BleConnection.CONNECT_TIMEOUT);
-        assertEquals("not connected within 10 s", cause(timedOut).getMessage());
+        assertEquals("not connected within 10 s", timeout(timedOut).getMessage());
         assertEquals(1, retries.size());
         BleConnection retry = BleConnection.find(BleConnection.lastId);
         assertNotSame(connection, retry);
@@ -225,12 +226,12 @@ public class BleConnectionTest {
         CompletableFuture<BleConnection> timedOut = BleConnection.open("a", Duration.ofMillis(1));
         int id = BleConnection.lastId;
         assertEquals("not connected within 1 ms",
-                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> cause(timedOut)).getMessage());
+                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> timeout(timedOut)).getMessage());
         assertNull(BleConnection.find(id));
 
         CompletableFuture<BleConnection> belowOneMilli = BleConnection.open("a", Duration.ofNanos(500));
         assertEquals("not connected within 1 ms",
-                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> cause(belowOneMilli)).getMessage());
+                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> timeout(belowOneMilli)).getMessage());
     }
 
     private static BleConnection connect(String deviceId) {
@@ -247,6 +248,11 @@ public class BleConnectionTest {
     private static MobileServiceException cause(CompletableFuture<?> future) {
         CompletionException failure = assertThrows(CompletionException.class, future::join);
         return (MobileServiceException) failure.getCause();
+    }
+
+    private static TimeoutException timeout(CompletableFuture<?> future) {
+        CompletionException failure = assertThrows(CompletionException.class, future::join);
+        return assertInstanceOf(TimeoutException.class, failure.getCause());
     }
 
     private static Reason reason(CompletableFuture<?> future) {

@@ -89,6 +89,23 @@ public class MobileBluetoothTest {
     }
 
     @Test
+    public void deviceIdsHaveTheFormatOfTheirSystem() {
+        MobileBluetooth.checkDeviceId("AA:BB:CC:DD:EE:FF", true);
+        MobileBluetooth.checkDeviceId("01:23:45:67:89:AB", true);
+        for (String invalid : List.of("aa:bb:cc:dd:ee:ff", "AA:BB:CC:DD:EE", "AA:BB:CC:DD:EE:FF:", "AA-BB-CC-DD-EE-FF",
+                "AA:BB:CC:DD:EE:FG", "A5F0C2E4-9D6B-4B3A-8E1F-2C7D9A0B6E31")) {
+            assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.checkDeviceId(invalid, true), invalid);
+        }
+
+        MobileBluetooth.checkDeviceId("A5F0C2E4-9D6B-4B3A-8E1F-2C7D9A0B6E31", false);
+        MobileBluetooth.checkDeviceId("a5f0c2e4-9d6b-4b3a-8e1f-2c7d9a0b6e31", false);
+        for (String invalid : List.of("1-1-1-1-1", "A5F0C2E49D6B4B3A8E1F2C7D9A0B6E31", "A5F0C2E4-9D6B-4B3A-8E1F-2C7D9A0B6E3",
+                "A5F0C2E4-9D6B-4B3A-8E1F-2C7D9A0B6E310", "A5F0C2E4-9D6B-4B3A-8E1F-2C7D9A0B6E3X", "AA:BB:CC:DD:EE:FF")) {
+            assertThrows(IllegalArgumentException.class, () -> MobileBluetooth.checkDeviceId(invalid, false), invalid);
+        }
+    }
+
+    @Test
     public void theNativesCodesBecomeReasons() {
         assertEquals(Reason.UNAVAILABLE, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNSUPPORTED, null).getReason());
         assertEquals(Reason.NOT_PERMITTED, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNAUTHORIZED, null).getReason());

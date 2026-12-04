@@ -19,8 +19,9 @@ import java.util.function.Consumer;
 
 /**
  * MobileCamera: asks for the camera and the microphone, and runs the camera with its preview on a gray region of the
- * page. It records into the temp directory's camera.mp4, with or without audio, and shows the count of frame times and
- * the gap between the last two. The camera stops, its preview closes, and the file goes when the page leaves the scene.
+ * page. It records into the temp directory's camera.mp4, with or without audio, and shows the count of frames and the
+ * gap between the last two frame timestamps. The camera stops, its preview closes, and the file goes when the page
+ * leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -59,8 +60,11 @@ class CameraPage extends VBox {
         stopRecording.setOnAction(event -> {
             MobileCamera.stopRecording();
             Frames recorded = frames;
-            say("recording stopped after " + recorded.count() + " frames, " + size() + (recorded.count() == 0 ? ""
-                    : ", last frame " + (MobileCamera.getClockNanos() - recorded.lastNanos()) / 1_000_000 + " ms ago"));
+            MobileCamera.TimestampSource source = recorded.source();
+            say("recording stopped after " + recorded.count() + " frames, " + size()
+                    + (source == null ? "" : ", timestamps from " + source)
+                    + (source != MobileCamera.TimestampSource.CLOCK ? ""
+                    : ", last frame " + (MobilePlatform.clockNanos() - recorded.lastNanos()) / 1_000_000 + " ms ago"));
         });
 
         placeholder.setMinHeight(240);
@@ -103,7 +107,7 @@ class CameraPage extends VBox {
     }
 
     /**
-     * The frame times of one recording. Filled on the camera's thread
+     * The frame timestamps of one recording. Filled on the camera's thread
      */
     private final class Frames implements RecordingListener {
 
@@ -116,7 +120,8 @@ class CameraPage extends VBox {
 
         @Override
         public synchronized void onFrame(MobileCamera.Frame frame) {
-            long nanos = frame.getClockNanos();
+            long nanos = frame.getTimestampNanos();
+            source = frame.getTimestampSource();
             count++;
             long gapNanos = lastNanos == 0 ? 0 : nanos - lastNanos;
             lastNanos = nanos;
@@ -137,9 +142,14 @@ class CameraPage extends VBox {
             return lastNanos;
         }
 
+        synchronized MobileCamera.TimestampSource source() {
+            return source;
+        }
+
         private int count;
         private long lastNanos;
         private long shownNanos;
+        private MobileCamera.TimestampSource source;
 
     }
 

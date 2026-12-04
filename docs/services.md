@@ -59,7 +59,7 @@ When the system could not carry out a call, the call fails with a `MobileService
 
 A wrong argument or a call in the wrong state, such as a second sign-in while one shows, is a bug in the caller and stays an `IllegalArgumentException` or `IllegalStateException`.
 
-**Time.** Sensor samples, locations, and camera frames carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. On a phone this clock is not the same as `System.nanoTime()`.
+**Time.** Sensor samples and locations carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. On a phone this clock is not the same as `System.nanoTime()`. A camera frame carries the system's timestamp and its time source. The source is either the same clock or unknown. Timestamps from an unknown source are only comparable with frames within the same recording.
 
 ## What a build declares
 
@@ -377,7 +377,7 @@ A scan that cannot start, or that stops on its own, calls `onScanFailed` once an
 - `UNAVAILABLE`: the phone has no Bluetooth LE.
 - `FAILED`: the system refused the scan.
 
-The listener runs on the system's thread unless its executor moves it. That thread is the central's queue on iOS and the main thread on Android. Neither a check nor a scan asks for the permission. Only `requestPermission()` does.
+The listener runs on the system's thread unless its executor moves it. That thread is the central's queue on iOS and the Bluetooth thread on Android. Neither a check nor a scan asks for the permission. Only `requestPermission()` does.
 
 The device id is opaque. On iOS it is a UUID made up by iOS per phone and app, and on Android it is the Bluetooth address, so the same device has a different id on another phone.
 
@@ -406,7 +406,7 @@ for (int i = 0; i < count; i++) {
 }
 ```
 
-A connect fails with `NOT_PERMITTED`, `DISABLED`, or `UNAVAILABLE` like a scan. It fails with `FAILED` when the system does not know the device, or when the device did not connect within about 10 seconds or the timeout passed to `connect(deviceId, timeout)`. `cancel()` on the future ends the attempt. iOS knows only devices found by a scan or already connected to the system.
+A connect fails with `NOT_PERMITTED`, `DISABLED`, or `UNAVAILABLE` like a scan. It fails with `FAILED` when iOS does not know the device, or when Android gives up early, e.g., for a device out of range. It fails with a `TimeoutException` if the device does not connect within about 10 seconds or the timeout passed to `connect(deviceId, timeout)`. In both cases, scan again and connect to the result. A malformed device id throws an `IllegalArgumentException`. `cancel()` on the future ends the attempt. iOS knows only devices found by a scan or already connected to the system.
 
 Each request returns a future that completes on the system's thread. It fails with `FAILED` when the device refused or the connection ended.
 

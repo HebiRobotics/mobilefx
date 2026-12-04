@@ -8,14 +8,14 @@ Each picture shows iOS and Android, light and dark.
 
 ![Menus and popups](../images/controls/dialogs-and-snackbars--menus.png)
 
-Inside a `MobileRoot`, the menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox` and the calendar of a `DatePicker` are drawn in the scene on the root's menu layer. They stay inside the root and the safe area, and above the keyboard. On iOS they open from the control with UIMenu's spring. On Android they open with Material's vertical expansion. Closing is animated too:
+Inside a `MobileRoot`, the menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox` and, in the iOS theme, the calendar of a `DatePicker` are drawn in the scene on the root's menu layer. They stay inside the root and the safe area, and above the keyboard. On iOS they open from the control with UIMenu's spring. On Android they open with Material's vertical expansion. Closing is animated too:
 
 - On Android a menu fades out over 230 ms, and the list of a `ChoiceBox` or a `ComboBox` over 85 ms, as measured on a Galaxy S20.
 - On iOS the menu shrinks back toward its control over 100 ms. This is not yet measured against UIMenu.
 
 A row that is a `Menu` opens its submenu in place. The submenu's items replace the rows, under a row that leads back. Moving a finger in a menu scrolls it, and the lift then picks nothing. The menu scrolls like a native scroll view. A flick keeps going after the finger lifts, with the rubber band or the stretch past an end, and touching the moving rows stops them without picking one.
 
-A press outside an open menu or a `DatePicker`'s calendar only closes it. On iOS the same holds for the list of a `ChoiceBox` or a `ComboBox`. On Android a press outside such a list also reaches what is under it, as with Material's exposed dropdown menu. The root's `back()` closes the menu, and so does the shell's.
+A press outside an open menu or an iOS `DatePicker`'s calendar only closes it. On iOS the same holds for the list of a `ChoiceBox` or a `ComboBox`. On Android a press outside such a list also reaches what is under it, as with Material's exposed dropdown menu. The root's `back()` closes the menu, and so does the shell's.
 
 The `ContextMenu` of a control inside a root is also drawn in the scene, at the point of the long press or right click that requested it. The root detects a long press itself, so the control under the finger does not fire when the finger lifts. An app that shows a `ContextMenu` itself calls `Menus.show(menu, node, sceneX, sceneY)` instead of `menu.show(node, screenX, screenY)`, which still opens a window. The menu's `onShowing`, `onShown`, `onHiding` and `onHidden` run as they would for its window, but its `isShowing()` stays false. A text field keeps its own edit menu.
 

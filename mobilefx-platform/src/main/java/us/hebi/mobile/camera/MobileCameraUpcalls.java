@@ -33,7 +33,7 @@ final class MobileCameraUpcalls {
     private static final CEntryPointLiteral<CFunctionPointer> ON_STARTED = CEntryPointLiteral.create(
             MobileCamera.class, "onStarted", IsolateThread.class, int.class, int.class, int.class, int.class, int.class);
     private static final CEntryPointLiteral<CFunctionPointer> ON_FRAME = CEntryPointLiteral.create(
-            MobileCamera.class, "onFrame", IsolateThread.class, long.class);
+            MobileCamera.class, "onFrame", IsolateThread.class, long.class, int.class);
     private static final CEntryPointLiteral<CFunctionPointer> ON_FAILED = CEntryPointLiteral.create(
             MobileCamera.class, "onFailed", IsolateThread.class, CCharPointer.class);
     private static final CEntryPointLiteral<CFunctionPointer> ON_STILL = CEntryPointLiteral.create(

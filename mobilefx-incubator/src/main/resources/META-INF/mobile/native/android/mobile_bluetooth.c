@@ -1,6 +1,6 @@
 // Android natives of MobileBluetooth and BleConnection, linked into the image. The adapter's broadcast, the scan, and
 // the connections are handled in Dalvik (DalvikBluetooth and DalvikBleConnection in the dalvik directory). They report
-// on the main thread, which calls back into the image.
+// on the Bluetooth thread, which calls back into the image.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -72,8 +72,8 @@ void mobile_bluetooth_scan_stop(void) {
             mobile_platform_context());
 }
 
-// The connection's requests post to the main thread, where DalvikBleConnection answers each through nativeResult. The
-// strings and the bytes are copied into Dalvik inside the call
+// Requests are posted to the Bluetooth thread. DalvikBleConnection answers each one via nativeResult. Strings and bytes
+// are copied into Dalvik during the call
 
 void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpcall, int connection,
         const char *deviceId) {
@@ -133,7 +133,7 @@ int mobile_bluetooth_max_write_length(int connection, int withResponse) {
             (jint) connection, (jboolean) (withResponse != 0));
 }
 
-// Called by Dalvik on the main thread from here on, so env is Dalvik's
+// Called by Dalvik on the Bluetooth thread from here on, so env is Dalvik's
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBluetooth_nativeState(JNIEnv *env, jclass type,
         jint state) {

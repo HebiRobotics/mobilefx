@@ -10,7 +10,7 @@ The root of a scene. Its content is the app, usually a `Shell`, which fills the 
 
 Each layer is laid out independently. An overlay that shows, moves, or resizes does not lay out or restyle the app, and the app does not lay out an overlay. An empty layer draws nothing and takes no touch. The library's sheets, dialogs, popovers, and snackbars show on these layers. Each takes a node of the scene in its `show`, for example the shell, and finds the root above it.
 
-The menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox`, the calendar of a `DatePicker` and the `ContextMenu` of a control inside a root also show on the root's menu layer. The tooltip shown by a long press goes on the tooltip layer. That layer takes no touch.
+The menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox`, the calendar of a `DatePicker` in the iOS theme, and the `ContextMenu` of a control inside a root also show on the root's menu layer. The tooltip shown by a long press goes on the tooltip layer. That layer takes no touch.
 
 Without a root, a long press shows no tooltip, and the desktop's hover tooltip is JavaFX's. The menus and lists then open JavaFX's stock popup window, as [Menus and popups](menus-and-popups.md) describes. A sheet, dialog, popover or snackbar has no window to fall back on. Its `show` from a node without a root above it throws an `IllegalStateException`.
 

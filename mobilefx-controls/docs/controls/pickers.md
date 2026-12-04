@@ -56,11 +56,11 @@ calendar.setOnAction(event -> book(calendar.getValue()));
 
 ## DatePicker
 
-A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. Picking a day closes it. Inside a `MobileRoot` the calendar is drawn in the scene like a menu. It drops below the field where it fits, otherwise it opens above. It stays clear of the keyboard and of the system bars passed to `MobileTheme.Host.setSystemSafeArea`. It keeps its height, so if there is no room on either side it covers the field. Without a root it shows in a JavaFX popup window, placed by JavaFX.
+A plain `DatePicker` gets `CalendarDatePickerSkin`, which shows a `CalendarView` in its popup instead of the stock calendar. Picking a day closes it. Inside a `MobileRoot` the iOS theme draws the calendar in the scene like a menu. It drops below the field where it fits, otherwise it opens above. It stays clear of the keyboard and of the system bars passed to `MobileTheme.Host.setSystemSafeArea`. It keeps its height. If it fits neither below nor above, it opens where there is more room and covers the field. Inside a root the Android theme opens a `DatePickerDialog` instead, which is Material 3's date picker. There a tap on a day only selects it, and OK sets the date. Without a root the calendar shows in a JavaFX popup window, placed by JavaFX.
 
 ![DatePicker](../images/controls/date-and-time--date-picker.png)
 
-In the Android theme it hides the keyboard through `MobileTheme.Host.setSystemHideKeyboard` while the field keeps the focus, since Material's date picker is a dialog and no keyboard shows over it. Its field requests a keyboard for dates through `InputTraits.setKeyboard`. A date picker with a day cell factory or another chronology keeps the stock calendar in its popup window, since only that calendar supports them. The calendar has no week numbers.
+When the dialog opens it hides the field's keyboard through `MobileTheme.Host.setSystemHideKeyboard`, and the field keeps the focus. Its field requests a keyboard for dates through `InputTraits.setKeyboard`. In the iOS theme the field takes no text, like UIDatePicker's compact style, and a tap on it opens the calendar. A date picker with a day cell factory or another chronology keeps the stock calendar in its popup window, since only that calendar supports them. The calendar has no week numbers.
 
 ## ColorGrid
 
