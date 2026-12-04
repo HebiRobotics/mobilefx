@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.ImageFormat;
 import android.graphics.Matrix;
 import android.graphics.RectF;
@@ -19,6 +21,7 @@ import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.TotalCaptureResult;
 import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.ExifInterface;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.MediaCodec;
@@ -37,6 +40,7 @@ import android.view.View;
 import us.hebi.mobile.platform.android.MobileHost;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -528,6 +532,7 @@ public final class DalvikCamera {
             still.addTarget(stillReader.getSurface());
             // clockwise from the sensor to the display, as for a recording
             still.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation - 90 * displayRotation() + 360) % 360);
+            still.set(CaptureRequest.JPEG_QUALITY, (byte) JPEG_QUALITY);
             still.setTag(STILL);
             session.capture(still.build(), captureCallback, handler);
         } catch (CameraAccessException | IllegalStateException e) {
@@ -547,29 +552,109 @@ public final class DalvikCamera {
                 return;
             }
             PendingStill still = stills.poll();
+            if (still == null) {
+                image.close();
+                return;
+            }
             String error = null;
             try {
-                if (still != null) {
-                    writeJpeg(image, still.path);
-                }
-            } catch (IOException e) {
+                writeJpeg(takeBytes(image), still.path);
+            } catch (Throwable e) {
                 Log.e(TAG, "could not write the still", e);
                 error = e.toString();
-            } finally {
-                image.close();
             }
-            if (still != null) {
-                nativeStill(still.request, error);
-            }
+            nativeStill(still.request, error);
         }
     };
 
-    private static void writeJpeg(Image image, String path) throws IOException {
-        ByteBuffer buffer = image.getPlanes()[0].getBuffer();
-        byte[] bytes = new byte[buffer.remaining()];
-        buffer.get(bytes);
+    // Closes the image right away, so the reader can take the next still during the turn
+    private static byte[] takeBytes(Image image) {
+        try {
+            ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.get(bytes);
+            return bytes;
+        } finally {
+            image.close();
+        }
+    }
+
+    // Upright pixels with a normal orientation tag, since viewers such as JavaFX's Image ignore the tag.
+    // Mirrored tags, which Camera2 does not set, stay as they are
+    private static void writeJpeg(byte[] bytes, String path) throws IOException {
+        ExifInterface exif = new ExifInterface(new ByteArrayInputStream(bytes));
+        int degrees = taggedRotation(exif);
+        Bitmap upright = degrees == 0 ? null : rotate(bytes, degrees);
+        if (upright == null) {
+            try (FileOutputStream out = new FileOutputStream(path)) {
+                out.write(bytes);
+            }
+            return;
+        }
+        int width = upright.getWidth();
+        int height = upright.getHeight();
         try (FileOutputStream out = new FileOutputStream(path)) {
-            out.write(bytes);
+            if (!upright.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
+                throw new IOException("could not encode the still");
+            }
+        } finally {
+            upright.recycle();
+        }
+        try {
+            copyExif(exif, path, width, height);
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "kept the still without its EXIF tags: " + e);
+        }
+    }
+
+    // Clockwise degrees of the EXIF orientation, which Camera2 may set instead of turning the pixels
+    private static int taggedRotation(ExifInterface exif) {
+        switch (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                return 90;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                return 180;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                return 270;
+            default:
+                return 0;
+        }
+    }
+
+    // Bitmap.compress writes no EXIF, so the turned still gets the original's tags back with a normal orientation
+    private static void copyExif(ExifInterface original, String path, int width, int height) throws IOException {
+        ExifInterface written = new ExifInterface(path);
+        for (String tag : KEPT_EXIF_TAGS) {
+            String value = original.getAttribute(tag);
+            if (value != null) {
+                written.setAttribute(tag, value);
+            }
+        }
+        written.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(ExifInterface.ORIENTATION_NORMAL));
+        if (original.getAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION) != null) {
+            written.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, String.valueOf(width));
+        }
+        if (original.getAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION) != null) {
+            written.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, String.valueOf(height));
+        }
+        written.saveAttributes();
+    }
+
+    private static Bitmap rotate(byte[] jpeg, int degrees) throws IOException {
+        Bitmap sensor = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+        if (sensor == null) {
+            throw new IOException("could not decode the still");
+        }
+        Bitmap upright = null;
+        try {
+            Matrix matrix = new Matrix();
+            matrix.postRotate(degrees);
+            upright = Bitmap.createBitmap(sensor, 0, 0, sensor.getWidth(), sensor.getHeight(), matrix, false);
+            return upright;
+        } finally {
+            if (upright != sensor) {
+                sensor.recycle();
+            }
         }
     }
 
@@ -822,11 +907,68 @@ public final class DalvikCamera {
     private static final int WIDTH = 1920;
     private static final int HEIGHT = 1080;
     private static final int MAX_STILL_WIDTH = 3840; // 4K UHD
+    private static final int JPEG_QUALITY = 95; // [0-100] also when a still is turned upright
     private static final int BIT_RATE = 8_000_000; // [bit/s] ~60 MB per minute
     private static final int AUDIO_BIT_RATE = 64_000; // [bit/s] mono speech
     private static final int AUDIO_SAMPLE_RATE = 48_000; // [Hz]
     private static final long MAX_FILE_BYTES = 2_000_000_000L;
     private static final long STOP_TIMEOUT_MILLIS = 5000;
     private static final long DRAIN_TIMEOUT_MILLIS = 1000;
+
+    // The capture time, camera and GPS tags a turned still keeps, without the ones of the JPEG's layout.
+    // ExifInterface passes ExposureTime, FNumber, DigitalZoomRatio and SubjectDistance as decimals and
+    // truncates them to x/10000 on the copy, so 1/8000 s comes out as 1/10000 s
+    private static final String[] KEPT_EXIF_TAGS = {
+            ExifInterface.TAG_DATETIME,
+            ExifInterface.TAG_DATETIME_ORIGINAL,
+            ExifInterface.TAG_DATETIME_DIGITIZED,
+            ExifInterface.TAG_SUBSEC_TIME,
+            ExifInterface.TAG_SUBSEC_TIME_ORIGINAL,
+            ExifInterface.TAG_SUBSEC_TIME_DIGITIZED,
+            ExifInterface.TAG_OFFSET_TIME,
+            ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+            ExifInterface.TAG_OFFSET_TIME_DIGITIZED,
+            ExifInterface.TAG_MAKE,
+            ExifInterface.TAG_MODEL,
+            ExifInterface.TAG_SOFTWARE,
+            ExifInterface.TAG_IMAGE_UNIQUE_ID,
+            ExifInterface.TAG_EXPOSURE_TIME,
+            ExifInterface.TAG_F_NUMBER,
+            ExifInterface.TAG_APERTURE_VALUE,
+            ExifInterface.TAG_MAX_APERTURE_VALUE,
+            ExifInterface.TAG_SHUTTER_SPEED_VALUE,
+            ExifInterface.TAG_BRIGHTNESS_VALUE,
+            ExifInterface.TAG_EXPOSURE_BIAS_VALUE,
+            ExifInterface.TAG_EXPOSURE_PROGRAM,
+            ExifInterface.TAG_EXPOSURE_MODE,
+            ExifInterface.TAG_ISO_SPEED_RATINGS,
+            ExifInterface.TAG_METERING_MODE,
+            ExifInterface.TAG_LIGHT_SOURCE,
+            ExifInterface.TAG_FLASH,
+            ExifInterface.TAG_WHITE_BALANCE,
+            ExifInterface.TAG_FOCAL_LENGTH,
+            ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM,
+            ExifInterface.TAG_DIGITAL_ZOOM_RATIO,
+            ExifInterface.TAG_SCENE_CAPTURE_TYPE,
+            ExifInterface.TAG_SENSING_METHOD,
+            ExifInterface.TAG_SUBJECT_DISTANCE,
+            ExifInterface.TAG_SUBJECT_DISTANCE_RANGE,
+            ExifInterface.TAG_COLOR_SPACE,
+            ExifInterface.TAG_GPS_VERSION_ID,
+            ExifInterface.TAG_GPS_LATITUDE,
+            ExifInterface.TAG_GPS_LATITUDE_REF,
+            ExifInterface.TAG_GPS_LONGITUDE,
+            ExifInterface.TAG_GPS_LONGITUDE_REF,
+            ExifInterface.TAG_GPS_ALTITUDE,
+            ExifInterface.TAG_GPS_ALTITUDE_REF,
+            ExifInterface.TAG_GPS_TIMESTAMP,
+            ExifInterface.TAG_GPS_DATESTAMP,
+            ExifInterface.TAG_GPS_PROCESSING_METHOD,
+            ExifInterface.TAG_GPS_IMG_DIRECTION,
+            ExifInterface.TAG_GPS_IMG_DIRECTION_REF,
+            ExifInterface.TAG_GPS_SPEED,
+            ExifInterface.TAG_GPS_SPEED_REF,
+            ExifInterface.TAG_GPS_DOP,
+    };
 
 }

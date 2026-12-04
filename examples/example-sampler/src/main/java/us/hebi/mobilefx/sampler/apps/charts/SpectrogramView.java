@@ -80,10 +80,17 @@ final class SpectrogramView {
         return format.format(seconds + 0.0);
     }
 
-    /** Starts a new analysis thread for samples at this rate. */
+    /** Starts a new analysis thread for samples at this rate, with an empty image in place of the preview. */
     void start(int sampleRate) {
         stop();
         setWindow(sampleRate);
+        if (showsPreview) {
+            showsPreview = false;
+            fillFloor();
+            head = 0;
+            pixelBuffer.updateBuffer(buffer -> null);
+            redraw();
+        }
         analysis = new SpectrogramAnalysis(sampleRate, COLORS, HOP, ROWS);
         analysis.start();
     }
@@ -128,6 +135,7 @@ final class SpectrogramView {
         setWindow(sampleRate);
         fillFloor();
         head = 0;
+        showsPreview = true;
         var preview = new SpectrogramAnalysis(sampleRate, COLORS, HOP, ROWS);
         preview.prime(samples);
         float[] hop = new float[HOP];
@@ -278,6 +286,7 @@ final class SpectrogramView {
     private double window = (double) WINDOW / AudioMode.TARGET_SAMPLE_RATE;
     private SpectrogramAnalysis analysis;
     private int head;
+    private boolean showsPreview;
 
     /** The colors' dBFS scale beside the plot, drawn once from the color table. */
     static final class ColorBar extends Region {

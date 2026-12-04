@@ -269,6 +269,51 @@ public class SpectrogramTest {
         assertTrue(level(spectrogram.getImage().getPixelReader().getArgb(newest, row)) > 64, "the preview's voice");
     }
 
+    // a start kept the preview's image, which scrolled on beside the microphone's columns
+    @FxTest
+    public void aStartClearsThePreview() throws Exception {
+        var page = show();
+        var spectrogram = page.getSpectrogram();
+        FxTester.settle(page.getContent().getScene());
+        spectrogram.start(RATE);
+        try {
+            assertEquals(0, spectrogram.getHead(), "the first column");
+            var reader = spectrogram.getImage().getPixelReader();
+            for (int x = 0; x < COLUMNS; x++) {
+                int column = x;
+                for (int y = 0; y < ROWS; y++) {
+                    int row = y;
+                    assertEquals(SpectrogramView.COLORS[0], reader.getArgb(x, y),
+                            () -> "the floor at " + column + ", " + row);
+                }
+            }
+        } finally {
+            spectrogram.stop();
+        }
+    }
+
+    // a start after a pause cleared the captured columns along with the preview
+    @FxTest
+    public void aStartAfterAPauseKeepsTheCapturedColumns() throws Exception {
+        var page = show();
+        var spectrogram = page.getSpectrogram();
+        FxTester.settle(page.getContent().getScene());
+        spectrogram.start(RATE);
+        try {
+            float[] samples = sine(1_000, 0.01, 0, 3 * HOP);
+            spectrogram.append(samples, samples.length);
+            awaitColumns(spectrogram.getAnalysis(), 3);
+            spectrogram.update();
+            spectrogram.stop();
+            spectrogram.start(RATE);
+            assertEquals(3, spectrogram.getHead(), "the captured columns");
+            // 1 kHz sits half way up the log axis
+            assertNotEquals(SpectrogramView.COLORS[0], spectrogram.getImage().getPixelReader().getArgb(2, ROWS / 2));
+        } finally {
+            spectrogram.stop();
+        }
+    }
+
     @FxTest
     public void theImageKeepsItsSizeAndColumnsOnAResize() throws Exception {
         var page = show();

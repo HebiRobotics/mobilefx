@@ -218,12 +218,68 @@ public class ChartsDemoTest {
                 if (Math.floor(column * samplesPerColumn) > newest) {
                     assertTrue(mins[c] > maxs[c], "column " + c + " past the newest sample empty at " + when);
                     blankColumns++;
+                } else if (Math.floor((column + 1) * samplesPerColumn) <= 0) {
+                    assertTrue(mins[c] > maxs[c], "column " + c + " before the start empty at " + when);
                 } else if (Math.floor((column + 1) * samplesPerColumn) <= newest + 1) {
                     assertTrue(mins[c] <= maxs[c], "column " + c + " before the newest sample filled at " + when);
                 }
             }
         }
         assertTrue(blankColumns > 0, "a blank edge");
+    }
+
+    // a start kept the loud preview, so the quiet microphone stayed flat at its range for the window's length
+    @Test
+    public void aStartEmptiesTheWindowAndTheRangeFollowsTheMicrophone() {
+        var audio = new AudioDataSet("audio");
+        audio.loadPreview();
+        assertTrue(audio.getAxisDescription(DataSet.DIM_Y).getMax() > 0.5, "the loud preview");
+        audio.start(48_000);
+        assertEquals(-AudioDataSet.MIN_HALF_RANGE, audio.getAxisDescription(DataSet.DIM_Y).getMin(), "empty");
+        assertEquals(AudioDataSet.MIN_HALF_RANGE, audio.getAxisDescription(DataSet.DIM_Y).getMax(), "empty");
+        int width = 700;
+        double[] centers = new double[width + 2];
+        float[] mins = new float[width + 2];
+        float[] maxs = new float[width + 2];
+        int count = audio.columns(-2.5, 0, (double) AudioDataSet.CAPACITY / width, centers, mins, maxs);
+        for (int c = 0; c < count; c++) {
+            assertTrue(mins[c] > maxs[c], "column " + c + " empty");
+        }
+        assertEquals(audio.writtenCount(), audio.oldestCount(), "no raw samples");
+
+        float[] chunk = new float[4_800];
+        for (int j = 0; j < chunk.length; j++) {
+            chunk[j] = (float) (0.05 * Math.sin(2 * Math.PI * 50 * j / 48_000.0));
+        }
+        for (int frame = 0; frame < 2; frame++) {
+            audio.append(chunk, chunk.length);
+            audio.advance(1_000_000_000L + frame * 1_000_000_000L / 120);
+        }
+        assertEquals(0.05, audio.getAxisDescription(DataSet.DIM_Y).getMax(), 1e-3, "the microphone's peak");
+        assertEquals(-0.05, audio.getAxisDescription(DataSet.DIM_Y).getMin(), 1e-3, "the microphone's peak");
+        assertEquals(AudioDataSet.CAPACITY - 9_600, audio.oldestCount(), "the raw path skips the empty part");
+        assertEquals(AudioDataSet.CAPACITY, audio.writtenCount(), "up to the newest sample");
+        assertEquals(chunk[0], audio.sampleAtLogical(audio.oldestCount()), "the run's first sample");
+    }
+
+    // a start after a pause emptied the window of the captured samples along with the preview
+    @Test
+    public void aStartAfterAPauseKeepsTheCapturedSamples() {
+        var audio = new AudioDataSet("audio");
+        audio.start(48_000);
+        float[] chunk = new float[4_800];
+        for (int j = 0; j < chunk.length; j++) {
+            chunk[j] = (float) (0.05 * Math.sin(2 * Math.PI * 50 * j / 48_000.0));
+        }
+        for (int frame = 0; frame < 2; frame++) {
+            audio.append(chunk, chunk.length);
+            audio.advance(1_000_000_000L + frame * 1_000_000_000L / 120);
+        }
+        audio.stop();
+        audio.start(48_000);
+        assertEquals(9_600, audio.getWritten(), "the captured samples");
+        assertEquals(AudioDataSet.CAPACITY - 9_600, audio.oldestCount(), "still in the window");
+        assertEquals(0.05, audio.getAxisDescription(DataSet.DIM_Y).getMax(), 1e-3, "the captured peak");
     }
 
     // a late chunk holds the drawn now a chunk and a quarter past the newest sample, a stall's backlog resyncs it on
@@ -759,7 +815,7 @@ public class ChartsDemoTest {
             float[] frame = new float[800];
             for (int i = 0; i < 300; i++) {
                 for (int j = 0; j < frame.length; j++) {
-                    frame[j] = (float) (0.0025 * random.nextGaussian());
+                    frame[j] = (float) (0.00125 * random.nextGaussian());
                 }
                 audio.append(frame, frame.length);
                 FxTester.advance(Duration.millis(1000.0 / 60));
@@ -914,7 +970,7 @@ public class ChartsDemoTest {
         float[] frame = new float[800];
         for (int i = 0; i < 300; i++) {
             for (int j = 0; j < frame.length; j++) {
-                frame[j] = (float) (0.0025 * random.nextGaussian());
+                frame[j] = (float) (0.00125 * random.nextGaussian());
             }
             audio.append(frame, frame.length);
             FxTester.advance(Duration.millis(1000.0 / 60));
@@ -1078,7 +1134,7 @@ public class ChartsDemoTest {
                     float[] frame = new float[800];
                     for (int i = 0; i < 300; i++) {
                         for (int j = 0; j < frame.length; j++) {
-                            frame[j] = (float) (0.0025 * random.nextGaussian());
+                            frame[j] = (float) (0.00125 * random.nextGaussian());
                         }
                         audio.append(frame, frame.length);
                         FxTester.advance(Duration.millis(1000.0 / 60));

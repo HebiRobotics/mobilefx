@@ -24,6 +24,7 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.sampler.SamplerPages;
 import us.hebi.mobilefx.sampler.SamplerTests;
@@ -240,17 +241,30 @@ public class CameraAppTest {
         var demo = SamplerPages.all().stream().filter(page -> page.getName().equals("Native Camera")).findFirst().orElseThrow();
         var shell = FxTester.runAndWait(() -> demo.openDemo(root.getContent()));
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            var page = (CameraPage) shell.getCurrentPage();
-            page.setLive(true);
-            page.getOverlay().lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
-            FxTester.finishTransitions();
-        });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertTrue(root.lookupAll(".bottom-sheet").stream().anyMatch(sheet -> ((BottomSheet) sheet).isShowing()), "the intro");
-            scene.getWindow().hide();
-        });
+        // in a light theme, the intro and the look menu's sheet both dark as the controls they open from
+        for (String button : List.of(".info-button", ".look-menu")) {
+            FxTester.runAndWait(() -> {
+                var page = (CameraPage) shell.getCurrentPage();
+                page.setLive(true);
+                page.getOverlay().lookup(button).executeAccessibleAction(AccessibleAction.FIRE);
+                FxTester.finishTransitions();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var sheet = (BottomSheet) root.lookupAll(".bottom-sheet").stream()
+                        .filter(node -> ((BottomSheet) node).isShowing()).findFirst().orElseThrow(() -> new AssertionError(button));
+                // on the modal wrapper that holds the sheet
+                var classes = new ArrayList<String>();
+                for (Node node = sheet; node != null; node = node.getParent()) {
+                    classes.addAll(node.getStyleClass());
+                }
+                assertTrue(classes.contains(Styles.DARK_SCHEME), button + " " + classes);
+                sheet.hide();
+                FxTester.finishTransitions();
+            });
+            FxTester.waitForEvents();
+        }
+        FxTester.runAndWait(() -> scene.getWindow().hide());
     }
 
     @FxTest

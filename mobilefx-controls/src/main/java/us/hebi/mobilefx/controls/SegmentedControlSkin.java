@@ -247,7 +247,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             double shift = i == checked ? checkedShift.get() : i == unchecked ? uncheckedShift.get() : 0;
             var label = label(segment);
             if (label != null) {
-                label.setTranslateX(checkRoom(segment) / 2 * shift);
+                label.setTranslateX((fits(segment) ? checkRoom(segment) : 0) / 2 * shift);
             }
             var graphic = graphic(segment);
             if (graphic != null) {
@@ -257,7 +257,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         var segment = checked >= 0 && checked < segments.size() ? segments.get(checked) : null;
         var graphic = segment != null ? graphic(segment) : null;
         var label = segment != null ? label(segment) : null;
-        check.setVisible(room > 0 && !iconOnly(segment) && (graphic != null || label != null));
+        check.setVisible(room > 0 && !iconOnly(segment) && (graphic != null || label != null && fits(segment)));
         if (!check.isVisible()) {
             return;
         }
@@ -281,7 +281,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             var segment = segments.get(i);
             var label = label(segment);
             var graphic = graphic(segment);
-            boolean shown = room > 0 && !iconOnly(segment) && (graphic != null || label != null) && segment.isSelected();
+            boolean shown = room > 0 && !iconOnly(segment) && (graphic != null || label != null && fits(segment)) && segment.isSelected();
             if (label != null) {
                 label.setTranslateX(shown ? checkRoom(segment) / 2 : 0);
             }
@@ -348,6 +348,12 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         if (segment.getGraphic() != null) {
             segment.getGraphic().setOpacity(1);
         }
+    }
+
+    // whether the check and the whole label fit inside the segment's padding, else the label shows alone. Within a
+    // device pixel, as an unstretched control's widest segment is exactly that wide on another path of snapped sizes
+    private boolean fits(ToggleButton segment) {
+        return snapSizeX(segment.prefWidth(-1)) + checkRoom(segment) <= segment.getWidth() + snapSizeX(0.01);
     }
 
     // a segment's room for the check, none with an icon whose place it takes

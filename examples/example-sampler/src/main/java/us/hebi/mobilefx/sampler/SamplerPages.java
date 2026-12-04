@@ -60,6 +60,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -163,10 +164,11 @@ public class SamplerPages {
             var root = MobileRoot.of(from);
             var shell = demo.get();
             var layers = surfaces == null ? null : new ShowLayers(shell, surfaces).showingProperty();
-            Runnable info = () -> {
+            // from the tapped button, in the scheme around it as the look menu's sheet
+            Consumer<Node> info = button -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
-                showIntro(shell, layers);
+                showIntro(button, layers);
             };
             // for a demo whose bar is hidden, see showInfo
             shell.getProperties().put(SHOW_INFO, info);
@@ -226,7 +228,7 @@ public class SamplerPages {
     // Where the bar has the drawer's or the sidebar's button, the close button is pinned among the actions, and the
     // other actions go into the overflow. The look's menu and the demo's intro are behind an info button after the
     // actions.
-    private static void closeButtons(Shell shell, Runnable close, Runnable info) {
+    private static void closeButtons(Shell shell, Runnable close, Consumer<Node> info) {
         boolean pinned = shell.getProperties().containsKey(CLOSE_PINNED);
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info, pinned));
         closeButton(shell.getCurrentPage(), close, info, pinned);
@@ -238,7 +240,7 @@ public class SamplerPages {
         return shell;
     }
 
-    private static void closeButton(Page page, Runnable close, Runnable info, boolean pinned) {
+    private static void closeButton(Page page, Runnable close, Consumer<Node> info, boolean pinned) {
         if (page == null) {
             return;
         }
@@ -257,7 +259,7 @@ public class SamplerPages {
             TopAppBar.setPinned(button, true);
             bar.getActions().add(button);
         }
-        var about = new IconButton(Icons.INFO, info);
+        var about = new IconButton(Icons.INFO, info::accept);
         about.getStyleClass().add(INFO);
         bar.getActions().addAll(LookMenu.create(), about);
     }
@@ -265,10 +267,11 @@ public class SamplerPages {
     /**
      * Shows the intro of the demo that the node is in, from a button of a demo whose top bar is hidden
      */
+    @SuppressWarnings("unchecked")
     public static void showInfo(Node from) {
         for (Node node = from; node != null; node = node.getParent()) {
-            if (node.getProperties().get(SHOW_INFO) instanceof Runnable info) {
-                info.run();
+            if (node.getProperties().get(SHOW_INFO) instanceof Consumer<?> info) {
+                ((Consumer<Node>) info).accept(from);
                 return;
             }
         }

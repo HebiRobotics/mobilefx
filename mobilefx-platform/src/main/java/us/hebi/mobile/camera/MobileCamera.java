@@ -280,7 +280,7 @@ public final class MobileCamera {
 
     /**
      * A JPEG of the running camera at this call, upright for the rotation of the display at this
-     * call. Several may be in flight.
+     * call in its pixels, with no EXIF rotation. Several may be in flight.
      *
      * @param file replaced if it exists
      * @return file once it is complete, on the OS's thread for the camera. Fails with an

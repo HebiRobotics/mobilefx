@@ -166,7 +166,7 @@ The preview shows the whole frame letterboxed, and `setPreviewFill(true)` makes 
 
 `startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener receives every frame that goes into the file, together with its capture time. It is called on the system's camera thread, so it may not block. `addFailureListener` reports when the camera stops delivering frames, for example because another app took it, the permission was taken away, or the app went to the background.
 
-`takeStill(file)` writes a JPEG from the running camera, rotated upright for the display rotation at the time of the call. Its future completes with the file once the file is written, on the system's camera thread. It fails with an `IllegalStateException` while the preview is not running, and with a `MobileServiceException` of reason `FAILED` when the capture failed.
+`takeStill(file)` writes a JPEG from the running camera, rotated upright in its pixels for the display rotation at the time of the call, with no EXIF rotation. The other metadata, such as the capture time, camera settings and location, is kept. Its future completes with the file once the file is written, on the system's camera thread. It fails with an `IllegalStateException` while the preview is not running, and with a `MobileServiceException` of reason `FAILED` when the capture failed.
 
 The module brings Android's `CAMERA` permission and iOS's camera usage description. It also brings `RECORD_AUDIO` and the microphone's usage description when the app records or asks for the microphone. The app sets their wording in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
 

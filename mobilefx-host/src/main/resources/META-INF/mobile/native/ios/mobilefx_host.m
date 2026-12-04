@@ -2174,6 +2174,33 @@ static void placeFrameCounter(void) {
                                      glass.safeAreaInsets.top + 72, 160, 22);
 }
 
+static IMP glassSizeTransition;
+
+// Hidden while glass's window rotates or resizes, placed again once it has: shown, its window showed a black block
+static void sizeWillTransition(UIViewController *controller, SEL _cmd, CGSize size,
+                               id<UIViewControllerTransitionCoordinator> coordinator) {
+    ((void (*)(id, SEL, CGSize, id)) glassSizeTransition)(controller, _cmd, size, coordinator);
+    if (counterWindow == nil) {
+        return;
+    }
+    counterWindow.hidden = YES;
+    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        placeFrameCounter();
+        counterWindow.hidden = NO;
+    }];
+}
+
+static void watchSizeTransitions(void) {
+    Class controller = objc_getClass("GlassViewController");
+    SEL selector = @selector(viewWillTransitionToSize:withTransitionCoordinator:);
+    Method inherited = class_getInstanceMethod(controller, selector);
+    if (inherited == NULL || glassSizeTransition != NULL) {
+        return;
+    }
+    glassSizeTransition = method_getImplementation(inherited);
+    class_replaceMethod(controller, selector, (IMP) sizeWillTransition, method_getTypeEncoding(inherited));
+}
+
 // In a window of its own over glass's, so a new count redraws the label and never JavaFX's layer
 void mobilefx_host_frame_counter(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -2196,7 +2223,8 @@ void mobilefx_host_frame_counter(int on) {
             return;
         }
         eaglPresent = method_setImplementation(present, (IMP) countPresent);
-        counterWindow = [[UIWindow alloc] initWithWindowScene:glass.windowScene];
+        watchSizeTransitions();
+        counterWindow =[[UIWindow alloc] initWithWindowScene:glass.windowScene];
         counterWindow.windowLevel = UIWindowLevelNormal + 1;
         counterWindow.userInteractionEnabled = NO;
         placeFrameCounter();

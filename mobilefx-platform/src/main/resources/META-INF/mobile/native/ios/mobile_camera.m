@@ -7,6 +7,7 @@
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
+#import <ImageIO/ImageIO.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include "mobile_platform.h"
@@ -36,6 +37,7 @@ static const int BIT_RATE = 8000000; // [bit/s] ~60 MB per minute
 static const int AUDIO_BIT_RATE = 64000; // [bit/s] mono speech
 static const int AUDIO_SAMPLE_RATE = 48000; // [Hz] what the built-in microphones deliver
 static const int64_t FINISH_TIMEOUT_NS = 5000000000LL;
+static const double JPEG_QUALITY = 0.95; // [0-1] also when a still is turned upright
 
 static dispatch_queue_t captureQueue; // frames and the writer
 static dispatch_queue_t sessionQueue; // starting and stopping, since AVCaptureSession throws when stopped from the frame queue
@@ -159,6 +161,68 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
 
 @end
 
+// The JPEG with its EXIF orientation applied to the pixels and the tag reset, since viewers such as
+// JavaFX's Image ignore the tag. The other metadata stays. nil if ImageIO cannot redraw it. Decodes the
+// whole photo, about 48 MB at 12 MP and 190 MB if 48 MP capture is ever enabled
+static NSData *uprightJpeg(NSData *jpeg) {
+    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)jpeg, NULL);
+    if (source == NULL) {
+        return nil;
+    }
+    NSData *upright = nil;
+    NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+    NSNumber *orientation = properties[(__bridge NSString *)kCGImagePropertyOrientation];
+    NSNumber *width = properties[(__bridge NSString *)kCGImagePropertyPixelWidth];
+    NSNumber *height = properties[(__bridge NSString *)kCGImagePropertyPixelHeight];
+    if (orientation == nil || orientation.intValue == kCGImagePropertyOrientationUp) {
+        upright = jpeg;
+    } else if (width != nil && height != nil) {
+        NSDictionary *options = @{
+            (__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+            (__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform: @YES,
+            (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize: @(MAX(width.intValue, height.intValue)),
+        };
+        CGImageRef image = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
+        if (image != NULL) {
+            NSMutableData *data = [NSMutableData data];
+            CGImageDestinationRef destination = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)data,
+                    (__bridge CFStringRef)@"public.jpeg", 1, NULL);
+            if (destination != NULL) {
+                NSNumber *uprightWidth = @(CGImageGetWidth(image));
+                NSNumber *uprightHeight = @(CGImageGetHeight(image));
+                NSMutableDictionary *encoding = [properties mutableCopy];
+                encoding[(__bridge NSString *)kCGImageDestinationLossyCompressionQuality] = @(JPEG_QUALITY);
+                encoding[(__bridge NSString *)kCGImagePropertyOrientation] = @(kCGImagePropertyOrientationUp);
+                encoding[(__bridge NSString *)kCGImagePropertyPixelWidth] = uprightWidth;
+                encoding[(__bridge NSString *)kCGImagePropertyPixelHeight] = uprightHeight;
+                NSMutableDictionary *tiff = [encoding[(__bridge NSString *)kCGImagePropertyTIFFDictionary] mutableCopy];
+                if (tiff != nil) {
+                    tiff[(__bridge NSString *)kCGImagePropertyTIFFOrientation] = @(kCGImagePropertyOrientationUp);
+                    encoding[(__bridge NSString *)kCGImagePropertyTIFFDictionary] = tiff;
+                }
+                NSMutableDictionary *exif = [encoding[(__bridge NSString *)kCGImagePropertyExifDictionary] mutableCopy];
+                if (exif != nil) {
+                    if (exif[(__bridge NSString *)kCGImagePropertyExifPixelXDimension] != nil) {
+                        exif[(__bridge NSString *)kCGImagePropertyExifPixelXDimension] = uprightWidth;
+                    }
+                    if (exif[(__bridge NSString *)kCGImagePropertyExifPixelYDimension] != nil) {
+                        exif[(__bridge NSString *)kCGImagePropertyExifPixelYDimension] = uprightHeight;
+                    }
+                    encoding[(__bridge NSString *)kCGImagePropertyExifDictionary] = exif;
+                }
+                CGImageDestinationAddImage(destination, image, (__bridge CFDictionaryRef)encoding);
+                if (CGImageDestinationFinalize(destination)) {
+                    upright = data;
+                }
+                CFRelease(destination);
+            }
+            CGImageRelease(image);
+        }
+    }
+    CFRelease(source);
+    return upright;
+}
+
 // One per still, released once the photo output is done with it
 @interface MobileCameraStillDelegate : NSObject <AVCapturePhotoCaptureDelegate>
 - (instancetype)initWithPath:(NSString *)path request:(long long)request;
@@ -180,19 +244,27 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
 
 - (void)captureOutput:(AVCapturePhotoOutput *)output didFinishProcessingPhoto:(AVCapturePhoto *)photo
                 error:(NSError *)error {
-    NSError *failure = error;
-    NSData *data = failure == nil ? photo.fileDataRepresentation : nil;
-    if (failure == nil && data == nil) {
-        failure = [NSError errorWithDomain:@"mobile-camera" code:-1 userInfo:@{NSLocalizedDescriptionKey: @"no photo data"}];
+    @autoreleasepool {
+        NSError *failure = error;
+        NSData *data = failure == nil ? photo.fileDataRepresentation : nil;
+        if (failure == nil && data == nil) {
+            failure = [NSError errorWithDomain:@"mobile-camera" code:-1 userInfo:@{NSLocalizedDescriptionKey: @"no photo data"}];
+        }
+        if (failure == nil) {
+            data = uprightJpeg(data);
+            if (data == nil) {
+                failure = [NSError errorWithDomain:@"mobile-camera" code:-2 userInfo:@{NSLocalizedDescriptionKey: @"could not turn the photo upright"}];
+            }
+        }
+        if (failure == nil) {
+            [data writeToFile:_path options:NSDataWritingAtomic error:&failure];
+        }
+        if (failure != nil) {
+            NSLog(@"mobile-camera: no still for %@: %@", _path, failure);
+        }
+        _answered = YES;
+        sendStill(_request, failure == nil ? NULL : failure.localizedDescription.UTF8String);
     }
-    if (failure == nil) {
-        [data writeToFile:_path options:NSDataWritingAtomic error:&failure];
-    }
-    if (failure != nil) {
-        NSLog(@"mobile-camera: no still for %@: %@", _path, failure);
-    }
-    _answered = YES;
-    sendStill(_request, failure == nil ? NULL : failure.localizedDescription.UTF8String);
 }
 
 - (void)captureOutput:(AVCapturePhotoOutput *)output didFinishCaptureForResolvedSettings:(AVCaptureResolvedPhotoSettings *)settings
@@ -703,7 +775,8 @@ int mobile_camera_take_still(char *path, long long request) {
             @synchronized (stillDelegates) {
                 [stillDelegates addObject:delegate];
             }
-            AVCapturePhotoSettings *settings = [AVCapturePhotoSettings photoSettingsWithFormat:@{AVVideoCodecKey: AVVideoCodecTypeJPEG}];
+            AVCapturePhotoSettings *settings = [AVCapturePhotoSettings photoSettingsWithFormat:@{AVVideoCodecKey: AVVideoCodecTypeJPEG,
+                    AVVideoCompressionPropertiesKey: @{AVVideoQualityKey: @(JPEG_QUALITY)}}];
             [photoOutput capturePhotoWithSettings:settings delegate:delegate];
         });
     }

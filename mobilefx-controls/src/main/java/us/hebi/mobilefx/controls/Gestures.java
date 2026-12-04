@@ -198,7 +198,8 @@ public class Gestures {
     enum Claim {WAIT, YIELD, CLAIMED}
 
     /**
-     * Makes the node a touch target with the style class tappable, used by the theme for a card's pressed state
+     * Makes the node a touch target with the style class tappable, used by the theme for a card's pressed state.
+     * On desktop targets, a tap keeps the software keyboard up like a button tap.
      */
     public static Gestures target(Node node) {
         node.getStyleClass().add(TAPPABLE);

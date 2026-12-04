@@ -75,12 +75,13 @@ final class AudioMode extends ChartMode {
 
         var audioX = new DefaultNumericAxis("Time", "s");
         // Relative to full scale and without SI prefixes on its small values. Where chart-fx rounds the unit past the
-        // range's end, as with three labels at a phone's larger text, it gets a label on either side of 0.
+        // range's end, as with three labels at a phone's larger text, or so close to it that the end clips its label,
+        // it gets a label on either side of 0.
         var audioY = new DefaultNumericAxis("Amplitude", "FS") {
             @Override
             public double computePreferredTickUnit(double axisLength) {
                 double unit = super.computePreferredTickUnit(axisLength);
-                return unit <= getMax() ? unit : computeTickUnit(getMax() / 2.5);
+                return unit <= 0.8 * getMax() ? unit : computeTickUnit(getMax() / 2.5);
             }
         };
         audioY.setAutoRangePadding(0.05);

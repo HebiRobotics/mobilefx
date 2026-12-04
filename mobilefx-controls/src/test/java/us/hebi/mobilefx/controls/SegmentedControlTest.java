@@ -16,7 +16,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.scene.transform.Scale;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -304,6 +306,115 @@ public class SegmentedControlTest {
                 assertEquals(13, label(segment).getTranslateX(), segment.getText() + " aside");
             }
         });
+    }
+
+    // a segment too narrow for the check and the whole label shows the label alone in its middle, a wide one the check
+    // before the label
+    @FxTest
+    public void androidLabelInsideANarrowSegment() throws Exception {
+        FxTester.runAndWait(() -> {
+            var narrow = new SegmentedControl("Loaded", "Loading", "Offline", "Error");
+            narrow.setMaxWidth(Double.MAX_VALUE);
+            narrow.setSelectedIndex(1);
+            var wide = new SegmentedControl("Day", "Week", "Month");
+            wide.setMaxWidth(Double.MAX_VALUE);
+            wide.setSelectedIndex(2);
+            var box = new VBox(narrow, wide);
+            box.setMaxWidth(328);
+            layOut(MobileOs.ANDROID, true, box);
+            var segment = narrow.getSegments().get(1);
+            var label = (Text) label(segment);
+            assertEquals(82, segment.getWidth(), 1);
+            assertEquals("Loading", label.getText(), "not cut short");
+            assertEquals(0, label.getTranslateX(), "not aside");
+            assertEquals(segment.getWidth() / 2, label.getBoundsInParent().getCenterX(), 0.5, "in the middle");
+            assertFalse(narrow.lookup(".check").isVisible(), "no check");
+            assertCheckBefore(wide, 2);
+        });
+    }
+
+    // with several selected, a narrow segment shows its label alone while a wide one keeps its check
+    @FxTest
+    public void androidMultipleInsideANarrowSegment() throws Exception {
+        FxTester.runAndWait(() -> {
+            var control = new SegmentedControl("Day", "Loading", "Offline", "Error");
+            control.setMaxWidth(Double.MAX_VALUE);
+            control.setSelectionMode(SelectionMode.MULTIPLE);
+            control.getSegments().get(0).setSelected(true);
+            control.getSegments().get(1).setSelected(true);
+            var box = new VBox(control);
+            box.setMaxWidth(328);
+            layOut(MobileOs.ANDROID, true, box);
+            var segments = control.getSegments();
+            assertEquals(13, label(segments.get(0)).getTranslateX(), "aside");
+            assertEquals(0, label(segments.get(1)).getTranslateX(), "not aside");
+            assertEquals(1, control.lookupAll(".check").stream().filter(Node::isVisible).count());
+        });
+    }
+
+    // the label that lost the check moves back while the narrow segment's stays in the middle, and on the way back
+    // the wide segment's moves aside again
+    @FxTest
+    public void androidCheckMovesBetweenAWideAndANarrowSegment() throws Exception {
+        FxTester.runAndWait(() -> {
+            var control = new SegmentedControl("Day", "Loading", "Offline", "Error");
+            control.setMaxWidth(Double.MAX_VALUE);
+            control.setSelectedIndex(0);
+            var box = new VBox(control);
+            box.setMaxWidth(328);
+            layOut(MobileOs.ANDROID, false, box);
+            var segments = control.getSegments();
+            var check = control.lookup(".check");
+            control.setSelectedIndex(1);
+            control.layout();
+            assertEquals(13, label(segments.get(0)).getTranslateX(), "still aside");
+            assertEquals(0, label(segments.get(1)).getTranslateX(), "not aside");
+            assertFalse(check.isVisible(), "no check");
+
+            control.getScene().getPreferences().setReducedMotion(true);
+            control.setSelectedIndex(0);
+            control.layout();
+            assertEquals(0, label(segments.get(1)).getTranslateX(), "still not aside");
+            assertCheckBefore(control, 0);
+            control.setSelectedIndex(1);
+            control.layout();
+            assertEquals(0, label(segments.get(0)).getTranslateX(), "back in the middle");
+            assertFalse(check.isVisible(), "no check");
+        });
+    }
+
+    // an unstretched control at a phone's render scale shows the check in each segment, the widest included, whose
+    // width is the check's room and its label's on two paths that differ by up to a device pixel
+    @FxTest
+    public void androidCheckInEachSegmentAtFractionalRenderScales() throws Exception {
+        var control = new SegmentedControl("Day", "Week", "Month");
+        var root = new StackPane(control);
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 200);
+        try {
+            FxTester.runAndWait(() -> {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                scene.getPreferences().setReducedMotion(true);
+                var stage = (Stage) scene.getWindow();
+                for (double scale : new double[]{2.625, 2.75, 3, 3.5}) {
+                    stage.setRenderScaleX(scale);
+                    stage.setRenderScaleY(scale);
+                    root.applyCss();
+                    root.applyCss();
+                    root.layout();
+                    for (int i = 0; i < control.getSegments().size(); i++) {
+                        control.setSelectedIndex(i);
+                        control.layout();
+                        assertTrue(control.lookup(".check").isVisible(), scale + "x " + control.getSegments().get(i).getText());
+                    }
+                }
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                var stage = (Stage) scene.getWindow();
+                stage.setRenderScaleX(1);
+                stage.setRenderScaleY(1);
+            });
+        }
     }
 
     // Compose's SegmentedButton dims a disabled segment's outline to 12 % and its label and check to 38 %, where a
