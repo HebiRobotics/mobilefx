@@ -20,12 +20,12 @@ BLUE = (0x4A, 0x6F, 0xA5)
 GREEN = (0x3E, 0x8E, 0x5E)
 
 THEMES = {
-    "light": dict(name="light", style="ios-light", bg=(255, 255, 255), text=(31, 35, 40), muted=(89, 99, 110),
+    "light": dict(name="light", style="ios-light", bg=(255, 255, 255), text=(110, 119, 129), muted=(110, 119, 129),
                   line=(140, 149, 159), frame=(38, 38, 42), frame_edge=(90, 90, 96),
                   shadow=0.28, glass=0.06, glass_white=0.50),
     "dark": dict(name="dark", style="ios-dark", bg=(13, 17, 23), text=(230, 237, 243), muted=(145, 152, 161),
                  line=(110, 118, 129), frame=(52, 54, 60), frame_edge=(100, 104, 112),
-                 shadow=0.60, glass=0.09, glass_white=0.50),
+                 shadow=0.60, glass=0.10, glass_white=0.28),
 }
 
 FONTS = Path("C:/Windows/Fonts")
@@ -168,11 +168,54 @@ def dashed_rounded_rect(d, box, r, color, width, dash, gap):
         d.line(seg, fill=color, width=width)
 
 
+def blank(h, t):
+    """A clear canvas h final px high. Its hidden color is the theme's page color, which soft edges blend toward."""
+    return Image.new("RGBA", (sc(WIDTH), sc(h)), t["bg"] + (0,))
+
+
+def on_black_and_white(pre):
+    """Premultiplied RGBA rows as the colors they give on a black page and on a white one."""
+    return np.hstack([pre[:, :3], pre[:, :3] + 255 - pre[:, 3:]])
+
+
+def nearest(colors, palette):
+    """The index of the closest palette row for every color row."""
+    sq = (palette ** 2).sum(1)
+    return np.concatenate([(sq - 2 * part @ palette.T).argmin(1) for part in np.array_split(colors, len(colors) // 30000 + 1)])
+
+
+def quantized(img, rounds=12):
+    """An RGBA image reduced to 256 palette colors with alpha, about a fifth of the file. Pillow's octree palette is the
+    start, k-means then moves it to where the picture's colors are, which keeps the soft shadows on both page themes."""
+    px = np.asarray(img, dtype=np.float64).reshape(-1, 4)
+    pre = np.round(np.hstack([px[:, :3] * px[:, 3:] / 255, px[:, 3:]]))
+    colors, index, count = np.unique(pre, axis=0, return_inverse=True, return_counts=True)
+    seen = on_black_and_white(colors)
+    start = img.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).getpalette("RGBA")
+    palette = np.asarray(start, dtype=np.float64).reshape(-1, 4)
+    palette[:, :3] *= palette[:, 3:] / 255
+    for _ in range(rounds):
+        owner = nearest(seen, on_black_and_white(palette))
+        weight = np.bincount(owner, weights=count, minlength=len(palette))
+        used = weight > 0
+        for ch in range(4):
+            total = np.bincount(owner, weights=count * colors[:, ch], minlength=len(palette))
+            palette[used, ch] = total[used] / weight[used]
+        # entries no color picked move to the colors the palette is furthest from
+        error = ((seen - on_black_and_white(palette)[owner]) ** 2).sum(1) * count
+        palette[~used] = colors[np.argsort(error)[len(error) - (~used).sum():]]
+    palette = np.round(palette)
+    owner = nearest(seen, on_black_and_white(palette))
+    rgb = np.clip(palette[:, :3] * 255 / np.maximum(palette[:, 3:], 1), 0, 255)
+    out = Image.fromarray(owner[index.reshape(-1)].astype(np.uint8).reshape(img.height, img.width), "P")
+    out.putpalette(np.hstack([rgb, palette[:, 3:]]).round().astype(np.uint8).tobytes(), "RGBA")
+    return out
+
+
 def finish(canvas, t, name):
-    img = canvas.convert("RGB").resize((canvas.width // S, canvas.height // S), Image.LANCZOS)
-    q = img.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+    img = quantized(canvas.resize((canvas.width // S, canvas.height // S), Image.LANCZOS))
     path = OUT / name
-    q.save(path, optimize=True)
+    img.save(path, optimize=True)
     print(f"{path.name}: {img.width}x{img.height}, {path.stat().st_size // 1024} KB")
 
 
@@ -189,7 +232,7 @@ def tilted_phone(size, img, w, t, angle):
 def hero(t):
     """The Showcase per platform, in the theme's color mode in front and in the other one tilted behind it."""
     H = 800
-    canvas = Image.new("RGBA", (sc(WIDTH), sc(H)), t["bg"] + (255,))
+    canvas = blank(H, t)
     box = (sc(560), sc(800))
     cy = 380
     front, back = t["name"], "dark" if t["name"] == "light" else "light"
@@ -251,7 +294,7 @@ def swatch(t):
     cards = {(p, m): swatch_card(p, m, cw, t) for p in ["android", "ios"] for m in ["light", "dark"]}
     rows = {p: max(cards[(p, m)].height for m in ["light", "dark"]) // S for p in ["android", "ios"]}
     H = 2 * top + rows["android"] + rows["ios"] + gap
-    canvas = Image.new("RGBA", (sc(WIDTH), sc(H)), t["bg"] + (255,))
+    canvas = blank(H, t)
     x0 = WIDTH - 2 * cw - gap - 40
     d = ImageDraw.Draw(canvas)
     y = top
@@ -279,7 +322,7 @@ TAB_SETTINGS_X = 918
 def structure(t):
     st = t["style"]
     H = 1240
-    canvas = Image.new("RGBA", (sc(WIDTH), sc(H)), t["bg"] + (255,))
+    canvas = blank(H, t)
     d = ImageDraw.Draw(canvas)
 
     mx, my, mw = 470, 150, 440
@@ -408,6 +451,11 @@ def element_shadow(tex, box, r, strength=110, blur=28, dy=18):
     tex.alpha_composite(sh)
 
 
+def lit_edge(tex, box, r):
+    """A faint light edge around an element of a dark plane, where its shadow does not set it apart."""
+    ImageDraw.Draw(tex, "RGBA").rounded_rectangle(box, r, outline=(255, 255, 255, 64), width=4)
+
+
 def draw_plane(canvas, tex, origin, t):
     layer = warp(canvas, tex, origin)
     a = layer.getchannel("A").point(lambda v: int(v * v / 255 * t["shadow"] * 0.9))
@@ -464,7 +512,7 @@ def layers(t):
     dark = st.endswith("dark")
     gap = 125
     H = int(60 + 5 * gap + corner((0, 0), PLANE_W, PLANE_H)[1] + 100)
-    canvas = Image.new("RGBA", (sc(WIDTH), sc(H)), t["bg"] + (255,))
+    canvas = blank(H, t)
     dlg = screen(st, "dialogs-and-snackbars")
     origins = [np.array([400, 60 + 5 * gap - i * gap]) for i in range(6)]
     ff = ImageFont.truetype(font_path("segoeui.ttf"), 54)
@@ -488,6 +536,8 @@ def layers(t):
     panel.paste(dlg.crop((0, 1518, SCREEN_W, 2301)), (0, 12))
     pm = rounded_mask(SCREEN_W, SCREEN_H - top + 80, 70).crop((0, 0, SCREEN_W, SCREEN_H - top))
     sheet.paste(panel, (0, top), pm)
+    if dark:
+        lit_edge(sheet, (0, top, SCREEN_W - 1, SCREEN_H + 80), 70)
     sheet = clip_rounded(sheet)
     outline(sheet, ORANGE)
 
@@ -498,6 +548,8 @@ def layers(t):
     dx, dy = (SCREEN_W - cw) // 2, (SCREEN_H - chh) // 2
     element_shadow(dialog, (dx, dy, dx + cw, dy + chh), 60, 120 if not dark else 220)
     dialog.paste(card, (dx, dy), rounded_mask(cw, chh, 62))
+    if dark:
+        lit_edge(dialog, (dx, dy, dx + cw - 1, dy + chh - 1), 62)
 
     # snackbars: on iOS a banner at the top
     snack = glass(t, ORANGE)
@@ -505,6 +557,8 @@ def layers(t):
     element_shadow(snack, sb, 50, 120 if not dark else 220)
     sd = ImageDraw.Draw(snack)
     sd.rounded_rectangle(sb, 50, fill=card_fill)
+    if dark:
+        lit_edge(snack, sb, 50)
     cy = (sb[1] + sb[3]) // 2
     sd.text((sb[0] + 60, cy), "Item deleted", font=ff, fill=ink, anchor="lm")
     sd.text((sb[2] - 60, cy), "Undo", font=fb, fill=(0, 122, 255) if not dark else (10, 132, 255), anchor="rm")
@@ -516,6 +570,8 @@ def layers(t):
     md = ImageDraw.Draw(menu)
     sep = (215, 215, 220) if not dark else (70, 70, 74)
     md.rounded_rectangle(mb, 40, fill=card_fill)
+    if dark:
+        lit_edge(menu, mb, 40)
     for i, (label, col) in enumerate((("Copy", ink), ("Share", ink), ("Delete", (230, 60, 50)))):
         md.text((mb[0] + 55, mb[1] + 70 + i * 140), label, font=ff, fill=col, anchor="lm")
         if i:
@@ -605,7 +661,7 @@ def native_view(t):
     st = t["style"]
     dark = st.endswith("dark")
     H = 900
-    canvas = Image.new("RGBA", (sc(WIDTH), sc(H)), t["bg"] + (255,))
+    canvas = blank(H, t)
     fx = screen(st, "native-maps-demo")
     dev = device_maps(st)
 

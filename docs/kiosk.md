@@ -48,10 +48,12 @@ The app gets the Android look unless `-Dmobilefx.style=ios` asks for the iOS one
 
 In kiosk mode the theme's keyboard is on, unless `-Dmobilefx.keyboard=false` turns it off for a panel with a hardware keyboard. Outside kiosk mode, `-Dmobilefx.keyboard=true` turns it on, for example for a preview in a window. A hardware keyboard always types into the field as well.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="graphics/kiosk-dark.png">
-  <img src="graphics/kiosk-light.png" width="800" alt="The sampler's Text fields page in kiosk mode on a Raspberry Pi 5 touch panel, with the software keyboard up">
-</picture>
+<a href="graphics/kiosk-light.png">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="graphics/kiosk-dark.png">
+    <img src="graphics/kiosk-light.png" width="800" alt="The sampler's Text fields page in kiosk mode on a Raspberry Pi 5 touch panel, with the software keyboard up">
+  </picture>
+</a>
 
 The keys use the app's language. `-Dmobilefx.keyboard.locale` gives them a different one. It takes a language tag such as `de-CH`, the `de_CH` form used by `LANG`, or several of them separated by commas, such as `de,en`, which the globe key then cycles through:
 

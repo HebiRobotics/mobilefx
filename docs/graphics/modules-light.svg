@@ -17,8 +17,6 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="800" height="304" fill="#ffffff"/>
-
   <!-- Layer 1: Your app -->
   <g transform="translate(20, 14)" filter="url(#card-shadow)">
     <rect x="0" y="0" width="760" height="46" rx="10" fill="#fef6f2" stroke="#E96E38" stroke-width="1.6"/>
@@ -32,25 +30,25 @@
 
   <!-- Layer 2: mobilefx-host -->
   <g transform="translate(20, 84)" filter="url(#card-shadow)">
-    <rect x="0" y="0" width="480" height="60" rx="10" fill="#f3f6fb" stroke="#4A6FA5" stroke-width="1.6"/>
+    <rect x="0" y="0" width="450" height="60" rx="10" fill="#f3f6fb" stroke="#4A6FA5" stroke-width="1.6"/>
     <rect x="14" y="10" width="122" height="22" rx="11" fill="#4A6FA5"/>
     <text x="75" y="24.5" text-anchor="middle" class="mono" font-size="11.5" fill="#ffffff">mobilefx-host</text>
     <text x="14" y="48" class="font desc">Launch · touch · IME · screen reader · camera, web, media, map views</text>
   </g>
 
-  <g transform="translate(520, 84)" filter="url(#card-shadow)">
-    <rect x="0" y="0" width="260" height="60" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <g transform="translate(490, 84)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="290" height="60" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5 3"/>
     <text x="14" y="25" class="mono" fill="#1f2328">mobilefx-incubator</text>
-    <rect x="166" y="10" width="80" height="20" rx="10" fill="#8c959f"/>
-    <text x="206" y="23.5" text-anchor="middle" class="font pill" font-size="10.5">experimental</text>
+    <rect x="196" y="10" width="80" height="20" rx="10" fill="#8c959f"/>
+    <text x="236" y="23.5" text-anchor="middle" class="font pill" font-size="10.5">experimental</text>
     <text x="14" y="48" class="font desc" font-size="11">Store · Bluetooth · notifications · push · audio</text>
   </g>
 
   <!-- Arrows down from host: to controls (left), JavaFX directly (center corridor), platform (right) -->
   <line x1="201" y1="144" x2="201" y2="164" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
   <line x1="400" y1="144" x2="400" y2="250" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
-  <line x1="470" y1="144" x2="470" y2="164" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
-  <line x1="650" y1="144" x2="650" y2="164" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="444" y1="144" x2="444" y2="164" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="635" y1="144" x2="635" y2="164" stroke="#8c959f" stroke-width="1.6" marker-end="url(#arr)"/>
 
   <!-- Layer 3: mobilefx-controls & mobilefx-platform (with 36px center corridor for host -> JavaFX) -->
   <g transform="translate(20, 168)" filter="url(#card-shadow)">

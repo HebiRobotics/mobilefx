@@ -30,8 +30,6 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="800" height="344" fill="#0d1117"/>
-
   <!-- ==================== COLUMN 1: MAVEN PROJECT ==================== -->
   <g transform="translate(16, 70)" filter="url(#card-shadow-dark)">
     <rect x="0" y="0" width="186" height="204" rx="12" fill="#241712" stroke="#E96E38" stroke-width="1.6"/>

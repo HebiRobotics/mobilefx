@@ -25,8 +25,6 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="800" height="184" fill="#0d1117"/>
-
   <!-- Column 1: App's scene -->
   <g transform="translate(16, 52)" filter="url(#s-dark)">
     <rect x="0" y="0" width="174" height="80" rx="10" fill="#241712" stroke="#E96E38" stroke-width="1.6"/>

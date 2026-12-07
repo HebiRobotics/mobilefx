@@ -39,10 +39,12 @@ Two rules keep the parts apart:
 
 ## Themes and skins
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="graphics/theme-skins-dark.svg">
-  <img src="graphics/theme-skins-light.svg" width="800" alt="The app's scene flows through MobileTheme, which selects ios.css and Cupertino skins on an iPhone or android.css and Material skins on an Android phone">
-</picture>
+<a href="graphics/theme-skins-light.svg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="graphics/theme-skins-dark.svg">
+    <img src="graphics/theme-skins-light.svg" width="800" alt="The app's scene flows through MobileTheme, which selects ios.css and Cupertino skins on an iPhone or android.css and Material skins on an Android phone">
+  </picture>
+</a>
 
 `MobileTheme.install()` runs once. It sets the application's user-agent stylesheet to `theme/ios.css` or `theme/android.css` and from then on tracks every window. For each scene it marks the root with the pseudo-classes `:ios` or `:android`, `:dark`, and the motion level, and it sets the scene's color scheme.
 

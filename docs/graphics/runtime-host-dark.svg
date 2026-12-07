@@ -30,8 +30,6 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="800" height="286" fill="#0d1117"/>
-
   <!-- ==================== LEFT: NATIVE OS HOST ==================== -->
   <g transform="translate(16, 16)" filter="url(#card-shadow-dark)">
     <rect x="0" y="0" width="230" height="254" rx="12" fill="#112018" stroke="#3E8E5E" stroke-width="1.6"/>

@@ -25,8 +25,6 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="800" height="184" fill="#ffffff"/>
-
   <!-- Column 1: App's scene -->
   <g transform="translate(16, 52)" filter="url(#s)">
     <rect x="0" y="0" width="174" height="80" rx="10" fill="#fef6f2" stroke="#E96E38" stroke-width="1.6"/>
@@ -47,10 +45,10 @@
 
   <!-- Branches to ios.css and android.css -->
   <path d="M 346,82 C 378,82 378,48 418,48" fill="none" stroke="#4A6FA5" stroke-width="1.7" marker-end="url(#arr-blue)"/>
-  <text x="382" y="42" text-anchor="middle" class="font edge-label" fill="#2f4f7f">iPhone</text>
+  <text x="382" y="42" text-anchor="middle" class="font edge-label" fill="#4A6FA5">iPhone</text>
 
   <path d="M 346,102 C 378,102 378,136 418,136" fill="none" stroke="#3E8E5E" stroke-width="1.7" marker-end="url(#arr-green)"/>
-  <text x="382" y="154" text-anchor="middle" class="font edge-label" fill="#26633f">Android</text>
+  <text x="382" y="154" text-anchor="middle" class="font edge-label" fill="#3E8E5E">Android</text>
 
   <!-- Column 3: stylesheets -->
   <g transform="translate(422, 24)" filter="url(#s)">

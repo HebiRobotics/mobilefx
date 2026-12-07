@@ -22,7 +22,7 @@ onto black. Each picture was made with ffmpeg from the original `in.png` (or `.j
 
 ## Video clip (`apps/video/`)
 
-`clip.mp4` is a clip from a HEBI field test at the Allegheny River for the video page, and `clip-thumb.jpg` its poster frame.
+`clip.mp4` is the animation from hebirobotics.com for the video page, in which actuators become an arm on a tracked robot, and `clip-thumb.jpg` its poster frame.
 
 ## 3D viewer model (`apps/viewer3d/`)
 

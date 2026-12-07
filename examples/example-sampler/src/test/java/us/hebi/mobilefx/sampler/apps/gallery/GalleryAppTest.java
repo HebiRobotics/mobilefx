@@ -97,7 +97,7 @@ public class GalleryAppTest {
             var viewer = page.getViewer();
             assertEquals(15, viewer.getImages().size(), "the pictures and the video");
             assertEquals(14, viewer.getSelectedIndex());
-            assertEquals("Allegheny River field test", caption(viewer));
+            assertEquals("From actuator to robot", caption(viewer));
             assertSame(Albums.photos().get(14).thumbnail(), viewer.getImages().get(14), "its poster");
             assertTrue(viewer.lookup(".gallery-viewer-play").isVisible());
         });
@@ -129,7 +129,7 @@ public class GalleryAppTest {
             var viewer = page.getViewer();
             assertTrue(viewer.isShowing(), "back on the poster");
             assertEquals(0, viewer.getSelectedIndex());
-            assertEquals("Allegheny River field test", caption(viewer));
+            assertEquals("From actuator to robot", caption(viewer));
             assertTrue(viewer.lookup(".gallery-viewer-play").isVisible());
         });
     }
