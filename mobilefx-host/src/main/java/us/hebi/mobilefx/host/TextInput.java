@@ -103,7 +103,10 @@ final class TextInput {
             pressX = event.getSceneX();
             pressY = event.getSceneY();
             pressOwner = scene.getFocusOwner();
-            pressKeepsKeys = DesktopKeyboard.isEnabled() && DesktopKeyboard.keepsKeys(event.getTarget());
+            // the click of a press on the owner can go to the root, when iOS's handles come over the text before the
+            // release
+            pressKeepsKeys = DesktopKeyboard.isEnabled() && (DesktopKeyboard.keepsKeys(event.getTarget())
+                    || isTapOn(pressOwner, event.getTarget(), 0, 0));
         });
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
             Node owner = scene.getFocusOwner();
@@ -773,7 +776,7 @@ final class TextInput {
     private static double pressX; // [scene px] of the last press
     private static double pressY;
     private static Node pressOwner; // the focus owner at the last press
-    private static boolean pressKeepsKeys; // the last press was on the desktop keyboard, a button, or the edit menu
+    private static boolean pressKeepsKeys; // the last press was on the owner, the desktop keys, a button, or the edit menu
     static IntConsumer jvmKeyboard; // gets the Keys numbers requested from the JVM, which has no keyboard, in tests
 
     // ================== NATIVE SECTION ==================

@@ -4,12 +4,15 @@ import javafx.animation.Interpolator;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -845,6 +848,58 @@ public class DesktopKeyboardTest {
                 assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")));
             } finally {
                 stop(field);
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
+    // a double tap on a word in a scroller keeps the keys, also where iOS's handles come over the word before the
+    // second release, whose click then goes to the root
+    @Test
+    public void aDoubleTapOnAWordKeepsTheKeys() throws Exception {
+        ControlTextTest.startToolkit();
+        var previous = MobileTheme.getPlatform();
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                ControlTextTest.run(() -> MobileTheme.setPlatform(platform));
+                var field = ControlTextTest.fx(() -> {
+                    var text = new TextField("Ada Lovelace");
+                    text.setSkin(new CaretTextFieldSkin(text));
+                    return text;
+                });
+                var root = startInRoot(ControlTextTest.fx(() -> new ScrollPane(new VBox(field))));
+                try {
+                    ControlTextTest.run(() -> {
+                        root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                        root.applyCss();
+                    });
+                    ControlTextTest.run(() -> TextInput.showKeyboard(field));
+                    settle();
+                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    // a frame between each press and its release, as under a finger
+                    ControlTextTest.run(() -> {
+                        var scene = root.getScene();
+                        FxTester.layoutPulse(scene);
+                        // on the v
+                        var v = ((Bounds[]) field.queryAccessibleAttribute(AccessibleAttribute.BOUNDS_FOR_RANGE, 6, 6))[0];
+                        var at = field.localToScene(field.screenToLocal(v.getCenterX(), v.getCenterY()));
+                        for (int i = 0; i < 2; i++) {
+                            Touch.press(scene, at.getX(), at.getY());
+                            FxTester.layoutPulse(scene);
+                            Touch.release(scene, at.getX(), at.getY());
+                        }
+                        FxTester.layoutPulse(scene);
+                    });
+                    settle();
+                    assertEquals("Lovelace", ControlTextTest.fx(field::getSelectedText), platform.toString());
+                    assertTrue(overlap() > 0, platform + " keys");
+                    assertSame(field, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), platform + " keeps the focus");
+                    assertEquals(2, ControlTextTest.fx(() -> root.lookupAll(".text-handle").stream().filter(Node::isVisible).count()),
+                            platform + " handles");
+                } finally {
+                    stop(field);
+                }
             }
         } finally {
             ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
