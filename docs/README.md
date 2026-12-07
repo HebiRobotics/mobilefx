@@ -22,7 +22,7 @@ Start with the [README](../README.md) to learn what MobileFX is. The pages below
 
 | Page | For |
 |---|---|
-| [Your own project](your-own-project.md) | the complete pom of an app, the versions that move together, the build commands |
+| [Your own project](your-own-project.md) | the pom of an app, the versions that move together, the build commands |
 | [Building for Android and iOS](building.md) | the toolchains and the host projects |
 | [The JavaFX host](host.md) | what the host does at run time: bars, back, links, the keyboard, start parameters, and locales |
 | [Store publishing](store-publishing.md) | Google Play and TestFlight |

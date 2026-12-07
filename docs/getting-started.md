@@ -21,7 +21,7 @@ Oracle GraalVM 25.6 is the release `25.6.5.1`, and its archives are named `graal
 
 A JDK that bundles JavaFX, such as Zulu FX or Liberica Full, puts its own JavaFX ahead of the app's. The app then logs CSS errors, and its tests fail.
 
-The exact versions that belong together are listed in the table in [Your own project](your-own-project.md).
+The exact versions that belong together are the properties at the top of `examples/example-hellofx/pom.xml`, as [Your own project](your-own-project.md) explains.
 
 <!-- Not on Maven Central until the 0.1 release: before it these artifacts resolve only after mvn install in a checkout of this repository. The Android container reads its own volume and does not see them, so they go into it as well, from the checkout: docker run --rm -v "${PWD}:/src:ro" -v mobilefx-m2:/root/.m2 mobilefx-android sh -c "cp -r /src /tmp/src && cd /tmp/src && mvn install -DskipTests" -->
 
@@ -45,7 +45,7 @@ myapp/
     .github/workflows/build.yml
 ```
 
-[Your own project](your-own-project.md) explains every line of the pom. On GitHub, `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app with the commands from the next steps. This works once `android/` and `ios/` are committed.
+[Your own project](your-own-project.md) explains the pom and its builds. On GitHub, `build.yml` compiles the app and builds an Android debug apk and an iOS simulator app with the commands from the next steps. This works once `android/` and `ios/` are committed.
 
 `MyApp.java` shows a counter on a page inside a _Shell_, with a reset item in the menu of its app bar:
 

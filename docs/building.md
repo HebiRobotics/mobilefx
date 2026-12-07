@@ -1,6 +1,6 @@
 # Building for Android and iOS
 
-This page explains how the examples of this repository are built and run on a phone. [Your own project](your-own-project.md) has the complete pom of an app outside this repository, and [The JavaFX host](host.md) describes what the hosts do once the app runs.
+This page explains how the examples of this repository are built and run on a phone. [Your own project](your-own-project.md) describes the pom and the projects of an app outside this repository, and [The JavaFX host](host.md) describes what the hosts do once the app runs.
 
 ## Android
 

@@ -18,7 +18,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err`, a
 
 **The window has the Android look and iOS is wanted.** Set `-Dmobilefx.style=ios`. The iOS theme uses the system font, which is SF only on Apple's systems. On Windows or Linux, the text is drawn in the desktop's font, so widths differ a little from a phone's.
 
-**Settings and stored files end up in the working directory.** The system property `mobile.app.name` is not set. The pom in [Your own project](your-own-project.md) passes it to the JVM preview and the desktop image. The app's data then goes to the system's folder for app data under that name.
+**Settings and stored files end up in the working directory.** The system property `mobile.app.name` is not set. The pom of `example-hellofx`, described in [Your own project](your-own-project.md), passes it to the JVM preview and the desktop image. The app's data then goes to the system's folder for app data under that name.
 
 **`IllegalStateException: MobileFx is used from the FX thread once the toolkit runs`.** A property of `MobileFx` was read from `main`, from a static initializer, or from a background thread. Read it in `start` or later, on the FX thread.
 
@@ -32,7 +32,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err`, a
 
 **"there is no POM in this directory (/app)" in the Android container.** Docker does not share the project's folder with its virtual machine, so the mount is empty. Docker Desktop shares `/Users` on a Mac, while Colima shares only the home directory unless others are added to its `mounts` list. Move the project into a shared folder, or share its folder.
 
-**"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `jfx.static.version` was not built for the `openjfx.version`. A `jfx.static.version` starts with the OpenJFX release it was built for, and a suffix such as `-1` counts the rebuilds of the mobile libraries for that release. The versions in the table of [Your own project](your-own-project.md) move together.
+**"No jfx-mobile-libs jar for ... on the class path, add ..." or "jfx-mobile-libs ... does not match the JavaFX ... on the class path".** The profile lacks a dependency, or `jfx.static.version` was not built for the `openjfx.version`. A `jfx.static.version` starts with the OpenJFX release it was built for, and a suffix such as `-1` counts the rebuilds of the mobile libraries for that release. These versions move together, as [Your own project](your-own-project.md) explains.
 
 **The image builds but classes of JavaFX are missing or duplicated.** The image must be built from the class path, not the module path. The phones' JavaFX classes share packages with `javafx.graphics`, which the module system does not allow. Do not add a `module-info.java` to the app, and do not pass `--module-path` to `native-image`.
 

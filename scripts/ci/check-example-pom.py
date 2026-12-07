@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-# Fails when the pom in docs/your-own-project.md is not examples/example-hellofx/pom.xml, or that pom drifted from
-# the build: its versions from the root pom, its target profiles from examples/pom.xml, and the version table above it.
+# Fails when examples/example-hellofx/pom.xml, the pom that apps copy, drifted from the build: its versions from the
+# root pom and its target profiles from examples/pom.xml.
 # Versions and scopes in the profiles are left out, since examples/pom.xml takes them from the root pom's dependency
 # management.
-import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -11,13 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NS = {'m': 'http://maven.apache.org/POM/4.0.0'}
 problems = []
-
-
-def documented_pom(doc):
-    block = re.search(r'^```xml\n(.*?)^```$', doc, re.M | re.S)
-    if block is None:
-        sys.exit('check-documented-pom.py: no xml block in docs/your-own-project.md')
-    return block.group(1)
 
 
 def local(tag):
@@ -55,10 +47,7 @@ def canonical(profile):
     return ET.tostring(profile, encoding='unicode')
 
 
-doc = (ROOT / 'docs' / 'your-own-project.md').read_text(encoding='utf-8').replace('\r\n', '\n')
 app_text = (ROOT / 'examples' / 'example-hellofx' / 'pom.xml').read_text(encoding='utf-8')
-if documented_pom(doc).split() != app_text.split():
-    problems.append('the pom is not examples/example-hellofx/pom.xml')
 app = ET.fromstring(app_text)
 root = ET.parse(ROOT / 'pom.xml').getroot()
 examples = ET.parse(ROOT / 'examples' / 'pom.xml').getroot()
@@ -86,20 +75,8 @@ for profile in examples.findall('m:profiles/m:profile', NS):
     elif canonical(app_profiles[name]) != canonical(profile):
         problems.append(f'profile {name} differs from examples/pom.xml')
 
-# | What | `property` or version of the plugin | value |
-for what, where, value in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', doc, re.M):
-    property_name = re.fullmatch(r'`([\w.]+)`', where)
-    if property_name and property_name.group(1) in root_properties:
-        expected = root_properties[property_name.group(1)]
-    elif where == 'version of the plugin' and what.strip('`') in managed:
-        expected = managed[what.strip('`')]
-    else:
-        continue
-    if value != expected:
-        problems.append(f'table row {what} says {value}, the root pom has {expected}')
-
 for problem in problems:
-    print('docs/your-own-project.md pom: ' + problem, file=sys.stderr)
+    print('examples/example-hellofx/pom.xml: ' + problem, file=sys.stderr)
 if problems:
     sys.exit(1)
-print(f'docs/your-own-project.md pom is examples/example-hellofx/pom.xml and matches pom.xml and examples/pom.xml ({len(app_profiles)} profiles)')
+print(f'examples/example-hellofx/pom.xml matches pom.xml and examples/pom.xml ({len(app_profiles)} profiles)')

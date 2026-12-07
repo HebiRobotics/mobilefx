@@ -24,7 +24,7 @@
 - [Coming from desktop JavaFX](docs/from-desktop-javafx.md): what differs on a phone
 - [Troubleshooting](docs/troubleshooting.md): messages and symptoms, by where they show
 - [Limitations](docs/limitations.md): what is not supported, and where the screen readers differ from native
-- [Your own project](docs/your-own-project.md): the complete pom of an app, the versions that move together, the build commands
+- [Your own project](docs/your-own-project.md): the pom of an app, the versions that move together, the build commands
 - [Building for Android and iOS](docs/building.md): the toolchains and the host projects
 - [The JavaFX host](docs/host.md): what the host does at run time, and its hooks into glass
 - [Store publishing](docs/store-publishing.md): Google Play and TestFlight

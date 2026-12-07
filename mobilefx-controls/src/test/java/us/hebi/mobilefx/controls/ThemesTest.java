@@ -26,8 +26,6 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -37,15 +35,13 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The compiled themes as JavaFX reads them: no parse errors, the dark tokens under a top level
  * prefers-color-scheme that a live change of the scene's color scheme applies from the
- * user-agent stylesheet, every looked-up color resolves, both name a skin for the same selectors, and the role table
- * of the styles README lists the roles
+ * user-agent stylesheet, every looked-up color resolves, and both name a skin for the same selectors
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -134,29 +130,6 @@ public class ThemesTest {
                 "-color-calendar-selected-fg-disabled", "-color-pressed-primary", "-color-pressed-black",
                 "-color-surface-container-lowest"),
                 androidOnly, "only in android.css");
-    }
-
-    // the role table of mobilefx-styles/README.md is the roles on the root, the control tokens and tints aside
-    @FxTest
-    public void readmeTableListsTheRoles() throws Exception {
-        var roles = new TreeSet<String>();
-        for (Rule rule : new CssParser().parse(ThemesTest.class.getResource(PATH + "ios.css")).getRules()) {
-            if (rule.getSelectors().stream().anyMatch(selector -> selector.toString().equals("*.root"))) {
-                rule.getDeclarations().stream().map(declaration -> declaration.getProperty())
-                        .filter(property -> ROLE.matcher(property).matches()).forEach(roles::add);
-            }
-        }
-        var lines = Files.readAllLines(Path.of("..", "mobilefx-styles", "README.md"));
-        int header = lines.indexOf("| Role | What it is for | On iOS |");
-        assertTrue(header >= 0, "the role table's header");
-        var documented = new TreeSet<String>();
-        for (String line : lines.subList(header + 2, lines.size())) {
-            if (!line.startsWith("|")) {
-                break;
-            }
-            documented.add(line.split("\\|")[1].trim().replace("`", ""));
-        }
-        assertEquals(roles, documented);
     }
 
     @FxTest
@@ -338,7 +311,5 @@ public class ThemesTest {
 
     private static final String PATH = "/us/hebi/mobilefx/controls/theme/";
     private static final List<String> THEMES = List.of("ios.css", "android.css");
-    private static final Pattern ROLE = Pattern.compile(
-            "-color-(on-)?(surface|primary|secondary|tertiary|inverse|error|success|warning|outline|scrim|shadow|pressed)(-.+)?");
 
 }

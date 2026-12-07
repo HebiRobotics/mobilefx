@@ -18,7 +18,7 @@ This page lists the rules that are easy to get wrong when writing an app with Mo
 ## Building
 
 - Develop and test on the desktop JVM. Build a phone image only to check something on a device, because a phone build takes minutes.
-- An Android image builds only on Linux x86_64, with Oracle GraalVM and the Android NDK. On Windows and macOS that is the `docker/android` container, which a Mac runs through Rosetta. An iOS image builds only on an Apple Silicon Mac with Xcode. The versions are listed in the table in [Your own project](your-own-project.md). They move together, so do not upgrade one of them alone.
+- An Android image builds only on Linux x86_64, with Oracle GraalVM and the Android NDK. On Windows and macOS that is the `docker/android` container, which a Mac runs through Rosetta. An iOS image builds only on an Apple Silicon Mac with Xcode. The versions are the properties at the top of `examples/example-hellofx/pom.xml`, see [Your own project](your-own-project.md). They move together, so do not upgrade one of them alone.
 - The image must be built from the class path, not the module path.
 - `app.name` in the pom sets the name of the image and every file derived from it. Do not rename build outputs by hand.
 - The app's manifest, `Info.plist`, Gradle project, and Xcode project belong to the app. The build writes only the missing files, as [Building](building.md#android) describes.
