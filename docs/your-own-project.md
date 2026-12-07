@@ -86,12 +86,12 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.16.0</version>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.6</version>
+                <version>3.6.1</version>
                 <configuration>
                     <systemPropertyVariables>
                         <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
@@ -102,7 +102,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
             <plugin>
                 <groupId>org.graalvm.buildtools</groupId>
                 <artifactId>native-maven-plugin</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.20</version>
                 <executions>
                     <execution>
                         <id>build-native</id>
@@ -129,7 +129,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app. Its m
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.6.3</version>
+                <version>3.8.0</version>
                 <configuration>
                     <mainClass>${app.mainClass}</mainClass>
                     <systemProperties>

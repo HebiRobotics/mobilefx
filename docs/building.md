@@ -38,7 +38,7 @@ dependencies {
 }
 ```
 
-The module's script applies `com.android.library` without a version. The version comes from the app's own Android Gradle Plugin, which is 9.4.1 in the examples, or newer. `mvn clean` deletes the directory, and the Gradle project then fails to sync until the Android image is built again.
+The module's script applies `com.android.library` without a version. The version comes from the app's own Android Gradle Plugin, which is 9.5.3 in the examples, or newer. `mvn clean` deletes the directory, and the Gradle project then fails to sync until the Android image is built again.
 
 The app project is the `android/` directory inside the directory passed to the image build as `-Dmobile.bundle.dir`. In the examples, that is `${project.basedir}`, so `android/` sits next to the `pom.xml`. The first Android build writes the project when it is missing, similar to `flutter create`:
 
@@ -48,7 +48,7 @@ The app project is the `android/` directory inside the directory passed to the i
 - the Gradle wrapper
 - `gradle.properties`
 
-From then on, the project is yours to commit and change. A build writes only the missing files and never overwrites the app's, so deleting a file brings back the generated version. Upgrades of the libraries arrive through `:mobile`. Every image build writes it again. When the project's Gradle wrapper or Android Gradle Plugin is older than the one the build would write, the build says so in one line, such as `android/gradle/wrapper/gradle-wrapper.properties uses Gradle 9.1.0, the generator writes 9.8.1; delete the file to get the current default`.
+From then on, the project is yours to commit and change. A build writes only the missing files and never overwrites the app's, so deleting a file brings back the generated version. Upgrades of the libraries arrive through `:mobile`. Every image build writes it again. When the project's Gradle wrapper or Android Gradle Plugin is older than the one the build would write, the build says so in one line, such as `android/gradle/wrapper/gradle-wrapper.properties uses Gradle 9.1.0, the generator writes 9.9.3; delete the file to get the current default`.
 
 `gradle.properties` has the five properties read by `app/build.gradle.kts` and the manifest:
 
