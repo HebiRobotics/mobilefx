@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.video;
 
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.media.FakeMediaPlayers;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
@@ -16,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The video of the Photos & Video demo on the desktop, which has no media player: the play button on the gallery's
- * video in the viewer opens it, the player halts into the empty state under the controls, a new source gets a new player, and leaving closes the player
- * and the view
+ * video in the viewer opens it, the time follows the player again after a drag, the player halts into the empty state
+ * under the controls, a new source gets a new player, and leaving closes the player and the view
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -37,6 +39,22 @@ public class VideoAppTest {
     }
 
     @Test
+    public void theTimeFollowsThePlayerAgainAfterADrag() throws Exception {
+        var page = showReady();
+        FxTester.runAndWait(() -> {
+            assertEquals("0:05 / 0:50", page.getTime().getText());
+            var position = page.getPosition();
+            position.setValueChanging(true);
+            FakeMediaPlayers.time(page.getPlayer(), 6_000);
+            position.setValue(20);
+            position.setValueChanging(false);
+            FakeMediaPlayers.time(page.getPlayer(), 21_000);
+            assertEquals(21, position.getValue());
+            assertEquals("0:21 / 0:50", page.getTime().getText());
+        });
+    }
+
+    @Test
     public void aHaltedPlayerShowsTheEmptyState() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
@@ -49,6 +67,7 @@ public class VideoAppTest {
             assertNotNull(page.getPlay().getParent(), "the controls in place");
             assertSame(page.getPlay().getParent(), page.getPosition().getParent());
             assertSame(page.getPlay().getParent(), page.getTime().getParent());
+            assertSame(page.getPlay().getParent(), page.getFullscreen().getParent());
             assertTrue(page.getPlay().isDisabled(), "nothing to play");
             assertEquals("0:00 / 0:00", page.getTime().getText());
             page.getPlay().fire();
@@ -99,6 +118,33 @@ public class VideoAppTest {
             assertTrue(shown.getPlayer().isClosed(), "the shell left the scene");
             assertTrue(shown.getView().isClosed());
         });
+    }
+
+    // the last of the controls, which the desktop cannot show
+    @Test
+    public void theFullScreenButtonEndsTheControls() throws Exception {
+        var page = showReady();
+        FxTester.runAndWait(() -> {
+            var controls = page.getPlay().getParent().getChildrenUnmodifiable();
+            assertSame(page.getFullscreen(), controls.getLast());
+            assertEquals("Full screen", page.getFullscreen().queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertFalse(page.getFullscreen().isDisabled());
+            page.getFullscreen().fire();
+            assertFalse(page.getView().isFullscreen());
+        });
+    }
+
+    // with a ready player 5 s into the 50 s clip
+    private static VideoPage showReady() throws Exception {
+        var shell = FxTester.runAndWait(() -> new Shell(new VideoPage("Video", "https://example.com/clip.mp4",
+                FakeMediaPlayers::create)));
+        showScene(shell);
+        var page = (VideoPage) FxTester.runAndWait(shell::getCurrentPage);
+        FxTester.runAndWait(() -> {
+            FakeMediaPlayers.ready(page.getPlayer(), 50_000);
+            FakeMediaPlayers.time(page.getPlayer(), 5_000);
+        });
+        return page;
     }
 
     // on a phone, after the player halted

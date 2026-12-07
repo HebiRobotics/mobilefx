@@ -18,6 +18,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
@@ -27,29 +28,33 @@ import us.hebi.mobilefx.media.MediaView;
 
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
- * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player (video.css). It has a play
- * button, a position slider that seeks on release with the time over it, and a spinner while it buffers. The overflow
- * menu picks the source, loops it, and swaps these controls for the platform's. An error shows its message over the
- * video.
+ * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player (video.css). Opened from
+ * the gallery it plays at once, a recording opens paused. It has a play button, a position slider that seeks on release
+ * with the time over it, a full-screen button, and a spinner while it buffers. The overflow menu picks the source, loops it, and swaps these
+ * controls for the platform's. An error shows its message over the video.
  */
 @Reachable(resources = {"video.css", "clip.mp4", "clip-thumb.jpg"})
 public final class VideoPage extends Page {
 
     public VideoPage() {
-        this("Video", CLIP);
+        this("Video", CLIP, MediaPlayer::new);
+        player.play();
     }
 
     /**
      * A recording of the app's own, e.g. the Native Camera's
      */
     public VideoPage(Path file) {
-        this("Recording", file.toUri().toString());
+        this("Recording", file.toUri().toString(), MediaPlayer::new);
     }
 
-    private VideoPage(String title, String source) {
+    // with the players a test makes
+    VideoPage(String title, String source, Function<String, MediaPlayer> players) {
         super(title);
+        this.players = players;
         var group = new ToggleGroup();
         bundled.setToggleGroup(group);
         hls.setToggleGroup(group);
@@ -131,6 +136,10 @@ public final class VideoPage extends Page {
         return time;
     }
 
+    IconButton getFullscreen() {
+        return fullscreenButton;
+    }
+
     ProgressIndicator getBuffering() {
         return buffering;
     }
@@ -157,7 +166,7 @@ public final class VideoPage extends Page {
             player.durationProperty().removeListener(durationChanged);
             player.close();
         }
-        player = new MediaPlayer(source);
+        player = players.apply(source);
         player.setLooping(loop.isSelected());
         player.setMixWithOthers(mix.isSelected());
         player.playingProperty().addListener(playingChanged);
@@ -187,9 +196,12 @@ public final class VideoPage extends Page {
 
     private static final String STYLESHEET = VideoPage.class.getResource("video.css").toExternalForm();
     private static final String CLIP = VideoPage.class.getResource("clip.mp4").toExternalForm();
+    // Material's fullscreen, the corners at the end of a video's controls on both platforms
+    private static final Icon FULLSCREEN = Icon.ofPath("fullscreen", "Full screen", "M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4");
     // Apple's public HLS sample
     private static final String HLS = "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8";
 
+    private final Function<String, MediaPlayer> players;
     private MediaPlayer player;
     private boolean following;
     private final MediaView view = new MediaView();
@@ -202,7 +214,8 @@ public final class VideoPage extends Page {
     });
     private final Slider position = new Slider(0, 0, 0);
     private final Label time = new Label();
-    private final HBox controls = new HBox(play, position, time);
+    private final IconButton fullscreenButton = new IconButton(FULLSCREEN, () -> view.enterFullscreen());
+    private final HBox controls = new HBox(play, position, time, fullscreenButton);
     private final ProgressIndicator buffering = new ProgressIndicator();
     private final EmptyState failed = new EmptyState();
     private final StackPane content = new StackPane(view, buffering, failed, controls);
@@ -233,10 +246,12 @@ public final class VideoPage extends Page {
         following = false;
         updateTime();
     };
+    // always reads the time, an invalidation listener gets no further events until the value is read
     private final InvalidationListener timeChanged = obs -> {
+        double seconds = player.getCurrentTime().toSeconds();
         if (!position.isValueChanging()) {
             following = true;
-            position.setValue(player.getCurrentTime().toSeconds());
+            position.setValue(seconds);
             following = false;
         }
     };
