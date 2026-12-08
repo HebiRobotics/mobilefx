@@ -15,6 +15,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -28,6 +29,7 @@ import us.hebi.mobilefx.testing.SlowPaths.SlowPath;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -85,6 +87,7 @@ public final class SlowPathsOverlay {
             layers = List.of();
             watched.forEach(page -> page.removeListener(changed));
             watched.clear();
+            scrolled.clear();
             layer.getChildren().clear();
             root.hideOverlay(layer);
         }
@@ -98,7 +101,7 @@ public final class SlowPathsOverlay {
                 .toList();
     }
 
-    // Scans one pulse after everything stops moving, such as a page sliding in.
+    // Scans one pulse after everything stops moving, such as a page sliding in or a list flinging.
     private void scanAfterLayout() {
         var scene = root.getScene();
         if (waiting != null || scene == null) {
@@ -133,13 +136,21 @@ public final class SlowPathsOverlay {
         }
     }
 
-    // What is compared between pulses: the bounds and opacity of the content, the shell pages, and the overlays
+    // What is compared between pulses: the bounds and opacity of the content, the shell pages, the scroll pane content,
+    // and the overlays, plus the list positions
     private List<Object> placement() {
         var shown = new ArrayList<Node>();
         shown.add(root.getContent());
         watched.forEach(page -> shown.add(page.getValue() == null ? null : page.getValue().getContent()));
         layers().forEach(layer -> shown.addAll(layer.getChildrenUnmodifiable()));
         var placement = new ArrayList<Object>();
+        for (Node node : scrolled) {
+            if (node instanceof ScrollPane pane) {
+                shown.add(pane.getContent());
+            } else if (node instanceof VirtualFlow<?> list) {
+                placement.add(list.getPosition());
+            }
+        }
         for (Node node : shown) {
             if (node != null && node != layer) {
                 double opacity = 1;
@@ -168,6 +179,7 @@ public final class SlowPathsOverlay {
             }
         }
         layer.getChildren().clear();
+        scrolled.clear();
         for (SlowPath hit : hits) {
             var bounds = shown(hit.node());
             if (bounds == null) {
@@ -187,11 +199,11 @@ public final class SlowPathsOverlay {
         watch(root);
     }
 
-    // the node's scene bounds clipped to the scroll panes around it, or null when it is out of view
+    // the node's scene bounds clipped to the lists and scroll panes around it, or null when it is out of view
     private static Bounds shown(Node node) {
         var bounds = Nodes.sceneBounds(node);
         for (Node parent = node.getParent(); parent != null; parent = parent.getParent()) {
-            if (parent instanceof ScrollPane) {
+            if (parent instanceof ScrollPane || parent instanceof VirtualFlow<?>) {
                 var viewport = Nodes.sceneBounds(parent);
                 double minX = Math.max(bounds.getMinX(), viewport.getMinX()), maxX = Math.min(bounds.getMaxX(), viewport.getMaxX());
                 double minY = Math.max(bounds.getMinY(), viewport.getMinY()), maxY = Math.min(bounds.getMaxY(), viewport.getMaxY());
@@ -204,10 +216,14 @@ public final class SlowPathsOverlay {
         return bounds;
     }
 
-    // Shells and split pages can change pages from code without a tap.
+    // Shells and split pages can change pages from code without a tap. Lists and scroll panes keep moving after a
+    // release.
     private void watch(Node node) {
         if (node == layer) {
             return;
+        }
+        if (node instanceof ScrollPane || node instanceof VirtualFlow<?>) {
+            scrolled.add(node);
         }
         if (node instanceof Shell shell) {
             watch(shell.currentPageProperty());
@@ -236,6 +252,7 @@ public final class SlowPathsOverlay {
         scanAfterLayout();
     };
     private final Set<ObservableValue<? extends Page>> watched = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Set<Node> scrolled = new HashSet<>();
     private List<Parent> layers = List.of();
     private Runnable waiting;
     private Scene waitingIn;

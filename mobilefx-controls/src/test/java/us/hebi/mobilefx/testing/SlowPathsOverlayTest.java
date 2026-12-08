@@ -1,33 +1,46 @@
 package us.hebi.mobilefx.testing;
 
 import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.RotateTransition;
+import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Nodes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Outlines over a root without a shell. The first scan runs while the content animates, and a tap or a new screen scans
- * again. An overlay that keeps moving is scanned once it stops. Outlines switched on before the root is in a scene are
- * drawn once it is. Hidden outlines scan nothing.
+ * again. A list or scroll pane is scanned after its fling stops. An overlay that keeps moving is scanned once it stops.
+ * Outlines switched on before the root is in a scene are drawn once it is. Hidden outlines scan nothing.
  *
  * @author Florian Enner
  * @since 8 Dec 2026
@@ -108,6 +121,59 @@ public class SlowPathsOverlayTest {
     }
 
     @FxTest
+    public void outlinesWhereAFlingStops() throws Exception {
+        var slow = clipped();
+        var spacer = new Region();
+        spacer.setPrefHeight(1500);
+        var pane = new ScrollPane(new VBox(spacer, slow));
+        var root = new MobileRoot(pane);
+        var scene = FxTester.showScene(() -> new Scene(root), 360, 800);
+        var outlines = SlowPathsOverlay.install(root);
+        outlines.setShowing(true);
+        FxTester.settle(scene);
+
+        // the release starts the fling
+        var fling = new Timeline(new KeyFrame(Duration.seconds(2), new KeyValue(pane.vvalueProperty(), 1)));
+        pane.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> fling.play());
+        Touch.tap(pane);
+        FxTester.settle(scene);
+        assertEquals(Nodes.sceneBounds(slow).getMinY(), label(root).localToScene(0, 0).getY(), 0.5);
+
+        outlines.setShowing(false);
+        scene.getWindow().hide();
+    }
+
+    @FxTest
+    public void outlinesWhereAListFlingStops() throws Exception {
+        var list = new ListView<Integer>(FXCollections.observableArrayList(IntStream.range(0, 100).boxed().toList()));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(item != null && item == 99 ? clipped() : null);
+            }
+        });
+        var root = new MobileRoot(list);
+        var scene = FxTester.showScene(() -> new Scene(root), 360, 800);
+        var outlines = SlowPathsOverlay.install(root);
+        outlines.setShowing(true);
+        FxTester.settle(scene);
+        assertFalse(labels(root).contains("clip"), "the last row is out of sight");
+
+        var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+        var fling = new Timeline(new KeyFrame(Duration.seconds(2), new KeyValue(flow.positionProperty(), 1)));
+        list.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> fling.play());
+        Touch.tap(list);
+        FxTester.settle(scene);
+        var slow = list.lookupAll(".list-cell").stream().map(cell -> ((ListCell<?>) cell).getGraphic())
+                .filter(Objects::nonNull).findFirst().orElseThrow();
+        assertEquals(Nodes.sceneBounds(slow).getMinY(), label(root).localToScene(0, 0).getY(), 0.5);
+
+        outlines.setShowing(false);
+        scene.getWindow().hide();
+    }
+
+    @FxTest
     public void scansOnceTheRootIsShown() throws Exception {
         var root = new MobileRoot();
         var outlines = SlowPathsOverlay.install(root);
@@ -158,6 +224,13 @@ public class SlowPathsOverlayTest {
             }
         });
         return scans;
+    }
+
+    // the label of the single clip
+    private static Label label(MobileRoot root) {
+        return ((Parent) root.lookup(".slow-paths-overlay")).getChildrenUnmodifiable().stream()
+                .filter(node -> node instanceof Label label && label.getText().equals("clip"))
+                .map(Label.class::cast).findFirst().orElseThrow();
     }
 
     private static List<String> labels(MobileRoot root) {
