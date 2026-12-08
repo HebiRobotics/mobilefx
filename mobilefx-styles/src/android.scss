@@ -613,3 +613,5 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/system-bars-preview";
 // OnScreenKeyboard, the phone's keyboard on the desktop, in the keyboard's colors
 @use "mobile/on-screen-keyboard";
+// slow path outlines, a debug aid
+@use "mobile/slow-paths";

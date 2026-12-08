@@ -194,10 +194,14 @@ public class TextRoleTest {
 
     }
 
-    // AtlantaFX's own at its default size, the arrows of the iOS pagination, whose size makes 8 px dots, and an
-    // avatar's three letters, sized to fit its circle, which keeps its size at any text size, and the on-screen
-    // keyboard's keys and callout, whose sizes the phones' keyboards keep at any text size too
+    // Sizes that do not follow the text size:
+    // - AtlantaFX's context menu of text fields, at its default size,
+    // - the arrows of the iOS pagination, sized to make 8 px dots,
+    // - an avatar's initials, sized to fit its circle,
+    // - the keys and callout of the on-screen keyboard, as on the phones' own keyboards,
+    // - the rule labels of the slow path outlines, a debug aid.
     private static final Set<String> NOT_TEXT = Set.of(
+            ".slow-paths-overlay > .label",
             ".on-screen-keyboard > .accents > .accent > .glyph",
             ".on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph",
             ".on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, "

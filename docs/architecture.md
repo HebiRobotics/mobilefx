@@ -219,6 +219,7 @@ Most problems can be found on the desktop, where the app is a normal Java progra
 | `MobileTheme` setters | any app | switch the platform, appearance, accent, animations, and Android's motion scheme while the app runs |
 | `us.hebi.mobilefx.testing` | any app's tests | `@FxTest` runs a test on the FX thread with stepped time, `FxTester` steps frames, `Find` looks up nodes, `Touch` taps and drags, and `FakeHost` stands in for the phone |
 | `SlowPaths` | any app's tests | `assertNone(root)` fails when a scene would draw slowly on a phone, and `find` lists the nodes and rules |
+| Slow path outlines | any app, phones | outlines each slow path on the screen and labels it with its rule. An app binds `SlowPathsOverlay.install(root).showingProperty()` to a settings switch |
 | `SnapshotWriter` | any app's tests | writes nodes as PNG files without AWT, into a directory or a zip. `-Dmobilefx.snapshotWriter.timing=true` prints the times of each write |
 | Frame counter | any app, phones | shows presented frames and pulses per second in a native label, with `-Dmobilefx.frameCounter=true` or `MobileFx.frameCounterProperty()`. A still page shows 0 |
 | Render counters | any app, phones | `RenderCounters` reports Prism's slow paths per node in an image built with `-Dstaticfx.renderCallback=us.hebi.mobilefx.host.diagnostics.RenderCounters`. Experimental |
@@ -227,9 +228,8 @@ Most problems can be found on the desktop, where the app is a normal Java progra
 | Snapshots of every page | sampler | its tests render each page in both themes, in light and dark, and at three text sizes |
 | Export on the device | sampler | writes every page as it is drawn on the phone into a zip |
 | Live CSS | sampler | reloads a stylesheet pushed to the phone without a rebuild |
-| Slow path outlines | sampler | outlines on the phone what `SlowPaths` would report |
 
-The last four tools live in the sampler and are not library API. Tests in `mobilefx-controls` assert behavior and structure on stepped time and avoid the wall clock. A second run with JavaFX's touch properties (`-Ptouch`) covers the branches taken by JavaFX's own skins on a touch screen. The native code of the hosts is not covered by JVM tests and is checked on the phones.
+The last three tools live in the sampler and are not library API. Tests in `mobilefx-controls` assert behavior and structure on stepped time and avoid the wall clock. A second run with JavaFX's touch properties (`-Ptouch`) covers the branches taken by JavaFX's own skins on a touch screen. The native code of the hosts is not covered by JVM tests and is checked on the phones.
 
 ## What to keep in mind when changing things
 

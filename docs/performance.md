@@ -6,7 +6,7 @@ The library's own styles follow the list below, and an app's own CSS and control
 
 The sampler's `SlowPathsTest` walks every sampler page on iOS and Android. It also covers the pressed, selected, focused, and disabled states and the dialogs, sheets, and menus opened by the pages. The test fails when a node takes one of these paths and is not in its list of accepted nodes, so a style change that adds a slow path shows up in the build.
 
-An app's own test can do the same on its scene with `SlowPaths.assertNone(root)` from `us.hebi.mobilefx.testing`. Called after CSS and layout, it fails and lists each node and rule it finds. `SlowPaths.find` lists them instead of failing.
+An app's own test can do the same on its scene with `SlowPaths.assertNone(root)` from `us.hebi.mobilefx.testing`. Called after CSS and layout, it fails and lists each node and rule it finds. `SlowPaths.find` lists them instead of failing. On a phone, `SlowPathsOverlay.install(root)` outlines them on the screen once its `showingProperty()` is set, for example from a switch in the developer settings. The outlines are redrawn after a tap and when a new page or overlay stops moving. They cost nothing while the app is at rest.
 
 ## What to avoid
 

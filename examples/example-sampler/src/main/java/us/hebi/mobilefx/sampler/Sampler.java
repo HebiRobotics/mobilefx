@@ -32,6 +32,7 @@ import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.SlowPathsOverlay;
 import us.hebi.mobilefx.web.WebView;
 
 import java.time.LocalDateTime;
@@ -117,7 +118,7 @@ public class Sampler implements MobileApplication {
         var shell = new Shell();
         var showcase = shell.addTab("Showcase", SHOWCASE, tab -> showcase());
         var components = shell.addTab("Components", COMPONENTS, tab -> components());
-        var slowPaths = new SlowPathsOverlay(root);
+        var slowPaths = SlowPathsOverlay.install(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
         // the navigation mode picked in the settings, apart from the bars' because an export sets the gesture handle

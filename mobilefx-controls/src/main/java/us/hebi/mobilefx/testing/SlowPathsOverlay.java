@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.sampler;
+package us.hebi.mobilefx.testing;
 
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -12,10 +12,11 @@ import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Region;
+import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.ListDetailPage;
@@ -23,7 +24,6 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.testing.SlowPaths;
 import us.hebi.mobilefx.testing.SlowPaths.SlowPath;
 
 import java.util.ArrayList;
@@ -33,46 +33,64 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Outlines the parts of the root that a phone draws through a per-frame Prism slow path ({@link SlowPaths}), each
- * with its rule. A debug aid of the settings. It looks again once a page or an overlay that showed, or what a tap
- * moved, stops moving, never at rest. Outlines stay where the nodes were, e.g. while a page scrolls.
+ * Outlines each slow path ({@link SlowPaths}) on the screen and labels it with its rule. A debug aid for an app's
+ * developer settings.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
  */
-final class SlowPathsOverlay extends Region {
+public final class SlowPathsOverlay {
 
-    SlowPathsOverlay(MobileRoot root) {
+    /** Creates the outlines for a root, hidden at first. */
+    public static SlowPathsOverlay install(MobileRoot root) {
+        return new SlowPathsOverlay(root);
+    }
+
+    private SlowPathsOverlay(MobileRoot root) {
         this.root = root;
-        getStyleClass().add("slow-paths-overlay");
-        getStylesheets().add(SamplerPages.STYLESHEET);
-        setMouseTransparent(true);
-        setManaged(false);
         showing.addListener((obs, old, on) -> show(on));
     }
 
-    BooleanProperty showingProperty() {
+    /**
+     * Whether the outlines are shown. They are redrawn after a tap and after a page or overlay stops moving. While
+     * something moves they stay where they were. Nothing runs while the app is at rest.
+     */
+    public BooleanProperty showingProperty() {
         return showing;
     }
 
+    public boolean isShowing() {
+        return showing.get();
+    }
+
+    public void setShowing(boolean value) {
+        showing.set(value);
+    }
+
     private void show(boolean on) {
-        var scene = root.getScene();
         if (on) {
-            root.showOverlay(this);
-            scene.addEventFilter(MouseEvent.MOUSE_RELEASED, released);
-            layers().forEach(layer -> layer.getChildrenUnmodifiable().addListener(changed));
+            root.showOverlay(layer);
+            root.addEventFilter(MouseEvent.MOUSE_RELEASED, released);
+            root.contentProperty().addListener(changed);
+            root.sceneProperty().addListener(moved);
+            layers = layers();
+            layers.forEach(layer -> layer.getChildrenUnmodifiable().addListener(changed));
             scanAfterLayout();
         } else {
-            scene.removeEventFilter(MouseEvent.MOUSE_RELEASED, released);
-            layers().forEach(layer -> layer.getChildrenUnmodifiable().removeListener(changed));
+            stopWaiting();
+            root.removeEventFilter(MouseEvent.MOUSE_RELEASED, released);
+            root.contentProperty().removeListener(changed);
+            root.sceneProperty().removeListener(moved);
+            layers.forEach(layer -> layer.getChildrenUnmodifiable().removeListener(changed));
+            layers = List.of();
             watched.forEach(page -> page.removeListener(changed));
             watched.clear();
-            getChildren().clear();
-            root.hideOverlay(this);
+            layer.getChildren().clear();
+            root.hideOverlay(layer);
         }
     }
 
-    // the root's overlay layers, all its children but the app
+    // every child of the root except its content
     private List<Parent> layers() {
         return root.getChildrenUnmodifiable().stream()
                 .filter(child -> child != root.getContent() && child instanceof Parent)
@@ -80,14 +98,13 @@ final class SlowPathsOverlay extends Region {
                 .toList();
     }
 
-    // after the layout once what shows stopped moving, e.g. a page that slides or fades in, one pulse after its end
+    // Scans one pulse after everything stops moving, such as a page sliding in.
     private void scanAfterLayout() {
         var scene = root.getScene();
-        if (scanning || scene == null) {
+        if (waiting != null || scene == null) {
             return;
         }
-        scanning = true;
-        scene.addPostLayoutPulseListener(new Runnable() {
+        waiting = new Runnable() {
             @Override
             public void run() {
                 var now = placement();
@@ -96,27 +113,35 @@ final class SlowPathsOverlay extends Region {
                     Platform.requestNextPulse();
                     return;
                 }
-                scene.removePostLayoutPulseListener(this);
-                scanning = false;
-                if (showing.get()) {
-                    outline();
-                }
+                stopWaiting();
+                outline();
             }
 
             private List<Object> placed;
 
-        });
+        };
+        waitingIn = scene;
+        scene.addPostLayoutPulseListener(waiting);
         Platform.requestNextPulse();
     }
 
-    // where the shells' pages and the overlays are and how opaque they show
+    private void stopWaiting() {
+        if (waiting != null) {
+            waitingIn.removePostLayoutPulseListener(waiting);
+            waiting = null;
+            waitingIn = null;
+        }
+    }
+
+    // What is compared between pulses: the bounds and opacity of the content, the shell pages, and the overlays
     private List<Object> placement() {
         var shown = new ArrayList<Node>();
+        shown.add(root.getContent());
         watched.forEach(page -> shown.add(page.getValue() == null ? null : page.getValue().getContent()));
         layers().forEach(layer -> shown.addAll(layer.getChildrenUnmodifiable()));
         var placement = new ArrayList<Object>();
         for (Node node : shown) {
-            if (node != null && node != this) {
+            if (node != null && node != layer) {
                 double opacity = 1;
                 for (Node parent = node; parent != null; parent = parent.getParent()) {
                     opacity *= parent.isVisible() ? parent.getOpacity() : 0;
@@ -128,13 +153,13 @@ final class SlowPathsOverlay extends Region {
         return placement;
     }
 
-    // the root's content and overlays, without this one
+    // finds the slow paths in the content and in the other overlays
     private void outline() {
         var hits = new ArrayList<SlowPath>();
         for (Node child : root.getChildrenUnmodifiable()) {
-            if (child == getParent()) {
-                for (Node overlay : getParent().getChildrenUnmodifiable()) {
-                    if (overlay != this) {
+            if (child == layer.getParent()) {
+                for (Node overlay : layer.getParent().getChildrenUnmodifiable()) {
+                    if (overlay != layer) {
                         hits.addAll(SlowPaths.find(overlay));
                     }
                 }
@@ -142,13 +167,13 @@ final class SlowPathsOverlay extends Region {
                 hits.addAll(SlowPaths.find(child));
             }
         }
-        getChildren().clear();
+        layer.getChildren().clear();
         for (SlowPath hit : hits) {
             var bounds = shown(hit.node());
             if (bounds == null) {
                 continue;
             }
-            var local = sceneToLocal(bounds);
+            var local = layer.sceneToLocal(bounds);
             var box = new Rectangle(local.getMinX(), local.getMinY(), local.getWidth(), local.getHeight());
             box.setFill(Color.TRANSPARENT);
             box.setStroke(OUTLINE);
@@ -157,12 +182,12 @@ final class SlowPathsOverlay extends Region {
             var label = new Label(hit.rule());
             label.setManaged(false);
             label.relocate(local.getMinX(), local.getMinY());
-            getChildren().addAll(box, label);
+            layer.getChildren().addAll(box, label);
         }
         watch(root);
     }
 
-    // the node's bounds in the scene within the scroll panes above it, null where they hide all of it
+    // the node's scene bounds clipped to the scroll panes around it, or null when it is out of view
     private static Bounds shown(Node node) {
         var bounds = Nodes.sceneBounds(node);
         for (Node parent = node.getParent(); parent != null; parent = parent.getParent()) {
@@ -179,9 +204,9 @@ final class SlowPathsOverlay extends Region {
         return bounds;
     }
 
-    // the shells' and splits' pages, which show without a tap too, e.g. from the code
+    // Shells and split pages can change pages from code without a tap.
     private void watch(Node node) {
-        if (node == this) {
+        if (node == layer) {
             return;
         }
         if (node instanceof Shell shell) {
@@ -201,31 +226,48 @@ final class SlowPathsOverlay extends Region {
         }
     }
 
-    @Override
-    protected void layoutChildren() {
-        for (Node child : getChildren()) {
-            if (child instanceof Label label) {
-                label.autosize();
-            }
-        }
-    }
-
-    // the outlines are not for a screen reader
-    @Override
-    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        if (attribute == AccessibleAttribute.CHILDREN) {
-            return FXCollections.emptyObservableList();
-        }
-        return super.queryAccessibleAttribute(attribute, parameters);
-    }
-
     private final MobileRoot root;
+    private final Outlines layer = new Outlines();
     private final BooleanProperty showing = new SimpleBooleanProperty(this, "showing");
     private final InvalidationListener changed = obs -> scanAfterLayout();
     private final EventHandler<MouseEvent> released = event -> scanAfterLayout();
+    private final InvalidationListener moved = obs -> {
+        stopWaiting();
+        scanAfterLayout();
+    };
     private final Set<ObservableValue<? extends Page>> watched = Collections.newSetFromMap(new WeakHashMap<>());
-    private boolean scanning;
+    private List<Parent> layers = List.of();
+    private Runnable waiting;
+    private Scene waitingIn;
 
     private static final Color OUTLINE = Color.web("#D32F2F");
+
+    private static final class Outlines extends Pane {
+
+        Outlines() {
+            getStyleClass().add("slow-paths-overlay");
+            setMouseTransparent(true);
+            setManaged(false);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            for (Node child : getChildren()) {
+                if (child instanceof Label label) {
+                    label.autosize();
+                }
+            }
+        }
+
+        // screen readers skip the outlines
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            if (attribute == AccessibleAttribute.CHILDREN) {
+                return FXCollections.emptyObservableList();
+            }
+            return super.queryAccessibleAttribute(attribute, parameters);
+        }
+
+    }
 
 }

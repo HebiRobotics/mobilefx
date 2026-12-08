@@ -23,6 +23,7 @@ import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.SlowPathsOverlay;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,7 +33,7 @@ import java.util.List;
  * The sampler's settings as a phone's settings screen:
  * <ul>
  * <li>the look and the motion, as values that open their platform's choice,
- * <li>the host's frame counter and the slow paths' outlines ({@link SlowPathsOverlay}),
+ * <li>the host's frame counter and the slow path outlines ({@link SlowPathsOverlay}),
  * <li>in dev mode the test pages opened by the tests and the device scripts,
  * <li>and the app's version and what it is, with its open source licenses and the export of the pages and of this one
  * ({@link SamplerExport}).

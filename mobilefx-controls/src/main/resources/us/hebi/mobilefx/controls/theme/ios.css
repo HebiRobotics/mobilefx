@@ -7704,3 +7704,9 @@ Text {
     -color-keyboard-card-key: #bbbbbb;
   }
 }
+.slow-paths-overlay > .label {
+  -fx-font-size: 10px;
+  -fx-text-fill: white;
+  -fx-background-color: #D32F2F;
+  -fx-padding: 0 3 0 3;
+}
