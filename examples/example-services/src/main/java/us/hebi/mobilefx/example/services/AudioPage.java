@@ -1,15 +1,19 @@
 package us.hebi.mobilefx.example.services;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.incubator.audio.AudioFormat;
 import us.hebi.mobile.incubator.audio.AudioRecording;
 import us.hebi.mobile.incubator.audio.AudioRecording.Encoding;
 import us.hebi.mobile.incubator.audio.MobileAudio;
 import us.hebi.mobile.incubator.audio.MobileAudio.FormatListener;
+import us.hebi.mobile.incubator.audio.SoundClip;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobileServiceException;
 
@@ -23,10 +27,16 @@ import java.util.concurrent.TimeUnit;
  * MobileAudio: asks for the microphone and starts 48 kHz mono on a reader thread. It shows the frames, the peak level,
  * the dropped frames, and the format, and meanwhile records the capture into a WAV or an AAC file. The capture stops
  * when the page leaves the scene.
+ * <p>
+ * SoundClip: loads a WAV and an MP3 from the class path and shows the load times. Each sound can be played once.
+ * The WAV can also be played on the left or the right, or eight times at once at rising rates. The MP3 can be
+ * played in a loop. The page shows the time taken by the play calls. It also shows 2 s later whether the clips are
+ * still playing.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
  */
+@Reachable(resources = {"tone.wav", "tone.mp3"})
 class AudioPage extends VBox {
 
     AudioPage() {
@@ -62,12 +72,107 @@ class AudioPage extends VBox {
         said.setWrapText(true);
         said.setText((MobileAudio.isAvailable() ? "microphone available" : "microphone not available")
                 + ", permission " + MobileAudio.checkPermission());
-        getChildren().addAll(new FlowPane(12, 12, ask, start, stop, wav, aac, pause, end), said);
+        Button load = new Button("Load sounds");
+        load.setOnAction(event -> loadSounds());
+        Button playWav = new Button("Play WAV");
+        playWav.setOnAction(event -> play("wav", wavClip, 1));
+        Button playMp3 = new Button("Play MP3");
+        playMp3.setOnAction(event -> play("mp3", mp3Clip, 1));
+        Button left = new Button("Play left");
+        left.setOnAction(event -> playPanned(-1));
+        Button right = new Button("Play right");
+        right.setOnAction(event -> playPanned(1));
+        Button overlap = new Button("Play 8 overlapping");
+        overlap.setOnAction(event -> play("wav", wavClip, 8));
+        Button loop = new Button("Loop MP3");
+        loop.setOnAction(event -> loop());
+        Button stopSounds = new Button("Stop sounds");
+        stopSounds.setOnAction(event -> stopSounds());
+        played.setOnFinished(event -> say("2 s later: wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip)));
+
+        getChildren().addAll(new FlowPane(12, 12, ask, start, stop, wav, aac, pause, end),
+                new FlowPane(12, 12, load, playWav, playMp3, left, right, overlap, loop, stopSounds), said);
         sceneProperty().addListener((property, old, scene) -> {
             if (scene == null) {
                 stop();
+                closeSounds();
             }
         });
+    }
+
+    private void loadSounds() {
+        closeSounds();
+        try {
+            long start = System.nanoTime();
+            wavClip = SoundClip.load(AudioPage.class.getResource("tone.wav"));
+            long loadedWav = System.nanoTime();
+            mp3Clip = SoundClip.load(AudioPage.class.getResource("tone.mp3"));
+            say("sounds loaded, wav in " + (loadedWav - start) / 1_000_000 + " ms, mp3 in " + (System.nanoTime() - loadedWav) / 1_000_000 + " ms");
+        } catch (IOException | MobileServiceException e) {
+            say("sounds not loaded: " + e.getMessage());
+        }
+    }
+
+    // Each play is a little faster than the one before, to tell overlapping voices apart
+    private void play(String name, SoundClip clip, int times) {
+        if (clip == null) {
+            say("sounds not loaded");
+            return;
+        }
+        long start = System.nanoTime();
+        for (int i = 0; i < times; i++) {
+            clip.play(clip.getVolume(), 0, 1 + 0.1 * i, 0, 0);
+        }
+        long micros = (System.nanoTime() - start) / 1000;
+        say(times + " " + name + " plays in " + micros + " us, playing " + clip.isPlaying());
+        played.playFromStart();
+    }
+
+    private void playPanned(double pan) {
+        if (wavClip == null) {
+            say("sounds not loaded");
+            return;
+        }
+        wavClip.play(wavClip.getVolume(), 0, 1, pan, 0);
+        say("wav with pan " + pan + ", playing " + wavClip.isPlaying());
+    }
+
+    private void loop() {
+        if (mp3Clip == null) {
+            say("sounds not loaded");
+            return;
+        }
+        mp3Clip.setCycleCount(SoundClip.INDEFINITE);
+        mp3Clip.play();
+        mp3Clip.setCycleCount(1);
+        say("looping mp3, playing " + mp3Clip.isPlaying());
+        played.playFromStart();
+    }
+
+    private void stopSounds() {
+        if (wavClip != null) {
+            wavClip.stop();
+        }
+        if (mp3Clip != null) {
+            mp3Clip.stop();
+        }
+        say("stopped, wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip));
+    }
+
+    private void closeSounds() {
+        played.stop();
+        if (wavClip != null) {
+            wavClip.close();
+            wavClip = null;
+        }
+        if (mp3Clip != null) {
+            mp3Clip.close();
+            mp3Clip = null;
+        }
+    }
+
+    private static boolean isPlaying(SoundClip clip) {
+        return clip != null && clip.isPlaying();
     }
 
     private void start() {
@@ -176,6 +281,9 @@ class AudioPage extends VBox {
         say("the system changed the capture to " + format);
         showCapture();
     };
+    private final PauseTransition played = new PauseTransition(Duration.seconds(2));
+    private SoundClip wavClip;
+    private SoundClip mp3Clip;
     private Thread reader;
     private volatile AudioRecording recording;
 

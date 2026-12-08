@@ -147,6 +147,11 @@
                 <version>${openjfx.version}</version>
             </dependency>
             <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-media</artifactId>
+                <version>${openjfx.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>us.hebi.graalvm</groupId>
                 <artifactId>jfx-mobile-libs</artifactId>
                 <version>${jfx.static.version}</version>

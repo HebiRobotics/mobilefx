@@ -113,6 +113,17 @@
       }
     },
     {
+      "name": "sound-clip",
+      "condition": { "typeReached": "us.hebi.mobile.incubator.audio.SoundClip" },
+      "android": {
+        "sources": [ "android/java/us/hebi/mobile/audio/android/DalvikSoundPool.java" ],
+        "natives": [ "native/android/mobile_sound_clip.c" ]
+      },
+      "ios": {
+        "natives": [ "native/ios/mobile_sound_clip.m" ]
+      }
+    },
+    {
       "name": "audio",
       "condition": { "typeReached": "us.hebi.mobile.incubator.audio.MobileAudio" },
       "android": {

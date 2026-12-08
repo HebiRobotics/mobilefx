@@ -119,6 +119,20 @@ public class IncubatorMetadataSelectionTest {
     }
 
     @Test
+    public void soundClipsAskForNothing() throws IOException {
+        List<String> files = List.of("android/java/us/hebi/mobile/audio/android/DalvikSoundPool.java", "native/android/mobile_sound_clip.c",
+                "native/ios/mobile_sound_clip.m");
+        assertTrue(selectIncubator("none", name -> false).excludedFiles("incubator.jar").containsAll(files));
+
+        MobileMetadataSelection clip = selectIncubator("us.hebi.mobile.incubator.audio.SoundClip", name -> false);
+        assertEquals(Set.of(), clip.androidPermissions());
+        assertEquals(Map.of(), clip.iosUsageDescriptions());
+        assertTrue(files.stream().noneMatch(clip.excludedFiles("incubator.jar")::contains));
+        assertTrue(clip.excludedFiles("incubator.jar").contains("native/android/mobile_audio.c"));
+        assertTrue(clip.excludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
+    }
+
+    @Test
     public void recordingAndAudioAskForTheMicrophoneAlike() throws IOException {
         SequencedMap<String, MobileMetadataSelection.ClassPathEntry> classPath = new LinkedHashMap<>();
         classPath.put("platform.jar", classPathEntry("platform.jar", Path.of("..", "mobilefx-platform", "src", "main", "resources", "META-INF", "mobile")));

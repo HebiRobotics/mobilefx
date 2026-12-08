@@ -12,6 +12,7 @@ This page covers what an app can ask of the phone beyond its user interface. Eve
 | one picture from the system's camera | `us.hebi.mobile.pictures.MobilePictures` |
 | location | `us.hebi.mobile.location.MobileLocation` |
 | microphone as 16-bit PCM, recorded to WAV or AAC | `us.hebi.mobile.incubator.audio.MobileAudio` |
+| short sound effects with overlapping voices | `us.hebi.mobile.incubator.audio.SoundClip` |
 | share sheet, document and photo pickers | `us.hebi.mobile.files.MobileFiles` |
 | web pages over the app | `us.hebi.mobile.browser.MobileBrowser` |
 | the store's review prompt and the app's store page | `us.hebi.mobile.incubator.store.MobileStore` |
@@ -357,6 +358,29 @@ The module brings Android's `RECORD_AUDIO` permission and iOS's microphone usage
 Capture works in the foreground only. Android gives silence in the background and while the user's microphone switch is off, without an error.
 
 On the desktop a `javax.sound` `TargetDataLine` captures the sound, `RAW` and `VOICE` are the same, the permission is `GRANTED`, and no frames are counted as dropped.
+
+### SoundClip
+
+_SoundClip_ plays short sound effects, like JavaFX's `AudioClip`. Each `play` starts a new voice, so a sound can overlap itself:
+
+```java
+SoundClip click = SoundClip.load(App.class.getResource("click.wav"));   // or loadAsync(url)
+click.play();
+click.play(0.5);   // half the volume for this voice
+click.close();     // frees the sound
+```
+
+`load` returns when the sound is ready to play. It throws an `IOException` if the source cannot be opened or decoded. `loadAsync` does the same on another thread. In an image, a sound on the class path needs resource metadata, for example `@Reachable(resources = "click.wav")`. WAV and MP3 work on every platform.
+
+The settings and their ranges are the same as in `AudioClip`: volume, balance, pan, rate, priority, and cycle count. A higher rate plays faster and at a higher pitch. A cycle count of `INDEFINITE` loops until `stop()`. Changed settings apply to later plays. `play(volume, balance, rate, pan, priority)` sets them for a single voice. `stop()` stops all voices of the clip. All methods can be called from any thread.
+
+A clip is kept in memory as a whole. It has no pause, position, or end callback. Use `MediaPlayer` in `us.hebi.mobilefx.media` for longer audio such as music.
+
+On both phones all clips share 16 voices. When all voices are in use, a new play stops the voice with the lowest priority. If several have that priority, it stops the oldest one. All voices stop when the app goes to the background. The platforms differ as follows:
+
+- Android: the voices come from one SoundPool, and the rate is limited to 0.5 to 2. SoundPool keeps at most 1 MB of decoded audio per sound, about 5.6 s at 44.1 kHz stereo, and drops the rest. Pan works like balance. SoundPool does not report the end of a voice, so `isPlaying()` is estimated from the duration of the sound.
+- iOS: the voices play through one AVAudioEngine, and the rate is limited to 0.25 to 4. Balance works like pan. The sounds are silenced by the silent switch and mix with audio from other apps. This does not apply if the audio session already has another category, for example while a `MediaPlayer` is playing.
+- Desktop: the sounds play through JavaFX's `AudioClip`. `mobilefx-incubator` declares `javafx-media` as an optional dependency, so the app has to add it itself. Without it `load` fails with reason `UNAVAILABLE`.
 
 ### MobileBluetooth
 
