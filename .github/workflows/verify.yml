@@ -1,5 +1,5 @@
 # Builds the JVM modules and runs their tests, and checks what the tests do not: the committed CSS, the JavaFX code
-# under the substitutions and the README's pom, and it compiles the Dalvik sources of the Android projects that
+# under the substitutions and the example pom, and it compiles the Dalvik sources of the Android projects that
 # AndroidCheckProjectTest writes. The tests run JavaFX on its Headless platform.
 name: verify
 
@@ -18,6 +18,8 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

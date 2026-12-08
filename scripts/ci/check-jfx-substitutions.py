@@ -8,13 +8,15 @@ import hashlib
 import re
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = Path(__file__).resolve().parent / 'jfx-substitutions.txt'
-CENTRAL = 'https://repo1.maven.org/maven2'
+# Google's mirror second, since Central answers the hosted runners with 429 at times
+CENTRAL = ('https://repo1.maven.org/maven2', 'https://maven-central.storage-download.googleapis.com/maven2')
 JAVAFX = re.compile(r'(javafx|com\.sun\.(javafx|glass|prism|scenario))\.')
 
 
@@ -118,7 +120,13 @@ def sources_jar(version, work):
     path = Path.home() / '.m2' / 'repository' / 'org' / 'openjfx' / 'javafx-graphics' / version / name
     if not path.is_file():
         path = Path(work) / name
-        urllib.request.urlretrieve(f'{CENTRAL}/org/openjfx/javafx-graphics/{version}/{name}', path)
+        for attempt, central in enumerate(CENTRAL):
+            try:
+                urllib.request.urlretrieve(f'{central}/org/openjfx/javafx-graphics/{version}/{name}', path)
+                break
+            except urllib.error.HTTPError:
+                if attempt == len(CENTRAL) - 1:
+                    raise
     return zipfile.ZipFile(path)
 
 
