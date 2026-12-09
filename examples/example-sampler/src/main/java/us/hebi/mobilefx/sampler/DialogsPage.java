@@ -28,6 +28,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Popover;
 import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.SceneDialog;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -201,12 +202,21 @@ final class DialogsPage {
     }
 
     // Overlays over one another and with a text field for the keyboard. Each opens from a row of a shell's page, so
-    // back and the keyboard go through the root. They are a snackbar, a sheet that opens a dialog and a snackbar over
-    // itself, a dialog, a popover (a sheet on a phone), and a side sheet. The rows fit both phones without scrolling.
+    // back and the keyboard go through the root. They are a snackbar at the theme's edge or the one picked with
+    // -mobile-side, a sheet that opens a dialog and a snackbar over itself, a dialog, a popover (a sheet on a phone), and
+    // a side sheet. The rows fit both phones without scrolling.
     static Shell stackedOverlays() {
         var shell = new Shell();
         var snackbar = new ListItem("Snackbar");
-        snackbar.setOnAction(event -> undoSnackbar("Item deleted").show(shell));
+        var side = new SegmentedControl("Top", "Bottom");
+        snackbar.setTrailing(side);
+        snackbar.setOnAction(event -> {
+            var shown = undoSnackbar("Item deleted");
+            if (side.getSelectedIndex() >= 0) {
+                shown.setStyle("-mobile-side: " + (side.getSelectedIndex() == 0 ? "top" : "bottom"));
+            }
+            shown.show(shell);
+        });
         var sheet = new ListItem("Sheet with field");
         sheet.setOnAction(e -> {
             var name = nameField();
@@ -232,9 +242,9 @@ final class DialogsPage {
         var popover = new Popover(bubble);
         var pointed = new ListItem("Popover");
         pointed.setOnAction(event -> popover.show(pointed));
-        var side = new ListItem("Side sheet");
-        side.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
-        var rows = new VBox(snackbar, sheet, dialog, pointed, side);
+        var sideSheet = new ListItem("Side sheet");
+        sideSheet.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        var rows = new VBox(snackbar, sheet, dialog, pointed, sideSheet);
         shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         return shell;
