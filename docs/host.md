@@ -96,7 +96,7 @@ The tests have their own switches, listed in [Testing](testing.md).
 
 The host changes JavaFX's glass in a few places that are not public API, so each JavaFX update needs a check on both phones. All of these changes are in the native code of `mobilefx-host`, under `src/main/resources/META-INF/mobile/native/`.
 
-- Android, `android/mobilefx_host.c`: the host has its own `eglSwapBuffers`. Glass's `EGL.c` links it before the one in libEGL. The host's `eglSwapBuffers` counts the presented frames for the frame counter and removes `FxActivity`'s cover from the window at the first one.
+- Android, `android/mobilefx_host.c`: the host has its own `eglSwapBuffers`. Glass's `EGL.c` links it before the one in libEGL. The host's `eglSwapBuffers` counts the presented frames for the frame counter and removes `FxActivity`'s cover from the window at the first one. It also asks glass for one more redraw when a frame went out at a size other than the window's, since Android's EGL resizes a surface's buffers only after the next swap.
 - iOS, `ios/mobilefx_host.m`, presenting through Metal: Prism still draws with OpenGL ES, but into an IOSurface instead of the renderbuffer. The host replaces `presentRenderbuffer:` and `GlassViewGL`'s `layoutSubviews` and `didMoveToSuperview` so that it can blit the surface into a `CAMetalLayer`. Setting `MOBILEFX_EAGL=1` in the environment keeps glass's own present for comparison.
 - iOS, the same file: `GlassViewGL`'s `begin` moves back onto the renderer's thread, which avoids a deadlock with a popup's resize since JDK-8377706. On `GlassViewController` the host handles the safe area change, the stages' bounds after an iPad window resize, and `prefersStatusBarHidden`. It also replaces `UIScreen`'s `applicationFrame`, whose height is NaN in an app with a scene.
 
@@ -106,5 +106,6 @@ After a JavaFX update, check the following on an Android phone and on an iPhone:
 - With the frame counter on, a scrolling list shows the screen's refresh rate (120 on an iPhone 14 Pro), and a still page shows 0.
 - A JavaFX popup window, such as a _ChoiceBox_ outside a _MobileRoot_, opens below its control and clear of the status bar, and closes again.
 - Rotating the phone moves the content clear of the cutout and the home indicator.
+- After a rotation a still page fills the screen.
 - The _PhotoViewer_ hides the iOS status bar along with its own bars.
 - On an iPad, the app follows a window resized in Stage Manager.

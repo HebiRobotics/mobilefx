@@ -180,7 +180,7 @@ sequenceDiagram
 
 _MobileFx_ has what an app binds to on the FX thread: the app's state, dark mode, the orientation, the safe area, the keyboard, and the back handler. Everything else the controls need from the system goes through `MobileTheme.Host`. The launcher fills it on a phone.
 
-The host reaches into JavaFX in a few places that are not public API. On Android it interposes the buffer swap to see the first frame and to count frames, and on iOS it replaces the present of glass's view. These hooks depend on the JavaFX version the release is built with, see the versions in [Your own project](your-own-project.md).
+The host reaches into JavaFX in a few places that are not public API. On Android it interposes the buffer swap to see the first frame, to count frames, and to ask for one more redraw when a frame went out at a size other than the window's (Android's EGL resizes a surface's buffers only after the next swap), and on iOS it replaces the present of glass's view. These hooks depend on the JavaFX version the release is built with, see the versions in [Your own project](your-own-project.md).
 
 ## Fixes of JavaFX
 

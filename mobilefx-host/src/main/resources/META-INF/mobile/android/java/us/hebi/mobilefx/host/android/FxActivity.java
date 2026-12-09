@@ -255,6 +255,12 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
     }
 
+    // Called by mobilefx_host.c on JavaFX's render thread after a frame went into a buffer of the old size. Glass's
+    // redraw uses the main thread's env (nativeBridge.c)
+    static void redraw() {
+        MAIN.post(REDRAW);
+    }
+
     // Called by AndroidVsync on JavaFX's threads: a pulse in every frame of the display while on
     static void frames(boolean on) {
         FxFrameCounter.frames(on);
@@ -525,18 +531,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeSetSurface(null, 0, 0, density);
     }
 
-    // Glass sizes its screen from the ANativeWindow at the time of the request (nativeBridge.c), which right
-    // after a rotation can still report the old buffer. The second request is meant to catch the new size.
-    // The delay is not measured
     @Override
     public void surfaceRedrawNeeded(SurfaceHolder holder) {
         nativeRedraw();
-        getWindow().getDecorView().postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                nativeRedraw();
-            }
-        }, REDRAW_AGAIN_MILLIS);
     }
 
     final class FxView extends SurfaceView {
@@ -972,7 +969,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String TAG = "mobilefx-host";
-    private static final long REDRAW_AGAIN_MILLIS = 100;
+    private static final Runnable REDRAW = FxActivity::nativeRedraw;
 
     // Below the FxView in the content frame, a later view above the earlier ones. Static, since MobileNativeViews keeps
     // it

@@ -11,6 +11,10 @@
 
 #define LOG_TAG "mobilefx-host"
 
+// EGL/egl.h
+#define EGL_HEIGHT 0x3056
+#define EGL_WIDTH 0x3057
+
 // com_sun_glass_events_TouchEvent
 #define TOUCH_RELEASED 813
 #define TOUCH_STILL 814
@@ -141,6 +145,41 @@ static atomic_int pulses;
 static atomic_bool counting;
 static atomic_bool presented;
 
+// The window size Glass reads, set by nativeSetSurface on the main thread. A swap that reads one new and one old
+// value at most asks for one redraw too many
+static atomic_int windowWidth;
+static atomic_int windowHeight;
+
+// Android's EGL resizes a surface's buffers only after the next swap, so the first frame after a rotation goes into a
+// buffer of the old size and stays on screen when the scene draws nothing more. True once per window size that a
+// frame missed, on the render thread, for the swap to ask Glass for another frame. Keyed on the size, as a window
+// resized in steps can present one new size into the next
+static int presentsOldSize(void *display, void *surface) {
+    static unsigned int (*query)(void *, void *, int, int *);
+    static int askedWidth, askedHeight;
+    if (query == NULL) {
+        query = (unsigned int (*)(void *, void *, int, int *)) dlsym(dlopen("libEGL.so", RTLD_NOW), "eglQuerySurface");
+    }
+    int width = -1, height = -1;
+    query(display, surface, EGL_WIDTH, &width);
+    query(display, surface, EGL_HEIGHT, &height);
+    int expectedWidth = atomic_load(&windowWidth);
+    int expectedHeight = atomic_load(&windowHeight);
+    if (expectedWidth <= 0 || expectedHeight <= 0) {
+        return 0;
+    }
+    if (width == expectedWidth && height == expectedHeight) {
+        askedWidth = askedHeight = 0;
+        return 0;
+    }
+    if (askedWidth == expectedWidth && askedHeight == expectedHeight) {
+        return 0;
+    }
+    askedWidth = expectedWidth;
+    askedHeight = expectedHeight;
+    return 1;
+}
+
 // Glass's EGL.c links against this definition before libEGL's, so every present of JavaFX's renderer counts,
 // and the first one removes FxActivity's cover from the window
 __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display, void *surface) {
@@ -151,9 +190,13 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
     if (atomic_load_explicit(&counting, memory_order_relaxed)) {
         atomic_fetch_add(&presents, 1);
     }
+    int oldSize = presentsOldSize(display, surface);
     unsigned int swapped = swap(display, surface);
     if (swapped && !atomic_exchange(&presented, 1)) {
         callActivity("hideLaunchScreen", "()V", JNI_FALSE);
+    }
+    if (swapped && oldSize) {
+        callActivity("redraw", "()V", JNI_FALSE);
     }
     return swapped;
 }
@@ -499,6 +542,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeSetSu
     if (window != NULL && width > 0 && height > 0) {
         ANativeWindow_setBuffersGeometry(window, width, height, 0);
     }
+    atomic_store(&windowWidth, window != NULL ? ANativeWindow_getWidth(window) : 0);
+    atomic_store(&windowHeight, window != NULL ? ANativeWindow_getHeight(window) : 0);
     androidJfx_setNativeWindow(window);
     if (previous != NULL) {
         ANativeWindow_release(previous);
