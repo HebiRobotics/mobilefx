@@ -539,8 +539,9 @@ public class SamplerPagesTest {
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers,
-    // as the platforms' do, and the Live Chart runs from its show until Stop. Each page opened from its catalog, then
-    // each demo open over the sampler. One test per platform and page, each with FxTester's 10 s of its own.
+    // as the platforms' do, the Live Chart runs from its show until Stop, and the Lottie page's shown scene loops.
+    // Each page opened from its catalog, then each demo open over the sampler. One test per platform and page,
+    // each with FxTester's 10 s of its own.
     @TestFactory
     @ExtendWith(FxTest.OnFxThread.class)
     public List<DynamicTest> settledPagesRest() {
@@ -614,7 +615,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Progress and empty states");
+    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Lottie Animations");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -767,5 +768,6 @@ public class SamplerPagesTest {
             {"Robot Teleop", "Robot Teleop", null},
             {"Onboarding", "Onboarding", null},
             {"Loading & Offline", "Loading & Offline", null},
+            {"Lottie", "Lottie Animations", null},
             {"Platform Services", "Platform Services", null}};
 }

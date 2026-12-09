@@ -56,6 +56,7 @@ final class CatalogIcons {
             case "Robot Teleop" -> tile(JOYSTICK, Tint.CYAN);
             case "Onboarding" -> tile(COMPASS, Tint.PURPLE);
             case "Loading & Offline" -> tile(Icons.REFRESH, Tint.ORANGE);
+            case "Lottie Animations" -> tile(Icons.CHECK, Tint.GREEN);
             case "Platform Services" -> tile(Icons.SHARE, Tint.INDIGO);
             case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
             case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);

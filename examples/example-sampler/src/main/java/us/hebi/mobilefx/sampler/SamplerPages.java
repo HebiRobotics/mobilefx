@@ -42,6 +42,7 @@ import us.hebi.mobilefx.sampler.apps.camera.CameraApp;
 import us.hebi.mobilefx.sampler.apps.charts.ChartsPage;
 import us.hebi.mobilefx.sampler.apps.charts.LatencyPage;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
+import us.hebi.mobilefx.sampler.apps.lottie.LottiePage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.onboarding.OnboardingPage;
 import us.hebi.mobilefx.sampler.apps.services.ServicesPage;
@@ -346,6 +347,7 @@ public class SamplerPages {
                 pattern(DEMOS, "Product Catalog", "Filter chips, card grid & quote sheet", ShopPage::new),
                 pattern(DEMOS, "Sign-in Flow", "Email validation & one-time code", EmailPage::new),
                 pattern(DEMOS, "Loading & Offline", "Skeletons, offline banner & retry state", LoadingStatesPage::new),
+                pattern(DEMOS, "Lottie Animations", "Animations loaded from files", LottiePage::new),
                 pattern(DEMOS, "Platform Services", "Files, sharing, browser, network & haptics", ServicesPage::new),
                 pattern(DEMOS, "Hybrid Web View", "Embedded web page with JS bridge", HybridPage::new)
                         .layers("top-app-bar"),

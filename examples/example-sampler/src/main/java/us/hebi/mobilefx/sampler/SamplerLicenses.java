@@ -8,8 +8,9 @@ import java.util.List;
 
 /**
  * The licenses the sampler adds to the library's, with the copyright lines, notices, and texts shipped in their jars
- * and sources. They cover ChartFX, used by the Module app's chart, and what it brings along. On Android they also cover
- * androidx.webkit of the web view demo and AndroidX Media3 of the video demo.
+ * and sources. They cover ChartFX, used by the Module app's chart, and what it brings along, and lottie4j, Jackson,
+ * and the animations of the Lottie page. On Android they also cover androidx.webkit of the web view demo and AndroidX
+ * Media3 of the video demo.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -25,6 +26,10 @@ final class SamplerLicenses {
                 License.fromResource("Font Awesome", "SIL Open Font License 1.1, CC BY 4.0", FONT_AWESOME, SamplerLicenses.class, "licenses/ofl-1.1.txt"),
                 License.fromResource("ControlsFX", "BSD 3-Clause License", CONTROLS_FX, SamplerLicenses.class, "licenses/bsd-3-clause-controlsfx.txt"),
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
+                License.fromResource("lottie4j", "Apache License 2.0", "lottie4j by Frank Delporte, https://github.com/lottie4j/lottie4j", LicensesPage.class, APACHE),
+                new License("Jackson", "Apache License 2.0, with parts under the MIT License, Boost 1.0 and BSD 2-Clause", JACKSON,
+                        SamplerPages.readText(LicensesPage.class, APACHE).replace("\r\n", "\n") + "\n\n" + read("licenses/mit-boost-bsd-2-clause-jackson-core.txt")),
+                License.fromResource("Lottie animations", "Lottie Simple License", LOTTIE_ANIMATIONS, SamplerLicenses.class, "licenses/lottie-simple-license.txt"),
                 License.fromResource("HdrHistogram", "Public Domain (CC0 1.0) / BSD 2-Clause", "Written by Gil Tene of Azul Systems, and released to the public domain.", SamplerLicenses.class, "licenses/cc0-bsd-2-clause-hdrhistogram.txt"),
                 License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
                 License.fromResource("AndroidX Media3", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE));
@@ -89,6 +94,21 @@ final class SamplerLicenses {
             Font Awesome Free 5.15.3: Copyright (c) Font Awesome
             The fonts are licensed under the SIL Open Font License 1.1, the icons under CC BY 4.0, \
             https://creativecommons.org/licenses/by/4.0/""";
+
+    private static final String JACKSON = """
+            Copyright 2007-, Tatu Saloranta (tatu.saloranta@iki.fi)
+
+            jackson-core includes code of others, under the licenses below:
+
+            FastDoubleParser, MIT License, with parts under Boost 1.0 and BSD 2-Clause: \
+            Copyright (c) 2024 Werner Randelshofer, Switzerland
+
+            Schubfach, MIT License: Copyright 2018-2020 Raffaello Giulietti""";
+
+    private static final String LOTTIE_ANIMATIONS = """
+            Cloud Robotics Abstract by Abdul Latif, https://lottiefiles.com/free-animation/cloud-robotics-abstract-6ivsFHfleF
+            Earth Hour by Amanda, https://lottiefiles.com/free-animation/earth-hour-Gl6JLEuX1r
+            Space Boy Developer by yogesh nandal, https://lottiefiles.com/free-animation/space-boy-developer-Pdu4ZmqAe5""";
 
     private static final String CONTROLS_FX = """
             Copyright (c) 2013, 2014, 2015, ControlsFX

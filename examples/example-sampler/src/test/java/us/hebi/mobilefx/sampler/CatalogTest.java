@@ -275,7 +275,7 @@ public class CatalogTest {
                             .map(ListGroup.class::cast).toList();
                     assertEquals(2, groups.size());
                     assertEquals(List.of("Onboarding", "Chat", "Robot Teleop", "Alerts Inbox", "Photos & Video",
-                            "Product Catalog", "Sign-in Flow", "Loading & Offline"), titles(groups.get(0)));
+                            "Product Catalog", "Sign-in Flow", "Loading & Offline", "Lottie Animations"), titles(groups.get(0)));
                     assertEquals(List.of("Platform Services", "Hybrid Web View", "Adaptive Navigation"), titles(groups.get(1)));
                     assertEquals(Sampler.ABOUT, groups.get(1).getFooter());
                 });
