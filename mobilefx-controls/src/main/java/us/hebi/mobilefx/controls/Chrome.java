@@ -662,17 +662,18 @@ class Chrome {
                 side.isStart() ? 0 : insets.getRight(), insets.getBottom(), side.isStart() ? insets.getLeft() : 0));
     }
 
-    // Under the status bar on iOS. Above the tab bar, the keyboard, or the gesture area on Android, and above a FAB as
-    // Material anchors it, also without a safe area. Runs again in the shell's layout, with the sizes of its pulse.
+    // At the bottom above the tab bar, the keyboard, or the gesture area, and above a FAB as Material anchors it, also
+    // without a safe area. At the top under the status bar, on Android also under the page's top app bar, as an app's
+    // SnackbarHost in the content of a Scaffold. Runs again in the shell's layout, with the sizes of its pulse.
     void padSnackbar(Snackbar snackbar) {
         var insets = Objects.requireNonNullElse(Shell.safeArea(shell), Insets.EMPTY);
-        if (shell.isMaterial()) {
+        if (!snackbar.isTop()) {
             double below = insets.getBottom();
-            // Material's bar floats only while it scrolls away
+            // Material's bar floats only while it scrolls away, the iPad's tab bar is at the top
             var bottom = (Region) (frame.getBottom() != null ? frame.getBottom() : floating.getBottom());
             // where the page's area ends, above the frame's padding or a bar in the frame, and under a floating one
             double end = frame.getPadding().getBottom();
-            if (bottom.isVisible()) {
+            if (bottom != null && bottom.isVisible()) {
                 // less the part of an exiting bar that has gone down, since Scaffold places it by the bar's height
                 double exited = bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : bottom == tabBar ? shell.getTabBarOffset() : 0;
                 below = bottom.prefHeight(-1) + exited;
@@ -694,6 +695,18 @@ class Chrome {
             }
             // its own padding above what is below it
             SafeArea.of(snackbar).set(new Insets(0, insets.getRight(), 0, insets.getLeft()), below);
+        } else if (shell.isMaterial()) {
+            double above = insets.getTop();
+            if (shell.getCurrentPage() != null) {
+                for (Page pane : Shell.panes(shell.getCurrentPage())) {
+                    // less the part of a bar that has gone up as the page scrolled
+                    var bar = pane.getTopAppBar();
+                    if (bar.isVisible()) {
+                        above = Math.max(above, bar.prefHeight(-1) + bar.getHeightOffset());
+                    }
+                }
+            }
+            SafeArea.of(snackbar).setAtTop(new Insets(0, insets.getRight(), 0, insets.getLeft()), above);
         } else {
             padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         }
@@ -786,6 +799,16 @@ class Chrome {
             }
         }
         return null;
+    }
+
+    // Without a shell at the top as far from the edge as at the bottom, see SafeArea.setAtTop. At the bottom the
+    // stylesheet's padding
+    static void padSnackbarAlone(Snackbar snackbar, boolean top) {
+        if (top) {
+            SafeArea.of(snackbar).setAtTop(Insets.EMPTY, 0);
+        } else if (snackbar.getProperties().containsKey(SafeArea.class)) {
+            padForSafeArea(snackbar, null);
+        }
     }
 
     // Pads the node per side with the larger of the stylesheet's padding and the inset, which covers that edge. Null
@@ -1237,10 +1260,22 @@ class Chrome {
 
         // null for none, below adds to the bottom
         void set(Insets inset, double below) {
-            if (Objects.equals(inset, this.inset) && below == this.below) {
+            set(inset, false, 0, below);
+        }
+
+        // For a snackbar at the top, which keeps the larger of the stylesheet's top and bottom padding from the edge,
+        // so Android's 16 px under the bar there too and an app's own larger top padding in its place. Above adds to it
+        void setAtTop(Insets inset, double above) {
+            set(inset, true, above, 0);
+        }
+
+        private void set(Insets inset, boolean top, double above, double below) {
+            if (Objects.equals(inset, this.inset) && top == this.top && above == this.above && below == this.below) {
                 return;
             }
             this.inset = inset;
+            this.top = top;
+            this.above = above;
             this.below = below;
             node.pseudoClassStateChanged(SAFE_AREA, inset != null);
             apply();
@@ -1264,7 +1299,8 @@ class Chrome {
                 if (inset == null) {
                     padding.applyStyle(themeOrigin, theme);
                 } else {
-                    padding.applyStyle(StyleOrigin.INLINE, new Insets(Math.max(theme.getTop(), inset.getTop()),
+                    double edge = top ? Math.max(theme.getTop(), theme.getBottom()) : theme.getTop();
+                    padding.applyStyle(StyleOrigin.INLINE, new Insets(Math.max(edge, inset.getTop()) + above,
                             Math.max(theme.getRight(), inset.getRight()), Math.max(theme.getBottom(), inset.getBottom()) + below,
                             Math.max(theme.getLeft(), inset.getLeft())));
                 }
@@ -1278,6 +1314,8 @@ class Chrome {
         private Insets theme;
         private StyleOrigin themeOrigin;
         private Insets inset;
+        private boolean top;
+        private double above;
         private double below;
         private boolean applying;
 

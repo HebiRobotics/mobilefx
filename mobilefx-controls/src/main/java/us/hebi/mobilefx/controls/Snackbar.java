@@ -15,6 +15,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.ActionEvent;
@@ -42,8 +43,9 @@ import java.util.function.Consumer;
 /**
  * Snackbar as Material 3's snackbar. iOS has no snackbar, so there it is a banner that slides down from the top. It
  * shows a short message about something that just happened, with at most one action and a close icon, and goes
- * away by itself. On Android it sits at the bottom and fades in while it grows from 80 %. A swipe dismisses it. A
- * finger on the snackbar holds it until the finger lifts.
+ * away by itself. On Android it fades in while it grows from 80 %. It sits at the edge -mobile-side sets, by default
+ * the bottom on Android and the top on iOS, where the banner slides in from that edge. A swipe dismisses it. A finger on
+ * the snackbar holds it until the finger lifts.
  * <p>
  * A new one on the same root waits until the one showing has gone, after any that wait before it. This is how Compose's
  * SnackbarHostState queues them, also for the banner. With the Views scheme a new snackbar sends the one showing away
@@ -65,6 +67,12 @@ public class Snackbar extends StackPane implements Overlay {
         DISMISSED,
         /** Its action was tapped and has run */
         ACTION_PERFORMED
+    }
+
+    // the value of -mobile-side, the edge of its layer it shows at
+    enum Side {
+        TOP,
+        BOTTOM
     }
 
     public Snackbar() {
@@ -233,9 +241,10 @@ public class Snackbar extends StackPane implements Overlay {
 
     /**
      * Shows it on the snackbar layer of the {@link MobileRoot} above the node, once the one showing there has gone. It
-     * is at the bottom on Android and the top on iOS. A shell above the node keeps it clear of its safe area and tab
-     * bar. A node without a scene or root, such as one of a page that has left its shell, shows nothing and reports
-     * {@link Result#DISMISSED}. A node in a scene without a root above it throws.
+     * is at the edge -mobile-side sets, by default the bottom on Android and the top on iOS. A shell above the node keeps
+     * it clear of its safe area and tab bar, and on Android at the top also of the page's top app bar. A node without a
+     * scene or root, such as one of a page that has left its shell, shows nothing and reports {@link Result#DISMISSED}.
+     * A node in a scene without a root above it throws.
      *
      * @param from a node below the root, such as the shell
      */
@@ -294,13 +303,14 @@ public class Snackbar extends StackPane implements Overlay {
         if (!overlays.contains(this)) {
             overlays.add(this);
         }
-        pad();
-        // Styled as it joins, since the next lines read its styled values. Its motion style decides its edge and
-        // motion, and the banner slides by its styled height.
+        // Styled as it joins, since the next lines read its styled values. -mobile-side decides its edge, its motion
+        // style its motion, and the banner slides by its styled height.
         applyCss();
+        pad();
         boolean material = motion.get() == Motion.Scheme.ANDROID;
+        boolean top = isTop();
         // the bar's edge of the layer
-        setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
+        setAlignment(top ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
         stopMotion();
         overlayState.update();
         if (Motion.isCrossFade(this)) {
@@ -324,7 +334,7 @@ public class Snackbar extends StackPane implements Overlay {
                 playEnter(new ParallelTransition(fade, scale));
             } else {
                 var slide = new SpringTransition(PRECISION, bar::setTranslateY);
-                slide.set(-prefHeight(host.getWidth()));
+                slide.set(top ? -prefHeight(host.getWidth()) : prefHeight(host.getWidth()));
                 slide.animateTo(Motion.BANNER, 0);
                 playEnter(slide);
             }
@@ -345,6 +355,8 @@ public class Snackbar extends StackPane implements Overlay {
         var shell = Shell.of(from);
         if (shell != null) {
             shell.padSnackbar(this);
+        } else {
+            Chrome.padSnackbarAlone(this, isTop());
         }
     }
 
@@ -389,7 +401,7 @@ public class Snackbar extends StackPane implements Overlay {
         } else {
             var slide = new SpringTransition(PRECISION, bar::setTranslateY);
             slide.set(bar.getTranslateY());
-            slide.animateTo(Motion.BANNER, -prefHeight(getWidth()));
+            slide.animateTo(Motion.BANNER, isTop() ? -prefHeight(getWidth()) : prefHeight(getWidth()));
             exit = slide;
         }
         exit.setOnFinished(event -> {
@@ -474,6 +486,11 @@ public class Snackbar extends StackPane implements Overlay {
         return bar;
     }
 
+    // at the top of its layer, else at the bottom
+    boolean isTop() {
+        return side.get() == Side.TOP;
+    }
+
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
         return CSS_META_DATA;
     }
@@ -549,6 +566,7 @@ public class Snackbar extends StackPane implements Overlay {
     private boolean held;
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<Side> side = new SimpleStyleableObjectProperty<>(SIDE, this, "side", DEFAULT_SIDE);
     private Animation current;
     private boolean leaving;
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
@@ -563,7 +581,10 @@ public class Snackbar extends StackPane implements Overlay {
     private static final double PRECISION = 0.1;
     private static final CssMetaData<Snackbar, Motion.Scheme> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
     private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
+    private static final Side DEFAULT_SIDE = Motion.ANDROID ? Side.BOTTOM : Side.TOP;
+    private static final CssMetaData<Snackbar, Side> SIDE = Css.enumeration("-mobile-side", Side.class, DEFAULT_SIDE, false,
+            snackbar -> snackbar.side);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
-            MOTION, SCHEME);
+            MOTION, SCHEME, SIDE);
 
 }

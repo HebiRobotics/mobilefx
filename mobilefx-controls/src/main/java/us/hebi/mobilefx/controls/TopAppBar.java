@@ -708,6 +708,22 @@ public class TopAppBar extends HBox {
         if (clamped != heightOffset) {
             heightOffset = clamped;
             applyHeightOffset();
+            moveSnackbars();
+        }
+    }
+
+    // the shell's layout, which puts a snackbar at the top under the bar where it is now, only while one shows there
+    private void moveSnackbars() {
+        var root = MobileRoot.of(this);
+        var shell = Shell.of(this);
+        if (root == null || shell == null) {
+            return;
+        }
+        for (var node : root.getLayer(MobileRoot.Layer.SNACKBAR).children()) {
+            if (node instanceof Snackbar snackbar && snackbar.isTop()) {
+                shell.requestLayout();
+                return;
+            }
         }
     }
 

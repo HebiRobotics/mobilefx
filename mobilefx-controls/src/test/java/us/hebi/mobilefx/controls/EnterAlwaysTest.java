@@ -433,6 +433,28 @@ public class EnterAlwaysTest {
         });
     }
 
+    // A snackbar at the top 16 under the bar as the bar goes up and comes back with the scroll. Laid out without the
+    // root's CSS pass, which would restyle the bars' safe area and lay the shell out by itself
+    @FxTest
+    public void snackbarAtTheTopGoesWithTheBar() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var snackbar = new Snackbar("Saved");
+            snackbar.setStyle("-mobile-side: top");
+            snackbar.show(shell);
+            // [px] scrolled to, the bar's offset after it
+            double[][] steps = {{0, 0}, {30, -30}, {400, -64}, {380, -44}, {0, 0}};
+            for (double[] step : steps) {
+                page.scroll.setVvalue(step[0] / range(page.scroll));
+                MobileRoot.of(shell).layout();
+                assertEquals(step[1], page.getTopAppBar().getHeightOffset(), 0.5, "at " + step[0]);
+                assertEquals(STATUS_BAR + 64 + step[1] + 16, Nodes.sceneBounds(snackbar.getBar()).getMinY(), 0.5, "at " + step[0]);
+            }
+            snackbar.hide();
+        });
+    }
+
     // a tab with the page on a phone's screen below its status bar, under reduced motion
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();

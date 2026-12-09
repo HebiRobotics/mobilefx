@@ -26,7 +26,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * At the bottom on Android and the top on iOS, clear of a shell's safe area and tab bar, one per
+ * At the bottom on Android and the top on iOS unless -mobile-side says otherwise, clear of a shell's safe area, tab bar,
+ * and, at the top on Android, under the top app bar, one per
  * host with the others waiting their turn (the newest alone sending the one showing away with the Views
  * scheme), gone after its duration unless a finger holds it
  *
@@ -129,6 +130,89 @@ public class SnackbarTest {
                     assertEquals(tabBar.getLayoutY() - 16, snackbar.getLayoutY() + bar.getLayoutY() + bar.getHeight(), platform.name());
                 }
                 // its timeout would play the exit during a later test, which counts the pulses of any animation
+                snackbar.hide();
+            });
+        }
+    }
+
+    // -mobile-side puts it at either edge on both platforms, at the top on Android under the page's top app bar and at
+    // the bottom on iOS above the tab bar, each with the stylesheet's padding to what it keeps clear of
+    @FxTest
+    public void eitherSideOnBothPlatforms() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String side : new String[]{"top", "bottom"}) {
+                FxTester.runAndWait(() -> {
+                    var shell = new Shell();
+                    shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
+                    shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
+                    var root = new MobileRoot(shell);
+                    var scene = new Scene(root, 393, 700);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    scene.getPreferences().setReducedMotion(true);
+                    shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+                    root.applyCss();
+                    root.layout();
+                    var snackbar = new Snackbar("Saved");
+                    snackbar.setStyle("-mobile-side: " + side);
+                    snackbar.show(shell);
+                    root.layout();
+                    var bar = Nodes.sceneBounds(snackbar.getBar());
+                    String at = platform + " " + side;
+                    double gap = platform == MobileOs.IOS ? 8 : 16;
+                    if (side.equals("top")) {
+                        assertEquals(Pos.TOP_CENTER, snackbar.getAlignment(), at);
+                        double above = platform == MobileOs.IOS ? 59 : Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMaxY() + gap;
+                        assertEquals(above, bar.getMinY(), at);
+                    } else {
+                        assertEquals(Pos.BOTTOM_CENTER, snackbar.getAlignment(), at);
+                        assertEquals(Nodes.sceneBounds(shell.lookup(".tab-bar")).getMinY() - gap, bar.getMaxY(), at);
+                    }
+                    snackbar.hide();
+                });
+            }
+        }
+    }
+
+    // the banner slides in from the edge it shows at and leaves toward it
+    @FxTest
+    public void bannerSlidesInFromItsSide() throws Exception {
+        for (String side : new String[]{"top", "bottom"}) {
+            FxTester.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                var snackbar = new Snackbar("Saved");
+                snackbar.setStyle("-mobile-side: " + side);
+                snackbar.show(host);
+                var bar = snackbar.getBar();
+                double from = bar.getTranslateY();
+                assertTrue(side.equals("top") ? from < 0 : from > 0, side + " from " + from);
+                FxTester.finishTransitions();
+                assertEquals(0, bar.getTranslateY(), side);
+                snackbar.hide();
+                FxTester.advance(Duration.millis(100));
+                double to = bar.getTranslateY();
+                assertTrue(side.equals("top") ? to < 0 : to > 0, side + " toward " + to);
+                FxTester.finishTransitions();
+                assertEquals(List.of(), shown(host), side);
+            });
+        }
+    }
+
+    // without a shell Android's snackbar at the top keeps the 16 px it keeps from the bottom, iOS's banner its 8 px
+    @FxTest
+    public void topWithoutAShellKeepsItsGap() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                var snackbar = new Snackbar("Saved");
+                snackbar.setStyle("-mobile-side: top");
+                snackbar.show(host);
+                host.layout();
+                assertEquals(platform == MobileOs.IOS ? 8 : 16, Nodes.sceneBounds(snackbar.getBar()).getMinY(), platform.name());
                 snackbar.hide();
             });
         }

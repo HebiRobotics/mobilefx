@@ -5174,6 +5174,7 @@ Text {
 }
 
 .snackbar {
+  -mobile-side: bottom;
   -color-snackbar-bg: -color-inverse-surface;
   -color-snackbar-fg: -color-inverse-on-surface;
   -color-snackbar-action: -color-inverse-primary;

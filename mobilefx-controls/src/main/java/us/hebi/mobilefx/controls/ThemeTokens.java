@@ -99,7 +99,8 @@ public final class ThemeTokens {
             "-mobile-reveal-last-typed",
             "-mobile-reveal-over-selection",
             "-mobile-group-titles",
-            "-mobile-color-by-name");
+            "-mobile-color-by-name",
+            "-mobile-side");
 
     // what each of PROPERTIES does, one line for docs/css-reference.md
     static final Map<String, String> PROPERTY_DESCRIPTIONS = Map.ofEntries(
@@ -125,7 +126,9 @@ public final class ThemeTokens {
             Map.entry("-mobile-reveal-over-selection", "Whether a password field also shows a character typed over a selection. "
                     + "False shows only dots, as iOS's fields do"),
             Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles. "
-                    + "False hides the titles and only a line separates the groups, as in Material's menu"));
+                    + "False hides the titles and only a line separates the groups, as in Material's menu"),
+            Map.entry("-mobile-side", "The edge a snackbar shows at, Material's at the bottom or the iOS banner at the top. "
+                    + "`top` keeps it clear of an app's own controls at the bottom, such as a game's"));
 
     // the root's other tokens and the other properties, so that CssReferenceTest can tell a new one apart
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(

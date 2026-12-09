@@ -7,6 +7,8 @@
 @use "platform";
 
 $ios: platform.$ios;
+// the edge of the layer it shows at, Material's snackbar at the bottom and the banner at the top
+$side: if($ios, top, bottom) !default;
 // around the bar
 $padding: 8px !default;
 $height: 56px !default;
@@ -30,6 +32,7 @@ $color-dismiss-bg: transparent !default;
 $color-dismiss-fg: -color-on-surface !default;
 
 .snackbar {
+  -mobile-side: $side;
   -color-snackbar-bg: $color-bg;
   -color-snackbar-fg: $color-fg;
   -color-snackbar-action: $color-action;

@@ -5286,6 +5286,7 @@ Text {
 }
 
 .snackbar {
+  -mobile-side: top;
   -color-snackbar-bg: -color-surface-container;
   -color-snackbar-fg: -color-on-surface;
   -color-snackbar-action: -color-primary;
