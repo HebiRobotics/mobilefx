@@ -19,7 +19,7 @@
         <graalvm.version>25.6.5.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1-1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
-        <jfx.static.feature.version>1.3</jfx.static.feature.version>
+        <jfx.static.feature.version>1.4</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
