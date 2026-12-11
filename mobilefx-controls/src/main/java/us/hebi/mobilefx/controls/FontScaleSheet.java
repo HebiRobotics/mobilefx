@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
 /**
  * The platform's theme at the system's text size, as a data: URI for the application's user-agent stylesheet.
  * Each rule with a {@link TextRole}'s style class (_type.scss's type mixin) gets the role's size. Each px of a rule
- * with -font-scale-symbol (its symbol mixin) grows as that symbol does. The rest stays as is.
+ * with -font-scale-symbol (its symbol mixin) grows as that symbol does. Off Apple's systems the iOS theme's System
+ * font becomes the bundled Roboto ({@link MobileTheme#systemFontIsSf}). The rest stays as is.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -19,9 +20,9 @@ import java.util.regex.Pattern;
 final class FontScaleSheet {
 
     /**
-     * @param scale the system's text size, 1.0 for the platform's default
+     * @param scale the system's text size, 1.0 for the platform's default, which leaves the sizes as they are
      */
-    static String of(MobileOs platform, double scale) {
+    static synchronized String of(MobileOs platform, double scale) {
         if (platform != lastPlatform || scale != lastScale) {
             lastSheet = "data:text/css;base64," + Base64.getEncoder().encodeToString(
                     theme(platform, scale).getBytes(StandardCharsets.UTF_8));
@@ -40,6 +41,15 @@ final class FontScaleSheet {
             css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(name, e);
+        }
+        if (platform == MobileOs.IOS && !MobileTheme.systemFontIsSf()) {
+            if (!css.contains(SYSTEM_FONT)) {
+                throw new IllegalStateException(name + " has no " + SYSTEM_FONT);
+            }
+            css = css.replace(SYSTEM_FONT, BUNDLED_FONT);
+        }
+        if (scale == 1) {
+            return css;
         }
         var out = new StringBuilder(css.length());
         int copied = 0;
@@ -85,10 +95,12 @@ final class FontScaleSheet {
         }
     }
 
-    // FX thread
+    // guarded by the class, for of
     private static MobileOs lastPlatform;
     private static double lastScale;
     private static String lastSheet;
+    private static final String SYSTEM_FONT = "-fx-font-family: \"System\";";
+    private static final String BUNDLED_FONT = "-fx-font-family: \"Roboto\";";
     private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
     // innermost blocks, so a rule under a media query starts after the query's brace
     private static final Pattern RULE = Pattern.compile("([^{}]*)\\{([^{}]*)}");

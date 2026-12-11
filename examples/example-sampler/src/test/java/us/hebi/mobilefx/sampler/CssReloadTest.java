@@ -14,7 +14,6 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -174,7 +173,7 @@ public class CssReloadTest {
     // time of its own, two of the same size within the file system's resolution are one to the reload.
     private static Path write(MobileOs platform, String rules) throws Exception {
         String theme;
-        try (var stream = URI.create(MobileTheme.getStylesheet(platform)).toURL().openStream()) {
+        try (var stream = MobileTheme.class.getResourceAsStream(platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css")) {
             theme = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
         Path file = directory.resolve(platform == MobileOs.IOS ? "ios.css" : "android.css");

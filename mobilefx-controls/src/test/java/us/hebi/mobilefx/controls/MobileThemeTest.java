@@ -389,7 +389,7 @@ public class MobileThemeTest {
         var button = new Button("plain");
         var scene = FxTester.showScene(() -> new Scene(new StackPane(button)), 300, 200);
         FxTester.waitForEvents();
-        assertTrue(Application.getUserAgentStylesheet().endsWith("/ios.css"), Application.getUserAgentStylesheet());
+        assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertTrue(scene.getRoot().getPseudoClassStates().contains(PseudoClass.getPseudoClass("ios")));
         double iosHeight = FxTester.runAndWait(() -> button.getHeight());
 
@@ -771,6 +771,21 @@ public class MobileThemeTest {
         } finally {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
+    }
+
+    // Off Apple's systems the iOS theme draws in the bundled Roboto, on them in the System font, SF
+    @FxTest
+    public void iosThemeDrawsInSfOrRoboto() throws Exception {
+        var plain = new Label("plain");
+        var bold = new Label("bold");
+        bold.setStyle("-fx-font-weight: bold;");
+        FxTester.showScene(() -> new Scene(new VBox(plain, bold)), 300, 200);
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTester.waitForEvents();
+        boolean sf = MobileTheme.systemFontIsSf();
+        assertEquals(sf ? "System" : "Roboto", FxTester.runAndWait(() -> plain.getFont().getFamily()));
+        assertEquals(sf ? "System" : "Roboto", FxTester.runAndWait(() -> bold.getFont().getFamily()));
+        assertEquals(sf ? "System Bold" : "Roboto Bold", FxTester.runAndWait(() -> bold.getFont().getName()));
     }
 
     private static double titleSize(ListItem row) {

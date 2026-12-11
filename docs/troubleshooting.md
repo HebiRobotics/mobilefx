@@ -16,7 +16,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err`, a
 
 **"Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch.** This is expected and harmless. The app's main class is not an _Application_, so it starts with JavaFX on the class path, and JavaFX says so.
 
-**The window has the Android look and iOS is wanted.** Set `-Dmobilefx.style=ios`. The iOS theme uses the system font, which is SF only on Apple's systems. On Windows or Linux, the text is drawn in the desktop's font, so widths differ a little from a phone's.
+**The window has the Android look and iOS is wanted.** Set `-Dmobilefx.style=ios`. The iOS theme uses the system font, which is SF only on Apple's systems. On Windows or Linux, the text is drawn in the bundled Roboto, so widths differ a little from a phone's.
 
 **Settings and stored files end up in the working directory.** The system property `mobile.app.name` is not set. The pom of `example-hellofx`, described in [Your own project](your-own-project.md), passes it to the JVM preview and the desktop image. The app's data then goes to the system's folder for app data under that name.
 

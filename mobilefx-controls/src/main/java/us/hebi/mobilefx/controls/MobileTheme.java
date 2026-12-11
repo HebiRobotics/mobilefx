@@ -60,7 +60,8 @@ import java.util.function.Supplier;
  * A long press shows a node's tooltip on its root. A finger held past iOS's long press still acts when it lifts
  * ({@link TouchHold}), and on iOS a button also acts on a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its own Roboto, also for Android,
- * where JavaFX finds Roboto as a regular font only.
+ * where JavaFX finds Roboto as a regular font only. The iOS theme draws in the system font, SF, on Apple's systems and
+ * in the same Roboto elsewhere, so its text measures the same on every other desktop.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -211,15 +212,22 @@ public final class MobileTheme {
      * The stylesheet of a platform, for example for Application.setUserAgentStylesheet without {@link #install}.
      * Set on a scene only, it leaves stock popups and dialog windows under the application's stylesheet, Modena. In
      * that case the popup of a ComboBox or DatePicker runs its first CSS pass under Modena, where lookups fail and log
-     * warnings, and a stock dialog's own window keeps Modena's look. The first call for Android loads the theme's
-     * Roboto ({@link #loadFonts}).
+     * warnings, and a stock dialog's own window keeps Modena's look. It is a URL, or a data: URI for iOS off Apple's
+     * systems, where the theme's System font becomes the bundled Roboto. The first call for Android, and for iOS off
+     * Apple's systems, loads that Roboto ({@link #loadFonts}).
      */
     public static String getStylesheet(MobileOs platform) {
         String name = themeResource(platform);
-        if (platform == MobileOs.ANDROID) {
-            loadFonts();
+        loadFontsFor(platform);
+        if (platform == MobileOs.IOS && !systemFontIsSf()) {
+            return FontScaleSheet.of(platform, 1);
         }
         return Objects.requireNonNull(MobileTheme.class.getResource(name), name).toExternalForm();
+    }
+
+    // iOS and macOS, where JavaFX's System font is SF
+    static boolean systemFontIsSf() {
+        return MobileOs.current() == MobileOs.IOS || System.getProperty("os.name", "").startsWith("Mac");
     }
 
     // the platform's stylesheet relative to this class
@@ -238,15 +246,26 @@ public final class MobileTheme {
 
     // the platform's stylesheet at the system's text size
     private static String themeSheet() {
-        String sheet = getStylesheet(platform.get());
+        MobileOs value = platform.get();
         double scale = fontScale();
-        return scale == 1 ? sheet : FontScaleSheet.of(platform.get(), scale);
+        if (scale == 1) {
+            return getStylesheet(value);
+        }
+        loadFontsFor(value);
+        return FontScaleSheet.of(value, scale);
+    }
+
+    // the bundled Roboto where the platform's theme draws in it
+    private static void loadFontsFor(MobileOs platform) {
+        if (platform == MobileOs.ANDROID || !systemFontIsSf()) {
+            loadFonts();
+        }
     }
 
     /**
-     * Loads the Android theme's Roboto, Regular and Bold as "Roboto" and Medium as "Roboto Medium", once.
-     * {@link #install} does this for Android. An app that sets the theme's stylesheet itself calls it before the
-     * first scene.
+     * Loads the bundled Roboto, Regular and Bold as "Roboto" and Medium as "Roboto Medium", once. {@link #install}
+     * and {@link #getStylesheet} do this for Android, and for iOS off Apple's systems. An app that sets the Android
+     * theme's stylesheet itself calls it before the first scene.
      */
     public static void loadFonts() {
         if (fontsLoaded) {
