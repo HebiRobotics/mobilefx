@@ -66,11 +66,16 @@ public final class AudioRecording implements AutoCloseable {
      * recording's thread next takes frames. The capture and the app's reads go on
      */
     public void pause() {
-        paused = true;
+        // with MobileAudio's lock, so a take leaves out all or none of the frames it read
+        synchronized (MobileAudio.LOCK) {
+            paused = true;
+        }
     }
 
     public void resume() {
-        paused = false;
+        synchronized (MobileAudio.LOCK) {
+            paused = false;
+        }
     }
 
     public boolean isPaused() {

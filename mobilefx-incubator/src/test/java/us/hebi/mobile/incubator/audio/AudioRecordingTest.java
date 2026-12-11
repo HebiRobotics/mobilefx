@@ -88,7 +88,7 @@ public class AudioRecordingTest {
     public void aRecordingHasTheFramesReadGetsTooAndNoneWhilePaused() throws IOException {
         start(48_000);
         Path file = dir.resolve("paused.wav");
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         assertTrue(recording.isRecording());
         assertEquals(new AudioFormat(48_000, 1), recording.getFormat());
 
@@ -114,11 +114,34 @@ public class AudioRecordingTest {
     }
 
     @Test
+    public void aResumeWhileTheThreadTakesFramesLeavesOutTheFramesOfThePause() throws IOException {
+        start(48_000);
+        Path file = dir.resolve("resumed.wav");
+        AudioRecording recording = record(file);
+        line.queue((short) 1);
+        await(() -> recording.getDurationNanos() > 0);
+
+        recording.pause();
+        // the resume comes between the take's read of the line and its check of the pause
+        line.afterNextRead(() -> {
+            Thread resuming = new Thread(recording::resume);
+            resuming.start();
+            await(() -> !resuming.isAlive() || resuming.getState() == Thread.State.BLOCKED);
+        });
+        line.queue((short) 2, (short) 3);
+        await(() -> !recording.isPaused());
+        line.queue((short) 4);
+        await(() -> line.queuedBytes() == 0);
+        recording.close();
+        assertArrayEquals(new short[]{1, 4}, samples(file));
+    }
+
+    @Test
     public void closeCompletesTheFileOnceAndLetsTheNextOneStart() throws IOException {
         Path file = dir.resolve("closed.wav");
         assertThrows(IllegalStateException.class, () -> MobileAudio.record(file, Encoding.WAV));
         start(16_000);
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         assertThrows(IllegalStateException.class, () -> MobileAudio.record(dir.resolve("other.wav"), Encoding.WAV));
         line.queue((short) 7, (short) 8);
         recording.close();
@@ -139,7 +162,7 @@ public class AudioRecordingTest {
     public void aStopEndsTheRecording() throws IOException {
         start(48_000);
         Path file = dir.resolve("stopped.wav");
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         line.queue((short) 1, (short) 2);
         await(() -> line.queuedBytes() == 0);
         MobileAudio.stop();
@@ -152,7 +175,7 @@ public class AudioRecordingTest {
     public void aRestartAtTheSameRateGoesOnAndAnotherRateEndsTheRecording() throws IOException {
         start(48_000);
         Path file = dir.resolve("restarted.wav");
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         line.queue((short) 1, (short) 2);
         await(() -> line.queuedBytes() == 0);
 
@@ -177,7 +200,7 @@ public class AudioRecordingTest {
     public void aListenerOnTheReadingThreadMayCloseTheRecording() throws IOException {
         start(48_000);
         Path file = dir.resolve("read.wav");
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         line.queue((short) 1);
         await(() -> recording.getDurationNanos() > 0);
         List<AudioFormat> heard = new CopyOnWriteArrayList<>();
@@ -203,7 +226,7 @@ public class AudioRecordingTest {
     public void aListenerOnTheRecordingsThreadMayCloseIt() throws IOException {
         start(48_000);
         Path file = dir.resolve("recorded.wav");
-        AudioRecording recording = MobileAudio.record(file, Encoding.WAV);
+        AudioRecording recording = record(file);
         line.queue((short) 1, (short) 2);
         await(() -> recording.getDurationNanos() > 0);
         List<Thread> heard = new CopyOnWriteArrayList<>();
@@ -259,8 +282,17 @@ public class AudioRecordingTest {
     @AfterEach
     void stopCapture() {
         MobileAudio.stop();
+        if (open != null) {
+            open.close();
+        }
         DesktopAudioLine.lines = lines;
         DesktopAudioLine.interrupted = false;
+    }
+
+    // A recording that a failed test leaves open for stopCapture to close, so the next ones can start
+    private AudioRecording record(Path file) {
+        open = MobileAudio.record(file, Encoding.WAV);
+        return open;
     }
 
     private void start(int sampleRate) {
@@ -328,5 +360,6 @@ public class AudioRecordingTest {
     Path dir;
     private DesktopAudioLine.Lines lines;
     private FakeLine line;
+    private AudioRecording open;
 
 }
