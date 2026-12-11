@@ -75,3 +75,33 @@ jobs:
             examples/example-sampler/target/snapshots
           if-no-files-found: ignore
           retention-days: 14
+
+  # The tests again on macOS, where the system font and the text engine differ from Linux's
+  test-macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
+        with:
+          distribution: graalvm
+          version: '25.6' # graalvm.version of the root pom
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B -pl mobilefx-styles,examples/example-sampler,examples/example-services -am verify
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-reports-macos
+          path: |
+            **/target/surefire-reports
+            examples/example-sampler/target/snapshots
+          if-no-files-found: ignore
+          retention-days: 14

@@ -426,13 +426,15 @@ public class Viewer3dAppTest {
         FxTester.waitForEvents();
     }
 
+    // From the middle of each control, not of the toolbar's row: on iOS its items sit in capsules of their own, and
+    // the gap between them leaves the model to the finger
     @Test
     public void aDragOnTheControlsLeavesItAlone() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
             var orbit = page.getOrbit();
             double azimuth = orbit.getAzimuth();
-            for (Node control : List.of(page.getPresets().getParent(), page.getSummary())) {
+            for (Node control : List.of(page.getPresets(), page.getSummary())) {
                 var at = control.localToScene(control.getLayoutBounds().getCenterX(), control.getLayoutBounds().getCenterY());
                 Touch.press(control.getScene(), at.getX(), at.getY());
                 Touch.drag(control.getScene(), at.getX() + 60, at.getY());

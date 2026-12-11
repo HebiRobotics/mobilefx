@@ -61,6 +61,13 @@ public class FxTester {
         if (System.getProperty("glass.platform") == null) {
             System.setProperty("glass.platform", "Headless");
         }
+        // Metal, the default on macOS, has no surface in a headless window. It fails every frame ("Native backbuffer
+        // texture from Glass is nil") and asks for the next pulse, so a scene never comes to rest. The software
+        // pipeline draws into the headless frame buffer.
+        if ("Headless".equalsIgnoreCase(System.getProperty("glass.platform")) && System.getProperty(PRISM_ORDER) == null
+                && System.getProperty("os.name", "").startsWith("Mac")) {
+            System.setProperty(PRISM_ORDER, "sw");
+        }
         // animations in steps of 1/60 s per pulse, stepped by a @FxTest. Read when the toolkit's timer is created
         boolean fixedPulses = System.getProperty(FIXED_PULSE_LENGTH) == null;
         if (fixedPulses) {
@@ -656,6 +663,7 @@ public class FxTester {
     /** The budget for a whole FxTest body, which runs as one FX event */
     static final int FX_TEST_TIMEOUT_MILLIS = 120_000;
     static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
+    static final String PRISM_ORDER = "prism.order";
 
     // read by ProgressLoop
     private static final String STILL_PROGRESS = "mobilefx.testing.stillProgress";

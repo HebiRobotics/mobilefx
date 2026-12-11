@@ -313,6 +313,31 @@
     </build>
 
     <profiles>
+        <!-- Metal, macOS's default renderer, has no surface in a headless window and keeps a scene pulsing. FxTester
+             picks the software one itself, this covers the tests that start JavaFX on their own -->
+        <profile>
+            <id>macos-tests</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                </os>
+            </activation>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.apache.maven.plugins</groupId>
+                            <artifactId>maven-surefire-plugin</artifactId>
+                            <configuration>
+                                <systemPropertyVariables>
+                                    <prism.order>sw</prism.order>
+                                </systemPropertyVariables>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
         <!-- A second run of mobilefx-controls' tests with JavaFX's touch input -->
         <profile>
             <id>touch</id>

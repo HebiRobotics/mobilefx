@@ -108,12 +108,13 @@ public class EmptyStateTest {
         });
     }
 
-    // At a larger text size a title wider than the screen takes more lines, centered as the text under it
+    // At a larger text size a title wider than the screen takes more lines, centered as the text under it. Long enough
+    // to be wider than both screens in any system font, which is SF on macOS and narrower than Linux's
     @FxTest
     public void titleWrapsAtALargerTextSize() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> {
-                var state = new EmptyState(Icons.REFRESH, "EmptyState with an action", "Nothing to show yet.");
+                var state = new EmptyState(Icons.REFRESH, "Nothing to show yet in this list of saved places", "Nothing to show yet.");
                 // as wide as the iPhone's and the S20's screens
                 var scene = new Scene(state, platform == MobileOs.IOS ? 393 : 360, 600);
                 scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));

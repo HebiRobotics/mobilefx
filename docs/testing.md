@@ -34,7 +34,7 @@ They also need two system properties:
 </plugin>
 ```
 
-_FxTester_ sets the first property itself when it is the one that starts JavaFX. However, JavaFX reads it only once at startup. When another test starts the toolkit first (a bare `Platform.startup`, `Application.launch`), a later `@FxTest` fails with "steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true". Setting the property here covers both cases. The tests run on JavaFX's headless platform. It needs JavaFX 26 or later and no display.
+_FxTester_ sets the first property itself when it is the one that starts JavaFX. However, JavaFX reads it only once at startup. When another test starts the toolkit first (a bare `Platform.startup`, `Application.launch`), a later `@FxTest` fails with "steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true". Setting the property here covers both cases. The tests run on JavaFX's headless platform. It needs JavaFX 26 or later and no display. On macOS, _FxTester_ also picks the software renderer when no `prism.order` is set. JavaFX's default there is Metal, which fails every frame of a headless window and asks for the next one, so a scene never comes to rest. When another test starts the toolkit first on macOS, set `prism.order` to `sw` in the surefire properties as well.
 
 ## A first test
 
