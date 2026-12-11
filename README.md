@@ -183,7 +183,7 @@ Each target is a Maven profile that adds `jdk-mobile-libs`, `jfx-mobile-libs`, a
 
 | mobilefx | JavaFX (jfx-static/mobile-libs) | jfx-static-feature | Oracle GraalVM (jdk-mobile-libs) | Notes                                           |
 |----------|--------------------------------|--------------------|----------------------------------|-------------------------------------------------|
-| 0.1.0    | 27.0.1 (27.0.1-1)              | 1.2                | 25.6  (25.6.5.1)                 | Java 25, Android NDK r29 and API 28+, iOS 15.0+ |
+| 0.1.0    | 27.0.1 (27.0.1-1)              | 1.4                | 25.6  (25.6.5.1)                 | Java 25, Android NDK r29 and API 28+, iOS 15.0+ |
 
 GraalVM does not support full cross-compilation, so Android images can only be built on Linux x86_64 or a Docker container, and iOS images require Apple Silicon.
 
