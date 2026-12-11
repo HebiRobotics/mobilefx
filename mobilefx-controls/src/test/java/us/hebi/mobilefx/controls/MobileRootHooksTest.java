@@ -6,7 +6,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -30,7 +29,7 @@ public class MobileRootHooksTest {
         FxTester.startOrAttach();
     }
 
-    @Test
+    @FxTest
     public void preCssLayoutPostInAPulse() throws Exception {
         var events = new ArrayList<String>();
         var content = FxTester.runAndWait(() -> new Recording(events));
@@ -51,7 +50,7 @@ public class MobileRootHooksTest {
         FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre 2", "css", "layout", "post"), events.subList(0, 5)));
     }
 
-    @Test
+    @FxTest
     public void preRunsWhenTheRootGetsAScene() throws Exception {
         var events = new ArrayList<String>();
         var root = FxTester.runAndWait(() -> {
@@ -120,7 +119,7 @@ public class MobileRootHooksTest {
         });
     }
 
-    @Test
+    @FxTest
     public void layoutHooksOnTheRootOrTheScene() throws Exception {
         var events = new ArrayList<String>();
         Runnable pre = () -> events.add("pre");
@@ -173,7 +172,7 @@ public class MobileRootHooksTest {
     }
 
     // a node gets its scene before the root above it, which then runs its hooks
-    @Test
+    @FxTest
     public void layoutHooksOnceWithTheRoot() throws Exception {
         var events = new ArrayList<String>();
         var holder = FxTester.runAndWait(() -> new StackPane());

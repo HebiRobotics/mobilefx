@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,7 +48,7 @@ public class MobileFxTest {
         } catch (IllegalStateException alreadyRunning) {
             started.countDown();
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS));
+        started.await();
         Platform.setImplicitExit(false);
     }
 
@@ -194,7 +193,7 @@ public class MobileFxTest {
             return null;
         });
         try {
-            resized.get(10, TimeUnit.SECONDS);
+            resized.get();
         } catch (Exception e) {
             throw new AssertionError(e);
         }
@@ -210,7 +209,7 @@ public class MobileFxTest {
             }
         });
         try {
-            return result.get(10, TimeUnit.SECONDS);
+            return result.get();
         } catch (Exception e) {
             throw new AssertionError(e);
         }

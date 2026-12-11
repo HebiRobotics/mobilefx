@@ -151,9 +151,8 @@ public class LatencyPageTest {
         var before = SamplerTests.texts(page);
         long samples = latency.getTotalSamples();
         // the profiler samples in real time
-        Thread.sleep(100);
+        FxTester.waitFor(() -> latency.getTotalSamples() > samples);
         FxTester.advance(Duration.millis(100));
-        assertTrue(latency.getTotalSamples() > samples, "sampled");
         assertEquals(before, SamplerTests.texts(page));
         page.getRun().fire();
     }

@@ -35,7 +35,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -174,7 +173,7 @@ public class TextSkinsTest {
                     assertEquals(1, caret(field).getOpacity(), platform + " with the keyboard");
                     caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
                 });
-                FxTester.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+                FxTester.waitFor(() -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
                 FxTester.runAndWait(() -> {
                     keyboard.set(null);
                     assertEquals(0, caret(field).getOpacity(), platform + " once the keyboard went");
@@ -260,7 +259,7 @@ public class TextSkinsTest {
                 caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
             });
             // off and on again, one cycle
-            FxTester.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+            FxTester.waitFor(() -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
             FxTester.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
             // a pulse per step, iOS fades in four steps each way, where a running animation pulses about 60 times
             assertTrue(pulses.get() <= 20, platform + " " + pulses.get() + " pulses for " + opacities);
@@ -508,7 +507,7 @@ public class TextSkinsTest {
                 field.requestFocus();
                 return label.getTextFill();
             });
-            FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ends(events, "-fx-text-fill")
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> ends(events, "-fx-text-fill")
                     && ends(events, "-fx-background-color") && ends(events, "-fx-background-insets")));
             FxTester.runAndWait(() -> {
                 var label = (Label) field.lookup(".floating-label");

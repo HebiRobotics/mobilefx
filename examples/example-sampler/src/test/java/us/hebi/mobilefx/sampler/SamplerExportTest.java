@@ -43,7 +43,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -58,9 +57,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the bar of its style, not the live one's, and the demos opened over the root, their whole pages without the bars the
  * sampler shows live on an iPhone under the Android theme and on the desktop, then the theme as it was and no demo left
  * showing, the look's settings in its info, the store build's without the demos' intros, not even opened, and the next
- * sheet with the last export's picks.
- * At the start, the catalog's and the test pages in every style at every text size into the zip set by the property,
- * once, and nothing for a name with a path
+ * sheet with the last export's picks. At the start nothing for a zip name with a path, see SamplerAutoExportTest
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -557,59 +554,6 @@ public class SamplerExportTest {
     }
 
     @Test
-    public void exportsEveryStyleAndTextSizeAtTheStart() throws Exception {
-        SamplerExport.directory = directory;
-        var zip = directory.resolve("fd738e28.zip");
-        FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.LARGE));
-        System.setProperty(AUTO_EXPORT, "fd738e28.zip");
-        try {
-            var root = startAndroidDark();
-            FxTester.waitFor(120, TimeUnit.SECONDS, () -> isWritten(zip));
-            assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "renamed when whole");
-            FxTester.runAndWait(() -> {
-                var shell = (Shell) root.getContent();
-                assertEquals("Showcase", shell.getSelectedTab().getText());
-                assertFalse(shell.getCurrentPage() instanceof SettingsPage);
-                assertEquals(TextSize.LARGE, TextSize.selectedProperty().get());
-                assertEquals("android-dark", MobileTheme.getName());
-                assertTrue(root.lookupAll(".snackbar").isEmpty());
-            });
-            try (var file = new ZipFile(zip.toFile())) {
-                var names = file.stream().map(ZipEntry::getName).toList();
-                var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
-                assertTrue(manifest.contains("    \"textSizes\": \"SMALLEST,DEFAULT,LARGE,LARGER,LARGEST\",\n"), manifest);
-                assertTrue(manifest.contains("    \"textScalesAndroid\": \"0.8,1,1.3,1.5,2\",\n"), manifest);
-                assertTrue(manifest.contains("    \"autoExport\": \"fd738e28.zip\",\n"), manifest);
-                assertFalse(manifest.contains("\"textSize\""), manifest);
-                var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
-                for (String size : List.of("smallest", "default", "large", "larger", "largest")) {
-                    for (String style : SamplerExport.STYLES) {
-                        assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
-                        assertTrue(pages.contains(size + "/" + style + "/showcase.png"), size + "/" + style);
-                        assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
-                        // the test pages and the demos' intros too, as only dev mode runs it
-                        for (var page : SamplerPages.all()) {
-                            String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
-                            assertTrue(pages.contains(name), name);
-                        }
-                    }
-                }
-                assertEquals(20 * (3 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
-            }
-
-            // the next start finds the zip in place
-            var written = Files.getLastModifiedTime(zip);
-            var again = startAndroidDark();
-            FxTester.waitOut(javafx.util.Duration.seconds(1));
-            assertEquals(written, Files.getLastModifiedTime(zip));
-            FxTester.runAndWait(() -> assertEquals("Showcase", ((Shell) again.getContent()).getSelectedTab().getText()));
-        } finally {
-            System.clearProperty(AUTO_EXPORT);
-            FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
-        }
-    }
-
-    @Test
     public void exportsThePillUnder3ButtonNavigation() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark(MobileOs.IOS, new Insets(59, 0, 34, 0));
@@ -647,38 +591,6 @@ public class SamplerExportTest {
     }
 
     @Test
-    public void waitsOnAPhoneUntilTheWindowFillsTheScreen() throws Exception {
-        SamplerExport.directory = directory;
-        var zip = directory.resolve("fd738e28.zip");
-        var screen = SamplerExport.screen;
-        SamplerExport.screen = () -> new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, 900);
-        System.setProperty(AUTO_EXPORT, "fd738e28.zip");
-        try {
-            var root = startAndroidDark(MobileOs.ANDROID, new Insets(26, 0, 0, 0));
-            FxTester.waitOut(javafx.util.Duration.seconds(1));
-            assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "not at a smaller window's size");
-
-            FxTester.runAndWait(() -> {
-                var scene = root.getScene();
-                SamplerExport.screen = () -> new Rectangle2D(0, 0, scene.getWidth(), scene.getHeight());
-                root.requestLayout();
-            });
-            // the navigation bar's inset after the start, as on an S20
-            FxTester.waitFor(10, TimeUnit.SECONDS, () -> Files.exists(directory.resolve("fd738e28.zip.part")));
-            FxTester.runAndWait(() -> host.setSafeArea(new Insets(26, 0, 48, 0)));
-            FxTester.waitFor(120, TimeUnit.SECONDS, () -> isWritten(zip));
-            try (var file = new ZipFile(zip.toFile())) {
-                var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
-                assertTrue(manifest.contains("    \"window\": \"393x852\",\n"), manifest);
-                assertTrue(manifest.contains("\",\n    \"safeArea\": \"26,0,48,0\",\n"), manifest);
-            }
-        } finally {
-            SamplerExport.screen = screen;
-            System.clearProperty(AUTO_EXPORT);
-        }
-    }
-
-    @Test
     public void exportsNothingForAPath() throws Exception {
         SamplerExport.directory = directory;
         Files.createDirectories(directory.resolve("pages"));
@@ -695,7 +607,7 @@ public class SamplerExportTest {
     }
 
     // once its end is written
-    private static boolean isWritten(Path zip) {
+    static boolean isWritten(Path zip) {
         try (var file = new ZipFile(zip.toFile())) {
             return true;
         } catch (IOException e) {
@@ -703,11 +615,11 @@ public class SamplerExportTest {
         }
     }
 
-    private static MobileRoot startAndroidDark() throws Exception {
+    static MobileRoot startAndroidDark() throws Exception {
         return startAndroidDark(MobileOs.current(), new Insets(26, 0, 0, 0));
     }
 
-    private static MobileRoot startAndroidDark(MobileOs system, Insets safeArea) throws Exception {
+    static MobileRoot startAndroidDark(MobileOs system, Insets safeArea) throws Exception {
         return startAndroidDark(new Sampler(system), safeArea);
     }
 
@@ -788,14 +700,14 @@ public class SamplerExportTest {
 
     private Path export(MobileRoot root, Button button) throws Exception {
         FxTester.runAndWait(button::fire);
-        FxTester.waitFor(120, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> root.lookupAll(".snackbar").stream()
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> root.lookupAll(".snackbar").stream()
                 .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved "))));
         return SamplerExport.directory.resolve("sampler-pages.zip");
     }
 
-    private static FakeHost host;
-    private static final String AUTO_EXPORT = "mobilefx.sampler.autoExport";
-    private static final List<SamplerPage> DEMOS = SamplerPages.all().stream().filter(SamplerPage::isDemo).toList();
+    static FakeHost host;
+    static final String AUTO_EXPORT = "mobilefx.sampler.autoExport";
+    static final List<SamplerPage> DEMOS = SamplerPages.all().stream().filter(SamplerPage::isDemo).toList();
     private static final List<SamplerPage> CATALOG = SamplerPages.all().stream()
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
     private static final List<SamplerPage> CATALOG_DEMOS = CATALOG.stream().filter(SamplerPage::isDemo).toList();

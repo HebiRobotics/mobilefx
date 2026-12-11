@@ -11,7 +11,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -145,7 +144,7 @@ public class ShellTopAppBarTransparentTest {
 
     // The area placed the content twice in each pass, below the bar and then up under it, which asked for the next
     // layout, so the page pulsed at the display's rate with nothing changing
-    @Test
+    @FxTest
     public void pushedPageRests() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var shell = FxTester.runAndWait(() -> {

@@ -19,7 +19,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,11 +74,11 @@ public class SwipeRowTest {
                 flick(row);
                 assertTrue(swipe.isOpen(), platform + " open after the flick");
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> row.getTranslateX() == -width));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> row.getTranslateX() == -width));
 
             double left = closeAndSample(swipe, row);
             assertTrue(left < -1, "the spring is still " + left + " px out after " + SAMPLE_MILLIS + " ms");
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> row.getTranslateX() == 0));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> row.getTranslateX() == 0));
         }
     }
 

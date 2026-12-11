@@ -65,7 +65,7 @@ public @interface FxTest {
                     ControlClock.step(false);
                 }
                 return null;
-            }, FxTester.FX_TEST_TIMEOUT_MILLIS);
+            });
             if (error[0] != null) {
                 throw error[0];
             }

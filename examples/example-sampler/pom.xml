@@ -192,6 +192,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- the classes spread over two test JVMs: a third and fourth were slower on two cores, more than
+                         four on 32 threads (each renders in software and takes up to 2 GB) -->
+                    <forkCount>2</forkCount>
                     <systemPropertyVariables>
                         <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
                         <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>

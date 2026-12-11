@@ -32,7 +32,6 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
@@ -42,7 +41,6 @@ import us.hebi.mobilefx.testing.Touch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,7 +70,7 @@ public class TooltipPressTest {
     }
 
     // the tooltip as a layer entry under a root, plain JavaFX without one
-    @Test
+    @FxTest
     public void rootShowsItOnItsTooltipLayer() throws Exception {
         var plainFired = new AtomicInteger();
         var plain = button(plainFired);
@@ -110,7 +108,7 @@ public class TooltipPressTest {
         int rootLayouts = page.root.layouts;
 
         FxTester.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
         FxTester.waitForEvents();
         var shownAtEnd = new CompletableFuture<Boolean>();
         FxTester.runAndWait(() -> {
@@ -136,8 +134,9 @@ public class TooltipPressTest {
             assertEquals(0, fired.get(), "the long press does not fire");
             assertNotNull(inScene(button), "until a while after the release");
         });
-        assertTrue(shownAtEnd.get(5, TimeUnit.SECONDS), "for 1.5 s after the release");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isShown(button)));
+        FxTester.waitFor(shownAtEnd::isDone);
+        assertTrue(shownAtEnd.get(), "for 1.5 s after the release");
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !isShown(button)));
         FxTester.waitForEvents();
         assertEquals(List.of("showing", "shown", "hiding", "hidden"), events);
         assertEquals(layouts, page.content.layouts, "the page was not laid out");
@@ -245,14 +244,14 @@ public class TooltipPressTest {
 
     // The library's choice: iOS gets Android's long-press tooltip, which UIKit does not have. By
     // an iPhone's finger, whose long press glass reports as a right press and whose lift then has no release.
-    @Test
+    @FxTest
     public void iosShowsItOnALongPress() throws Exception {
         var fired = new AtomicInteger();
         var button = button(fired);
         var page = page(MobileOs.IOS, 100, button);
         var finger = FxTester.runAndWait(() -> new TouchHoldTest.Finger(button.getScene()));
         FxTester.runAndWait(() -> finger.down(center(button)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
         FxTester.waitForEvents();
         var shownAtEnd = new CompletableFuture<Boolean>();
         FxTester.runAndWait(() -> {
@@ -273,12 +272,13 @@ public class TooltipPressTest {
             assertFalse(button.isArmed());
             assertTrue(isShown(button), "until a while after the release");
         });
-        assertTrue(shownAtEnd.get(5, TimeUnit.SECONDS), "for 1.5 s after the release");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isShown(button)));
+        FxTester.waitFor(shownAtEnd::isDone);
+        assertTrue(shownAtEnd.get(), "for 1.5 s after the release");
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !isShown(button)));
 
         // back hides it, and a tap still fires
         FxTester.runAndWait(() -> finger.down(center(button)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
         FxTester.runAndWait(() -> {
             finger.lift();
             assertTrue(page.root.back(), "back");
@@ -303,7 +303,7 @@ public class TooltipPressTest {
                 finger.down(center(button));
             });
             try {
-                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
                 FxTester.runAndWait(() -> {
                     finger.lift();
                     assertTrue(MobileRoot.of(button).back());
@@ -340,7 +340,7 @@ public class TooltipPressTest {
             FxTester.runAndWait(() -> button.getScene().getStylesheets().remove(TOOLTIPS_OFF));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> finger.down(center(button)));
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
             FxTester.runAndWait(() -> {
                 finger.lift();
                 assertEquals(1, fired.get(), platform + " the long press does not fire");
@@ -376,17 +376,17 @@ public class TooltipPressTest {
             var finger = FxTester.runAndWait(() -> new TouchHoldTest.Finger(plain.getScene()));
 
             FxTester.runAndWait(() -> finger.down(center(withMenu)));
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !page.root.getLayer(Layer.MENU).children().isEmpty()));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> !page.root.getLayer(Layer.MENU).children().isEmpty()));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertTrue(tooltips.isEmpty(), platform + " the menu, no tooltip");
                 finger.lift();
                 assertTrue(page.root.back());
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> page.root.getLayer(Layer.MENU).children().isEmpty()));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> page.root.getLayer(Layer.MENU).children().isEmpty()));
 
             FxTester.runAndWait(() -> finger.down(center(held)));
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+            FxTester.waitFor(() -> longPresses.get() > 0);
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertTrue(tooltips.isEmpty(), platform + " the Gestures' long press, no tooltip");
@@ -408,7 +408,7 @@ public class TooltipPressTest {
                 }
                 finger.down(center(plain));
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(plain)));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(plain)));
             FxTester.runAndWait(() -> {
                 finger.lift();
                 assertTrue(page.root.back());
@@ -458,7 +458,7 @@ public class TooltipPressTest {
     }
 
     // The 1.5 s after the release were a PauseTransition, which pulsed in every frame while the tooltip stood still
-    @Test
+    @FxTest
     public void restsWhileItStays() throws Exception {
         var button = button(new AtomicInteger());
         var page = page(MobileOs.ANDROID, 100, button);
@@ -468,13 +468,13 @@ public class TooltipPressTest {
         int pulses = Pulses.countPulses(page.root.getScene(), Duration.millis(300));
         assertTrue(FxTester.runAndWait(() -> isShown(button)), "still shown");
         assertTrue(pulses <= 1, pulses + " pulses while it stays");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isShown(button)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !isShown(button)));
     }
 
     // shown and released, so it stays for 1.5 s
     private static void longPress(Button button) throws Exception {
         FxTester.runAndWait(() -> Touch.press(button));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> isShown(button)));
         FxTester.runAndWait(() -> Touch.release(button.getScene(), center(button).getX(), center(button).getY()));
     }
 

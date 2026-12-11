@@ -10,6 +10,7 @@ import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.ByteArrayOutputStream;
@@ -17,7 +18,6 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -55,14 +55,14 @@ public class LaunchPageTest {
         assertNull(FxTester.runAndWait(() -> root.lookup(".full-screen-cover .shell")), "no demo");
     }
 
-    @Test
+    @FxTest
     public void opensTheDemoByItsFileName() throws Exception {
         var root = start("page=native-maps\n");
         waitForLog("sampler: launch page Native Maps");
         assertNotNull(CatalogTest.openDemo(root));
     }
 
-    @Test
+    @FxTest
     public void opensTheDemoByItsExportName() throws Exception {
         var root = start("page=native-maps-demo\n");
         waitForLog("sampler: launch page Native Maps");
@@ -116,7 +116,7 @@ public class LaunchPageTest {
 
     // the line once the page shows, after the first layout
     private void waitForLog(String line) throws Exception {
-        FxTester.waitFor(10, TimeUnit.SECONDS, () -> printed().contains(line + "\n"));
+        FxTester.waitFor(() -> printed().contains(line + "\n"));
     }
 
     private String printed() {

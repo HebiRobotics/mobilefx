@@ -27,7 +27,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -282,7 +281,7 @@ public class CarouselTest {
             fire(carousel, MouseEvent.MOUSE_RELEASED, 270, 50);
             assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 1));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 1));
         FxTester.runAndWait(() -> assertEquals(0, left(carousel, 1), 0.5));
     }
 
@@ -294,7 +293,7 @@ public class CarouselTest {
             carousel.setSelectedIndex(2);
             assertEquals(337, left(carousel, 2), 0.5, "on its way");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> left(carousel, 2) == 0));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> left(carousel, 2) == 0));
         FxTester.runAndWait(() -> {
             carousel.getScene().getPreferences().setReducedMotion(true);
             carousel.setSelectedIndex(4);
@@ -412,7 +411,7 @@ public class CarouselTest {
             key(carousel, KeyCode.RIGHT);
             assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 2));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 2));
         FxTester.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
     }
 

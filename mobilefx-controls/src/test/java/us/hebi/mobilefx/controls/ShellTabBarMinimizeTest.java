@@ -19,8 +19,6 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -109,12 +107,12 @@ public class ShellTabBarMinimizeTest {
         var tabBar = FxTester.runAndWait(() -> (Region) shell.lookup(".tab-bar"));
         double whole = FxTester.runAndWait(() -> fill(tabBar).getWidth());
         FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 60));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
             var minimized = fill(tabBar);
             return Math.abs(minimized.getWidth() - minimized.getHeight()) < 0.5 && !shell.lookup("#tab-two").isVisible();
         }));
         FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 20));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
                 && shell.lookup("#tab-two .label").getOpacity() == 1));
     }
 

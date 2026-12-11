@@ -19,7 +19,6 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -341,14 +340,14 @@ public class PopoverTest {
             return shown;
         });
         var frame = popover.getBubble().getParent();
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !frame.isCache()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !frame.isCache()));
         FxTester.runAndWait(() -> {
             assertTrue(popover.isShowing(), "at rest");
             assertEquals(CacheHint.DEFAULT, frame.getCacheHint());
             popover.hide();
             assertTrue(frame.isCache(), "a texture while it shrinks");
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> popover.getParent() == null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> popover.getParent() == null));
         FxTester.runAndWait(() -> assertFalse(frame.isCache(), "after the hide"));
     }
 

@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -1241,7 +1240,7 @@ public class ListItemTest {
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "fades after a release");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> rest.equals(fill(row.getBackground()))));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> rest.equals(fill(row.getBackground()))));
 
         FxTester.runAndWait(() -> {
             press(row);
@@ -1252,7 +1251,7 @@ public class ListItemTest {
             row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
         assertEquals(rest, FxTester.runAndWait(() -> fill(row.getBackground())), "and stays gone");
 
         // a finger that leaves the slop sideways, before a scroll takes it
@@ -1301,7 +1300,7 @@ public class ListItemTest {
             row.setSelected(true);
             neighbor.setSelected(true);
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
+        FxTester.waitFor(() -> FxTester.runAndWait(() ->
                 !rest.equals(fill(row.getBackground())) && fill(row.getBackground()).equals(fill(neighbor.getBackground()))));
         FxTester.runAndWait(() -> {
             row.setSelected(false);

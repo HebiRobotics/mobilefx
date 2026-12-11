@@ -149,8 +149,8 @@ final class SamplerExport {
             Sampler.log("sampler: auto export " + name + " is there already");
             return false;
         }
-        var pages = SamplerPages.all();
-        var sizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
+        var pages = autoPages.get();
+        var sizes = autoSizes;
         var scene = shell.getScene();
         scene.addPostLayoutPulseListener(new Runnable() {
             @Override
@@ -765,6 +765,10 @@ final class SamplerExport {
 
     // the phone's screen, a test's own in its place
     static Supplier<Rectangle2D> screen = () -> Screen.getPrimary().getBounds();
+
+    // the pages and text sizes of the export at the start, a test's own in their place
+    static Supplier<List<SamplerPage>> autoPages = SamplerPages::all;
+    static List<TextSize> autoSizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
 
     // whether the screen turns to a page's lock, a phone's does, a test's own in its place
     static boolean turns = MobileOs.current() != MobileOs.DESKTOP;

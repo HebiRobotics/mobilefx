@@ -11,7 +11,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,7 +31,7 @@ public class PersistAppearanceTest {
         } catch (IllegalStateException alreadyRunning) {
             started.countDown();
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS));
+        started.await();
         Platform.setImplicitExit(false);
         FxTester.runAndWait(MobileFx::systemDarkProperty);
     }

@@ -32,7 +32,6 @@ import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -668,7 +667,7 @@ public class IndicatorTabPaneSkinTest {
             tabs.getSelectionModel().select(index);
         });
         // at rest for ten pulses
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
             int count = samples.size();
             return count > 20 && samples.subList(count - 10, count).stream().allMatch(sample -> sample[1] == samples.get(count - 1)[1]);
         }));

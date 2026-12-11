@@ -19,7 +19,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -140,7 +139,7 @@ public class AndroidStretchTest {
             }
 
         }.start());
-        done.get(10, TimeUnit.SECONDS);
+        done.get();
         assertTrue(ys.size() > 5 && ys.size() < MAX_PULSES, "recedes over " + ys.size() + " pulses");
         double direction = Math.signum(rest - ys.getFirst());
         for (int i = 1; i < ys.size(); i++) {

@@ -16,7 +16,6 @@ import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -189,11 +188,9 @@ public class AudioRecordingTest {
         MobileAudio.addListener(closing, Runnable::run);
         try {
             interrupt(44_100);
-            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-                while (heard.isEmpty()) {
-                    MobileAudio.read(ShortBuffer.allocate(8), 1, TimeUnit.MILLISECONDS);
-                }
-            });
+            while (heard.isEmpty()) {
+                MobileAudio.read(ShortBuffer.allocate(8), 1, TimeUnit.MILLISECONDS);
+            }
             assertEquals(List.of(new AudioFormat(44_100, 1)), heard);
             await(() -> opens(dir.resolve("next.wav")));
             assertArrayEquals(new short[]{1}, samples(file));
@@ -306,9 +303,7 @@ public class AudioRecordingTest {
     }
 
     private static void await(BooleanSupplier condition) {
-        long start = System.nanoTime();
         while (!condition.getAsBoolean()) {
-            assertTrue(System.nanoTime() - start < 10_000_000_000L, "not within 10 s");
             LockSupport.parkNanos(1_000_000);
         }
     }

@@ -28,7 +28,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -62,7 +61,7 @@ public class ChatPageTest {
         var page = show();
         var top = FxTester.runAndWait(() -> page.getList().getItems().getFirst());
         FxTester.runAndWait(() -> page.getList().scrollTo(0));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> page.getList().getItems().getFirst() != top));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> page.getList().getItems().getFirst() != top));
         FxTester.settle(page.getList().getScene());
         FxTester.runAndWait(() -> {
             assertNotEquals(top, page.getList().getItems().getFirst(), "an older day above");
@@ -70,7 +69,7 @@ public class ChatPageTest {
             assertEquals(flowY, cell(page, top).localToScene(0, 0).getY(), 0.5, "the first row where the jump put it");
         });
         // a day each time the start shows
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
             page.getList().scrollTo(0);
             return page.getList().getItems().stream().filter(row -> row.kind() == Kind.DAY).count() == 6;
         }));

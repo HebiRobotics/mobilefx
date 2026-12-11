@@ -17,7 +17,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -358,7 +357,7 @@ public class ProgressSkinsTest {
                 assertEquals(still, parts(bar) + parts(indicator), platform.name() + " below the viewport");
                 scroll.setVvalue(1);
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !still.equals(parts(bar) + parts(indicator))));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> !still.equals(parts(bar) + parts(indicator))));
         }
     }
 

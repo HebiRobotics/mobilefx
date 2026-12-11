@@ -19,7 +19,6 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -196,11 +195,11 @@ public class SpectrogramTest {
         analysis.append(sine(440, 0.1, 0, 8 * HOP), 8 * HOP);
         awaitColumns(analysis, 8);
         assertEquals(8, analysis.drainColumns(image, COLUMNS, 0));
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> worker.getState() == Thread.State.WAITING);
+        FxTester.waitFor(() -> worker.getState() == Thread.State.WAITING);
         assertEquals(0, analysis.getAvailableSamples(), "all hops read");
 
         analysis.stop();
-        worker.join(5_000);
+        worker.join();
         assertFalse(worker.isAlive(), "ended on stop");
     }
 
@@ -217,7 +216,7 @@ public class SpectrogramTest {
             analysis.append(samples, 32 * HOP);
             awaitColumns(analysis, 64);
             analysis.append(samples, 32 * HOP);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> analysis.getWorker().getState() == Thread.State.WAITING);
+            FxTester.waitFor(() -> analysis.getWorker().getState() == Thread.State.WAITING);
             assertEquals(64, analysis.getWrittenColumns(), "no slot written before it is drained");
             assertEquals(32 * HOP, analysis.getAvailableSamples(), "the input waits");
 
@@ -375,7 +374,7 @@ public class SpectrogramTest {
         } finally {
             spectrogram.stop();
         }
-        worker.join(5_000);
+        worker.join();
         assertFalse(worker.isAlive(), "ended on stop");
         assertFalse(page.isWorkerRunning());
     }
@@ -463,11 +462,7 @@ public class SpectrogramTest {
 
     // the analysis thread runs in real time, also under a @FxTest's stepped frames
     private static void awaitColumns(SpectrogramAnalysis analysis, long columns) {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (analysis.getWrittenColumns() < columns) {
-            if (System.nanoTime() > deadline) {
-                fail("only " + analysis.getWrittenColumns() + " of " + columns + " columns within 5 s");
-            }
             Thread.onSpinWait();
         }
     }

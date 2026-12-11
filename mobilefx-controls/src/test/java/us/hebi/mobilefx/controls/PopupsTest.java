@@ -38,12 +38,12 @@ import javafx.scene.robot.Robot;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -537,7 +537,7 @@ public class PopupsTest {
         assertEquals(List.of(), warnings);
     }
 
-    @Test
+    @FxTest
     public void comboBoxListScrollsWithoutPicking() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
@@ -547,7 +547,7 @@ public class PopupsTest {
             var cell = FxTester.runAndWait(() -> cell(list, 5));
             var center = FxTester.runAndWait(() -> dragUp(cell));
             // held still, so no fling outlives the test
-            Thread.sleep(150);
+            FxTester.advance(Duration.millis(150));
             FxTester.runAndWait(() -> {
                 fire(cell, MouseEvent.MOUSE_DRAGGED, center, -DRAG);
                 fire(cell, MouseEvent.MOUSE_RELEASED, center, -DRAG);
@@ -779,7 +779,7 @@ public class PopupsTest {
 
     // A View's click: the button is pressed while held and opens its menu when the finger lifts on the button, not
     // where the finger slid off it or scrolled the page
-    @Test
+    @FxTest
     public void androidMenuOpensAtTheLift() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
             var button = FxTester.runAndWait(() -> {
@@ -812,7 +812,7 @@ public class PopupsTest {
                 slide(scene, onButton, onButton.add(0, -DRAG));
             });
             // held still, so no fling outlives the test
-            Thread.sleep(150);
+            FxTester.advance(Duration.millis(150));
             FxTester.runAndWait(() -> {
                 Touch.drag(scene, onButton.getX(), onButton.getY() - DRAG);
                 Touch.release(scene, onButton.getX(), onButton.getY() - DRAG);

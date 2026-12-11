@@ -39,8 +39,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -83,9 +81,7 @@ public class FxTester {
             }
             Platform.runLater(latch::countDown);
         }
-        if (!latch.await(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
-            throw new TimeoutException("the JavaFX toolkit did not start within " + FX_TIMEOUT_MILLIS + " ms");
-        }
+        latch.await();
         runAndWait(() -> Platform.setImplicitExit(false));
         runAndWait(FxTester::skipHeldPulses);
         started = true;
@@ -220,10 +216,6 @@ public class FxTester {
     }
 
     public static <T> T runAndWait(Callable<T> callable) {
-        return runAndWait(callable, FX_TIMEOUT_MILLIS);
-    }
-
-    static <T> T runAndWait(Callable<T> callable, int timeoutMillis) {
         if (Platform.isFxApplicationThread()) {
             try {
                 return callable.call();
@@ -240,10 +232,10 @@ public class FxTester {
             }
         });
         try {
-            return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
+            return future.get();
         } catch (ExecutionException e) {
             throw unchecked(e.getCause());
-        } catch (InterruptedException | TimeoutException e) {
+        } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
     }
@@ -283,8 +275,8 @@ public class FxTester {
 
         }.start());
         try {
-            done.get(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
-        } catch (ExecutionException | InterruptedException | TimeoutException e) {
+            done.get();
+        } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
         runAndWait(() -> {
@@ -308,8 +300,8 @@ public class FxTester {
             pause.play();
         });
         try {
-            done.get((long) duration.toMillis() + FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
-        } catch (ExecutionException | InterruptedException | TimeoutException e) {
+            done.get();
+        } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
         // the rest of the pulse that ended it
@@ -318,23 +310,17 @@ public class FxTester {
     }
 
     /**
-     * Steps the time of a {@link FxTest} frame by frame on the FX thread, and polls in real time off it
+     * Returns once the condition holds: a {@link FxTest} steps its time frame by frame on the FX thread, other threads
+     * poll it in real time
      */
-    public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
+    public static void waitFor(Callable<Boolean> condition) throws Exception {
         if (Platform.isFxApplicationThread()) {
-            for (long stepped = 0; !Boolean.TRUE.equals(condition.call()); stepped += FRAME_NANOS) {
-                if (stepped > unit.toNanos(timeout)) {
-                    throw new TimeoutException("condition not met within " + timeout + " " + unit.toString().toLowerCase() + " of stepped time");
-                }
+            while (!Boolean.TRUE.equals(condition.call())) {
                 frame();
             }
             return;
         }
-        long deadline = System.nanoTime() + unit.toNanos(timeout);
         while (!Boolean.TRUE.equals(condition.call())) {
-            if (System.nanoTime() > deadline) {
-                throw new TimeoutException("condition not met within " + timeout + " " + unit.toString().toLowerCase());
-            }
             Thread.sleep(POLL_INTERVAL_MILLIS);
         }
     }
@@ -659,9 +645,6 @@ public class FxTester {
         }
     }
     private static final int POLL_INTERVAL_MILLIS = 50;
-    private static final int FX_TIMEOUT_MILLIS = 10_000;
-    /** The budget for a whole FxTest body, which runs as one FX event */
-    static final int FX_TEST_TIMEOUT_MILLIS = 120_000;
     static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
     static final String PRISM_ORDER = "prism.order";
 

@@ -39,7 +39,7 @@ public class SpectrogramUploadTest {
             view.start(RATE);
             new Meter(view, stage, result).start();
         });
-        String line = result.get(60, TimeUnit.SECONDS);
+        String line = result.get();
         System.out.println("spectrogram upload: " + line);
         Platform.exit();
     }

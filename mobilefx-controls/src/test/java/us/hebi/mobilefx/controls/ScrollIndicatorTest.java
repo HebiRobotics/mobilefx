@@ -14,12 +14,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.Arrays;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -123,7 +121,7 @@ public class ScrollIndicatorTest {
 
     // The 600 ms before the bar fades were a PauseTransition, which pulsed in every frame after each scroll. A wheel
     // scrolls here, a finger's drag also starts the stock skin's 1 s timeline.
-    @Test
+    @FxTest
     public void barRestsUntilItFades() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var rows = new VBox();
@@ -148,7 +146,7 @@ public class ScrollIndicatorTest {
             int pulses = Pulses.countPulses(scene, Duration.millis(300));
             assertEquals(1, FxTester.runAndWait(() -> bar(scroll).getOpacity()), platform + " shown");
             assertTrue(pulses <= 1, platform + " " + pulses + " pulses until the bar fades");
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> bar(scroll).getOpacity() == 0));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> bar(scroll).getOpacity() == 0));
         }
     }
 

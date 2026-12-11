@@ -38,7 +38,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -618,7 +617,7 @@ public class ScrollingSkinsTest {
                     fire(target, MouseEvent.MOUSE_RELEASED, 200);
                 }
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> contents.stream()
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> contents.stream()
                     .allMatch(content -> stretch(content) == 1 && shift(content) == 0)));
         }
     }

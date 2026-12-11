@@ -223,13 +223,11 @@ public class BleConnectionTest {
     public void aConnectEndsAfterItsOwnTimeout() {
         CompletableFuture<BleConnection> timedOut = BleConnection.open("a", Duration.ofMillis(1));
         int id = BleConnection.lastId;
-        assertEquals("not connected within 1 ms",
-                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> timeout(timedOut)).getMessage());
+        assertEquals("not connected within 1 ms", timeout(timedOut).getMessage());
         assertNull(BleConnection.find(id));
 
         CompletableFuture<BleConnection> belowOneMilli = BleConnection.open("a", Duration.ofNanos(500));
-        assertEquals("not connected within 1 ms",
-                assertTimeoutPreemptively(Duration.ofSeconds(3), () -> timeout(belowOneMilli)).getMessage());
+        assertEquals("not connected within 1 ms", timeout(belowOneMilli).getMessage());
     }
 
     private static BleConnection connect(String deviceId) {

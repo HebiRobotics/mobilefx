@@ -396,7 +396,7 @@ public class CatalogTest {
     }
 
     // a demo opens full screen from its row, back pops inside it, then closes it over the catalog
-    @Test
+    @FxTest
     public void backPopsInsideTheDemoThenClosesIt() throws Exception {
         var root = startSampler(393, 852);
         var shell = (Shell) root.getContent();
@@ -471,7 +471,7 @@ public class CatalogTest {
     }
 
     // Onboarding pushed on a phone goes back to the Showcase at its end
-    @Test
+    @FxTest
     public void onboardingOnAPhoneEndsBackAtTheShowcase() throws Exception {
         var phone = startSampler(393, 852);
         var phoneShell = (Shell) phone.getContent();
@@ -686,7 +686,7 @@ public class CatalogTest {
     }
 
     // a card's demo is an app of its own over the Showcase, also on a tablet
-    @Test
+    @FxTest
     public void aCardStillOpensFullScreen() throws Exception {
         var root = startSampler(1180, 820);
         var shell = (Shell) root.getContent();

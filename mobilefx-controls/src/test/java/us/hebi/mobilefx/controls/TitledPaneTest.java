@@ -16,7 +16,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -186,7 +185,7 @@ public class TitledPaneTest {
     }
 
     private static void settle(DisclosureTitledPaneSkin skin, double target) throws Exception {
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> skin.getExpansion() == target));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> skin.getExpansion() == target));
         FxTester.waitForEvents();
     }
 

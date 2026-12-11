@@ -31,7 +31,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -166,7 +165,7 @@ public class MotionSkinTest {
             assertTrue(created.offset.isRunning(), "the curve");
             return created;
         });
-        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !skin.offset.isRunning()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !skin.offset.isRunning()));
         FxTester.runAndWait(() -> {
             assertEquals(20, skin.part.getTranslateX());
             var root = skin.getSkinnable().getParent();
@@ -206,7 +205,7 @@ public class MotionSkinTest {
                     assertEquals(scheme != MobileTheme.AndroidMotion.VIEWS, created.effects.isRunning(), what);
                     return created;
                 });
-                FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
                 FxTester.runAndWait(() -> {
                     assertEquals(20, skin.spatial.get(), what);
                     assertEquals(20, skin.effects.get(), what);

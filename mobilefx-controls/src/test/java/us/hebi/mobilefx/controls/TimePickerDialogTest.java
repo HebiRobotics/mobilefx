@@ -20,7 +20,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.text.Text;
-import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -571,7 +570,7 @@ public class TimePickerDialogTest {
     // The window resized while the dialog shows, and the arrangement in the first frame at the size it settles in,
     // which must be the one it settles in. The headless window resizes when it gets to it, under load past a couple
     // of pulses.
-    private static String rotate(Page page, TimePickerDialog dialog, double width, double height, boolean widthFirst) {
+    private static String rotate(Page page, TimePickerDialog dialog, double width, double height, boolean widthFirst) throws Exception {
         var firsts = new HashMap<Dimension2D, String>();
         Runnable pulsed = () -> firsts.putIfAbsent(new Dimension2D(page.scene.getWidth(), page.scene.getHeight()), arrangement(dialog));
         FxTester.runAndWait(() -> {
@@ -585,7 +584,8 @@ public class TimePickerDialogTest {
                 window.setWidth(width);
             }
         });
-        FxTester.waitOut(Duration.millis(300));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> page.scene.getWidth() == width && page.scene.getHeight() == height));
+        FxTester.waitForEvents();
         return FxTester.runAndWait(() -> {
             page.scene.removePostLayoutPulseListener(pulsed);
             var size = new Dimension2D(page.scene.getWidth(), page.scene.getHeight());

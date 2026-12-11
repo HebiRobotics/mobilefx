@@ -8,7 +8,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,7 +38,7 @@ public class FxThreadTest {
     public void postsFromAnotherThread() throws Exception {
         var ranOnFx = new CompletableFuture<Boolean>();
         FxThread.onFx(() -> ranOnFx.complete(Platform.isFxApplicationThread()));
-        assertTrue(ranOnFx.get(10, TimeUnit.SECONDS));
+        assertTrue(ranOnFx.get());
     }
 
     @Test

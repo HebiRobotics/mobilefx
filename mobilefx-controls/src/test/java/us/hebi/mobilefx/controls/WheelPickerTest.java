@@ -27,7 +27,6 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -357,7 +356,7 @@ public class WheelPickerTest {
             picker.fireEvent(mouse(picker, MouseEvent.MOUSE_RELEASED, middle + 64));
             assertEquals(0, picker.getSelectedIndex(), "still turning");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
     @FxTest
@@ -677,7 +676,7 @@ public class WheelPickerTest {
             assertEquals(Animation.Status.RUNNING, skin.offset.getStatus(), "springs onto the row");
             assertEquals(0, picker.getSelectedIndex(), "still turning");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == 2));
     }
 
     @FxTest
@@ -695,7 +694,7 @@ public class WheelPickerTest {
             flick(picker, 1000, 30, 1, 0);
             assertEquals(0, picker.getSelectedIndex(), "still spinning");
         });
-        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> picker.getSelectedIndex() == expected));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() == expected));
         FxTester.runAndWait(() -> {
             var skin = (WheelPickerSkin<?>) picker.getSkin();
             assertEquals(Animation.Status.STOPPED, skin.spin.getStatus());
@@ -901,7 +900,7 @@ public class WheelPickerTest {
                 FxTester.runAndWait(() -> flick(picker, speed, 30, 1, 0));
                 String gesture = platform + " at " + speed + " px/s on " + count + " rows";
                 assertTrue(FxTester.runAndWait(() -> running(skin)), gesture + " moves by itself");
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> picker.getSelectedIndex() != 0));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> picker.getSelectedIndex() != 0));
                 FxTester.runAndWait(() -> {
                     assertFalse(running(skin), gesture + " at rest");
                     assertEquals(picker.getSelectedIndex(), skin.offset.getValue(), 0, gesture + " on its row");

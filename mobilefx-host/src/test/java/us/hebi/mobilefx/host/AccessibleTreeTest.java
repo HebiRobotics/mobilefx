@@ -53,7 +53,6 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -80,7 +79,7 @@ public class AccessibleTreeTest {
         } catch (IllegalStateException alreadyRunning) {
             started.countDown();
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS));
+        started.await();
         Platform.setImplicitExit(false);
     }
 
@@ -741,7 +740,7 @@ public class AccessibleTreeTest {
             }
         });
         try {
-            return result.get(10, TimeUnit.SECONDS);
+            return result.get();
         } catch (Exception e) {
             throw new AssertionError(e);
         }

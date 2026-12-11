@@ -13,7 +13,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -98,7 +97,7 @@ public class CubicBezierTest {
             assertEquals(100, rejected.getTranslateX());
             assertTrue(overshoot.getTranslateX() < 100, "starts a transition");
         });
-        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> overshoot.getTranslateX() == 100));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> overshoot.getTranslateX() == 100));
         // the curve peaks at 1.053, which a pulse every 16 ms nearly hits in the flat top
         assertEquals(105.3, max[0], 0.5);
     }

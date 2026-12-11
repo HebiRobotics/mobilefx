@@ -403,7 +403,7 @@ public class WebEngineTest {
         var busy = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
-                busy.await(10, TimeUnit.SECONDS);
+                busy.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

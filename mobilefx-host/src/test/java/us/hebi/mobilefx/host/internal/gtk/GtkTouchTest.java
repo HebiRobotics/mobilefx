@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static com.sun.glass.events.MouseEvent.*;
@@ -39,7 +38,7 @@ public class GtkTouchTest {
         } catch (IllegalStateException alreadyRunning) {
             started.countDown();
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS));
+        started.await();
         Platform.setImplicitExit(false);
     }
 
@@ -195,7 +194,7 @@ public class GtkTouchTest {
             }
         });
         try {
-            return result.get(10, TimeUnit.SECONDS);
+            return result.get();
         } catch (Exception e) {
             throw new AssertionError(e);
         }

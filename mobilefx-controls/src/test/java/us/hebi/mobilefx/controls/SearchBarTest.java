@@ -12,8 +12,6 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -108,7 +106,7 @@ public class SearchBarTest {
             FxTester.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
             if (platform == MobileOs.IOS) {
                 // open and laid out with the field beside it
-                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() >= 11 + 44 - 0.5
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> cancel(control).getWidth() >= 11 + 44 - 0.5
                         && Math.abs(control.getWidth() - cancel(control).getWidth() - field(control).getWidth()) <= 1));
                 // the 44 pt round button 11 pt beside the field, measured on the iPhone 14 Pro, iOS 27
                 FxTester.runAndWait(() -> {
@@ -140,9 +138,9 @@ public class SearchBarTest {
             return result;
         }, 393, 200);
         FxTester.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() > 40));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> cancel(control).getWidth() > 40));
         FxTester.runAndWait(() -> fire(cancel(control)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() == 0));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> cancel(control).getWidth() == 0));
         FxTester.runAndWait(() -> {
             assertNotSame(control.getEditor(), scene.getFocusOwner());
             assertFalse(control.getEditor().isFocused());

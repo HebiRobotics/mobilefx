@@ -42,7 +42,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -478,7 +477,7 @@ public class ShellNavigationTest {
             var two = FxTester.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
             // the scheme's own change of the insets
             double collapsed = scheme == MobileTheme.AndroidMotion.VIEWS ? 0 : 28;
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(
+            FxTester.waitFor(() -> FxTester.runAndWait(
                     () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
             FxTester.finishTransitions();
             FxTester.runAndWait(() -> {
@@ -492,7 +491,7 @@ public class ShellNavigationTest {
                 select(shell, "Two");
             });
             if (scheme != MobileTheme.AndroidMotion.VIEWS) {
-                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> events.stream()
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> events.stream()
                         .anyMatch(event -> event.getPropertyName().equals("-fx-background-insets"))));
                 FxTester.runAndWait(() -> {
                     var grown = events.stream().filter(event -> event.getPropertyName().equals("-fx-background-insets"))
@@ -504,7 +503,7 @@ public class ShellNavigationTest {
                 });
                 // whole again with the Views scheme, also the one that was still shrinking
                 var one = FxTester.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
-                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(
+                FxTester.waitFor(() -> FxTester.runAndWait(
                         () -> one.getBackground().getFills().getLast().getInsets().getLeft() < 0.01));
             }
         }
@@ -1447,7 +1446,7 @@ public class ShellNavigationTest {
             assertEquals(CacheHint.SCALE, incoming.getCacheHint());
             return incoming;
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(view.getParent()).size() == 1));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> shown(view.getParent()).size() == 1));
         FxTester.runAndWait(() -> {
             assertEquals(1, view.getScaleX(), "there");
             assertFalse(view.isCache(), "not cached at rest");

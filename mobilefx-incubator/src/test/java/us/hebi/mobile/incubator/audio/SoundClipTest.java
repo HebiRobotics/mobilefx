@@ -14,7 +14,6 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -142,7 +141,7 @@ public class SoundClipTest {
         };
         try {
             assertSame(failure, assertThrows(IOException.class, () -> SoundClip.load(SOURCE)));
-            ExecutionException e = assertThrows(ExecutionException.class, () -> SoundClip.loadAsync(SOURCE).get(10, TimeUnit.SECONDS));
+            ExecutionException e = assertThrows(ExecutionException.class, () -> SoundClip.loadAsync(SOURCE).get());
             assertSame(failure, e.getCause());
         } finally {
             DesktopSoundClip.players = players;
@@ -152,9 +151,9 @@ public class SoundClipTest {
     @Test
     public void aLoadAsyncCompletesWithTheClip() throws IOException {
         withFake(fake -> {
-            try (SoundClip clip = SoundClip.loadAsync(SOURCE).get(10, TimeUnit.SECONDS)) {
+            try (SoundClip clip = SoundClip.loadAsync(SOURCE).get()) {
                 clip.play();
-            } catch (InterruptedException | ExecutionException | java.util.concurrent.TimeoutException e) {
+            } catch (InterruptedException | ExecutionException e) {
                 throw new AssertionError(e);
             }
             assertEquals(List.of("play 1.0 0.0 1.0 0.0 1 0", "stop"), fake.calls);

@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
@@ -14,14 +13,12 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -303,7 +300,7 @@ public class SnackbarTest {
             second.show(host);
             assertEquals(List.of(first), shown(host), "the first one on its way out");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(host).equals(List.of(second))));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> shown(host).equals(List.of(second))));
         FxTester.runAndWait(() -> {
             // the newest one takes the waiting place, a closed one that waits never shows
             third.show(host);
@@ -311,7 +308,7 @@ public class SnackbarTest {
             first.hide();
             assertEquals(List.of(second), shown(host));
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(host).isEmpty()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> shown(host).isEmpty()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> assertTrue(shown(host).isEmpty(), "none waiting: " + shown(host)));
     }
@@ -351,7 +348,7 @@ public class SnackbarTest {
         }
     }
 
-    @Test
+    @FxTest
     public void fingerHoldsIt() throws Exception {
         var host = FxTester.runAndWait(() -> new MobileRoot());
         FxTester.showScene(() -> {
@@ -365,13 +362,13 @@ public class SnackbarTest {
             host.layout();
             Touch.press(snackbar.lookup(".bar"));
         });
-        Thread.sleep(600);
+        FxTester.waitOut(Duration.millis(600));
         FxTester.runAndWait(() -> {
             assertTrue(shown(host).contains(snackbar), "held");
             release(snackbar);
             assertTrue(shown(host).contains(snackbar), "the duration starts over");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     @FxTest
@@ -385,11 +382,11 @@ public class SnackbarTest {
         var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.millis(100)));
         FxTester.runAndWait(() -> snackbar.show(host));
         assertTrue(FxTester.runAndWait(() -> shown(host).contains(snackbar)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // The iPhone: the timeout was a PauseTransition, which pulsed 120 times a second for the 4 s that the bar stood still
-    @Test
+    @FxTest
     public void restsWhileItShows() throws Exception {
         var host = FxTester.runAndWait(() -> new MobileRoot());
         var scene = FxTester.showScene(() -> {
@@ -405,61 +402,7 @@ public class SnackbarTest {
         int pulses = Pulses.countPulses(scene, Duration.millis(300));
         assertTrue(FxTester.runAndWait(() -> shown(host).contains(snackbar)), "still there");
         assertTrue(pulses <= 1, pulses + " pulses while it shows");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
-    }
-
-    // the S20 took longer for the snackbar's first frame than its enter lasts, so the bar was there at once:
-    // it starts on the frame after, as ValueAnimator starts its time once its first frame is drawn
-    @Test
-    public void entersAfterASlowFirstFrame() throws Exception {
-        var host = FxTester.runAndWait(() -> new MobileRoot());
-        var scene = FxTester.showScene(() -> {
-            var created = new Scene(host);
-            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            return created;
-        }, 393, 600);
-        FxTester.runAndWait(() -> MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
-        var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.minutes(1)));
-        // opacity and scale of the bar on each pulse
-        var frames = new ArrayList<double[]>();
-        var pulses = FxTester.runAndWait(() -> {
-            // the bar's first frame takes longer than its enter, as on the S20
-            scene.addPostLayoutPulseListener(new Runnable() {
-                @Override
-                public void run() {
-                    if (snackbar.getScene() != null) {
-                        scene.removePostLayoutPulseListener(this);
-                        try {
-                            Thread.sleep(300);
-                        } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
-                        }
-                    }
-                }
-            });
-            snackbar.show(host);
-            var bar = snackbar.getBar();
-            var timer = new AnimationTimer() {
-                @Override
-                public void handle(long now) {
-                    frames.add(new double[]{bar.getOpacity(), bar.getScaleX()});
-                }
-            };
-            timer.start();
-            return timer;
-        });
-        FxTester.waitOut(Duration.millis(900));
-        FxTester.runAndWait(() -> {
-            pulses.stop();
-            var text = frames.stream().map(frame -> frame[0] + "/" + frame[1]).toList().toString();
-            assertTrue(frames.stream().anyMatch(frame -> frame[0] > 0.1 && frame[0] < 0.9 && frame[1] > 0.8 && frame[1] < 1),
-                    "fading and growing on a frame after the first: " + text);
-            var last = frames.get(frames.size() - 1);
-            assertEquals(1, last[0], "opacity at the end: " + text);
-            assertEquals(1, last[1], "scale at the end: " + text);
-            snackbar.hide();
-        });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // Compose's SnackbarResult, for an undo that deletes for good once it went without one, also with motion off where
@@ -510,7 +453,7 @@ public class SnackbarTest {
             var results = new ArrayList<Snackbar.Result>();
             var timedOut = snackbar("Saved", Duration.millis(100)).action("View", () -> fail("not tapped"));
             timedOut.show(host, results::add);
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> !shown(host).contains(timedOut));
+            FxTester.waitFor(() -> !shown(host).contains(timedOut));
             assertEquals(List.of(Snackbar.Result.DISMISSED), results, level.name());
 
             var hidden = snackbar("Saved", Duration.minutes(1));

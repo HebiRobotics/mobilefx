@@ -16,7 +16,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -116,7 +115,7 @@ public class SkeletonTest {
         assertEquals(0, text(label).getOpacity(), "hidden in the first frame");
     }
 
-    @Test
+    @FxTest
     public void shimmerOnAndroidOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
@@ -135,7 +134,7 @@ public class SkeletonTest {
     }
 
     // one animation, which stops for a hidden, removed or loaded skeleton and starts again when it shows
-    @Test
+    @FxTest
     public void shimmerRestsWhenNotShown() throws Exception {
         var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
         FxTester.runAndWait(() -> skeleton.setLoading(true));
@@ -158,7 +157,7 @@ public class SkeletonTest {
         FxTester.runAndWait(() -> assertFalse(skeleton.isSweeping()));
     }
 
-    @Test
+    @FxTest
     public void reducedMotionStill() throws Exception {
         var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
         FxTester.runAndWait(() -> skeleton.setLoading(true));

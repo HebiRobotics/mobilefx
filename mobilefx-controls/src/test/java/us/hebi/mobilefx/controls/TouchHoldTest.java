@@ -49,7 +49,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.sun.glass.events.MouseEvent.*;
@@ -714,7 +713,7 @@ public class TouchHoldTest {
                 finger.lift();
                 assertTrue(isReleased(control), what);
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isReleased(control)));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> !isReleased(control)));
         }
 
         var split = (SplitMenuButton) controls.get(3);
@@ -731,7 +730,7 @@ public class TouchHoldTest {
                 opener.hide();
                 assertTrue(isReleased(opener), what + " once its menu goes");
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isReleased(opener)));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> !isReleased(opener)));
         }
 
         var button = controls.get(0);
@@ -952,7 +951,7 @@ public class TouchHoldTest {
             assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
             finger.down(center(held));
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxTester.waitFor(() -> longPresses.get() > 0);
         FxTester.runAndWait(() -> {
             finger.longPress();
             finger.lift();
@@ -1028,7 +1027,7 @@ public class TouchHoldTest {
             field.positionCaret(field.getLength());
             finger.down(center(field));
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxTester.waitFor(() -> longPresses.get() > 0);
         FxTester.runAndWait(() -> {
             finger.longPress();
             finger.lift();
@@ -1081,7 +1080,7 @@ public class TouchHoldTest {
         var tooltips = FxTester.runAndWait(() -> root.getLayer(MobileRoot.Layer.TOOLTIP).children());
         var finger = FxTester.runAndWait(() -> new Finger(scene));
         FxTester.runAndWait(() -> finger.down(center(button)));
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !tooltips.isEmpty()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !tooltips.isEmpty()));
         FxTester.runAndWait(() -> {
             finger.longPress();
             assertFalse(tooltips.isEmpty(), "through glass's long press");
@@ -1089,7 +1088,7 @@ public class TouchHoldTest {
             assertEquals(0, fired.get(), "the long press does not fire");
             assertFalse(tooltips.isEmpty(), "until a while after the release");
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(tooltips::isEmpty));
+        FxTester.waitFor(() -> FxTester.runAndWait(tooltips::isEmpty));
     }
 
     private static Button button(AtomicInteger fired) {

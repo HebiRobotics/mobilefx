@@ -27,7 +27,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -192,7 +191,7 @@ public class PressStatesTest {
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> assertEquals(List.of(), events, what));
                 } else {
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
+                    FxTester.waitFor(() -> FxTester.runAndWait(() ->
                             ended(events, check.lookup(".box")) != null && ended(events, check.lookup(".mark")) != null));
                     FxTester.runAndWait(() -> {
                         assertEquals(Motion.CHECK_BOX_FILL, ended(events, check.lookup(".box")), what + " fill");
@@ -206,7 +205,7 @@ public class PressStatesTest {
                         assertEquals(List.of(), events, what + " pressed at once");
                         check.disarm();
                     });
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null));
+                    FxTester.waitFor(() -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null));
                 }
                 FxTester.runAndWait(() -> check.removeEventHandler(TransitionEvent.ANY, onTransition));
             }
@@ -233,7 +232,7 @@ public class PressStatesTest {
                 radio.setSelected(true);
             });
             var dot = FxTester.runAndWait(() -> radio.lookup(".dot"));
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
                     && ended(events, check.lookup(".mark")) != null && ended(events, dot, "-fx-scale-x") != null));
             FxTester.runAndWait(() -> {
                 assertEquals(Duration.millis(200), ended(events, check.lookup(".box")), scheme + " fill in");
@@ -244,7 +243,7 @@ public class PressStatesTest {
                 events.clear();
                 check.setSelected(false);
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
                     && ended(events, check.lookup(".mark")) != null));
             FxTester.runAndWait(() -> {
                 assertEquals(Duration.millis(130), ended(events, check.lookup(".box")), scheme + " fill out");
@@ -283,7 +282,7 @@ public class PressStatesTest {
             scene.getRoot().applyCss();
             return now;
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, second.lookup(".dot"), "-fx-scale-x") != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> ended(events, second.lookup(".dot"), "-fx-scale-x") != null));
         FxTester.runAndWait(() -> {
             var dot = second.lookup(".dot");
             assertEquals(Motion.RADIO_FILL, ended(events, dot, "-fx-opacity"), "the ring's inside fills up");
@@ -478,9 +477,9 @@ public class PressStatesTest {
                     FxTester.waitForEvents();
                 } else {
                     // a tap as short as this one still plays the whole fade, also once :released is gone
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !events.isEmpty()));
+                    FxTester.waitFor(() -> FxTester.runAndWait(() -> !events.isEmpty()));
                     FxTester.runAndWait(() -> control.pseudoClassStateChanged(LiftBand.RELEASED, false));
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> events.stream()
+                    FxTester.waitFor(() -> FxTester.runAndWait(() -> events.stream()
                             .anyMatch(event -> event.getEventType() == TransitionEvent.END)));
                 }
                 FxTester.runAndWait(() -> {

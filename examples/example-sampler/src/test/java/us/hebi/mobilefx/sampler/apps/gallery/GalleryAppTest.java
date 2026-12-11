@@ -19,7 +19,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -165,7 +164,7 @@ public class GalleryAppTest {
                     FxTester.runAndWait(() -> snapshots.write("gallery-" + name, root));
                     FxTester.runAndWait(() -> SamplerTests.tap(thumbnail(page, 1, 0)));
                     var image = FxTester.runAndWait(() -> page.getViewer().getImages().get(0));
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> image.getProgress() >= 1);
+                    FxTester.waitFor(() -> image.getProgress() >= 1);
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> snapshots.write("gallery-viewer-" + name, root));
                 }

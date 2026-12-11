@@ -53,7 +53,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -63,7 +62,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -1318,7 +1316,7 @@ public class TextTouchTest {
         FxTester.runAndWait(() -> fire(handle, MouseEvent.MOUSE_DRAGGED, past));
         int first = FxTester.runAndWait(() -> field.getSelection().getEnd());
         // held still past the edge
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> field.getSelection().getEnd() > first + 3));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> field.getSelection().getEnd() > first + 3));
         FxTester.runAndWait(() -> fire(handle, MouseEvent.MOUSE_RELEASED, past));
         int last = FxTester.runAndWait(() -> field.getSelection().getEnd());
         // a few of its 50 ms steps
@@ -1355,7 +1353,7 @@ public class TextTouchTest {
     }
 
     // The 4 s that the handle stays were a PauseTransition, which pulsed in every frame while the field stood still
-    @Test
+    @FxTest
     public void androidInsertionHandleRestsUntilItGoes() throws Exception {
         var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = showInRoot(MobileOs.ANDROID, FxTester.runAndWait(() -> new VBox(16, field)));
@@ -1367,7 +1365,7 @@ public class TextTouchTest {
         assertTrue(FxTester.runAndWait(insertion::isVisible), "still shown");
         // at most a step of the caret's blink
         assertTrue(pulses <= 2, pulses + " pulses while the handle stays");
-        FxTester.waitFor(6, TimeUnit.SECONDS, () -> !FxTester.runAndWait(insertion::isVisible));
+        FxTester.waitFor(() -> !FxTester.runAndWait(insertion::isVisible));
     }
 
     // The first tap puts the handle under the caret, whose touch target begins under the line
@@ -1855,7 +1853,7 @@ public class TextTouchTest {
                 FxTester.runAndWait(other::requestFocus);
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> fire(editor, MouseEvent.MOUSE_PRESSED, point));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> scene.getFocusOwner() == owner));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> scene.getFocusOwner() == owner));
                 assertEquals(platform == MobileOs.ANDROID, FxTester.runAndWait(() -> editor.getSelection().getLength() > 0),
                         name + " Android's long press selects the word");
                 release(editor, point);
@@ -1916,7 +1914,7 @@ public class TextTouchTest {
             nanos[0] += LATER_TAP_NANOS;
             Point2D held = at(area, beta + 2);
             FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, held));
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> scene.getFocusOwner() == area));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> scene.getFocusOwner() == area));
             assertEquals(platform == MobileOs.ANDROID ? new IndexRange(beta, beta + 4) : new IndexRange(beta + 2, beta + 2),
                     FxTester.runAndWait(area::getSelection), platform + " a long press focuses, Android's selects the word");
             if (platform == MobileOs.IOS) {
@@ -2281,7 +2279,7 @@ public class TextTouchTest {
             FxTester.waitForEvents();
             hidePopups();
             // with the focus, which the dialog gives back when it has closed
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> layer.children().stream().noneMatch(Node::isVisible)));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> layer.children().stream().noneMatch(Node::isVisible)));
 
             var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
             var sheet = FxTester.runAndWait(() -> ModalSheet.show(opener, new VBox(field), null));
@@ -3057,7 +3055,7 @@ public class TextTouchTest {
         assertNull(FxTester.runAndWait(() -> lens(scene)));
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
         assertNull(FxTester.runAndWait(() -> lens(scene)), "not at the press");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         FxTester.runAndWait(() -> {
             var lens = lens(scene);
             FxTester.finishTransitions();
@@ -3092,7 +3090,7 @@ public class TextTouchTest {
         hidePopups();
 
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         FxTester.runAndWait(other::requestFocus);
         assertNull(FxTester.runAndWait(() -> lens(scene)), "gone with the focus");
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_RELEASED, finger));
@@ -3100,7 +3098,7 @@ public class TextTouchTest {
 
         focus(field, 0);
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_RELEASED, finger));
         assertNull(FxTester.runAndWait(() -> lens(scene)), "gone at the lift");
         hidePopups();
@@ -3137,7 +3135,7 @@ public class TextTouchTest {
         focus(field, 0);
         Point2D finger = new Point2D(at(field, 8).getX(), line.getCenterY());
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         FxTester.runAndWait(() -> {
             for (double offset : offsets) {
                 touch(scene, MouseEvent.MOUSE_DRAGGED, finger.add(0, offset));
@@ -3183,7 +3181,7 @@ public class TextTouchTest {
         focus(field, 0);
         Point2D finger = new Point2D(at(field, 8).getX(), line.getCenterY());
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, finger));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         FxTester.runAndWait(() -> {
             var lens = lens(scene);
             FxTester.finishTransitions();
@@ -3289,7 +3287,7 @@ public class TextTouchTest {
         Point2D down = at(field, 9).add(0, 3);
         Point2D finger = at(field, 6).add(0, 3);
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, down));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> field.getSelection().getLength() > 0));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> field.getSelection().getLength() > 0));
         FxTester.runAndWait(() -> {
             assertNull(lens(scene), "none over a finger that holds still");
             touch(scene, MouseEvent.MOUSE_DRAGGED, down.add(2, 1));
@@ -3344,7 +3342,7 @@ public class TextTouchTest {
         focus(field, 0);
         Point2D after = at(field, 12).add(60, 3);
         FxTester.runAndWait(() -> touch(scene, MouseEvent.MOUSE_PRESSED, after));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> field.getCaretPosition() == 12));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> field.getCaretPosition() == 12));
         FxTester.runAndWait(() -> {
             assertNull(lens(scene), "none over the empty space");
             touch(scene, MouseEvent.MOUSE_DRAGGED, after.add(40, 0));
@@ -3532,7 +3530,7 @@ public class TextTouchTest {
         if (MobileTheme.getStylesheet(MobileOs.ANDROID).equals(scene.getUserAgentStylesheet())) {
             FxTester.waitOut(Gestures.LONG_PRESS);
         } else {
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> lens(scene) != null));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> lens(scene) != null));
         }
         FxTester.waitForEvents();
     }
@@ -3630,7 +3628,7 @@ public class TextTouchTest {
 
     // until the menu shows, e.g. iOS's after a tap on the caret, which waits out a double tap
     private static void awaitMenu() throws Exception {
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> textMenu() != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> textMenu() != null));
         // placed after the layout of the pulse that shows it
         FxTester.waitForEvents();
     }

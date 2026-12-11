@@ -21,8 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -371,7 +369,7 @@ public class RangeSliderTest {
             assertEquals(start, center(high), 0.5, "still where it was");
             return xOf(slider, 90);
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(center(high) - target) < 0.5));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> Math.abs(center(high) - target) < 0.5));
     }
 
     @FxTest

@@ -31,7 +31,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -256,7 +255,7 @@ public class SettingsPageTest {
                     .filter(row -> choice.equals(row.queryAccessibleAttribute(AccessibleAttribute.TEXT))).findFirst().orElseThrow()
                     .executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> root.lookup(form) == null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> root.lookup(form) == null));
     }
 
     private static VBox rows(MobileRoot root) {

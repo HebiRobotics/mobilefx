@@ -31,7 +31,6 @@ import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -106,7 +105,7 @@ public class RichTooltipTest {
         var during = new RichTooltip("Shown by the app", "During the press");
         Touch.press(button);
         during.showInScene(other);
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> ((RichTooltip) button.getTooltip()).inScene != null);
+        FxTester.waitFor(() -> ((RichTooltip) button.getTooltip()).inScene != null);
         assertNull(during.inScene, "hidden, not left on the layer");
         assertNotNull(inScene(root));
         Touch.release(button.getScene(), center(button).getX(), center(button).getY());
@@ -408,7 +407,7 @@ public class RichTooltipTest {
     // shown and released
     private static void longPress(Button button) throws Exception {
         Touch.press(button);
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> inScene(MobileRoot.of(button)) != null);
+        FxTester.waitFor(() -> inScene(MobileRoot.of(button)) != null);
         Touch.release(button.getScene(), center(button).getX(), center(button).getY());
     }
 

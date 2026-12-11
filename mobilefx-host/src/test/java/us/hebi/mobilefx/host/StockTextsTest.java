@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,7 +34,7 @@ public class StockTextsTest {
         } catch (IllegalStateException alreadyRunning) {
             started.countDown();
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS));
+        started.await();
         Platform.setImplicitExit(false);
     }
 
@@ -73,7 +72,7 @@ public class StockTextsTest {
                     cancel.completeExceptionally(t);
                 }
             });
-            return cancel.get(10, TimeUnit.SECONDS);
+            return cancel.get();
         } catch (Exception e) {
             throw new AssertionError(e);
         } finally {

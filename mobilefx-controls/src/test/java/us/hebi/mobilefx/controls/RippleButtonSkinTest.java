@@ -27,7 +27,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -231,7 +230,7 @@ public class RippleButtonSkinTest {
             button.arm();
             button.disarm();
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
             return !samples.isEmpty() && samples.get(samples.size() - 1)[1] == 0
                     && samples.stream().anyMatch(sample -> sample[1] > 0);
         }));

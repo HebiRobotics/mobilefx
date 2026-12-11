@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import static com.sun.glass.events.MouseEvent.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -211,7 +210,7 @@ public class JoystickTest {
         });
     }
 
-    @Test
+    @FxTest
     public void springsBackAndRests() throws Exception {
         var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, stick);
@@ -221,7 +220,7 @@ public class JoystickTest {
         fingers.move(1, middle.add(50, 0));
         fingers.up(1);
         FxTester.runAndWait(() -> assertTrue(thumbOffset(stick).getX() > 40, "still out after the lift " + thumbOffset(stick)));
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> thumbOffset(stick).magnitude() < 0.5));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> thumbOffset(stick).magnitude() < 0.5));
         Pulses.waitForRest(scene);
         assertEquals(0, Pulses.countPulses(scene, Duration.millis(200)), "no pulses at rest");
         FxTester.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick)));

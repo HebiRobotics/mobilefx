@@ -21,7 +21,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,7 +44,7 @@ public class ControlTextTest {
         } catch (IllegalStateException toolkitAlreadyRunning) {
             Platform.runLater(started::countDown);
         }
-        assertTrue(started.await(10, TimeUnit.SECONDS), "toolkit");
+        started.await();
         Platform.setImplicitExit(false);
     }
 
@@ -383,7 +382,7 @@ public class ControlTextTest {
             }
         });
         try {
-            return future.get(10, TimeUnit.SECONDS);
+            return future.get();
         } catch (ExecutionException e) {
             throw e.getCause() instanceof RuntimeException runtime ? runtime : new RuntimeException(e.getCause());
         } catch (Exception e) {

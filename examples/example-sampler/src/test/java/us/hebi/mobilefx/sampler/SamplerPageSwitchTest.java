@@ -29,7 +29,6 @@ import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -96,7 +95,7 @@ public class SamplerPageSwitchTest {
                 open("Buttons");
             });
             // which it leaves by its motion
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> overlays(frame).isEmpty()));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> overlays(frame).isEmpty()));
         }
     }
 

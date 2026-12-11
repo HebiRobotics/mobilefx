@@ -76,7 +76,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -361,7 +360,7 @@ public class SceneMenuTest {
                 combo.show();
             });
             var menu = FxTester.runAndWait(() -> menu(page.root));
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
             FxTester.runAndWait(() -> {
                 var list = list(combo);
                 var scrolling = ((ScrollingListViewSkin<?>) list.getSkin()).scrolling();
@@ -702,7 +701,7 @@ public class SceneMenuTest {
                 MobileTheme.Host.setSystemHaptics(haptics::add);
                 Touch.press(page.scene, at.getX(), at.getY());
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> menu(page.root) != null));
             FxTester.runAndWait(() -> {
                 MobileTheme.Host.setSystemHaptics(null);
                 // UIContextMenuInteraction's and a View's long click
@@ -770,7 +769,7 @@ public class SceneMenuTest {
                         button.requestFocus();
                         Touch.press(page.scene, at.getX(), at.getY());
                     });
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+                    FxTester.waitFor(() -> FxTester.runAndWait(() -> menu(page.root) != null));
                     FxTester.runAndWait(() -> Touch.release(page.scene, at.getX(), at.getY()));
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> {
@@ -839,7 +838,7 @@ public class SceneMenuTest {
         var page = page(button, 8, 300);
         var at = FxTester.runAndWait(() -> sceneCenter(button));
         FxTester.runAndWait(() -> Touch.press(page.scene, at.getX(), at.getY()));
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> menu(page.root) != null));
         FxTester.runAndWait(() -> Touch.release(page.scene, at.getX(), at.getY()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -872,9 +871,9 @@ public class SceneMenuTest {
                 Touch.press(page.scene, at.getX(), at.getY());
                 assertEquals(platform == MobileOs.IOS ? 1 : 0, button.getTransforms().size(), what + ": shrinks on iOS");
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> menu(page.root) != null));
             // lifted, past the start of its spring
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> preview(page.root) == null
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> preview(page.root) == null
                     || preview(page.root).getScaleX() > 1));
             FxTester.runAndWait(() -> {
                 assertTrue(button.getTransforms().isEmpty(), what + ": the preview takes over");
@@ -895,7 +894,7 @@ public class SceneMenuTest {
                     assertTrue(radius > 0 && radius < ContextMenuLift.BLUR_RADIUS, what + ": clears as it brightens, " + radius);
                 }
             });
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) == null));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> menu(page.root) == null));
             FxTester.runAndWait(() -> {
                 assertEquals(1, button.getOpacity(), 0, what + ": the control is back, without the fade of its press");
                 assertNull(page.content.getEffect(), what + ": without the blur");
@@ -1438,7 +1437,7 @@ public class SceneMenuTest {
                     show(control);
                 });
                 var menu = FxTester.runAndWait(() -> menu(page.root));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
                 FxTester.runAndWait(() -> {
                     var rows = menuRows(page.root);
                     var scrolling = scrolling(page.root);
@@ -2072,7 +2071,7 @@ public class SceneMenuTest {
                     assertTrue(frame.isCache(), what + ": a texture while it moves");
                     return shown;
                 });
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
                 FxTester.runAndWait(() -> {
                     var frame = menu.lookup(".menu-surface").getParent();
                     assertEquals(1, scale(frame).getX(), 0, what + ": at rest");
@@ -2084,7 +2083,7 @@ public class SceneMenuTest {
                     assertTrue(menu.isMouseTransparent(), what + ": takes no touch on its way out");
                     assertFalse(page.root.back(), what + ": back has nothing to close");
                 });
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu.getParent() == null));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> menu.getParent() == null));
                 FxTester.runAndWait(() -> {
                     // opens again while the last close still runs
                     show(control);
@@ -2106,7 +2105,7 @@ public class SceneMenuTest {
                     }
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
                 });
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu.getParent() == null));
+                FxTester.waitFor(() -> FxTester.runAndWait(() -> menu.getParent() == null));
             }
         }
     }
@@ -2215,7 +2214,7 @@ public class SceneMenuTest {
         });
         var page = page(button, 100, 60);
         FxTester.runAndWait(button::show);
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu(page.root).lookup(".menu-surface").getParent().isCache()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !menu(page.root).lookup(".menu-surface").getParent().isCache()));
         FxTester.runAndWait(() -> {
             var menu = menu(page.root);
             var card = menu.getCard();

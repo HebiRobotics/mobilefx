@@ -21,7 +21,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -274,7 +273,7 @@ public class SceneDialogAdapterTest {
             assertEquals(List.of(), results);
             assertTrue(shell.back(), "back still reaches it");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !results.isEmpty()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !results.isEmpty()));
         FxTester.runAndWait(() -> {
             assertEquals(List.of(ButtonType.OK), results);
             assertNull(pane.getParent());

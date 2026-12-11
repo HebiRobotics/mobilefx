@@ -25,7 +25,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -219,7 +218,7 @@ public class SegmentedControlTest {
                 assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform + " no slide");
                 assertEquals(platform == MobileOs.IOS ? 0 : 1, indicator(control).getOpacity(), platform + " right after the change");
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> indicator(control).getOpacity() == 1));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> indicator(control).getOpacity() == 1));
 
             // an indicator that a finger took there is there already
             FxTester.runAndWait(() -> {

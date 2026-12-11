@@ -29,7 +29,6 @@ import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -171,13 +170,13 @@ public class PhoneKeyboardOverlaysTest {
             assertSame(field, field.getScene().getFocusOwner(), phone + " a touch on Name focuses it");
             return field;
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> frame.getTranslateY() == 0));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> frame.getTranslateY() == 0));
         FxTester.runAndWait(() -> {
             assertEquals(barRest.getMinY(), Nodes.sceneBounds(bar).getMinY(), phone + " top bar back");
             assertTrue(Nodes.sceneBounds(name).getMaxY() <= phone.keyboardTop(), phone + " needs no pan " + Nodes.sceneBounds(name));
         });
         sampler.focus("Note");
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
 
         sampler.hideKeyboard();
         FxTester.runAndWait(() -> {
@@ -242,7 +241,7 @@ public class PhoneKeyboardOverlaysTest {
             FxTester.runAndWait(() -> Touch.tap(SamplerTests.row(sampler.root, "Dialog")));
             FxTester.waitForEvents();
             // it scales and fades in by itself
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> {
                 var card = sampler.root.lookup(".scene-dialog .dialog-pane");
                 return card.getScaleY() == 1 && card.getOpacity() == 1;
             }));
@@ -258,7 +257,7 @@ public class PhoneKeyboardOverlaysTest {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " a press on OK leaves the focus");
             });
             // it fades out by itself
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
             FxTester.runAndWait(() -> {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " after OK");
                 assertEquals(List.of(), withKeyboard, phone + " no focus change for the platform library");
@@ -297,7 +296,7 @@ public class PhoneKeyboardOverlaysTest {
                         FxTester.finishTransitions();
                     });
                     // a dialog fades out by itself
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> note.getScene().getFocusOwner() == note));
+                    FxTester.waitFor(() -> FxTester.runAndWait(() -> note.getScene().getFocusOwner() == note));
                     FxTester.runAndWait(() -> {
                         assertEquals(phone.platform == MobileOs.ANDROID ? List.of() : List.of(note), withKeyboard, phone + " " + overlay);
                         assertEquals(0, sampler.shell.lookup(".frame").getTranslateY(), phone + " " + overlay + " page in place");
@@ -402,7 +401,7 @@ public class PhoneKeyboardOverlaysTest {
             FxTester.waitForEvents();
             FxTester.finishTransitions();
             // a dialog scales and fades in by itself
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> {
                 var shown = root.lookup(selector);
                 return shown.getScaleY() == 1 && shown.getOpacity() == 1;
             }));
@@ -427,7 +426,7 @@ public class PhoneKeyboardOverlaysTest {
         private void moveKeyboard(double height) throws Exception {
             double covered = height;
             FxTester.runAndWait(() -> root.applyKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
+            FxTester.waitFor(() -> FxTester.runAndWait(() ->
                     height > 0 ? root.getKeyboardOverlap() >= covered : root.getKeyboardOverlap() == 0));
             FxTester.waitForEvents();
         }

@@ -51,7 +51,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -239,7 +238,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             assertEquals(Keys.TEXT, ControlTextTest.fx(keyboard::getKeys));
             assertTrue(ControlTextTest.fx(keyboard::isShifted), "a sentence starts shifted");
@@ -301,7 +300,7 @@ public class DesktopKeyboardTest {
             var root = startInRoot(field);
             try {
                 tap(field);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                 assertEquals(Locale.GERMAN, ControlTextTest.fx(keyboard::getLocale));
                 assertEquals(List.of(Locale.GERMAN, Locale.ENGLISH),
@@ -325,7 +324,7 @@ public class DesktopKeyboardTest {
             var root = startInRoot(field);
             try {
                 tap(field);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                 assertEquals(Locale.forLanguageTag("de-CH"), ControlTextTest.fx(keyboard::getLocale));
                 tap(key(keyboard, "ü"));
@@ -349,7 +348,7 @@ public class DesktopKeyboardTest {
                 var root = startInRoot(field);
                 try {
                     tap(field);
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    FxTester.waitFor(() -> overlap() > 0);
                     var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                     assertEquals(platform == MobileOs.IOS, ControlTextTest.fx(keyboard::isShifted), platform.toString());
                 } finally {
@@ -369,7 +368,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             ControlTextTest.run(field::end);
             settle();
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
@@ -397,7 +396,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             ControlTextTest.run(field::end);
             settle();
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
@@ -425,7 +424,7 @@ public class DesktopKeyboardTest {
                 var root = startInRoot(name, note);
                 try {
                     tap(name);
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    FxTester.waitFor(() -> overlap() > 0);
                     var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                     tap(key(keyboard, "shift"));
                     tap(key(keyboard, "shift-on"), 2);
@@ -459,7 +458,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(800, 360, field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             var keys = ControlTextTest.fx(() -> Nodes.sceneBounds(keyboard));
             assertEquals(26, keys.getMinX());
@@ -484,7 +483,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             ControlTextTest.run(field::end);
             settle();
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
@@ -518,7 +517,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             tap(key(keyboard, "done"));
             assertEquals(0, overlap());
@@ -539,7 +538,7 @@ public class DesktopKeyboardTest {
             var root = startInRoot(field);
             try {
                 tap(field);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                 assertTrue(ControlTextTest.fx(keyboard::isAccessory));
                 assertEquals(302 + 48, ControlTextTest.fx(() -> keyboard.prefHeight(300)), 0.5);
@@ -562,11 +561,11 @@ public class DesktopKeyboardTest {
         var root = startInRoot(field);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             for (double overlap : new double[]{120, 40}) {
                 ControlTextTest.run(() -> root.applyKeyboard(overlap, Duration.ZERO, Interpolator.LINEAR));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> keyboard.localToScene(0, 0).getY()) == 400 - overlap);
+                FxTester.waitFor(() -> ControlTextTest.fx(() -> keyboard.localToScene(0, 0).getY()) == 400 - overlap);
             }
             assertEquals(ControlTextTest.fx(() -> keyboard.prefHeight(300)), ControlTextTest.fx(keyboard::getHeight));
         } finally {
@@ -582,10 +581,10 @@ public class DesktopKeyboardTest {
         var root = startInRoot(inner);
         try {
             tap(field);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             assertSame(root, ControlTextTest.fx(() -> MobileRoot.of(keyboard.getParent())));
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> keyboard.localToScene(0, 0).getY()) == 400 - overlap());
+            FxTester.waitFor(() -> ControlTextTest.fx(() -> keyboard.localToScene(0, 0).getY()) == 400 - overlap());
         } finally {
             stop(field);
         }
@@ -605,16 +604,16 @@ public class DesktopKeyboardTest {
             ChangeListener<Keyboard> post = (property, old, now) -> posted.add(now);
             try {
                 tap(name);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
                 assertFalse(ControlTextTest.fx(keyboard::isPopupShowing), "the text keyboard docks");
 
                 tap(number);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() == 0);
+                FxTester.waitFor(() -> overlap() == 0);
                 assertTrue(ControlTextTest.fx(keyboard::isPopupShowing));
                 assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
                 assertEquals(0, ControlTextTest.fx(root::getKeyboardOverlap));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::getHeight) == 834);
+                FxTester.waitFor(() -> ControlTextTest.fx(keyboard::getHeight) == 834);
                 var field = ControlTextTest.fx(() -> Nodes.sceneBounds(number));
                 var card = ControlTextTest.fx(() -> keyboard.lookup(".panel").localToScene(keyboard.lookup(".panel").getLayoutBounds()));
                 double arrow = ControlTextTest.fx(() -> keyboard.lookup(".arrow").getLayoutBounds().getHeight());
@@ -631,15 +630,15 @@ public class DesktopKeyboardTest {
                 assertEquals(List.of(), posted, "no overlap");
 
                 tap(number);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 assertFalse(ControlTextTest.fx(keyboard::isPopupShowing), "docked for the same field");
                 assertTrue(ControlTextTest.fx(() -> keyboard.lookup(".key") != null
                         && keyboard.lookupAll(".glyph").stream().anyMatch(glyph -> "1".equals(((javafx.scene.text.Text) glyph).getText()))),
                         "on the numbers page");
                 tap(name);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 tap(number);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                FxTester.waitFor(() -> ControlTextTest.fx(keyboard::isPopupShowing));
                 assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "back after the focus left");
             } finally {
                 ControlTextTest.run(() -> MobileFx.keyboard.removeListener(post));
@@ -663,7 +662,7 @@ public class DesktopKeyboardTest {
             try {
                 tap(number);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                FxTester.waitFor(() -> ControlTextTest.fx(keyboard::isPopupShowing));
 
                 assertTrue(ControlTextTest.fx(DesktopKeyboard::back));
                 settle();
@@ -671,7 +670,7 @@ public class DesktopKeyboardTest {
                 assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
 
                 tap(number);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                FxTester.waitFor(() -> ControlTextTest.fx(keyboard::isPopupShowing));
                 assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "back for the same field");
             } finally {
                 stop(number);
@@ -694,11 +693,11 @@ public class DesktopKeyboardTest {
                 ControlTextTest.run(() -> root.getScene().getPreferences().setReducedMotion(false));
                 tap(number);
                 var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                FxTester.waitFor(() -> ControlTextTest.fx(keyboard::isPopupShowing));
 
                 tap(ControlTextTest.fx(() -> keyboard.lookup(".scrim")));
                 assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "while it shrinks");
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")) == null);
+                FxTester.waitFor(() -> ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")) == null);
                 assertFalse(ControlTextTest.fx(keyboard::isPopupShowing));
             } finally {
                 stop(number);
@@ -723,7 +722,7 @@ public class DesktopKeyboardTest {
                 sheet.show(page);
             });
             tap(area);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
 
             ControlTextTest.run(() -> HostApplicationTest.press(area, KeyCode.ESCAPE));
             settle();
@@ -749,7 +748,7 @@ public class DesktopKeyboardTest {
         var root = startInRoot(label, area);
         try {
             tap(area);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+            FxTester.waitFor(() -> overlap() > 0);
             var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
             tap(key(keyboard, "a"));
             assertEquals("a", ControlTextTest.fx(area::getText).toLowerCase(Locale.ROOT));
@@ -786,7 +785,7 @@ public class DesktopKeyboardTest {
                         root.applyCss();
                     });
                     tap(field);
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    FxTester.waitFor(() -> overlap() > 0);
                     tap(button);
                     assertTrue(overlap() > 0, platform + " button");
                     assertSame(field, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), platform + " keeps the focus");
@@ -822,7 +821,7 @@ public class DesktopKeyboardTest {
             var root = startInRoot(field);
             try {
                 tap(field);
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                FxTester.waitFor(() -> overlap() > 0);
                 ControlTextTest.run(() -> Event.fireEvent(field, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
                         0, 0, 0, 0, true, null)));
                 settle();
@@ -836,7 +835,7 @@ public class DesktopKeyboardTest {
                 assertTrue(overlap() > 0, "an item");
 
                 // the selection's menu on its bar between the items, as the row's that hide it go with the lift, then a handle
-                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> root.lookup(".text-menu")) != null);
+                FxTester.waitFor(() -> ControlTextTest.fx(() -> root.lookup(".text-menu")) != null);
                 tap(ControlTextTest.fx(() -> root.lookup(".text-menu")));
                 assertTrue(overlap() > 0, "the menu");
                 var handle = ControlTextTest.fx(() -> root.lookupAll(".text-handle.end").stream()
@@ -876,7 +875,7 @@ public class DesktopKeyboardTest {
                     });
                     ControlTextTest.run(() -> TextInput.showKeyboard(field));
                     settle();
-                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    FxTester.waitFor(() -> overlap() > 0);
                     // a frame between each press and its release, as under a finger
                     ControlTextTest.run(() -> {
                         var scene = root.getScene();

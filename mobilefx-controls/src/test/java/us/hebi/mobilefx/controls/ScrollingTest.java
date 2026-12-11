@@ -42,7 +42,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleSupplier;
 import java.util.stream.IntStream;
@@ -459,7 +458,7 @@ public class ScrollingTest {
             assertTrue(fling.running, "flung");
             return Scrolling.getOffset(scroll);
         });
-        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !fling.running));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !fling.running));
         FxTester.runAndWait(() -> {
             assertEquals(Animation.Status.STOPPED, fling.getStatus());
             assertEquals(released + nativeDistance(MobileOs.ANDROID, 1000), Scrolling.getOffset(scroll), WAY_TOLERANCE);

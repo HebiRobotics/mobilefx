@@ -150,7 +150,7 @@ public class SamplerPagesTest {
 
     // The pages swapped under the phone sampler's one root without a pane, so a screen reader sent no new screen and
     // stayed where the finger was. A demo's page is a pane of its own over the sampler's
-    @Test
+    @FxTest
     public void aNewPageIsANewScreen() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         var root = CatalogTest.startSampler(393, 852);
@@ -560,7 +560,7 @@ public class SamplerPagesTest {
     // A page's controls are where they end up from its first frame on (MobileRoot.setContent): iOS's SegmentedControl
     // was 32 px high in it and 34 after, Android's DatePicker 213 px wide and 249 after, and the Popover page's tabs
     // were laid out as the rail's of the tablet-wide shell before it narrowed. A demo opened over the sampler.
-    @Test
+    @FxTest
     public void pagesAreSettledInTheirFirstFrame() throws Exception {
         var jumps = new ArrayList<String>();
         FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));

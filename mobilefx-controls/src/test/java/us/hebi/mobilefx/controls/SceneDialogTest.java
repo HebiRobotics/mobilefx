@@ -39,7 +39,6 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -1092,7 +1091,7 @@ public class SceneDialogTest {
             dialog.show(shell, results::add);
             assertTrue(shell.back(), "back still reaches it");
         });
-        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> dialog.getParent() == null));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> dialog.getParent() == null));
         assertEquals(List.of(ButtonType.CANCEL), FxTester.runAndWait(() -> List.copyOf(results)));
     }
 
@@ -1230,7 +1229,7 @@ public class SceneDialogTest {
             assertEquals(1, pane.getScaleX(), "no scale on the way out");
             assertNotNull(dialog.getParent(), "until it has faded");
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !results.isEmpty()));
+        FxTester.waitFor(() -> FxTester.runAndWait(() -> !results.isEmpty()));
         assertEquals(List.of(ButtonType.OK), FxTester.runAndWait(() -> List.copyOf(results)));
     }
 

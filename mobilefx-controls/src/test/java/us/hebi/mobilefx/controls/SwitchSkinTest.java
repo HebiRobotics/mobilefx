@@ -22,7 +22,6 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -376,7 +375,7 @@ public class SwitchSkinTest {
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> assertEquals(List.of(), events, what));
                 } else {
-                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
+                    FxTester.waitFor(() -> FxTester.runAndWait(() ->
                             ended(events, thumb, "-fx-background-color") != null && ended(events, track(control), "-fx-background-color") != null));
                     FxTester.runAndWait(() -> {
                         assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-x"), what + " size");
@@ -419,7 +418,7 @@ public class SwitchSkinTest {
                 thumb.translateXProperty().addListener((obs, old, x) -> farthest[0] = Math.max(farthest[0], x.doubleValue()));
                 control.setSelected(true);
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
+            FxTester.waitFor(() -> FxTester.runAndWait(() ->
                     ended(events, thumb, "-fx-scale-x") != null && thumb.getTranslateX() == end));
             FxTester.runAndWait(() -> {
                 var spring = Motion.Token.FAST_SPATIAL.spring(scheme, false);
@@ -455,7 +454,7 @@ public class SwitchSkinTest {
                 control.setSelected(true);
                 assertEquals(0, thumb(control).getTranslateX(), platform + " right after the change");
             });
-            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> thumb(control).getTranslateX() == end));
+            FxTester.waitFor(() -> FxTester.runAndWait(() -> thumb(control).getTranslateX() == end));
         }
     }
 
