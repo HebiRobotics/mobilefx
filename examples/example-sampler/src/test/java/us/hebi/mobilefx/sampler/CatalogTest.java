@@ -587,7 +587,7 @@ public class CatalogTest {
         FxTester.waitForEvents();
         var gallery = FxTester.runAndWait(split::getDetail);
         FxTester.runAndWait(() -> {
-            assertEquals("Photos & Video", gallery.getTopAppBar().getTitle());
+            assertEquals("Photos", gallery.getTopAppBar().getTitle());
             Touch.revealAndTap(gallery.getContent().lookup(".gallery-play").getParent());
         });
         FxTester.waitForEvents();

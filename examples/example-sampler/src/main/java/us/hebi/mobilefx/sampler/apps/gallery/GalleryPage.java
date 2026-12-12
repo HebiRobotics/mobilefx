@@ -51,7 +51,7 @@ import java.util.List;
 public final class GalleryPage extends Page {
 
     public GalleryPage() {
-        super("Photos & Video");
+        super("Photos");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var group = new ToggleGroup();
         albums.setToggleGroup(group);
