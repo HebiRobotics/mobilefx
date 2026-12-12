@@ -5,6 +5,7 @@ import javafx.beans.InvalidationListener;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.PerspectiveCamera;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
@@ -124,6 +125,20 @@ public class Viewer3dAppTest {
             assertEquals(elevation, orbit.getElevation());
             assertEquals(distance, orbit.getDistance());
         });
+    }
+
+    @Test
+    public void theFieldOfViewIsTheShorterSides() throws Exception {
+        var page = show();
+        var camera = (PerspectiveCamera) page.getOrbit().getCamera();
+        assertFalse(camera.isVerticalFieldOfView(), "upright");
+        FxTester.runAndWait(() -> {
+            root.getScene().getWindow().setWidth(HEIGHT);
+            root.getScene().getWindow().setHeight(WIDTH);
+        });
+        FxTester.waitFor(() -> page.getView().getWidth() > page.getView().getHeight());
+        FxTester.waitForEvents();
+        assertTrue(camera.isVerticalFieldOfView(), "on its side the model would pass the height");
     }
 
     @Test
