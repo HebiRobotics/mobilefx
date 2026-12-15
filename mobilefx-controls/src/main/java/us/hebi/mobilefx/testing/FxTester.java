@@ -138,11 +138,10 @@ public class FxTester {
     public static void useTheme(MobileOs platform, ColorScheme scheme) throws Exception {
         startOrAttach();
         runAndWait(() -> {
-            var stylesheet = MobileTheme.getStylesheet(platform);
             MobileTheme.install();
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
-            Application.setUserAgentStylesheet(stylesheet);
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet());
         });
     }
 

@@ -214,7 +214,8 @@ public final class MobileTheme {
      * that case the popup of a ComboBox or DatePicker runs its first CSS pass under Modena, where lookups fail and log
      * warnings, and a stock dialog's own window keeps Modena's look. It is a URL, or a data: URI for iOS off Apple's
      * systems, where the theme's System font becomes the bundled Roboto. The first call for Android, and for iOS off
-     * Apple's systems, loads that Roboto ({@link #loadFonts}).
+     * Apple's systems, loads that Roboto ({@link #loadFonts}). It is at the default text size, {@link #getStylesheet()}
+     * at the system's.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = themeResource(platform);
@@ -237,6 +238,13 @@ public final class MobileTheme {
             case ANDROID -> "theme/android.css";
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
+    }
+
+    /**
+     * The stylesheet {@link #install} sets, for the platform and the system's text size
+     */
+    public static String getStylesheet() {
+        return themeSheet();
     }
 
     static double fontScale() {

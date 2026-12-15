@@ -3,6 +3,7 @@ package us.hebi.mobilefx.testing;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;
@@ -41,6 +42,24 @@ public class FxTesterUseThemeTest {
         FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), FxTester.runAndWait(Application::getUserAgentStylesheet));
         assertEquals("ios-light", FxTester.runAndWait(MobileTheme::getName));
+    }
+
+    @FxTest
+    public void keepsTheSystemTextSize() throws Exception {
+        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+        var label = new Label("label");
+        FxTester.showScene(() -> new Scene(new StackPane(label)), 300, 300);
+        FxTester.waitForEvents();
+        double base = FxTester.runAndWait(() -> label.getFont().getSize());
+        var host = FxTester.runAndWait(() -> FakeHost.install());
+        try {
+            FxTester.runAndWait(() -> host.setFontScale(2));
+            FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+            FxTester.waitForEvents();
+            assertTrue(FxTester.runAndWait(() -> label.getFont().getSize()) > base, "larger than " + base);
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
     }
 
     @FxTest
