@@ -1095,6 +1095,78 @@ public class SceneMenuTest {
         }
     }
 
+    // An app's ContextMenu at a node lines up with it like the menu of a MenuButton. UIMenu ends at the trailing edge
+    // of a node in the trailing half. Material's menu starts at the leading edge of the node. Without a root the stock
+    // window shows below the node.
+    @FxTest
+    public void appShowsAContextMenuAtANode() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " Menus.show at a node";
+            var events = new ArrayList<String>();
+            var menu = FxTester.runAndWait(() -> contextMenu(events, new ArrayList<>()));
+            var button = (MenuButton) control(platform, "MenuButton");
+            var page = page(button, 240, 60);
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            var own = FxTester.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                button.hide();
+                return card;
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> Menus.show(menu, button));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var box = page.root.sceneToLocal(Nodes.sceneBounds(button));
+                var card = cardBounds(page.root);
+                if (platform == MobileOs.IOS) {
+                    assertEquals(box.getMaxX(), card.getMaxX(), 0.5, what + ": ends at its trailing edge");
+                    assertEquals(own.getMaxX(), card.getMaxX(), 0.5, what + ": as a MenuButton's");
+                } else {
+                    assertEquals(box.getMinX(), card.getMinX(), 0.5, what + ": starts at its leading edge");
+                    assertEquals(own.getMinX(), card.getMinX(), 0.5, what + ": as a MenuButton's");
+                }
+                assertEquals(own.getMinY(), card.getMinY(), 0.5, what + ": as a MenuButton's");
+                assertEquals(List.of("showing", "shown"), events, what);
+                assertFalse(menu.isShowing(), what + ": no window");
+                assertTrue(page.root.back(), what);
+                events.clear();
+            });
+
+            var plain = FxTester.runAndWait(() -> new ToggleButton("Row"));
+            FxTester.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> Menus.show(menu, plain));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertTrue(menu.isShowing(), what + ": the stock window without a root");
+                assertEquals(List.of("showing", "shown"), events, what);
+                menu.hide();
+            });
+        }
+    }
+
+    // an app's ContextMenu gives its style classes to the card, so one menu can look different
+    @FxTest
+    public void contextMenuStyleClassesGoToTheCard() throws Exception {
+        var menu = FxTester.runAndWait(() -> {
+            var compact = contextMenu(new ArrayList<>(), new ArrayList<>());
+            compact.getStyleClass().add("compact");
+            return compact;
+        });
+        var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
+        var page = page(button, 100, 60);
+        FxTester.runAndWait(() -> Menus.show(menu, button));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(menu(page.root).getCard(), page.root.lookup(".context-menu.compact"));
+            assertTrue(page.root.back());
+            button.show();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertNull(page.root.lookup(".context-menu.compact"), "not on a MenuButton's own menu"));
+    }
+
     // a showing menu neither lays out nor restyles the page or another layer, on real pulses
     @FxTest
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {

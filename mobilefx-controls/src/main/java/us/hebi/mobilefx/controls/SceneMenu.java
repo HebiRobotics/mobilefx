@@ -14,6 +14,7 @@ import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -59,7 +60,12 @@ final class SceneMenu extends Region implements LayerEntry {
 
     // Menus.show's, also the root's for the ContextMenu of a control
     static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
-        show(menu, anchor, sceneX, sceneY, false);
+        show(menu, anchor, new Point2D(sceneX, sceneY), false);
+    }
+
+    // for Menus.show at a node, placed like the menu of a MenuButton
+    static void show(ContextMenu menu, Node anchor) {
+        show(menu, anchor, null, false);
     }
 
     /**
@@ -67,13 +73,18 @@ final class SceneMenu extends Region implements LayerEntry {
      * preview.
      */
     static void lift(ContextMenu menu, Control control, double sceneX, double sceneY) {
-        show(menu, control, sceneX, sceneY, true);
+        show(menu, control, new Point2D(sceneX, sceneY), true);
     }
 
-    private static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY, boolean lifts) {
+    // at the point in the scene, or placed at the anchor when the point is null
+    private static void show(ContextMenu menu, Node anchor, Point2D scene, boolean lifts) {
         var root = MobileRoot.of(anchor);
+        if (root == null && scene == null) {
+            menu.show(anchor, Side.BOTTOM, 0, 0);
+            return;
+        }
         if (root == null) {
-            var onScreen = anchor.localToScreen(anchor.sceneToLocal(sceneX, sceneY));
+            var onScreen = anchor.localToScreen(anchor.sceneToLocal(scene));
             if (onScreen != null) {
                 menu.show(anchor, onScreen.getX(), onScreen.getY());
             }
@@ -91,7 +102,7 @@ final class SceneMenu extends Region implements LayerEntry {
         boolean ios = MobileTheme.getPlatform() == MobileOs.IOS;
         var lift = lifts && ios && anchor instanceof Control control ? new ContextMenuLift(control) : null;
         var shown = new SceneMenu(anchor, false, () -> {
-        }, menu, lift == null ? anchor.sceneToLocal(sceneX, sceneY) : null, lift);
+        }, menu, lift == null && scene != null ? anchor.sceneToLocal(scene) : null, lift);
         menu.getProperties().put(SceneMenu.class, shown);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
         shown.show(root, menu.getItems(), -1, ios && lift == null);
@@ -132,6 +143,13 @@ final class SceneMenu extends Region implements LayerEntry {
         surface.setCacheHint(CacheHint.SPEED);
         surface.setMouseTransparent(true);
         card.getStyleClass().add("context-menu");
+        if (model != null) {
+            for (String styleClass : model.getStyleClass()) {
+                if (!styleClass.equals("context-menu")) {
+                    card.getStyleClass().add(styleClass);
+                }
+            }
+        }
         card.setAccessibleRole(AccessibleRole.CONTEXT_MENU);
         frame.setAutoSizeChildren(false);
         frame.getTransforms().add(scale);
