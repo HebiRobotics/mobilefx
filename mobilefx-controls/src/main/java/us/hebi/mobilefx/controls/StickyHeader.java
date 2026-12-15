@@ -76,8 +76,9 @@ final class StickyHeader {
             for (int i = first.getIndex(); i <= last.getIndex() && i < items.size(); i++) {
                 var row = flow.getVisibleCell(i);
                 if (items.get(i) instanceof Label node && isSticky(node) && node.getParent() == row) {
-                    rowHeight = row.getHeight();
-                    double y = flow.sceneToLocal(row.localToScene(0, 0)).getY();
+                    // below the space above the first header of a grouped list
+                    rowHeight = row.getHeight() - row.snappedTopInset() - row.snappedBottomInset();
+                    double y = flow.sceneToLocal(row.localToScene(0, row.snappedTopInset())).getY();
                     if (y >= 0) {
                         next = y;
                         break;

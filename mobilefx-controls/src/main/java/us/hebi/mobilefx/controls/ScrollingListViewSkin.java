@@ -10,6 +10,7 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -30,8 +31,8 @@ import java.util.List;
  * and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
  * ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at the list's top, as in a plain
  * UITableView. Compose has stickyHeader for it. A tap on a header or its pinned copy selects nothing. With
- * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. Public for the stylesheet,
- * not API.
+ * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. With the style class grouped
+ * its {@link ListItem}s look like a {@link ListGroup}'s. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -142,7 +143,29 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
 
     @Override
     protected VirtualFlow<ListCell<T>> createVirtualFlow() {
-        return new ScrollingVirtualFlow<>();
+        return new ScrollingVirtualFlow<>() {
+            private boolean grouped;
+
+            @Override
+            protected void layoutChildren() {
+                boolean wasGrouped = grouped;
+                grouped = getSkinnable().getStyleClass().contains(Styles.GROUPED);
+                if (wasGrouped && !grouped) {
+                    ((Group) getSheet()).getChildren().forEach(cell -> {
+                        cell.pseudoClassStateChanged(FIRST, false);
+                        cell.pseudoClassStateChanged(FOLLOWING, false);
+                        cell.pseudoClassStateChanged(LAST, false);
+                    });
+                }
+                super.layoutChildren();
+            }
+
+            @Override
+            protected void setCellIndex(ListCell<T> cell, int index) {
+                placeRow(cell, index);
+                super.setCellIndex(cell, index);
+            }
+        };
     }
 
     Scrolling scrolling() {
@@ -156,6 +179,27 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     // -mobile-motion, from the theme
     Motion.Scheme getMotion() {
         return flow().getMotion();
+    }
+
+    // the pseudo-classes first and last on the first and last row of a grouped list, as in a ListGroup. They are set
+    // before the flow styles a placed cell. The rows after a ListSection form a separate group. The cells of other
+    // lists are left alone.
+    private void placeRow(ListCell<T> cell, int index) {
+        var list = getSkinnable();
+        if (!list.getStyleClass().contains(Styles.GROUPED)) {
+            return;
+        }
+        int count = list.getItems() == null ? 0 : list.getItems().size();
+        boolean filled = index >= 0 && index < count;
+        boolean row = filled && !isHeader(index);
+        boolean following = row && index > 0 && isHeader(index - 1);
+        cell.pseudoClassStateChanged(FIRST, filled && index == 0 || following);
+        cell.pseudoClassStateChanged(FOLLOWING, following);
+        cell.pseudoClassStateChanged(LAST, row && (index == count - 1 || isHeader(index + 1)));
+    }
+
+    private boolean isHeader(int index) {
+        return getSkinnable().getItems().get(index) instanceof ListSection;
     }
 
     private ScrollingVirtualFlow<?> flow() {
@@ -343,6 +387,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     private static final PseudoClass STACK_FROM_END = PseudoClass.getPseudoClass("stack-from-end");
+    private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
+    private static final PseudoClass FOLLOWING = PseudoClass.getPseudoClass("following");
+    private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private final EventHandler<MouseEvent> onHeader = this::headerTapped;

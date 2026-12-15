@@ -131,7 +131,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ListView` (stock) | `UITableView` | `List` | `LazyColumn` | `ListView` / - | finger scrolling with the platform's fling and its bounce or stretch |
 | `ScrollPane` (stock) | `UIScrollView` | `ScrollView` | `verticalScroll` | `SingleChildScrollView` / `CupertinoScrollbar` | |
 | `ListItem`, `ListItemCell` | `UITableViewCell` | a row of a `List`, `LabeledContent` | `ListItem` | `ListTile` / `CupertinoListTile` | title, subtitle, leading and trailing parts, value, disclosure, a control |
-| `ListGroup` | an inset-grouped section of `UITableView` | `Section` | `SegmentedListItem` | - / `CupertinoListSection` | rows on one rounded surface, with a header and a footer |
+| `ListGroup` | an inset-grouped section of `UITableView` | `Section` | `SegmentedListItem` | - / `CupertinoListSection` | rows on one rounded surface, with a header and a footer. A `ListView` of `ListItem`s with the style class `grouped` looks the same for a long list |
 | `ListSection` | the section header of `UITableView` | the header of a `Section` | `stickyHeader` | - | stays at the top while its rows scroll |
 | `SwipeRow` | swipe actions (`UIContextualAction`) | `swipeActions` | `SwipeToDismissBox` | `Dismissible` / - | |
 | `ListReorder` | the reorder control of `UITableView` | `onMove` | - | `ReorderableListView` / - | |
