@@ -264,6 +264,27 @@ public class SceneMenuTest {
         }
     }
 
+    // A box that shows before it has a skin gets the theme's skin. That skin shows the list in the menu, as the stock
+    // constructor shows the stock one.
+    @FxTest
+    public void comboBoxSkinOnAShowingBox() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ComboBox";
+            var combo = (ComboBox<?>) control(platform, "ComboBox");
+            FxTester.runAndWait(combo::show);
+            var page = page(combo, 100, 60);
+            FxTester.runAndWait(() -> {
+                assertInstanceOf(ScrollingComboBoxSkin.class, combo.getSkin(), what);
+                assertTrue(combo.isShowing(), what);
+                var menu = menu(page.root);
+                assertNotNull(menu, what + ": a menu in the scene");
+                assertSame(menu.getCard(), list(combo).getParent(), what + ": the new skin's list in the menu");
+                combo.hide();
+                assertNull(menu(page.root), what + ": gone with the hide");
+            });
+        }
+    }
+
     // A tap on a row picks it and closes the list. The list takes no focus, from the box, an editor or another control.
     @FxTest
     public void comboBoxTapPicksWithoutTheFocus() throws Exception {

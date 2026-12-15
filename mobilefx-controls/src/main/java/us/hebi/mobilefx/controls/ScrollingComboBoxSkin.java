@@ -52,6 +52,9 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
         registerChangeListener(control.itemsProperty(), obs -> widest.setItems(control.getItems()));
         registerChangeListener(control.converterProperty(), obs -> control.requestLayout());
         widest.setItems(control.getItems());
+        if (control.isShowing()) {
+            show();
+        }
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -111,6 +114,11 @@ public class ScrollingComboBoxSkin<T> extends ComboBoxListViewSkin<T> {
 
     @Override
     public void show() {
+        // the stock constructor calls this for a box that is already showing, before the fields here are set. Our
+        // constructor shows it at its end
+        if (motion == null) {
+            return;
+        }
         var list = (ListView<?>) getPopupContent();
         var root = MobileRoot.of(getSkinnable());
         if (root != null) {
