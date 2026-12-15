@@ -30,6 +30,17 @@ The accent does different things on the two platforms, because the platforms the
 
 An appearance set with `setAppearance` lasts until the app ends. Call `MobileFx.persistAppearance()` once at startup to restore the appearance the user chose last and to save every later change.
 
+A font set by the app replaces the theme fonts in every control. Load its faces first, because JavaFX draws an unknown family in the system font.
+
+```java
+Font.loadFont(App.class.getResourceAsStream("Inter-Regular.ttf"), 12);
+Font.loadFont(App.class.getResourceAsStream("Inter-Medium.ttf"), 12);
+Font.loadFont(App.class.getResourceAsStream("Inter-Bold.ttf"), 12);
+MobileTheme.setFontFamily("Inter", "Inter Medium");
+```
+
+The second name is the family of the medium face. Android uses the medium face for buttons, tabs, and titles. With `setFontFamily("Inter")` this text draws in the regular face. On iOS medium text always draws in the regular face. Bold text uses the bold face of the first family. `setFontFamily(null, null)` brings the theme's fonts back.
+
 `MobileTheme.darkProperty()` tells the app's code whether the theme currently draws dark.
 
 ## 3. The shared vocabulary

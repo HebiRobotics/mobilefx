@@ -157,6 +157,7 @@ public class FxTester {
             MobileTheme.setAnimations(Animations.SYSTEM);
             MobileTheme.setAndroidMotion(AndroidMotion.STANDARD);
             MobileTheme.setAccent(null, null);
+            MobileTheme.setFontFamily(null, null);
             Application.setUserAgentStylesheet(null);
         });
     }
