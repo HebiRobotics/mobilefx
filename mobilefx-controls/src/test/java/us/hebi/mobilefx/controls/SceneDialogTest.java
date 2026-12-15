@@ -228,6 +228,50 @@ public class SceneDialogTest {
         }
     }
 
+    // DialogPane measures its button bar and its content label even when they are empty
+    @FxTest
+    public void emptyPartsTakeNoHeight() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var shell = new Shell();
+                var root = new MobileRoot(shell);
+                var scene = new Scene(root, 393, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+
+                var withButtons = new SceneDialog("Update", "Updating firmware", ButtonType.OK);
+                withButtons.show(shell);
+                root.applyCss();
+                root.layout();
+                double height = withButtons.getDialogPane().getHeight();
+                double bar = withButtons.getDialogPane().lookup(".button-bar").getLayoutBounds().getHeight();
+                withButtons.hide();
+                var withoutButtons = new SceneDialog("Update", "Updating firmware");
+                withoutButtons.show(shell);
+                root.applyCss();
+                root.layout();
+                assertTrue(bar > 0, platform.name());
+                assertEquals(height - bar, withoutButtons.getDialogPane().getHeight(), 0.5, platform + " without the bar");
+                withoutButtons.getDialogPane().setExpandableContent(new Label("Log"));
+                root.applyCss();
+                root.layout();
+                assertTrue(withoutButtons.getDialogPane().lookup(".button-bar").getLayoutBounds().getHeight() > 0,
+                        platform + " the bar with Show Details");
+                withoutButtons.hide();
+
+                var titleOnly = SceneDialog.confirm(shell, "Delete?", null, () -> {});
+                root.applyCss();
+                root.layout();
+                var pane = titleOnly.getDialogPane();
+                double parts = pane.lookup(".header-panel").getLayoutBounds().getHeight()
+                        + pane.lookup(".button-bar").getLayoutBounds().getHeight();
+                assertEquals(pane.snappedTopInset() + parts + pane.snappedBottomInset(), pane.getHeight(), 0.5,
+                        platform + " without a message");
+                titleOnly.hide();
+            });
+        }
+    }
+
     // Material's single-choice dialog: the current one checked, a tap on another choice closes the dialog with that
     // choice
     @FxTest

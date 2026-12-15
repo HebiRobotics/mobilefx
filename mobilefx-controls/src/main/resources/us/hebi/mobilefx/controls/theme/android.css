@@ -5558,6 +5558,10 @@ Text {
   -fx-wrap-text: true;
   -fx-text-alignment: center;
 }
+.scene-dialog:no-buttons > .dialog-pane > .button-bar, .scene-dialog:no-message > .dialog-pane > .content {
+  -fx-min-height: 0;
+  -fx-pref-height: 0;
+}
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-secondary-container;

@@ -5724,6 +5724,10 @@ Text {
 .scene-dialog > .dialog-pane > .button-bar > .container {
   -fx-padding: 20.33px 16px 16px 16px;
 }
+.scene-dialog:no-buttons > .dialog-pane > .button-bar, .scene-dialog:no-message > .dialog-pane > .content {
+  -fx-min-height: 0;
+  -fx-pref-height: 0;
+}
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-secondary-container;
