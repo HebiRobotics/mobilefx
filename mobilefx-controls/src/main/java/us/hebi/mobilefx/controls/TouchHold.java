@@ -37,6 +37,7 @@ final class TouchHold {
         window.addEventFilter(MouseEvent.MOUSE_PRESSED, touch::pressed);
         window.addEventFilter(MouseEvent.MOUSE_DRAGGED, touch::dragged);
         window.addEventFilter(MouseEvent.MOUSE_RELEASED, touch::released);
+        window.addEventFilter(MouseEvent.MOUSE_CLICKED, touch::clicked);
         window.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, touch::menuRequested);
         window.addEventFilter(TouchEvent.TOUCH_RELEASED, touch.onLifted);
     }
@@ -50,6 +51,7 @@ final class TouchHold {
             return;
         }
         if (event.getButton() == MouseButton.PRIMARY) {
+            canceled = false;
             target = event.getTarget();
             parents.clear();
             for (var node = target instanceof Node at ? at.getParent() : null; node != null; node = node.getParent()) {
@@ -80,6 +82,7 @@ final class TouchHold {
         if (!event.isSynthesized() || event.getButton() != MouseButton.PRIMARY || lifting) {
             return;
         }
+        canceled = cancelIfTakenAway();
         if (rerouting) {
             reroute(event);
             // glass's own release, with which the scene starts a press-drag-release again
@@ -88,6 +91,14 @@ final class TouchHold {
         target = null;
         rightPressed = false;
         letGo();
+    }
+
+    // a touch taken away by the system is not a tap
+    private void clicked(MouseEvent event) {
+        if (canceled && event.isSynthesized()) {
+            canceled = false;
+            event.consume();
+        }
     }
 
     private void menuRequested(ContextMenuEvent event) {
@@ -101,6 +112,7 @@ final class TouchHold {
         if (!rightPressed || event.getTouchCount() > 1) {
             return;
         }
+        boolean taken = cancelIfTakenAway();
         var point = event.getTouchPoint();
         var pressed = inWindow(target);
         target = null;
@@ -117,7 +129,9 @@ final class TouchHold {
         } finally {
             lifting = false;
         }
-        Event.fireEvent(clicked(pressed, point.getPickResult().getIntersectedNode()), release.copyFor(null, null, MouseEvent.MOUSE_CLICKED));
+        if (!taken) {
+            Event.fireEvent(clicked(pressed, point.getPickResult().getIntersectedNode()), release.copyFor(null, null, MouseEvent.MOUSE_CLICKED));
+        }
     }
 
     // to the pressed node or its nearest parent in the window, where the scene's press-drag-release sends them
@@ -142,6 +156,17 @@ final class TouchHold {
             }
         }
         return pressed;
+    }
+
+    // Glass reports a touch taken away by the system as a lift. The release of such a touch cancels the press first, so
+    // a stock button does not fire and a drag does not drop
+    private boolean cancelIfTakenAway() {
+        TouchSamples touch = MobileTheme.getSystemTouch();
+        if (target != null && touch != null && touch.canceled) {
+            Gestures.cancelPress(this, inWindow(target), null);
+            return true;
+        }
+        return false;
     }
 
     private void letGo() {
@@ -183,5 +208,7 @@ final class TouchHold {
     private boolean rerouting;
     // the release made here is not glass's
     private boolean lifting;
+    // from the release of a touch taken away by the system to its click
+    private boolean canceled;
 
 }
