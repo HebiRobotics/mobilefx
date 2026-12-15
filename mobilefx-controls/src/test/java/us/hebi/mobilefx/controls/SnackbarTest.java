@@ -81,6 +81,30 @@ public class SnackbarTest {
         });
     }
 
+    // as wide as Compose's snackbar or the iPad's banner at most, centered in a wide window, and the width less its
+    // margins in a narrow one
+    @FxTest
+    public void atMostThePlatformsWidthCentered() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            double maxWidth = platform == MobileOs.IOS ? 557 : 600;
+            double margins = platform == MobileOs.IOS ? 16 : 32;
+            for (int width : new int[]{1024, 390}) {
+                FxTester.runAndWait(() -> {
+                    var host = new MobileRoot();
+                    var scene = new Scene(host, width, 768);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    scene.getPreferences().setReducedMotion(true);
+                    var snackbar = Snackbar.show(host, "Saved");
+                    host.layout();
+                    var bar = Nodes.sceneBounds(snackbar.getBar());
+                    assertEquals(Math.min(maxWidth, width - margins), bar.getWidth(), platform + " " + width);
+                    assertEquals(width / 2.0, bar.getCenterX(), 0.5, platform + " " + width);
+                    snackbar.hide();
+                });
+            }
+        }
+    }
+
     // a long message wraps beside the action, which keeps its label
     @FxTest
     public void longMessageKeepsTheAction() throws Exception {

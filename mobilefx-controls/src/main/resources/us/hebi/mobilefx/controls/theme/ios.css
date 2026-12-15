@@ -5296,6 +5296,7 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 8px;
   -fx-min-height: 56px;
+  -fx-max-width: 557px;
   -fx-padding: 12px 16px;
   -fx-background-color: -color-snackbar-bg;
   -fx-background-radius: 18px;
