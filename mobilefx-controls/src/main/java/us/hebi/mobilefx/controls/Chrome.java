@@ -801,13 +801,16 @@ class Chrome {
         return null;
     }
 
-    // Without a shell at the top as far from the edge as at the bottom, see SafeArea.setAtTop. At the bottom the
-    // stylesheet's padding
-    static void padSnackbarAlone(Snackbar snackbar, boolean top) {
-        if (top) {
-            SafeArea.of(snackbar).setAtTop(Insets.EMPTY, 0);
-        } else if (snackbar.getProperties().containsKey(SafeArea.class)) {
-            padForSafeArea(snackbar, null);
+    // Pads a snackbar without a shell as padSnackbar does, with the system's safe area in place of the shell's
+    static void padSnackbarAlone(Snackbar snackbar, Node from, boolean top, boolean material) {
+        var insets = Objects.requireNonNullElse(Shell.safeArea(from), Insets.EMPTY);
+        var sides = new Insets(0, insets.getRight(), 0, insets.getLeft());
+        if (!top) {
+            SafeArea.of(snackbar).set(sides, insets.getBottom());
+        } else if (material) {
+            SafeArea.of(snackbar).setAtTop(sides, insets.getTop());
+        } else {
+            padForSafeArea(snackbar, new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
         }
     }
 

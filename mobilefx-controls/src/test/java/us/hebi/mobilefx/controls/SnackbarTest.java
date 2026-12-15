@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -212,6 +213,38 @@ public class SnackbarTest {
                 assertEquals(platform == MobileOs.IOS ? 8 : 16, Nodes.sceneBounds(snackbar.getBar()).getMinY(), platform.name());
                 snackbar.hide();
             });
+        }
+    }
+
+    // without a shell, clear of the status bar at the top and the home indicator at the bottom
+    @FxTest
+    public void withoutAShellClearOfTheSystemsSafeArea() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (String side : new String[]{"top", "bottom"}) {
+                FxTester.runAndWait(() -> {
+                    try (var system = FakeHost.install()) {
+                        system.setSafeArea(new Insets(47, 0, 34, 0));
+                        var host = new MobileRoot();
+                        var scene = new Scene(host, 393, 600);
+                        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                        scene.getPreferences().setReducedMotion(true);
+                        var snackbar = new Snackbar("Saved");
+                        snackbar.setStyle("-mobile-side: " + side);
+                        snackbar.show(host);
+                        host.layout();
+                        var bar = Nodes.sceneBounds(snackbar.getBar());
+                        String at = platform + " " + side;
+                        // with the stylesheet gap beyond the inset, as in a shell. On iOS the larger of both applies at
+                        // the top.
+                        if (side.equals("top")) {
+                            assertTrue(bar.getMinY() >= 47, at + " " + bar.getMinY());
+                        } else {
+                            assertTrue(bar.getMaxY() < 600 - 34, at + " " + bar.getMaxY());
+                        }
+                        snackbar.hide();
+                    }
+                });
+            }
         }
     }
 
