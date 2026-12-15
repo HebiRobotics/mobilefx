@@ -3,7 +3,11 @@ package us.hebi.mobilefx.controls;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.beans.value.ChangeListener;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
@@ -32,6 +36,8 @@ import java.util.Map;
  * motion it fades in at the new selection instead. On Android it jumps, as Compose's SegmentedButton changes its
  * container color at once. With the standard and expressive schemes it also grows a check ("check") in before the
  * selected label and moves the label aside for it. Views' MaterialButtonToggleGroup of the Views scheme does not.
+ * -mobile-segment-checkmark: false leaves out the checkmark and its room with any scheme. Compose's SegmentedButton does the
+ * same with an empty icon.
  * <p>
  * On iOS a finger that drags sideways selects where it lifts, whichever segment it went down on, as in
  * UISegmentedControl. From the selected segment it takes the indicator along. From another segment, the segment
@@ -139,6 +145,15 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             segment.disabledProperty().removeListener(onSegmentDisabled);
         }
         super.dispose();
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     // Whole pixels per segment, as the layout splits the width into them. So no label is a fraction short and cut off.
@@ -362,10 +377,11 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     }
 
     // The check and its gap before the label with Compose's schemes, which every segment leaves room for. None with the
-    // Views scheme, as in Views' MaterialButtonToggleGroup.
+    // Views scheme, as in Views' MaterialButtonToggleGroup, and none without the check.
     private double checkRoom() {
         var segments = getSkinnable().getSegments();
-        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
+        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || !checkShown.get()
+                || segments.isEmpty()) {
             return 0;
         }
         return snapSizeX(check.prefWidth(-1)) + segments.get(0).getGraphicTextGap();
@@ -580,6 +596,12 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private final Scale checkScale = new Scale(1, 1);
     // each segment's with several
     private final List<Region> checks = new ArrayList<>();
+    private final StyleableBooleanProperty checkShown = new SimpleStyleableBooleanProperty(CHECK, this, "checkShown", true) {
+        @Override
+        protected void invalidated() {
+            getSkinnable().requestLayout();
+        }
+    };
     // The check's growth and the selected label's move aside on FastSpatial. The check's fade on DefaultEffects, and
     // the move back of the label that lost it.
     private final Value checkedShift = value(Motion.SEGMENT, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL,
@@ -629,5 +651,9 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private static final PseudoClass BESIDE_SELECTED = PseudoClass.getPseudoClass("beside-selected");
     private static final PseudoClass DIMMED = PseudoClass.getPseudoClass("dimmed");
     private static final PseudoClass HAS_DIMMED = PseudoClass.getPseudoClass("has-dimmed");
+    private static final CssMetaData<SegmentedControl, Boolean> CHECK = Css.bool("-mobile-segment-checkmark", true,
+            control -> control.getSkin() instanceof SegmentedControlSkin skin ? skin.checkShown : null);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
+            CHECK);
 
 }

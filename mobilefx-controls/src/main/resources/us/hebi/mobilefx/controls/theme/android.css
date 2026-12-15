@@ -4819,7 +4819,7 @@ Text {
 }
 .segmented-control > .separator {
   -fx-pref-width: 1px;
-  -fx-pref-height: 40px;
+  -fx-pref-height: infinity;
   -fx-background-color: -color-segment-separator;
 }
 .segmented-control > .segment {

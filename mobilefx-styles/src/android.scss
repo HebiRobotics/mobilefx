@@ -278,7 +278,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $inset: 1px,
   $border-width: 1px,
   $radius: shape.$radius-full,
-  $separator-height: 40px,
+  // Material's outline between two segments, from edge to edge at any height of the row
+  $separator-height: infinity,
   // Compose's SegmentedButtonDefaults.IconSize (OutlinedSegmentedButtonTokens) and IconSpacing
   $check-size: 18px,
   $check-gap: 8px,

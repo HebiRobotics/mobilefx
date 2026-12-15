@@ -67,6 +67,27 @@ public class SegmentedControlTest {
         }
     }
 
+    // Material's outline runs from edge to edge between two segments, also in a taller row. The iOS separator stays
+    // short.
+    @FxTest
+    public void separatorsInATallerRow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.getSegments().forEach(segment -> segment.setStyle("-fx-min-height: 48"));
+                control.setSelectedIndex(0);
+                layOut(platform, true, control);
+                var segment = control.getSegments().get(0);
+                assertEquals(48, segment.getHeight(), platform.name());
+                for (var separator : control.lookupAll(".separator")) {
+                    var region = (Region) separator;
+                    assertEquals(platform == MobileOs.IOS ? 16 : 48, region.getHeight(), platform.name());
+                    assertEquals(segment.getLayoutY() + (platform == MobileOs.IOS ? 16 : 0), region.getLayoutY(), platform.name());
+                }
+            });
+        }
+    }
+
     @FxTest
     public void indicatorUnderTheSelection() throws Exception {
         FxTester.runAndWait(() -> {
@@ -529,6 +550,34 @@ public class SegmentedControlTest {
                 }
             });
         }
+    }
+
+    // Compose's SegmentedButton with an empty icon has no check and keeps the selected label in the middle, as the
+    // Views scheme does. This also holds with several selected.
+    @FxTest
+    public void androidWithoutTheCheck() throws Exception {
+        FxTester.runAndWait(() -> {
+            var single = new SegmentedControl("One", "Two", "Three");
+            single.setSelectedIndex(0);
+            var multiple = new SegmentedControl("Charts", "3D", "Video");
+            multiple.setSelectionMode(SelectionMode.MULTIPLE);
+            multiple.getSegments().get(0).setSelected(true);
+            single.setStyle("-mobile-segment-checkmark: false");
+            multiple.setStyle("-mobile-segment-checkmark: false");
+            var root = new VBox(single, multiple);
+            layOut(MobileOs.ANDROID, false, root);
+            MotionScenes.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.STANDARD);
+            root.applyCss();
+            single.setSelectedIndex(2);
+            root.layout();
+            for (var control : List.of(single, multiple)) {
+                assertFalse(control.lookupAll(".check").stream().anyMatch(Node::isVisible), "no check");
+                for (var segment : control.getSegments()) {
+                    assertEquals(0, label(segment).getTranslateX(), segment.getText());
+                    assertEquals(segment.getWidth() / 2, label(segment).getBoundsInParent().getCenterX(), 0.5, segment.getText() + " in the middle");
+                }
+            }
+        });
     }
 
     // Compose's SegmentedButtonDefaults.Icon: the check in the icon's place, the labels where they are, every segment
