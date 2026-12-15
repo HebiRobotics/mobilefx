@@ -286,8 +286,9 @@ public class ListItem extends HBox {
     /**
      * A settings row with the current value's text at its trailing end, as SwiftUI's Picker in a list. A tap opens
      * UIMenu's pull-down at the value with a checkmark on the current one on iOS, and Material's single-choice dialog
-     * on Android. Picking one sets value. A value that is not among the values shows through text with nothing
-     * checked. A null that is not among them shows no text.
+     * on Android. In a SceneDialog it opens Material's menu below the value on Android. Picking one sets value. A value
+     * that is not among the values shows through text with nothing checked. A null that is not among them shows no
+     * text.
      */
     public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, Property<T> value) {
         var row = new ListItem(title);
@@ -296,7 +297,8 @@ public class ListItem extends HBox {
         row.setOnAction(event -> {
             int current = indexOf(values, value.getValue());
             var root = MobileRoot.of(row);
-            if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
+            boolean android = MobileTheme.getPlatform() == MobileOs.ANDROID;
+            if (android && (root == null || !inDialog(row))) {
                 SceneDialog.choose(row, title, values.stream().map(text).toList(), current,
                         index -> value.setValue(values.get(index)));
             } else if (root != null) {
@@ -311,10 +313,20 @@ public class ListItem extends HBox {
                     items.add(item);
                 }
                 new SceneMenu(row.value, false, () -> {
-                }).show(root, items, current, true);
+                }).show(root, items, current, !android);
             }
         });
         return row;
+    }
+
+    // the single-choice dialog would replace the dialog the row is in
+    private static boolean inDialog(Node node) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at instanceof SceneDialog) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // a null value among List.of's values, whose indexOf throws for it
