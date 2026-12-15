@@ -216,7 +216,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     }
 
     // UITableView's and LazyColumn's rows are as wide as the list. VirtualFlow widens all rows to the widest pref, so a
-    // long subtitle would push a trailing time or badge out of view.
+    // long subtitle would push a trailing time or badge out of view. The height is snapped the same way the cell snaps
+    // its row height. Otherwise the next cell would cover the last line of the row, where an iOS row draws its divider.
     @Override
     protected void resizeCell(T cell) {
         if (cell == null || !isVertical()) {
@@ -225,7 +226,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         }
         double width = rowWidth();
         double height = getFixedCellSize() > 0 ? getFixedCellSize()
-                : Math.max(cell.minHeight(width), Math.min(cell.prefHeight(width), cell.maxHeight(width)));
+                : snapSizeY(Math.max(cell.minHeight(width), Math.min(cell.prefHeight(width), cell.maxHeight(width))));
         cell.resize(width, height);
     }
 

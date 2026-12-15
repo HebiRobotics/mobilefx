@@ -214,6 +214,24 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // a two-line row measures a fractional height, and the next cell covered the divider under it
+    @FxTest
+    public void nextRowDoesNotCoverTheDividerAboveIt() throws Exception {
+        FxTester.runAndWait(() -> {
+            var list = new ListView<Node>(FXCollections.observableArrayList(IntStream.range(0, 5)
+                    .mapToObj(i -> (Node) new ListItem("Row " + i, "Subtitle " + i)).toList()));
+            list.setPrefSize(300, 600);
+            layOut(MobileOs.IOS, list);
+            for (int i = 0; i < 4; i++) {
+                Region divider = (Region) row(list, i).lookup(".divider");
+                assertTrue(divider.isVisible(), "row " + i);
+                double bottom = divider.localToScene(divider.getLayoutBounds()).getMaxY();
+                ListCell<?> next = cell(list, i + 1);
+                assertTrue(bottom <= next.localToScene(next.getLayoutBounds()).getMinY(), "row " + i);
+            }
+        });
+    }
+
     // a row of chips without bars
     @FxTest
     public void paneWithoutBarsScrollsTheWayItOverflows() throws Exception {
