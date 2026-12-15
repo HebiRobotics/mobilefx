@@ -20,10 +20,11 @@ import java.util.List;
 
 /**
  * ScrollPane's own skin, scrolled by a finger like a Shell page ({@link Scrolling}). It scrolls sideways when only the
- * horizontal bar may show by the policies the skin is created with, or when both may and the content overflows only
- * sideways. A pane that scrolls already, such as a sheet's, keeps its own. A pane whose drags are its own by
- * {@link Scrolling#ownsDrags(javafx.scene.Node)} gets none, such as for an app's own drag scrolling. A text area's
- * pane scrolls by the finger. Either goes past an edge by the skin's -mobile-motion.
+ * horizontal bar may show by the policies the skin is created with. It also scrolls sideways when both or neither may
+ * show and the content overflows only sideways. A pane that scrolls already, such as a sheet's, keeps its scrolling.
+ * A pane that handles its drags itself gets none, see {@link Scrolling#ownsDrags(javafx.scene.Node)}. Custom drag
+ * scrolling is one example. A text area's pane scrolls by the finger. Either goes past an edge by the skin's
+ * -mobile-motion.
  * <p>
  * As a {@link Page}'s content it shows on under a bar that floats over its end, and scrolls the end clear of the
  * bar. It also shows above its top where Material's top app bar scrolled away. A list header with the style class
@@ -87,9 +88,12 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         layoutOverBar(x, y, w, h - inset);
         updateSticky();
         var control = getSkinnable();
-        // With both bars allowed the finger scrolls the way the content overflows. The desktop's horizontal bar takes
-        // its height from the viewport. That alone made a row of chips as tall as the pane overflow downward too.
-        if (scrolling != null && control.getVbarPolicy() != ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER) {
+        // With both bars allowed or both off the finger scrolls the way the content overflows. The desktop's
+        // horizontal bar takes its height from the viewport. That alone made a row of chips as tall as the pane overflow
+        // downward too.
+        boolean noVertical = control.getVbarPolicy() == ScrollBarPolicy.NEVER;
+        boolean noHorizontal = control.getHbarPolicy() == ScrollBarPolicy.NEVER;
+        if (scrolling != null && noVertical == noHorizontal) {
             scrolling = scrolling.along(control, overflows(getHorizontalScrollBar()) && !overflowsDown(h - inset));
         }
         if (touch) {

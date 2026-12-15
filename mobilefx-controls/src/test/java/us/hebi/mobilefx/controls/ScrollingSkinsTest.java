@@ -24,6 +24,7 @@ import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -207,6 +208,40 @@ public class ScrollingSkinsTest {
                 assertTrue(Scrolling.getOffset(page) > 150, platform + " up and down is the page's, scrolled " + Scrolling.getOffset(page));
                 assertEquals(hvalue, strip.getHvalue(), platform + " the strip stays");
                 fire(wide, MouseEvent.MOUSE_RELEASED, from, -200);
+            }
+        });
+    }
+
+    // a row of chips without bars
+    @FxTest
+    public void paneWithoutBarsScrollsTheWayItOverflows() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var chips = new HBox();
+                for (int i = 0; i < 10; i++) {
+                    var chip = new Region();
+                    chip.setPrefSize(100, 50);
+                    chips.getChildren().add(chip);
+                }
+                var strip = new ScrollPane(chips);
+                strip.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                strip.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                strip.setPrefSize(300, 50);
+                layOut(platform, strip);
+                fire(chips, MouseEvent.MOUSE_PRESSED, new Point2D(250, 25), 0);
+                for (double x = 240; x >= 100; x -= 10) {
+                    fire(chips, MouseEvent.MOUSE_DRAGGED, new Point2D(x, 25), 0);
+                }
+                fire(chips, MouseEvent.MOUSE_RELEASED, new Point2D(100, 25), 0);
+                assertTrue(strip.getHvalue() > 0, platform + " sideways");
+
+                var page = new ScrollPane(rows(40));
+                page.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                page.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                page.setPrefSize(300, 400);
+                layOut(platform, page);
+                drag(page.getContent(), 300, 100);
+                assertTrue(Scrolling.getOffset(page) > 150, platform + " down, scrolled " + Scrolling.getOffset(page));
             }
         });
     }
