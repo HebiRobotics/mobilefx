@@ -423,7 +423,7 @@ public class MobilePackageFeature implements Feature {
                 applicationId=%s
                 # The name under the launcher icon
                 label=%s
-                # The lowest Android API level, at least the one the image is built for (android.api in the Maven pom)
+                # The lowest Android API level, at least the one the image is built for (android.api)
                 minSdk=%s
                 # The Android API level that the app and the generated library module :mobile compile against
                 compileSdk=%d
@@ -1124,12 +1124,19 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    // The jar's name, or the module directory of a target/classes in a reactor build
+    // The jar name, or the module directory of target/classes in a reactor build, or of build/classes/java/main and
+    // build/resources/main in a Gradle build
     static String sourceName(Path classPathEntry) {
         Path path = classPathEntry.toAbsolutePath();
         String name = path.getFileName().toString();
         if (name.endsWith(".jar")) {
             return name.substring(0, name.length() - ".jar".length());
+        }
+        for (Path build = path.getParent(); build != null && build.getParent() != null; build = build.getParent()) {
+            if (build.getFileName().toString().equals("build")
+                    && (path.startsWith(build.resolve("classes")) || path.startsWith(build.resolve("resources")))) {
+                return build.getParent().getFileName().toString();
+            }
         }
         while (path.getParent() != null && (name.equals("classes") || name.equals("target"))) {
             path = path.getParent();
