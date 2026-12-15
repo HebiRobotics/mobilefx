@@ -22,7 +22,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * A row of mutually exclusive choices of equal width. On iOS it is UISegmentedControl. On Android it is Material 3's
  * segmented buttons. The segments are ToggleButtons with the style class "segment" in the control's ToggleGroup, which
  * keeps one selected once one is. A screen reader gets each as a radio button. On iOS it is a selected button, as
- * UISegmentedControl's. On Android it is a RadioButton, as MaterialButtonToggleGroup's.
+ * UISegmentedControl's. On Android it is a RadioButton, as MaterialButtonToggleGroup's. Each segment is as wide as the
+ * widest text needs. Controls with different texts therefore differ in width. For equal widths across rows, give the
+ * segments a min width with -fx-min-width on "segment".
  * <p>
  * With {@link SelectionMode#MULTIPLE} the segments leave the group and each toggles on its own. On Android this is
  * Compose's MultiChoiceSegmentedButtonRow. iOS has no such UISegmentedControl, so there each segment highlights on its

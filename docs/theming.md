@@ -89,6 +89,43 @@ The app's own rules go on top of the theme, in a stylesheet added to the root (`
 
   This sets exactly that one role. On Android the containers keep their stock tones, so an Android app changes the accent with `MobileTheme.setAccent`.
 
+- There is no neutral seed. `setAccent` tints Android's neutrals only slightly and leaves iOS's grays as they are. An app with custom surface colors sets the surface roles for light and dark:
+
+  ```css
+  .root {
+      -color-surface: #F4F4F2;
+      -color-surface-container-low: #FFFFFF;
+      -color-surface-container: #FFFFFF;
+      -color-surface-container-high: #FFFFFF;
+      -color-surface-container-highest: #E6E6E3;
+      -color-on-surface: #1C1C1A;
+      -color-on-surface-variant: #5C5C58;
+      -color-outline: #8E8E89;
+      -color-outline-variant: #D2D2CE;
+      -color-list-grouped-background: #F4F4F2;
+      -color-list-cell: #FFFFFF;
+      -color-inverse-surface: #30302E;
+      -color-inverse-on-surface: #F4F4F2;
+  }
+  @media (prefers-color-scheme: dark) {
+      .root {
+          -color-surface: #121211;
+          -color-surface-container-low: #1E1E1C;
+          -color-surface-container: #1E1E1C;
+          -color-surface-container-high: #1E1E1C;
+          -color-surface-container-highest: #33332F;
+          -color-on-surface: #F4F4F2;
+          -color-on-surface-variant: #B4B4AE;
+          -color-outline: #85857F;
+          -color-outline-variant: #3E3E3A;
+          -color-list-grouped-background: #121211;
+          -color-list-cell: #1E1E1C;
+          -color-inverse-surface: #E6E6E3;
+          -color-inverse-on-surface: #30302E;
+      }
+  }
+  ```
+
 - The controls' own CSS properties start with `-mobile-`. The CSS reference lists them, together with the tokens that an app may rely on. All other tokens of the themes belong to their controls and may change.
 
 Before adding a rule, check it against [Performance](performance.md). Corners with different radii, borders that differ per side on rounded corners, effects, and opacity below 1 are what make a scrolling page slow.

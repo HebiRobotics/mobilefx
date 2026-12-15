@@ -226,6 +226,8 @@ var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://exa
 
 The two stylesheets pick the skin of every control with `-fx-skin`. A stock control not listed below keeps JavaFX's own skin and is restyled by CSS alone. This is the case for `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu`, and `Tooltip`.
 
+The themes pick a skin by the style class of a stock control. An app should not put a stock style class such as `menu-button` on another control. JavaFX then logs "Failed to load skin" and keeps the default skin. Use a different style class instead.
+
 | Control | iOS | Android |
 |---|---|---|
 | `Button` | JavaFX's `ButtonSkin`, dims while pressed | `RippleButtonSkin` |

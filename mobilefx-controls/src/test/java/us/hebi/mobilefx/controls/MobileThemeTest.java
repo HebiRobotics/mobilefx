@@ -451,6 +451,24 @@ public class MobileThemeTest {
         }
     }
 
+    // a stock style class on another control picks a skin of the wrong type. JavaFX logs that and keeps the stock skin
+    @FxTest
+    public void otherControlsStyleClassKeepsTheStockSkin() throws Exception {
+        var button = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var created = new Button("button");
+            created.getStyleClass().add("menu-button");
+            return created;
+        });
+        try {
+            FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(button))), 300, 200);
+            FxTester.waitForEvents();
+            assertEquals(ButtonSkin.class, FxTester.runAndWait(() -> button.getSkin().getClass()));
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
     // a DatePicker as a new one on the platform: UIDatePicker's compact style takes no text, Android's field does
     @FxTest
     public void platformRemakesTheDatePicker() throws Exception {

@@ -20,6 +20,13 @@ On Android, emoji and the characters missing from the app's font, such as Chines
 
 `TableView` and `TreeView` are styled but keep JavaFX's own skins, and `TreeTableView` is not styled. On a phone they move with the stock pan of a touch screen, without the fling, the bounce, and the stretch of lists and scroll panes.
 
+## 3D on phones
+
+JavaFX 3D runs on the phones, but two of its settings have no effect there.
+
+- Textures get no mipmaps. `MobileFxLauncher` marks the platform as embedded, and JavaFX then turns mipmaps off for the diffuse and self-illumination maps of a `PhongMaterial`. A detailed texture on a distant surface can shimmer, and a smaller texture helps.
+- A `SubScene` with `SceneAntialiasing.BALANCED` has no antialiasing. JavaFX turns it on only when the GPU reports `GL_ARB_multisample`, and the phone GPUs do not report it. The scene falls back to no antialiasing and logs a warning.
+
 ## On the desktop
 
 The desktop JVM and the desktop images run the controls and the app's own code in full, but the modules that need the operating system's services have nothing behind them on the desktop. Every call exists, so an app runs unchanged, and `isAvailable()` tells which services work. [Services](services.md) has the details for each service.

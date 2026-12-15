@@ -289,7 +289,9 @@ public final class MobileTheme {
 
     /**
      * IOS or ANDROID, initially {@link MobileOs#family()}. Picks the stylesheet, also on the phones, for example for a
-     * preview of the other platform. Throws for any other value.
+     * preview of the other platform. Throws for any other value. Open menus, action sheets, and modal bottom sheets
+     * keep the form they opened with. They take only the new colors and sizes. A docked bottom sheet takes the new
+     * form once it stops moving.
      */
     public static ObjectProperty<MobileOs> platformProperty() {
         return platform;
@@ -376,7 +378,8 @@ public final class MobileTheme {
     /**
      * For example an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
      * {@link Motion#isOn} tells whether a node's animations run, also under a reduced motion set by the app on the
-     * scene itself.
+     * scene itself. A scene gets this setting only while it is in a showing window. A scene that never was in one
+     * keeps its reduced motion preference. That preference follows the platform unless the app sets it.
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
