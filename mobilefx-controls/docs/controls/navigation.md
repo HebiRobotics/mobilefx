@@ -192,7 +192,7 @@ The app bar of a page, with a navigation button, the title, and action buttons. 
 
 ![TopAppBar](../images/controls/top-app-bars--title-and-actions.png)
 
-`setScrollBehavior(ENTER_ALWAYS)` is Material 3's enter-always scroll behavior for such a page. The bar hides with the finger as the page scrolls down and shows again on any scroll up. When scrolling stops, it snaps fully shown or fully hidden, whichever is nearer, as in Compose. `PINNED`, the default, keeps the bar in place, which iOS always does. On iOS, if the finger releases a page with the title half under the bar, the page scrolls until the title is fully visible or fully hidden.
+`setScrollBehavior(ENTER_ALWAYS)` is Material 3's enter-always scroll behavior for such a page. The bar hides with the finger as the page scrolls down and shows again on any scroll up. When scrolling stops, the bar snaps to fully shown or fully hidden, whichever is nearer. Compose does the same. `PINNED`, the default, keeps the bar in place, as iOS always does. If the finger releases a page with a medium or large title half under the bar, the page scrolls until the title is fully visible or fully hidden.
 
 `setContextual(true)` turns the bar into Material 3's contextual top app bar in the accent color. iOS uses it too, instead of UIKit's edit mode. The page sets the title, for example the number of selected items, and a close button covers the navigation button, such as the shell's back button. `setContextual(false)`, the close button or the shell's Back ends it, and the back button returns with its action. `onContextualClose` is called after the close button or Back, for example to clear the selection.
 

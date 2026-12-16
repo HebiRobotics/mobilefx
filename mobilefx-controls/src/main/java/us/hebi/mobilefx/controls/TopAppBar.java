@@ -859,13 +859,10 @@ public class TopAppBar extends HBox {
                 : list != null && list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getHeader() == column;
     }
 
-    // Once the page rests, UINavigationBar's large title shows whole or not at all. So does Material's ENTER_ALWAYS
-    // bar, as Compose's settleAppBar. This scrolls the content as far as the bar has to go.
+    // Once the page rests, UINavigationBar's large title shows whole or not at all. So do Material's large title and
+    // its ENTER_ALWAYS bar, as in Compose's settleAppBar. This scrolls the content as far as the bar has to go.
     double rest(double offset) {
-        if (material) {
-            if (!isPartWay()) {
-                return offset;
-            }
+        if (isPartWay()) {
             double row = Math.max(0, getHeight() - snappedTopInset());
             return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
         }
@@ -1212,8 +1209,8 @@ public class TopAppBar extends HBox {
     // ascent
     private static final double LARGE_SUBTITLE_BASELINE = 16;
     private static final double LARGE_SUBTITLE_GAP = 6;
-    // of the large title's height under the bar from which it collapses at rest. Not measured. UIKit's goes back
-    // after a held drag of 30 pt, which scrolls 20 of its 52 pt.
+    // of the large title's height under the bar from which it collapses at rest, Compose's collapsedFraction. Not
+    // measured on iOS. UIKit's title goes back after a held drag of 30 pt. Such a drag scrolls 20 of its 52 pt.
     private static final double SNAP_FRACTION = 0.5;
     // of the row hidden from which the ENTER_ALWAYS bar hides at rest, Compose's collapsedFraction
     private static final double ENTER_SNAP_FRACTION = 0.5;

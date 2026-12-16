@@ -647,6 +647,7 @@ public class Scrolling {
             return;
         }
         boolean wasFlinging = moving();
+        caught = fling.running || settle.getStatus() == Animation.Status.RUNNING;
         fling.stop();
         flingOn.stop();
         // the finger catches a bounce where it is
@@ -1079,10 +1080,12 @@ public class Scrolling {
         return android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
     }
 
-    // a press that caught it on its way. Compose's top app bar snaps only after a drag.
+    // The press may have caught the content while it moved. In Compose a press on a running scroll starts a drag at
+    // once, and the end of that drag snaps (shouldScrollImmediately, foundation/gestures/Scrollable.kt at androidx
+    // 0fdef378). A tap at rest does not.
     private void rest() {
         settleOverscroll(0);
-        if (!android) {
+        if (!android || caught) {
             rest(0);
         }
     }
@@ -2242,6 +2245,8 @@ public class Scrolling {
     private Node overscrolled;
     // see setHeader
     private Node header;
+    // whether the press stopped a fling or the scroll to a rest
+    private boolean caught;
     // while stretched, see cache
     private Node cached;
     private boolean wasCache;

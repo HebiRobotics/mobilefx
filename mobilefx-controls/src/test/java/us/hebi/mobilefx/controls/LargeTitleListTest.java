@@ -262,31 +262,34 @@ public class LargeTitleListTest {
 
     // whole or not at all after a release without a fling
     @FxTest
-    public void snapsOpenOrShutAtRestOnIos() {
+    public void snapsOpenOrShutAtRest() {
         // [px] how far the finger drags up, and where the list rests. The first step past the slop does not scroll.
-        double[][] drags = {{30, 0}, {40, 52}, {70, 60}};
-        for (double[] drag : drags) {
-            var page = FxTester.runAndWait(ListPage::new);
-            var shell = FxTester.runAndWait(() -> shell(MobileOs.IOS, page, false));
-            FxTester.runAndWait(shell::applyCss);
-            var row = FxTester.runAndWait(() -> cell(page.list, 3));
-            double y = FxTester.runAndWait(() -> {
-                double start = row.localToScene(0, 10).getY();
-                press(row, start, start - drag[0], shell);
-                assertEquals(drag[0] - 10, offset(page.list), 0.5, "under the finger");
-                return start;
-            });
-            // held still, so it does not fling
-            FxTester.advance(Duration.millis(150));
-            FxTester.runAndWait(() -> {
-                ScrollingSkinsTest.fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
-                FxTester.finishTransitions();
-                shell.layout();
-                var bar = page.getTopAppBar();
-                assertEquals(drag[1], offset(page.list), 0.5, "at rest after " + drag[0]);
-                assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), "large title after " + drag[0]);
-                assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, "bar title after " + drag[0]);
-            });
+        double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
+        double[][] android = {{30, 0}, {40, 56}, {70, 60}};
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double[] drag : platform == MobileOs.IOS ? ios : android) {
+                var page = FxTester.runAndWait(ListPage::new);
+                var shell = FxTester.runAndWait(() -> shell(platform, page, false));
+                FxTester.runAndWait(shell::applyCss);
+                var row = FxTester.runAndWait(() -> cell(page.list, 3));
+                double y = FxTester.runAndWait(() -> {
+                    double start = row.localToScene(0, 10).getY();
+                    press(row, start, start - drag[0], shell);
+                    assertEquals(drag[0] - 10, offset(page.list), 0.5, platform + " under the finger");
+                    return start;
+                });
+                // held still, so it does not fling
+                FxTester.advance(Duration.millis(150));
+                FxTester.runAndWait(() -> {
+                    ScrollingSkinsTest.fire(row, MouseEvent.MOUSE_RELEASED, y - drag[0]);
+                    FxTester.finishTransitions();
+                    shell.layout();
+                    var bar = page.getTopAppBar();
+                    assertEquals(drag[1], offset(page.list), 0.5, platform + " at rest after " + drag[0]);
+                    assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), platform + " large title after " + drag[0]);
+                    assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, platform + " bar title after " + drag[0]);
+                });
+            }
         }
     }
 

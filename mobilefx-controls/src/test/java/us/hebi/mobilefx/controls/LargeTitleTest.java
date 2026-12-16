@@ -89,13 +89,13 @@ public class LargeTitleTest {
         });
     }
 
-    // UINavigationBar's large title shows whole or not at all once a finger lets go of the page without a fling,
-    // Material's bars stay where they were let go
+    // UINavigationBar's large title shows whole or not at all after a release on the page without a fling. Material's
+    // does the same with Compose's exitUntilCollapsedScrollBehavior.
     @FxTest
-    public void snapsOpenOrShutAtRestOnIos() {
+    public void snapsOpenOrShutAtRest() {
         // [px] the finger drags up, of which the first step past the slop does not scroll, and where the page rests
         double[][] ios = {{30, 0}, {40, 52}, {70, 60}};
-        double[][] android = {{30, 20}, {40, 30}};
+        double[][] android = {{30, 0}, {40, 56}, {70, 60}};
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var page = FxTester.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
             var shell = FxTester.runAndWait(() -> shell(platform, page, false));
@@ -121,12 +121,40 @@ public class LargeTitleTest {
                     shell.layout();
                     var bar = page.getTopAppBar();
                     assertEquals(drag[1], Scrolling.getOffset(page.scroll), 0.5, platform + " at rest after " + drag[0]);
-                    if (platform == MobileOs.IOS) {
-                        assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), "large title after " + drag[0]);
-                        assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, "bar title after " + drag[0]);
-                    }
+                    assertEquals(drag[1] < 52, bar.getLargeTitle().isVisible(), platform + " large title after " + drag[0]);
+                    assertEquals(drag[1] < 52 ? 0 : 1, bar.lookup(".title").getOpacity(), 0.02, platform + " bar title after " + drag[0]);
                 });
             }
+        }
+    }
+
+    // a tap that stops the snap starts it again
+    @FxTest
+    public void snapsAfterATapOnItsWay() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var page = FxTester.runAndWait(() -> new ScrollPage(TopAppBar.TitleSize.LARGE));
+            var shell = FxTester.runAndWait(() -> shell(platform, page, false));
+            FxTester.runAndWait(shell::applyCss);
+            var row = page.rows.getChildren().get(3);
+            double y = FxTester.runAndWait(() -> {
+                double start = row.localToScene(0, 10).getY();
+                fire(row, MouseEvent.MOUSE_PRESSED, start);
+                for (int i = 1; i <= 3; i++) {
+                    fire(row, MouseEvent.MOUSE_DRAGGED, start - 10 * i);
+                }
+                return start;
+            });
+            FxTester.advance(Duration.millis(150));
+            FxTester.runAndWait(() -> {
+                fire(row, MouseEvent.MOUSE_RELEASED, y - 30);
+                fire(row, MouseEvent.MOUSE_PRESSED, y);
+                FxTester.finishTransitions();
+                assertTrue(Scrolling.getOffset(page.scroll) > 0, platform + " held by the press");
+                fire(row, MouseEvent.MOUSE_RELEASED, y);
+                FxTester.finishTransitions();
+                shell.layout();
+                assertEquals(0, Scrolling.getOffset(page.scroll), 0.5, platform.name());
+            });
         }
     }
 
