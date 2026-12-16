@@ -188,7 +188,7 @@ shell.push(licenses);
 
 ## TopAppBar
 
-The app bar of a page, with a navigation button, the title and action buttons. On iOS the title is centered and semibold like UINavigationBar's. On Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page, a chevron on iOS and Material's arrow on Android, and the drawer's menu button. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page's content, which collapses into the bar's title as the page scrolls. On iOS that is UINavigationBar's large title, which has only one size. On Android it is Material 3's medium and large top app bars. A large title needs a page whose scroller is a `ScrollPane` (`Page.getScroller`).
+The app bar of a page, with a navigation button, the title, and action buttons. On iOS the title is centered and semibold like UINavigationBar's. On Android it sits at the start like Material's top app bar. The shell sets the back button of a pushed page and the menu button of the drawer. The back button is a chevron on iOS and Material's arrow on Android. `setTitleSize(MEDIUM)` or `LARGE` puts a large title above the page content. The large title collapses into the bar title as the page scrolls. On iOS that is the large title of UINavigationBar, and it has only one size. On Android it is Material 3's medium and large top app bars. A large title needs a page with a `ScrollPane` or a `ListView` as its scroller (`Page.getScroller`). The title follows when the page changes its scroller.
 
 ![TopAppBar](../images/controls/top-app-bars--title-and-actions.png)
 

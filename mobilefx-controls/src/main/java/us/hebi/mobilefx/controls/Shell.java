@@ -1809,6 +1809,11 @@ public class Shell extends StackPane {
         if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
+        } else if (page.getScroller() instanceof ListView<?> list) {
+            // not yet in a PullToRefresh. A list in one keeps the title in the bar.
+            page.getTopAppBar().collapseWith(list);
+        } else {
+            page.getTopAppBar().release();
         }
         var bottomBar = page.getBottomBar();
         if (bottomBar != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
