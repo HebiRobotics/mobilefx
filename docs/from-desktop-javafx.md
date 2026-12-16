@@ -43,7 +43,7 @@ A phone has only one surface, so nothing opens in a window of its own.
 A desktop app runs until the user closes it. A phone app is put into the background all the time, and the system may end a background app without notice.
 
 - `MobileApplication` has `background()`, `foreground()`, `active()`, and `inactive()`. Save what must survive in `background()`. `stop()` may never be called on a phone.
-- Nothing runs in the background. There is no background service or fetch. iOS suspends the app soon after the user leaves it, and the app continues when the user comes back.
+- Nothing runs in the background. There is no background service or fetch. iOS suspends the app soon after the user leaves it, and the app continues when the user comes back. On Android the process may keep running, but animations, an `AnimationTimer`, and layout pause until the app is visible again. `Platform.runLater` still runs.
 - Android's back button or back gesture arrives at `MobileApplication.back(root)`, which by default closes the topmost overlay or pops a page.
 - Files go where the system lets the app write, which is `MobilePlatform.getSupportDirectory()`, `getCacheDirectory()`, and `getDocumentsDirectory()`. They do not go into `user.home` or the working directory.
 
