@@ -80,6 +80,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     @Override
     public void scrollTo(int index) {
+        kept = -1;
         super.scrollTo(index);
         clampPosition();
         jumped = true;
@@ -88,6 +89,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     @Override
     public void scrollToTop(int index) {
+        kept = -1;
         rowToTop(index);
         jumped = true;
         jumpedTo = index;
@@ -232,8 +234,13 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     // [px] the first rows, each measured as VirtualFlow measures a row without a cell in view, also before a layout
     double rowsLength(int rows) {
+        return rowsLength(rows, Double.MAX_VALUE);
+    }
+
+    // [px] as above, measured only until the rows are longer than the limit
+    double rowsLength(int rows, double limit) {
         double length = 0;
-        for (int i = 0; i < rows; i++) {
+        for (int i = 0; i < rows && length <= limit; i++) {
             T cell = getCell(i);
             length += length(cell);
             if (cell.getParent() != getSheet()) {

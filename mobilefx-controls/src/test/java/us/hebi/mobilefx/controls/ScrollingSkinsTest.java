@@ -26,8 +26,8 @@ import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -1468,7 +1468,7 @@ public class ScrollingSkinsTest {
         assertEquals(bottom, radii.getBottomRightHorizontalRadius(), what);
     }
 
-    private static ListView<String> list(int rows) {
+    static ListView<String> list(int rows) {
         var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> "Row " + i).toList()));
         list.setPrefSize(300, 400);
         return list;
@@ -1514,7 +1514,7 @@ public class ScrollingSkinsTest {
         return rows;
     }
 
-    private static ListCell<?> cell(ListView<?> list, int index) {
+    static ListCell<?> cell(ListView<?> list, int index) {
         for (Node node : list.lookupAll(".list-cell")) {
             if (node instanceof ListCell<?> cell && cell.getIndex() == index && cell.isVisible()
                     && cell.getParent() != null && cell.getParent().getStyleClass().contains("sheet")) {
@@ -1547,7 +1547,7 @@ public class ScrollingSkinsTest {
                 .anyMatch(fill -> !(fill.getFill() instanceof Color color) || color.getOpacity() > 0);
     }
 
-    private static VBox layOut(MobileOs platform, Parent... nodes) {
+    static VBox layOut(MobileOs platform, Parent... nodes) {
         var root = new VBox(nodes);
         var scene = new Scene(root, 300, 1200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -1568,7 +1568,7 @@ public class ScrollingSkinsTest {
         fire(target, MouseEvent.MOUSE_RELEASED, toY);
     }
 
-    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+    static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         fire(target, type, new Point2D(150, sceneY), 0);
     }
 

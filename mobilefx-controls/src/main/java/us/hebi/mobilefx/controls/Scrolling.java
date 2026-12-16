@@ -118,9 +118,10 @@ public class Scrolling {
         return installed != null ? installed : new Scrolling(scroll, horizontal, new PaneTarget(scroll, horizontal));
     }
 
-    static Scrolling install(ScrollingVirtualFlow<?> flow) {
+    static Scrolling install(ScrollingListViewSkin<?> skin) {
+        var flow = skin.flow();
         var installed = installed(flow, !flow.isVertical());
-        return installed != null ? installed : new Scrolling(flow, !flow.isVertical(), new FlowTarget(flow));
+        return installed != null ? installed : new Scrolling(flow, !flow.isVertical(), new FlowTarget(skin));
     }
 
     // the rows of a menu in the scene
@@ -471,13 +472,42 @@ public class Scrolling {
             control.skinProperty().addListener(hideBarNow);
         }
         hideBarNow.invalidated(null);
-        scroll.addEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
-        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
-        scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
-        scroll.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
-        scroll.addEventFilter(Gestures.CANCELED, onCanceled);
-        scroll.addEventFilter(ScrollEvent.ANY, onScroll);
+        listen(scroll);
+    }
+
+    /**
+     * The header is a node beside the scroll, such as a list's large title. Drags that start on it also scroll, and it
+     * moves along past the top.
+     */
+    void setHeader(Node header) {
+        if (this.header != null) {
+            stopListening(this.header);
+            this.header.getTransforms().remove(shift);
+        }
+        this.header = header;
+        if (header != null) {
+            listen(header);
+        }
+    }
+
+    private void listen(Node node) {
+        node.addEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
+        node.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        node.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        node.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        node.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
+        node.addEventFilter(Gestures.CANCELED, onCanceled);
+        node.addEventFilter(ScrollEvent.ANY, onScroll);
+    }
+
+    private void stopListening(Node node) {
+        node.removeEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
+        node.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        node.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        node.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        node.removeEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
+        node.removeEventFilter(Gestures.CANCELED, onCanceled);
+        node.removeEventFilter(ScrollEvent.ANY, onScroll);
     }
 
     /**
@@ -510,13 +540,8 @@ public class Scrolling {
         if (scroll instanceof Control control) {
             control.skinProperty().removeListener(hideBarNow);
         }
-        scroll.removeEventFilter(TouchEvent.TOUCH_PRESSED, onTouchPressed);
-        scroll.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        scroll.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
-        scroll.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
-        scroll.removeEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
-        scroll.removeEventFilter(Gestures.CANCELED, onCanceled);
-        scroll.removeEventFilter(ScrollEvent.ANY, onScroll);
+        stopListening(scroll);
+        setHeader(null);
         target.dispose();
     }
 
@@ -541,12 +566,18 @@ public class Scrolling {
     }
 
     /**
+     * Stops the scroll toward where {@link #onRest} wants the content. A jump by the app replaces it.
+     */
+    void stopSettling() {
+        settle.stop();
+    }
+
+    /**
      * Scrolls the content back to its top from wherever it is or goes, such as on a tap on iOS's status bar
      */
     void scrollToTop() {
         stop();
-        // a list's own offset stays 0, its cells sit in the viewport's coordinates
-        double offset = scroll instanceof ScrollingVirtualFlow<?> flow ? flow.getScrolled() : target.offset();
+        double offset = target.offset();
         if (horizontal || offset <= 0) {
             return;
         }
@@ -778,14 +809,15 @@ public class Scrolling {
             // that stopped a fling never reached them, so the content follows that finger, as UIScrollView and
             // Compose's scrollable keep following the touch that caught them.
             double toward = start - y;
-            if (!scrolled && (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
+            var below = (Node) event.getSource();
+            if (!scrolled && (isClaimed(event.getTarget() instanceof Node node ? node : null, below, horizontal, toward)
                     || nested && (!target.overflows() || android))) {
                 start = Double.NaN;
                 rest();
                 return;
             }
             // the control's from here on, unless the press stopped a fling and never reached it
-            if (!android && !scrolled && Gestures.isKeptByControl(event.getTarget(), scroll, nanoTime.getAsLong() - pressNanos)) {
+            if (!android && !scrolled && Gestures.isKeptByControl(event.getTarget(), below, nanoTime.getAsLong() - pressNanos)) {
                 canceled();
                 return;
             }
@@ -797,7 +829,7 @@ public class Scrolling {
             showBar();
             // the row or button under the finger releases the press, like a cell once UIScrollView or an Android
             // scroller takes the touch
-            Gestures.cancelPress(this, event.getTarget(), scroll);
+            Gestures.cancelPress(this, event.getTarget(), below);
             startResampling();
         }
         if (!resampling) {
@@ -1095,8 +1127,9 @@ public class Scrolling {
                 ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
     }
 
+    // inside the scroll or its header, whichever got the event
     private boolean isInsideNested(MouseEvent event) {
-        return isClaimed(event.getTarget() instanceof Node target ? target : null, scroll, horizontal);
+        return isClaimed(event.getTarget() instanceof Node target ? target : null, (Node) event.getSource(), horizontal);
     }
 
     /**
@@ -1342,6 +1375,9 @@ public class Scrolling {
                 overscrolled.getTransforms().removeAll(shift, stretch);
                 overscrolled = null;
             }
+            if (header != null) {
+                header.getTransforms().remove(shift);
+            }
             return;
         }
         var content = target.content();
@@ -1358,10 +1394,14 @@ public class Scrolling {
                 node.getTransforms().add(transform);
             }
         }
+        if (!android && header != null && !header.getTransforms().contains(shift)) {
+            header.getTransforms().add(shift);
+        }
         double dimension = viewport();
         if (android) {
             double scale = 1 + stretch(value, dimension);
-            double pivot = stretchPivot(value, node == content ? target.offset() : 0, dimension);
+            // a flow places its cells in viewport coordinates
+            double pivot = stretchPivot(value, node == content && !(target instanceof FlowTarget) ? target.offset() : 0, dimension);
             if (horizontal) {
                 stretch.setX(scale);
                 stretch.setPivotX(pivot);
@@ -1807,32 +1847,45 @@ public class Scrolling {
 
     }
 
+    // A list header takes the scroll before the rows, as UIKit's large title and Compose's exitUntilCollapsed do.
+    // Toward the end it collapses first. Toward the start it expands once the rows are back at their top.
     private static class FlowTarget implements Target {
 
-        FlowTarget(ScrollingVirtualFlow<?> flow) {
-            this.flow = flow;
+        FlowTarget(ScrollingListViewSkin<?> skin) {
+            this.skin = skin;
+            flow = skin.flow();
         }
 
         // the pixels it moved come back rounded, so a rest counts only at an edge
         @Override
         public double move(double pixels) {
-            double moved = flow.scrollByUser(pixels);
-            return atEdge(pixels) ? pixels - moved : 0;
+            double collapse = skin.getCollapse();
+            double collapsing = pixels > 0 ? Math.max(0, Math.min(pixels, skin.headerLength() - collapse)) : 0;
+            double rows = pixels - collapsing;
+            double moved = rows == 0 ? 0 : flow.scrollByUser(rows);
+            double rest = rowsAtEdge(rows) ? rows - moved : 0;
+            if (rest < 0) {
+                collapsing = Math.max(rest, -collapse);
+                rest -= collapsing;
+            }
+            skin.setCollapse(collapse + collapsing);
+            return rest;
         }
 
         @Override
         public double position() {
-            return flow.getPosition();
+            return skin.getCollapse() + flow.getPosition();
         }
 
         @Override
         public boolean atEdge(double side) {
-            return !overflows() || (side > 0 ? flow.getPosition() >= 1 : flow.getPosition() <= 0);
+            return (side > 0 ? skin.getCollapse() >= skin.headerLength() : skin.getCollapse() <= 0) && rowsAtEdge(side);
         }
 
+        // a short list still collapses its header
         @Override
         public boolean overflows() {
-            return flow.overflows();
+            return flow.overflows() || skin.headerLength() > 0;
         }
 
         @Override
@@ -1840,10 +1893,10 @@ public class Scrolling {
             return flow.getViewportLength();
         }
 
-        // the cells sit in the viewport's coordinates
+        // the rows' estimate is exact while the first one shows
         @Override
         public double offset() {
-            return 0;
+            return skin.getCollapse() + flow.getScrolled();
         }
 
         @Override
@@ -1866,6 +1919,11 @@ public class Scrolling {
         public void dispose() {
         }
 
+        private boolean rowsAtEdge(double side) {
+            return !flow.overflows() || (side > 0 ? flow.getPosition() >= 1 : flow.getPosition() <= 0);
+        }
+
+        private final ScrollingListViewSkin<?> skin;
         private final ScrollingVirtualFlow<?> flow;
 
     }
@@ -2182,6 +2240,8 @@ public class Scrolling {
     private double overscroll;
     private double bounceSide;
     private Node overscrolled;
+    // see setHeader
+    private Node header;
     // while stretched, see cache
     private Node cached;
     private boolean wasCache;
