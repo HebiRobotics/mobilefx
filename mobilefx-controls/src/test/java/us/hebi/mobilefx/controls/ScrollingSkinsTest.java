@@ -9,6 +9,7 @@ import javafx.event.EventType;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -1023,6 +1024,65 @@ public class ScrollingSkinsTest {
             for (int i = 0; i < 3; i++) {
                 assertFalse(cell(list, i).getPseudoClassStates().contains(first), "row " + i);
                 assertFalse(cell(list, i).getPseudoClassStates().contains(last), "row " + i);
+            }
+        });
+    }
+
+    // the pinned copy of a grouped list's header is as wide as the row content. Its text does not move as it pins.
+    @FxTest
+    public void groupedListPinsItsHeaderOverTheRows() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (double width : new double[]{400, 1200}) {
+                var items = FXCollections.<Node>observableArrayList();
+                for (String section : new String[]{"First", "Second"}) {
+                    items.add(header(section, true));
+                    for (int i = 1; i <= 15; i++) {
+                        items.add(new ListItem(section + " " + i));
+                    }
+                }
+                var list = new ListView<>(items);
+                list.getStyleClass().add(Styles.GROUPED);
+                list.setPrefSize(width, 400);
+                layOut(MobileOs.IOS, new Group(list));
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                var row = cell(list, 0);
+                double x = sceneX(row) + row.snappedLeftInset();
+                double rowWidth = row.getWidth() - row.snappedLeftInset() - row.snappedRightInset();
+                assertTrue(x > 0, width + " px inset " + x);
+
+                flow.scrollPixels(100);
+                var copy = pinned(list);
+                assertNotNull(copy, width + " px");
+                assertEquals(x, sceneX(copy), 0.5, width + " px");
+                assertEquals(rowWidth, copy.getWidth(), 0.5, width + " px");
+            }
+        });
+    }
+
+    // the next header pushes part of a pinned header out of the list. That part would cover an app bar above it.
+    @FxTest
+    public void pinnedHeaderPushedOutStaysInItsList() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var items = FXCollections.<Node>observableArrayList();
+                for (String section : new String[]{"First", "Second"}) {
+                    items.add(header(section, true));
+                    for (int i = 1; i <= (section.equals("First") ? 5 : 15); i++) {
+                        items.add(new ListItem(section + " " + i));
+                    }
+                }
+                var list = new ListView<>(items);
+                list.setPrefSize(400, 400);
+                layOut(platform, list);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                flow.scrollPixels(100);
+                assertNull(pinned(list).getClip(), platform + " pinned");
+                double next = flow.sceneToLocal(cell(list, 6).localToScene(0, 0)).getY();
+                flow.scrollPixels(next - 10);
+                var copy = pinned(list);
+                var bounds = list.sceneToLocal(copy.localToScene(copy.getBoundsInLocal()));
+                assertEquals(0, bounds.getMinY(), 0.5, platform + " pushed");
+                assertEquals(10, bounds.getMaxY(), 0.5, platform + " pushed");
             }
         });
     }

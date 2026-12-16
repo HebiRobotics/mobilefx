@@ -51,7 +51,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         // over the rows
         getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, sticky.getNode());
         flow().setOnCellsMoved(() -> {
-            sticky.update(getSkinnable().getItems(), flow());
+            sticky.update(getSkinnable().getItems(), flow(), getSkinnable().getStyleClass().contains(Styles.GROUPED));
             Scrolling.rowsMoved(getSkinnable(), flow());
         });
         // after Scrolling's, so a drag from a header still scrolls

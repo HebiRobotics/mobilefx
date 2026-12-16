@@ -4,6 +4,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 
 import java.util.List;
 
@@ -62,15 +63,21 @@ final class StickyHeader {
 
     /**
      * The same for a vertical list whose items are headers, shown as their cells' graphic as by the default cell. The
-     * items give the one above the top also once its row is no longer a cell.
+     * items give the header above the top, even once its row is no longer a cell. In a grouped list it is as wide as
+     * the content of a row.
      */
-    void update(List<?> items, ScrollingVirtualFlow<?> flow) {
+    void update(List<?> items, ScrollingVirtualFlow<?> flow, boolean grouped) {
         Label header = null;
         double next = Double.NaN;
         double height = 0;
+        double x = flow.getLayoutX();
         double width = ((Region) flow.getSheet().getParent()).getWidth();
         var first = flow.isVertical() && items != null ? flow.getFirstVisibleCell() : null;
         var last = flow.getLastVisibleCell();
+        if (grouped && first != null) {
+            x += flow.sceneToLocal(first.localToScene(first.snappedLeftInset(), 0)).getX();
+            width = first.getWidth() - first.snappedLeftInset() - first.snappedRightInset();
+        }
         if (first != null && last != null) {
             // by their rows, which the flow placed and sized before the rows lay out the headers
             for (int i = first.getIndex(); i <= last.getIndex() && i < items.size(); i++) {
@@ -95,7 +102,7 @@ final class StickyHeader {
                 }
             }
         }
-        pin(header, height, flow.getLayoutY() + next, flow.getLayoutX(), flow.getLayoutY(), width);
+        pin(header, height, flow.getLayoutY() + next, x, flow.getLayoutY(), width);
     }
 
     // at y, unless the next header at next pushes it up, in the skin's coordinates
@@ -113,6 +120,11 @@ final class StickyHeader {
         // pushed up by the next header
         double pushed = Double.isNaN(next) ? 0 : Math.min(0, next - y - height);
         pinned.resizeRelocate(x, y + pushed, width, height);
+        // the part pushed out by the next header would cover a bar above the list
+        clip.setY(-pushed);
+        clip.setWidth(width);
+        clip.setHeight(height + pushed);
+        pinned.setClip(pushed < 0 ? clip : null);
     }
 
     private static boolean isSticky(Node node) {
@@ -121,6 +133,7 @@ final class StickyHeader {
     }
 
     private final Label pinned = new Label();
+    private final Rectangle clip = new Rectangle();
     // the header that the copy shows
     private Label copied;
     // [px] of the last row of a list that was a header
