@@ -857,12 +857,9 @@ public class ListItem extends HBox {
         if (isEmpty(label.getText())) {
             return 0;
         }
-        var measured = new Text();
-        measured.setFont(label.getFont());
         double widest = 0;
         for (String word : label.getText().split("\\s+")) {
-            measured.setText(word);
-            widest = Math.max(widest, measured.getLayoutBounds().getWidth());
+            widest = Math.max(widest, TextUtils.getWidth(label.getFont(), word));
         }
         return widest;
     }

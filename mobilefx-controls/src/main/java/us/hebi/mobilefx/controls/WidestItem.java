@@ -5,7 +5,6 @@ import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
 import java.util.List;
@@ -82,14 +81,12 @@ final class WidestItem<T> {
     private double widest(List<? extends T> items) {
         double widest = 0;
         if (!items.isEmpty()) {
-            var text = new Text();
-            text.setFont(font);
             for (T item : items) {
                 if (item instanceof Node || item instanceof SeparatorMenuItem) {
                     continue;
                 }
-                text.setText(converter != null ? converter.toString(item) : item == null ? "" : item.toString());
-                widest = Math.max(widest, text.getLayoutBounds().getWidth());
+                String text = converter != null ? converter.toString(item) : item == null ? "" : item.toString();
+                widest = Math.max(widest, TextUtils.getWidth(font, text));
             }
         }
         return widest;

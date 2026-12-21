@@ -16,7 +16,6 @@ import javafx.scene.control.skin.SpinnerSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -104,7 +103,6 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         var editor = getSkinnable().getEditor();
-        measure.setFont(editor.getFont());
         // room for two digits of the value, as with a UILabel beside a UIStepper
         double value = Math.min(editorWidth(), fieldWidth(editor, width("00")));
         return leftInset + value + gap.get() + Skins.width(decrement) + Skins.width(increment) + rightInset;
@@ -138,7 +136,6 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
                 || editor.getPrefWidth() != Region.USE_COMPUTED_SIZE) {
             return editor.prefWidth(-1);
         }
-        measure.setFont(editor.getFont());
         double width = width("00");
         for (String bound : bounds) {
             width = Math.max(width, width(bound));
@@ -153,8 +150,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
 
     // a text's advance with every digit as wide as "0", as JavaFX has no monospaced digits
     private double width(String text) {
-        measure.setText(text.replaceAll("\\d", "0"));
-        return measure.getLayoutBounds().getWidth();
+        return TextUtils.getWidth(getSkinnable().getEditor().getFont(), text.replaceAll("\\d", "0"));
     }
 
     // the formatted values at the bounds with their minus signs and suffixes, none for other factories
@@ -326,7 +322,6 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
             getSkinnable().requestLayout();
         }
     };
-    private final Text measure = new Text();
     private final AnimationTimer hold = new AnimationTimer() {
         @Override
         public void handle(long now) {

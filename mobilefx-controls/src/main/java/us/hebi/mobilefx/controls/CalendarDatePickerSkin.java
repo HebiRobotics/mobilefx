@@ -13,7 +13,6 @@ import javafx.scene.control.skin.DatePickerSkin;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
 import javafx.util.StringConverter;
 import javafx.util.converter.LocalDateStringConverter;
@@ -99,11 +98,10 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
             return stock;
         }
         var editor = control.getEditor();
-        measure.setFont(editor.getFont());
         var text = editor.getText();
-        measure.setText(text == null || text.isEmpty() ? editor.getPromptText() : text);
+        double textWidth = TextUtils.getWidth(editor.getFont(), text == null || text.isEmpty() ? editor.getPromptText() : text);
         // TextFieldSkin keeps half its caret's width, 1 px, beside the text on either side
-        double field = editor.snappedLeftInset() + Math.ceil(measure.getLayoutBounds().getWidth()) + 2 + editor.snappedRightInset();
+        double field = editor.snappedLeftInset() + Math.ceil(textWidth) + 2 + editor.snappedRightInset();
         return stock - getDisplayNode().prefWidth(height) + snapSizeX(field);
     }
 
@@ -255,7 +253,6 @@ public class CalendarDatePickerSkin extends DatePickerSkin {
     }
 
     private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    private final Text measure = new Text();
     // UIDatePicker's compact style, in the iOS theme
     private final boolean compact;
     // made not editable by this skin
