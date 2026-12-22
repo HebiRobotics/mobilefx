@@ -84,6 +84,33 @@ public class ListItemTest {
         }
     }
 
+    // The row grows with the lines of a wrapped subtitle, as in Compose's ListItem. The text keeps its distance from the
+    // edges of the row
+    @FxTest
+    public void wrappedSubtitleTakesTheHeightOfItsLines() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var one = row("One line", "A subtitle");
+                var two = row("Two lines", chars(75));
+                var three = row("Three lines", chars(75) + " " + chars(45));
+                var beside = row("Beside a button", chars(60));
+                beside.setTrailing(new Button("Button"));
+                var brokenLine = row("A line break", "First\nSecond");
+                layOut(platform, one, two, three, beside, brokenLine);
+                double height = platform == MobileOs.IOS ? 85.67 : 88;
+                double line = one.getSubtitleLabel().getHeight();
+                assertEquals(2 * line, two.getSubtitleLabel().getHeight(), 1, platform + " wraps once");
+                assertEquals(3 * line, three.getSubtitleLabel().getHeight(), 1, platform + " wraps twice");
+                assertEquals(2 * line, beside.getSubtitleLabel().getHeight(), 1, platform + " wraps beside the button");
+                assertEquals(platform == MobileOs.IOS ? 69.33 : 72, one.getHeight(), 0.7, platform + " one line");
+                assertEquals(height, two.getHeight(), 0.7, platform + " two lines");
+                assertEquals(height + line, three.getHeight(), 1.5, platform + " three lines");
+                assertEquals(height, beside.getHeight(), 0.7, platform + " beside a button");
+                assertEquals(height, brokenLine.getHeight(), 0.7, platform + " a line break");
+            });
+        }
+    }
+
     // Compose's overlineContent: overline and title two lines, with the subtitle three
     @FxTest
     public void overlineAddsALine() throws Exception {

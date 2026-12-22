@@ -4220,6 +4220,7 @@ Text {
   -fx-background-color: -color-surface;
   -mobile-row-toggles: true;
   -mobile-content-gap: 8px;
+  -mobile-three-line-height: 88px;
 }
 .list-item:two-line {
   -fx-min-height: 72px;

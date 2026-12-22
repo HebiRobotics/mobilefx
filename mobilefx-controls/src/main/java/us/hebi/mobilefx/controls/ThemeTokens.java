@@ -212,6 +212,7 @@ public final class ThemeTokens {
             "-mobile-tab-scrollable-min-width",
             "-mobile-tab-scrollable-padding",
             "-mobile-tap-to-value",
+            "-mobile-three-line-height",
             "-mobile-track-gap",
             "-mobile-trailing-marks",
             "-mobile-value-gap",

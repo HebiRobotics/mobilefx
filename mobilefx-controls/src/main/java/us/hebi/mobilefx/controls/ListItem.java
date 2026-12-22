@@ -630,8 +630,11 @@ public class ListItem extends HBox {
     // the text wraps in the width layoutChildren leaves it, not in the one HBox would
     @Override
     protected double computePrefHeight(double width) {
-        if (width < 0 || !trailing.isManaged() || text.getContentBias() != Orientation.HORIZONTAL) {
+        if (width < 0 || text.getContentBias() != Orientation.HORIZONTAL) {
             return super.computePrefHeight(width);
+        }
+        if (!trailing.isManaged()) {
+            return Math.max(super.computePrefHeight(width), wrappedHeight(room(width)));
         }
         Insets insets = getInsets();
         double room = room(width);
@@ -650,7 +653,18 @@ public class ListItem extends HBox {
         }
         double trailingWidth = trailingWidth(room);
         height = Math.max(height, Math.max(text.prefHeight(room - trailingWidth), trailing.prefHeight(trailingWidth)));
-        return insets.getTop() + height + insets.getBottom();
+        return Math.max(insets.getTop() + height + insets.getBottom(), wrappedHeight(room - trailingWidth));
+    }
+
+    // The height of a row whose subtitle wraps, 0 without a subtitle or for one line. It is the three-line height plus
+    // each line past the second, as in Compose's ListItem. The pseudo-class three-line would style the row a pulse late
+    private double wrappedHeight(double textWidth) {
+        if (isEmpty(subtitle.getText())) {
+            return 0;
+        }
+        double line = lineHeight(subtitle, subtitle.prefHeight(-1));
+        long lines = Math.round(subtitle.prefHeight(textWidth) / line);
+        return lines < 2 ? 0 : threeLineHeight.get() + (lines - 2) * line;
     }
 
     @Override
@@ -1131,6 +1145,12 @@ public class ListItem extends HBox {
             updateContentGap();
         }
     };
+    private final StyleableDoubleProperty threeLineHeight = new SimpleStyleableDoubleProperty(THREE_LINE_HEIGHT, this, "threeLineHeight") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
     private double pressX;
     private double pressY;
     private boolean pressedButton;
@@ -1163,7 +1183,9 @@ public class ListItem extends HBox {
             return row.contentGap;
         }
     };
+    private static final CssMetaData<ListItem, Number> THREE_LINE_HEIGHT = Css.size("-mobile-three-line-height", 0,
+            row -> row.threeLineHeight);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(HBox.getClassCssMetaData(),
-            VALUE_STACKS, ROW_TOGGLES, CONTENT_GAP);
+            VALUE_STACKS, ROW_TOGGLES, CONTENT_GAP, THREE_LINE_HEIGHT);
 
 }

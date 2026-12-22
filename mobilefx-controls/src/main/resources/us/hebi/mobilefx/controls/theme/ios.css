@@ -4247,6 +4247,7 @@ Text {
   -fx-background-color: -color-surface;
   -mobile-row-toggles: false;
   -mobile-content-gap: 8px;
+  -mobile-three-line-height: 85.67px;
 }
 .list-item:two-line {
   -fx-min-height: 69.33px;
