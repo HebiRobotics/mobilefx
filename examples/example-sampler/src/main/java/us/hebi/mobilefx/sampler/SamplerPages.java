@@ -225,23 +225,24 @@ public class SamplerPages {
 
     }
 
-    // A way out of a demo on iOS, which has no system back. It is a close button at the start of each tab's first page.
-    // Where the bar has the drawer's or the sidebar's button, the close button is pinned among the actions, and the
-    // other actions go into the overflow. The look's menu and the demo's intro are behind an info button after the
-    // actions.
+    // A way out of a demo on iOS, which has no system back. The first page of each tab has a close button at the start
+    // of its bar. The close button is pinned among the actions when the bar has a drawer or sidebar button, or when a
+    // wide shell may show one. The other actions then go into the overflow. The look menu and an info button that shows
+    // the demo's intro come after the actions.
     private static void closeButtons(Shell shell, Runnable close, Consumer<Node> info) {
         boolean pinned = shell.getProperties().containsKey(CLOSE_PINNED);
-        shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info, pinned));
-        closeButton(shell.getCurrentPage(), close, info, pinned);
+        shell.currentPageProperty().addListener((obs, old, page) -> closeButton(shell, page, close, info, pinned));
+        closeButton(shell, shell.getCurrentPage(), close, info, pinned);
     }
 
-    // a demo whose first pages keep their start for the shell's own button, the iPad's show sidebar button
+    // For a demo whose shell puts a button at the start of the first pages. This is the menu button of the drawer, or
+    // the iPad's show sidebar button on a shell wider than a phone
     static Shell closePinned(Shell shell) {
         shell.getProperties().put(CLOSE_PINNED, true);
         return shell;
     }
 
-    private static void closeButton(Page page, Runnable close, Consumer<Node> info, boolean pinned) {
+    private static void closeButton(Shell shell, Page page, Runnable close, Consumer<Node> info, boolean pinned) {
         if (page == null) {
             return;
         }
@@ -254,7 +255,13 @@ public class SamplerPages {
         }
         var button = new IconButton(Icons.CLOSE, close);
         button.getStyleClass().add(CLOSE);
-        if (navigation == null && !pinned) {
+        if (pinned) {
+            TopAppBar.setPinned(button, true);
+            InvalidationListener place = obs -> placeClose(shell, bar, button);
+            shell.widthClassProperty().addListener(place);
+            bar.navigationProperty().addListener(place);
+            placeClose(shell, bar, button);
+        } else if (navigation == null) {
             bar.setNavigation(button);
         } else {
             TopAppBar.setPinned(button, true);
@@ -263,6 +270,25 @@ public class SamplerPages {
         var about = new IconButton(Icons.INFO, info::accept);
         about.getStyleClass().add(INFO);
         bar.getActions().addAll(LookMenu.create(), about);
+    }
+
+    // at the start of the bar on a phone while that is free, otherwise first among the sampler's actions
+    private static void placeClose(Shell shell, TopAppBar bar, Node button) {
+        var navigation = bar.getNavigation();
+        if (shell.getWidthClass() == Shell.WidthClass.COMPACT && (navigation == null || navigation == button)) {
+            bar.getActions().remove(button);
+            bar.setNavigation(button);
+            return;
+        }
+        if (navigation == button) {
+            // the listener calls this again, which adds the button to the actions
+            bar.setNavigation(null);
+        } else if (!bar.getActions().contains(button)) {
+            // before the look menu if the bar already has it
+            var actions = bar.getActions();
+            int look = actions.indexOf(bar.lookup("." + LookMenu.STYLE_CLASS));
+            actions.add(look < 0 ? actions.size() : look, button);
+        }
     }
 
     /**

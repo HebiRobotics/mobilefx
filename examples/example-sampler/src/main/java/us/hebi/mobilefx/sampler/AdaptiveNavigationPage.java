@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -32,6 +33,8 @@ final class AdaptiveNavigationPage {
 
     // iPad Pro 11-inch in landscape in points, wide enough for the iPad's sidebar
     static final double WIDTH = 1210;
+    // [px] the widest phones in portrait. Below Material's compact limit of 600
+    private static final double LARGEST_PHONE = 480;
 
     // The tabs open as UITabBarController's .tabSidebar and Compose's expanded rail. The drawer comes and goes with the
     // first tab's options.
@@ -90,8 +93,19 @@ final class AdaptiveNavigationPage {
         drawerMode.setSelectedIndex(0);
         shell.tileDrawerProperty().bind(drawerMode.selectedIndexProperty().isEqualTo(2));
         drawerMode.selectedIndexProperty().addListener((obs, old, index) -> shell.setDrawer(index.intValue() == 0 ? null : drawer));
+        var widthRow = ListItem.control("Width", width);
+        var layout = new ListGroup("Layout", ListItem.control("Drawer", drawerMode));
+        // every width looks the same in a window as narrow as a phone
+        groups.sceneProperty().flatMap(Scene::widthProperty).map(window -> window.doubleValue() > LARGEST_PHONE)
+                .orElse(false).addListener((obs, old, wider) -> {
+                    if (wider) {
+                        layout.getRows().addFirst(widthRow);
+                    } else {
+                        layout.getRows().remove(widthRow);
+                    }
+                });
         groups.getChildren().addAll(
-                new ListGroup("Layout", ListItem.control("Width", width), ListItem.control("Drawer", drawerMode)),
+                layout,
                 new ListGroup("Sidebar", ListItem.toggle("Expanded", shell.sidebarExpandedProperty()),
                         ListItem.toggle("Expandable", shell.sidebarExpandableProperty())),
                 new ListGroup("Tab bar", ListItem.toggle("Always show labels", shell.alwaysShowTabLabelsProperty()),

@@ -233,6 +233,48 @@ public class SamplerPagesTest {
         });
     }
 
+    // On a phone the demo closes at the start of the bar like every other demo, and has no option for the width. In a
+    // wide window the close button makes room for the sidebar button. The menu button of a drawer takes the start until
+    // the drawer is removed
+    @Test
+    public void adaptiveNavigationClosesAtTheStartOnAPhone() throws Exception {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
+        var shell = FxTester.runAndWait(() -> demo("Adaptive Navigation").openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        var bar = FxTester.runAndWait(() -> shell.getCurrentPage().getTopAppBar());
+        FxTester.runAndWait(() -> {
+            assertTrue(isClose(bar.getNavigation()), "at the start");
+            assertTrue(bar.getActions().stream().noneMatch(SamplerPagesTest::isClose), "not among the actions");
+            assertEquals(1, options(shell).size(), "the drawer's option only");
+            options(shell).getLast().getSegments().get(1).fire();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(isClose(bar.getNavigation()), "the drawer's menu button");
+            assertTrue(isClose(bar.getActions().getFirst()), "among the actions");
+            options(shell).getLast().getSegments().getFirst().fire();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertTrue(isClose(bar.getNavigation()), "back at the start");
+            assertTrue(bar.getActions().stream().noneMatch(SamplerPagesTest::isClose), "once");
+            scene.getWindow().setWidth(1210);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(isClose(bar.getNavigation()), "the start is the sidebar's");
+            assertTrue(isClose(bar.getActions().getFirst()), "among the actions of a wide shell");
+            assertEquals(2, options(shell).size(), "the width's option too");
+            scene.getWindow().hide();
+        });
+    }
+
+    private static boolean isClose(Node node) {
+        return node != null && node.getStyleClass().contains("close-button");
+    }
+
     // Adaptive navigation's options narrow the shell to a phone, which has the tab bar, and to a tablet, which has
     // Material's rail and the iPad's tab bar at the top, and set its drawer modal or beside the pages
     @Test
