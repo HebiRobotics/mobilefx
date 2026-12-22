@@ -5,6 +5,11 @@
   -fx-background-color: -color-surface;
 }
 
+/* narrow segments, so that the toolbar keeps Material's 16 dp from the sides of a 360 dp phone */
+.root:android .viewer3d-presets > .segment {
+  -fx-padding: 0 5px;
+}
+
 .viewer3d-scene {
   -viewer-grid-color: -color-outline;
   -viewer-surface-color: -color-surface;

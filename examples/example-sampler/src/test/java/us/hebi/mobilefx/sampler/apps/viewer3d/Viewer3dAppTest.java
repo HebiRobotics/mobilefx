@@ -13,6 +13,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.layout.Pane;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -50,6 +51,30 @@ public class Viewer3dAppTest {
         assertEquals("orange", parts.get(0).getId());
         assertEquals(7731, MeshFile.triangles(parts.get(0)));
         assertEquals(11121, parts.stream().mapToInt(MeshFile::triangles).sum());
+    }
+
+    // Material keeps a floating toolbar 16 dp from the sides. It also has to fit a 360 dp phone with the tilt button,
+    // which only shows on devices with sensors
+    @Test
+    public void toolbarFitsASmallAndroidPhone() throws Exception {
+        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+        try {
+            var page = show();
+            FxTester.runAndWait(() -> {
+                var toolbar = page.getFloatingToolbar();
+                if (!toolbar.getItems().contains(page.getTilt())) {
+                    toolbar.getItems().add(page.getTilt());
+                }
+                root.applyCss();
+                root.layout();
+                assertTrue(toolbar.prefWidth(-1) <= 360 - 2 * 16, "its width " + toolbar.prefWidth(-1));
+                for (var segment : page.getPresets().getSegments()) {
+                    assertEquals(segment.getText(), ((Text) segment.lookup(".text")).getText(), "the whole label");
+                }
+            });
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
     }
 
     // UIToolbar's capsules 28 pt above the screen's bottom with the iPhone's 34 pt safe area

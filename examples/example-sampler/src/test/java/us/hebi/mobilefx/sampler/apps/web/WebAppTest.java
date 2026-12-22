@@ -32,7 +32,7 @@ public class WebAppTest {
         FxTester.runAndWait(() -> {
             var empty = assertInstanceOf(EmptyState.class, page.getContent());
             assertEquals("Runs on the phone", empty.getTitle());
-            assertEquals("Hybrid Web View", page.getTopAppBar().getTitle());
+            assertEquals("Web View", page.getTopAppBar().getTitle());
             assertTrue(page.getTopAppBar().getActions().isEmpty(), "no Ask");
         });
     }

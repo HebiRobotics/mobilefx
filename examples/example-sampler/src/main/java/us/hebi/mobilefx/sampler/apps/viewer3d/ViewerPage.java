@@ -96,6 +96,8 @@ final class ViewerPage extends Page {
             presets.getSegments().add(segment);
         }
         presets.setSelectedIndex(HOME_PRESET);
+        presets.getStyleClass().add("viewer3d-presets");
+        presets.getStylesheets().add(STYLESHEET);
         turntable.setToggleable(true);
         turntable.setAccessibleText("Turntable");
         turntable.selectedProperty().addListener((obs, old, on) -> {

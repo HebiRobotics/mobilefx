@@ -25,7 +25,7 @@ import java.util.Map;
 public final class HybridPage extends Page {
 
     public HybridPage() {
-        super("Hybrid Web View");
+        super("Web View");
         if (webView == null) {
             setContent(new EmptyState(WebApp.GLOBE, "Runs on the phone",
                     "The page shows in WKWebView on iOS and in Android's WebView. The desktop has no web view."));
