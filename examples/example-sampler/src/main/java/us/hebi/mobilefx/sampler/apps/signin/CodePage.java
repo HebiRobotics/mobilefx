@@ -39,7 +39,7 @@ final class CodePage extends Page {
         countdown.getStyleClass().add(Styles.TEXT_MUTED);
         resend.getStyleClass().add(Styles.FLAT);
         resend.setOnAction(event -> resend());
-        verify.getStyleClass().addAll(Styles.ACCENT, Styles.FILL_WIDTH);
+        verify.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE, Styles.FILL_WIDTH);
         verify.disableProperty().bind(code.codeProperty().length().lessThan(code.getLength()));
         verify.setOnAction(event -> verify());
         var again = new HBox(countdown, resend);

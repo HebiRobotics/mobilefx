@@ -43,8 +43,7 @@
   -fx-border-color: -color-on-surface;
 }
 
-.services-haptic-btn {
-  -fx-min-height: 40px;
-  -fx-background-radius: 10px;
-  -fx-font-weight: bold;
+.root:android .services-haptics {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
 }

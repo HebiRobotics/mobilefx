@@ -12,7 +12,6 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Skeleton;
 import us.hebi.mobilefx.controls.Styles;
@@ -20,6 +19,7 @@ import us.hebi.mobilefx.controls.Switch;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.reading;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
@@ -33,7 +33,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class ProgressPage {
 
     static Region create() {
-        return joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders());
+        return joined(group("Progress"), progress(), group("Placeholders"), placeholders());
     }
 
     // progress as far as it got, and a bar and ring that show while the switch is on

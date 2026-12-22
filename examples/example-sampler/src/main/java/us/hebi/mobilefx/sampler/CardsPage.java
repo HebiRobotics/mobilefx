@@ -11,12 +11,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.CardGrid;
 import us.hebi.mobilefx.controls.ImageRegion;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.reading;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
@@ -31,7 +31,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class CardsPage {
 
     static Region create() {
-        return joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections());
+        return joined(group("Cards"), cards(), group("Sections"), sections());
     }
 
     private static Region cards() {

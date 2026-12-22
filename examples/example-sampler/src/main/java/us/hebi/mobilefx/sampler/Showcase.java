@@ -46,6 +46,8 @@ final class Showcase extends Page {
                 screens,
                 CatalogApps.title("Platform & Navigation"),
                 platform);
+        top.getStyleClass().add("showcase");
+        top.getStylesheets().add(CatalogApps.STYLESHEET);
         setContent(Page.groupedScrollPane(top));
     }
 

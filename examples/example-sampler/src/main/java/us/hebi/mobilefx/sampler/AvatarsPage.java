@@ -7,11 +7,11 @@ import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.AvatarGroup;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Tag;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.avatar;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
@@ -24,7 +24,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class AvatarsPage {
 
     static Region create() {
-        return joined(new ListSection("Avatars"), avatars(), new ListSection("Tags in rows"), tagRows());
+        return joined(group("Avatars"), avatars(), group("Tags in rows"), tagRows());
     }
 
     // rows with their state at the end: one warm, one in fault and one switched off

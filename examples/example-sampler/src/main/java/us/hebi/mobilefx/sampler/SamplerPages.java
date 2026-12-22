@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.BottomSheet;
@@ -454,13 +455,21 @@ public class SamplerPages {
         return header;
     }
 
+    /**
+     * The header of a group of sections on a joined page. On Android it is in Title 2, as on the Showcase, and the
+     * titles of the sections are in Title Small
+     */
+    static ListSection group(String text) {
+        var header = new ListSection(text);
+        header.getStyleClass().add("page-group");
+        header.getStylesheets().add(STYLESHEET);
+        return header;
+    }
+
     /** A group's header of a joined page, and at its end the classes it shows in the section's monospace tag */
     static ListSection group(String text, String api) {
-        var tag = TextRole.FOOTNOTE.label(api);
-        tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
-        tag.getStylesheets().add(STYLESHEET);
         var header = new ListSection(text);
-        header.setTrailing(tag);
+        header.setTrailing(apiTag(api));
         return header;
     }
 
@@ -593,14 +602,23 @@ public class SamplerPages {
     static Node section(String title, String api) {
         var label = section(title);
         label.setMaxWidth(Double.MAX_VALUE);
-        var tag = TextRole.FOOTNOTE.label(api);
-        tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
-        tag.getStylesheets().add(STYLESHEET);
+        var tag = apiTag(api);
         tag.setMinWidth(Region.USE_PREF_SIZE);
         var header = new HBox(8, label, tag);
         header.setAlignment(Pos.BASELINE_LEFT);
         HBox.setHgrow(label, Priority.ALWAYS);
         return header;
+    }
+
+    // in Menlo on Apple's systems, because JavaFX's monospace is the thin Courier there
+    private static Label apiTag(String api) {
+        var tag = TextRole.FOOTNOTE.label(api);
+        tag.getStyleClass().addAll(Styles.TEXT_MUTED, "api-tag");
+        if (Font.font("Menlo").getFamily().equals("Menlo")) {
+            tag.getStyleClass().add("menlo");
+        }
+        tag.getStylesheets().add(STYLESHEET);
+        return tag;
     }
 
     static FilterChip chip(String text, boolean selected) {

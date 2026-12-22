@@ -8,7 +8,6 @@ import javafx.scene.layout.Region;
 import us.hebi.mobilefx.controls.CalendarView;
 import us.hebi.mobilefx.controls.DatePickerDialog;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.TimePicker;
 import us.hebi.mobilefx.controls.TimePickerDialog;
 import us.hebi.mobilefx.controls.WheelDatePicker;
@@ -21,6 +20,7 @@ import java.time.format.FormatStyle;
 import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
 import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
@@ -33,7 +33,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class DateAndTimePage {
 
     static Region create() {
-        return joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar());
+        return joined(dateAndTime(), group("Calendar"), calendar());
     }
 
     // a form's row with the picker at its trailing edge

@@ -16,6 +16,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.ActionSheet;
 import us.hebi.mobilefx.controls.ActionStyle;
@@ -281,8 +282,15 @@ final class DialogsPage {
                 .headerAction(done)
                 .message("The header holds an action beside the title, the footer the main button.")
                 .footer(save);
-        var content = new VBox(16, sheet, actions, edit);
-        return content;
+        return new VBox(16, onGray(sheet), actions, onGray(edit));
+    }
+
+    // A white iOS sheet has no visible edges on the white page. A real sheet opens over a dimmed page
+    private static Region onGray(BottomSheet sheet) {
+        var surface = new StackPane(sheet);
+        surface.getStyleClass().addAll(Styles.GROUPED, "sheet-sample");
+        surface.getStylesheets().add(SamplerPages.STYLESHEET);
+        return surface;
     }
 
     // a sheet with two detents, a pushed page's standard sheet and a popover, which is a bubble on a tablet and a sheet
