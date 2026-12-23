@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -218,6 +219,21 @@ public class SheetFormTest {
                     settle(shell);
                     assertFrame(new double[]{315, 87, 580, 660}, card(shell), "back");
                 }
+            }
+        });
+    }
+
+    // also the status bar's strip and what shows beside the keyboard's round corners
+    @FxTest
+    public void scrimCoversTheWindowWithTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
+                var shell = shell(size[0], size[1]);
+                sheet(300, Detent.CONTENT).show(shell);
+                settle(shell);
+                keyboard(shell, 336);
+                var scrim = Nodes.sceneBounds(shell.getScene().getRoot().lookup(".overlay .scrim"));
+                assertEquals(new BoundingBox(0, 0, size[0], size[1]), scrim);
             }
         });
     }

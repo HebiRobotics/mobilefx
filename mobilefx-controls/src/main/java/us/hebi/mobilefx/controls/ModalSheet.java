@@ -480,6 +480,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         } else {
             super.layoutChildren();
         }
+        // not only the part above the keyboard and below the status bar, see setKeyboard
+        scrim.resizeRelocate(0, 0, getWidth(), getHeight());
     }
 
     // jumps a running slide to its end
