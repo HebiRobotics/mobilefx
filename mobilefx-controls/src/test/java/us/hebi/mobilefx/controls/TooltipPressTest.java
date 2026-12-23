@@ -38,6 +38,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -50,7 +51,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * text as a label on the root's tooltip layer, which lays out and restyles nothing of the page. The
  * button under the finger does not fire, and the tooltip goes 1.5 s after the release, on the next press, on
  * Escape or back, which then keep the page. None shows with -mobile-tooltips false on the root, where the long
- * press is another's, and without a root, where the button fires.
+ * press is another's, and without a root, where the button fires. A touch that another gesture took over shows
+ * none, and after the release the scene keeps no node of the press.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -469,6 +471,47 @@ public class TooltipPressTest {
         assertTrue(FxTester.runAndWait(() -> isShown(button)), "still shown");
         assertTrue(pulses <= 1, pulses + " pulses while it stays");
         FxTester.waitFor(() -> FxTester.runAndWait(() -> !isShown(button)));
+    }
+
+    // a page that a button left, which the scene kept until the next press on a node with a tooltip
+    @FxTest
+    public void keepsNoNodeAfterTheRelease() throws Exception {
+        var page = page(MobileOs.ANDROID, 100);
+        var button = FxTester.runAndWait(() -> {
+            var left = new Button("Leave");
+            left.setTooltip(new Tooltip("A tooltip"));
+            page.content.getChildren().add(left);
+            return new WeakReference<>(left);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            button.get().fireEvent(mouse(button.get(), MouseEvent.MOUSE_PRESSED));
+            button.get().fireEvent(mouse(button.get(), MouseEvent.MOUSE_RELEASED));
+            page.content.getChildren().remove(button.get());
+        });
+        // the pulse that lets go of the removed node
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            for (int i = 0; i < 20 && button.get() != null; i++) {
+                System.gc();
+            }
+            assertNull(button.get(), "the scene keeps no button");
+        });
+    }
+
+    @FxTest
+    public void noneAfterACancel() throws Exception {
+        var button = button(new AtomicInteger());
+        page(MobileOs.ANDROID, 100, button);
+        FxTester.runAndWait(() -> {
+            button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED));
+            button.fireEvent(new Event(Gestures.CANCELED));
+        });
+        FxTester.waitOut(Gestures.LONG_PRESS);
+        FxTester.runAndWait(() -> {
+            assertFalse(isShown(button), "another gesture has the touch");
+            button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED));
+        });
     }
 
     // shown and released, so it stays for 1.5 s

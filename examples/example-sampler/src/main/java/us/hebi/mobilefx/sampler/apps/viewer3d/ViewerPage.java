@@ -261,11 +261,15 @@ final class ViewerPage extends Page {
             return;
         }
         if (event.isSecondaryButtonDown() || event.isMiddleButtonDown() || event.isShiftDown()) {
-            orbit.pan(dx, dy, content.getWidth());
+            orbit.pan(dx, dy, shorterSide());
         } else {
             orbit.orbit(dx, dy);
             presets.setSelectedIndex(-1);
         }
+    }
+
+    private double shorterSide() {
+        return Math.min(content.getWidth(), content.getHeight());
     }
 
     private void released(MouseEvent event) {
@@ -301,7 +305,7 @@ final class ViewerPage extends Page {
                 }
             }
             if (count == fingers && spread > 0 && fingerSpread > 0) {
-                orbit.pan(x - fingerX, y - fingerY, content.getWidth());
+                orbit.pan(x - fingerX, y - fingerY, shorterSide());
                 orbit.zoom(spread / fingerSpread);
             }
             twoFingers = true;
@@ -465,6 +469,7 @@ final class ViewerPage extends Page {
         protected void layoutChildren() {
             view.setWidth(getWidth());
             view.setHeight(getHeight());
+            orbit.setWide(getWidth() > getHeight());
             super.layoutChildren();
         }
     };

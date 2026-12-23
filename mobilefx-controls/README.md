@@ -126,7 +126,7 @@ Switching what shows:
 
 ## Controls
 
-Each picture shows iOS and Android, in light and dark. They are renders of the sampler on the desktop JVM, where the iOS theme falls back to a desktop font instead of SF.
+Each picture shows iOS and Android, in light and dark, as the sampler draws them on an iPhone: iOS in SF, Android in the bundled Roboto.
 
 ### [Navigation](docs/controls/navigation.md)
 

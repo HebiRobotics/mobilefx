@@ -103,10 +103,15 @@ final class OrbitCamera {
         elevation.set(Math.clamp(elevation.get() + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION));
     }
 
-    /** Moves the pivot in the view's plane by a drag of the pixels across a view of the width */
-    void pan(double dx, double dy, double viewWidth) {
+    /** Gives the field of view to the shorter side, so that the model fits a wide view too */
+    void setWide(boolean wide) {
+        camera.setVerticalFieldOfView(wide);
+    }
+
+    /** Moves the pivot in the view's plane by a drag of the pixels across a view of the shorter side */
+    void pan(double dx, double dy, double viewSide) {
         stop();
-        double perPixel = 2 * distance.get() * Math.tan(Math.toRadians(FIELD_OF_VIEW / 2)) / viewWidth;
+        double perPixel = 2 * distance.get() * Math.tan(Math.toRadians(FIELD_OF_VIEW / 2)) / viewSide;
         double az = Math.toRadians(azimuth.get());
         double el = Math.toRadians(elevation.get());
         var right = new Point3D(Math.cos(az), 0, -Math.sin(az));
@@ -275,7 +280,7 @@ final class OrbitCamera {
         distance.set(toDistance);
     }
 
-    // [deg] the view's width
+    // [deg] the view's shorter side
     static final double FIELD_OF_VIEW = 40;
     // [deg] the elevation's range
     static final double MIN_ELEVATION = -85;

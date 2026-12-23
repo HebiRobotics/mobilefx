@@ -84,6 +84,9 @@ public class TeleopPageTest {
             assertEquals(-0.75, page.getAngularVelocity(), 1e-3);
             assertEquals("0.60 m/s", page.getDriveReadout().getText());
             assertEquals("-0.75 rad/s", page.getSteerReadout().getText());
+
+            page.setCommand(0.5, 0.001);
+            assertEquals("0.00 rad/s", page.getSteerReadout().getText(), "no sign on a zero");
             assertEquals("Driving · Normal", page.getDeadmanLabel().getText());
 
             page.getSpeedModeControl().setSelectedIndex(SpeedMode.SLOW.ordinal());

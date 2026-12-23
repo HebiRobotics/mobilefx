@@ -411,8 +411,8 @@ public final class TeleopPage extends Page {
     }
 
     private void updateTelemetry() {
-        driveReadout.setText(String.format(Locale.ROOT, "%.2f m/s", linearVelocity));
-        steerReadout.setText(String.format(Locale.ROOT, "%.2f rad/s", angularVelocity));
+        driveReadout.setText(readout(linearVelocity) + " m/s");
+        steerReadout.setText(readout(angularVelocity) + " rad/s");
         boolean driving = !emergencyStopped && (driveStick.isActive() || steerStick.isActive() || useSynthetic);
         if (emergencyStopped) {
             deadmanLabel.setText("E-STOP engaged · Tap RESET");
@@ -422,6 +422,11 @@ public final class TeleopPage extends Page {
             deadmanLabel.setText("Hold sticks to drive");
         }
         deadmanLabel.pseudoClassStateChanged(STOPPED_STATE, emergencyStopped);
+    }
+
+    // a small negative speed would read -0.00
+    private static String readout(double value) {
+        return String.format(Locale.ROOT, "%.2f", Math.round(value * 100) / 100.0);
     }
 
     private void startLoop() {

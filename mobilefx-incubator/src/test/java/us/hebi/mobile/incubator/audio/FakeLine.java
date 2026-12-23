@@ -38,6 +38,13 @@ final class FakeLine {
     }
 
     /**
+     * Runs the action once after the line's next read, on the reading thread
+     */
+    synchronized void afterNextRead(Runnable action) {
+        afterRead = action;
+    }
+
+    /**
      * @return DesktopAudioLine's opener, which gives this line
      */
     DesktopAudioLine.Lines lines() {
@@ -47,7 +54,11 @@ final class FakeLine {
                     case "getBufferSize" -> 4096;
                     case "getFormat" -> new AudioFormat(sampleRate, 16, format.getChannels(), true, format.isBigEndian());
                     case "available" -> queuedBytes();
-                    case "read" -> read((byte[]) args[0], (int) args[1], (int) args[2]);
+                    case "read" -> {
+                        int count = read((byte[]) args[0], (int) args[1], (int) args[2]);
+                        takeAfterRead().run();
+                        yield count;
+                    }
                     default -> throw new UnsupportedOperationException(method.getName());
                 });
     }
@@ -59,8 +70,17 @@ final class FakeLine {
         return count;
     }
 
+    private synchronized Runnable takeAfterRead() {
+        Runnable action = afterRead;
+        afterRead = () -> {
+        };
+        return action;
+    }
+
     private final int sampleRate;
     private final ByteArrayOutputStream queued = new ByteArrayOutputStream();
     private int next;
+    private Runnable afterRead = () -> {
+    };
 
 }
