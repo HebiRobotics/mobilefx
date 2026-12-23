@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.application.ColorScheme;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -9,6 +10,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchPoint.State;
 import javafx.scene.layout.Pane;
@@ -1430,6 +1432,18 @@ public class OnScreenKeyboardTest {
         keyboard.setSkin(new MaterialOnScreenKeyboardSkin(keyboard));
         assertFalse(keyboard.isPopupShowing(), "Gboard has none");
         assertFalse(keyboard.getPseudoClassStates().contains(PseudoClass.getPseudoClass("popover")));
+    }
+
+    // Gboard's bubble has a shadow in light only
+    @FxTest
+    public void calloutShadowPerScheme() {
+        for (var scheme : ColorScheme.values()) {
+            var keyboard = keyboard(MobileOs.ANDROID, 393, 852);
+            keyboard.getScene().getPreferences().setColorScheme(scheme);
+            FxTester.layoutPulse(keyboard.getScene());
+            var shadow = (DropShadow) keyboard.lookup(".callout").getEffect();
+            assertEquals(scheme == ColorScheme.LIGHT, shadow != null && shadow.getColor().getOpacity() > 0, scheme.name());
+        }
     }
 
     // new rows while a letter is held, before and after its list opens, leave none of the held key's layers drawn

@@ -3999,6 +3999,8 @@ Text {
   -fx-background-color: #ffffff;
   -fx-background-radius: 999px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+  -fx-scale-x: 1;
+  -fx-scale-y: 1;
 }
 .toggle-button.switch:selected > .track {
   -fx-background-color: -color-switch-on;
@@ -4234,7 +4236,7 @@ Text {
   -fx-max-width: 27px;
 }
 
-.root:motion-off, .root:motion-off * {
+.root:motion-off, .root:motion-off *, .root:theme-switch, .root:theme-switch * {
   transition: all 0ms !important;
 }
 
@@ -5973,7 +5975,7 @@ Text {
 .scene-dialog.date-picker-dialog > .dialog-pane {
   -fx-pref-width: 360px;
   -fx-max-width: 360px;
-  -fx-padding: 0 0 8px 0;
+  -fx-padding: 0;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header {
   -fx-min-height: 120px;
@@ -6018,7 +6020,7 @@ Text {
   -fx-padding: 0;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .button-bar > .container {
-  -fx-padding: 0 6px 0 0;
+  -fx-padding: 0 16px 16px 16px;
 }
 
 .time-picker {
@@ -7411,6 +7413,7 @@ Text {
   -color-keyboard-called-landscape: #e1e1e1;
   -color-keyboard-callout: #ffffff;
   -color-keyboard-callout-landscape: #ffffff;
+  -color-keyboard-callout-shadow: rgba(0, 0, 0, 0.2);
   -color-keyboard-accents: #ffffff;
   -color-keyboard-accent: #e4e4e6;
   -color-keyboard-accent-glyph: -color-keyboard-glyph;
@@ -7468,7 +7471,7 @@ Text {
   -fx-pref-width: 56.3px;
   -fx-pref-height: 65.3px;
   -fx-translate-y: -5.3px;
-  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 6, 0, 0, 1.5);
+  -fx-effect: dropshadow(gaussian, -color-keyboard-callout-shadow, 6, 0, 0, 1.5);
 }
 .on-screen-keyboard > .callout > .glyph {
   -fx-fill: -color-keyboard-glyph;

@@ -433,8 +433,11 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $chevron-rotate-expanded: 90
 );
 // iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
-// compact calendar
-@use "mobile/date-picker-dialog";
+// compact calendar. Its buttons are 16 pt from the card's sides and bottom, as in the alert
+@use "mobile/date-picker-dialog" with (
+  $pane-padding: 0,
+  $buttons-padding: 0 16px 16px 16px
+);
 // iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
 // UIDatePicker's wheels. The unselected period on a list cell, iOS has no surface-container-lowest
 @use "mobile/time-dial" with (

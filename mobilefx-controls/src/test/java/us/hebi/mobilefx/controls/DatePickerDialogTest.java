@@ -272,6 +272,27 @@ public class DatePickerDialogTest {
         });
     }
 
+    @FxTest
+    public void iosButtonsKeepTheAlertsMargins() throws Exception {
+        var page = page(MobileOs.IOS);
+        var dialog = FxTester.runAndWait(() -> new DatePickerDialog(LocalDate.of(2026, 10, 12)));
+        FxTester.runAndWait(() -> dialog.show(page.date, result -> {
+        }));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var pane = dialog.getDialogPane();
+            var card = pane.localToScene(pane.getLayoutBounds());
+            var cancel = button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE);
+            var ok = pane.lookupButton(ButtonType.OK);
+            var left = cancel.localToScene(cancel.getLayoutBounds());
+            var right = ok.localToScene(ok.getLayoutBounds());
+            assertEquals(16, left.getMinX() - card.getMinX(), 0.5, "left of Cancel");
+            assertEquals(16, card.getMaxX() - right.getMaxX(), 0.5, "right of OK");
+            assertEquals(16, card.getMaxY() - right.getMaxY(), 0.5, "below the buttons");
+            dialog.hide();
+        });
+    }
+
     private static Page page(MobileOs platform) throws Exception {
         var page = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);

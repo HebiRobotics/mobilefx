@@ -117,7 +117,8 @@ public final class LatencyPage extends Page {
         column.getChildren().setAll(charts, controls);
 
         layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
-            boolean nowLandscape = bounds.getWidth() > bounds.getHeight();
+            // a phone's half in split screen is wider than tall but too narrow for the controls beside the charts
+            boolean nowLandscape = bounds.getWidth() > bounds.getHeight() && bounds.getWidth() >= ChartsPage.LANDSCAPE_MIN_WIDTH;
             if (nowLandscape != landscape) {
                 landscape = nowLandscape;
                 applyOrientation(layout, scroll);

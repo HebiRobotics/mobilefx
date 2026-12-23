@@ -64,6 +64,7 @@ $icons: map.merge($icons, if($ios, (
   // the callout above the held key, Gboard's bubble. The iPhone's landscape callout is a plain rect
   -color-keyboard-callout: #ffffff;
   -color-keyboard-callout-landscape: #ffffff;
+  -color-keyboard-callout-shadow: if($ios, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.17));
   // the long-press list and its highlighted entry
   -color-keyboard-accents: #ffffff;
   -color-keyboard-accent: if($ios, #e4e4e6, #00668b);
@@ -156,8 +157,8 @@ $icons: map.merge($icons, if($ios, (
     -fx-pref-width: if($ios, 56.3px, 54px);
     -fx-pref-height: if($ios, 65.3px, 54px);
     -fx-translate-y: if($ios, -5.3px, -6.3px);
-    -fx-effect: if($ios, dropshadow(gaussian, rgba(0, 0, 0, 0.2), 6, 0, 0, 1.5),
-      dropshadow(gaussian, rgba(0, 0, 0, 0.17), 5, 0, 0, 3.7));
+    -fx-effect: if($ios, dropshadow(gaussian, -color-keyboard-callout-shadow, 6, 0, 0, 1.5),
+      dropshadow(gaussian, -color-keyboard-callout-shadow, 5, 0, 0, 3.7));
 
     > .glyph {
       -fx-fill: -color-keyboard-glyph;
@@ -531,12 +532,9 @@ $icons: map.merge($icons, if($ios, (
     // background is unmeasured
     -color-keyboard-card: if($ios, #b0b0b0, null);
     -color-keyboard-card-key: if($ios, #bbbbbb, null);
-
-    // Gboard's bubble casts no shadow in dark
     @if not $ios {
-      > .callout {
-        -fx-effect: #{"null"};
-      }
+      // Gboard's bubble casts none in dark
+      -color-keyboard-callout-shadow: transparent;
     }
   }
 }

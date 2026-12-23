@@ -159,7 +159,8 @@ public final class ChartsPage extends Page {
         column.getChildren().setAll(chartsPane, controls);
 
         layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
-            boolean nowLandscape = bounds.getWidth() > bounds.getHeight();
+            // a phone's half in split screen is wider than tall but too narrow for the controls beside the chart
+            boolean nowLandscape = bounds.getWidth() > bounds.getHeight() && bounds.getWidth() >= LANDSCAPE_MIN_WIDTH;
             if (nowLandscape != landscape) {
                 landscape = nowLandscape;
                 applyOrientation(layout);
@@ -424,6 +425,8 @@ public final class ChartsPage extends Page {
     static final PseudoClass SHORT = PseudoClass.getPseudoClass("short");
     static final double SHORT_HEIGHT = 480;
     static final double CONTROLS_WIDTH = 300;
+    // the narrowest chart is 164 px wide
+    static final double LANDSCAPE_MIN_WIDTH = 164 + CONTROLS_WIDTH;
 
     private final AudioMode audio;
     private final WalkMode walk;
