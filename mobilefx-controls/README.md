@@ -257,6 +257,8 @@ The controls are built from public pieces that an app's own controls can use as 
 
 `Motion.isOn(node)` says whether the node's scene allows motion. `Motion.isReduced(node)` says whether it leaves out stretches and zooms, and `Motion.isCrossFade(node)` says whether pages and sheets fade instead of sliding. The durations, curves, and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring, and a new target redirects it without a jump.
 
+`PngWriter` writes a JavaFX image as a PNG file, for example a snapshot to share or save. It needs no AWT, so it also works on the phones.
+
 ## Third-party code
 
 The package-private classes `Hct`, `Cam16`, `HctSolver`, `ViewingConditions`, `TonalPalette`, `ColorUtils`, and `MathUtils` come from Google's [material-color-utilities](https://github.com/material-foundation/material-color-utilities/tree/dd62982dfdefdfc9232ce8d76e122fb1c6d188ae/java) (Apache License 2.0) at commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae. Each file keeps its license header. We changed the packages and imports and left out an Error Prone suppression.

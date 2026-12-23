@@ -499,6 +499,93 @@ $index-padding-y: 1px !default;
   }
 }
 
+// A ListView with the style class grouped, a ListGroup for a long list: each cell is a row of the group and the skin
+// gives the first and the last cell the pseudo-classes first and last, which also take the group's air above and below.
+// The rows between two ListSections are a group each, and the first one after a header is also :following.
+.list-view.grouped {
+  -fx-background-color: if($grouped-bg, $grouped-bg, transparent);
+  -color-cell-bg: transparent;
+
+  > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+    -fx-padding: 0 $group-inset $group-gap $group-inset;
+    -fx-border-width: 0;
+    -fx-border-insets: 0;
+
+    &:first {
+      -fx-padding: $group-spacing $group-inset $group-gap $group-inset;
+    }
+
+    &:last {
+      -fx-padding: 0 $group-inset $group-spacing $group-inset;
+    }
+
+    &:first:last {
+      -fx-padding: $group-spacing $group-inset;
+    }
+
+    &:first:following {
+      -fx-padding: 0 $group-inset $group-gap $group-inset;
+    }
+
+    &:first:last:following {
+      -fx-padding: 0 $group-inset $group-spacing $group-inset;
+    }
+
+    > .list-item, > .swipe-row > .list-item {
+      -fx-background-color: $group-row-bg;
+      -fx-background-radius: $group-inner-radius;
+
+      @if $ios {
+        &:active {
+          -fx-background-color: -color-list-item-bg-selected;
+        }
+      } @else {
+        > .divider {
+          visibility: hidden;
+        }
+      }
+
+      &:selected, &:checked {
+        -fx-background-color: -color-list-item-bg-selected;
+      }
+    }
+
+    &:first > .list-item, &:first > .swipe-row > .list-item {
+      -fx-background-radius: $group-radius $group-radius $group-inner-radius $group-inner-radius;
+    }
+
+    &:last > .list-item, &:last > .swipe-row > .list-item {
+      -fx-background-radius: $group-inner-radius $group-inner-radius $group-radius $group-radius;
+    }
+
+    &:first:last > .list-item, &:first:last > .swipe-row > .list-item {
+      -fx-background-radius: $group-radius;
+    }
+
+    @if $ios {
+      &:last > .list-item > .divider, &:last > .swipe-row > .list-item > .divider {
+        visibility: hidden;
+      }
+    }
+
+    @if $group-pressed-radius {
+      > .list-item, > .swipe-row > .list-item {
+        &:active, &:selected, &:checked {
+          -fx-background-radius: $group-pressed-radius;
+        }
+      }
+    }
+  }
+}
+
+// a section's header in it as a ListGroup's, also its pinned copy
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell > .list-header,
+.list-view.grouped > .list-header.pinned {
+  -fx-min-height: -1;
+  -fx-padding: 0 $padding-x $group-header-gap $padding-x;
+  -fx-text-fill: $group-header-color;
+}
+
 @if $grouped-bg {
   .grouped, .shell .frame:grouped {
     -fx-background-color: $grouped-bg;
@@ -518,19 +605,19 @@ $index-padding-y: 1px !default;
 // Compose's segmented list item morphs its corners on FastSpatial (InteractiveListItem in ListItem.kt, androidx-main
 // 97b0679, 2026-09-14), also with the Views scheme, which has no such item
 @if $group-pressed-radius {
-  .list-group > .rows > .list-item {
+  .list-group > .rows > .list-item, .list-view.grouped .list-cell > .list-item {
     transition: -fx-background-color controls.$motion-medium ease-out, -fx-background-radius controls.$spatial-fast-standard;
   }
 
-  .list-group > .rows > .list-item:active {
+  .list-group > .rows > .list-item:active, .list-view.grouped .list-cell > .list-item:active {
     transition: -fx-background-color 0ms, -fx-background-radius controls.$spatial-fast-standard;
   }
 
-  .root:motion-expressive .list-group > .rows > .list-item {
+  .root:motion-expressive .list-group > .rows > .list-item, .root:motion-expressive .list-view.grouped .list-cell > .list-item {
     transition: -fx-background-color controls.$motion-medium ease-out, -fx-background-radius controls.$spatial-fast-expressive;
   }
 
-  .root:motion-expressive .list-group > .rows > .list-item:active {
+  .root:motion-expressive .list-group > .rows > .list-item:active, .root:motion-expressive .list-view.grouped .list-cell > .list-item:active {
     transition: -fx-background-color 0ms, -fx-background-radius controls.$spatial-fast-expressive;
   }
 }
@@ -575,7 +662,7 @@ $index-padding-y: 1px !default;
     }
   }
 
-  .list-group > .rows > .list-item:disabled {
+  .list-group > .rows > .list-item:disabled, .list-view.grouped .list-cell > .list-item:disabled {
     -color-list-item-bg-selected: $group-row-bg;
   }
 } @else {

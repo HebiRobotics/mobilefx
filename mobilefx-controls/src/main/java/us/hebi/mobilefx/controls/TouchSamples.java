@@ -21,16 +21,29 @@ public final class TouchSamples {
      * @param y         [scene px] of each sample
      */
     public TouchSamples(long liftNanos, long[] nanos, double[] x, double[] y) {
+        this(liftNanos, false, nanos, x, y);
+    }
+
+    /**
+     * Samples of a touch, possibly one taken away by the system. When the system takes a resting finger away, a stock
+     * ListView still selects the pressed row.
+     *
+     * @param canceled whether the system took the finger away, such as for a home swipe or a call. JavaFX reports
+     *                 that as a release. The release then fires {@link Gestures#CANCELED} at the pressed node first
+     */
+    public TouchSamples(long liftNanos, boolean canceled, long[] nanos, double[] x, double[] y) {
         if (x.length != nanos.length || y.length != nanos.length) {
             throw new IllegalArgumentException(nanos.length + " times, " + x.length + " x, " + y.length + " y");
         }
         this.liftNanos = liftNanos;
+        this.canceled = canceled;
         this.nanos = nanos;
         this.x = x;
         this.y = y;
     }
 
     final long liftNanos;
+    final boolean canceled;
     final long[] nanos;
     final double[] x;
     final double[] y;

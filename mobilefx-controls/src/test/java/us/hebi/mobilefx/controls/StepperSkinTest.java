@@ -222,6 +222,25 @@ public class StepperSkinTest {
         });
     }
 
+    @FxTest
+    public void iosNarrowMaxKeepsTheValueAndButtonsInside() throws Exception {
+        FxTester.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            spinner.setMaxWidth(80);
+            layOut(spinner, MobileOs.IOS);
+            var editor = spinner.getEditor();
+            var text = new Text("10");
+            text.setFont(editor.getFont());
+            assertTrue(editor.getWidth() - editor.snappedLeftInset() - 2 - editor.snappedRightInset() >= text.getLayoutBounds().getWidth(),
+                    "room for 10 in " + editor.getWidth());
+            var decrement = (Region) spinner.lookup(".decrement-arrow-button");
+            var increment = (Region) spinner.lookup(".increment-arrow-button");
+            assertTrue(decrement.getLayoutX() >= editor.getLayoutX() + editor.getWidth());
+            assertTrue(increment.getLayoutX() + increment.getWidth() <= spinner.getWidth(),
+                    "inside " + spinner.getWidth());
+        });
+    }
+
     // UIStepper's minus and plus, Material's remove and add
     @FxTest
     public void glyphsAreMinusAndPlus() throws Exception {

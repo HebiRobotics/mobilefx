@@ -185,7 +185,8 @@ public final class MobileFx {
 
     /**
      * [scene px] how much of the scene the system bars, a display cutout, and the home indicator cover
-     * from its edges
+     * from its edges. App layout reads {@link MobileTheme#systemSafeAreaProperty()}, and tests set that with
+     * {@link us.hebi.mobilefx.testing.FakeHost#setSafeArea}
      */
     public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
         start();

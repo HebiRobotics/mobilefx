@@ -278,7 +278,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $inset: 1px,
   $border-width: 1px,
   $radius: shape.$radius-full,
-  $separator-height: 40px,
+  // Material's outline between two segments, from edge to edge at any height of the row
+  $separator-height: infinity,
   // Compose's SegmentedButtonDefaults.IconSize (OutlinedSegmentedButtonTokens) and IconSpacing
   $check-size: 18px,
   $check-gap: 8px,
@@ -351,6 +352,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/snackbar" with (
   $padding: 0 16px 16px 16px,
   $height: 48px,
+  // Compose's ContainerMaxWidth
+  $max-width: 600px,
   $bar-padding: 6px 8px 6px 16px,
   $radius: 4px,
   $action-radius: shape.$radius-full,

@@ -56,13 +56,14 @@ final class HostBridge {
      *                   deep sleep
      * @param liftNanos  when it lifted, 0 while it is down. On Android also 0 if it lifted before another
      *                   finger, which the mouse continues with
+     * @param canceled   whether the system took it away, such as for a home swipe. Glass reports that as a lift
      * @param nanos      when each sample was taken, oldest first: the press and every move since. For a long
      *                   drag the newest samples, which reach back at least a tenth of a second
      * @param x          [scene px] of each sample. On Android always in the stage's scene, from which the
      *                   scene of a popup is offset
      * @param y          [scene px] of each sample
      */
-    record Touch(long pressNanos, long liftNanos, long[] nanos, double[] x, double[] y) {
+    record Touch(long pressNanos, long liftNanos, boolean canceled, long[] nanos, double[] x, double[] y) {
     }
 
     /**
@@ -80,7 +81,7 @@ final class HostBridge {
             x[i] = touchX[index];
             y[i] = touchY[index];
         }
-        return new Touch(touchPressNanos, touchLiftNanos, nanos, x, y);
+        return new Touch(touchPressNanos, touchLiftNanos, touchCanceled, nanos, x, y);
     }
 
     /**
@@ -167,7 +168,7 @@ final class HostBridge {
         MobileTheme.Host.setSystemSafeArea(MobileFx.safeAreaProperty());
         MobileTheme.Host.setSystemTouch(() -> {
             var touch = getTouch();
-            return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
+            return new TouchSamples(touch.liftNanos(), touch.canceled(), touch.nanos(), touch.x(), touch.y());
         });
         if (MobilePlatform.isIos()) {
             MobileTheme.Host.setSystemFrameNanos(HostBridge::getFrameNanos);
@@ -374,14 +375,16 @@ final class HostBridge {
     }
 
     private static void sample(int phase, long nanos, double x, double y) {
-        if (phase == TOUCH_LIFT) {
+        if (phase == TOUCH_LIFT || phase == TOUCH_CANCEL) {
             touchLiftNanos = nanos;
+            touchCanceled = phase == TOUCH_CANCEL;
             return;
         }
         if (phase == TOUCH_PRESS) {
             touchCount = 0;
             touchPressNanos = nanos;
             touchLiftNanos = 0;
+            touchCanceled = false;
         }
         // a ring, so the oldest is overwritten when full
         int newest = (touchStart + touchCount) % TOUCH_SAMPLES;
@@ -425,6 +428,7 @@ final class HostBridge {
     // FxActivity and mobilefx_host.m, a move is 1
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_LIFT = 2;
+    private static final int TOUCH_CANCEL = 3;
     // a tenth of a second of a screen that samples 640 times a second, phones do 120 to 480
     private static final int TOUCH_SAMPLES = 64;
 
@@ -439,6 +443,7 @@ final class HostBridge {
     private static int touchCount;
     private static long touchPressNanos;
     private static long touchLiftNanos;
+    private static boolean touchCanceled;
 
     // ================== NATIVE SECTION ==================
 

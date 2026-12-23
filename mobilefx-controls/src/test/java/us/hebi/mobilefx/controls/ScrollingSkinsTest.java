@@ -3,11 +3,13 @@ package us.hebi.mobilefx.controls;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -24,6 +26,8 @@ import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -207,6 +211,58 @@ public class ScrollingSkinsTest {
                 assertTrue(Scrolling.getOffset(page) > 150, platform + " up and down is the page's, scrolled " + Scrolling.getOffset(page));
                 assertEquals(hvalue, strip.getHvalue(), platform + " the strip stays");
                 fire(wide, MouseEvent.MOUSE_RELEASED, from, -200);
+            }
+        });
+    }
+
+    // a two-line row measures a fractional height, and the next cell covered the divider under it
+    @FxTest
+    public void nextRowDoesNotCoverTheDividerAboveIt() throws Exception {
+        FxTester.runAndWait(() -> {
+            var list = new ListView<Node>(FXCollections.observableArrayList(IntStream.range(0, 5)
+                    .mapToObj(i -> (Node) new ListItem("Row " + i, "Subtitle " + i)).toList()));
+            list.setPrefSize(300, 600);
+            layOut(MobileOs.IOS, list);
+            for (int i = 0; i < 4; i++) {
+                Region divider = (Region) row(list, i).lookup(".divider");
+                assertTrue(divider.isVisible(), "row " + i);
+                double bottom = divider.localToScene(divider.getLayoutBounds()).getMaxY();
+                ListCell<?> next = cell(list, i + 1);
+                assertTrue(bottom <= next.localToScene(next.getLayoutBounds()).getMinY(), "row " + i);
+            }
+        });
+    }
+
+    // a row of chips without bars
+    @FxTest
+    public void paneWithoutBarsScrollsTheWayItOverflows() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var chips = new HBox();
+                for (int i = 0; i < 10; i++) {
+                    var chip = new Region();
+                    chip.setPrefSize(100, 50);
+                    chips.getChildren().add(chip);
+                }
+                var strip = new ScrollPane(chips);
+                strip.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                strip.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                strip.setPrefSize(300, 50);
+                layOut(platform, strip);
+                fire(chips, MouseEvent.MOUSE_PRESSED, new Point2D(250, 25), 0);
+                for (double x = 240; x >= 100; x -= 10) {
+                    fire(chips, MouseEvent.MOUSE_DRAGGED, new Point2D(x, 25), 0);
+                }
+                fire(chips, MouseEvent.MOUSE_RELEASED, new Point2D(100, 25), 0);
+                assertTrue(strip.getHvalue() > 0, platform + " sideways");
+
+                var page = new ScrollPane(rows(40));
+                page.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                page.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                page.setPrefSize(300, 400);
+                layOut(platform, page);
+                drag(page.getContent(), 300, 100);
+                assertTrue(Scrolling.getOffset(page) > 150, platform + " down, scrolled " + Scrolling.getOffset(page));
             }
         });
     }
@@ -858,6 +914,193 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // a long list that looks like a ListGroup. The first row has the top corners of the group, the last row the bottom
+    // ones.
+    @FxTest
+    public void groupedListHasTheCornersOfAListGroup() throws Exception {
+        FxTester.runAndWait(() -> {
+            var list = grouped(50);
+            layOut(MobileOs.IOS, list);
+            assertCorners(row(list, 0), 26, 0, "first");
+            list.scrollTo(49);
+            list.layout();
+            assertCorners(row(list, 49), 0, 26, "last");
+            assertCorners(row(list, 48), 0, 0, "middle");
+        });
+    }
+
+    // the row fill of a ListGroup. On iOS the fill is on the card of the group, behind the rows.
+    @FxTest
+    public void groupedListRowsHaveTheFillOfAListGroup() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = grouped(3);
+                var groupRow = new ListItem();
+                groupRow.setTitle("Row");
+                var group = new ListGroup("Group", groupRow);
+                layOut(platform, list, group);
+                var card = platform == MobileOs.IOS ? (Region) group.lookup(".rows") : groupRow;
+                assertEquals(card.getBackground().getFills().getFirst().getFill(),
+                        row(list, 1).getBackground().getFills().getFirst().getFill(), platform.toString());
+            }
+        });
+    }
+
+    // the grouped background of iOS, also without a grouped page around the list. The row fill shows on it as a card.
+    @FxTest
+    public void groupedListHasTheGroupedBackground() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = grouped(3);
+                var page = Page.groupedScrollPane(new VBox());
+                layOut(platform, list, page);
+                var row = row(list, 1).getBackground().getFills().getFirst().getFill();
+                assertNotEquals(row, list.getBackground().getFills().getFirst().getFill(), platform.toString());
+                if (platform == MobileOs.IOS) {
+                    assertEquals(page.getBackground().getFills().getFirst().getFill(),
+                            list.getBackground().getFills().getFirst().getFill());
+                }
+            }
+        });
+    }
+
+    // the rows of each section form a separate card below a header, as in a ListGroup
+    @FxTest
+    public void groupedListHasACardPerSection() throws Exception {
+        FxTester.runAndWait(() -> {
+            var items = FXCollections.<Node>observableArrayList(header("First", false), new ListItem("1"), new ListItem("2"),
+                    new ListItem("3"), header("Second", false), new ListItem("only"));
+            var list = new ListView<>(items);
+            list.getStyleClass().add(Styles.GROUPED);
+            list.setPrefSize(300, 600);
+            var first = new ListGroup("First", new ListItem("1"), new ListItem("2"), new ListItem("3"));
+            var second = new ListGroup("Second", new ListItem("only"));
+            var groups = new VBox(first, second);
+            layOut(MobileOs.IOS, list, groups);
+            assertCorners(row(list, 1), 26, 0, "first");
+            assertCorners(row(list, 2), 0, 0, "middle");
+            assertCorners(row(list, 3), 0, 26, "last");
+            assertCorners(row(list, 5), 26, 26, "only");
+            // as far from the top as in the groups
+            int[] at = {0, 1, 3, 4, 5};
+            var same = List.of(first.lookup(".list-header"), first.getRows().get(0), first.getRows().get(2),
+                    second.lookup(".list-header"), second.getRows().get(0));
+            for (int i = 0; i < at.length; i++) {
+                double expected = same.get(i).localToScene(0, 0).getY() - groups.localToScene(0, 0).getY();
+                assertEquals(expected, row(list, at[i]).localToScene(0, 0).getY() - list.localToScene(0, 0).getY(), 1.01, "row " + at[i]);
+            }
+        });
+    }
+
+    // a cell of the app that sets last itself, for example to drop the last divider, keeps it. A list that is no longer
+    // grouped has neither first nor last.
+    @FxTest
+    public void onlyAGroupedListSetsItsCellsFirstAndLast() throws Exception {
+        FxTester.runAndWait(() -> {
+            var first = PseudoClass.getPseudoClass("first");
+            var last = PseudoClass.getPseudoClass("last");
+            var plain = list(5);
+            plain.setCellFactory(view -> new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                    pseudoClassStateChanged(last, !empty && getIndex() == getListView().getItems().size() - 1);
+                }
+            });
+            var root = layOut(MobileOs.IOS, plain);
+            assertTrue(cell(plain, 4).getPseudoClassStates().contains(last), "laid out");
+            ((Region) plain.lookup(".virtual-flow")).requestLayout();
+            root.layout();
+            assertTrue(cell(plain, 4).getPseudoClassStates().contains(last), "laid out again");
+
+            var list = grouped(3);
+            root = layOut(MobileOs.IOS, list);
+            assertTrue(cell(list, 0).getPseudoClassStates().contains(first), "grouped");
+            assertTrue(cell(list, 2).getPseudoClassStates().contains(last), "grouped");
+            list.getStyleClass().remove(Styles.GROUPED);
+            ((Region) list.lookup(".virtual-flow")).requestLayout();
+            root.layout();
+            for (int i = 0; i < 3; i++) {
+                assertFalse(cell(list, i).getPseudoClassStates().contains(first), "row " + i);
+                assertFalse(cell(list, i).getPseudoClassStates().contains(last), "row " + i);
+            }
+        });
+    }
+
+    // the pinned copy of a grouped list's header is as wide as the row content. Its text does not move as it pins.
+    @FxTest
+    public void groupedListPinsItsHeaderOverTheRows() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (double width : new double[]{400, 1200}) {
+                var items = FXCollections.<Node>observableArrayList();
+                for (String section : new String[]{"First", "Second"}) {
+                    items.add(header(section, true));
+                    for (int i = 1; i <= 15; i++) {
+                        items.add(new ListItem(section + " " + i));
+                    }
+                }
+                var list = new ListView<>(items);
+                list.getStyleClass().add(Styles.GROUPED);
+                list.setPrefSize(width, 400);
+                layOut(MobileOs.IOS, new Group(list));
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                var row = cell(list, 0);
+                double x = sceneX(row) + row.snappedLeftInset();
+                double rowWidth = row.getWidth() - row.snappedLeftInset() - row.snappedRightInset();
+                assertTrue(x > 0, width + " px inset " + x);
+
+                flow.scrollPixels(100);
+                var copy = pinned(list);
+                assertNotNull(copy, width + " px");
+                assertEquals(x, sceneX(copy), 0.5, width + " px");
+                assertEquals(rowWidth, copy.getWidth(), 0.5, width + " px");
+            }
+        });
+    }
+
+    // the next header pushes part of a pinned header out of the list. That part would cover an app bar above it.
+    @FxTest
+    public void pinnedHeaderPushedOutStaysInItsList() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var items = FXCollections.<Node>observableArrayList();
+                for (String section : new String[]{"First", "Second"}) {
+                    items.add(header(section, true));
+                    for (int i = 1; i <= (section.equals("First") ? 5 : 15); i++) {
+                        items.add(new ListItem(section + " " + i));
+                    }
+                }
+                var list = new ListView<>(items);
+                list.setPrefSize(400, 400);
+                layOut(platform, list);
+                var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                flow.scrollPixels(100);
+                assertNull(pinned(list).getClip(), platform + " pinned");
+                double next = flow.sceneToLocal(cell(list, 6).localToScene(0, 0)).getY();
+                flow.scrollPixels(next - 10);
+                var copy = pinned(list);
+                var bounds = list.sceneToLocal(copy.localToScene(copy.getBoundsInLocal()));
+                assertEquals(0, bounds.getMinY(), 0.5, platform + " pushed");
+                assertEquals(10, bounds.getMaxY(), 0.5, platform + " pushed");
+            }
+        });
+    }
+
+    @FxTest
+    public void plainListCellsHaveNoPlaceInAGroup() throws Exception {
+        FxTester.runAndWait(() -> {
+            var list = list(50);
+            layOut(MobileOs.IOS, list);
+            list.scrollTo(49);
+            list.layout();
+            for (Node cell : list.lookupAll(".list-cell")) {
+                assertFalse(cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("first")), cell.toString());
+                assertFalse(cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("last")), cell.toString());
+            }
+        });
+    }
+
     // A plain UITableView's section header and Compose's stickyHeader stay at the top while their rows scroll under
     // them, until the next header pushes them up. Only a header with the style class sticky does.
     @FxTest
@@ -1200,6 +1443,29 @@ public class ScrollingSkinsTest {
                     .sum();
         }
         return shift;
+    }
+
+    private static ListView<Node> grouped(int rows) {
+        var list = new ListView<Node>(FXCollections.observableArrayList(IntStream.range(0, rows).mapToObj(i -> {
+            var row = new ListItem();
+            row.setTitle("Row " + i);
+            return (Node) row;
+        }).toList()));
+        list.getStyleClass().add(Styles.GROUPED);
+        list.setPrefSize(300, 400);
+        return list;
+    }
+
+    private static Region row(ListView<?> list, int index) {
+        return (Region) cell(list, index).getGraphic();
+    }
+
+    private static void assertCorners(Region row, double top, double bottom, String what) {
+        CornerRadii radii = row.getBackground().getFills().getFirst().getRadii();
+        assertEquals(top, radii.getTopLeftHorizontalRadius(), what);
+        assertEquals(top, radii.getTopRightHorizontalRadius(), what);
+        assertEquals(bottom, radii.getBottomLeftHorizontalRadius(), what);
+        assertEquals(bottom, radii.getBottomRightHorizontalRadius(), what);
     }
 
     private static ListView<String> list(int rows) {

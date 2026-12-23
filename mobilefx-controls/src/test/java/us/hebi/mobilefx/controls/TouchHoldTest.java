@@ -105,6 +105,62 @@ public class TouchHoldTest {
     }
 
     @FxTest
+    public void touchTakenByTheSystemCancelsThePress() throws Exception {
+        var fired = new AtomicInteger();
+        var canceled = new AtomicInteger();
+        var button = button(fired);
+        var scene = show(MobileOs.IOS, button);
+        FxTester.runAndWait(() -> {
+            button.addEventHandler(Gestures.CANCELED, event -> canceled.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            liftWithSamples(finger, true);
+            assertEquals(1, canceled.get());
+            assertEquals(0, fired.get());
+            assertFalse(button.isArmed());
+            assertFalse(button.isPressed());
+        });
+    }
+
+    @FxTest
+    public void touchLiftedWithSamplesFires() throws Exception {
+        var fired = new AtomicInteger();
+        var canceled = new AtomicInteger();
+        var button = button(fired);
+        var scene = show(MobileOs.IOS, button);
+        FxTester.runAndWait(() -> {
+            button.addEventHandler(Gestures.CANCELED, event -> canceled.incrementAndGet());
+            var finger = new Finger(scene);
+            finger.down(center(button));
+            liftWithSamples(finger, false);
+            assertEquals(0, canceled.get());
+            assertEquals(1, fired.get());
+        });
+    }
+
+    // natively a canceled touch is never a tap
+    @FxTest
+    public void touchTakenByTheSystemDoesNotClick() throws Exception {
+        var clicks = new AtomicInteger();
+        var node = FxTester.runAndWait(() -> {
+            var region = new Region();
+            region.setMinSize(100, 100);
+            region.setOnMouseClicked(event -> clicks.incrementAndGet());
+            return region;
+        });
+        var scene = show(MobileOs.IOS, node);
+        FxTester.runAndWait(() -> {
+            var finger = new Finger(scene);
+            finger.down(center(node));
+            liftWithSamples(finger, true);
+            assertEquals(0, clicks.get(), "canceled");
+            finger.down(center(node));
+            liftWithSamples(finger, false);
+            assertEquals(1, clicks.get(), "a tap after it");
+        });
+    }
+
+    @FxTest
     public void noRightClickAndNoContextMenu() throws Exception {
         var rightPresses = new AtomicInteger();
         var requests = new AtomicInteger();
@@ -1121,6 +1177,17 @@ public class TouchHoldTest {
         finger.down(center(node));
         if (held) {
             finger.longPress();
+        }
+    }
+
+    // with host samples that come before the glass release, as for a lift or a touch taken away by the system
+    private static void liftWithSamples(Finger finger, boolean canceled) {
+        var samples = new TouchSamples(1, canceled, new long[]{0}, new double[]{0}, new double[]{0});
+        MobileTheme.Host.setSystemTouch(() -> samples);
+        try {
+            finger.lift();
+        } finally {
+            MobileTheme.Host.setSystemTouch(null);
         }
     }
 

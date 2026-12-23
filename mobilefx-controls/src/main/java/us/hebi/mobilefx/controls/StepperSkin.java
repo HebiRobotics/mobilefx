@@ -102,6 +102,15 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     }
 
     @Override
+    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        var editor = getSkinnable().getEditor();
+        measure.setFont(editor.getFont());
+        // room for two digits of the value, as with a UILabel beside a UIStepper
+        double value = Math.min(editorWidth(), fieldWidth(editor, width("00")));
+        return leftInset + value + gap.get() + Skins.width(decrement) + Skins.width(increment) + rightInset;
+    }
+
+    @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double buttons = Math.max(Skins.height(decrement), Skins.height(increment));
         return topInset + Math.max(getSkinnable().getEditor().prefHeight(-1), buttons) + bottomInset;
@@ -134,8 +143,12 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         for (String bound : bounds) {
             width = Math.max(width, width(bound));
         }
-        // TextFieldSkin keeps half its caret's width, 1 px, beside the text on either side
-        return snapSizeX(editor.snappedLeftInset() + Math.ceil(width) + 2 + editor.snappedRightInset());
+        return fieldWidth(editor, width);
+    }
+
+    // TextFieldSkin keeps 1 px, half the caret width, beside the text on either side
+    private double fieldWidth(TextField editor, double textWidth) {
+        return snapSizeX(editor.snappedLeftInset() + Math.ceil(textWidth) + 2 + editor.snappedRightInset());
     }
 
     // a text's advance with every digit as wide as "0", as JavaFX has no monospaced digits

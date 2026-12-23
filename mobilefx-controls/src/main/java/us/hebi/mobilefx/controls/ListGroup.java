@@ -17,7 +17,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * class list-group. On iOS it is UITableView's inset-grouped section. SwiftUI writes it as Section("Header") { rows }.
  * On Android it is Compose's segmented list items. The rows have the pseudo-classes first and last. A group that
  * follows no other group in its parent has the pseudo-class first. A page of groups has the style class grouped for the
- * grouped background.
+ * grouped background. For a long list use a ListView of ListItems with the style class grouped.
  *
  * @author Florian Enner
  * @since 23 Oct 2026

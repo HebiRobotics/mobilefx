@@ -32,7 +32,7 @@ var picked = rows.stream().filter(ListItem::isChecked).toList();
 
 ## ListGroup
 
-Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.groupedScrollPane` for the grouped background.
+Rows under an optional header, inset from the sides with rounded outer corners, like SwiftUI's `Section`. On iOS it is UITableView's inset grouped section. On Android it is Compose's segmented list items. `setFooter` adds a muted, wrapping text under the rows. A page of groups goes into `Page.groupedScrollPane` for the grouped background. A long list is a `ListView` of `ListItem`s with the style class `grouped`, which looks the same.
 
 ```java
 var robot = new ListGroup("Robot", ListItem.toggle("Connected", connected), new ListItem("Firmware", "1.4.2"));

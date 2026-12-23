@@ -738,7 +738,8 @@ public class Gestures {
 
     /**
      * Fired at the pressed node when another gesture takes over the touch, such as the edge swipe back or a scroll.
-     * That gesture gets the drags and the release from then on
+     * That gesture gets the drags and the release from then on. It is also fired when the system takes the touch away.
+     * The release then still reaches the pressed node, after this event.
      */
     public static final EventType<Event> CANCELED = new EventType<>(Event.ANY, "MOBILEFX_GESTURE_CANCELED");
     static final String TAPPABLE = "tappable";

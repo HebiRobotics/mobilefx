@@ -131,7 +131,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 | `ListView` (stock) | `UITableView` | `List` | `LazyColumn` | `ListView` / - | finger scrolling with the platform's fling and its bounce or stretch |
 | `ScrollPane` (stock) | `UIScrollView` | `ScrollView` | `verticalScroll` | `SingleChildScrollView` / `CupertinoScrollbar` | |
 | `ListItem`, `ListItemCell` | `UITableViewCell` | a row of a `List`, `LabeledContent` | `ListItem` | `ListTile` / `CupertinoListTile` | title, subtitle, leading and trailing parts, value, disclosure, a control |
-| `ListGroup` | an inset-grouped section of `UITableView` | `Section` | `SegmentedListItem` | - / `CupertinoListSection` | rows on one rounded surface, with a header and a footer |
+| `ListGroup` | an inset-grouped section of `UITableView` | `Section` | `SegmentedListItem` | - / `CupertinoListSection` | rows on one rounded surface, with a header and a footer. A `ListView` of `ListItem`s with the style class `grouped` looks the same for a long list |
 | `ListSection` | the section header of `UITableView` | the header of a `Section` | `stickyHeader` | - | stays at the top while its rows scroll |
 | `SwipeRow` | swipe actions (`UIContextualAction`) | `swipeActions` | `SwipeToDismissBox` | `Dismissible` / - | |
 | `ListReorder` | the reorder control of `UITableView` | `onMove` | - | `ReorderableListView` / - | |
@@ -225,6 +225,8 @@ var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://exa
 ## Which skin a stock control gets
 
 The two stylesheets pick the skin of every control with `-fx-skin`. A stock control not listed below keeps JavaFX's own skin and is restyled by CSS alone. This is the case for `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu`, and `Tooltip`.
+
+The themes pick a skin by the style class of a stock control. An app should not put a stock style class such as `menu-button` on another control. JavaFX then logs "Failed to load skin" and keeps the default skin. Use a different style class instead.
 
 | Control | iOS | Android |
 |---|---|---|

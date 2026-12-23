@@ -14,6 +14,7 @@ import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -59,7 +60,12 @@ final class SceneMenu extends Region implements LayerEntry {
 
     // Menus.show's, also the root's for the ContextMenu of a control
     static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
-        show(menu, anchor, sceneX, sceneY, false);
+        show(menu, anchor, new Point2D(sceneX, sceneY), false);
+    }
+
+    // for Menus.show at a node, placed like the menu of a MenuButton
+    static void show(ContextMenu menu, Node anchor) {
+        show(menu, anchor, null, false);
     }
 
     /**
@@ -67,13 +73,18 @@ final class SceneMenu extends Region implements LayerEntry {
      * preview.
      */
     static void lift(ContextMenu menu, Control control, double sceneX, double sceneY) {
-        show(menu, control, sceneX, sceneY, true);
+        show(menu, control, new Point2D(sceneX, sceneY), true);
     }
 
-    private static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY, boolean lifts) {
+    // at the point in the scene, or placed at the anchor when the point is null
+    private static void show(ContextMenu menu, Node anchor, Point2D scene, boolean lifts) {
         var root = MobileRoot.of(anchor);
+        if (root == null && scene == null) {
+            menu.show(anchor, Side.BOTTOM, 0, 0);
+            return;
+        }
         if (root == null) {
-            var onScreen = anchor.localToScreen(anchor.sceneToLocal(sceneX, sceneY));
+            var onScreen = anchor.localToScreen(anchor.sceneToLocal(scene));
             if (onScreen != null) {
                 menu.show(anchor, onScreen.getX(), onScreen.getY());
             }
@@ -91,7 +102,7 @@ final class SceneMenu extends Region implements LayerEntry {
         boolean ios = MobileTheme.getPlatform() == MobileOs.IOS;
         var lift = lifts && ios && anchor instanceof Control control ? new ContextMenuLift(control) : null;
         var shown = new SceneMenu(anchor, false, () -> {
-        }, menu, lift == null ? anchor.sceneToLocal(sceneX, sceneY) : null, lift);
+        }, menu, lift == null && scene != null ? anchor.sceneToLocal(scene) : null, lift);
         menu.getProperties().put(SceneMenu.class, shown);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
         shown.show(root, menu.getItems(), -1, ios && lift == null);
@@ -132,6 +143,13 @@ final class SceneMenu extends Region implements LayerEntry {
         surface.setCacheHint(CacheHint.SPEED);
         surface.setMouseTransparent(true);
         card.getStyleClass().add("context-menu");
+        if (model != null) {
+            for (String styleClass : model.getStyleClass()) {
+                if (!styleClass.equals("context-menu")) {
+                    card.getStyleClass().add(styleClass);
+                }
+            }
+        }
         card.setAccessibleRole(AccessibleRole.CONTEXT_MENU);
         frame.setAutoSizeChildren(false);
         frame.getTransforms().add(scale);
@@ -504,7 +522,10 @@ final class SceneMenu extends Region implements LayerEntry {
     }
 
     // Over the opener from its far edge toward the middle of the area, as UIMenu. Otherwise below it where the menu
-    // fits, then above where it fits, then on the side with more room and as tall as that room, where it scrolls.
+    // fits, then above where it fits. Compose's menu fits only where it stays 48 px inside the area. Without room it
+    // centers on the top edge of the opener where that fits. Otherwise it lies 48 px in from the edge of the area, on
+    // the side of the opener. A menu taller than the area inside those margins is centered. It scrolls only when it is
+    // taller than the whole area. Other menus lie on the side with more room and scroll there.
     @Override
     protected void layoutChildren() {
         scrim.resizeRelocate(0, 0, getWidth(), getHeight());
@@ -530,11 +551,17 @@ final class SceneMenu extends Region implements LayerEntry {
         }
         double below = area.getMaxY() - box.getMaxY();
         double above = box.getMinY() - area.getMinY();
+        // an exposed dropdown menu stays on its side, as in Compose
+        double margin = android && !over && !dropDown ? VERTICAL_MARGIN : 0;
+        boolean fitsBelow = height <= below - margin && (margin == 0 || box.getMaxY() - area.getMinY() >= margin);
+        boolean fitsAbove = height <= above - margin && (margin == 0 || area.getMaxY() - box.getMinY() >= margin);
         boolean down = over ? box.getCenterY() < area.getMinY() + area.getHeight() / 2
-                : height <= below || height > above && below >= above;
+                : fitsBelow || !fitsAbove && below >= above;
+        boolean edge = margin > 0 && !fitsBelow && !fitsAbove;
         height = resized(height);
         // Rows and a list scroll in their room. A calendar cannot shrink and lies over its field rather than the bars.
-        height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
+        double room = over || edge ? area.getHeight() : Math.max(0, down ? below : above);
+        height = Math.max(Math.min(height, room), card.minHeight(-1));
         // UIMenu over a control in the trailing half ends at its trailing edge
         boolean trailing = over && box.getCenterX() > area.getMinX() + area.getWidth() / 2;
         double x = Math.max(area.getMinX() + TextMenu.MARGIN,
@@ -542,6 +569,13 @@ final class SceneMenu extends Region implements LayerEntry {
         double y = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
         if (over) {
             y = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));
+        } else if (edge) {
+            double top = area.getMinY() + VERTICAL_MARGIN;
+            double bottom = area.getMaxY() - VERTICAL_MARGIN - height;
+            double centered = box.getMinY() - height / 2;
+            y = height >= area.getHeight() - 2 * VERTICAL_MARGIN ? area.getMinY() + (area.getHeight() - height) / 2
+                    : centered >= top && centered <= bottom ? centered
+                    : box.getCenterY() < area.getMinY() + area.getHeight() / 2 ? top : bottom;
         }
         place(x, y, width, height, box);
     }
@@ -647,6 +681,8 @@ final class SceneMenu extends Region implements LayerEntry {
     // the key of a control's preview in its properties
     // [px] between the lifted preview and the menu, not measured
     private static final double LIFT_GAP = 8;
+    // Compose's MenuVerticalMargin from the top and bottom of the window's visible frame
+    private static final double VERTICAL_MARGIN = 48;
     private static final double IOS_FROM = 0.6;
     // Compose's DropdownMenu (ClosedScaleTarget) on both axes. Views' popup unfolds from half its height.
     private static final double COMPOSE_FROM = 0.8;

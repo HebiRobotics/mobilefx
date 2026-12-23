@@ -4528,6 +4528,60 @@ Text {
   -fx-background-color: transparent;
 }
 
+.list-view.grouped {
+  -fx-background-color: -color-list-grouped-background;
+  -color-cell-bg: transparent;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+  -fx-padding: 0 16px 0 16px;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first {
+  -fx-padding: 24px 16px 0 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last {
+  -fx-padding: 0 16px 24px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last {
+  -fx-padding: 24px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:following {
+  -fx-padding: 0 16px 0 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last:following {
+  -fx-padding: 0 16px 24px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item {
+  -fx-background-color: -color-list-cell;
+  -fx-background-radius: 0;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:active, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:active {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:checked, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:checked {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first > .swipe-row > .list-item {
+  -fx-background-radius: 26px 26px 0 0;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .swipe-row > .list-item {
+  -fx-background-radius: 0 0 26px 26px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last > .swipe-row > .list-item {
+  -fx-background-radius: 26px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .list-item > .divider, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .swipe-row > .list-item > .divider {
+  visibility: hidden;
+}
+
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell > .list-header,
+.list-view.grouped > .list-header.pinned {
+  -fx-min-height: -1;
+  -fx-padding: 0 16px 10px 16px;
+  -fx-text-fill: -color-on-surface-variant;
+}
+
 .grouped, .shell .frame:grouped {
   -fx-background-color: -color-list-grouped-background;
 }
@@ -5296,6 +5350,7 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 8px;
   -fx-min-height: 56px;
+  -fx-max-width: 557px;
   -fx-padding: 12px 16px;
   -fx-background-color: -color-snackbar-bg;
   -fx-background-radius: 18px;
@@ -5722,6 +5777,10 @@ Text {
 }
 .scene-dialog > .dialog-pane > .button-bar > .container {
   -fx-padding: 20.33px 16px 16px 16px;
+}
+.scene-dialog:no-buttons > .dialog-pane > .button-bar, .scene-dialog:no-message > .dialog-pane > .content {
+  -fx-min-height: 0;
+  -fx-pref-height: 0;
 }
 
 .wheel-picker {

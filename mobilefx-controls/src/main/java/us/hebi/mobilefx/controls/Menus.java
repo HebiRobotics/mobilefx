@@ -21,13 +21,23 @@ public final class Menus {
      * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. The root
      * shows this for the ContextMenu of a control. An app calls it instead of
      * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing, onShown,
-     * onHiding, and onHidden run as for its window, but its isShowing() stays false. Without a root above the node the
-     * stock window shows.
+     * onHiding, and onHidden run as they would for its window. Its isShowing() stays false. Its style classes go to the
+     * card of the menu, as they would to its window. Without a root above the node the stock window shows.
      *
      * @param sceneX [scene px] where the menu starts, such as a ContextMenuEvent's, as sceneY
      */
     public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
         SceneMenu.show(menu, anchor, sceneX, sceneY);
+    }
+
+    /**
+     * Shows a ContextMenu's items as a menu in the scene, placed at a node like the menu of a MenuButton. On iOS it
+     * lies over the node and ends at its trailing edge when the node is in the trailing half. On Android it starts at
+     * the leading edge of the node, below it, or above it when there is no room below. Without a root above the node
+     * the stock window shows below it
+     */
+    public static void show(ContextMenu menu, Node anchor) {
+        SceneMenu.show(menu, anchor);
     }
 
     /**

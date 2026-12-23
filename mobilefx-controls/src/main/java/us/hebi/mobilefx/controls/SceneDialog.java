@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -116,6 +117,9 @@ public class SceneDialog extends StackPane implements Overlay {
         dialogPane.addListener((obs, old, value) -> {
             if (old != null) {
                 old.getButtonTypes().removeListener(buttonsChanged);
+                old.expandableContentProperty().removeListener(expandableChanged);
+                old.contentTextProperty().removeListener(messageChanged);
+                old.contentProperty().removeListener(messageChanged);
                 getChildren().remove(old);
             }
             this.pane = value;
@@ -123,17 +127,28 @@ public class SceneDialog extends StackPane implements Overlay {
                 getChildren().add(value);
                 if (getParent() != null) {
                     value.getButtonTypes().addListener(buttonsChanged);
+                    value.expandableContentProperty().addListener(expandableChanged);
+                    value.contentTextProperty().addListener(messageChanged);
+                    value.contentProperty().addListener(messageChanged);
                 }
                 closeOnButtons();
+                showMessage();
             }
         });
         // only while it shows, as an app may show one pane in a new dialog each time
         parentProperty().addListener((obs, old, parent) -> {
             if (pane != null) {
                 pane.getButtonTypes().removeListener(buttonsChanged);
+                pane.expandableContentProperty().removeListener(expandableChanged);
+                pane.contentTextProperty().removeListener(messageChanged);
+                pane.contentProperty().removeListener(messageChanged);
                 if (parent != null) {
                     pane.getButtonTypes().addListener(buttonsChanged);
+                    pane.expandableContentProperty().addListener(expandableChanged);
+                    pane.contentTextProperty().addListener(messageChanged);
+                    pane.contentProperty().addListener(messageChanged);
                     closeOnButtons();
+                    showMessage();
                 }
             }
         });
@@ -664,7 +679,15 @@ public class SceneDialog extends StackPane implements Overlay {
                 snapPositionY(y + Math.min((height - paneHeight) / 2, height + snappedBottomInset() - paneHeight)));
     }
 
+    // DialogPane measures its content label even when there is no message
+    private void showMessage() {
+        String message = pane.getContentText();
+        pseudoClassStateChanged(NO_MESSAGE, pane.getContent() == null && (message == null || message.isEmpty()));
+    }
+
     private void closeOnButtons() {
+        // the pane puts its Show Details link into the button bar as well
+        pseudoClassStateChanged(NO_BUTTONS, pane.getButtonTypes().isEmpty() && pane.getExpandableContent() == null);
         for (ButtonType type : pane.getButtonTypes()) {
             if (pane.lookupButton(type) instanceof Button button) {
                 // a Dialog's pane closes it through its own handler, after the app's filters on the button
@@ -774,6 +797,8 @@ public class SceneDialog extends StackPane implements Overlay {
     };
     private boolean hidden;
     private final ListChangeListener<ButtonType> buttonsChanged = change -> closeOnButtons();
+    private final InvalidationListener expandableChanged = obs -> closeOnButtons();
+    private final InvalidationListener messageChanged = obs -> showMessage();
     private final Region scrim;
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
@@ -798,6 +823,8 @@ public class SceneDialog extends StackPane implements Overlay {
     private static final double SPACING = 8;
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
+    private static final PseudoClass NO_BUTTONS = PseudoClass.getPseudoClass("no-buttons");
+    private static final PseudoClass NO_MESSAGE = PseudoClass.getPseudoClass("no-message");
     private static final CssMetaData<SceneDialog, Motion.Scheme> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
             MOTION);

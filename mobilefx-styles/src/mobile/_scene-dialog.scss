@@ -153,4 +153,11 @@ $color-bg: -color-surface-container !default;
     -fx-background-color: -color-scene-dialog-bg;
     @include pane;
   }
+
+  // DialogPane measures its button bar and its content label also when they are empty
+  &:no-buttons > .dialog-pane > .button-bar,
+  &:no-message > .dialog-pane > .content {
+    -fx-min-height: 0;
+    -fx-pref-height: 0;
+  }
 }

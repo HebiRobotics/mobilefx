@@ -309,8 +309,6 @@ public class Snackbar extends StackPane implements Overlay {
         pad();
         boolean material = motion.get() == Motion.Scheme.ANDROID;
         boolean top = isTop();
-        // the bar's edge of the layer
-        setAlignment(top ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
         stopMotion();
         overlayState.update();
         if (Motion.isCrossFade(this)) {
@@ -352,11 +350,13 @@ public class Snackbar extends StackPane implements Overlay {
 
     // above the bars and the keyboard of the shell it was shown from
     void pad() {
+        // at the top or the bottom of the layer
+        setAlignment(isTop() ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
         var shell = Shell.of(from);
         if (shell != null) {
             shell.padSnackbar(this);
         } else {
-            Chrome.padSnackbarAlone(this, isTop());
+            Chrome.padSnackbarAlone(this, from, isTop(), motion.get() == Motion.Scheme.ANDROID);
         }
     }
 

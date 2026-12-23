@@ -30,6 +30,15 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 public class MobilePackageFeatureTest {
 
     @Test
+    public void sourceNamesOfMavenAndGradleModules() {
+        Path module = Path.of("work", "app");
+        assertEquals("app", MobilePackageFeature.sourceName(module.resolve("target/classes")));
+        assertEquals("app", MobilePackageFeature.sourceName(module.resolve("build/classes/java/main")));
+        assertEquals("app", MobilePackageFeature.sourceName(module.resolve("build/resources/main")));
+        assertEquals("mobilefx-controls-0.1.0", MobilePackageFeature.sourceName(Path.of("lib", "mobilefx-controls-0.1.0.jar")));
+    }
+
+    @Test
     public void componentsOfModulesGoIntoTheApplication() {
         String files = applicationChildren("""
                 <?xml version="1.0" encoding="utf-8"?>
@@ -704,7 +713,7 @@ public class MobilePackageFeatureTest {
                 applicationId=us.hebi.mobilefx.example.hello
                 # The name under the launcher icon
                 label=Caf\\u00e9 \\\\ Bar
-                # The lowest Android API level, at least the one the image is built for (android.api in the Maven pom)
+                # The lowest Android API level, at least the one the image is built for (android.api)
                 minSdk=28
                 # The Android API level that the app and the generated library module :mobile compile against
                 compileSdk=36

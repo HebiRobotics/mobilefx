@@ -264,6 +264,27 @@ public class SceneMenuTest {
         }
     }
 
+    // A box that shows before it has a skin gets the theme's skin. That skin shows the list in the menu, as the stock
+    // constructor shows the stock one.
+    @FxTest
+    public void comboBoxSkinOnAShowingBox() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " ComboBox";
+            var combo = (ComboBox<?>) control(platform, "ComboBox");
+            FxTester.runAndWait(combo::show);
+            var page = page(combo, 100, 60);
+            FxTester.runAndWait(() -> {
+                assertInstanceOf(ScrollingComboBoxSkin.class, combo.getSkin(), what);
+                assertTrue(combo.isShowing(), what);
+                var menu = menu(page.root);
+                assertNotNull(menu, what + ": a menu in the scene");
+                assertSame(menu.getCard(), list(combo).getParent(), what + ": the new skin's list in the menu");
+                combo.hide();
+                assertNull(menu(page.root), what + ": gone with the hide");
+            });
+        }
+    }
+
     // A tap on a row picks it and closes the list. The list takes no focus, from the box, an editor or another control.
     @FxTest
     public void comboBoxTapPicksWithoutTheFocus() throws Exception {
@@ -1074,6 +1095,78 @@ public class SceneMenuTest {
         }
     }
 
+    // An app's ContextMenu at a node lines up with it like the menu of a MenuButton. UIMenu ends at the trailing edge
+    // of a node in the trailing half. Material's menu starts at the leading edge of the node. Without a root the stock
+    // window shows below the node.
+    @FxTest
+    public void appShowsAContextMenuAtANode() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var what = platform + " Menus.show at a node";
+            var events = new ArrayList<String>();
+            var menu = FxTester.runAndWait(() -> contextMenu(events, new ArrayList<>()));
+            var button = (MenuButton) control(platform, "MenuButton");
+            var page = page(button, 240, 60);
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            var own = FxTester.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                button.hide();
+                return card;
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> Menus.show(menu, button));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var box = page.root.sceneToLocal(Nodes.sceneBounds(button));
+                var card = cardBounds(page.root);
+                if (platform == MobileOs.IOS) {
+                    assertEquals(box.getMaxX(), card.getMaxX(), 0.5, what + ": ends at its trailing edge");
+                    assertEquals(own.getMaxX(), card.getMaxX(), 0.5, what + ": as a MenuButton's");
+                } else {
+                    assertEquals(box.getMinX(), card.getMinX(), 0.5, what + ": starts at its leading edge");
+                    assertEquals(own.getMinX(), card.getMinX(), 0.5, what + ": as a MenuButton's");
+                }
+                assertEquals(own.getMinY(), card.getMinY(), 0.5, what + ": as a MenuButton's");
+                assertEquals(List.of("showing", "shown"), events, what);
+                assertFalse(menu.isShowing(), what + ": no window");
+                assertTrue(page.root.back(), what);
+                events.clear();
+            });
+
+            var plain = FxTester.runAndWait(() -> new ToggleButton("Row"));
+            FxTester.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> Menus.show(menu, plain));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertTrue(menu.isShowing(), what + ": the stock window without a root");
+                assertEquals(List.of("showing", "shown"), events, what);
+                menu.hide();
+            });
+        }
+    }
+
+    // an app's ContextMenu gives its style classes to the card, so one menu can look different
+    @FxTest
+    public void contextMenuStyleClassesGoToTheCard() throws Exception {
+        var menu = FxTester.runAndWait(() -> {
+            var compact = contextMenu(new ArrayList<>(), new ArrayList<>());
+            compact.getStyleClass().add("compact");
+            return compact;
+        });
+        var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
+        var page = page(button, 100, 60);
+        FxTester.runAndWait(() -> Menus.show(menu, button));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertSame(menu(page.root).getCard(), page.root.lookup(".context-menu.compact"));
+            assertTrue(page.root.back());
+            button.show();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertNull(page.root.lookup(".context-menu.compact"), "not on a MenuButton's own menu"));
+    }
+
     // a showing menu neither lays out nor restyles the page or another layer, on real pulses
     @FxTest
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
@@ -1286,7 +1379,8 @@ public class SceneMenuTest {
                 var row = FxTester.runAndWait(() -> {
                     var box = Nodes.sceneBounds(control);
                     var card = cardBounds(page.root);
-                    if (ios) {
+                    // Compose's menu has the height of the root. Its exposed dropdown menu fills the room below.
+                    if (ios || platform == MobileOs.ANDROID && !passesOn(platform, kind)) {
                         assertEquals(0, card.getMinY(), 0.5, what + ": the root's height");
                         assertEquals(page.root.getHeight(), card.getMaxY(), 0.5, what);
                     } else {
@@ -1325,6 +1419,121 @@ public class SceneMenuTest {
                     hide(control);
                 });
             }
+        }
+    }
+
+    // Without room below or above its control, Compose's menu centers on the top edge of the control where it fits
+    // with all its rows. Otherwise it lies 48 px in from the edge of the root, on the side of the control.
+    @FxTest
+    public void androidMenuWithoutRoomOnEitherSideLiesOverItsControl() throws Exception {
+        var control = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var button = new MenuButton("Menu");
+            for (int i = 0; i < 6; i++) {
+                button.getItems().add(new MenuItem("Item " + i));
+            }
+            return button;
+        });
+        var page = FxTester.runAndWait(() -> new Page(control));
+        FxTester.showScene(() -> new Scene(page.root), 800, 420);
+        for (double at : new double[]{210, 100, 270}) {
+            FxTester.runAndWait(() -> control.relocate(100, at));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> show(control));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var box = Nodes.sceneBounds(control);
+                var card = cardBounds(page.root);
+                var what = "at " + at + " " + card + " " + box;
+                assertEquals(menu(page.root).getCard().prefHeight(-1), card.getHeight(), 0.5, "all rows, no scrolling " + what);
+                assertTrue(card.getMinY() >= 48 && card.getMaxY() <= page.root.getHeight() - 48, "48 px inside the root " + what);
+                assertTrue(card.getMinX() >= 8 && card.getMaxX() <= page.root.getWidth() - 8, "8 px from the sides " + what);
+                assertTrue(card.getMinY() < box.getMaxY() && card.getMaxY() > box.getMinY(), "over its control " + what);
+                if (at == 210) {
+                    assertEquals(box.getMinY(), card.getMinY() + card.getHeight() / 2, 0.5, "centered on its top edge " + what);
+                } else if (at == 100) {
+                    assertEquals(48, card.getMinY(), 0.5, "at the top " + what);
+                } else {
+                    assertEquals(page.root.getHeight() - 48, card.getMaxY(), 0.5, "at the bottom " + what);
+                }
+                hide(control);
+            });
+            FxTester.waitForEvents();
+        }
+    }
+
+    // Compose's menu keeps all its rows as long as the root has room for them, even inside the 48 px margins. It lies
+    // 48 px below the top of the root when the control ends above that
+    @FxTest
+    public void androidMenuUsesTheRootsHeightBeforeItScrolls() throws Exception {
+        var control = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var button = new MenuButton("Menu");
+            for (int i = 0; i < 6; i++) {
+                button.getItems().add(new MenuItem("Item " + i));
+            }
+            return button;
+        });
+        for (int height : new int[]{336, 800}) {
+            var page = FxTester.runAndWait(() -> new Page(control));
+            FxTester.showScene(() -> new Scene(page.root), 800, height);
+            FxTester.runAndWait(() -> control.relocate(100, height == 336 ? 150 : -10));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> show(control));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var card = cardBounds(page.root);
+                var what = height + " " + card + " " + Nodes.sceneBounds(control);
+                double all = menu(page.root).getCard().prefHeight(-1);
+                assertTrue(height == 800 || all > height - 96 && all < height, "taller than the margins leave " + what);
+                assertEquals(all, card.getHeight(), 0.5, "all rows, no scrolling " + what);
+                assertEquals(height == 336 ? (height - all) / 2 : 48, card.getMinY(), 0.5, what);
+                hide(control);
+            });
+            FxTester.waitForEvents();
+        }
+    }
+
+    // Compose's menu opens below its control only where the menu ends 48 px above the bottom of the root. Otherwise it
+    // opens above.
+    @FxTest
+    public void androidMenuKeepsTheMarginBelowItsControl() throws Exception {
+        var control = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var button = new MenuButton("Menu");
+            for (int i = 0; i < 6; i++) {
+                button.getItems().add(new MenuItem("Item " + i));
+            }
+            return button;
+        });
+        var page = FxTester.runAndWait(() -> new Page(control));
+        FxTester.showScene(() -> new Scene(page.root), 800, 800);
+        FxTester.runAndWait(() -> show(control));
+        FxTester.waitForEvents();
+        double height = FxTester.runAndWait(() -> {
+            double card = cardBounds(page.root).getHeight();
+            hide(control);
+            return card;
+        });
+        FxTester.waitForEvents();
+        // [px] the room left below the menu
+        for (double gap : new double[]{20, 58}) {
+            FxTester.runAndWait(() -> control.relocate(100, 800 - gap - height - control.getHeight()));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> show(control));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var box = Nodes.sceneBounds(control);
+                var card = cardBounds(page.root);
+                var what = gap + " px below " + card + " " + box;
+                if (gap < 48) {
+                    assertEquals(box.getMinY(), card.getMaxY(), 0.5, "above its control " + what);
+                } else {
+                    assertEquals(box.getMaxY(), card.getMinY(), 0.5, "below its control " + what);
+                }
+                hide(control);
+            });
+            FxTester.waitForEvents();
         }
     }
 

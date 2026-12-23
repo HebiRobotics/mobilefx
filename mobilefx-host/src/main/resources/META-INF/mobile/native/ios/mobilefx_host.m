@@ -779,6 +779,7 @@ __attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
 #define TOUCH_PRESS 0
 #define TOUCH_MOVE 1
 #define TOUCH_LIFT 2
+#define TOUCH_CANCEL 3
 
 // Sees the touches of glass's window before its views do and leaves them as they are. It never recognizes, so
 // it cancels and delays nothing, and no other recognizer ends it. It follows the first finger down on one of
@@ -849,9 +850,9 @@ static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *endi
     return NO;
 }
 
-// Glass releases the mouse for a canceled touch as well. The keyboard's frames continue while UIKit's pan still has
-// a finger to move it with
-- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+// Glass releases the mouse for a canceled touch as well, so the cancel goes as a separate phase. The keyboard frames
+// continue while the UIKit pan still has a finger to move the keyboard with
+- (void)end:(int)phase touches:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = finger;
     if (touch == nil || ![touches containsObject:touch]) {
         if (touch == nil && !fingersLeft(event, (UIWindow *) self.view, touches)) {
@@ -863,11 +864,15 @@ static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *endi
     if (!fingersLeft(event, (UIWindow *) self.view, touches)) {
         stopFollowingFinger();
     }
-    [self send:TOUCH_LIFT sample:touch of:touch];
+    [self send:phase sample:touch of:touch];
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self end:TOUCH_LIFT touches:touches withEvent:event];
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self touchesEnded:touches withEvent:event];
+    [self end:TOUCH_CANCEL touches:touches withEvent:event];
 }
 
 - (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)prevented {

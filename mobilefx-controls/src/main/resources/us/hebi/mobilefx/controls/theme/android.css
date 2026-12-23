@@ -4417,6 +4417,60 @@ Text {
   -fx-background-radius: 16px;
 }
 
+.list-view.grouped {
+  -fx-background-color: transparent;
+  -color-cell-bg: transparent;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled {
+  -fx-padding: 0 16px 2px 16px;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first {
+  -fx-padding: 16px 16px 2px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last {
+  -fx-padding: 0 16px 16px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last {
+  -fx-padding: 16px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:following {
+  -fx-padding: 0 16px 2px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last:following {
+  -fx-padding: 0 16px 16px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 4px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item > .divider, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item > .divider {
+  visibility: hidden;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:checked, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:checked {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first > .swipe-row > .list-item {
+  -fx-background-radius: 16px 16px 4px 4px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:last > .swipe-row > .list-item {
+  -fx-background-radius: 4px 4px 16px 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last > .list-item, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:first:last > .swipe-row > .list-item {
+  -fx-background-radius: 16px;
+}
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:active, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .list-item:checked, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:active, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:selected, .list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell:filled > .swipe-row > .list-item:checked {
+  -fx-background-radius: 16px;
+}
+
+.list-view.grouped > .virtual-flow > .clipped-container > .sheet > .list-cell > .list-header,
+.list-view.grouped > .list-header.pinned {
+  -fx-min-height: -1;
+  -fx-padding: 0 16px 16px 16px;
+  -fx-text-fill: -color-on-surface-variant;
+}
+
 .list-item {
   transition: -fx-background-color 200ms ease-out;
 }
@@ -4425,19 +4479,19 @@ Text {
   transition: all 0ms;
 }
 
-.list-group > .rows > .list-item {
+.list-group > .rows > .list-item, .list-view.grouped .list-cell > .list-item {
   transition: -fx-background-color 200ms ease-out, -fx-background-radius 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
 }
 
-.list-group > .rows > .list-item:active {
+.list-group > .rows > .list-item:active, .list-view.grouped .list-cell > .list-item:active {
   transition: -fx-background-color 0ms, -fx-background-radius 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
 }
 
-.root:motion-expressive .list-group > .rows > .list-item {
+.root:motion-expressive .list-group > .rows > .list-item, .root:motion-expressive .list-view.grouped .list-cell > .list-item {
   transition: -fx-background-color 200ms ease-out, -fx-background-radius 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 
-.root:motion-expressive .list-group > .rows > .list-item:active {
+.root:motion-expressive .list-group > .rows > .list-item:active, .root:motion-expressive .list-view.grouped .list-cell > .list-item:active {
   transition: -fx-background-color 0ms, -fx-background-radius 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 
@@ -4462,7 +4516,7 @@ Text {
   -color-progress-bar-track: -color-container-disabled-opaque;
 }
 
-.list-group > .rows > .list-item:disabled {
+.list-group > .rows > .list-item:disabled, .list-view.grouped .list-cell > .list-item:disabled {
   -color-list-item-bg-selected: -color-surface-container;
 }
 
@@ -4819,7 +4873,7 @@ Text {
 }
 .segmented-control > .separator {
   -fx-pref-width: 1px;
-  -fx-pref-height: 40px;
+  -fx-pref-height: infinity;
   -fx-background-color: -color-segment-separator;
 }
 .segmented-control > .segment {
@@ -5184,6 +5238,7 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 8px;
   -fx-min-height: 48px;
+  -fx-max-width: 600px;
   -fx-padding: 6px 8px 6px 16px;
   -fx-background-color: -color-snackbar-bg;
   -fx-background-radius: 4px;
@@ -5556,6 +5611,10 @@ Text {
 .scene-dialog > .dialog-pane > .button-bar > .container > .button {
   -fx-wrap-text: true;
   -fx-text-alignment: center;
+}
+.scene-dialog:no-buttons > .dialog-pane > .button-bar, .scene-dialog:no-message > .dialog-pane > .content {
+  -fx-min-height: 0;
+  -fx-pref-height: 0;
 }
 
 .wheel-picker {

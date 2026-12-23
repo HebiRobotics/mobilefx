@@ -213,13 +213,14 @@ public final class MobileTheme {
      * Set on a scene only, it leaves stock popups and dialog windows under the application's stylesheet, Modena. In
      * that case the popup of a ComboBox or DatePicker runs its first CSS pass under Modena, where lookups fail and log
      * warnings, and a stock dialog's own window keeps Modena's look. It is a URL, or a data: URI for iOS off Apple's
-     * systems, where the theme's System font becomes the bundled Roboto. The first call for Android, and for iOS off
-     * Apple's systems, loads that Roboto ({@link #loadFonts}).
+     * systems, where the theme's System font becomes the bundled Roboto. It is also a data: URI when the app sets a
+     * font ({@link #setFontFamily}). The first call for Android, and for iOS off Apple's systems, loads that Roboto
+     * ({@link #loadFonts}). It uses the default text size.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = themeResource(platform);
         loadFontsFor(platform);
-        if (platform == MobileOs.IOS && !systemFontIsSf()) {
+        if (fontFamily != null || platform == MobileOs.IOS && !systemFontIsSf()) {
             return FontScaleSheet.of(platform, 1);
         }
         return Objects.requireNonNull(MobileTheme.class.getResource(name), name).toExternalForm();
@@ -289,7 +290,9 @@ public final class MobileTheme {
 
     /**
      * IOS or ANDROID, initially {@link MobileOs#family()}. Picks the stylesheet, also on the phones, for example for a
-     * preview of the other platform. Throws for any other value.
+     * preview of the other platform. Throws for any other value. Open menus, action sheets, and modal bottom sheets
+     * keep the form they opened with. They take only the new colors and sizes. A docked bottom sheet takes the new
+     * form once it stops moving.
      */
     public static ObjectProperty<MobileOs> platformProperty() {
         return platform;
@@ -376,7 +379,8 @@ public final class MobileTheme {
     /**
      * For example an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
      * {@link Motion#isOn} tells whether a node's animations run, also under a reduced motion set by the app on the
-     * scene itself.
+     * scene itself. A scene gets this setting only while it is in a showing window. A scene that never was in one
+     * keeps its reduced motion preference. That preference follows the platform unless the app sets it.
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
@@ -437,6 +441,48 @@ public final class MobileTheme {
 
     public static void setAccentDark(Color value) {
         accentDark.set(value);
+    }
+
+    /**
+     * {@link #setFontFamily(String, String)} with Android's medium text in the same family
+     */
+    public static void setFontFamily(String family) {
+        setFontFamily(family, null);
+    }
+
+    /**
+     * Sets the font families for the text of every control. Null and null bring back the theme fonts. JavaFX picks a
+     * face only as bold or regular, so Android's medium text (weight 500) would draw in the regular face. The medium
+     * family is the family of that face, such as "Inter Medium", and with a null medium that text stays regular. Bold
+     * text resolves inside the regular family. Load the fonts with Font.loadFont first, because JavaFX draws an unknown
+     * family in the system font. A null regular with a medium, or a name with a double quote, throws an
+     * IllegalArgumentException.
+     */
+    public static void setFontFamily(String regular, String medium) {
+        if (regular == null && medium != null) {
+            throw new IllegalArgumentException("medium font family " + medium + " without a regular one");
+        }
+        for (String name : new String[]{regular, medium}) {
+            if (name != null && name.indexOf('"') >= 0) {
+                throw new IllegalArgumentException("font family with a double quote: " + name);
+            }
+        }
+        if (Objects.equals(regular, fontFamily) && Objects.equals(medium, mediumFontFamily)) {
+            return;
+        }
+        fontFamily = regular;
+        mediumFontFamily = medium;
+        if (installed) {
+            Application.setUserAgentStylesheet(themeSheet());
+        }
+    }
+
+    public static String getFontFamily() {
+        return fontFamily;
+    }
+
+    public static String getMediumFontFamily() {
+        return mediumFontFamily;
     }
 
     /**
@@ -673,6 +719,13 @@ public final class MobileTheme {
      * System features missing from JavaFX, passed on to the controls by mobilefx-host. Not for apps
      */
     public static final class Host {
+
+        /**
+         * The stylesheet {@link MobileTheme#install} sets, for the platform and the system's text size
+         */
+        public static String getStylesheet() {
+            return themeSheet();
+        }
 
         /**
          * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
@@ -1165,6 +1218,8 @@ public final class MobileTheme {
     };
     private static final ObjectProperty<Color> accent = new SimpleObjectProperty<>();
     private static final ObjectProperty<Color> accentDark = new SimpleObjectProperty<>();
+    private static String fontFamily;
+    private static String mediumFontFamily;
     private static final String SCOPED_ACCENT = "scoped-accent"; // on a part with an accent of its own or taken
     private static final Object TAKEN_ACCENT = new Object(); // in the properties of an overlay, the sheet takeAccent gave it
     private static ObservableBooleanValue systemDark;

@@ -766,6 +766,13 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             return;
         }
         int index = event.findPointerIndex(sampledPointer);
+        if (action == MotionEvent.ACTION_CANCEL) {
+            // glass turns a cancel into a release too, also after the first finger lifted while another stayed down
+            int at = Math.max(index, 0);
+            sampledPointer = MotionEvent.INVALID_POINTER_ID;
+            nativeTouchSample(TOUCH_CANCEL, eventNanos(event), event.getX(at) / density, event.getY(at) / density);
+            return;
+        }
         if (index < 0) {
             return;
         }
@@ -785,7 +792,6 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 }
                 break;
             case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
                 sampledPointer = MotionEvent.INVALID_POINTER_ID;
                 nativeTouchSample(TOUCH_LIFT, eventNanos(event), event.getX(index) / density, event.getY(index) / density);
                 break;
@@ -988,6 +994,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_MOVE = 1;
     private static final int TOUCH_LIFT = 2;
+    private static final int TOUCH_CANCEL = 3;
 
     // com.sun.glass.events.KeyEvent
     static final int KEY_PRESS = 111;

@@ -138,11 +138,10 @@ public class FxTester {
     public static void useTheme(MobileOs platform, ColorScheme scheme) throws Exception {
         startOrAttach();
         runAndWait(() -> {
-            var stylesheet = MobileTheme.getStylesheet(platform);
             MobileTheme.install();
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
-            Application.setUserAgentStylesheet(stylesheet);
+            Application.setUserAgentStylesheet(MobileTheme.Host.getStylesheet());
         });
     }
 
@@ -158,6 +157,7 @@ public class FxTester {
             MobileTheme.setAnimations(Animations.SYSTEM);
             MobileTheme.setAndroidMotion(AndroidMotion.STANDARD);
             MobileTheme.setAccent(null, null);
+            MobileTheme.setFontFamily(null, null);
             Application.setUserAgentStylesheet(null);
         });
     }

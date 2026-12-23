@@ -12,6 +12,8 @@ $side: if($ios, top, bottom) !default;
 // around the bar
 $padding: 8px !default;
 $height: 56px !default;
+// centered in a wide window, as wide as a notification banner on an 11 inch iPad (iPadOS 27)
+$max-width: 557px !default;
 $bar-padding: 12px 16px !default;
 $spacing: 8px !default;
 $radius: shape.$radius-large !default;
@@ -42,6 +44,7 @@ $color-dismiss-fg: -color-on-surface !default;
     -fx-alignment: center-left;
     -fx-spacing: $spacing;
     -fx-min-height: $height;
+    -fx-max-width: $max-width;
     -fx-padding: $bar-padding;
     -fx-background-color: -color-snackbar-bg;
     -fx-background-radius: $radius;

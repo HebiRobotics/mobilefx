@@ -100,6 +100,7 @@ public final class ThemeTokens {
             "-mobile-reveal-over-selection",
             "-mobile-group-titles",
             "-mobile-color-by-name",
+            "-mobile-segment-checkmark",
             "-mobile-side");
 
     // what each of PROPERTIES does, one line for docs/css-reference.md
@@ -127,6 +128,8 @@ public final class ThemeTokens {
                     + "False shows only dots, as iOS's fields do"),
             Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles. "
                     + "False hides the titles and only a line separates the groups, as in Material's menu"),
+            Map.entry("-mobile-segment-checkmark", "Whether Android's segmented control shows a checkmark before the selected label. "
+                    + "False leaves out the checkmark and its space with any motion scheme, like a Compose SegmentedButton with an empty icon"),
             Map.entry("-mobile-side", "The edge a snackbar shows at, Material's at the bottom or the iOS banner at the top. "
                     + "`top` keeps it clear of an app's own controls at the bottom, such as a game's"));
 

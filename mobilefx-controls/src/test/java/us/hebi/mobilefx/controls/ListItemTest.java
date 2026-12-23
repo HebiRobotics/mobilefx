@@ -15,6 +15,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.RadioButton;
@@ -1415,6 +1416,41 @@ public class ListItemTest {
             assertEquals("Effort", mode.get());
             assertEquals("EFFORT", row.getValue());
             assertFalse(dialog.isShowing());
+            MobileTheme.setPlatform(MobileOs.IOS);
+        });
+    }
+
+    // on Android a choice in a dialog opens Material's menu below the value. The dialog stays open.
+    @FxTest
+    public void androidChoiceInADialogOpensAMenu() throws Exception {
+        var mode = new SimpleObjectProperty<>("Velocity");
+        FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+            var page = new VBox();
+            var root = new MobileRoot(page);
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var dialog = new SceneDialog("Settings", null, ButtonType.OK);
+            dialog.getDialogPane().setContent(row);
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            var menu = (SceneMenu) root.getLayer(MobileRoot.Layer.MENU).children().get(0);
+            assertEquals(List.of(dialog), root.getLayer(MobileRoot.Layer.DIALOG).children());
+            root.applyCss();
+            root.layout();
+            assertTrue(Nodes.sceneBounds(menu.getCard()).getMinY() >= Nodes.sceneBounds(row.lookup(".value")).getMaxY() - 0.5,
+                    "below the value");
+
+            var items = List.copyOf(menu.getCard().lookupAll(".menu-item"));
+            items.get(2).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals("Effort", mode.get());
+            assertFalse(menu.isShowing());
+            assertTrue(dialog.isShowing());
             MobileTheme.setPlatform(MobileOs.IOS);
         });
     }

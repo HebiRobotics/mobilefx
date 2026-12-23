@@ -51,6 +51,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -451,6 +452,24 @@ public class MobileThemeTest {
         }
     }
 
+    // a stock style class on another control picks a skin of the wrong type. JavaFX logs that and keeps the stock skin
+    @FxTest
+    public void otherControlsStyleClassKeepsTheStockSkin() throws Exception {
+        var button = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var created = new Button("button");
+            created.getStyleClass().add("menu-button");
+            return created;
+        });
+        try {
+            FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(button))), 300, 200);
+            FxTester.waitForEvents();
+            assertEquals(ButtonSkin.class, FxTester.runAndWait(() -> button.getSkin().getClass()));
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
     // a DatePicker as a new one on the platform: UIDatePicker's compact style takes no text, Android's field does
     @FxTest
     public void platformRemakesTheDatePicker() throws Exception {
@@ -661,6 +680,87 @@ public class MobileThemeTest {
         }
     }
 
+    // app fonts replace the theme families. The medium family goes into the Roboto Medium rules, or else the regular
+    // family does. Null brings the theme families back
+    private static long count(String sheet, String family) {
+        return Pattern.compile('"' + family + '"').matcher(sheet).results().count();
+    }
+
+    @FxTest
+    public void fontReplacesTheThemesFonts() throws Exception {
+        var label = new Label("label");
+        label.getStyleClass().add("type-label-large");
+        FxTester.showScene(() -> new Scene(new VBox(label)), 300, 200);
+        var host = FxTester.runAndWait(() -> FakeHost.install());
+        try {
+            for (double scale : List.of(1.0, 1.3)) {
+                FxTester.runAndWait(() -> {
+                    MobileTheme.setPlatform(MobileOs.ANDROID);
+                    host.setFontScale(scale);
+                });
+                // the default theme rules
+                long medium = count(sheet(MobileOs.ANDROID, scale), "Roboto Medium");
+                long regular = count(sheet(MobileOs.ANDROID, scale), "Roboto");
+                assertTrue(medium > 0 && regular > 0, medium + " medium and " + regular + " regular rules at " + scale);
+                FxTester.runAndWait(() -> {
+                    MobileTheme.setFontFamily("X", "X Medium");
+                });
+                String android = sheet(MobileOs.ANDROID, scale);
+                assertFalse(android.contains("\"Roboto"), "Android at " + scale);
+                assertEquals(medium, count(android, "X Medium"), "Android's medium rules at " + scale);
+                String ios = sheet(MobileOs.IOS, scale);
+                assertFalse(ios.contains("\"System\"") || ios.contains("\"Roboto"), "iOS at " + scale);
+                assertTrue(ios.contains("-fx-font-family: \"X\";"), "iOS at " + scale);
+
+                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Inter", null));
+                assertEquals(medium + regular, count(sheet(MobileOs.ANDROID, scale), "Inter"),
+                        "Android's regular and medium rules at " + scale);
+
+                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Roboto", null));
+                FxTester.waitForEvents();
+                assertEquals("Roboto", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                FxTester.runAndWait(() -> MobileTheme.setFontFamily("Roboto", "Roboto Medium"));
+                FxTester.waitForEvents();
+                assertEquals("Roboto Medium", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                FxTester.runAndWait(() -> MobileTheme.setFontFamily(null, null));
+                FxTester.waitForEvents();
+                assertEquals("Roboto Medium", FxTester.runAndWait(() -> label.getFont().getFamily()), "at " + scale);
+                assertTrue(sheet(MobileOs.ANDROID, scale).contains("\"Roboto Medium\""), "restored at " + scale);
+            }
+        } finally {
+            FxTester.runAndWait(() -> {
+                host.close();
+                MobileTheme.setFontFamily(null, null);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    // a medium family needs a regular one, and no name may close the CSS string
+    @Test
+    public void fontFamilyRejectsBadNames() {
+        var noRegular = assertThrows(IllegalArgumentException.class, () -> MobileTheme.setFontFamily(null, "X Medium"));
+        assertTrue(noRegular.getMessage().contains("X Medium"), noRegular.getMessage());
+        var quote = assertThrows(IllegalArgumentException.class, () -> MobileTheme.setFontFamily("X", "X\" Medium"));
+        assertTrue(quote.getMessage().contains("X\" Medium"), quote.getMessage());
+        assertNull(MobileTheme.getFontFamily());
+    }
+
+    // the cached sheet follows a change of the medium family alone
+    @FxTest
+    public void sheetFollowsTheMediumFamily() throws Exception {
+        try {
+            FxTester.runAndWait(() -> MobileTheme.setFontFamily("X", "X Medium"));
+            String medium = sheet(MobileOs.ANDROID, 1);
+            FxTester.runAndWait(() -> MobileTheme.setFontFamily("X", "X Semibold"));
+            String semibold = sheet(MobileOs.ANDROID, 1);
+            assertTrue(medium.contains("\"X Medium\""));
+            assertTrue(semibold.contains("\"X Semibold\"") && !semibold.contains("\"X Medium\""));
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setFontFamily(null, null));
+        }
+    }
+
     // a seed restyles Android's accent and tinted neutrals, iOS's accent alone, and null brings the stock colors back
     @FxTest
     public void accentRestylesLive() throws Exception {
@@ -790,6 +890,11 @@ public class MobileThemeTest {
 
     private static double titleSize(ListItem row) {
         return FxTester.runAndWait(() -> row.getTitleLabel().getFont().getSize());
+    }
+
+    private static String sheet(MobileOs platform, double scale) {
+        String uri = FontScaleSheet.of(platform, scale);
+        return new String(Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1)), StandardCharsets.UTF_8);
     }
 
     private static double fontSize(Labeled labeled) {
