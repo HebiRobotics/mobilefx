@@ -57,6 +57,18 @@ public final class MobileFx {
     }
 
     /**
+     * The time of JavaFX's animations, on the same clock as the now of AnimationTimer.handle. On Android and iOS it stops
+     * while the app is in the background, so a game continues where it stopped. On the desktop it is System.nanoTime. An
+     * FxTest steps it, but only while an animation or an AnimationTimer runs. Only the difference between two calls has a
+     * meaning. Use Instant.now for anything that has to count the time in the background, such as a stopwatch.
+     *
+     * @return [ns]
+     */
+    public static long animationNanos() {
+        return AnimationClock.animationNanos();
+    }
+
+    /**
      * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the
      * app while shown. Closing the node closes the handle
      */
@@ -390,6 +402,9 @@ public final class MobileFx {
         started = true;
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
+        if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
+            MobilePlatform.addAppStateListener(AnimationClock.INSTANCE::setAppState, Runnable::run);
+        }
         // a report between the fields' first read and the listener
         appState.set(MobilePlatform.getAppState());
         readDisplay();

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.host;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -50,6 +51,23 @@ public class MobileFxTest {
         }
         started.await();
         Platform.setImplicitExit(false);
+    }
+
+    @Test
+    public void animationNanosIsTheClockOfTheAnimationTimer() throws Exception {
+        var order = new CompletableFuture<long[]>();
+        Platform.runLater(() -> {
+            long before = MobileFx.animationNanos();
+            new AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    stop();
+                    order.complete(new long[]{before, now, MobileFx.animationNanos()});
+                }
+            }.start();
+        });
+        long[] nanos = order.get();
+        assertTrue(nanos[0] <= nanos[1] && nanos[1] <= nanos[2], nanos[0] + " " + nanos[1] + " " + nanos[2]);
     }
 
     @AfterEach

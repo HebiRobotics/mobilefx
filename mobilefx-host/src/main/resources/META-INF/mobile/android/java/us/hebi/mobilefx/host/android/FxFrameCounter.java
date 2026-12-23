@@ -11,8 +11,8 @@ import android.view.WindowManager;
 import android.widget.TextView;
 
 /**
- * The display's frames that AndroidVsync in the image pulses on, and the label of presented frames and
- * pulses per second that FrameCounter in the image shows over the app.
+ * Sends the display's frames to AndroidVsync in the image while the surface exists. Also shows the label of FrameCounter
+ * over the app, with presented frames and pulses per second.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -28,10 +28,11 @@ final class FxFrameCounter {
         Runnable change = new Runnable() {
             @Override
             public void run() {
+                pulsing = on;
                 if (on) {
-                    Choreographer.getInstance().postFrameCallback(FRAME);
+                    addCallbackIfNeeded();
                 } else {
-                    Choreographer.getInstance().removeFrameCallback(FRAME);
+                    removeCallback();
                 }
             }
         };
@@ -40,6 +41,32 @@ final class FxFrameCounter {
         } else {
             FxActivity.MAIN.post(change);
         }
+    }
+
+    // Called by the surface callbacks of FxActivity. A pulse without a surface renders a frame that EGL cannot present.
+    // Quantum then marks the whole scene dirty again for the next pulse (PresentingPainter.java:107-110 in jfx 27). The
+    // scene stays dirty during the pause, so the first pulse on a new surface draws its current state
+    static void pausePulses() {
+        paused = true;
+        removeCallback();
+    }
+
+    static void resumePulses() {
+        paused = false;
+        addCallbackIfNeeded();
+    }
+
+    // Needed while AndroidVsync wants pulses and the surface exists
+    private static void addCallbackIfNeeded() {
+        if (pulsing && !paused && !hasCallback) {
+            hasCallback = true;
+            Choreographer.getInstance().postFrameCallback(FRAME);
+        }
+    }
+
+    private static void removeCallback() {
+        hasCallback = false;
+        Choreographer.getInstance().removeFrameCallback(FRAME);
     }
 
     void frameCounter(final boolean on) {
@@ -146,6 +173,9 @@ final class FxFrameCounter {
         }
     };
 
+    private static boolean pulsing; // this and the next two fields are only used on the main thread
+    private static boolean paused = true; // until the first surface
+    private static boolean hasCallback;
     private static final Choreographer.FrameCallback FRAME = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long frameTimeNanos) {

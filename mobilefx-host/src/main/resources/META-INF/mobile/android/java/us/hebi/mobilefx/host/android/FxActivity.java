@@ -489,6 +489,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     public void surfaceCreated(SurfaceHolder holder) {
         Rect frame = holder.getSurfaceFrame();
         nativeSetSurface(holder.getSurface(), frame.width(), frame.height(), density);
+        FxFrameCounter.resumePulses();
         if (!launched) {
             launched = true;
             new Launch(application).start();
@@ -528,6 +529,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
+        FxFrameCounter.pausePulses();
         nativeSetSurface(null, 0, 0, density);
     }
 
