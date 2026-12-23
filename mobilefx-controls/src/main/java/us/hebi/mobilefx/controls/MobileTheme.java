@@ -1084,6 +1084,12 @@ public final class MobileTheme {
         putSheet(scene, AccentSheet.class, AccentSheet.of(platform.get(), dark.get(), accent.get(), darkSeed));
         var root = scene.getRoot();
         if (root != null) {
+            var states = root.getPseudoClassStates();
+            boolean wasIos = states.contains(IOS);
+            if ((wasIos || states.contains(ANDROID))
+                    && (wasIos != (platform.get() == MobileOs.IOS) || states.contains(DARK) != dark.get())) {
+                switchAtOnce(scene, root);
+            }
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
             root.pseudoClassStateChanged(ANDROID, platform.get() == MobileOs.ANDROID);
             root.pseudoClassStateChanged(DARK, dark.get());
@@ -1095,6 +1101,21 @@ public final class MobileTheme {
             root.pseudoClassStateChanged(MOTION_EXPRESSIVE, androidMotion.get() == AndroidMotion.EXPRESSIVE);
             root.pseudoClassStateChanged(MOTION_VIEWS, androidMotion.get() == AndroidMotion.VIEWS);
         }
+    }
+
+    // without the stylesheets' transitions for the next pulse, which would fade some of the colors behind the others
+    private static void switchAtOnce(Scene scene, Parent root) {
+        if (root.getPseudoClassStates().contains(THEME_SWITCH)) {
+            return;
+        }
+        root.pseudoClassStateChanged(THEME_SWITCH, true);
+        scene.addPostLayoutPulseListener(new Runnable() {
+            @Override
+            public void run() {
+                scene.removePostLayoutPulseListener(this);
+                root.pseudoClassStateChanged(THEME_SWITCH, false);
+            }
+        });
     }
 
     // in place of the one before under the same key, null for none
@@ -1264,6 +1285,7 @@ public final class MobileTheme {
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");
     private static final PseudoClass ANDROID = PseudoClass.getPseudoClass("android");
     private static final PseudoClass DARK = PseudoClass.getPseudoClass("dark");
+    private static final PseudoClass THEME_SWITCH = PseudoClass.getPseudoClass("theme-switch");
     // also for Motion.isReduced and isCrossFade. CROSS_FADE sets both of the first two.
     static final PseudoClass MOTION_REDUCED = PseudoClass.getPseudoClass("motion-reduced");
     static final PseudoClass MOTION_CROSS_FADE = PseudoClass.getPseudoClass("motion-cross-fade");

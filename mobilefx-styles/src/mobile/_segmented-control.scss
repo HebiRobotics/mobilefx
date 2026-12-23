@@ -176,6 +176,11 @@ $color-fg-disabled: -color-segment-fg !default;
       }
     }
 
+    // else a switch from iOS fades it in with its transition
+    > .separator {
+      -fx-opacity: 1;
+    }
+
     > .segment {
       -fx-graphic-text-gap: $check-gap;
     }

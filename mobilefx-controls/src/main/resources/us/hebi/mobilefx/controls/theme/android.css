@@ -4207,7 +4207,7 @@ Text {
   transition: all 0ms;
 }
 
-.root:motion-off, .root:motion-off * {
+.root:motion-off, .root:motion-off *, .root:theme-switch, .root:theme-switch * {
   transition: all 0ms !important;
 }
 
@@ -4929,6 +4929,9 @@ Text {
 }
 .segmented-control > .indicator:last, .segmented-control > .segment:armed:last, .segmented-control > .segment:selected:armed:last, .segmented-control.multiple > .segment:selected:last {
   -fx-background-radius: 0 999px 999px 0;
+}
+.segmented-control > .separator {
+  -fx-opacity: 1;
 }
 .segmented-control > .segment {
   -fx-graphic-text-gap: 8px;

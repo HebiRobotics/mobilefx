@@ -3999,6 +3999,8 @@ Text {
   -fx-background-color: #ffffff;
   -fx-background-radius: 999px;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1);
+  -fx-scale-x: 1;
+  -fx-scale-y: 1;
 }
 .toggle-button.switch:selected > .track {
   -fx-background-color: -color-switch-on;
@@ -4234,7 +4236,7 @@ Text {
   -fx-max-width: 27px;
 }
 
-.root:motion-off, .root:motion-off * {
+.root:motion-off, .root:motion-off *, .root:theme-switch, .root:theme-switch * {
   transition: all 0ms !important;
 }
 

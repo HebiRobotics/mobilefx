@@ -3198,6 +3198,11 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: #ffffff;
       -fx-background-radius: shape.$radius-full;
       -fx-effect: $switch-thumb-shadow;
+      @if $ios {
+        // else a switch from Android resets its scale with its transition
+        -fx-scale-x: 1;
+        -fx-scale-y: 1;
+      }
     }
   }
 
@@ -3713,6 +3718,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-.root:motion-off, .root:motion-off * {
+// :theme-switch is on the root for the one pulse in which MobileTheme changes the appearance or the platform
+.root:motion-off, .root:motion-off *, .root:theme-switch, .root:theme-switch * {
   transition: all 0ms !important;
 }
