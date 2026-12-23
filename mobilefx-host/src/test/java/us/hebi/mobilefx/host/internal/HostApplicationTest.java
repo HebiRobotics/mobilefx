@@ -2,6 +2,7 @@ package us.hebi.mobilefx.host.internal;
 
 import javafx.application.Platform;
 import javafx.event.Event;
+import javafx.geometry.Dimension2D;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
@@ -31,11 +32,11 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
- * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges.
- * The Android stage covers the screen from its first layout, not first at the scene's preferred size. Kiosk mode
- * stays full screen without a cursor. The app hears of state changes only once it was active, from the start when it
- * starts active
+ * Escape is the system back on the desktop. It runs the app's back instead of the Escape handling of the root and the
+ * shell, but not for a press that a focused control took. On the desktop mobilefx.safeArea takes a preset or four edges.
+ * The Android stage covers the screen from its first layout and is never laid out at the scene's preferred size. A
+ * phone's scene keeps the screen size after a snapshot. Kiosk mode stays full screen without a cursor. The app gets
+ * state changes only after it was active, or from the start when it starts active.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -139,6 +140,36 @@ public class HostApplicationTest {
             return laidOut;
         });
         assertEquals(List.of(360.0), widths, "never at the preferred width");
+    }
+
+    // a first page without a preferred size, then one that prefers more than the screen
+    @Test
+    public void phoneSceneKeepsItsSizeThroughASnapshot() {
+        onFx(() -> {
+            var screen = new Rectangle2D(0, 0, 393, 852);
+            assertEquals(new Dimension2D(1280, 901), sizeAfterSnapshot(new Scene(new MobileRoot()), screen), "a scene without a size does not");
+            assertEquals(new Dimension2D(393, 852), sizeAfterSnapshot(HostApplication.screenScene(new MobileRoot(), screen), screen));
+            return null;
+        });
+    }
+
+    private static Dimension2D sizeAfterSnapshot(Scene scene, Rectangle2D window) {
+        var root = (MobileRoot) scene.getRoot();
+        root.setContent(new Region());
+        stage = new Stage();
+        stage.setScene(scene);
+        stage.setWidth(window.getWidth());
+        stage.setHeight(window.getHeight());
+        stage.show();
+        assertEquals(new Dimension2D(window.getWidth(), window.getHeight()), new Dimension2D(scene.getWidth(), scene.getHeight()), "the window's");
+
+        var page = new Region();
+        page.setPrefSize(1280, 901);
+        root.setContent(page);
+        page.snapshot(null, null);
+        var size = new Dimension2D(scene.getWidth(), scene.getHeight());
+        stage.hide();
+        return size;
     }
 
     @Test
