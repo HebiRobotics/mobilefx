@@ -749,6 +749,31 @@ public class ChartsDemoTest {
         assertTrue(walk.getWidth() > 1536 - 400, "the chart takes the width left of the controls: " + walk);
     }
 
+    // on a phone in split screen the controls beside the chart were cut off at the right edge, as the picker of four
+    // modes does not get narrower than its labels
+    @FxTest
+    public void theControlsFitTheWidthInSplitScreen() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = (ChartsPage) show(new FakeMicrophone(PermissionStatus.GRANTED), 360, 383).getCurrentPage();
+                page.showImuMode();
+                for (int mode = 0; mode < 4; mode++) {
+                    page.getMode().setSelectedIndex(mode);
+                    FxTester.settle(page.getContent().getScene());
+                    for (var style : List.of(".chart", ".segmented-control", ".list-item")) {
+                        for (var node : page.getContent().lookupAll(style)) {
+                            var bounds = Nodes.sceneBounds(node);
+                            assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 360, platform + " mode " + mode + " " + style + ": " + bounds);
+                        }
+                    }
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
     @FxTest
     public void noSlowPathsInEitherModeOrTheme() throws Exception {
         try {

@@ -191,6 +191,26 @@ public class LatencyPageTest {
         }
     }
 
+    // the target interval's picker beside the charts was cut off at the right edge
+    @FxTest
+    public void theControlsFitTheWidthInSplitScreen() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = (LatencyPage) show(360, 383, null).getCurrentPage();
+                FxTester.settle(page.getScopeChart().getScene());
+                for (var style : new String[]{".chart", ".segmented-control", ".list-item"}) {
+                    for (var node : page.getContent().lookupAll(style)) {
+                        var bounds = Nodes.sceneBounds(node);
+                        assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 360, platform + " " + style + ": " + bounds);
+                    }
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
     @FxTest
     public void noSlowPathsInEitherTheme() throws Exception {
         try {
