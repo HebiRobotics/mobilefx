@@ -112,6 +112,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             showVerticalBar(w, h - inset);
             showHorizontalBar(w, h - inset);
         }
+        if (frame != null) {
+            // as tall as the card, the stock bar covers the pane's padding below it too (ModalSheet.fitCard)
+            var bar = getVerticalScrollBar();
+            bar.resize(bar.getWidth(), viewport().getHeight());
+        }
         under = Math.min(snappedTopInset(), Page.safeTop(control));
         if (inset <= 0 && above <= 0 && under <= 0 && viewportClip == null) {
             return;

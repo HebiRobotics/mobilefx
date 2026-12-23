@@ -2826,9 +2826,10 @@ $ios-safe-area-bottom: 34px !default;
 // a thin position indicator as on the phones, not a desktop scroll bar
 .sheet-scroll, .sheet-list, .popover-scroll {
   .scroll-bar:vertical {
-    -fx-pref-width: 4px;
+    // on iOS as every other bar
+    -fx-pref-width: if($ios, null, 4px);
     -fx-background-color: transparent;
-    -fx-padding: 0;
+    -fx-padding: if($ios, null, 0);
 
     .thumb {
       -fx-background-color: -color-outline-variant;
@@ -3462,11 +3463,20 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
+@mixin sheet-scroll-bar($top, $bottom) {
+  -fx-padding: $top if($ios, $scroll-bar-margin, 0) $bottom 0;
+}
+
 // What stays while the content scrolls or is pulled past the end (SheetFrame), as in UIKit and Compose
 .bottom-sheet-scroll {
   > .surface {
     -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
+  }
+
+  // its ends clear of the round corners of the surface
+  > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-radius, $scroll-bar-end-margin);
   }
 
   // a Popover's sheet, a sheet inside this one, and an app's own content with the style class have no such surface
@@ -3600,8 +3610,21 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-radius: 0;
   }
 
+  .bottom-sheet-scroll:full-screen > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $scroll-bar-end-margin);
+  }
+
   .bottom-sheet-scroll:full-screen > .handle > .grab {
     -fx-background-color: transparent;
+  }
+
+  // UIKit's on an iPhone, at large() with its end above the display's round corner (measured, iOS 27)
+  .bottom-sheet-scroll:compact > .scroll-bar:vertical {
+    @include sheet-scroll-bar(41px, $scroll-bar-end-margin);
+  }
+
+  .bottom-sheet-scroll:home-indicator > .scroll-bar:vertical {
+    @include sheet-scroll-bar(41px, 58px);
   }
 
   // UIKit's sheet below large() on an iPhone, a card that floats in the scroll pane's padding (ModalSheet.fitCard)
@@ -3609,9 +3632,26 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius $bottom-sheet-card-radius $bottom-sheet-card-radius;
   }
 
+  .bottom-sheet-scroll:card > .scroll-bar:vertical {
+    @include sheet-scroll-bar(39.33px, 48px);
+  }
+
+  // a list ends above the sheet's bottom padding, which clears the smaller corners of a form sheet
+  .bottom-sheet-scroll:card .sheet-list > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $bottom-sheet-card-radius - list.nth($bottom-sheet-padding, 3));
+  }
+
+  .bottom-sheet-scroll:card:form .sheet-list > .scroll-bar:vertical {
+    @include sheet-scroll-bar($scroll-bar-end-margin, $scroll-bar-end-margin);
+  }
+
   // UIKit's form sheet above the bottom and in the middle
   .bottom-sheet-scroll:card:form > .surface, .bottom-sheet-scroll:card:form > .header-surface {
     -fx-background-radius: $bottom-sheet-form-radius;
+  }
+
+  .bottom-sheet-scroll:card:form > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-form-radius, $bottom-sheet-form-radius);
   }
 
   // UIKit's page sheet as wide as the window
@@ -3621,6 +3661,10 @@ $ios-safe-area-bottom: 34px !default;
 
   .bottom-sheet-scroll:card:form:wide > .header-surface {
     -fx-background-radius: $bottom-sheet-wide-radius;
+  }
+
+  .bottom-sheet-scroll:card:form:wide > .scroll-bar:vertical {
+    @include sheet-scroll-bar($bottom-sheet-wide-radius, $bottom-sheet-wide-bottom-radius);
   }
 }
 

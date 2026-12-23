@@ -4042,6 +4042,9 @@ Text {
   -fx-background-color: -color-surface-container-low;
   -fx-background-radius: 28px 28px 0 0;
 }
+.bottom-sheet-scroll > .scroll-bar:vertical {
+  -fx-padding: 28px 0 0 0;
+}
 .bottom-sheet-scroll > .viewport > * > .bottom-sheet {
   -fx-background-color: transparent;
 }

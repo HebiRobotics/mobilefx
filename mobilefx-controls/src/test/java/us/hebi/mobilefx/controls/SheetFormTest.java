@@ -14,6 +14,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -462,6 +463,150 @@ public class SheetFormTest {
 
     private static Color fill(Region region) {
         return (Color) region.getBackground().getFills().getFirst().getFill();
+    }
+
+    // the thumb at the top and at the end, on iOS 3 px wide and 3 px from the edge as in every pane
+    @FxTest
+    public void scrollBarStaysInsideTheCorners() {
+        FxTester.runAndWait(() -> {
+            checkScrollBar(MobileOs.IOS, 1210, 834, sheet(1500, Detent.CONTENT), "centered card");
+            checkScrollBar(MobileOs.IOS, 1210, 834, sheet(1500, Detent.LARGE, Detent.MEDIUM), "card with detents");
+            checkScrollBar(MobileOs.IOS, 393, 852, sheet(1500, Detent.CONTENT), "iPhone's card");
+            checkScrollBar(MobileOs.IOS, 393, 852, sheet(1500, Detent.height(300)), "iPhone's card at part of its height");
+            checkScrollBar(MobileOs.IOS, 393, 852, sheet(1500, Detent.MEDIUM, Detent.LARGE), "iPhone at large");
+            checkScrollBar(MobileOs.IOS, 852, 393, sheet(1500, Detent.LARGE), "full screen");
+            checkScrollBar(MobileOs.ANDROID, 393, 852, sheet(1500, Detent.CONTENT), "Android");
+        });
+    }
+
+    // UIKit's on an iPhone, at large() above the display's round corner, which only one with a home indicator has. The
+    // others are not measured and end at their round corners
+    @FxTest
+    public void scrollBarEndsAsInUIKit() {
+        FxTester.runAndWait(() -> {
+            for (double safeBottom : new double[]{34, 0}) {
+                var shell = shell(393, 852);
+                shell.safeAreaProperty().set(new Insets(24, 0, safeBottom, 0));
+                String name = "safe area " + safeBottom;
+                var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+                bottomSheet.show(shell);
+                settle(shell);
+                checkBarEnds(shell, 39.33, 48, name + " at medium");
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                settle(shell);
+                checkBarEnds(shell, 41, safeBottom > 0 ? 58 : 3, name + " at large");
+                keyboard(shell, 300);
+                checkBarEnds(shell, 41, 3, name + " above the keyboard");
+
+                var docking = shell(393, 852);
+                docking.safeAreaProperty().set(new Insets(24, 0, safeBottom, 0));
+                docking.getCurrentPage().setBottomSheet(sheet(1500, Detent.LARGE));
+                settle(docking);
+                checkBarEnds(docking, 41, safeBottom > 0 ? 58 : 3, name + " docked");
+                docking.addTab("Other", Icons.CHECK, new Page("Other", new StackPane()));
+                settle(docking);
+                checkBarEnds(docking, 41, 3, name + " docked above the tab bar");
+            }
+            var page = sheet(1500, Detent.LARGE);
+            page.setSizing(Sizing.PAGE);
+            checkBarEnds(834, 1210, page, 39, 3, "page sheet");
+            var card = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+            card.setSizing(Sizing.PAGE);
+            checkBarEnds(834, 1210, card, 37, 22, "page sheet at medium");
+            checkBarEnds(1210, 834, sheet(1500, Detent.LARGE, Detent.MEDIUM), 32, 32, "form sheet above the bottom");
+            checkBarEnds(1210, 834, sheet(1500, Detent.LARGE), 32, 32, "form sheet in the middle");
+            checkBarEnds(852, 393, sheet(1500, Detent.LARGE), 3, 3, "full screen");
+        });
+    }
+
+    private static void checkBarEnds(double width, double height, BottomSheet bottomSheet, double top, double bottom, String name) {
+        var shell = shell(width, height);
+        bottomSheet.show(shell);
+        settle(shell);
+        checkBarEnds(shell, top, bottom, name);
+    }
+
+    // [px] from the sheet's ends to the thumb's, on whole pixels
+    private static void checkBarEnds(Shell shell, double top, double bottom, String name) {
+        var scroll = scroll(shell);
+        var card = Nodes.sceneBounds(scroll.lookup(".surface"));
+        var thumb = verticalBar(scroll).lookup(".thumb");
+        scroll.setVvalue(0);
+        settle(shell);
+        assertEquals(Math.rint(top), Nodes.sceneBounds(thumb).getMinY() - card.getMinY(), 0.01, name + " top");
+        scroll.setVvalue(1);
+        settle(shell);
+        assertEquals(Math.rint(bottom), card.getMaxY() - Nodes.sceneBounds(thumb).getMaxY(), 0.01, name + " bottom");
+    }
+
+    // the list of a sheet, which ends above the sheet's bottom padding, and a popover's content
+    @FxTest
+    public void scrollBarOfAListAndAPopoverStaysInsideTheCorners() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
+                    for (var detents : new Detent[][]{{Detent.CONTENT}, {Detent.MEDIUM, Detent.LARGE}}) {
+                        var shell = shell(platform, size[0], size[1]);
+                        var list = new Region();
+                        list.setPrefHeight(1500);
+                        var bottomSheet = new BottomSheet("Sheet").scrollArea(list).detents(detents);
+                        bottomSheet.show(shell);
+                        settle(shell);
+                        bottomSheet.setSelectedDetent(bottomSheet.largestDetent());
+                        settle(shell);
+                        checkThumb(shell, (ScrollPane) scroll(shell).lookup(".sheet-list"), (Region) scroll(shell).lookup(".surface"),
+                                platform + " list " + size[0] + " " + detents[0]);
+                    }
+                }
+                var shell = shell(platform, 1210, 834);
+                var content = new Region();
+                content.setPrefHeight(1500);
+                var popover = new Popover(content);
+                popover.show(shell.lookup(".top-app-bar"));
+                settle(shell);
+                checkThumb(shell, (ScrollPane) popover.lookup(".popover-scroll"), (Region) popover.lookup(".bubble"), platform + " popover");
+            }
+        });
+    }
+
+    private static void checkScrollBar(MobileOs platform, double width, double height, BottomSheet bottomSheet, String name) {
+        var shell = shell(platform, width, height);
+        bottomSheet.show(shell);
+        settle(shell);
+        bottomSheet.setSelectedDetent(bottomSheet.largestDetent());
+        settle(shell);
+        checkThumb(shell, scroll(shell), (Region) scroll(shell).lookup(".surface"), name);
+        double right = Nodes.sceneBounds(scroll(shell).lookup(".surface")).getMaxX();
+        var thumb = verticalBar(scroll(shell)).lookup(".thumb");
+        assertEquals(platform == MobileOs.IOS ? 3 : 4, Nodes.sceneBounds(thumb).getWidth(), name);
+        assertEquals(right - (platform == MobileOs.IOS ? 3 : 0), Nodes.sceneBounds(thumb).getMaxX(), 0.01, name);
+    }
+
+    private static void checkThumb(Shell shell, ScrollPane scroll, Region surface, String name) {
+        var card = Nodes.sceneBounds(surface);
+        var radii = surface.getBackground().getFills().getFirst().getRadii();
+        double top = radii.getTopRightHorizontalRadius();
+        double bottom = radii.getBottomRightHorizontalRadius();
+        for (double value : new double[]{0, 1}) {
+            scroll.setVvalue(value);
+            settle(shell);
+            var thumb = Nodes.sceneBounds(verticalBar(scroll).lookup(".thumb"));
+            String at = name + " at " + value + ": " + thumb + " in " + card;
+            assertTrue(thumb.getHeight() > 0, at);
+            double right = card.getMaxX() - thumb.getMaxX();
+            assertTrue(thumb.getMinY() - card.getMinY() >= cornerEdge(top, right), at);
+            assertTrue(card.getMaxY() - thumb.getMaxY() >= cornerEdge(bottom, right), at);
+        }
+    }
+
+    // [px] from the end of a side to the round corner, this far inside the side
+    private static double cornerEdge(double radius, double inside) {
+        return radius <= inside ? 0 : radius - Math.sqrt(radius * radius - (radius - inside) * (radius - inside));
+    }
+
+    private static ScrollBar verticalBar(ScrollPane scroll) {
+        return scroll.getChildrenUnmodifiable().stream().filter(ScrollBar.class::isInstance).map(ScrollBar.class::cast)
+                .filter(bar -> bar.getOrientation() == Orientation.VERTICAL).findFirst().orElseThrow();
     }
 
     @FxTest

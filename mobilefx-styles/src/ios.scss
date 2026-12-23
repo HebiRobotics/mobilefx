@@ -515,6 +515,7 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 @use "mobile/popover" with (
   $radius: 13px,
   $padding: 0,
+  $scroll-bar-padding: 13px 3px 13px 0,
   $arrow-width: 26px,
   $arrow-height: 13px,
   $shadow-radius: 32px,

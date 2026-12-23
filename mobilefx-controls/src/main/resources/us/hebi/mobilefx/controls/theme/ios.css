@@ -3678,9 +3678,7 @@ Text {
 }
 
 .sheet-scroll .scroll-bar:vertical, .sheet-list .scroll-bar:vertical, .popover-scroll .scroll-bar:vertical {
-  -fx-pref-width: 4px;
   -fx-background-color: transparent;
-  -fx-padding: 0;
 }
 .sheet-scroll .scroll-bar:vertical .thumb, .sheet-list .scroll-bar:vertical .thumb, .popover-scroll .scroll-bar:vertical .thumb {
   -fx-background-color: -color-outline-variant;
@@ -4135,6 +4133,9 @@ Text {
   -fx-background-color: -color-list-cell;
   -fx-background-radius: 39px 39px 0 0;
 }
+.bottom-sheet-scroll > .scroll-bar:vertical {
+  -fx-padding: 39px 3px 3px 0;
+}
 .bottom-sheet-scroll > .viewport > * > .bottom-sheet {
   -fx-background-color: transparent;
 }
@@ -4213,16 +4214,44 @@ Text {
   -fx-background-radius: 0;
 }
 
+.bottom-sheet-scroll:full-screen > .scroll-bar:vertical {
+  -fx-padding: 3px 3px 3px 0;
+}
+
 .bottom-sheet-scroll:full-screen > .handle > .grab {
   -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll:compact > .scroll-bar:vertical {
+  -fx-padding: 41px 3px 3px 0;
+}
+
+.bottom-sheet-scroll:home-indicator > .scroll-bar:vertical {
+  -fx-padding: 41px 3px 58px 0;
 }
 
 .bottom-sheet-scroll:card > .surface {
   -fx-background-radius: 39px 39px 47px 47px;
 }
 
+.bottom-sheet-scroll:card > .scroll-bar:vertical {
+  -fx-padding: 39.33px 3px 48px 0;
+}
+
+.bottom-sheet-scroll:card .sheet-list > .scroll-bar:vertical {
+  -fx-padding: 3px 3px 31px 0;
+}
+
+.bottom-sheet-scroll:card:form .sheet-list > .scroll-bar:vertical {
+  -fx-padding: 3px 3px 3px 0;
+}
+
 .bottom-sheet-scroll:card:form > .surface, .bottom-sheet-scroll:card:form > .header-surface {
   -fx-background-radius: 32px;
+}
+
+.bottom-sheet-scroll:card:form > .scroll-bar:vertical {
+  -fx-padding: 32px 3px 32px 0;
 }
 
 .bottom-sheet-scroll:card:form:wide > .surface {
@@ -4231,6 +4260,10 @@ Text {
 
 .bottom-sheet-scroll:card:form:wide > .header-surface {
   -fx-background-radius: 37px;
+}
+
+.bottom-sheet-scroll:card:form:wide > .scroll-bar:vertical {
+  -fx-padding: 37px 3px 22px 0;
 }
 
 /* Page sheet */
@@ -6751,6 +6784,9 @@ Text {
   -fx-background-color: -color-popover-bg;
   -fx-background-radius: 13px;
   -fx-padding: 0;
+}
+.scene-popover > .frame > .bubble > .popover-scroll > .scroll-bar:vertical {
+  -fx-padding: 13px 3px 13px 0;
 }
 .scene-popover > .frame > .arrow {
   -fx-min-width: 26px;

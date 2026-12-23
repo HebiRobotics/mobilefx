@@ -985,6 +985,15 @@ class ModalSheet extends StackPane implements LayerEntry {
         styleCard(content, card, form, centered);
         scroll.pseudoClassStateChanged(WIDE, form && !isForm());
         scroll.pseudoClassStateChanged(FULL_SCREEN, isFullScreen());
+        boolean compact = area.getWidth() < Shell.MEDIUM_WIDTH;
+        scroll.pseudoClassStateChanged(COMPACT, compact);
+        scroll.pseudoClassStateChanged(HOME_INDICATOR, compact && endsAtHomeIndicator());
+    }
+
+    // at the bottom of a screen with a safe area there, and with it round corners on an iPhone
+    private boolean endsAtHomeIndicator() {
+        var safe = Shell.safeArea(from);
+        return keyboard <= 0 && safe != null && safe.getBottom() > 0 && (!docked || dockedBottom() >= screenHeight() - 0.5);
     }
 
     private static void styleCard(Node part, boolean card, boolean form, boolean centered) {
@@ -1436,6 +1445,9 @@ class ModalSheet extends StackPane implements LayerEntry {
     // a page sheet as wide as the window, whose card has corners of its own
     private static final PseudoClass WIDE = PseudoClass.getPseudoClass("wide");
     private static final PseudoClass FULL_SCREEN = PseudoClass.getPseudoClass("full-screen");
+    // an iPhone's width, and there above the home indicator, for the ends of the scroll bar
+    private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
+    private static final PseudoClass HOME_INDICATOR = PseudoClass.getPseudoClass("home-indicator");
     static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
 
     private static final CssMetaData<ModalSheet, Motion.Scheme> MOTION = Motion.styleMetaData(sheet -> sheet.style);
