@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -17,6 +18,7 @@ import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
@@ -43,7 +45,9 @@ import java.util.Map;
  * bar ("3 selected") in the accent color. A medium or large title sits on top of the page's scrolling content and
  * collapses into the bar's own title as it scrolls. A {@link SearchBar} takes the title's place on Android and sits
  * below the large title on iOS. For both, the bar moves the content of the page's ScrollPane into a column of its own
- * below the title. That column is the ScrollPane's content from then on.
+ * below the title. That column is the ScrollPane's content until the page scrolls in another scroller. Above the
+ * ListView of a page, the column holds only the title and the search bar, as the header of the list. A ListView
+ * inside a PullToRefresh keeps the title in the bar.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -486,8 +490,8 @@ public class TopAppBar extends HBox {
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
         collapse();
         // also from each of the shell's chrome passes, which must not lay the page out anew
-        if (scroll != null && scroll.getContent() == column) {
-            var stacked = stacked(column.getChildren().getLast());
+        if (isHosted()) {
+            var stacked = stacked(scroll != null ? column.getChildren().getLast() : null);
             if (!column.getChildren().equals(stacked)) {
                 column.getChildren().setAll(stacked);
             }
@@ -513,9 +517,16 @@ public class TopAppBar extends HBox {
         return isSearchInBar() && !contextual;
     }
 
-    // the large title, iOS's search bar and the page's content
+    // the large title, iOS's search bar, and the page's content. Above a list there is no content.
     private List<Node> stacked(Node content) {
-        return searchSlot.getChildren().isEmpty() ? List.of(largeTitle, content) : List.of(largeTitle, searchSlot, content);
+        var stacked = new ArrayList<Node>(List.of(largeTitle));
+        if (!searchSlot.getChildren().isEmpty()) {
+            stacked.add(searchSlot);
+        }
+        if (content != null) {
+            stacked.add(content);
+        }
+        return stacked;
     }
 
     /**
@@ -774,30 +785,90 @@ public class TopAppBar extends HBox {
         collapse();
     }
 
-    // The large title on top of the page's scroll content, once, from the shell
+    // Puts the large title on top of the page's scroll content. The shell calls this and moves the title to the next
+    // scroller of the page.
     void collapseWith(ScrollPane scroll) {
-        if (getTitleSize() == TitleSize.SMALL || this.scroll != null) {
+        if (this.scroll == scroll) {
+            return;
+        }
+        release();
+        if (getTitleSize() == TitleSize.SMALL) {
             return;
         }
         this.scroll = scroll;
-        scroll.contentProperty().addListener(obs -> wrap());
+        scroll.contentProperty().addListener(onContent);
         wrap();
         Scrolling.install(scroll).onRest(this::rest, this::getHeight);
     }
 
-    // Once the page rests, UINavigationBar's large title shows whole or not at all. So does Material's ENTER_ALWAYS
-    // bar, as Compose's settleAppBar. This scrolls the content as far as the bar has to go.
-    double rest(double offset) {
-        if (material) {
-            if (!isPartWay()) {
-                return offset;
+    // Makes the large title the header of the page's list. The header collapses before the rows scroll. A skin set
+    // later gets it too.
+    void collapseWith(ListView<?> list) {
+        if (this.list == list) {
+            return;
+        }
+        release();
+        if (getTitleSize() == TitleSize.SMALL) {
+            return;
+        }
+        this.list = list;
+        list.skinProperty().addListener(onSkin);
+        host();
+    }
+
+    // Takes the large title out of its scroller, and gives a ScrollPane its content back. For a page that no longer
+    // scrolls, or that gets another scroller. The title then shows in the bar.
+    void release() {
+        if (scroll != null) {
+            scroll.contentProperty().removeListener(onContent);
+            if (scroll != enterScroll) {
+                Scrolling.install(scroll).onRest(null, null);
             }
+            if (scroll.getContent() == column) {
+                var content = column.getChildren().getLast();
+                column.getChildren().setAll(stacked(null));
+                VBox.setVgrow(content, null);
+                scroll.setContent(content);
+            }
+            scroll = null;
+        } else if (list != null) {
+            list.skinProperty().removeListener(onSkin);
+            if (list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getHeader() == column) {
+                skin.setHeader(null);
+                skin.scrolling().onRest(null, null);
+            }
+            list = null;
+        } else {
+            return;
+        }
+        collapse();
+    }
+
+    private void host() {
+        if (list.getSkin() instanceof ScrollingListViewSkin<?> skin) {
+            column.getChildren().setAll(stacked(null));
+            skin.setHeader(column);
+            skin.scrolling().onRest(this::rest, this::getHeight);
+        }
+        collapse();
+    }
+
+    // on top of the page's scroll content or the rows of its list
+    private boolean isHosted() {
+        return scroll != null ? scroll.getContent() == column
+                : list != null && list.getSkin() instanceof ScrollingListViewSkin<?> skin && skin.getHeader() == column;
+    }
+
+    // Once the page rests, UINavigationBar's large title shows whole or not at all. So do Material's large title and
+    // its ENTER_ALWAYS bar, as in Compose's settleAppBar. This scrolls the content as far as the bar has to go.
+    double rest(double offset) {
+        if (isPartWay()) {
             double row = Math.max(0, getHeight() - snappedTopInset());
             return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
         }
         // with iOS's search bar below it, which scrolls away with it, hidesSearchBarWhenScrolling
         double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
-        if (scroll == null || scroll.getContent() != column || transparent || offset <= 0 || offset >= height) {
+        if (!isHosted() || transparent || offset <= 0 || offset >= height) {
             return offset;
         }
         return offset < height * SNAP_FRACTION ? 0 : height;
@@ -820,7 +891,7 @@ public class TopAppBar extends HBox {
     // meanwhile, as UIKit's titleView.
     private void collapse() {
         double height = largeTitle.getHeight();
-        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar() || transparent) {
+        if (!isHosted() || getTitleSize() == TitleSize.SMALL || isSearchInBar() || transparent) {
             largeTitle.setVisible(false);
             pseudoClassStateChanged(TITLE_VIEW, false);
             markSubtitled(false);
@@ -830,7 +901,8 @@ public class TopAppBar extends HBox {
         }
         // through the property, which listens again only once it was read
         var top = largeTitle.getLocalToSceneTransform().transform(0, 0);
-        double offset = scroll.snappedTopInset() - scroll.sceneToLocal(top).getY();
+        Region scroller = scroll != null ? scroll : list;
+        double offset = scroller.snappedTopInset() - scroller.sceneToLocal(top).getY();
         boolean titleView = getTitleGraphic() != null && !contextual;
         largeTitle.setVisible(height <= 0 || offset < height);
         pseudoClassStateChanged(TITLE_VIEW, titleView);
@@ -1087,6 +1159,9 @@ public class TopAppBar extends HBox {
     private SearchBar placed;
     private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
     private ScrollPane scroll;
+    private ListView<?> list;
+    private final InvalidationListener onContent = obs -> wrap();
+    private final InvalidationListener onSkin = obs -> host();
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
     private ScrollPane enterScroll;
     // [px] of enterScroll, as of the last change
@@ -1134,8 +1209,8 @@ public class TopAppBar extends HBox {
     // ascent
     private static final double LARGE_SUBTITLE_BASELINE = 16;
     private static final double LARGE_SUBTITLE_GAP = 6;
-    // of the large title's height under the bar from which it collapses at rest. Not measured. UIKit's goes back
-    // after a held drag of 30 pt, which scrolls 20 of its 52 pt.
+    // of the large title's height under the bar from which it collapses at rest, Compose's collapsedFraction. Not
+    // measured on iOS. UIKit's title goes back after a held drag of 30 pt. Such a drag scrolls 20 of its 52 pt.
     private static final double SNAP_FRACTION = 0.5;
     // of the row hidden from which the ENTER_ALWAYS bar hides at rest, Compose's collapsedFraction
     private static final double ENTER_SNAP_FRACTION = 0.5;

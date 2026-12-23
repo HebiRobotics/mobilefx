@@ -15,6 +15,7 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
@@ -364,9 +365,10 @@ public class SceneDialog extends StackPane implements Overlay {
     }
 
     /**
-     * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result converter, and
-     * filters. It gives the pane back afterwards. dialog.isShowing() stays false, the pane's window is the app's, and
-     * there is no showAndWait().
+     * Shows an app's Dialog or Alert in the scene instead of a window, with its pane, buttons, result converter, and
+     * filters. It gives the pane back afterwards. dialog.isShowing() stays false, and there is no showAndWait(). The
+     * Dialog's showing and shown handlers run. The pane's window is the app's stage there, so a handler that sets the
+     * icon or the position of the dialog's window would change the app's.
      *
      * @param from     a node below the {@link MobileRoot} that shows it, such as the shell
      * @param onResult receives the Dialog's result once it closed, null when another dialog replaced it or it was
@@ -381,12 +383,18 @@ public class SceneDialog extends StackPane implements Overlay {
         }
         var shown = new SceneDialog(pane, dialog);
         dialog.addEventHandler(DialogEvent.DIALOG_HIDDEN, shown.dialogHidden);
+        if (MobileRoot.host(MobileRoot.Layer.DIALOG, from) != null) {
+            Event.fireEvent(dialog, new DialogEvent(dialog, DialogEvent.DIALOG_SHOWING));
+        }
         shown.show(from, ignored -> {
             shown.release();
             if (onResult != null) {
                 onResult.accept(shown.hidden ? dialog.getResult() : null);
             }
         });
+        if (shown.getParent() != null) {
+            Event.fireEvent(dialog, new DialogEvent(dialog, DialogEvent.DIALOG_SHOWN));
+        }
         return shown;
     }
 

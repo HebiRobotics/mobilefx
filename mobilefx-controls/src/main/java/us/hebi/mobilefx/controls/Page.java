@@ -80,8 +80,8 @@ public class Page {
      * What scrolls the page, as UIKit's contentScrollView. A medium or large title collapses with the scroller, and the
      * scroller scrolls its end clear of the shell's floating bar. A ScrollPane, a ListView, or a PullToRefresh, by
      * default the content. A page that wraps the scroller, such as under an empty state, sets the scroller here. A
-     * change swaps the view, but a collapsing title, a FAB, or a bottom bar that exits keep following the first one. So
-     * set it before the page shows.
+     * change swaps the view, and a collapsing title moves along. A FAB or a bottom bar that exits keeps following the
+     * first scroller. A page with one of those sets the scroller before it shows.
      */
     public final ObjectProperty<Node> scrollerProperty() {
         return scroller;

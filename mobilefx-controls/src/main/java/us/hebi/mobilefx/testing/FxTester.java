@@ -10,6 +10,7 @@ import javafx.application.ColorScheme;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyProperty;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Skin;
@@ -18,10 +19,12 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.SceneDialog;
 
 import java.lang.ref.Reference;
 import java.lang.reflect.AccessibleObject;
@@ -323,6 +326,25 @@ public class FxTester {
         while (!Boolean.TRUE.equals(condition.call())) {
             Thread.sleep(POLL_INTERVAL_MILLIS);
         }
+    }
+
+    /**
+     * Goes back on the root until no overlay shows, including its exit motion. Full-screen content closes as well.
+     * Works from any thread. A dialog that stays open on back closes with the result null. Examples are a dialog that
+     * is not cancelable and a Dialog without a cancel button.
+     */
+    public static void closeOverlays(MobileRoot root) throws Exception {
+        waitFor(() -> runAndWait(() -> {
+            if (root.isOverlayShowing()) {
+                // a screen reader gets the modal overlay on top first
+                var shown = (List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN);
+                root.back();
+                if (shown.getFirst() instanceof SceneDialog dialog && dialog.isShowing()) {
+                    dialog.close(null);
+                }
+            }
+            return !root.isOverlayShowing();
+        }));
     }
 
     /**

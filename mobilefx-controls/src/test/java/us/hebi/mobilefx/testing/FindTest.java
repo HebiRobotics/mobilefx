@@ -4,12 +4,15 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
 
 import java.util.List;
 
@@ -94,6 +97,32 @@ public class FindTest {
             assertEquals(List.of(shown), Find.allByStyle(scene, ".button"));
             assertSame(icon, Find.byAccessibleText(scene, "More"));
             assertEquals(List.<Node>of(), Find.allByAccessibleText(scene, "Less"));
+        });
+    }
+
+    @FxTest
+    public void anIconButtonByItsIconsText() {
+        FxTester.runAndWait(() -> {
+            var back = new IconButton(Icons.BACK, () -> {
+            });
+            back.setPrefSize(48, 48);
+            var scene = scene(new VBox(back));
+            assertSame(back, Find.byAccessibleText(scene, "Back"));
+        });
+    }
+
+    @FxTest
+    public void aFieldNotByItsContent() {
+        FxTester.runAndWait(() -> {
+            var field = new TextField("Name");
+            var name = new IconButton(Icons.PERSON, () -> {
+            });
+            name.setAccessibleText("Name");
+            name.setPrefSize(48, 48);
+            var scene = scene(new VBox(field, name));
+            assertSame(name, Find.byAccessibleText(scene, "Name"));
+            field.setAccessibleText("Name");
+            assertEquals(List.of(field, name), Find.allByAccessibleText(scene, "Name"));
         });
     }
 

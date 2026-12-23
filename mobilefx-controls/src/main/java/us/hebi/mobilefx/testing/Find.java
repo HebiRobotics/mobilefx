@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.testing;
 
 import javafx.application.Platform;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -9,7 +11,6 @@ import javafx.scene.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
@@ -80,7 +81,8 @@ public final class Find {
     }
 
     /**
-     * By {@link Node#getAccessibleText()}, such as the text a screen reader reads for an icon button
+     * By {@link Node#getAccessibleText()}. A button without one, such as an icon button, is found by the text a screen
+     * reader reads
      */
     public static Node byAccessibleText(Node root, String text) {
         return byAccessibleText(root, text, Node.class);
@@ -132,7 +134,12 @@ public final class Find {
     }
 
     private static Predicate<Node> hasAccessibleText(String text) {
-        return node -> Objects.equals(text, node.getAccessibleText());
+        return node -> switch (node) {
+            case Labeled labeled -> text.equals(labeled.getAccessibleText());
+            case Text shown -> text.equals(shown.getAccessibleText());
+            default -> text.equals(node.getAccessibleText() != null || node.getAccessibleRole() != AccessibleRole.BUTTON
+                    ? node.getAccessibleText() : node.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        };
     }
 
     private static <T extends Node> T one(Node root, Class<T> type, String what, List<Node> matches) {

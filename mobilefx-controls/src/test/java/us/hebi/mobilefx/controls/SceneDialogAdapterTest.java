@@ -9,6 +9,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
@@ -21,6 +22,7 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -78,6 +80,40 @@ public class SceneDialogAdapterTest {
             assertEquals(Arrays.asList("renamed", null), results);
             assertEquals(2, hidden.size());
             assertNull(again.getParent());
+        });
+    }
+
+    // the app's handlers run before and after the show, as with a stock Dialog
+    @FxTest
+    public void showingAndShownHandlersRun() throws Exception {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID);
+            var events = new ArrayList<String>();
+            var dialog = new Dialog<ButtonType>();
+            dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
+            // the SceneDialog around the pane on its layer
+            Supplier<Boolean> inScene = () -> dialog.getDialogPane().getParent().getParent() != null;
+            dialog.setOnShowing(event -> events.add("showing " + inScene.get()));
+            dialog.setOnShown(event -> events.add("shown " + inScene.get()));
+
+            SceneDialog.show(shell, dialog, null);
+            assertEquals(List.of("showing false", "shown true"), events);
+            fire(dialog, ButtonType.OK);
+            assertEquals(2, events.size(), "not again on the close");
+        });
+    }
+
+    @FxTest
+    public void noShowingOrShownWithoutARoot() throws Exception {
+        FxTester.runAndWait(() -> {
+            var events = new ArrayList<String>();
+            var dialog = new Dialog<ButtonType>();
+            dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
+            dialog.setOnShowing(event -> events.add("showing"));
+            dialog.setOnShown(event -> events.add("shown"));
+
+            SceneDialog.show(new StackPane(), dialog, null);
+            assertEquals(List.of(), events);
         });
     }
 

@@ -20,6 +20,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.skin.ListViewSkin;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -31,8 +32,9 @@ import java.util.List;
  * and the last one scrolls clear of the bar. Its rows reorder by a grip once the list is reorderable
  * ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at the list's top, as in a plain
  * UITableView. Compose has stickyHeader for it. A tap on a header or its pinned copy selects nothing. With
- * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. With the style class grouped
- * its {@link ListItem}s look like a {@link ListGroup}'s. Public for the stylesheet, not API.
+ * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's. A header above the rows,
+ * such as a large title, collapses before they scroll. With the style class grouped, its {@link ListItem}s look like
+ * the rows of a {@link ListGroup}. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -107,6 +109,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         flow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
         flow().removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        setHeader(null);
         watchItems(null);
         getSkinnable().getProperties().removeListener(onProperties);
         getSkinnable().pseudoClassStateChanged(STACK_FROM_END, false);
@@ -114,11 +117,41 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     // UIScrollView's adjustedContentInset. The flow ends above the page's floating bar and shows its rows on under it.
+    // It starts below the header. The header moves up by its collapse.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         flow().setEndInset(inset);
-        super.layoutChildren(x, y, w, h - inset);
+        double above = 0;
+        if (header != null) {
+            double height = header.prefHeight(w);
+            collapse = followRows(Math.min(collapse, height), height, w, h - inset);
+            header.resizeRelocate(x, y - collapse, w, height);
+            headerClip.setY(collapse);
+            headerClip.setWidth(w);
+            headerClip.setHeight(height - collapse);
+            above = Math.min(h - inset, height - collapse);
+        }
+        jumpedTo = -1;
+        laidOutRows = rowCount();
+        super.layoutChildren(x, y + above, w, h - inset - above);
+    }
+
+    // [px] the header collapse after the app scrolled to a row or removed rows. UIKit's large title follows the content
+    // offset the same way. A finger may leave the header collapsed over rows at their top or over a short list.
+    private double followRows(double collapse, double height, double width, double room) {
+        int rows = rowCount();
+        if (jumpedTo == 0) {
+            return 0;
+        }
+        boolean scrolled = jumpedTo > 0 && flow().getPosition() > 0;
+        if (!scrolled && rows >= laidOutRows) {
+            return collapse;
+        }
+        // the rows are as high as they will be at the width they get
+        flow().resize(width, flow().getHeight());
+        double most = Math.max(0, height + flow().rowsLength(rows, room) - room);
+        return Math.min(scrolled ? height : collapse, most);
     }
 
     // the rows' own heights, which the platform's style sets, so the first layout has them
@@ -147,6 +180,22 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
             private boolean grouped;
 
             @Override
+            public void scrollTo(int index) {
+                super.scrollTo(index);
+                jumped(index);
+            }
+
+            @Override
+            public void scrollToTop(int index) {
+                super.scrollToTop(index);
+                jumped(index);
+                // still at the top once the header's collapse made the viewport longer
+                if (header != null && index > 0 && !Scrolling.isStackFromEnd(getSkinnable())) {
+                    keep(index, 0);
+                }
+            }
+
+            @Override
             protected void layoutChildren() {
                 boolean wasGrouped = grouped;
                 grouped = getSkinnable().getStyleClass().contains(Styles.GROUPED);
@@ -172,6 +221,55 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         return scrolling;
     }
 
+    /**
+     * The node above the rows that collapses first as they scroll, such as a large title
+     */
+    void setHeader(Node header) {
+        if (this.header == header) {
+            return;
+        }
+        if (this.header != null) {
+            getChildren().remove(this.header);
+            this.header.setClip(null);
+        }
+        this.header = header;
+        collapse = 0;
+        if (header != null) {
+            header.setClip(headerClip);
+            getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, header);
+        }
+        scrolling.setHeader(header);
+        getSkinnable().requestLayout();
+    }
+
+    private void jumped(int index) {
+        scrolling.stopSettling();
+        jumpedTo = Math.max(0, index);
+        getSkinnable().requestLayout();
+    }
+
+    Node getHeader() {
+        return header;
+    }
+
+    // [px] of the header scrolled away, see Scrolling's FlowTarget
+    double getCollapse() {
+        return collapse;
+    }
+
+    void setCollapse(double collapse) {
+        collapse = Math.max(0, Math.min(headerLength(), collapse));
+        if (this.collapse != collapse) {
+            this.collapse = collapse;
+            getSkinnable().requestLayout();
+        }
+    }
+
+    // as laid out
+    double headerLength() {
+        return header == null ? 0 : header.getLayoutBounds().getHeight();
+    }
+
     ListReorder<T> reorder() {
         return reorder;
     }
@@ -189,7 +287,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         if (!list.getStyleClass().contains(Styles.GROUPED)) {
             return;
         }
-        int count = list.getItems() == null ? 0 : list.getItems().size();
+        int count = rowCount();
         boolean filled = index >= 0 && index < count;
         boolean row = filled && !isHeader(index);
         boolean following = row && index > 0 && isHeader(index - 1);
@@ -198,17 +296,24 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         cell.pseudoClassStateChanged(LAST, row && (index == count - 1 || isHeader(index + 1)));
     }
 
+    // the size of the items. The stock skin's getItemCount lags behind them until its layout.
+    private int rowCount() {
+        var items = getSkinnable().getItems();
+        return items == null ? 0 : items.size();
+    }
+
     private boolean isHeader(int index) {
         return getSkinnable().getItems().get(index) instanceof ListSection;
     }
 
-    private ScrollingVirtualFlow<?> flow() {
+    ScrollingVirtualFlow<?> flow() {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
     }
 
     // with the list's PullToRefresh, also after the orientation changed
     private void installScrolling() {
-        scrolling = Scrolling.install(flow());
+        scrolling = Scrolling.install(this);
+        scrolling.setHeader(header);
         if (getSkinnable().getProperties().get(Scrolling.PULL_DOWN) instanceof Scrolling.Pull pull) {
             scrolling.onPullDown(pull);
         }
@@ -401,6 +506,12 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private Scrolling scrolling;
     private final ListReorder<T> reorder;
     private final StickyHeader sticky = new StickyHeader();
+    private final Rectangle headerClip = new Rectangle();
+    private Node header;
+    private double collapse;
+    // the row the app scrolled to since the last layout, -1 for none
+    private int jumpedTo = -1;
+    private int laidOutRows;
     private double pressX;
     private double pressY;
     private boolean jitter;
