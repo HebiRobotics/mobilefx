@@ -5973,7 +5973,7 @@ Text {
 .scene-dialog.date-picker-dialog > .dialog-pane {
   -fx-pref-width: 360px;
   -fx-max-width: 360px;
-  -fx-padding: 0 0 8px 0;
+  -fx-padding: 0;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header {
   -fx-min-height: 120px;
@@ -6018,7 +6018,7 @@ Text {
   -fx-padding: 0;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .button-bar > .container {
-  -fx-padding: 0 6px 0 0;
+  -fx-padding: 0 16px 16px 16px;
 }
 
 .time-picker {
