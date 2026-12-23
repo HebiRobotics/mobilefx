@@ -4025,6 +4025,12 @@ Text {
   -fx-background-insets: -47px 0 0 0;
   -fx-background-radius: 47px;
 }
+.bottom-sheet:card:form > .footer {
+  -fx-background-radius: 32px;
+}
+.bottom-sheet:card:form:wide > .footer {
+  -fx-background-radius: 22px;
+}
 .bottom-sheet .grab {
   -fx-min-width: 36px;
   -fx-max-width: 36px;
@@ -4032,6 +4038,9 @@ Text {
   -fx-max-height: 4px;
   -fx-background-color: -color-outline;
   -fx-background-radius: 2px;
+}
+.bottom-sheet:card:centered .grab {
+  -fx-background-color: transparent;
 }
 .bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: bold;
@@ -4140,6 +4149,14 @@ Text {
 .sheet-scroll:card > .viewport {
   -fx-background-color: -color-list-cell;
   -fx-background-radius: 39px 39px 47px 47px;
+}
+
+.sheet-scroll:card:form > .viewport {
+  -fx-background-radius: 32px;
+}
+
+.sheet-scroll:card:form:wide > .viewport {
+  -fx-background-radius: 37px 37px 22px 22px;
 }
 
 /* Empty state */

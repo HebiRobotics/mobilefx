@@ -2967,7 +2967,7 @@ public class Shell extends StackPane {
     private static final double COMPACT_HEIGHT = 520;
     // Compose's compact height class, where NavigationSuiteScaffold shows the short navigation bar in place of the rail
     // (WindowSizeClass.HeightSizeClasses, NavigationSuiteScaffold.kt:1168-1180, androidx-main 0fdef378)
-    private static final double RAIL_HEIGHT = 480;
+    static final double RAIL_HEIGHT = 480;
     // in scene px, which are points on iOS and dp on Android
     static final double MEDIUM_WIDTH = 600;
     private static final double EXPANDED_WIDTH = 840;

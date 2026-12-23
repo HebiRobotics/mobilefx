@@ -32,11 +32,12 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * BottomSheet: a sheet that slides over the bottom of the screen, shown by {@link #show}. On iOS it is
- * UISheetPresentationController's sheet. On Android it is Material 3's modal bottom sheet. It holds grouped actions
- * (the selection's action sheet), a message with buttons (a confirmation), a list that scrolls below a fixed top (Add
- * robot), or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, as tall as its content by
- * default. {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's
- * BottomSheetScaffold.
+ * UISheetPresentationController's sheet, in an iPad's window a form or page sheet ({@link Sizing}): a card in the
+ * middle, or above the bottom where it has a choice of detents. On Android it is Material 3's modal bottom sheet. It
+ * holds grouped actions (the selection's action sheet), a message with buttons (a confirmation), a list that scrolls
+ * below a fixed top (Add robot), or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, as
+ * tall as its content by default. {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet
+ * of Compose's BottomSheetScaffold.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -58,8 +59,8 @@ public class BottomSheet extends VBox implements Overlay {
         public static final Detent MEDIUM = new Detent("MEDIUM", Double.NaN);
 
         /**
-         * The whole sheet. On iOS it reaches up to the status bar whatever its content (UIKit's large()). On Android it
-         * is as tall as its content, as {@link #CONTENT}
+         * The whole sheet. On iOS it reaches up to the status bar whatever its content (UIKit's large()), or is a form
+         * sheet of its full height. On Android it is as tall as its content, as {@link #CONTENT}
          */
         public static final Detent LARGE = new Detent("LARGE", Double.NaN);
 
@@ -123,6 +124,20 @@ public class BottomSheet extends VBox implements Overlay {
         private final String name;
         private final double height;
 
+    }
+
+    /**
+     * The size in an iPad's window, as SwiftUI's presentationSizing
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum Sizing {
+        /** UIKit's form sheet, 580 px wide and up to 660 px high, for a short list or a question */
+        FORM,
+        /**
+         * UIKit's page sheet, 936 px wide and up to 770 px high. In a window narrower than 1000 px it is as wide as the
+         * window, or a card 32 px from its sides where it is as tall as its content
+         */
+        PAGE
     }
 
     public BottomSheet() {
@@ -466,6 +481,22 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     /**
+     * The sheet's size in an iPad's window, {@link Sizing#FORM} by default. Android and windows less than 600 px wide or
+     * 480 px high ignore it.
+     */
+    public final ObjectProperty<Sizing> sizingProperty() {
+        return sizing;
+    }
+
+    public final Sizing getSizing() {
+        return sizing.get();
+    }
+
+    public final void setSizing(Sizing value) {
+        sizing.set(value);
+    }
+
+    /**
      * Shows the sheet over the {@link MobileRoot} above the node, through the shell above the node where there is one.
      * It shows on top of any sheet already shown on that root. A node in no scene and under no root, such as one of a
      * page that has left its shell, shows nothing. One in a scene without a root above it throws.
@@ -610,6 +641,15 @@ public class BottomSheet extends VBox implements Overlay {
     private final Label titleLabel = new Label();
     private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.CONTENT);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
+    private final ObjectProperty<Sizing> sizing = new SimpleObjectProperty<>(this, "sizing", Sizing.FORM) {
+        @Override
+        protected void invalidated() {
+            var sheet = ModalSheet.of(BottomSheet.this);
+            if (sheet != null) {
+                sheet.sizingChanged();
+            }
+        }
+    };
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Node lastAction;
     private IconButton closeButton;

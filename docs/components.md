@@ -189,7 +189,7 @@ The caret, the selection handles, the magnifier, and the edit menu come with the
 |---|---|---|---|---|---|
 | `SceneDialog` | `UIAlertController` as an alert | `alert` | `AlertDialog`, `BasicAlertDialog` | `AlertDialog` / `CupertinoAlertDialog` | takes a JavaFX `DialogPane`, also with fields |
 | `ActionSheet` | `UIAlertController` as an action sheet | `confirmationDialog` | `ModalBottomSheet` with a list of actions | `showModalBottomSheet` / `CupertinoActionSheet` | on iOS a popover from its button, on Android a bottom sheet |
-| `BottomSheet` | `UISheetPresentationController` | `sheet` with `presentationDetents` | `ModalBottomSheet` | `showModalBottomSheet` / `CupertinoSheetRoute` | detents, a drag handle, scrolling content |
+| `BottomSheet` | `UISheetPresentationController` | `sheet` with `presentationDetents` and `presentationSizing` | `ModalBottomSheet` | `showModalBottomSheet` / `CupertinoSheetRoute` | detents, a drag handle, scrolling content, on an iPad a form or page sheet |
 | `SideSheet` | - | - | - | - | Material 3's modal side sheet. Compose has no composable for it. Also on iOS |
 | `Popover` | `UIPopoverPresentationController` | `popover` | ~ a menu's surface | - | iOS's. At a phone's width it shows as a bottom sheet, as UIKit adapts its own |
 | `Snackbar` | - | - | `Snackbar`, `SnackbarHost` | `SnackBar` / - | Material's. On iOS a banner that slides down from the top |

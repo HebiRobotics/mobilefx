@@ -1,0 +1,349 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.controls.BottomSheet.Detent;
+import us.hebi.mobilefx.controls.BottomSheet.Sizing;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A BottomSheet on iOS as UIKit's form or page sheet in an iPad's window: its frame per window size and detents, a showing
+ * sheet whose window changes, the keyboard, and the drag that dismisses a centered one
+ *
+ * @author Florian Enner
+ * @since 23 Dec 2026
+ */
+public class SheetFormTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxTester.startOrAttach();
+    }
+
+    // the frames of the iPad Pro 11" in both orientations, and the same rules in a small window
+    @FxTest
+    public void formPerWindowSize() {
+        FxTester.runAndWait(() -> {
+            check(1210, 834, 200, new double[]{315, 317, 580, 200}, CENTERED, Detent.CONTENT);
+            check(1210, 834, 2000, new double[]{315, 87, 580, 660}, CENTERED, Detent.CONTENT);
+            check(1210, 834, 200, new double[]{315, 87, 580, 660}, CENTERED, Detent.LARGE);
+            check(1210, 834, 200, new double[]{315, 376, 580, 438}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+            check(1210, 834, 200, new double[]{315, 514, 580, 300}, BOTTOM, Detent.height(300), Detent.LARGE);
+            check(834, 1210, 200, new double[]{127, 505, 580, 200}, CENTERED, Detent.CONTENT);
+            check(834, 1210, 200, new double[]{127, 275, 580, 660}, CENTERED, Detent.LARGE);
+            check(834, 1210, 200, new double[]{127, 541.5, 580, 648.5}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+            check(700, 600, 200, new double[]{60, 200, 580, 200}, CENTERED, Detent.CONTENT);
+            check(700, 600, 200, new double[]{60, 32, 580, 536}, CENTERED, Detent.LARGE);
+            check(700, 600, 200, new double[]{60, 273, 580, 307}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+        });
+    }
+
+    // in portrait and in a small window as wide as the window, but for a sheet as tall as its content
+    @FxTest
+    public void pagePerWindowSize() {
+        FxTester.runAndWait(() -> {
+            checkPage(1210, 834, 200, new double[]{137, 317, 936, 200}, CENTERED, Detent.CONTENT);
+            checkPage(1210, 834, 2000, new double[]{137, 32, 936, 770}, CENTERED, Detent.CONTENT);
+            checkPage(1210, 834, 200, new double[]{137, 32, 936, 770}, CENTERED, Detent.LARGE);
+            checkPage(1210, 834, 200, new double[]{137, 376, 936, 438}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+            checkPage(834, 1210, 200, new double[]{32, 505, 770, 200}, CENTERED, Detent.CONTENT);
+            checkPage(834, 1210, 200, new double[]{0, 32, 834, 1178}, NO_CARD, Detent.LARGE);
+            checkPage(834, 1210, 200, new double[]{8, 546.33, 818, 655.67}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+            checkPage(700, 600, 200, new double[]{32, 200, 636, 200}, CENTERED, Detent.CONTENT);
+            checkPage(700, 600, 200, new double[]{0, 32, 700, 568}, NO_CARD, Detent.LARGE);
+            checkPage(700, 600, 200, new double[]{8, 278.4, 684, 313.6}, BOTTOM, Detent.MEDIUM, Detent.LARGE);
+        });
+    }
+
+    @FxTest
+    public void phonesIgnoreTheSizing() {
+        FxTester.runAndWait(() -> {
+            checkPage(852, 393, 200, new double[]{126, 193, 600, 200}, NO_CARD, Detent.CONTENT);
+            checkPage(852, 393, 200, new double[]{0, 0, 852, 393}, NO_CARD, Detent.LARGE);
+            checkPage(852, 393, 200, new double[]{0, 0, 852, 393}, NO_CARD, Detent.MEDIUM, Detent.LARGE);
+            checkPage(393, 852, 200, new double[]{8, 644, 377, 200}, CARD, Detent.CONTENT);
+            checkPage(393, 852, 200, new double[]{0, 24, 393, 828}, NO_CARD, Detent.LARGE);
+            checkPage(393, 852, 200, new double[]{8, 403.7, 377, 440.3}, CARD, Detent.MEDIUM, Detent.LARGE);
+        });
+    }
+
+    @FxTest
+    public void sizingChangedWhileItShows() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(1210, 834);
+            var bottomSheet = sheet(200, Detent.LARGE);
+            bottomSheet.show(shell);
+            settle(shell);
+            bottomSheet.setSizing(Sizing.PAGE);
+            FxTester.layoutPulse(shell.getScene());
+            assertFrame(new double[]{137, 32, 936, 770}, card(shell), "a page");
+            bottomSheet.setSizing(Sizing.FORM);
+            FxTester.layoutPulse(shell.getScene());
+            assertFrame(new double[]{315, 87, 580, 660}, card(shell), "a form");
+        });
+    }
+
+    // a phone in landscape shows a sheet with large() on the whole screen and a short one at the bottom
+    @FxTest
+    public void compactHeight() {
+        FxTester.runAndWait(() -> {
+            check(852, 393, 200, new double[]{126, 193, 600, 200}, NO_CARD, Detent.CONTENT);
+            check(852, 393, 200, new double[]{0, 0, 852, 393}, NO_CARD, Detent.LARGE);
+            check(852, 393, 200, new double[]{0, 0, 852, 393}, NO_CARD, Detent.MEDIUM, Detent.LARGE);
+        });
+    }
+
+    @FxTest
+    public void compactWidthAsOnAnIphone() {
+        FxTester.runAndWait(() -> {
+            check(393, 852, 200, new double[]{8, 644, 377, 200}, CARD, Detent.CONTENT);
+            check(393, 852, 200, new double[]{0, 24, 393, 828}, NO_CARD, Detent.LARGE);
+            check(393, 852, 200, new double[]{8, 403.7, 377, 440.3}, CARD, Detent.MEDIUM, Detent.LARGE);
+        });
+    }
+
+    @FxTest
+    public void largeReachesUpFromTheGap() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(1210, 834);
+            var bottomSheet = sheet(200, Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            settle(shell);
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            settle(shell);
+            assertFrame(new double[]{315, 32, 580, 782}, card(shell), "at large");
+        });
+    }
+
+    // another form with the same content, and back
+    @FxTest
+    public void followsTheWindow() {
+        for (var detents : new Detent[][]{{Detent.CONTENT}, {Detent.LARGE}, {Detent.MEDIUM, Detent.LARGE}}) {
+            FxTester.runAndWait(() -> {
+                var shell = shell(1210, 834);
+                var bottomSheet = sheet(200, detents);
+                bottomSheet.show(shell);
+                settle(shell);
+                var wide = card(shell);
+                var padding = bottomSheet.getPadding();
+
+                resize(shell, 393, 852);
+                var phone = shell(393, 852);
+                var other = sheet(200, detents);
+                other.show(phone);
+                settle(phone);
+                assertEquals(card(phone), card(shell), detents[0] + " as one shown there");
+                assertEquals(other.getPadding(), bottomSheet.getPadding(), detents[0] + " above the home indicator");
+                assertTrue(bottomSheet.isShowing());
+
+                resize(shell, 1210, 834);
+                assertEquals(wide, card(shell), detents[0] + " back");
+                assertEquals(padding, bottomSheet.getPadding(), detents[0] + " back");
+            });
+        }
+    }
+
+    // up until its bottom clears the keyboard or its top is at 42, where the rest scrolls
+    @FxTest
+    public void centeredCardAboveTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(1210, 834);
+            sheet(200, Detent.CONTENT).show(shell);
+            settle(shell);
+            keyboard(shell, 300);
+            assertFrame(new double[]{315, 317, 580, 200}, card(shell), "in place, clear of the keyboard");
+            keyboard(shell, 428);
+            assertFrame(new double[]{315, 206, 580, 200}, card(shell), "on the keyboard");
+            keyboard(shell, 0);
+            assertFrame(new double[]{315, 317, 580, 200}, card(shell), "back");
+
+            var tall = shell(1210, 834);
+            var bottomSheet = sheet(620, Detent.LARGE);
+            bottomSheet.show(tall);
+            settle(tall);
+            keyboard(tall, 428);
+            var card = card(tall);
+            assertEquals(42, card.getMinY(), 0.5, "its top");
+            assertEquals(834 - 428, card.getMaxY(), 0.5, "its bottom at the keyboard");
+            scroll(tall).setVvalue(1);
+            FxTester.layoutPulse(tall.getScene());
+            var last = Nodes.sceneBounds(bottomSheet.getChildren().getLast());
+            assertEquals(834 - 428 - bottomSheet.snappedBottomInset(), last.getMaxY(), 0.5, "scrolled to its end");
+        });
+    }
+
+    // let go at rest, past half of the way off the screen (measured on the iPad: 364 returns, 387.5 dismisses)
+    @FxTest
+    public void slowDragOfACenteredCard() {
+        FxTester.runAndWait(() -> {
+            for (double pixels : new double[]{364, 387.5}) {
+                var shell = shell(1210, 834);
+                var bottomSheet = sheet(200, Detent.LARGE);
+                bottomSheet.show(shell);
+                settle(shell);
+                var scroll = scroll(shell);
+                var nanos = new long[]{1};
+                ((Scrolling) scroll.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+                fire(scroll, MouseEvent.MOUSE_PRESSED, 100);
+                // past the touch slop first
+                double y = 110;
+                fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+                for (double left = pixels; left > 0; left -= 10) {
+                    nanos[0] += 16_000_000;
+                    y += Math.min(10, left);
+                    fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+                }
+                FxTester.layoutPulse(shell.getScene());
+                assertFrame(new double[]{315, 87 + pixels, 580, 660}, card(shell), "under the finger");
+                nanos[0] += 500_000_000;
+                fire(scroll, MouseEvent.MOUSE_RELEASED, y);
+                assertEquals(pixels < 373.5, bottomSheet.isShowing(), pixels + " px");
+                if (bottomSheet.isShowing()) {
+                    settle(shell);
+                    assertFrame(new double[]{315, 87, 580, 660}, card(shell), "back");
+                }
+            }
+        });
+    }
+
+    // UIKit's, 32 all around but for the page sheet as wide as the window
+    @FxTest
+    public void cornersAsInUIKit() {
+        FxTester.runAndWait(() -> {
+            for (double[] size : new double[][]{{1210, 834}, {834, 1210}}) {
+                for (var sizing : Sizing.values()) {
+                    boolean wide = sizing == Sizing.PAGE && size[0] < 1000;
+                    var shell = shell(size[0], size[1]);
+                    var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+                    bottomSheet.setSizing(sizing);
+                    bottomSheet.show(shell);
+                    settle(shell);
+                    String name = size[0] + " " + sizing;
+                    assertEquals(wide ? new CornerRadii(37, 37, 22, 22, false) : new CornerRadii(32), corners(shell), name + " medium");
+                    bottomSheet.setSelectedDetent(Detent.LARGE);
+                    settle(shell);
+                    assertEquals(wide ? new CornerRadii(39, 39, 0, 0, false) : new CornerRadii(32), corners(shell), name + " large");
+                    bottomSheet.detents(Detent.CONTENT);
+                    settle(shell);
+                    assertEquals(new CornerRadii(32), corners(shell), name + " centered");
+                }
+            }
+        });
+    }
+
+    private static void check(double width, double height, double content, double[] frame, String form, Detent... detents) {
+        check(width, height, sheet(content, detents), frame, form);
+    }
+
+    private static void checkPage(double width, double height, double content, double[] frame, String form, Detent... detents) {
+        var bottomSheet = sheet(content, detents);
+        bottomSheet.setSizing(Sizing.PAGE);
+        check(width, height, bottomSheet, frame, form);
+    }
+
+    private static void check(double width, double height, BottomSheet bottomSheet, double[] frame, String form) {
+        var shell = shell(width, height);
+        bottomSheet.show(shell);
+        settle(shell);
+        String name = width + " x " + height + " " + bottomSheet.getDetents() + " " + bottomSheet.getSizing();
+        assertFrame(frame, card(shell), name);
+        var states = scroll(shell).getPseudoClassStates();
+        assertEquals(form != NO_CARD, states.contains(PseudoClass.getPseudoClass("card")), name + " card");
+        assertEquals(form == BOTTOM || form == CENTERED, states.contains(PseudoClass.getPseudoClass("form")), name + " form");
+        assertEquals(form == CENTERED, states.contains(PseudoClass.getPseudoClass("centered")), name + " centered");
+    }
+
+    // within the rounding to pixels and of the medium height
+    private static void assertFrame(double[] frame, Bounds card, String name) {
+        assertArrayEquals(frame, new double[]{card.getMinX(), card.getMinY(), card.getWidth(), card.getHeight()}, 0.8, name + " " + card);
+    }
+
+    // with content that makes it this high in all
+    private static BottomSheet sheet(double height, Detent... detents) {
+        var cell = new Region() {
+            // measured again where the sheet's padding changed
+            @Override
+            public Orientation getContentBias() {
+                return Orientation.HORIZONTAL;
+            }
+
+            @Override
+            protected double computePrefHeight(double width) {
+                var sheet = (BottomSheet) getParent();
+                double others = sheet.getChildren().stream().filter(node -> node != this).mapToDouble(node -> node.prefHeight(width)).sum();
+                return height - others - sheet.snappedTopInset() - sheet.snappedBottomInset();
+            }
+        };
+        cell.setMinHeight(Region.USE_PREF_SIZE);
+        return new BottomSheet("Sheet").content(cell).detents(detents);
+    }
+
+    private static Shell shell(double width, double height) {
+        var shell = new Shell();
+        shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
+        var scene = new Scene(new MobileRoot(shell), width, height);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+        scene.getPreferences().setReducedMotion(true);
+        // a phone's landscape has no status bar
+        shell.safeAreaProperty().set(new Insets(height < 480 ? 0 : 24, 0, 20, 0));
+        FxTester.layoutPulse(scene);
+        return shell;
+    }
+
+    private static void resize(Shell shell, double width, double height) {
+        ((Region) shell.getScene().getRoot()).resize(width, height);
+        settle(shell);
+    }
+
+    private static void keyboard(Shell shell, double height) {
+        ((MobileRoot) shell.getScene().getRoot()).applyKeyboard(height, Duration.ZERO, null);
+        FxTester.layoutPulse(shell.getScene());
+    }
+
+    private static void settle(Shell shell) {
+        FxTester.finishTransitions();
+        FxTester.layoutPulse(shell.getScene());
+    }
+
+    // of the card's viewport, else of the sheet
+    private static CornerRadii corners(Shell shell) {
+        boolean card = scroll(shell).getPseudoClassStates().contains(PseudoClass.getPseudoClass("card"));
+        var surface = (Region) scroll(shell).lookup(card ? ".viewport" : ".bottom-sheet");
+        return surface.getBackground().getFills().getFirst().getRadii();
+    }
+
+    private static ScrollPane scroll(Shell shell) {
+        return (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+    }
+
+    private static Bounds card(Shell shell) {
+        return Nodes.sceneBounds(scroll(shell).lookup(".viewport"));
+    }
+
+    private static void fire(ScrollPane target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 400, sceneY, 400, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final String CENTERED = "centered";
+    private static final String BOTTOM = "bottom";
+    private static final String CARD = "card";
+    private static final String NO_CARD = "no card";
+
+}

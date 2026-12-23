@@ -213,7 +213,7 @@ public class SheetDetentsTest {
         });
     }
 
-    // not as a column on an iPad, whose sheets are not built yet
+    // not as a column on an iPad, but as a card in the middle
     @FxTest
     public void wideSheetStaysAsTallAsItsContentOnIos() {
         FxTester.runAndWait(() -> {
@@ -230,7 +230,7 @@ public class SheetDetentsTest {
             var scroll = (ScrollPane) scene.getRoot().lookup(".sheet-scroll");
             assertEquals(scroll.prefHeight(1024), scroll.getHeight(), 0.5, "as tall as its content");
             assertTrue(scroll.getHeight() < 1366 / 2.0, "short");
-            assertEquals(1366, Nodes.sceneBounds(scroll).getMaxY(), 0.5, "at the bottom");
+            assertEquals(1366 / 2.0, Nodes.sceneBounds(scroll).getCenterY(), 0.5, "in the middle");
         });
     }
 

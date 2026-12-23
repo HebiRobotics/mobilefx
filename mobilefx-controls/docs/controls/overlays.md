@@ -20,6 +20,10 @@ A sheet at the bottom of the screen. `show` slides it up over a fading scrim, th
 
 A sheet shown while another is showing stacks on top of it with its own scrim, like UIKit's sheet presented from a sheet. Compose's ModalBottomSheets stack the same way. Closing it returns to the sheet below, unchanged.
 
+In a window at least 600 px wide and 480 px high, such as an iPad's, the iOS sheet is UIKit's form sheet, a card 580 px wide. With `Detent.CONTENT` or `Detent.LARGE` alone it sits in the middle, as tall as its content or 660 px high. With a choice of detents it sits just above the bottom of the window. In a phone's landscape a sheet with a large detent covers the whole screen, and any other stays at the bottom. The sheet changes its form when the window changes, for example on a rotation. A card that is too tall for the space above the keyboard gets lower and scrolls, where UIKit's would go under the keyboard. On Android it is a bottom sheet in every window.
+
+`setSizing(Sizing.PAGE)` makes it UIKit's page sheet, 936 px wide and up to 770 px high. In a window narrower than 1000 px, such as an iPad's in portrait, the page sheet is as wide as the window. One as tall as its content stays a card in the middle there, 32 px from the sides. The default is `Sizing.FORM`, named after SwiftUI's `presentationSizing`.
+
 On iOS the sheet moves with UIKit's spring. On Android with the Standard and Expressive motion schemes it moves like Compose's ModalBottomSheet. It slides up from the bottom edge on the DefaultSpatial spring and goes back down on FastEffects. A drag that dismisses it flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves like Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its full height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` also lets it rest at part of its height, like the detents of UISheetPresentationController. Compose's ModalBottomSheet calls this its partially expanded state. The medium detent is:

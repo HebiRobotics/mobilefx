@@ -1930,6 +1930,11 @@ $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
 $bottom-sheet-radius: shape.$radius-large !default;
 $bottom-sheet-card-radius: $bottom-sheet-radius !default;
+// UIKit's form and page sheet, and its page sheet as wide as the window below large(), at its top and bottom (measured on
+// the iPad)
+$bottom-sheet-form-radius: 32px !default;
+$bottom-sheet-wide-radius: 37px !default;
+$bottom-sheet-wide-bottom-radius: 22px !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
@@ -3301,6 +3306,14 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-insets: (-$bottom-sheet-card-radius) 0 0 0;
       -fx-background-radius: $bottom-sheet-card-radius;
     }
+
+    &:card:form > .footer {
+      -fx-background-radius: $bottom-sheet-form-radius;
+    }
+
+    &:card:form:wide > .footer {
+      -fx-background-radius: $bottom-sheet-wide-bottom-radius;
+    }
   }
 
   .grab {
@@ -3310,6 +3323,13 @@ $ios-safe-area-bottom: 34px !default;
     -fx-max-height: 4px;
     -fx-background-color: if($ios, -color-outline, -color-on-surface-variant);
     -fx-background-radius: 2px;
+  }
+
+  // UIKit's sheet in the middle has no grabber. A screen reader still finds the handle.
+  @if $ios {
+    &:card:centered .grab {
+      -fx-background-color: transparent;
+    }
   }
 
   // like the bar's title
@@ -3471,6 +3491,16 @@ $ios-safe-area-bottom: 34px !default;
   .sheet-scroll:card > .viewport {
     -fx-background-color: -color-list-cell;
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius $bottom-sheet-card-radius $bottom-sheet-card-radius;
+  }
+
+  // UIKit's form sheet above the bottom and in the middle
+  .sheet-scroll:card:form > .viewport {
+    -fx-background-radius: $bottom-sheet-form-radius;
+  }
+
+  // UIKit's page sheet as wide as the window
+  .sheet-scroll:card:form:wide > .viewport {
+    -fx-background-radius: $bottom-sheet-wide-radius $bottom-sheet-wide-radius $bottom-sheet-wide-bottom-radius $bottom-sheet-wide-bottom-radius;
   }
 }
 
