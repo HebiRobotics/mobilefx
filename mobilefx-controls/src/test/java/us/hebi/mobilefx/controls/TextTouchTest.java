@@ -2067,6 +2067,8 @@ public class TextTouchTest {
                 box.setPadding(new Insets(100, 20, 20, 20));
                 box.setMinHeight(1200);
                 var pane = new ScrollPane(box);
+                // UIKit's keyboardDismissMode none, which these native captures had
+                InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                 pane.setFitToWidth(true);
                 return pane;
             });
