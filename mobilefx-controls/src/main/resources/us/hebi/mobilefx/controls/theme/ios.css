@@ -4169,6 +4169,46 @@ Text {
   -fx-background-color: transparent;
 }
 
+.bottom-sheet-scroll .list-item {
+  -color-list-item-bg: -color-edge-fade;
+}
+
+.bottom-sheet-scroll .swipe-row > .list-item {
+  -color-list-item-bg: -color-list-cell;
+}
+
+.bottom-sheet-scroll .list-view {
+  -color-cell-bg: -color-edge-fade;
+}
+.bottom-sheet-scroll .list-view > .list-cell.lifted {
+  -fx-background-color: -color-list-cell;
+}
+.bottom-sheet-scroll .list-view.grouped > .list-cell.lifted {
+  -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll .tree-view, .bottom-sheet-scroll .table-view {
+  -color-cell-bg: -color-edge-fade;
+  -fx-border-width: 0;
+}
+
+.bottom-sheet-scroll .table-view > .column-header-background {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll .table-view .table-row-cell:filled {
+  -fx-background-color: -color-cell-bg;
+  -fx-border-color: transparent transparent -color-cell-border transparent;
+  -fx-border-width: 0 0 1px 0;
+  -fx-padding: 0 0 -1px 0;
+}
+.bottom-sheet-scroll .table-view .table-row-cell:filled:selected {
+  -fx-border-color: transparent;
+}
+
+.bottom-sheet-scroll .empty-state {
+  -fx-background-color: transparent;
+}
+
 .bottom-sheet-scroll:full-screen > .surface, .bottom-sheet-scroll:full-screen > .header-surface {
   -fx-background-radius: 0;
 }
@@ -4322,12 +4362,13 @@ Text {
 }
 
 .list-item {
+  -color-list-item-bg: -color-surface;
   -color-list-item-bg-selected: -color-list-cell-selected;
   -fx-min-height: 53px;
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-padding: 6px 16px;
-  -fx-background-color: -color-surface;
+  -fx-background-color: -color-list-item-bg;
   -mobile-row-toggles: false;
   -mobile-content-gap: 8px;
   -mobile-three-line-height: 85.67px;

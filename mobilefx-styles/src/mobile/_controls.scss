@@ -3543,6 +3543,57 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
+// A plain row shows the sheet's color, which is lighter than a page's in ios dark, in a color at alpha 0 for a press's fade.
+// One in a SwipeRow has the sheet's color, since its actions are behind it.
+.bottom-sheet-scroll .list-item {
+  -color-list-item-bg: -color-edge-fade;
+}
+
+.bottom-sheet-scroll .swipe-row > .list-item {
+  -color-list-item-bg: if($ios, -color-list-cell, -color-surface-container-low);
+}
+
+.bottom-sheet-scroll .list-view {
+  -color-cell-bg: -color-edge-fade;
+
+  // it hides the rows under it, a grouped one with its row's own color
+  > .list-cell.lifted {
+    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
+  }
+
+  &.grouped > .list-cell.lifted {
+    -fx-background-color: transparent;
+  }
+}
+
+.bottom-sheet-scroll .tree-view, .bottom-sheet-scroll .table-view {
+  -color-cell-bg: -color-edge-fade;
+  -fx-border-width: 0;
+}
+
+.bottom-sheet-scroll .table-view {
+  // the headers and the filler have lines of their own
+  > .column-header-background {
+    -fx-background-color: transparent;
+  }
+
+  // a border, since a clear row would show all of the fill that is its line elsewhere. The padding keeps its height.
+  .table-row-cell:filled {
+    -fx-background-color: -color-cell-bg;
+    -fx-border-color: transparent transparent -color-cell-border transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 0 -1px 0;
+  }
+
+  .table-row-cell:filled:selected {
+    -fx-border-color: transparent;
+  }
+}
+
+.bottom-sheet-scroll .empty-state {
+  -fx-background-color: transparent;
+}
+
 @if $ios {
   // UIKit's sheet in compact height
   .bottom-sheet-scroll:full-screen > .surface, .bottom-sheet-scroll:full-screen > .header-surface {

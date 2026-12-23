@@ -1,5 +1,8 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -10,12 +13,18 @@ import javafx.geometry.Orientation;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,6 +34,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -327,6 +337,131 @@ public class SheetFormTest {
 
     private static List<Bounds> inPlace(ScrollPane scroll) {
         return Stream.of(".surface", ".grab", ".footer", ".footer .button").map(part -> Nodes.sceneBounds(scroll.lookup(part))).toList();
+    }
+
+    // A plain row has no color of its own there, which covered the corners and was black in ios dark. One in a SwipeRow
+    // hides its actions.
+    @FxTest
+    public void plainRowsShowTheSheet() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                FxTester.runAndWait(() -> {
+                    var shell = shell(platform, 393, 852);
+                    shell.getScene().getPreferences().setColorScheme(scheme);
+                    var row = new ListItem("Row");
+                    var swiped = new ListItem("Swiped");
+                    new BottomSheet("Sheet").content(new VBox(row, new SwipeRow(swiped))).show(shell);
+                    settle(shell);
+                    assertEquals(0, fill(row).getOpacity(), platform + " " + scheme);
+                    assertEquals(fill((Region) scroll(shell).lookup(".surface")), fill(swiped), platform + " " + scheme);
+                });
+            }
+        }
+    }
+
+    // and an empty state. A lifted row hides those under it.
+    @FxTest
+    public void listViewAndEmptyStateShowTheSheet() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                FxTester.runAndWait(() -> {
+                    var shell = shell(platform, 393, 852);
+                    shell.getScene().getPreferences().setColorScheme(scheme);
+                    var list = new ListView<>(FXCollections.observableArrayList("One", "Two", "Three"));
+                    list.setPrefHeight(200);
+                    ListReorder.setReorderable(list, true);
+                    var empty = new EmptyState(Icons.CHECK, "Empty", "Nothing here");
+                    new BottomSheet("Sheet").content(new VBox(list, empty)).show(shell);
+                    settle(shell);
+                    assertEquals(0, fill((Region) list.lookup(".list-cell")).getOpacity(), platform + " " + scheme);
+                    assertEquals(0, fill(empty).getOpacity(), platform + " " + scheme);
+
+                    var grip = Nodes.sceneBounds(list.lookup(".reorder-grip"));
+                    Touch.press(shell.getScene(), grip.getCenterX(), grip.getCenterY());
+                    settle(shell);
+                    assertEquals(fill((Region) scroll(shell).lookup(".surface")), fill((Region) list.lookup(".lifted")), platform + " " + scheme);
+                    Touch.release(shell.getScene(), grip.getCenterX(), grip.getCenterY());
+                });
+            }
+        }
+    }
+
+    // and a TreeView and a TableView with its column header, without their frame. A selected row looks as on a page.
+    @FxTest
+    public void treeAndTableShowTheSheet() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                FxTester.runAndWait(() -> {
+                    String what = platform + " " + scheme;
+                    var shell = shell(platform, 393, 852);
+                    shell.getScene().getPreferences().setColorScheme(scheme);
+                    var onPage = new VBox(tree(), table());
+                    ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(onPage);
+                    var inSheet = new VBox(tree(), table());
+                    new BottomSheet("Sheet").content(inSheet).show(shell);
+                    settle(shell);
+                    for (var row : List.of(".sheet > .tree-cell", ".sheet > .table-row-cell")) {
+                        var pageRows = rows(onPage, row);
+                        var sheetRows = rows(inSheet, row);
+                        assertTrue(sheetRows.size() > 3, what + " with some below the last row");
+                        for (int i = 0; i < sheetRows.size(); i++) {
+                            String at = what + " " + row + " " + i;
+                            assertEquals(pageRows.get(i).getHeight(), sheetRows.get(i).getHeight(), at);
+                            if (i == 1) {
+                                assertEquals(pageRows.get(i).getBackground(), sheetRows.get(i).getBackground(), at + " selected");
+                            } else {
+                                assertClear(sheetRows.get(i), at);
+                            }
+                        }
+                    }
+                    for (var control : inSheet.getChildren()) {
+                        assertEquals(Insets.EMPTY, ((Region) control).getInsets(), what + " no frame");
+                    }
+                    assertClear((Region) inSheet.lookup(".column-header-background"), what);
+                    var line = ((Region) inSheet.lookup(".sheet > .table-row-cell")).getBorder();
+                    assertNotNull(line, what + " the line under a row");
+                    assertEquals(((Region) onPage.lookup(".sheet > .table-row-cell")).getBackground().getFills().getFirst().getFill(),
+                            line.getStrokes().getFirst().getBottomStroke(), what);
+                });
+            }
+        }
+    }
+
+    private static TreeView<String> tree() {
+        var root = new TreeItem<>("One");
+        root.setExpanded(true);
+        root.getChildren().addAll(List.of(new TreeItem<>("Two"), new TreeItem<>("Three")));
+        var tree = new TreeView<>(root);
+        tree.setPrefHeight(300);
+        tree.getSelectionModel().select(1);
+        return tree;
+    }
+
+    private static TableView<String> table() {
+        var table = new TableView<>(FXCollections.observableArrayList("One", "Two", "Three"));
+        var column = new TableColumn<String, String>("Name");
+        column.setCellValueFactory(row -> new SimpleStringProperty(row.getValue()));
+        table.getColumns().add(column);
+        table.setPrefHeight(300);
+        table.getSelectionModel().select(1);
+        return table;
+    }
+
+    private static List<Region> rows(Region parent, String row) {
+        return parent.lookupAll(row).stream().map(Region.class::cast)
+                .sorted(Comparator.comparingDouble(node -> Nodes.sceneBounds(node).getMinY())).toList();
+    }
+
+    private static void assertClear(Region region, String message) {
+        if (region.getBackground() != null) {
+            for (var fill : region.getBackground().getFills()) {
+                assertEquals(0, ((Color) fill.getFill()).getOpacity(), message);
+            }
+        }
+    }
+
+    private static Color fill(Region region) {
+        return (Color) region.getBackground().getFills().getFirst().getFill();
     }
 
     @FxTest

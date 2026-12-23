@@ -74,12 +74,13 @@ $index-padding-x: 4px !default;
 $index-padding-y: 1px !default;
 
 .list-item {
+  -color-list-item-bg: -color-surface;
   -color-list-item-bg-selected: $color-bg-selected;
   -fx-min-height: $height-one;
   -fx-alignment: center-left;
   -fx-spacing: $spacing;
   -fx-padding: $padding-y $padding-x;
-  -fx-background-color: -color-surface;
+  -fx-background-color: -color-list-item-bg;
   -mobile-row-toggles: $row-toggles;
   -mobile-content-gap: $content-gap;
   // of a row whose subtitle wraps
