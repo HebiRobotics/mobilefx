@@ -7413,6 +7413,7 @@ Text {
   -color-keyboard-called-landscape: #e1e1e1;
   -color-keyboard-callout: #ffffff;
   -color-keyboard-callout-landscape: #ffffff;
+  -color-keyboard-callout-shadow: rgba(0, 0, 0, 0.2);
   -color-keyboard-accents: #ffffff;
   -color-keyboard-accent: #e4e4e6;
   -color-keyboard-accent-glyph: -color-keyboard-glyph;
@@ -7470,7 +7471,7 @@ Text {
   -fx-pref-width: 56.3px;
   -fx-pref-height: 65.3px;
   -fx-translate-y: -5.3px;
-  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 6, 0, 0, 1.5);
+  -fx-effect: dropshadow(gaussian, -color-keyboard-callout-shadow, 6, 0, 0, 1.5);
 }
 .on-screen-keyboard > .callout > .glyph {
   -fx-fill: -color-keyboard-glyph;

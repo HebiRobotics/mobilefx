@@ -7093,6 +7093,7 @@ Text {
   -color-keyboard-called-landscape: #e1e1e1;
   -color-keyboard-callout: #ffffff;
   -color-keyboard-callout-landscape: #ffffff;
+  -color-keyboard-callout-shadow: rgba(0, 0, 0, 0.17);
   -color-keyboard-accents: #ffffff;
   -color-keyboard-accent: #00668b;
   -color-keyboard-accent-glyph: #ffffff;
@@ -7146,7 +7147,7 @@ Text {
   -fx-pref-width: 54px;
   -fx-pref-height: 54px;
   -fx-translate-y: -6.3px;
-  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.17), 5, 0, 0, 3.7);
+  -fx-effect: dropshadow(gaussian, -color-keyboard-callout-shadow, 5, 0, 0, 3.7);
 }
 .on-screen-keyboard > .callout > .glyph {
   -fx-fill: -color-keyboard-glyph;
@@ -7348,9 +7349,7 @@ Text {
     -color-keyboard-accents: #333a40;
     -color-keyboard-accent: #76d1ff;
     -color-keyboard-accent-glyph: #003549;
-  }
-  .on-screen-keyboard > .callout {
-    -fx-effect: null;
+    -color-keyboard-callout-shadow: transparent;
   }
 }
 .slow-paths-overlay > .label {
