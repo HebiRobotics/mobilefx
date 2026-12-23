@@ -374,14 +374,14 @@ public class TextTouchTest {
         show(MobileOs.ANDROID, field);
         focus(field, 0);
         Point2D point = at(field, 6);
-        FxTester.runAndWait(() -> Event.fireEvent(field, new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(),
-                point.getX(), point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
-                false, false, false, new PickResult(field, point.getX(), point.getY()))));
-        assertEquals(new IndexRange(6, 6), FxTester.runAndWait(field::getSelection), "the press came");
+        FxTester.runAndWait(() -> click(field, MouseEvent.MOUSE_PRESSED, point));
         FxTester.waitOut(Gestures.LONG_PRESS);
         FxTester.waitForEvents();
         assertEquals(0, FxTester.runAndWait(() -> field.getSelection().getLength()));
         assertTrue(menuItems().isEmpty());
+        // the behavior puts the caret at the press, with touch input at the release
+        FxTester.runAndWait(() -> click(field, MouseEvent.MOUSE_RELEASED, point));
+        assertEquals(new IndexRange(6, 6), FxTester.runAndWait(field::getSelection), "the press came");
     }
 
     @FxTest
