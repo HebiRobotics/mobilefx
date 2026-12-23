@@ -4017,31 +4017,6 @@ Text {
   -fx-background-radius: 39px 39px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
-.bottom-sheet:card {
-  -fx-background-color: transparent;
-  -fx-background-radius: 0;
-}
-.bottom-sheet:card > .footer {
-  -fx-background-insets: -47px 0 0 0;
-  -fx-background-radius: 47px;
-}
-.bottom-sheet:card:form > .footer {
-  -fx-background-radius: 32px;
-}
-.bottom-sheet:card:form:wide > .footer {
-  -fx-background-radius: 22px;
-}
-.bottom-sheet .grab {
-  -fx-min-width: 36px;
-  -fx-max-width: 36px;
-  -fx-min-height: 4px;
-  -fx-max-height: 4px;
-  -fx-background-color: -color-outline;
-  -fx-background-radius: 2px;
-}
-.bottom-sheet:card:centered .grab {
-  -fx-background-color: transparent;
-}
 .bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: bold;
   -fx-padding: 8px 20px 4px 20px;
@@ -4088,14 +4063,6 @@ Text {
   -fx-spacing: 10px;
   -fx-padding: 4px 20px 0 20px;
 }
-.bottom-sheet > .footer {
-  -fx-spacing: 10px;
-  -fx-padding: 16px 20px 8px 20px;
-  -fx-background-color: -color-list-cell;
-}
-.bottom-sheet > .footer:content-under {
-  -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade, -color-list-cell);
-}
 .bottom-sheet .action {
   -fx-min-height: 52px;
   -fx-background-color: transparent;
@@ -4136,27 +4103,94 @@ Text {
   -fx-text-fill: -color-content-disabled;
 }
 
-.sheet-scroll, .sheet-list {
+.sheet-scroll, .sheet-list, .scroll-pane.sheet-scroll.bottom-sheet-scroll {
   -fx-background-color: transparent;
   -fx-background: transparent;
   -fx-background-insets: 0;
   -fx-padding: 0;
 }
-.sheet-scroll > .viewport, .sheet-list > .viewport {
+.sheet-scroll > .viewport, .sheet-list > .viewport, .scroll-pane.sheet-scroll.bottom-sheet-scroll > .viewport {
   -fx-background-color: transparent;
 }
 
-.sheet-scroll:card > .viewport {
+.bottom-sheet-scroll > .handle > .grab, .bottom-sheet > .pinned-row > .handle > .grab {
+  -fx-min-width: 36px;
+  -fx-max-width: 36px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -color-outline;
+  -fx-background-radius: 2px;
+}
+.bottom-sheet-scroll > .footer, .bottom-sheet > .pinned-row > .footer {
+  -fx-spacing: 10px;
+  -fx-padding: 16px 20px 8px 20px;
   -fx-background-color: -color-list-cell;
+}
+
+.bottom-sheet.grouped > .pinned-row > .footer {
+  -fx-background-color: -color-list-grouped-background;
+}
+
+.bottom-sheet-scroll > .surface {
+  -fx-background-color: -color-list-cell;
+  -fx-background-radius: 39px 39px 0 0;
+}
+.bottom-sheet-scroll > .viewport > * > .bottom-sheet {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll > .header-surface {
+  -fx-background-color: -color-list-cell;
+  -fx-background-insets: 0 0 -78px 0;
+  -fx-background-radius: 39px;
+}
+.bottom-sheet-scroll > .list-header.pinned {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll > .footer:content-under {
+  -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade, -color-list-cell);
+}
+.bottom-sheet-scroll.grouped > .surface, .bottom-sheet-scroll.grouped > .header-surface, .bottom-sheet-scroll.grouped > .footer {
+  -fx-background-color: -color-list-grouped-background;
+}
+.bottom-sheet-scroll.grouped > .footer:content-under {
+  -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade-grouped, -color-list-grouped-background);
+}
+.bottom-sheet-scroll:card > .footer {
+  -fx-background-insets: -47px 0 0 0;
+  -fx-background-radius: 47px;
+}
+.bottom-sheet-scroll:card:form > .footer {
+  -fx-background-radius: 32px;
+}
+.bottom-sheet-scroll:card:form:wide > .footer {
+  -fx-background-radius: 22px;
+}
+.bottom-sheet-scroll:card:centered > .handle > .grab {
+  -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll:full-screen > .surface, .bottom-sheet-scroll:full-screen > .header-surface {
+  -fx-background-radius: 0;
+}
+
+.bottom-sheet-scroll:full-screen > .handle > .grab {
+  -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll:card > .surface {
   -fx-background-radius: 39px 39px 47px 47px;
 }
 
-.sheet-scroll:card:form > .viewport {
+.bottom-sheet-scroll:card:form > .surface, .bottom-sheet-scroll:card:form > .header-surface {
   -fx-background-radius: 32px;
 }
 
-.sheet-scroll:card:form:wide > .viewport {
+.bottom-sheet-scroll:card:form:wide > .surface {
   -fx-background-radius: 37px 37px 22px 22px;
+}
+
+.bottom-sheet-scroll:card:form:wide > .header-surface {
+  -fx-background-radius: 37px;
 }
 
 /* Page sheet */

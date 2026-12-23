@@ -403,7 +403,7 @@ public class SheetDetentsTest {
                 MobileTheme.setPlatform(kind.platform);
                 try {
                     boolean ios = kind.platform == MobileOs.IOS;
-                    var grab = bottomSheet.lookup(".grab");
+                    var grab = scroll.lookup(".grab");
                     assertEquals(ios ? "Sheet grabber" : "Expand sheet", grab.getAccessibleText(), kind.name());
                     assertEquals(ios ? "Half screen" : null, grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING), kind.name());
                     grab.executeAccessibleAction(AccessibleAction.FIRE);

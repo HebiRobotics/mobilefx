@@ -292,7 +292,7 @@ public class AccessibilityTest {
             shell.showSheet(sheet);
             layOut(shell);
 
-            var grab = sheet.lookup(".grab");
+            var grab = shell.getScene().getRoot().lookup(".grab");
             assertButton(grab, "Sheet grabber");
             assertEquals("Full screen", grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
             assertTrue(shell.isSheetShowing());

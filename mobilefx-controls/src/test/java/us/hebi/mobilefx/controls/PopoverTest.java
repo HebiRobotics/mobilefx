@@ -14,6 +14,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -249,6 +250,8 @@ public class PopoverTest {
             assertNull(popover.getArrowSide());
             assertNull(popover.getParent());
             assertTrue(content.getParent().getStyleClass().contains("popover-sheet"));
+            var fill = ((Region) content.getParent()).getBackground().getFills().getFirst().getFill();
+            assertEquals(1, ((Color) fill).getOpacity(), "a surface of its own");
 
             assertTrue(shell.back());
             assertFalse(shell.isSheetShowing());

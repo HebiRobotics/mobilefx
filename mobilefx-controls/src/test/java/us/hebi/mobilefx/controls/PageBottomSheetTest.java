@@ -62,7 +62,7 @@ public class PageBottomSheetTest {
                 sheet.hide();
                 assertTrue(sheet.isShowing(), platform.name());
                 sheet.setSelectedDetent(Detent.LARGE);
-                sheet.lookup(".grab").executeAccessibleAction(AccessibleAction.FIRE);
+                scroll.lookup(".grab").executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " collapses");
                 assertTrue(sheet.isShowing(), platform.name());
             });

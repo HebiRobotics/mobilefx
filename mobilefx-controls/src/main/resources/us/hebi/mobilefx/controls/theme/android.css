@@ -3929,14 +3929,6 @@ Text {
   -fx-background-radius: 28px 28px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
-.bottom-sheet .grab {
-  -fx-min-width: 32px;
-  -fx-max-width: 32px;
-  -fx-min-height: 4px;
-  -fx-max-height: 4px;
-  -fx-background-color: -color-on-surface-variant;
-  -fx-background-radius: 2px;
-}
 .bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: normal;
   -fx-padding: 8px 20px 4px 20px;
@@ -3975,11 +3967,6 @@ Text {
 .bottom-sheet .buttons {
   -fx-spacing: 10px;
   -fx-padding: 4px 20px 0 20px;
-}
-.bottom-sheet > .footer {
-  -fx-spacing: 10px;
-  -fx-padding: 16px 20px 8px 20px;
-  -fx-background-color: -color-surface-container-low;
 }
 .bottom-sheet .action {
   -fx-min-height: 52px;
@@ -4027,14 +4014,41 @@ Text {
   -fx-text-fill: -color-error;
 }
 
-.sheet-scroll, .sheet-list {
+.sheet-scroll, .sheet-list, .scroll-pane.sheet-scroll.bottom-sheet-scroll {
   -fx-background-color: transparent;
   -fx-background: transparent;
   -fx-background-insets: 0;
   -fx-padding: 0;
 }
-.sheet-scroll > .viewport, .sheet-list > .viewport {
+.sheet-scroll > .viewport, .sheet-list > .viewport, .scroll-pane.sheet-scroll.bottom-sheet-scroll > .viewport {
   -fx-background-color: transparent;
+}
+
+.bottom-sheet-scroll > .handle > .grab, .bottom-sheet > .pinned-row > .handle > .grab {
+  -fx-min-width: 32px;
+  -fx-max-width: 32px;
+  -fx-min-height: 4px;
+  -fx-max-height: 4px;
+  -fx-background-color: -color-on-surface-variant;
+  -fx-background-radius: 2px;
+}
+.bottom-sheet-scroll > .footer, .bottom-sheet > .pinned-row > .footer {
+  -fx-spacing: 10px;
+  -fx-padding: 16px 20px 8px 20px;
+  -fx-background-color: -color-surface-container-low;
+}
+
+.bottom-sheet-scroll > .surface {
+  -fx-background-color: -color-surface-container-low;
+  -fx-background-radius: 28px 28px 0 0;
+}
+.bottom-sheet-scroll > .viewport > * > .bottom-sheet {
+  -fx-background-color: transparent;
+}
+.bottom-sheet-scroll > .handle {
+  -fx-background-color: -color-surface-container-low, -color-surface-container-low, -color-surface-container-low;
+  -fx-background-insets: -7.082926645px 15.7142857143px 0 15.7142857143px, -7.7743530094px 18.8571428571px 0 18.8571428571px, -8px 22px 0 22px;
+  -fx-background-radius: 6px;
 }
 
 /* Page sheet */

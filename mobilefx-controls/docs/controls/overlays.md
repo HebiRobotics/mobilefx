@@ -56,6 +56,16 @@ new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modul
 page.setBottomSheet(new BottomSheet("Nearby modules").detents(Detent.height(96), Detent.MEDIUM, Detent.LARGE));
 ```
 
+The style classes, stylesheets, and accent of a `BottomSheet` apply to all of the sheet, so `dark-scheme` makes one sheet dark. Its surface, handle, and footer stay in place in the scroll pane around the content. That pane has the sheet's style classes too, which gives one sheet its own look:
+
+```css
+.bottom-sheet-scroll.my-sheet > .surface { -fx-background-color: -color-surface-container; }
+.bottom-sheet-scroll.my-sheet > .handle > .grab { -fx-background-color: -color-primary; }
+.bottom-sheet-scroll.my-sheet > .footer { -fx-background-color: -color-surface-container; }
+```
+
+A rule for the content alone starts with `.bottom-sheet.my-sheet`. One with only `.my-sheet` also applies to the pane, whose corners are not round. On Android, `> .handle` has the color of the surface as well, since it hides the content that scrolls under it.
+
 ## A page in a sheet
 
 `MobileRoot.showSheet(page)` shows a whole page over the app, such as its settings, as SwiftUI's sheet with a NavigationStack in it. The page gets a `Shell`, so its top app bar, pushes, dialogs, and sheets work as in the app. The form follows the window:

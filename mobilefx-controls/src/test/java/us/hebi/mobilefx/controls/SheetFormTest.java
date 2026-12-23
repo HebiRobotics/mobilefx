@@ -8,18 +8,25 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.controls.BottomSheet.Sizing;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -223,6 +230,126 @@ public class SheetFormTest {
         });
     }
 
+    // UIKit's sheet scrolls its content under them, Compose's below its handle
+    @FxTest
+    public void cornersAndHandleStayWhileTheContentScrolls() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
+                    String at = platform + " " + size[0] + " x " + size[1];
+                    var shell = shell(platform, size[0], size[1]);
+                    var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+                    bottomSheet.show(shell);
+                    bottomSheet.setSelectedDetent(Detent.LARGE);
+                    settle(shell);
+                    var grab = scroll(shell).lookup(".grab");
+                    var before = Nodes.sceneBounds(grab);
+                    scroll(shell).setVvalue(1);
+                    FxTester.layoutPulse(shell.getScene());
+                    assertTrue(Scrolling.getOffset(scroll(shell)) > 0, at + " scrolls");
+                    assertEquals(before, Nodes.sceneBounds(grab), at + " handle");
+                    assertTrue(cornerRadius(shell) > 0, at + " corners");
+                }
+            }
+        });
+    }
+
+    // only the content goes past its end, on iOS with the finger and on Android stretched
+    @FxTest
+    public void staysInPlaceWhileTheContentIsPulledPastItsEnd() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
+                FxTester.runAndWait(() -> {
+                    String at = platform + " " + size[0] + " x " + size[1];
+                    var shell = shell(platform, size[0], size[1]);
+                    MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                    var label = new Label("Last");
+                    var bottomSheet = sheet(1500, Detent.LARGE).content(label).footer(new Button("Done"));
+                    bottomSheet.show(shell);
+                    FxTester.layoutPulse(shell.getScene());
+                    FxTester.advance(Duration.seconds(2));
+                    var scroll = scroll(shell);
+                    scroll.setVvalue(1);
+                    FxTester.layoutPulse(shell.getScene());
+                    var before = inPlace(scroll);
+                    double last = Nodes.sceneBounds(label).getMinY();
+                    double x = size[0] / 2;
+                    Touch.press(shell.getScene(), x, 500);
+                    for (double y = 490; y >= 200; y -= 10) {
+                        Touch.drag(shell.getScene(), x, y);
+                    }
+                    FxTester.layoutPulse(shell.getScene());
+                    assertNotEquals(last, Nodes.sceneBounds(label).getMinY(), 0.5, at + " the content moves");
+                    assertEquals(before, inPlace(scroll), at);
+                    Touch.release(shell.getScene(), x, 200);
+                });
+            }
+        }
+    }
+
+    // each time in another scroll pane
+    @FxTest
+    public void showsItsHandleAndFooterAgain() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var shell = shell(platform, 393, 852);
+                var bottomSheet = sheet(1500, Detent.LARGE).footer(new Button("Done"));
+                bottomSheet.show(shell);
+                settle(shell);
+                var first = scroll(shell);
+                var before = inPlace(first);
+                bottomSheet.hide();
+                settle(shell);
+                assertNull(scroll(shell), platform + " gone");
+                bottomSheet.show(shell);
+                settle(shell);
+                assertNotSame(first, scroll(shell), platform.name());
+                assertEquals(before, inPlace(scroll(shell)), platform + " again");
+
+                bottomSheet.footer(new Button("One"), new Button("Two"));
+                settle(shell);
+                assertEquals(2, scroll(shell).lookupAll(".footer .button").size(), platform + " a new footer while it shows");
+                bottomSheet.hide();
+                settle(shell);
+
+                var page = shell.getCurrentPage();
+                for (int i = 0; i < 2; i++) {
+                    page.setBottomSheet(bottomSheet);
+                    settle(shell);
+                    assertSame(scroll(shell), bottomSheet.getHandle().getParent(), platform + " docked");
+                    assertSame(scroll(shell), bottomSheet.getFooter().getParent(), platform + " docked");
+                    page.setBottomSheet(null);
+                    settle(shell);
+                }
+            }
+        });
+    }
+
+    private static List<Bounds> inPlace(ScrollPane scroll) {
+        return Stream.of(".surface", ".grab", ".footer", ".footer .button").map(part -> Nodes.sceneBounds(scroll.lookup(part))).toList();
+    }
+
+    @FxTest
+    public void fullScreenHasNoCornersAndNoGrabber() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(393, 852);
+            var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            settle(shell);
+            var grab = (Region) scroll(shell).lookup(".grab");
+            assertNotEquals(Color.TRANSPARENT, grab.getBackground().getFills().getFirst().getFill());
+            // styled in the pulse after the one that laid out the new size
+            resize(shell, 852, 393);
+            settle(shell);
+            assertEquals(0, cornerRadius(shell));
+            assertEquals(Color.TRANSPARENT, grab.getBackground().getFills().getFirst().getFill());
+            resize(shell, 393, 852);
+            settle(shell);
+            assertTrue(cornerRadius(shell) > 0);
+        });
+    }
+
     // also the status bar's strip and what shows beside the keyboard's round corners
     @FxTest
     public void scrimCoversTheWindowWithTheKeyboard() {
@@ -311,10 +438,14 @@ public class SheetFormTest {
     }
 
     private static Shell shell(double width, double height) {
+        return shell(MobileOs.IOS, width, height);
+    }
+
+    private static Shell shell(MobileOs platform, double width, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), width, height);
-        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         // a phone's landscape has no status bar
         shell.safeAreaProperty().set(new Insets(height < 480 ? 0 : 24, 0, 20, 0));
@@ -337,11 +468,12 @@ public class SheetFormTest {
         FxTester.layoutPulse(shell.getScene());
     }
 
-    // of the card's viewport, else of the sheet
+    private static double cornerRadius(Shell shell) {
+        return corners(shell).getTopLeftHorizontalRadius();
+    }
+
     private static CornerRadii corners(Shell shell) {
-        boolean card = scroll(shell).getPseudoClassStates().contains(PseudoClass.getPseudoClass("card"));
-        var surface = (Region) scroll(shell).lookup(card ? ".viewport" : ".bottom-sheet");
-        return surface.getBackground().getFills().getFirst().getRadii();
+        return ((Region) scroll(shell).lookup(".surface")).getBackground().getFills().getFirst().getRadii();
     }
 
     private static ScrollPane scroll(Shell shell) {

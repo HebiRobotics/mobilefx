@@ -1,0 +1,140 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.InvalidationListener;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What stays in place in a {@link BottomSheet}'s scroll pane while its content scrolls or is pulled past the end, as in
+ * UIKit and Compose. The surface is under the viewport, the handle over its top, and the footer over its bottom. The pane's
+ * {@link ScrollingScrollPaneSkin} shows it.
+ *
+ * @author Florian Enner
+ * @since 23 Dec 2026
+ */
+final class SheetFrame {
+
+    SheetFrame(BottomSheet sheet, ScrollPane pane) {
+        this.sheet = sheet;
+        this.pane = pane;
+        surface.getStyleClass().add("surface");
+        headerSurface.getStyleClass().add("header-surface");
+        headerSurface.setManaged(false);
+        headerSurface.setMouseTransparent(true);
+        headerSurface.setClip(headerClip);
+        // over the content, and read before it
+        sheet.getHandle().setViewOrder(-1);
+        sheet.getStyleClass().addListener(styled);
+        sheet.getStylesheets().addListener(styled);
+        takeStyle();
+    }
+
+    /**
+     * Once the pane no longer shows the sheet, which the app may keep
+     */
+    void release() {
+        sheet.getStyleClass().removeListener(styled);
+        sheet.getStylesheets().removeListener(styled);
+        // a skin that comes later leaves the sheet alone
+        pane.getProperties().remove(SheetFrame.class);
+        if (children != null) {
+            remove(children);
+        }
+    }
+
+    // The sheet's style classes, stylesheets, and accent on the pane as well, for the parts beside the sheet and the
+    // overlays that their buttons show
+    private void takeStyle() {
+        var classes = new ArrayList<>(sheet.getStyleClass());
+        classes.removeIf("bottom-sheet"::equals);
+        styleClasses = take(pane.getStyleClass(), styleClasses, classes);
+        var sheets = new ArrayList<>(sheet.getStylesheets());
+        sheets.remove(MobileTheme.accentSheet(sheet));
+        stylesheets = take(pane.getStylesheets(), stylesheets, sheets);
+        MobileTheme.copyAccent(sheet, pane);
+    }
+
+    // in place of those taken before, without what the pane has itself
+    private static List<String> take(List<String> list, List<String> taken, List<String> wanted) {
+        wanted.removeIf(each -> list.contains(each) && !taken.contains(each));
+        if (!wanted.equals(taken)) {
+            list.removeAll(taken);
+            list.addAll(wanted);
+        }
+        return wanted;
+    }
+
+    void show(ObservableList<Node> children, Region viewport) {
+        this.children = children;
+        children.addAll(children.indexOf(viewport), List.of(surface, sheet.getHandle()));
+        children.addAll(children.indexOf(viewport) + 1, List.of(headerSurface, sheet.getFooter()));
+    }
+
+    void remove(ObservableList<Node> children) {
+        children.removeAll(surface, sheet.getHandle(), headerSurface, sheet.getFooter());
+        sheet.placeRows();
+    }
+
+    void layOut(Region viewport) {
+        if (sheet.getHandle().getParent() != surface.getParent()) {
+            // another pane shows the sheet by now
+            return;
+        }
+        double x = viewport.getLayoutX();
+        double y = viewport.getLayoutY();
+        surface.resizeRelocate(x, y, viewport.getWidth(), viewport.getHeight());
+        x += sheet.snappedLeftInset();
+        double width = viewport.getWidth() - sheet.snappedLeftInset() - sheet.snappedRightInset();
+        var handle = sheet.getHandle();
+        handle.resizeRelocate(x, y + sheet.snappedTopInset(), width, sheet.snapSizeY(handle.prefHeight(width)));
+        var footer = sheet.getFooter();
+        if (footer.isManaged()) {
+            // its surface down through the sheet's padding for the safe area, or the content would show below it
+            double height = sheet.snapSizeY(footer.prefHeight(width)) + sheet.snappedBottomInset();
+            footer.resizeRelocate(x, y + viewport.getHeight() - height, width, height);
+        }
+    }
+
+    // [viewport px] where a sticky header pins: below the handle, as Compose's content ends there, or at the sheet's top
+    // under the grabber, as in UIKit
+    double top(Region viewport, boolean android) {
+        var handle = sheet.getHandle();
+        return !android || handle.getParent() != surface.getParent() ? 0
+                : handle.getLayoutY() + handle.getHeight() - viewport.getLayoutY();
+    }
+
+    // [px] of the round corners that a header at the sheet's top reaches into
+    double topRadius(boolean android) {
+        var background = surface.getBackground();
+        return android || background == null || background.getFills().isEmpty() ? 0
+                : background.getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
+    }
+
+    // UIKit's pinned header hides the rows behind it. The fill stays at the sheet's top while the next header pushes the
+    // pinned one up, so that its round corners stay on the sheet's.
+    void layOutHeader(Region viewport, Region header) {
+        double height = header.isVisible() ? Math.max(0, header.getLayoutY() + header.getHeight() - viewport.getLayoutY()) : 0;
+        headerSurface.resizeRelocate(viewport.getLayoutX(), viewport.getLayoutY(), viewport.getWidth(), height);
+        headerClip.setWidth(viewport.getWidth());
+        headerClip.setHeight(height);
+    }
+
+    private final BottomSheet sheet;
+    private final ScrollPane pane;
+    private final Region surface = new Region();
+    private final Region headerSurface = new Region();
+    private final Rectangle headerClip = new Rectangle();
+    // of the pane, null before its skin
+    private ObservableList<Node> children;
+    private final InvalidationListener styled = obs -> takeStyle();
+    // of the sheet, on the pane
+    private List<String> styleClasses = List.of();
+    private List<String> stylesheets = List.of();
+
+}

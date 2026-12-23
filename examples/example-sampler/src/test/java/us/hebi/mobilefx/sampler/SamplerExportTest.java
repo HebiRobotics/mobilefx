@@ -99,7 +99,7 @@ public class SamplerExportTest {
         var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
         var styles = checks.subList(0, SamplerExport.STYLES.size());
         var kinds = checks.subList(SamplerExport.STYLES.size(), checks.size());
-        var button = FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button"));
+        var button = FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button"));
         FxTester.runAndWait(() -> {
             assertEquals(SamplerExport.STYLES, styles.stream().map(CheckBox::getUserData).toList());
             assertEquals(List.of(true, false, false, false), styles.stream().map(CheckBox::isSelected).toList());
@@ -192,7 +192,7 @@ public class SamplerExportTest {
         boolean turning = SamplerExport.turns;
         SamplerExport.turns = true;
         try {
-            zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+            zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
         } finally {
             SamplerExport.turns = turning;
             FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(host.getOrientationLocks()::add));
@@ -270,7 +270,7 @@ public class SamplerExportTest {
     public void exportsALandscapeDemoTurnedOnTheDesktop() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
-        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).getScene().getRoot().lookup(".footer .button")));
 
         FxTester.runAndWait(() -> assertEquals("393.0x852.0", root.getScene().getWidth() + "x" + root.getScene().getHeight()));
         try (var file = new ZipFile(zip.toFile())) {
@@ -291,7 +291,7 @@ public class SamplerExportTest {
     public void skipsALandscapeDemoWhenThePhoneDoesNotTurn() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
-        var button = FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button"));
+        var button = FxTester.runAndWait(() -> (Button) showSheet(root).getScene().getRoot().lookup(".footer .button"));
         boolean turning = SamplerExport.turns;
         SamplerExport.turns = true;
         Path zip;
@@ -322,7 +322,7 @@ public class SamplerExportTest {
                 opened.add(page.getTopAppBar().getTitle());
             }
         }));
-        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).getScene().getRoot().lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var pages = file.stream().map(ZipEntry::getName).map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
@@ -348,7 +348,7 @@ public class SamplerExportTest {
         CatalogTest.open(split, "Buttons");
         FxTester.waitForEvents();
         assertNotNull(FxTester.runAndWait(split::getDetail));
-        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).getScene().getRoot().lookup(".footer .button")));
 
         double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
         int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
@@ -383,7 +383,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(false);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
         FxTester.runAndWait(() -> assertFalse(last.isShowing()));
 
         assertFalse(CATALOG_DEMOS.isEmpty());
@@ -416,7 +416,7 @@ public class SamplerExportTest {
             var root = startAndroidDark(system, new Insets(59, 0, 34, 0));
             var sheet = showSheet(root);
             FxTester.runAndWait(() -> check(sheet, "Screen").setSelected(true));
-            var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+            var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
             FxTester.runAndWait(() -> {
                 var bars = (SystemBarsPreview) root.lookup(".system-bars-preview");
                 assertTrue(bars.isNavigationBarVisible(), system + " live again");
@@ -458,7 +458,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var names = file.stream().map(ZipEntry::getName).toList();
@@ -518,7 +518,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
 
         try (var file = new ZipFile(zip.toFile())) {
             var entry = file.stream().filter(e -> e.getName().startsWith("screen/ios-light/settings")).findFirst().orElseThrow();
@@ -544,7 +544,7 @@ public class SamplerExportTest {
             check(sheet, "System bars").setSelected(false);
             check(sheet, "Test pages").setSelected(true);
         });
-        export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
 
         var again = showSheet(root);
         FxTester.runAndWait(() -> {
@@ -569,7 +569,7 @@ public class SamplerExportTest {
             check(sheet, "Screen").setSelected(true);
             check(sheet, "System bars").setSelected(true);
         });
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".footer .button")));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.getScene().getRoot().lookup(".footer .button")));
         assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), "live again");
 
         try (var file = new ZipFile(zip.toFile())) {

@@ -9,6 +9,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -16,9 +17,9 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -196,7 +197,22 @@ public class BottomSheet extends VBox implements Overlay {
         selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE_LARGE.getStyleClass());
         titleLabel.setWrapText(true);
-        getChildren().addAll(new StackPane(grab), titleLabel);
+        handle.getStyleClass().add("handle");
+        handle.setAlignment(Pos.CENTER);
+        handle.getChildren().add(grab);
+        getChildren().addAll(handle.place, titleLabel);
+        footer.getStyleClass().add("footer");
+        footer.setManaged(false);
+        footer.setVisible(false);
+        // the surface of an iPhone's card rounds its bottom with a fill that reaches above the footer
+        var clip = new Rectangle();
+        clip.widthProperty().bind(footer.widthProperty());
+        clip.heightProperty().bind(footer.heightProperty());
+        footer.setClip(clip);
+        // also where they are not in the sheet
+        handle.disableProperty().bind(disableProperty());
+        footer.disableProperty().bind(disableProperty());
+        placeRows();
     }
 
     public BottomSheet(String title) {
@@ -384,32 +400,36 @@ public class BottomSheet extends VBox implements Overlay {
      * reader.
      */
     public BottomSheet footer(Node... buttons) {
-        getChildren().remove(footer);
-        footer = buttonRow("footer", buttons);
-        // the surface of an iPhone's card rounds its bottom with a fill that reaches above the footer
-        var clip = new Rectangle();
-        clip.widthProperty().bind(footer.widthProperty());
-        clip.heightProperty().bind(footer.heightProperty());
-        footer.setClip(clip);
-        getChildren().add(footer);
+        fill(footer, buttons);
+        footer.setManaged(true);
+        footer.setVisible(true);
+        if (!getChildren().contains(footer.place)) {
+            getChildren().add(footer.place);
+        }
         return this;
     }
 
     private static HBox buttonRow(String styleClass, Node... buttons) {
-        var row = new HBox(buttons);
+        var row = new HBox();
         row.getStyleClass().add(styleClass);
+        fill(row, buttons);
+        return row;
+    }
+
+    private static void fill(HBox row, Node... buttons) {
+        row.getChildren().setAll(buttons);
         for (Node button : buttons) {
             HBox.setHgrow(button, Priority.ALWAYS);
             if (button instanceof Region region) {
                 region.setMaxWidth(Double.MAX_VALUE);
             }
         }
-        return row;
     }
 
     // before the footer, which stays last
     private void append(Node node) {
-        getChildren().add(footer == null ? getChildren().size() : getChildren().indexOf(footer), node);
+        int last = getChildren().indexOf(footer.place);
+        getChildren().add(last < 0 ? getChildren().size() : last, node);
     }
 
     /**
@@ -588,9 +608,15 @@ public class BottomSheet extends VBox implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
+    // the one that shows this sheet as its content, not one further up
+    private ModalSheet modal() {
+        var sheet = ModalSheet.of(this);
+        return sheet != null && sheet.getContent() == this ? sheet : null;
+    }
+
     // from the shown sheet, which knows their heights, else the whole sheet's or the last one
     Detent largestDetent() {
-        var sheet = ModalSheet.of(this);
+        var sheet = modal();
         if (sheet != null) {
             return sheet.largestDetent();
         }
@@ -610,41 +636,97 @@ public class BottomSheet extends VBox implements Overlay {
     // as tall as its sheet's viewport while that fills the screen
     @Override
     protected double computeMinHeight(double width) {
-        var sheet = ModalSheet.of(this);
+        var sheet = modal();
         return Math.max(super.computeMinHeight(width), sheet == null ? 0 : sheet.fillHeight());
     }
 
-    // the footer at the bottom of a sheet taller than its content, and its surface down through the sheet's padding for
-    // the safe area. Otherwise the content would show through under it (a sheet with two detents, on the S20)
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        if (footer != null) {
-            footer.setLayoutY(Math.max(footer.getLayoutY(), snapPositionY(getHeight() - snappedBottomInset() - footer.getHeight())));
-            footer.resize(footer.getWidth(), snapSizeY(getHeight() - footer.getLayoutY()));
+        var sheet = modal();
+        if (sheet != null) {
+            sheet.pinFooter();
         }
-        pinFooter();
     }
 
-    // up from its place at the end of the sheet to the bottom of its visible part, :content-under while content runs
-    // on under it
-    void pinFooter() {
-        if (footer == null) {
-            return;
-        }
-        var sheet = ModalSheet.of(this);
-        double up = sheet == null ? 0 : sheet.hiddenBelow();
-        footer.setTranslateY(-up);
-        footer.pseudoClassStateChanged(CONTENT_UNDER, up >= 0.5);
+    Region getHandle() {
+        return handle;
     }
 
+    Region getFooter() {
+        return footer;
+    }
+
+    // back into the sheet, those that no SheetFrame shows
+    void placeRows() {
+        for (var row : List.of(handle, footer)) {
+            if (row.getParent() == null) {
+                row.setTranslateY(0);
+                row.pseudoClassStateChanged(ModalSheet.CONTENT_UNDER, false);
+                row.place.getChildren().add(row);
+            }
+        }
+    }
+
+    // A row that stays while the sheet's content scrolls. It shows in the sheet's SheetFrame, and its place keeps it free
+    // in the content. The place shows the row itself in a sheet without a SheetFrame, such as one in a page.
+    private static final class PinnedRow extends HBox {
+
+        PinnedRow() {
+            place.getStyleClass().add("pinned-row");
+        }
+
+        @Override
+        public void requestLayout() {
+            super.requestLayout();
+            // null in the super constructor
+            if (place != null) {
+                place.requestLayout();
+            }
+        }
+
+        private final Pane place = new Pane() {
+
+            @Override
+            public Orientation getContentBias() {
+                return PinnedRow.this.getContentBias();
+            }
+
+            @Override
+            protected double computePrefWidth(double height) {
+                return PinnedRow.this.prefWidth(height);
+            }
+
+            @Override
+            protected double computeMinHeight(double width) {
+                return PinnedRow.this.minHeight(width);
+            }
+
+            @Override
+            protected double computePrefHeight(double width) {
+                return PinnedRow.this.prefHeight(width);
+            }
+
+            @Override
+            protected void layoutChildren() {
+                for (var row : getChildren()) {
+                    row.resizeRelocate(0, 0, getWidth(), getHeight());
+                }
+            }
+
+        };
+
+    }
+
+    private final PinnedRow handle = new PinnedRow();
+    private final PinnedRow footer = new PinnedRow();
     private final Label titleLabel = new Label();
     private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.CONTENT);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
     private final ObjectProperty<Sizing> sizing = new SimpleObjectProperty<>(this, "sizing", Sizing.FORM) {
         @Override
         protected void invalidated() {
-            var sheet = ModalSheet.of(BottomSheet.this);
+            var sheet = modal();
             if (sheet != null) {
                 sheet.sizingChanged();
             }
@@ -655,11 +737,9 @@ public class BottomSheet extends VBox implements Overlay {
     private IconButton closeButton;
     private HBox header;
     private Node headerAction;
-    private HBox footer;
     private ScrollPane scrollArea;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
-    private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
     private static final String CHOICE = "choice";
     private static final String LEADING_CLOSE = "leading-close";
 

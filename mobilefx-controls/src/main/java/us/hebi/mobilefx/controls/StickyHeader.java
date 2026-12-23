@@ -35,8 +35,9 @@ final class StickyHeader {
 
     /**
      * @param top [viewport px] of what shows of the content, such as above the viewport under a bar that scrolled away
+     * @param radius [px] of the round corners there, 0 without
      */
-    void update(Node content, Region viewport, double top) {
+    void update(Node content, Region viewport, double top, double radius) {
         Label header = null;
         double next = Double.NaN;
         if (content instanceof Parent parent) {
@@ -58,7 +59,7 @@ final class StickyHeader {
             }
         }
         pin(header, header == null ? 0 : header.getHeight() - header.snappedTopInset(), viewport.getLayoutY() + next,
-                viewport.getLayoutX(), viewport.getLayoutY() + top, viewport.getWidth());
+                viewport.getLayoutX(), viewport.getLayoutY() + top, viewport.getWidth(), radius);
     }
 
     /**
@@ -102,11 +103,11 @@ final class StickyHeader {
                 }
             }
         }
-        pin(header, height, flow.getLayoutY() + next, x, flow.getLayoutY(), width);
+        pin(header, height, flow.getLayoutY() + next, x, flow.getLayoutY(), width, 0);
     }
 
     // at y, unless the next header at next pushes it up, in the skin's coordinates
-    private void pin(Label header, double height, double next, double x, double y, double width) {
+    private void pin(Label header, double height, double next, double x, double y, double width, double radius) {
         pinned.setVisible(header != null);
         if (header == null) {
             return;
@@ -120,10 +121,13 @@ final class StickyHeader {
         // pushed up by the next header
         double pushed = Double.isNaN(next) ? 0 : Math.min(0, next - y - height);
         pinned.resizeRelocate(x, y + pushed, width, height);
-        // the part pushed out by the next header would cover a bar above the list
-        clip.setY(-pushed);
+        // the part pushed out by the next header would cover a bar above the list, and its text the outside of a round
+        // corner, up to where the corner's curve is above the text's start
+        double inside = Math.max(0, radius - pinned.snappedLeftInset());
+        double corner = radius - Math.sqrt(radius * radius - inside * inside);
+        clip.setY(corner - pushed);
         clip.setWidth(width);
-        clip.setHeight(height + pushed);
+        clip.setHeight(Math.max(0, height + pushed - corner));
         pinned.setClip(pushed < 0 ? clip : null);
     }
 
