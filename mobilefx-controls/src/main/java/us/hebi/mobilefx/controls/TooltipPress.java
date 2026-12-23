@@ -39,6 +39,8 @@ final class TooltipPress {
         scene.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
         scene.addEventFilter(MouseEvent.MOUSE_RELEASED, press::released);
         scene.addEventFilter(MouseEvent.MOUSE_CLICKED, press::swallow);
+        // another gesture took over the touch, such as a scroll
+        scene.addEventFilter(Gestures.CANCELED, event -> press.end());
     }
 
     private TooltipPress() {
@@ -74,8 +76,7 @@ final class TooltipPress {
             return;
         }
         hide();
-        longPress.stop();
-        owner = null;
+        end();
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -91,21 +92,29 @@ final class TooltipPress {
         swallow(event);
         // a finger that moves is scrolling, not pressing
         if (owner != null && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
-            longPress.stop();
-            owner = null;
+            end();
         }
     }
 
     private void released(MouseEvent event) {
         swallow(event);
-        longPress.stop();
-        owner = null;
+        end();
         if (inScene != null) {
             hideLater.start(SHOWN_AFTER_RELEASE);
         }
     }
 
+    // keeps no node, which would keep its whole page after it left
+    private void end() {
+        longPress.stop();
+        owner = null;
+        target = null;
+        start = null;
+    }
+
     private void show() {
+        // the CANCELED below ends the press
+        var owner = this.owner;
         if (owner == null || owner.getScene() == null || !(owner.getProperties().get(TOOLTIP_KEY) instanceof Tooltip tooltip)) {
             return;
         }
@@ -189,7 +198,7 @@ final class TooltipPress {
 
     private final PauseTransition longPress = new PauseTransition(Gestures.LONG_PRESS);
     private final Delay hideLater = new Delay(this::hide);
-    // the node with the tooltip and the one the finger went down on
+    // the node with the tooltip and the one the finger went down on, null after the press
     private Node owner;
     private Node target;
     private Point2D start;
