@@ -232,7 +232,8 @@ final class PageSheet extends FullScreenCover {
         card.setScaleX(scale);
         card.setScaleY(scale);
         double way = fades ? 0 : !isMaterial() ? way() : covers ? getHeight() * MATERIAL_SLIDE : 0;
-        card.setTranslateY((1 - shown) * way);
+        // by whole pixels, else 1 px lines flicker
+        card.setTranslateY(card.snapPositionY((1 - shown) * way));
     }
 
     // [px] from its place to below the screen

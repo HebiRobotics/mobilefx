@@ -6,6 +6,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -216,7 +218,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                         motion.stop();
                         motion = null;
                         motionEnd = null;
-                        origin = scroll.getTranslateY() - pixels;
+                        origin = moved.get() - pixels;
                         if (!material) {
                             // one caught while it fades with cross-fade shows whole
                             scroll.setOpacity(1);
@@ -531,9 +533,9 @@ class ModalSheet extends StackPane implements LayerEntry {
             // only fades
             scrim.setOpacity(0);
             scroll.setOpacity(0);
-            scroll.setTranslateY(rest() + (Motion.isCrossFade(this) ? 0 : area.getHeight() * OPEN_SLIDE));
+            moved.set(rest() + (Motion.isCrossFade(this) ? 0 : area.getHeight() * OPEN_SLIDE));
             play(this::placeShown, new Timeline(
-                    new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), rest(), Motion.ENTER),
+                    new KeyFrame(Motion.SHEET_OPEN, new KeyValue(moved, rest(), Motion.ENTER),
                             new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
                     scrimFrame(1, Motion.SCRIM_IN)));
         } else {
@@ -585,18 +587,18 @@ class ModalSheet extends StackPane implements LayerEntry {
         } else if (spring != null) {
             // Compose's ModalBottomSheet: a released drag flings it to Hidden on its DefaultSpatial spring, and a
             // hide() uses its hideMotionSpec, FastEffects
-            slide(scroll.getTranslateY(), sheetHeight(), dragged ? fingerPixelsPerSecond : 0, spring, 0, this::remove);
+            slide(moved.get(), sheetHeight(), dragged ? fingerPixelsPerSecond : 0, spring, 0, this::remove);
         } else if (dragged) {
             // the sheet slides out of the screen while the dialog's dim fades, as in BottomSheetBehavior
-            var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, area.getWidth(), area.getHeight());
+            var settle = Motion.settleDuration(scroll.getHeight() - moved.get(), fingerPixelsPerSecond, area.getWidth(), area.getHeight());
             play(this::remove, new Timeline(
-                    new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
+                    new KeyFrame(settle, new KeyValue(moved, scroll.getHeight(), Motion.QUINTIC_OUT)),
                     scrimFrame(0, Motion.SCRIM_OUT)));
         } else {
             double down = fades ? 0 : area.getHeight() * CLOSE_SLIDE;
             play(this::remove, new Timeline(
                     new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(scroll.opacityProperty(), 0, Motion.SHEET_CLOSING),
-                            new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + down, Motion.SHEET_CLOSING)),
+                            new KeyValue(moved, moved.get() + down, Motion.SHEET_CLOSING)),
                     scrimFrame(0, Motion.SCRIM_OUT)));
         }
         closed();
@@ -762,7 +764,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     // it
     private void place(double progress) {
         double down = travel() - progress * way();
-        scroll.setTranslateY(down);
+        moved.set(down);
         double lowest = travel() - rest(smallestDetent());
         scrim.setOpacity(lowest > 0 ? Math.max(0, Math.min(1, (travel() - down) / lowest)) : 1);
     }
@@ -770,7 +772,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     private void placeShown() {
         scrim.setOpacity(1);
         scroll.setOpacity(1);
-        scroll.setTranslateY(rest());
+        moved.set(rest());
         scroll.setScaleX(1);
         scroll.setScaleY(1);
     }
@@ -788,7 +790,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     // [px] down to where it shows, which the scrim follows, without motion
     private void moveTo(double down) {
         if (material) {
-            scroll.setTranslateY(down);
+            moved.set(down);
         } else {
             progress.set((travel() - down) / way());
         }
@@ -814,7 +816,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             placeShown();
         } else if (spring == null) {
             var settle = Motion.settleDuration(down - to, pixelsPerSecond, area.getWidth(), area.getHeight());
-            play(this::placeShown, new Timeline(new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), to, Motion.QUINTIC_OUT),
+            play(this::placeShown, new Timeline(new KeyFrame(settle, new KeyValue(moved, to, Motion.QUINTIC_OUT),
                     new KeyValue(scroll.opacityProperty(), 1, Motion.QUINTIC_OUT),
                     new KeyValue(scrim.opacityProperty(), 1, Motion.QUINTIC_OUT))));
         } else {
@@ -854,7 +856,7 @@ class ModalSheet extends StackPane implements LayerEntry {
 
     private void slid(double down) {
         // stops at its top where the spring overshoots, which Compose's verticalScaleUp covers by stretching the sheet
-        scroll.setTranslateY(Math.max(0, down));
+        moved.set(Math.max(0, down));
         double eased = dimCurve.interpolate(0.0, 1.0, Math.min(1, slide.getCurrentTime().toSeconds() / dimSeconds));
         scrim.setOpacity(dimFrom + (dimTo - dimFrom) * eased);
     }
@@ -1111,7 +1113,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (detent.equals(at)) {
             return;
         }
-        double down = scroll.getTranslateY();
+        double down = moved.get();
         // [px/s] of a sheet on its way, such as while it comes up
         double pixelsPerSecond = material || motion != progress ? 0 : -progress.getVelocity() * way();
         if (motion != null) {
@@ -1198,13 +1200,13 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         double height = sheetHeight();
         if (detent == BottomSheet.Detent.CONTENT) {
-            return fillsScreen() ? Math.max(0, height - contentHeight()) : 0;
+            return fillsScreen() ? snappedRest(height - contentHeight()) : 0;
         }
         if (detent != BottomSheet.Detent.MEDIUM) {
             double above = detent.getHeight();
             if (isForm()) {
                 // as high as the height, without the safe area (measured on the iPad)
-                return Math.max(0, height - above);
+                return snappedRest(height - above);
             }
             if (floats() && (!docked || dockedBottom() >= screenHeight() - 0.5)) {
                 // UIKit's custom detent on an iPhone: a card as high as the height plus the home indicator's safe
@@ -1217,7 +1219,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                 // on a dock not ending at the screen's bottom a card as high as the height, as UIKit's is never shorter
                 above += CARD_INSETS[0];
             }
-            return Math.max(0, height - above);
+            return snappedRest(height - above);
         }
         double screen = area.getHeight();
         double medium;
@@ -1243,7 +1245,12 @@ class ModalSheet extends StackPane implements LayerEntry {
             // isBottomSheetPartiallyExpandedDeterministicEnabled
             medium = Math.min(screen / 2, height / 2);
         }
-        return Math.max(0, height - medium);
+        return snappedRest(height - medium);
+    }
+
+    // on a whole pixel, as the viewport's clip, below which a row of the content would show
+    private double snappedRest(double down) {
+        return scroll.snapPositionY(Math.max(0, down));
     }
 
     /**
@@ -1355,6 +1362,13 @@ class ModalSheet extends StackPane implements LayerEntry {
     private double keyboard;
     // the scene's focus owner when it was shown, until it has gone
     private final FocusReturn focusReturn = new FocusReturn();
+    // [px] down as the finger or the motion has it. The sheet shows on the nearest whole pixel, else 1 px lines flicker
+    private final DoubleProperty moved = new SimpleDoubleProperty() {
+        @Override
+        protected void invalidated() {
+            scroll.setTranslateY(scroll.snapPositionY(get()));
+        }
+    };
     // on the way in or out, also for the tests
     Animation motion;
     private SpringTransition progress;

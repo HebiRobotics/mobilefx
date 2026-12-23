@@ -169,13 +169,14 @@ class FullScreenCover extends StackPane {
     void place(double shown) {
         double height = root.getLayer(MobileRoot.Layer.FULL_SCREEN).getHeight();
         double clamped = Math.max(0, Math.min(1, shown));
+        // by whole pixels, else 1 px lines flicker
         if (fades) {
             setOpacity(clamped);
         } else if (material) {
             setOpacity(clamped);
-            setTranslateY((1 - shown) * height * MATERIAL_SLIDE);
+            setTranslateY(snapPositionY((1 - shown) * height * MATERIAL_SLIDE));
         } else {
-            setTranslateY((1 - shown) * height);
+            setTranslateY(snapPositionY((1 - shown) * height));
         }
     }
 

@@ -3,8 +3,10 @@ package us.hebi.mobilefx.controls;
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.PixelReader;
 import javafx.scene.layout.Region;
@@ -12,17 +14,22 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.transform.Transform;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's handle and iOS's sticky header stay inside of a BottomSheet's round corners
+ * A BottomSheet lies on whole pixels of the device at rest. Its viewport clips to whole pixels, so on a part of one a row
+ * of the content showed below an iPhone's card. All sheets and showFullScreen move by whole pixels, and Android's handle
+ * and iOS's sticky header stay inside of the round corners
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -32,6 +39,157 @@ public class SheetPixelsTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxTester.startOrAttach();
+    }
+
+    @FxTest
+    public void restsOnWholePixels() throws Exception {
+        var off = new ArrayList<String>();
+        for (var detents : List.of(List.of(Detent.MEDIUM, Detent.LARGE), List.of(Detent.MEDIUM), List.of(Detent.CONTENT),
+                List.of(Detent.height(240.3), Detent.LARGE), List.of(Detent.height(240.3), Detent.CONTENT))) {
+            for (double content : new double[]{217.3, 1500.3}) {
+                for (boolean docked : new boolean[]{false, true}) {
+                    check(MobileOs.IOS, 393, 852, 3, docked, content, detents, off);
+                    check(MobileOs.IOS, 1210, 834, 2, docked, content, detents, off);
+                    check(MobileOs.IOS, 834, 1210, 2, docked, content, detents, off);
+                    check(MobileOs.ANDROID, 360, 780, 3, docked, content, detents, off);
+                    check(MobileOs.ANDROID, 411, 891, 2.625, docked, content, detents, off);
+                }
+            }
+        }
+        assertEquals(List.of(), off);
+    }
+
+    // every step of a slow drag, of the springs, and on the way out, else 1 px lines flicker. The sheet moves as long as
+    // one that does not snap, and is nowhere more than a pixel off it. The windows are whole at both scales too.
+    @FxTest
+    public void movesByWholePixels() throws Exception {
+        var off = new ArrayList<String>();
+        for (double scale : new double[]{3, 2.625}) {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double[] size : new double[][]{{392, 848}, {832, 896}}) {
+                    for (var kind : Kind.values()) {
+                        if (kind == Kind.PAGE && platform == MobileOs.ANDROID && size[0] > 600) {
+                            // grows and shrinks by a scale, as a dialog
+                            continue;
+                        }
+                        String what = platform + " " + size[0] + " at " + scale + " " + kind;
+                        var steps = steps(platform, size[0], size[1], scale, kind, true);
+                        for (int i = 0; i < steps.size(); i++) {
+                            for (double at : steps.get(i)) {
+                                if (Math.abs(at - Math.rint(at)) > 0.001) {
+                                    off.add(what + " step " + i + ": " + at);
+                                }
+                            }
+                        }
+                        if (kind == Kind.DETENTS) {
+                            // its detents snap too
+                            continue;
+                        }
+                        var free = steps(platform, size[0], size[1], scale, kind, false);
+                        for (int i = 0; i < free.size(); i++) {
+                            assertArrayEquals(free.get(i), steps.get(i), 1, what + " step " + i);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), off);
+    }
+
+    private enum Kind {LARGE, VIEWS, DETENTS, PAGE, SIDE, FULL_SCREEN}
+
+    // [device px] of the sheet's edges in each frame as it comes up, returns from a slow drag, and goes with one, none once
+    // it has gone
+    private static List<double[]> steps(MobileOs platform, double width, double height, double scale, Kind kind, boolean snaps) throws Exception {
+        var shell = shell(platform, width, height, scale);
+        return FxTester.runAndWait(() -> {
+            var scene = shell.getScene();
+            var root = (MobileRoot) scene.getRoot();
+            if (kind == Kind.VIEWS && platform == MobileOs.ANDROID) {
+                MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
+            }
+            scene.getPreferences().setReducedMotion(false);
+            var content = new Region();
+            content.setMinHeight(1500.3);
+            String moving = ".sheet-scroll";
+            var parts = List.of(".surface", ".handle", ".footer");
+            Runnable hide = null;
+            switch (kind) {
+                case PAGE -> {
+                    var page = new Page("Page", new ScrollPane(content));
+                    root.showSheet(page);
+                    hide = () -> root.hideSheet(page);
+                    moving = ".sheet-card";
+                    parts = List.of();
+                }
+                case FULL_SCREEN -> {
+                    root.showFullScreen(content);
+                    hide = () -> root.hideFullScreen(content);
+                    moving = ".full-screen-cover";
+                    parts = List.of();
+                }
+                case SIDE -> {
+                    var side = new SideSheet("Side", new StackPane());
+                    side.show(shell);
+                    hide = side::hide;
+                    side.getPanel().setId("moving");
+                    moving = "#moving";
+                    parts = List.of();
+                }
+                default -> {
+                    var sheet = new BottomSheet("Sheet").content(content).footer(new Button("Done"))
+                            .detents(kind == Kind.DETENTS ? new Detent[]{Detent.height(240.3), Detent.LARGE} : new Detent[]{Detent.LARGE});
+                    sheet.show(shell);
+                    hide = sheet::hide;
+                }
+            }
+            var sheet = (Region) root.lookup(moving);
+            sheet.setSnapToPixel(snaps);
+            var nodes = new ArrayList<Node>(List.of(sheet));
+            for (var part : parts) {
+                nodes.add(sheet.lookup(part));
+            }
+            boolean sideways = kind == Kind.SIDE;
+            var steps = new ArrayList<double[]>();
+            Runnable step = () -> {
+                FxTester.advance(Duration.millis(16));
+                steps.add(sheet.getScene() == null ? new double[0] : nodes.stream().map(Nodes::sceneBounds)
+                        .mapToDouble(bounds -> scale * (sideways ? bounds.getMinX() : bounds.getMinY())).toArray());
+            };
+            Runnable toRest = () -> {
+                for (int i = 0; i < 90; i++) {
+                    step.run();
+                }
+            };
+            toRest.run();
+            for (double pixels : new double[]{41.3, 600}) {
+                var bounds = Nodes.sceneBounds(sheet);
+                double x = bounds.getMinX() + 40;
+                double y = bounds.getMinY() + 150;
+                Touch.press(scene, x, y);
+                // slower where only the steps count
+                double way = pixels > 100 ? 23.7 : 0.7;
+                for (double moved = 0; moved < pixels; moved += way) {
+                    double at = 12 + moved;
+                    Touch.drag(scene, sideways ? x + at : x, sideways ? y : y + at);
+                    step.run();
+                }
+                // a finger that rests before it lifts
+                for (int i = 0; i < 20; i++) {
+                    step.run();
+                }
+                Touch.release(scene, sideways ? x + 12 + pixels : x, sideways ? y : y + 12 + pixels);
+                toRest.run();
+            }
+            assertEquals(kind == Kind.FULL_SCREEN || kind == Kind.PAGE && platform == MobileOs.ANDROID, sheet.getScene() != null, "only the back button closes Android's");
+            hide.run();
+            toRest.run();
+            assertNull(sheet.getScene());
+            scene.getWindow().setRenderScaleX(1);
+            scene.getWindow().setRenderScaleY(1);
+            scene.getWindow().hide();
+            return steps;
+        });
     }
 
     // Android's strip that hides the content under the handle stays inside of the round corners and covers the content's
@@ -183,6 +341,44 @@ public class SheetPixelsTest {
         params.setTransform(Transform.scale(scale, scale));
         params.setViewport(new Rectangle2D(0, 0, shell.getScene().getWidth() * scale, shell.getScene().getHeight() * scale));
         return shell.getScene().getRoot().snapshot(params, null).getPixelReader();
+    }
+
+    private static void check(MobileOs platform, double width, double height, double scale, boolean docked, double contentHeight,
+                              List<Detent> detents, List<String> off) throws Exception {
+        var shell = shell(platform, width, height, scale);
+        var content = new Region();
+        content.setMinHeight(contentHeight);
+        var sheet = new BottomSheet("Sheet").content(content).footer(new Button("Done")).detents(detents.toArray(Detent[]::new));
+        FxTester.runAndWait(() -> {
+            if (docked) {
+                shell.getCurrentPage().setBottomSheet(sheet);
+            } else {
+                sheet.show(shell);
+            }
+        });
+        for (var detent : detents) {
+            FxTester.runAndWait(() -> sheet.setSelectedDetent(detent));
+            FxTester.waitForEvents();
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var scroll = (ScrollPane) ModalSheet.of(sheet).lookup(".sheet-scroll");
+                for (var part : List.of(".viewport", ".surface", ".footer")) {
+                    var bounds = Nodes.sceneBounds(scroll.lookup(part));
+                    for (double y : new double[]{bounds.getMinY() * scale, bounds.getMaxY() * scale}) {
+                        if (Math.abs(y - Math.rint(y)) > 0.001) {
+                            off.add(platform + " " + width + " x " + height + (docked ? " docked " : " ") + contentHeight + " " + detents
+                                    + " at " + detent + ": " + part + " " + y);
+                        }
+                    }
+                }
+            });
+        }
+        // the one stage of every test
+        FxTester.runAndWait(() -> {
+            shell.getScene().getWindow().setRenderScaleX(1);
+            shell.getScene().getWindow().setRenderScaleY(1);
+            shell.getScene().getWindow().hide();
+        });
     }
 
     private static Shell shell(MobileOs platform, double width, double height, double scale) throws Exception {
