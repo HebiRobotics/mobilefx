@@ -3,6 +3,7 @@ android | Dialogs and snackbars + alert | opened
 android | Dialogs and snackbars + choice dialog | opened
 android | Dialogs and snackbars + context menu | opened
 android | Dialogs and snackbars + menu | opened
+android | Dialogs and snackbars + page in a sheet | opened
 android | Dialogs and snackbars + popup | opened
 android | Dialogs and snackbars + prompt | opened
 android | Dialogs and snackbars + sheet with detents | opened
@@ -34,6 +35,7 @@ ios | Dialogs and snackbars + context menu | clip | .scene-menu .context-menu Me
 ios | Dialogs and snackbars + context menu | opened
 ios | Dialogs and snackbars + menu | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Dialogs and snackbars + menu | opened
+ios | Dialogs and snackbars + page in a sheet | opened
 ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
 ios | Dialogs and snackbars + sheet with detents | opened

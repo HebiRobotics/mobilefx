@@ -56,6 +56,25 @@ new BottomSheet("Modules").detents(Detent.MEDIUM, Detent.LARGE).scrollArea(modul
 page.setBottomSheet(new BottomSheet("Nearby modules").detents(Detent.height(96), Detent.MEDIUM, Detent.LARGE));
 ```
 
+## A page in a sheet
+
+`MobileRoot.showSheet(page)` shows a whole page over the app, such as its settings, as SwiftUI's sheet with a NavigationStack in it. The page gets a `Shell`, so its top app bar, pushes, dialogs, and sheets work as in the app. The form follows the window:
+
+| Window | iOS | Android |
+|---|---|---|
+| narrower than 600 px | a sheet up to the status bar | the whole window, as a full-screen dialog |
+| at least 600 px wide and 480 px high | a card in the middle, 580 px wide and up to 660 px high | a dialog in the middle, 560 px wide and up to 660 px high |
+| lower than 480 px | the whole window | the whole window |
+
+When the window changes, for example on a rotation, the page moves to the other form and keeps its state. A close button is the navigation of the page's top app bar while the sheet shows. An app's own navigation stays, and that page closes the sheet with `hideSheet(page)`. Back and Escape first go back in the sheet's shell, then close the sheet. A tap on the scrim closes it, and so does a drag down on iOS when the page is scrolled to its top. The phone keeps the orientation lock and the screen-on of the page below unless the sheet's page sets its own. It takes both as they are when the sheet opens.
+
+`showSheet(page, onHidden)` runs `onHidden` once the sheet has gone. `MobileRoot.showFullScreen` covers the whole root in every window instead.
+
+```java
+var root = MobileRoot.of(button);
+root.showSheet(settingsPage, this::applySettings);
+```
+
 ## ActionSheet
 
 A choice among a few actions for what the user just did. On iOS it is UIAlertController's action sheet of iOS 27. `show(button)` presents it as a popover pointing at the button, 240 pt wide and without Cancel. It grows out of the arrow and shrinks back into it while fading. A tap outside or back dismisses it. With `setCentered(true)` it shows without a source, as the alert's card in the middle of the screen. The card has the title, the message and the actions as stacked capsules, with Cancel last. It zooms in from 120 % and fades, as the alert does. Under Reduce Motion both only fade.

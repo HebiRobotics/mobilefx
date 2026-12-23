@@ -50,17 +50,17 @@ import java.util.Objects;
 
 /**
  * Root of the scene. It holds the app as its content, usually a {@link Shell}. Above the content it has one layer
- * each for full-screen content ({@link #showFullScreen}), sheets, dialogs, popovers, snackbars, menus, and tooltips,
- * in that order. A layer is unmanaged and so a layout root of its own. An overlay that shows, moves, or resizes never
- * lays out the content, and the content never lays out an overlay. An empty layer has no background and is not
- * picked, so a touch goes through to the content. A control finds its root with {@link #of}. A sheet, dialog,
- * popover, or snackbar shown from a node without a root throws. Escape closes the overlay shown last, as
- * {@link #back} does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text
- * control have a layer between the snackbars and the menus ({@link SelectionHandles}). The lens over its text has a
- * layer above the others ({@link Magnifier}). Each has one set of nodes for the root. What draws as the system's
- * has the topmost layer ({@link #showSystemOverlay}). With -mobile-tooltips false a long press shows no tooltip
- * below the root.
- * {@link #overlayShowingProperty} tells an app when to hide a native view drawn above the scene.
+ * each for full-screen content ({@link #showFullScreen}) and pages in a sheet ({@link #showSheet}), sheets, dialogs,
+ * popovers, snackbars, menus, and tooltips, in that order. A layer is unmanaged and so a layout root of its own. An
+ * overlay that shows, moves, or resizes never lays out the content, and the content never lays out an overlay. An
+ * empty layer has no background and is not picked, so a touch goes through to the content. A control finds its root
+ * with {@link #of}. A sheet, dialog, popover, or snackbar shown from a node without a root throws. Escape closes the
+ * overlay shown last, as {@link #back} does, and a sheet or a dialog gives the focus back when it closes. The
+ * handles of the focused text control have a layer between the snackbars and the menus ({@link SelectionHandles}).
+ * The lens over its text has a layer above the others ({@link Magnifier}). Each has one set of nodes for the root.
+ * What draws as the system's has the topmost layer ({@link #showSystemOverlay}). With -mobile-tooltips false a long
+ * press shows no tooltip below the root. {@link #overlayShowingProperty} tells an app when to hide a native view
+ * drawn above the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -266,11 +266,39 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * Whether a full-screen content shows, false once it hides
+     * Whether a full-screen content shows, false once it hides. A page of {@link #showSheet} does not count.
      */
     public boolean isFullScreenShowing() {
         return layers.get(Layer.FULL_SCREEN).children().stream()
-                .anyMatch(node -> node instanceof FullScreenCover cover && cover.isShowing());
+                .anyMatch(node -> node instanceof FullScreenCover cover && !(cover instanceof PageSheet) && cover.isShowing());
+    }
+
+    /**
+     * Shows a page in a sheet with a close button, as SwiftUI's sheet with a NavigationStack in it. In a window at least
+     * 600 px wide it is a card in the middle, and a smaller one gets iOS's sheet or Android's full-screen dialog. In one
+     * lower than 480 px it covers the window. The form follows the window, and the page keeps its state. The page gets a
+     * {@link Shell} for its pushes, dialogs, and sheets. The close button is the navigation of its top app bar, unless the
+     * page has one already. Back goes back in the shell first, then closes the sheet.
+     */
+    public void showSheet(Page page) {
+        showSheet(page, null);
+    }
+
+    /**
+     * A page that shows already stays, with the new onHidden in place of the one it had
+     *
+     * @param onHidden runs once the sheet has gone, after its exit motion, null for none
+     */
+    public void showSheet(Page page, Runnable onHidden) {
+        PageSheet.show(this, page, onHidden);
+    }
+
+    public void hideSheet(Page page) {
+        for (Node node : layers.get(Layer.FULL_SCREEN).snapshot()) {
+            if (node instanceof PageSheet sheet && sheet.getPage() == page) {
+                sheet.hide();
+            }
+        }
     }
 
     /**

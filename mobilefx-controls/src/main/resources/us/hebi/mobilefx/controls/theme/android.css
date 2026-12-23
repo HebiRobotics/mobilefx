@@ -3306,7 +3306,7 @@ Text {
   -fx-effect: none;
 }
 
-.overlay .scrim, .rail-slot > .scrim {
+.overlay .scrim, .page-sheet > .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -4037,6 +4037,15 @@ Text {
   -fx-background-color: transparent;
 }
 
+/* Page sheet */
+.page-sheet > .sheet-card {
+  -fx-background-color: -color-surface;
+}
+.page-sheet:centered > .sheet-card {
+  -fx-background-radius: 28px;
+  -color-surface: -color-surface-container-high;
+}
+
 /* Empty state */
 .empty-state {
   -fx-alignment: center;
@@ -4070,7 +4079,7 @@ Text {
 }
 
 .top-app-bar {
-  transition: -fx-background-color 200ms ease-out;
+  transition: -fx-background-color 200ms ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {

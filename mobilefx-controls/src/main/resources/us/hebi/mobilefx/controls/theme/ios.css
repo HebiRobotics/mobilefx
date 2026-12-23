@@ -3412,7 +3412,7 @@ Text {
   -fx-effect: none;
 }
 
-.overlay .scrim, .rail-slot > .scrim {
+.overlay .scrim, .page-sheet > .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -4159,6 +4159,36 @@ Text {
   -fx-background-radius: 37px 37px 22px 22px;
 }
 
+/* Page sheet */
+.page-sheet > .sheet-card {
+  -fx-background-color: -color-surface;
+}
+.page-sheet:bottom > .sheet-card {
+  -fx-background-radius: 39px;
+}
+.page-sheet:bottom:resting > .sheet-card, .page-sheet:bottom:resting > .sheet-card > .shell > .frame {
+  -fx-background-radius: 0;
+  -fx-background-insets: 39px 0 0 0;
+}
+.page-sheet:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page, .page-sheet:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page > .top-app-bar {
+  -fx-background-radius: 39px 39px 0 0;
+}
+.page-sheet:centered > .sheet-card {
+  -fx-background-radius: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page-sheet:bottom, .page-sheet:centered {
+    -color-surface: #1c1c1e;
+    -color-surface-container-low: #2c2c2e;
+    -color-surface-container-highest: #3a3a3c;
+    -color-card-elevated: #3a3a3c;
+    -color-list-grouped-background: #1c1c1e;
+    -color-list-cell: #2c2c2e;
+    -color-edge-fade: rgba(28, 28, 30, 0);
+    -color-edge-fade-grouped: rgba(28, 28, 30, 0);
+  }
+}
 /* Empty state */
 .empty-state {
   -fx-alignment: center;
@@ -4192,7 +4222,7 @@ Text {
 }
 
 .top-app-bar {
-  transition: -fx-background-color 200ms ease-out;
+  transition: -fx-background-color 200ms ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {

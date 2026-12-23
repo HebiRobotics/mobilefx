@@ -127,6 +127,12 @@ class Chrome {
         frame.setLeft(railSlot);
     }
 
+    // off the page's scrollers, which outlive the shell of a page sheet
+    void release() {
+        edge.follow(null, null);
+        listEdge.follow(null, null);
+    }
+
     BorderPane getFrame() {
         return frame;
     }
@@ -368,7 +374,8 @@ class Chrome {
         frame.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
 
         var insets = shell.getAppliedSafeArea();
-        boolean none = insets == null || insets.equals(Insets.EMPTY);
+        // unknown, except in a page sheet, whose card may keep clear of all of it
+        boolean none = insets == null || insets.equals(Insets.EMPTY) && !PageSheet.holds(shell);
         // a page under the system bars takes the whole window. Its bars, a FAB, and its scroller's ends keep out of
         // them
         boolean under = !none && page.isExtendsUnderSystemBars();

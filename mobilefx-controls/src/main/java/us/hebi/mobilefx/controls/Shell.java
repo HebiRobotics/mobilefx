@@ -8,6 +8,7 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.ObjectBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -1114,12 +1115,13 @@ public class Shell extends StackPane {
     }
 
     /**
-     * The safe area of the shell above the node. For an empty one it is the system's, unless its root sits in a frame.
-     * Null for none.
+     * The safe area of the shell above the node. For an empty one it is the system's, unless its root sits in a frame,
+     * and in a page's sheet too. Null for none.
      */
     public static Insets safeArea(Node node) {
         var shell = of(node);
-        var own = shell != null ? shell.safeAreaProperty().get() : null;
+        // a page sheet's shell has only what the sheet leaves of the window's, which its overlays cover
+        var own = shell != null && !PageSheet.holds(shell) ? shell.safeAreaProperty().get() : null;
         var root = MobileRoot.of(node);
         boolean window = root == null || root.getParent() == null;
         return own == null || own.equals(Insets.EMPTY) && window ? MobileTheme.getSystemSafeArea() : own;
@@ -1216,7 +1218,7 @@ public class Shell extends StackPane {
     }
 
     // a detail beside its list goes back through the list's page
-    private static void clearBackButton(Page page) {
+    static void clearBackButton(Page page) {
         var navigation = page.getTopAppBar().getNavigation();
         if (navigation != null && navigation.getStyleClass().contains("back-button")) {
             page.getTopAppBar().setNavigation(null);
@@ -1463,6 +1465,23 @@ public class Shell extends StackPane {
         } catch (RuntimeException e) {
             logThrown("onHide", page, e);
         }
+    }
+
+    /**
+     * While iOS's pages slide over each other, also under a finger from the edge
+     */
+    BooleanBinding sliding() {
+        return pageDim.parentProperty().isNotNull();
+    }
+
+    // after it left with its sheet, so that its pages can show in another shell
+    void release() {
+        listen(getCurrentPage(), false);
+        while (!current.stack.isEmpty()) {
+            removeTop();
+        }
+        currentPage.set(null);
+        chrome.release();
     }
 
     private void removed(Page page) {

@@ -184,6 +184,10 @@ public class Scrolling {
         }
     }
 
+    boolean isHorizontal() {
+        return horizontal;
+    }
+
     Pull getPull() {
         return pull;
     }

@@ -1372,15 +1372,15 @@ class ModalSheet extends StackPane implements LayerEntry {
     // bottom and at large() up to 32 pt from the top. 32 pt is also the least margin in a small window, as the page
     // sheet's, which is 936 x 770. medium() is 438 of 782 pt at large() in landscape and 648.5 of 1158 in portrait, the
     // page sheet's there 655.67 of 1170.
-    private static final double FORM_WIDTH = 580;
-    private static final double FORM_HEIGHT = 660;
+    static final double FORM_WIDTH = 580;
+    static final double FORM_HEIGHT = 660;
     private static final double PAGE_WIDTH = 936;
     private static final double PAGE_HEIGHT = 770;
-    private static final double FORM_MARGIN = 32;
+    static final double FORM_MARGIN = 32;
     private static final double FORM_GAP = 20;
     private static final double FORM_MEDIUM = 0.56;
     // where a centered card stops above the keyboard (measured on the iPad)
-    private static final double FORM_KEYBOARD_TOP = 42;
+    static final double FORM_KEYBOARD_TOP = 42;
     // a drag that dismisses the sheet on iOS, as a share of its height at the smallest detent (a slow drag: large-only
     // 793 pt gone after 415, medium 440.3 pt after 230, not at 220.2), and a fling [px/s] that goes on to the next
     // detent, not measured

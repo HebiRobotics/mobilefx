@@ -1935,6 +1935,8 @@ $bottom-sheet-card-radius: $bottom-sheet-radius !default;
 $bottom-sheet-form-radius: 32px !default;
 $bottom-sheet-wide-radius: 37px !default;
 $bottom-sheet-wide-bottom-radius: 22px !default;
+// iOS's dark colors of a page in a sheet, by token
+$elevated-dark: () !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
@@ -2413,7 +2415,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-.overlay .scrim, .rail-slot > .scrim {
+.overlay .scrim, .page-sheet > .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -3504,6 +3506,55 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
+/* Page sheet */
+
+// The page's shell covers the card, whose radius also cuts the pages in the middle (PageSheet)
+.page-sheet {
+  > .sheet-card {
+    -fx-background-color: -color-surface;
+  }
+
+  // iOS's only, Android's covers the window
+  @if $ios {
+    &:bottom > .sheet-card {
+      -fx-background-radius: $bottom-sheet-radius;
+    }
+
+    // Only the page and its top app bar draw the corners. What is under them starts below as a plain rectangle, since each
+    // round surface of this size costs an iPhone fill rate.
+    &:bottom:resting > .sheet-card, &:bottom:resting > .sheet-card > .shell > .frame {
+      -fx-background-radius: 0;
+      -fx-background-insets: $bottom-sheet-radius 0 0 0;
+    }
+
+    &:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page {
+      &, > .top-app-bar {
+        -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
+      }
+    }
+  }
+
+  &:centered > .sheet-card {
+    -fx-background-radius: if($ios, $bottom-sheet-form-radius, $bottom-sheet-radius);
+    // the surface of Compose's basic dialog
+    @if not $ios {
+      -color-surface: -color-surface-container-high;
+    }
+  }
+}
+
+// UIKit's sheets are one level up (userInterfaceLevel elevated), which has lighter backgrounds in dark. On the sheet and
+// not on its card, since JavaFX 27 asks only a simple selector for its @media (SimpleSelector.applies).
+@if $ios {
+  @media (prefers-color-scheme: dark) {
+    .page-sheet:bottom, .page-sheet:centered {
+      @each $name, $value in $elevated-dark {
+        -color-#{$name}: $value;
+      }
+    }
+  }
+}
+
 /* Empty state */
 
 .empty-state {
@@ -3544,8 +3595,10 @@ $ios-safe-area-bottom: 34px !default;
   transition: -fx-background-color $motion-medium ease-out;
 }
 
+// A page sheet changes its radius alone. JavaFX 27 drops a background whose changed part has no transition when another part
+// has one (StyleableObjectProperty.applyComponents).
 .top-app-bar {
-  transition: -fx-background-color $motion-medium ease-out;
+  transition: -fx-background-color $motion-medium ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {

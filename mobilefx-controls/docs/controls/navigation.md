@@ -27,6 +27,8 @@ sizes.setOnDone(size -> {
 root.showFullScreen(sizes);
 ```
 
+`showSheet` shows a single page the same way, with a close button and in a form that fits the window. [Overlays](overlays.md#a-page-in-a-sheet) describes it.
+
 `showSystemOverlay` and `hideSystemOverlay` do the same for content that imitates the system UI above the app, such as the system bars in a screenshot, on a layer above all others. That layer only takes touches where the overlay picks them, such as the keys of 3-button navigation in a `SystemBarsPreview`, so the overlay needs `pickOnBounds` false. Back, the keyboard and `overlayShowingProperty()` ignore it.
 
 `applyKeyboard` is the single entry point for the software keyboard. It takes the keyboard's overlap of the scene as `MobileFx` reports it. In step with the system's animation it lifts a sheet above the keyboard, shortens a side sheet's body, pushes a popover up and lays out the app's overlays again. `keyboardOverlapProperty()` is how far the keyboard covers the root, also while the root moves. It is the overlap in scene pixels, not the keyboard's height. The iPad's floating keyboard gives 0, and the overlap includes the home indicator or navigation bar.
