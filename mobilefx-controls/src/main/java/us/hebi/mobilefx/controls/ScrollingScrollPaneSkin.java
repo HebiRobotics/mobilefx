@@ -49,6 +49,9 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         // Rebuilding the stock skin's viewport cache every scrolled frame costs the iPhone more than drawing the page,
         // and the S20 less (autoscrolling a page: iOS +5 to 12 fps without it, the S20 -3 to 7).
         cacheViewport();
+        if (touch) {
+            keepPressFromPan(control);
+        }
         // over the viewport, under the bars
         getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());
         registerChangeListener(control.vvalueProperty(), obs -> updateSticky());
@@ -67,6 +70,20 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         return control.getVbarPolicy() == ScrollBarPolicy.NEVER && control.getHbarPolicy() != ScrollBarPolicy.NEVER
                 ? Scrolling.installHorizontal(control)
                 : Scrolling.install(control);
+    }
+
+    // With INPUT_TOUCH the stock skin restarts its bar's animation in every pulse from a press until its viewport sees
+    // the release (startSBReleasedAnimation). A pager or a swipe back that took the drag consumes the release, and the
+    // page then asked for pulses at rest until the next tap on it. Only the stock pan needs that press, on a pane that
+    // Scrolling does not scroll.
+    private void keepPressFromPan(ScrollPane control) {
+        var viewport = viewport();
+        var press = viewport.getOnMousePressed();
+        viewport.setOnMousePressed(event -> {
+            if (!(control.getProperties().get(Scrolling.class) instanceof Scrolling)) {
+                press.handle(event);
+            }
+        });
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

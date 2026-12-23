@@ -21,6 +21,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.PopupWindow;
@@ -373,6 +374,30 @@ public class ShellBackTest {
             }
         }
         throw new AssertionError("no horizontal bar in " + scroll);
+    }
+
+    // the shell takes the release, which ends the stock ScrollPane skin's bar animation with touch input
+    @FxTest
+    public void pageRestsAfterASwipeBackThatStays() throws Exception {
+        assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
+        var shell = show();
+        var content = new Region();
+        content.setMinHeight(2000);
+        var pushed = page(new ScrollPane(content));
+        shell.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+        shell.push(pushed);
+        FxTester.finishTransitions();
+        long[] nanos = {0};
+        shell.nanoTime = () -> nanos[0];
+        fire(content, MouseEvent.MOUSE_PRESSED, 5);
+        for (double x = 15; x <= 105; x += 10) {
+            nanos[0] += TOUCH_NANOS;
+            fire(content, MouseEvent.MOUSE_DRAGGED, x);
+        }
+        nanos[0] += 150_000_000;
+        fire(content, MouseEvent.MOUSE_RELEASED, 105);
+        FxTester.settle(shell.getScene());
+        assertSame(pushed, shell.getCurrentPage(), "stays");
     }
 
     // the host's finger on a native view, whose swipe arrives as the mouse's
