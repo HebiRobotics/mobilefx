@@ -14,3 +14,6 @@ com.sun.glass.ui.monocle.MonocleTimer _stop() 67a4916e234cb880
 com.sun.javafx.font.freetype.FTFactory createGlyphLayout() 5e16be33c28f8f1b
 com.sun.javafx.font.freetype.FTFactory getFallbacks() 17b729e34fa650f6
 com.sun.prism.Graphics drawColorGlyph() 972eff3a43250b15
+com.sun.scenario.animation.AbstractPrimaryTimer debugNanos 7640aea2ce637302
+com.sun.scenario.animation.AbstractPrimaryTimer fixedPulseLength 0839dabea60b633e
+com.sun.scenario.animation.AbstractPrimaryTimer nanos() 04c38f8f27a5af27

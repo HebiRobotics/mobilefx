@@ -44,6 +44,7 @@ A desktop app runs until the user closes it. A phone app is put into the backgro
 
 - `MobileApplication` has `background()`, `foreground()`, `active()`, and `inactive()`. Save what must survive in `background()`. `stop()` may never be called on a phone.
 - Nothing runs in the background. There is no background service or fetch. iOS suspends the app soon after the user leaves it, and the app continues when the user comes back. On Android the process may keep running, but animations, an `AnimationTimer`, and layout pause until the app is visible again. `Platform.runLater` still runs.
+- Animations continue where they stopped. The time in the background does not count for a `Timeline`, a transition, or the `now` of an `AnimationTimer`. Compare `now` with `MobileFx.animationNanos()`. `System.nanoTime()` does not stop when the app goes into the background. For a stopwatch or anything else that has to count the time in the background, use `Instant.now()`. `System.nanoTime()` stops while the phone sleeps.
 - Android's back button or back gesture arrives at `MobileApplication.back(root)`, which by default closes the topmost overlay or pops a page.
 - Files go where the system lets the app write, which is `MobilePlatform.getSupportDirectory()`, `getCacheDirectory()`, and `getDocumentsDirectory()`. They do not go into `user.home` or the working directory.
 
