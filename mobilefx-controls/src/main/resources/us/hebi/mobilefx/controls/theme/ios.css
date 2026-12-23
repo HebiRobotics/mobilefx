@@ -6181,7 +6181,7 @@ Text {
   -fx-pref-height: 56px;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .content > .input {
-  -fx-padding: 10px 24px 0 24px;
+  -fx-padding: 10px 24px 20.33px 24px;
 }
 .scene-dialog.date-picker-dialog > .dialog-pane > .button-bar {
   -fx-padding: 0;

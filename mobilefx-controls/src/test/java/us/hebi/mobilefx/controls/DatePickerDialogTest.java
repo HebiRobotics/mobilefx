@@ -293,6 +293,25 @@ public class DatePickerDialogTest {
         });
     }
 
+    // UIAlertController's 20 pt between its fields and its buttons, here below the field's hint
+    @FxTest
+    public void iosInputKeepsClearOfTheButtons() throws Exception {
+        var page = page(MobileOs.IOS);
+        var dialog = FxTester.runAndWait(() -> new DatePickerDialog(LocalDate.of(2026, 10, 12)));
+        FxTester.runAndWait(() -> {
+            dialog.setDisplayMode(DatePickerDialog.DisplayMode.INPUT);
+            dialog.show(page.date, result -> {
+            });
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var hint = Nodes.sceneBounds(dialog.input.lookup(".footer"));
+            var ok = Nodes.sceneBounds(dialog.getDialogPane().lookupButton(ButtonType.OK));
+            assertEquals(20.33, ok.getMinY() - hint.getMaxY(), 0.7);
+            dialog.hide();
+        });
+    }
+
     private static Page page(MobileOs platform) throws Exception {
         var page = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
