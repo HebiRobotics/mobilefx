@@ -141,7 +141,7 @@ public class FxTester {
             MobileTheme.install();
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet());
+            Application.setUserAgentStylesheet(MobileTheme.Host.getStylesheet());
         });
     }
 

@@ -215,7 +215,7 @@ public final class MobileTheme {
      * warnings, and a stock dialog's own window keeps Modena's look. It is a URL, or a data: URI for iOS off Apple's
      * systems, where the theme's System font becomes the bundled Roboto. It is also a data: URI when the app sets a
      * font ({@link #setFontFamily}). The first call for Android, and for iOS off Apple's systems, loads that Roboto
-     * ({@link #loadFonts}). It uses the default text size. {@link #getStylesheet()} uses the system text size.
+     * ({@link #loadFonts}). It uses the default text size.
      */
     public static String getStylesheet(MobileOs platform) {
         String name = themeResource(platform);
@@ -238,13 +238,6 @@ public final class MobileTheme {
             case ANDROID -> "theme/android.css";
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
-    }
-
-    /**
-     * The stylesheet {@link #install} sets, for the platform and the system's text size
-     */
-    public static String getStylesheet() {
-        return themeSheet();
     }
 
     static double fontScale() {
@@ -726,6 +719,13 @@ public final class MobileTheme {
      * System features missing from JavaFX, passed on to the controls by mobilefx-host. Not for apps
      */
     public static final class Host {
+
+        /**
+         * The stylesheet {@link MobileTheme#install} sets, for the platform and the system's text size
+         */
+        public static String getStylesheet() {
+            return themeSheet();
+        }
 
         /**
          * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
