@@ -286,6 +286,9 @@ public final class MobileTheme {
                 throw new UncheckedIOException(e);
             }
         }
+        // Android's System font is also named Roboto and would replace the bundled one when it is first used.
+        // JavaFX keeps the bundled one if it is looked up before that.
+        Font.font("Roboto");
     }
 
     /**
