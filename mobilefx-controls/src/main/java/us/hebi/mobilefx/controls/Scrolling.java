@@ -1439,6 +1439,10 @@ public class Scrolling {
             clipped.setClip(null);
             clipped = null;
         }
+        if (clippedSheet != null) {
+            clippedSheet.setPulled(false);
+            clippedSheet = null;
+        }
         // Content cached by the app stays as it is. A skin's viewport goes back to the stock skin's cache.
         cached = node != null && (!node.isCache() || node != target.content()) ? node : null;
         if (cached != null) {
@@ -1449,7 +1453,10 @@ public class Scrolling {
         }
         // A viewport's own clip grows with it. Its parent's clip keeps what shows where the viewport's clip is at rest.
         var parent = node == null || node == target.content() || node.getClip() == null ? null : node.getParent();
-        if (parent != null && parent.getClip() == null) {
+        if (parent != null && parent.getClip() == null && parent.getProperties().get(SheetFrame.class) instanceof SheetFrame frame) {
+            clippedSheet = frame;
+            clippedSheet.setPulled(true);
+        } else if (parent != null && parent.getClip() == null) {
             var at = node.getClip().getBoundsInParent();
             var bounds = parent.getLayoutBounds();
             double minX = Math.min(bounds.getMinX(), node.getLayoutX() + at.getMinX());
@@ -2256,6 +2263,7 @@ public class Scrolling {
     private boolean wasCache;
     private CacheHint wasHint;
     private Parent clipped;
+    private SheetFrame clippedSheet;
     // stretches past an edge, see followTheme
     private boolean android;
     // see asTextField

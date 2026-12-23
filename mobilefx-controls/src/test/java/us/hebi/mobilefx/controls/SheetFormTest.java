@@ -10,6 +10,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -27,6 +28,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
@@ -387,6 +389,61 @@ public class SheetFormTest {
         }
     }
 
+    // at the bottom of a card and at the top, also while the color fades out
+    @FxTest
+    public void pressedRowStaysInsideTheCorners() throws Exception {
+        checkPress(MobileOs.IOS, 393, 852, true);
+        checkPress(MobileOs.IOS, 393, 852, false);
+        checkPress(MobileOs.IOS, 834, 980, true);
+        checkPress(MobileOs.IOS, 834, 980, false);
+        checkPress(MobileOs.ANDROID, 393, 852, false);
+    }
+
+    private static void checkPress(MobileOs platform, double width, double height, boolean bottom) throws Exception {
+        String at = platform + " " + width + (bottom ? " bottom" : " top");
+        // in a window, without one JavaFX runs no CSS transitions
+        var scene = FxTester.showScene(() -> shell(platform, width, height).getScene(), width, height);
+        FxTester.runAndWait(() -> {
+            var shell = (Shell) ((MobileRoot) scene.getRoot()).getContent();
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                rows.getChildren().add(new ListItem("Row " + i));
+            }
+            new BottomSheet().content(rows).detents(Detent.MEDIUM, Detent.LARGE).show(shell);
+            FxTester.settle(scene);
+            scroll(shell).setVvalue(0.5);
+            // the snapshots would show an old picture of it
+            scroll(shell).lookup(".viewport").setCache(false);
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
+            FxTester.settle(scene);
+
+            var card = card(shell);
+            // outside of the corner, and in the row, on Android beside the strip behind the handle
+            double y = bottom ? card.getMaxY() - 8 : card.getMinY() + 8;
+            var corner = new Point2D(card.getMinX() + 3, y);
+            var inside = new Point2D(card.getMinX() + (platform == MobileOs.IOS ? 100 : 14), y);
+            var row = (ListItem) rows.getChildren().stream().filter(node -> Nodes.sceneBounds(node).contains(inside)).findFirst().orElseThrow();
+            var before = colors(scene, corner, inside);
+            row.pseudoClassStateChanged(Gestures.ACTIVE, true);
+            FxTester.advance(Duration.millis(200));
+            var pressed = colors(scene, corner, inside);
+            assertEquals(before.get(0), pressed.get(0), at + " pressed");
+            assertNotEquals(before.get(1), pressed.get(1), at + " pressed");
+            row.pseudoClassStateChanged(Gestures.ACTIVE, false);
+            FxTester.advance(Duration.millis(100));
+            var fading = colors(scene, corner, inside);
+            assertEquals(before.get(0), fading.get(0), at + " fading");
+            assertNotEquals(before.get(1), fading.get(1), at + " fading");
+            FxTester.settle(scene);
+            assertEquals(before, colors(scene, corner, inside), at + " released");
+        });
+    }
+
+    private static List<Color> colors(Scene scene, Point2D... points) {
+        var pixels = scene.getRoot().snapshot(null, null).getPixelReader();
+        return Stream.of(points).map(point -> pixels.getColor((int) point.getX(), (int) point.getY())).toList();
+    }
+
     // and a TreeView and a TableView with its column header, without their frame. A selected row looks as on a page.
     @FxTest
     public void treeAndTableShowTheSheet() {
@@ -459,6 +516,109 @@ public class SheetFormTest {
                 assertEquals(0, ((Color) fill.getFill()).getOpacity(), message);
             }
         }
+    }
+
+    // through detents, a window that rotates or crosses 600 px, an app's own radius, and another theme
+    @FxTest
+    public void contentClipFollowsTheCorners() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(393, 852);
+            var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            settle(shell);
+            assertRoundClip(shell, "iPhone's card");
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            settle(shell);
+            assertRoundClip(shell, "iPhone at large");
+            resize(shell, 852, 393);
+            settle(shell);
+            assertPlainClip(scroll(shell), "full screen");
+            resize(shell, 834, 1210);
+            settle(shell);
+            assertRoundClip(shell, "form sheet");
+            resize(shell, 393, 852);
+            settle(shell);
+            assertRoundClip(shell, "iPhone in portrait");
+
+            var surface = scroll(shell).lookup(".surface");
+            surface.setStyle("-fx-background-radius: 5px 6px 7px 8px;");
+            settle(shell);
+            assertRoundClip(shell, "an app's radii");
+            surface.setStyle("-fx-background-radius: 0;");
+            settle(shell);
+            assertPlainClip(scroll(shell), "without a radius");
+            surface.setStyle(null);
+            shell.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            settle(shell);
+            assertRoundClip(shell, "Android's theme");
+
+            var pane = new ScrollPane(new Region());
+            ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(pane);
+            settle(shell);
+            assertPlainClip(pane, "outside of a sheet");
+        });
+    }
+
+    // a detent, a rotation, a new skin, and the sheet's end while its content is pulled past an end
+    @FxTest
+    public void contentClipReturnsAfterAPull() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(393, 852);
+            var bottomSheet = sheet(1500, Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            settle(shell);
+            pull(shell, -60);
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            settle(shell);
+            pull(shell, 0);
+            assertRoundClip(shell, "at large");
+            assertNull(scroll(shell).getClip());
+
+            pull(shell, 60);
+            resize(shell, 852, 393);
+            settle(shell);
+            pull(shell, 0);
+            assertPlainClip(scroll(shell), "full screen");
+            assertNull(scroll(shell).getClip());
+
+            pull(shell, 60);
+            resize(shell, 393, 852);
+            settle(shell);
+            assertInstanceOf(Rectangle.class, scroll(shell).lookup(".viewport").getClip());
+            scroll(shell).setSkin(new ScrollingScrollPaneSkin(scroll(shell)));
+            settle(shell);
+            assertRoundClip(shell, "a new skin");
+            assertNull(scroll(shell).getClip());
+
+            pull(shell, 60);
+            bottomSheet.hide();
+            settle(shell);
+            bottomSheet.show(shell);
+            settle(shell);
+            assertRoundClip(shell, "shown again");
+            assertNull(scroll(shell).getClip());
+        });
+    }
+
+    private static void pull(Shell shell, double past) {
+        Scrolling.install(scroll(shell)).bounce.set(past);
+        FxTester.layoutPulse(shell.getScene());
+    }
+
+    private static void assertRoundClip(Shell shell, String name) {
+        var surface = (Region) scroll(shell).lookup(".surface");
+        var radii = surface.getBackground().getFills().getFirst().getRadii();
+        assertTrue(radii.getTopLeftHorizontalRadius() > 0, name);
+        var clip = assertInstanceOf(Region.class, scroll(shell).lookup(".viewport").getClip(), name);
+        assertEquals(radii, clip.getBackground().getFills().getFirst().getRadii(), name);
+        assertEquals(surface.getLayoutBounds(), clip.getLayoutBounds(), name);
+    }
+
+    private static void assertPlainClip(ScrollPane pane, String name) {
+        var viewport = (Region) pane.lookup(".viewport");
+        var clip = assertInstanceOf(Rectangle.class, viewport.getClip(), name);
+        assertEquals(0, clip.getArcWidth(), name);
+        assertEquals(viewport.getLayoutBounds(), clip.getLayoutBounds(), name);
     }
 
     private static Color fill(Region region) {

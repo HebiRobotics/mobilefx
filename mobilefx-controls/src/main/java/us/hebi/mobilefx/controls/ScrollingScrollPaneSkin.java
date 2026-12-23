@@ -59,7 +59,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         super.install();
         if (getSkinnable().getProperties().get(SheetFrame.class) instanceof SheetFrame sheetFrame) {
             frame = sheetFrame;
-            frame.show(getChildren(), viewport());
+            frame.show(getChildren(), viewport(), viewportClip());
         }
     }
 

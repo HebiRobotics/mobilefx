@@ -4,7 +4,11 @@ import javafx.beans.InvalidationListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 import java.util.ArrayList;
@@ -24,6 +28,8 @@ final class SheetFrame {
         this.sheet = sheet;
         this.pane = pane;
         surface.getStyleClass().add("surface");
+        // the content's clip has the corners of the stylesheet
+        surface.backgroundProperty().addListener(obs -> pane.requestLayout());
         headerSurface.getStyleClass().add("header-surface");
         headerSurface.setManaged(false);
         headerSurface.setMouseTransparent(true);
@@ -45,6 +51,7 @@ final class SheetFrame {
         pane.getProperties().remove(SheetFrame.class);
         if (children != null) {
             remove(children);
+            children = null;
         }
     }
 
@@ -70,8 +77,10 @@ final class SheetFrame {
         return wanted;
     }
 
-    void show(ObservableList<Node> children, Region viewport) {
+    void show(ObservableList<Node> children, Region viewport, Rectangle viewportClip) {
         this.children = children;
+        this.viewport = viewport;
+        this.viewportClip = viewportClip;
         children.addAll(children.indexOf(viewport), List.of(surface, sheet.getHandle()));
         children.addAll(children.indexOf(viewport) + 1, List.of(headerSurface, sheet.getFooter()));
     }
@@ -79,16 +88,33 @@ final class SheetFrame {
     void remove(ObservableList<Node> children) {
         children.removeAll(surface, sheet.getHandle(), headerSurface, sheet.getFooter());
         sheet.placeRows();
+        setPulled(false);
+        // the round one is free for the next skin's viewport
+        viewport.setClip(viewportClip);
+    }
+
+    /**
+     * While the viewport is moved or stretched past an end, with its clip. The corners stay in place, as the pane's clip.
+     */
+    void setPulled(boolean pulled) {
+        if (pulled != this.pulled) {
+            this.pulled = pulled;
+            if (!pulled) {
+                pane.setClip(null);
+            }
+            clipContent();
+        }
     }
 
     void layOut(Region viewport) {
-        if (sheet.getHandle().getParent() != surface.getParent()) {
-            // another pane shows the sheet by now
+        if (children == null || sheet.getHandle().getParent() != surface.getParent()) {
+            // released, or another pane shows the sheet by now
             return;
         }
         double x = viewport.getLayoutX();
         double y = viewport.getLayoutY();
         surface.resizeRelocate(x, y, viewport.getWidth(), viewport.getHeight());
+        clipContent();
         x += sheet.snappedLeftInset();
         double width = viewport.getWidth() - sheet.snappedLeftInset() - sheet.snappedRightInset();
         var handle = sheet.getHandle();
@@ -101,6 +127,30 @@ final class SheetFrame {
         }
     }
 
+    // The content ends at the round corners of the surface. A Region, as a card's top and bottom ones differ. The skin's own
+    // clip where there are none, since a round one costs an offscreen pass per frame.
+    private void clipContent() {
+        var radii = radii();
+        boolean round = !radii.equals(CornerRadii.EMPTY);
+        double x = pulled ? viewport.getLayoutX() : 0;
+        double y = pulled ? viewport.getLayoutY() : 0;
+        if (!radii.equals(clipRadii)) {
+            clipRadii = radii;
+            roundClip.setBackground(new Background(new BackgroundFill(Color.BLACK, radii, null)));
+        }
+        roundClip.resizeRelocate(x, y, viewport.getWidth(), viewport.getHeight());
+        // it can be the clip of only one of them
+        viewport.setClip(round && !pulled ? roundClip : viewportClip);
+        if (pulled) {
+            pane.setClip(round ? roundClip : new Rectangle(x, y, viewport.getWidth(), viewport.getHeight()));
+        }
+    }
+
+    private CornerRadii radii() {
+        var background = surface.getBackground();
+        return background == null || background.getFills().isEmpty() ? CornerRadii.EMPTY : background.getFills().getFirst().getRadii();
+    }
+
     // [viewport px] where a sticky header pins: below the handle, as Compose's content ends there, or at the sheet's top
     // under the grabber, as in UIKit
     double top(Region viewport, boolean android) {
@@ -111,9 +161,7 @@ final class SheetFrame {
 
     // [px] of the round corners that a header at the sheet's top reaches into
     double topRadius(boolean android) {
-        var background = surface.getBackground();
-        return android || background == null || background.getFills().isEmpty() ? 0
-                : background.getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
+        return android ? 0 : radii().getTopLeftHorizontalRadius();
     }
 
     // UIKit's pinned header hides the rows behind it. The fill stays at the sheet's top while the next header pushes the
@@ -130,6 +178,12 @@ final class SheetFrame {
     private final Region surface = new Region();
     private final Region headerSurface = new Region();
     private final Rectangle headerClip = new Rectangle();
+    private final Region roundClip = new Region();
+    private CornerRadii clipRadii;
+    // the skin's own
+    private Region viewport;
+    private Rectangle viewportClip;
+    private boolean pulled;
     // of the pane, null before its skin
     private ObservableList<Node> children;
     private final InvalidationListener styled = obs -> takeStyle();

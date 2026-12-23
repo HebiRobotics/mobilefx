@@ -7,12 +7,17 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TreeView;
 import javafx.scene.image.PixelReader;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.transform.Scale;
 import javafx.scene.transform.Transform;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,6 +27,7 @@ import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -241,6 +247,209 @@ public class SheetPixelsTest {
                     shell.getScene().getWindow().setRenderScaleY(1);
                     shell.getScene().getWindow().hide();
                 });
+            }
+        }
+    }
+
+    // The content over the full width, rows in each state, and lists that scroll by themselves, also pulled past the end,
+    // where the viewport moves or stretches with its clip
+    @FxTest
+    public void contentStaysInTheCorners() throws Exception {
+        for (double scale : new double[]{3, 2.625}) {
+            checkContent(MobileOs.IOS, 392, 848, scale, "iPhone at large", Detent.LARGE);
+            checkContent(MobileOs.IOS, 392, 848, scale, "iPhone's card", Detent.MEDIUM, Detent.LARGE);
+            checkContent(MobileOs.IOS, 1208, 832, scale, "form sheet above the bottom", Detent.MEDIUM, Detent.LARGE);
+            checkContent(MobileOs.IOS, 1208, 832, scale, "form sheet in the middle", Detent.LARGE);
+            checkContent(MobileOs.ANDROID, 392, 848, scale, "Android", Detent.LARGE);
+        }
+    }
+
+    private static void checkContent(MobileOs platform, double width, double height, double scale, String name, Detent... detents) throws Exception {
+        var contents = new LinkedHashMap<String, BottomSheet>();
+        contents.put("red", new BottomSheet().content(red(new Region())));
+        contents.put("a red scroll area", new BottomSheet().scrollArea(red(new Region())));
+        contents.put("a red ListView", new BottomSheet().content(red(new ListView<>())));
+        contents.put("a red TreeView", new BottomSheet().content(red(new TreeView<>())));
+        contents.put("a red TableView", new BottomSheet().content(red(new TableView<>())));
+        for (String state : List.of("selected", "checked", "pressed", "swipe", "swipe pressed")) {
+            contents.put(state + " rows", new BottomSheet().content(rows(state)));
+        }
+        for (var each : contents.entrySet()) {
+            var shell = shell(platform, width, height, scale);
+            FxTester.runAndWait(() -> {
+                String what = name + " at " + scale + " with " + each.getKey();
+                var scene = shell.getScene();
+                each.getValue().detents(detents).show(shell);
+                FxTester.settle(scene);
+                var scroll = (ScrollPane) scene.getRoot().lookup(".sheet-scroll");
+                // as on an iPhone, a snapshot shows the cache of the frame before
+                scroll.lookup(".viewport").setCache(false);
+                scroll.setVvalue(0.5);
+                FxTester.settle(scene);
+                assertContentInCorners(shell, scroll, scale, what);
+                // from medium() the drag moves the sheet up instead
+                if (each.getKey().equals("red") && detents.length == 1) {
+                    scroll.setVvalue(1);
+                    scene.getPreferences().setReducedMotion(false);
+                    FxTester.settle(scene);
+                    var sheet = Nodes.sceneBounds(scroll.lookup(".surface"));
+                    double y = sheet.getMaxY() - 60;
+                    Touch.press(scene, sheet.getCenterX(), y);
+                    for (int i = 1; i <= 10; i++) {
+                        Touch.drag(scene, sheet.getCenterX(), y - 20 * i);
+                    }
+                    FxTester.layoutPulse(scene);
+                    var viewport = scroll.lookup(".viewport");
+                    assertFalse(viewport.getTransforms().isEmpty(), what + " pulled");
+                    assertContentInCorners(shell, scroll, scale, what + " pulled");
+                    Touch.release(scene, sheet.getCenterX(), y - 200);
+                }
+                scene.getWindow().setRenderScaleX(1);
+                scene.getWindow().setRenderScaleY(1);
+                scene.getWindow().hide();
+            });
+        }
+    }
+
+    private static void assertContentInCorners(Shell shell, ScrollPane scroll, double scale, String what) {
+        var surface = (Region) scroll.lookup(".surface");
+        var radii = surface.getBackground().getFills().getFirst().getRadii();
+        var sheet = Nodes.sceneBounds(surface);
+        int left = (int) Math.rint(sheet.getMinX() * scale);
+        int right = (int) Math.rint(sheet.getMaxX() * scale);
+        int top = (int) Math.rint(sheet.getMinY() * scale);
+        int bottom = (int) Math.rint(sheet.getMaxY() * scale);
+        var viewport = scroll.lookup(".viewport");
+        var with = pixels(shell, scale);
+        viewport.setVisible(false);
+        var without = pixels(shell, scale);
+        viewport.setVisible(true);
+        // over the sheet's middle, clear of the texts and the handle
+        var content = with.getColor(right - 2, (top + bottom) / 2);
+        for (boolean end : new boolean[]{false, true}) {
+            double radius = scale * (end ? radii.getBottomLeftHorizontalRadius() : radii.getTopLeftHorizontalRadius());
+            for (int y = 0; y < radius; y++) {
+                int row = end ? bottom - 1 - y : top + y;
+                for (int x = 0; x < radius; x++) {
+                    // from the corner's center to the pixel's nearest point
+                    if (Math.hypot(Math.max(0, radius - x - 1), Math.max(0, radius - y - 1)) < radius) {
+                        break;
+                    }
+                    for (int side : new int[]{left + x, right - 1 - x}) {
+                        assertTrue(share(without.getColor(side, row), with.getColor(side, row), content) < 0.2, what + " outside at " + side + ", " + row);
+                    }
+                }
+            }
+        }
+    }
+
+    private static Region red(Region content) {
+        content.setMinHeight(1500);
+        content.setStyle("-fx-background-color: red;");
+        return content;
+    }
+
+    private static Region rows(String state) {
+        var rows = new VBox();
+        for (int i = 0; i < 40; i++) {
+            var row = new ListItem("Row " + i);
+            row.setSelected(state.contains("selected"));
+            row.setCheckable(state.contains("checked"));
+            row.setChecked(state.contains("checked"));
+            row.pseudoClassStateChanged(Gestures.ACTIVE, state.contains("pressed"));
+            rows.getChildren().add(state.contains("swipe") ? new SwipeRow(row) : row);
+        }
+        return rows;
+    }
+
+    // Past an end the content moves or stretches under corners that stay in place, and has only one round clip, also after
+    // a layout in between. Then all is as before.
+    @FxTest
+    public void pulledContentMovesUnderTheCorners() throws Exception {
+        for (double scale : new double[]{3, 2.625}) {
+            checkPulled(MobileOs.IOS, 392, 848, scale, "iPhone's card", Detent.MEDIUM);
+            checkPulled(MobileOs.ANDROID, 392, 848, scale, "Android", Detent.LARGE);
+        }
+        checkPulled(MobileOs.IOS, 1208, 832, 3, "form sheet above the bottom", Detent.MEDIUM);
+        checkPulled(MobileOs.IOS, 1208, 832, 2.625, "form sheet in the middle", Detent.LARGE);
+    }
+
+    private static void checkPulled(MobileOs platform, double width, double height, double scale, String name, Detent detent) throws Exception {
+        var shell = shell(platform, width, height, scale);
+        FxTester.runAndWait(() -> {
+            var scene = shell.getScene();
+            var content = red(new Region());
+            // over the sheet's padding too
+            content.setStyle("-fx-background-color: red; -fx-background-insets: -100 0;");
+            new BottomSheet().content(content).detents(detent).show(shell);
+            FxTester.settle(scene);
+            var scroll = (ScrollPane) scene.getRoot().lookup(".sheet-scroll");
+            var viewport = scroll.lookup(".viewport");
+            viewport.setCache(false);
+            scroll.lookup(".handle").setVisible(false);
+            var clip = viewport.getClip();
+            var bounce = Scrolling.install(scroll).bounce;
+            // a press takes the theme's rubber band or stretch
+            Touch.press(scene, width / 2, height - 100);
+            Touch.release(scene, width / 2, height - 100);
+            for (double pull : new double[]{60, -60}) {
+                String what = name + " at " + scale + " by " + pull;
+                double moved = platform == MobileOs.IOS ? pull : 0;
+                scroll.setVvalue(pull > 0 ? 1 : 0);
+                FxTester.settle(scene);
+                assertMoved(shell, scroll, scale, 0, what + " before");
+                bounce.set(pull);
+                // the JVM draws a cache off under the stretch, see Scrolling.cache
+                viewport.setCache(false);
+                FxTester.layoutPulse(scene);
+                assertEquals(platform == MobileOs.ANDROID, viewport.getTransforms().getFirst() instanceof Scale, what);
+                assertMoved(shell, scroll, scale, moved, what);
+                assertInstanceOf(Rectangle.class, viewport.getClip(), what);
+                scroll.requestLayout();
+                FxTester.layoutPulse(scene);
+                assertMoved(shell, scroll, scale, moved, what + " after a layout");
+                assertInstanceOf(Rectangle.class, viewport.getClip(), what + " after a layout");
+                bounce.animateTo(Motion.BOUNCE, 0, 0);
+                FxTester.advance(Duration.millis(100));
+                assertNotEquals(0, bounce.getValue(), what);
+                assertMoved(shell, scroll, scale, platform == MobileOs.IOS ? bounce.getValue() : 0, what + " on the way back");
+                FxTester.settle(scene);
+                assertMoved(shell, scroll, scale, 0, what + " after");
+                assertSame(clip, viewport.getClip(), what + " after");
+                assertNull(scroll.getClip(), what + " after");
+            }
+            scene.getWindow().setRenderScaleX(1);
+            scene.getWindow().setRenderScaleY(1);
+            scene.getWindow().hide();
+        });
+    }
+
+    // [px] the red content is moved up by, with nothing but the surface's corners cut off
+    private static void assertMoved(Shell shell, ScrollPane scroll, double scale, double moved, String what) {
+        assertContentInCorners(shell, scroll, scale, what);
+        var surface = (Region) scroll.lookup(".surface");
+        var fill = surface.getBackground().getFills().getFirst();
+        var sheet = Nodes.sceneBounds(surface);
+        int left = (int) Math.rint(sheet.getMinX() * scale);
+        int right = (int) Math.rint(sheet.getMaxX() * scale);
+        int top = (int) Math.rint(sheet.getMinY() * scale);
+        int bottom = (int) Math.rint(sheet.getMaxY() * scale);
+        var pixels = pixels(shell, scale);
+        for (int row = top; row < bottom; row++) {
+            boolean end = row > (top + bottom) / 2;
+            double radius = scale * (end ? fill.getRadii().getBottomLeftHorizontalRadius() : fill.getRadii().getTopLeftHorizontalRadius());
+            double above = Math.max(0, radius - (end ? bottom - 1 - row : row - top));
+            // its edges may lie on a part of a pixel
+            boolean red = row > top - moved * scale + 1 && row < bottom - moved * scale - 2;
+            boolean clear = row < top - moved * scale - 2 || row > bottom - moved * scale + 1;
+            for (int x = 0; x < 60 * scale; x++) {
+                // from the corner's center to the pixel's farthest point
+                if ((red || clear) && Math.hypot(Math.max(0, radius - x), above) < Math.max(0.1, radius - 0.5)) {
+                    for (int side : new int[]{left + x, right - 1 - x}) {
+                        assertTrue(distance(red ? Color.RED : (Color) fill.getFill(), pixels.getColor(side, row)) < 0.02,
+                                what + (red ? " no content at " : " content at ") + (side - left) + ", " + (row - top) + ": " + pixels.getColor(side, row));
+                    }
+                }
             }
         }
     }
