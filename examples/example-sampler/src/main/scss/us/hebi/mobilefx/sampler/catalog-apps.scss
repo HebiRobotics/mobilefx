@@ -14,9 +14,16 @@
   -fx-padding: 0 16px 8px 16px;
 }
 
-/* in the list below the cards, at the cards' inset over its groups */
+/* The title of a section in the list below the cards, at the same inset as the cards. It is closer to its list than to
+   the content above. That is 22 px away, with the 8 px below the cards or a list */
 .app-section-title {
-  -fx-padding: 0 20px 0 20px;
+  -fx-padding: 14px 20px 0 20px;
+}
+.showcase {
+  -fx-padding: 0 0 16px 0;
+}
+.showcase > .list-group {
+  -fx-padding: 10px 16px 8px 16px;
 }
 .catalog-apps > .app-section-title {
   -fx-padding: 8px 4px 0 4px;

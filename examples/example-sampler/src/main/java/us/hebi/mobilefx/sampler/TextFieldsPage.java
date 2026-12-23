@@ -9,7 +9,6 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputMasks;
 import us.hebi.mobilefx.controls.InputTraits;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.SearchBar;
@@ -20,6 +19,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
@@ -32,7 +32,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class TextFieldsPage {
 
     static Region create() {
-        return joined(new ListSection("Text fields"), textInput(), new ListSection("Forms"), forms());
+        return joined(textInput(), group("Forms"), forms());
     }
 
     private static Region textInput() {

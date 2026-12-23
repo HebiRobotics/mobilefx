@@ -26,7 +26,7 @@ The library's own CSS properties that an app may set, 15 of them, with each them
 
 ### May change
 
-The properties the themes set for the controls' own use, 30 of them. They carry no compatibility promise and may change or go in any release.
+The properties the themes set for the controls' own use, 31 of them. They carry no compatibility promise and may change or go in any release.
 
 | Property | Values | Default | Inherits | Controls |
 |---|---|---|---|---|
@@ -55,6 +55,7 @@ The properties the themes set for the controls' own use, 30 of them. They carry 
 | `-mobile-tab-scrollable-min-width` | double | `0.0` (ios), `90.0` (android) | no | TabPane |
 | `-mobile-tab-scrollable-padding` | double | `0.0` (ios), `52.0` (android) | no | TabPane |
 | `-mobile-tap-to-value` | `true`, `false` | `false` | no | RangeSlider |
+| `-mobile-three-line-height` | double | `85.67` (ios), `88.0` (android) | no | ListItem |
 | `-mobile-track-gap` | double | `-13.0` (ios), `6.0` (android) | no | RangeSlider |
 | `-mobile-trailing-marks` | `true`, `false` | `true` | no |  |
 | `-mobile-value-gap` | double | `8.0` (ios), `0.0` (android) | no | Spinner |

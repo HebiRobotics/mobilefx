@@ -1,17 +1,19 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.beans.InvalidationListener;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
+import java.util.List;
+
 /**
- * The widest of a ComboBox's or ChoiceBox's items, for a box as wide as that ({@link BoxWidth#WIDEST}). It is
- * measured by a text of its own, so that the box keeps showing the selected item. It is measured again after the
- * items, the converter, or the font changed.
+ * The widest item of a ComboBox or ChoiceBox, for a box as wide as that ({@link BoxWidth#WIDEST}). The items are
+ * measured outside the box, so the box keeps showing the selected item. When the items change, only the added ones are
+ * measured. All of them are measured again after the widest one is removed or an item is updated, and when the converter
+ * or the font changes.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -19,7 +21,7 @@ import javafx.util.StringConverter;
 final class WidestItem<T> {
 
     /**
-     * @param onChange after the items changed, such as to measure the box again
+     * @param onChange called after the width may have changed, for example to measure the box again
      */
     WidestItem(Runnable onChange) {
         this.onChange = onChange;
@@ -48,20 +50,46 @@ final class WidestItem<T> {
         if (width < 0 || !font.equals(this.font) || converter != this.converter) {
             this.font = font;
             this.converter = converter;
-            width = 0;
-            if (items != null) {
-                var text = new Text();
-                text.setFont(font);
-                for (T item : items) {
-                    if (item instanceof Node || item instanceof SeparatorMenuItem) {
-                        continue;
-                    }
-                    text.setText(converter != null ? converter.toString(item) : item == null ? "" : item.toString());
-                    width = Math.max(width, text.getLayoutBounds().getWidth());
-                }
-            }
+            width = items != null ? widest(items) : 0;
         }
         return width;
+    }
+
+    private void itemsChanged(ListChangeListener.Change<? extends T> change) {
+        if (width < 0) {
+            onChange.run();
+            return;
+        }
+        double was = width;
+        boolean all = false;
+        while (!all && change.next()) {
+            if (change.wasUpdated()) {
+                all = true;
+            } else if (!change.wasPermutated()) {
+                all = widest(change.getRemoved()) >= width;
+                width = Math.max(width, widest(change.getAddedSubList()));
+            }
+        }
+        if (all) {
+            width = widest(items);
+        }
+        if (width != was) {
+            onChange.run();
+        }
+    }
+
+    private double widest(List<? extends T> items) {
+        double widest = 0;
+        if (!items.isEmpty()) {
+            for (T item : items) {
+                if (item instanceof Node || item instanceof SeparatorMenuItem) {
+                    continue;
+                }
+                String text = converter != null ? converter.toString(item) : item == null ? "" : item.toString();
+                widest = Math.max(widest, TextUtils.getWidth(font, text));
+            }
+        }
+        return widest;
     }
 
     private void forget() {
@@ -70,7 +98,7 @@ final class WidestItem<T> {
     }
 
     private final Runnable onChange;
-    private final InvalidationListener onItems = observable -> forget();
+    private final ListChangeListener<T> onItems = this::itemsChanged;
     private ObservableList<T> items;
     private Font font;
     private StringConverter<T> converter;

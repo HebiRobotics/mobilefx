@@ -7,8 +7,8 @@
   @include helpers.settings-tile("services-tile-", "pink", "blue", "teal", "indigo", "green");
 }
 
-.services-haptic-btn {
-  -fx-min-height: 40px;
-  -fx-background-radius: 10px;
-  -fx-font-weight: bold;
+// the surface of a group's rows. On iOS the group draws it
+.root:android .services-haptics {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
 }

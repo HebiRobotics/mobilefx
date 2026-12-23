@@ -27,7 +27,7 @@ public final class EmailPage extends Page {
         InputTraits.setAutocorrect(field, false);
         InputTraits.setReturnKey(field, InputTraits.ReturnKey.NEXT);
         email.setOnAction(event -> proceed.fire());
-        proceed.getStyleClass().addAll(Styles.ACCENT, Styles.FILL_WIDTH);
+        proceed.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE, Styles.FILL_WIDTH);
         proceed.disableProperty().bind(email.textProperty().map(String::isBlank).orElse(true));
         proceed.setOnAction(event -> proceed());
         email.textProperty().addListener((obs, old, text) -> email.setProblem(null));

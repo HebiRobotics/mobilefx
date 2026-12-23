@@ -14,12 +14,12 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.RangeSlider;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.group;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
@@ -32,7 +32,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class SlidersPage {
 
     static Region create() {
-        return joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks());
+        return joined(group("Sliders"), sliders(), group("Joystick"), joysticks());
     }
 
     // each slider under its value

@@ -82,6 +82,8 @@ $index-padding-y: 1px !default;
   -fx-background-color: -color-surface;
   -mobile-row-toggles: $row-toggles;
   -mobile-content-gap: $content-gap;
+  // of a row whose subtitle wraps
+  -mobile-three-line-height: $height-three;
 
   &:two-line {
     -fx-min-height: $height-two;

@@ -179,6 +179,7 @@ public final class ServicesPage extends Page {
 
     private GridPane buildHapticPad() {
         var grid = new GridPane();
+        grid.getStyleClass().add("services-haptics");
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(12, 14, 12, 14));
@@ -204,7 +205,7 @@ public final class ServicesPage extends Page {
     private Button hapticButton(String label, Haptic kind) {
         var button = new Button(label);
         button.setMaxWidth(Double.MAX_VALUE);
-        button.getStyleClass().addAll(Styles.TONAL, "services-haptic-btn");
+        button.getStyleClass().add(Styles.TONAL);
         button.setOnAction(event -> triggerHaptic(label, kind));
         return button;
     }

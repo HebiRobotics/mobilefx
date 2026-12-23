@@ -15,11 +15,12 @@ import us.hebi.mobilefx.controls.TextRole;
 
 import java.math.BigDecimal;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * The text styles among the {@link TextRole}s, named in words, with the size and weight that the text
- * resolved to on the current platform. Line height is not modeled.
+ * The text styles among the {@link TextRole}s, the largest first. Each one shows its name, and the size and weight of
+ * the text on the current platform. Line height is not modeled.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -28,10 +29,16 @@ final class TypographyPage {
 
     static Region create() {
         var page = new VBox(12);
-        for (TextRole role : EnumSet.range(TextRole.LARGE_TITLE, TextRole.CAPTION_2)) {
+        var material = MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID);
+        // Android's Large title is smaller than its Title 1
+        var iosLargeTitle = step(TextRole.LARGE_TITLE);
+        Nodes.bindShown(iosLargeTitle, material.not());
+        var materialLargeTitle = step(TextRole.LARGE_TITLE);
+        Nodes.bindShown(materialLargeTitle, material);
+        page.getChildren().addAll(iosLargeTitle, step(TextRole.TITLE_1), materialLargeTitle);
+        for (TextRole role : BELOW_THE_LARGE_TITLES) {
             page.getChildren().add(step(role));
         }
-        var material = MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID);
         var materialHeader = TextRole.HEADLINE.label("Material only");
         Nodes.bindShown(materialHeader, material);
         page.getChildren().add(materialHeader);
@@ -70,6 +77,11 @@ final class TypographyPage {
     private static String px(double size) {
         return BigDecimal.valueOf(Math.round(size * 10) / 10.0).stripTrailingZeros().toPlainString();
     }
+
+    // sorted by size on both platforms
+    private static final List<TextRole> BELOW_THE_LARGE_TITLES = List.of(TextRole.TITLE_2, TextRole.TITLE_3,
+            TextRole.HEADLINE, TextRole.BODY, TextRole.CALLOUT, TextRole.SUBHEADLINE, TextRole.FOOTNOTE,
+            TextRole.CAPTION_1, TextRole.CAPTION_2);
 
     private TypographyPage() {
     }

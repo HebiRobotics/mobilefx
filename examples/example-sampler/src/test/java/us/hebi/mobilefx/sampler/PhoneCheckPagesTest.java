@@ -675,8 +675,9 @@ public class PhoneCheckPagesTest {
                 FxTester.runAndWait(() -> {
                     stage.setRenderScaleX(3);
                     stage.setRenderScaleY(3);
-                    // 50 px, by pixels as the page grows (0.07 of it until c9e82cb, which hid the first field's handle)
-                    scroll.setVvalue(50 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
+                    // Scrolls by 20 px, so that the handle of the first field stays below the bar. The value is computed
+                    // from pixels because the page grows
+                    scroll.setVvalue(20 / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
                     // the phone sampler's keyboard, about the iPhone's with its bar of words
                     field.focusedProperty().addListener((obs, old, focused) -> {
                         MobileRoot.of(field).applyKeyboard(focused ? KEYBOARD : 0, Duration.ZERO, Interpolator.LINEAR);

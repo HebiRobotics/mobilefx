@@ -45,7 +45,7 @@ public final class HostApplication extends Application {
         } else if (MobileOs.current() == MobileOs.ANDROID) {
             coverScreen(stage, root, Screen.getPrimary().getBounds());
         } else {
-            stage.setScene(new Scene(root));
+            stage.setScene(screenScene(root, Screen.getPrimary().getBounds()));
         }
         if (phone) {
             // NativeView clears the root above the platform views below the surface
@@ -83,13 +83,18 @@ public final class HostApplication extends Application {
     }
 
     // Monocle makes the focused window full screen only when the surface is redrawn
-    // (MonocleWindowManager.repaintFromNative), a first launch's redraws can all come before the stage shows and leave
-    // it at the scene's preferred size. A scene without a size of its own is laid out at that size once even when the
-    // stage has one
+    // (MonocleWindowManager.repaintFromNative). On a first launch all redraws can come before the stage shows. The stage
+    // then stays at the scene's preferred size
     static void coverScreen(Stage stage, MobileRoot root, Rectangle2D screen) {
-        stage.setScene(new Scene(root, screen.getWidth(), screen.getHeight()));
+        stage.setScene(screenScene(root, screen));
         stage.setX(screen.getMinX());
         stage.setY(screen.getMinY());
+    }
+
+    // A scene created without a size is laid out at its preferred size once, even when the stage has a size. With a
+    // preferred width or height of 0, every snapshot does that again (Scene.doCSSLayoutSyncForSnapshot)
+    static Scene screenScene(MobileRoot root, Rectangle2D screen) {
+        return new Scene(root, screen.getWidth(), screen.getHeight());
     }
 
     /**

@@ -27,7 +27,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -968,9 +967,7 @@ public class TopAppBar extends HBox {
 
     // [px] of a line of the label's text, as Labeled measures its own
     private double lineHeight(Label label) {
-        oneLine.setFont(label.getFont());
-        oneLine.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
-        return oneLine.getLayoutBounds().getHeight();
+        return TextUtils.getHeight(label.getFont(), "1", 0, TextBoundsType.LOGICAL_VERTICAL_CENTER);
     }
 
     /**
@@ -1009,8 +1006,6 @@ public class TopAppBar extends HBox {
     // not a child, the shell's page view holds it below the bar
     private final Region edgeFade = new Region();
     private final StackPane navigation = new StackPane();
-    private final Text twoLines = new Text("1\n2");
-    private final Text oneLine = new Text("1");
     // where the theme wraps it (Material), cut after the second line so a long title leaves the page its room
     private final Label title = new Label() {
         @Override
@@ -1019,11 +1014,9 @@ public class TopAppBar extends HBox {
             if (!isWrapText()) {
                 return height;
             }
-            twoLines.setFont(getFont());
-            twoLines.setLineSpacing(getLineSpacing());
             // the lines of Labeled's own text
-            twoLines.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
-            return Math.min(height, snappedTopInset() + twoLines.getLayoutBounds().getHeight() + snappedBottomInset());
+            double twoLines = TextUtils.getHeight(getFont(), "1\n2", getLineSpacing(), TextBoundsType.LOGICAL_VERTICAL_CENTER);
+            return Math.min(height, snappedTopInset() + twoLines + snappedBottomInset());
         }
 
         // styled as the Label it was
