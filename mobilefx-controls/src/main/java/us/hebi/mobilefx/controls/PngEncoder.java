@@ -14,20 +14,25 @@ import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 
 /**
- * A PNG written in bands of rows, for an image too tall to hold at once. It gives the same bytes as {@link PngWriter}
- * for the same pixels. After ByteArrayOutputStream. Any one thread.
+ * Writes a PNG in bands of rows, for images that are too tall to keep in memory at once. The bytes are the same as
+ * those of {@link PngWriter} for the same pixels. The methods are similar to ByteArrayOutputStream. It can be used on
+ * any thread, but only on one at a time.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
  */
 final class PngEncoder {
 
-    /** [px] one stream of the given color type. RGB throws on a pixel that is not opaque. */
+    /**
+     * Creates an encoder for a single file. The width is in pixels. Without alpha, a pixel that is not opaque throws.
+     */
     PngEncoder(int width, boolean alpha) {
         this(width, alpha, new Buffers(), true);
     }
 
-    /** The same in reused buffers, which hold its file until the next encoder takes them */
+    /**
+     * Creates an encoder with reused buffers. They hold the file until the next encoder starts with the same buffers.
+     */
     PngEncoder(int width, boolean alpha, Buffers buffers) {
         this(width, alpha, buffers, false);
     }
@@ -55,10 +60,11 @@ final class PngEncoder {
     }
 
     /**
-     * Appends the rows from fromRow inclusive to toRow exclusive of an image of this width or wider, using its left
-     * columns, such as of a reused screen buffer. The encoder is unusable after a throw from the rows.
+     * Appends the rows from fromRow (inclusive) to toRow (exclusive). The image can be wider than the PNG, such as a
+     * reused screen buffer. In this case only the left columns are written. The encoder can't be used anymore after an
+     * exception from reading or writing the rows.
      */
-    public void write(Image image, int fromRow, int toRow) {
+    public void writeRows(Image image, int fromRow, int toRow) {
         if (finished) {
             throw new IllegalStateException("already written with " + height + " rows");
         }
@@ -70,14 +76,15 @@ final class PngEncoder {
         var reader = image.getPixelReader();
         var argb = buffers.argb;
         try {
-            // Rows are deflated together, as every call into the deflater pins its arrays in a native image.
+            // Several rows are deflated together, because every call into the deflater pins its arrays in a native
+            // image.
             int staged = 0;
             for (int y = fromRow; y < toRow; y++) {
                 reader.getPixels(0, y, width, 1, PixelFormat.getIntArgbInstance(), argb, 0, width);
                 if (!alpha && !isOpaque(argb, width)) {
                     throw new IllegalArgumentException("pixel not opaque in row " + height + " of an RGB png");
                 }
-                row(staged);
+                stageRow(staged);
                 staged += rowBytes;
                 height++;
                 if (staged == batch) {
@@ -108,7 +115,7 @@ final class PngEncoder {
         buffers.idat.write(buffers.deflated, 0, length);
     }
 
-    // ends the deflater's native memory now instead of with the Cleaner
+    // frees the native memory of the deflater now instead of waiting for the Cleaner
     private void discard() {
         usable = false;
         if (owned) {
@@ -134,8 +141,8 @@ final class PngEncoder {
         return true;
     }
 
-    // at the offset in the staged rows, behind its filter byte
-    private void row(int start) {
+    // writes the row at the offset in the staged rows, starting with the filter byte
+    private void stageRow(int start) {
         var rows = buffers.rows;
         var argb = buffers.argb;
         int bytesPerPixel = alpha ? 4 : 3;
@@ -152,7 +159,7 @@ final class PngEncoder {
         }
     }
 
-    /** Writes the PNG file and leaves the stream open. No more rows can be added after it. */
+    /** Writes the PNG file and leaves the stream open. No more rows can be added afterwards. */
     public void writeTo(OutputStream out) throws IOException {
         finish();
         var png = new DataOutputStream(out);
@@ -163,14 +170,14 @@ final class PngEncoder {
         headerData.writeInt(height);
         headerData.write(new byte[]{8, (byte) (alpha ? 6 : 2), 0, 0, 0}); // 8 bit, RGBA or RGB, deflate, filter method 0, no interlace
         var headerBytes = header.toByteArray();
-        chunk(png, "IHDR", headerBytes, headerBytes.length);
-        chunk(png, "IDAT", buffers.idat.array(), buffers.idat.size());
-        chunk(png, "IEND", headerBytes, 0);
+        writeChunk(png, "IHDR", headerBytes, headerBytes.length);
+        writeChunk(png, "IDAT", buffers.idat.getArray(), buffers.idat.size());
+        writeChunk(png, "IEND", headerBytes, 0);
         png.flush();
     }
 
-    /** [bytes] of the PNG file, which ends the rows */
-    public long size() {
+    /** Finishes the PNG and returns the file size in bytes. No more rows can be added afterwards. */
+    public long finishAndGetSize() {
         finish();
         return SIGNATURE_AND_CHUNKS + 13 + buffers.idat.size();
     }
@@ -203,7 +210,7 @@ final class PngEncoder {
         }
     }
 
-    private static void chunk(DataOutputStream out, String type, byte[] data, int length) throws IOException {
+    private static void writeChunk(DataOutputStream out, String type, byte[] data, int length) throws IOException {
         var typeBytes = type.getBytes(StandardCharsets.US_ASCII);
         var crc = new CRC32();
         crc.update(typeBytes);
@@ -215,12 +222,12 @@ final class PngEncoder {
     }
 
     /**
-     * The arrays and deflater of one encoder after another, such as a writer's, so they grow once. {@link #end} frees
-     * them.
+     * The arrays and the deflater, which can be reused by one encoder after another. This way the arrays only grow
+     * once. {@link #end} frees the native memory.
      */
     static final class Buffers {
 
-        /** Ends the deflater's native memory, after which no encoder can start in them */
+        /** Frees the native memory of the deflater. No encoder can start with these buffers afterwards. */
         void end() {
             deflater.end();
         }
@@ -247,13 +254,13 @@ final class PngEncoder {
 
     }
 
-    // the deflated rows, read in place instead of copied out
+    // gives access to the deflated rows without a copy
     private static final class Bytes extends ByteArrayOutputStream {
         Bytes() {
             super(STAGING);
         }
 
-        byte[] array() {
+        byte[] getArray() {
             return buf;
         }
     }

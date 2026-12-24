@@ -1,5 +1,5 @@
 // Android natives of MobileNetwork, linked into the image. The multicast lock is handled in Dalvik
-// (DalvikNetwork in the dalvik directory).
+// (DalvikNetwork.java).
 
 #include <jni.h>
 #include "mobile_platform.h"

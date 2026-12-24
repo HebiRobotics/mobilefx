@@ -7,8 +7,9 @@ import java.nio.ByteOrder;
 import java.util.Objects;
 
 /**
- * The samples of one MobileSensors.read, owned by the caller and reused for the next. The records
- * live in a direct buffer freed by the GC with this object, and reading them allocates nothing.
+ * A batch of samples that is filled by MobileSensors.read. The caller owns the batch and can reuse it for every read.
+ * The samples are kept in a direct buffer, so reading them does not allocate memory. The GC frees the buffer together
+ * with this object.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -34,26 +35,26 @@ public final class SensorSamples {
         return size;
     }
 
-    public Sensor sensor(int i) {
-        return SENSORS[buffer.getInt(offset(i) + SensorRecords.KIND)];
+    public Sensor getSensor(int i) {
+        return SENSORS[buffer.getInt(getByteOffset(i) + SensorRecords.KIND)];
     }
 
     /**
-     * @return [ns] the OS's time of the sample on MobilePlatform.clockNanos()
+     * @return [ns] the timestamp that the OS gave the sample, on the clock of MobilePlatform.clockNanos()
      */
-    public long nanos(int i) {
-        return buffer.getLong(offset(i));
+    public long getTimestampNanos(int i) {
+        return buffer.getLong(getByteOffset(i));
     }
 
     /**
-     * @param index 0 to 3 of the values listed by the Sensor: x, y, z of a vector, w, x, y, z of the
-     *              orientation, or the pressure in the first
+     * @param index 0 to 3, in the order listed in Sensor: x, y, z for a vector, w, x, y, z for the orientation, and
+     *              only the first value for the pressure
      */
-    public double value(int i, int index) {
-        return buffer.getDouble(offset(i) + SensorRecords.VALUES + Objects.checkIndex(index, 4) * Double.BYTES);
+    public double getValue(int i, int index) {
+        return buffer.getDouble(getByteOffset(i) + SensorRecords.VALUES + Objects.checkIndex(index, 4) * Double.BYTES);
     }
 
-    private int offset(int i) {
+    private int getByteOffset(int i) {
         return Objects.checkIndex(i, size) * SensorRecords.BYTES;
     }
 

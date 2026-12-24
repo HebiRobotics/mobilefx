@@ -22,36 +22,36 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+import us.hebi.mobilefx.sampler.SampleLayouts.RowsPage;
 
 import java.util.List;
 import java.util.Locale;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
-import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createUndoSnackbar;
 
 /**
- * A shell's pushed pages, action sheets, tabs, bars and search, and the checks of its bars
+ * A shell with pushed pages, action sheets, tabs, bars, and search, and the checks for the bars
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class ShellNavigationPage {
 
-    // A shell with three tabs. On iOS the first page's FAB is the last action of the top bar. The page's first row
-    // opens an action sheet without a source, and the Actions button in its bar opens one from the button. The second
-    // row pushes a page, and on iOS a swipe from the left edge goes back from it. As in an app, the overlays show on
-    // the root of the window.
+    // A shell with three tabs. On iOS the FAB of the first page is the last action of the top bar. The first row opens
+    // an action sheet without a source, and the Actions button in the top bar opens one from the button. The second row
+    // pushes a page, and on iOS a swipe from the left edge goes back. The overlays show on the root of the window like
+    // in an app.
     static Shell create() {
-        var shell = sampleShell(true, sectionedPage("Second"));
-        var first = (SamplePage) shell.getCurrentPage();
+        var shell = createSampleShell(true, createSectionedPage("Second"));
+        var first = (RowsPage) shell.getCurrentPage();
         var centered = new ListItem("Action sheet without a source");
         centered.setOnAction(event -> {
-            var sheet = actionSheet();
+            var sheet = createActionSheet();
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        var push = ListItem.disclosure("Push a page", () -> shell.push(new SamplePage("Pushed")));
+        var push = ListItem.disclosure("Push a page", () -> shell.push(new RowsPage("Pushed")));
         var minimize = ListItem.toggle("Minimize the tab bar on scroll", shell.tabBarMinimizesOnScrollProperty());
         var selectedOnly = new Switch();
         selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
@@ -60,25 +60,25 @@ final class ShellNavigationPage {
         first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
         actions.getStyleClass().add(Styles.FLAT);
-        actions.setOnAction(event -> actionSheet().show(actions));
+        actions.setOnAction(event -> createActionSheet().show(actions));
         first.getTopAppBar().getActions().setAll(actions);
         addBarsTab(shell);
         return shell;
     }
 
-    private static ActionSheet actionSheet() {
+    private static ActionSheet createActionSheet() {
         return new ActionSheet("ActionSheet", "Arm, 3 modules")
-                .action("Share", () -> {
+                .addAction("Share", () -> {
                 })
-                .action("Delete", () -> {
+                .addAction("Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
     }
 
     // badges: a dot on the first tab and a count on the second
-    private static Shell sampleShell(boolean badges, Page second) {
-        var first = new SamplePage("First");
+    private static Shell createSampleShell(boolean badges, Page second) {
+        var first = new RowsPage("First");
         var shell = new Shell();
-        first.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> createUndoSnackbar("Module added").show(shell)));
         var firstTab = shell.addTab("First", Icons.CHECK, first);
         var secondTab = shell.addTab("Second", Icons.REFRESH, second);
         if (badges) {
@@ -88,10 +88,10 @@ final class ShellNavigationPage {
         return shell;
     }
 
-    // A plain list in sections whose headers pin at the top while their rows scroll under them, as UITableView's plain
-    // style and Compose's stickyHeader
-    private static SamplePage sectionedPage(String title) {
-        var page = new SamplePage(title, 0);
+    // A plain list in sections. The headers stay at the top while the rows scroll below them, like the plain style of
+    // UITableView and stickyHeader in Compose.
+    private static RowsPage createSectionedPage(String title) {
+        var page = new RowsPage(title, 0);
         for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
             var header = new ListSection(section);
             header.setSticky(true);
@@ -106,22 +106,24 @@ final class ShellNavigationPage {
         return page;
     }
 
-    // The bars of a shell on a tab over its tab bar: UINavigationBar's large title on iOS and Material 3's large top
-    // app bar on Android. Its rows push
-    // - the bottom app bar's page, a toolbar on iOS with the FAB's action as its last button,
-    // - a page whose bar scrolls away on Android (enterAlways), as the bottom app bar does (exitAlways),
-    // - and the search's page.
-    // The tab has the extended FAB. On Android it sits over the tab bar and collapses to its icon as the rows scroll.
-    // On iOS it shows as its icon alone in the top bar after the overflow menu, with the text as its accessible text.
+    // Adds a tab with the bars of a shell above the tab bar. It has the large title of UINavigationBar on iOS, and the
+    // large top app bar of Material 3 on Android. The rows push
+    // - a page with a bottom app bar, which is a toolbar on iOS with the action of the FAB as the last button. The
+    // bottom app bar scrolls away on Android (exitAlways),
+    // - a page with a top bar that scrolls away on Android (enterAlways),
+    // - and a page with a search bar.
+    // The tab also has an extended FAB. On Android it is above the tab bar and collapses to the icon as the rows
+    // scroll. On iOS only the icon is shown in the top bar after the overflow menu, and the text becomes the accessible
+    // text.
     private static void addBarsTab(Shell shell) {
         // enough rows to scroll under the bar
-        var toolbar = new SamplePage("Bottom app bar", 30);
+        var toolbar = new RowsPage("Bottom app bar", 30);
         var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
         }), new IconButton(Icons.REFRESH, () -> {
         }), new IconButton(Icons.CHECK, () -> {
         }));
         bottomBar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
-        toolbar.setBottomBar(bottomBar);
+        toolbar.setBottomAppBar(bottomBar);
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
@@ -145,28 +147,29 @@ final class ShellNavigationPage {
         shell.addTab("Large title", Icons.CALENDAR, modules);
     }
 
-    // scrolled past the title, which shows in the bar
-    static Shell mediumTitleScrolled() {
+    // scrolled past the title, so the title shows in the bar
+    static Shell createScrolledMediumTitle() {
         var page = new ScrollPage("Modules", TopAppBar.TitleSize.MEDIUM);
         page.scroll.setVvalue(0.25);
-        return titleShell(page);
+        return createShell(page);
     }
 
-    // a ListView as the page, whose rows run on under UITabBar's capsule as the large title's ScrollPane does
-    static Shell tabBarList() {
+    // A page with a ListView. The rows continue under the capsule of the UITabBar, like in the ScrollPane of the page
+    // with the large title.
+    static Shell createTabBarList() {
         var list = new ListView<String>();
         for (int i = 1; i <= 100; i++) {
             list.getItems().add("Row " + i);
         }
-        return titleShell(new Page("Rows", list));
+        return createShell(new Page("Rows", list));
     }
 
-    // the search active with a query, which the snapshots show
+    // the search is open with a query, so it is visible in the snapshots
     static Shell openSearchView() {
         var page = new SearchPage();
         page.search.setText("Module 1");
         page.search.setExpanded(true);
-        return titleShell(page);
+        return createShell(page);
     }
 
     private static class ScrollPage extends Page {
@@ -181,12 +184,12 @@ final class ShellNavigationPage {
                 row.setSubtitle("A row that scrolls under the title");
                 rows.getChildren().add(row);
             }
-            // under the keyboard until the shell lifts the page
+            // covered by the keyboard until the shell moves the page up
             var note = new TextField();
             note.setPromptText("Note");
             VBox.setMargin(note, new Insets(16));
             rows.getChildren().add(note);
-            scroll = Page.scrollPane(rows);
+            scroll = Page.createScrollPane(rows);
             setContent(scroll);
         }
 
@@ -195,9 +198,9 @@ final class ShellNavigationPage {
 
     }
 
-    // A page of modules with a search bar in its app bar, whose results are the modules that match. On Android the
-    // search is Compose's AppBarWithSearch and full screen search view. On iOS the search is UISearchController,
-    // stacked below the large title and over the lifted page once there is text
+    // A page of modules with a search bar in the top app bar. The results are the modules that match. On Android the
+    // search is AppBarWithSearch and the full screen search view of Compose. On iOS it is UISearchController, with the
+    // search bar below the large title and the results above the lifted page once there is text.
     private static class SearchPage extends Page {
 
         SearchPage() {
@@ -207,18 +210,18 @@ final class ShellNavigationPage {
                 rows.getChildren().add(new ListItem("Module " + i, "A row of the page"));
             }
             var matches = new VBox();
-            var results = Page.scrollPane(matches);
+            var results = Page.createScrollPane(matches);
             search.setPromptText("Search modules");
             search.getScopes().setAll("All", "Connected", "Offline");
             search.setResults(results);
-            search.textProperty().addListener(obs -> match(matches));
-            match(matches);
+            search.textProperty().addListener(obs -> showMatches(matches));
+            showMatches(matches);
             getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             getTopAppBar().setSearch(search);
-            setContent(Page.scrollPane(rows));
+            setContent(Page.createScrollPane(rows));
         }
 
-        private void match(VBox matches) {
+        private void showMatches(VBox matches) {
             String query = search.getText().strip().toLowerCase(Locale.ROOT);
             matches.getChildren().clear();
             for (int i = 1; i <= 20; i++) {

@@ -18,13 +18,19 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 /**
- * ActionSheet: a choice among a few actions that follow from what the user just did. On iOS it is UIAlertController's
- * action sheet of iOS 27. On Android it is Material 3's modal bottom sheet. On iOS with a source ({@link #show}) it is
- * a popover pointing at the source without Cancel. The popover grows out of the source and shrinks back. Without a
- * source ({@link #centeredProperty()}) it is the alert's card in the middle with the title, the message, and the
- * actions as stacked capsules, with Cancel last. The card moves as the alert does. On Android it is the sheet with the
- * actions as rows and no Cancel either way. A tap on the scrim, a drag, or back dismisses it. A tapped action closes
- * the sheet and runs once the sheet has gone.
+ * Shows a choice among a few actions that follow from what the user just did. A tap on an action closes the sheet and
+ * runs the action once the sheet is gone. A tap outside of the sheet or navigating back dismisses it.
+ * <p>
+ * The look depends on the platform:
+ * <ul>
+ * <li>iOS: a popover without a Cancel button that points at the node given to {@link #show}. The popover grows out of
+ * the node and shrinks back. With {@link #centeredProperty()} the sheet is a card in the middle of the screen with the
+ * title, the message, and the actions as stacked capsules, with Cancel last. The card moves like an alert.</li>
+ * <li>Android: a modal bottom sheet with the actions as rows and without Cancel. Users can also dismiss the sheet by
+ * dragging it down.</li>
+ * </ul>
+ * <p>
+ * Similar to the action sheet of UIAlertController in iOS 27 and to the modal bottom sheet in Material 3.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,30 +40,30 @@ public class ActionSheet extends VBox implements Overlay {
 
     public ActionSheet() {
         getStyleClass().add("action-sheet");
-        getProperties().put(SheetContent.class, new SheetContent() {
+        getProperties().put(SheetContentListener.class, new SheetContentListener() {
             @Override
-            public void shownChanged() {
+            public void onShownChanged() {
                 overlayState.update();
             }
 
             @Override
-            public void removed() {
+            public void onRemoved() {
                 overlayState.fireHidden();
             }
 
             @Override
-            public void handedOver() {
+            public void onHandedOver() {
                 overlayState.runAfterHidden();
             }
         });
         group.getStyleClass().add("group");
         header.getStyleClass().add("header");
-        titleLabel.textProperty().addListener(obs -> layoutHeader());
-        messageLabel.textProperty().addListener(obs -> layoutHeader());
+        titleLabel.textProperty().addListener(obs -> updateHeader());
+        messageLabel.textProperty().addListener(obs -> updateHeader());
         cancel.getStyleClass().add("cancel");
         cancel.setMaxWidth(Double.MAX_VALUE);
-        Gestures.target(cancel).onTap(this::hide);
-        actions.addListener((InvalidationListener) obs -> layoutActions());
+        Gestures.install(cancel).onTap(this::hide);
+        actions.addListener((InvalidationListener) obs -> updateActions());
         var body = new VBox(group, cancel);
         body.getStyleClass().add("body");
         getChildren().add(body);
@@ -74,9 +80,11 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Shows one action that confirms what the user just did. On iOS that is an action sheet from the node, as
-     * UIAlertController's. On Android it is {@link SceneDialog#confirm}, as Material has no action sheet. Android's
-     * alert uses the action's text as its title when there is neither a title nor a message.
+     * Asks the user to confirm with a single action. On iOS this is an action sheet that points at the node. Material
+     * has no action sheet, so on Android it is {@link SceneDialog#confirm}. The dialog uses the text of the action as
+     * the title when there is neither a title nor a message.
+     * <p>
+     * Similar to UIAlertController in UIKit.
      *
      * @param title   null for none
      * @param message null for none
@@ -86,11 +94,11 @@ public class ActionSheet extends VBox implements Overlay {
                                   ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
         var root = MobileRoot.of(from);
-        if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {
+        if (root != null && root.getMotion().isAndroid()) {
             var alertTitle = title == null && message == null ? action : title;
             return SceneDialog.confirm(from, alertTitle, message, action, null, run, styles);
         }
-        var sheet = new ActionSheet(title, message).action(action, run, styles);
+        var sheet = new ActionSheet(title, message).addAction(action, run, styles);
         sheet.show(from);
         return sheet;
     }
@@ -125,8 +133,8 @@ public class ActionSheet extends VBox implements Overlay {
         messageLabel.setText(value);
     }
 
-    // above the actions while it has a title or a message
-    private void layoutHeader() {
+    // the title and the message above the actions, if there are any
+    private void updateHeader() {
         var labels = new ArrayList<Node>();
         if (getTitle() != null) {
             labels.add(titleLabel);
@@ -143,8 +151,8 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * The actions in their order. The sheet shows their text and styles. A tapped one closes the sheet and runs once
-     * the sheet has gone.
+     * The actions in the order they are shown. The sheet only shows the text and the styles of an action. A tap closes
+     * the sheet and runs the action once the sheet is gone.
      */
     public final ObservableList<Action> getActions() {
         return actions;
@@ -153,20 +161,20 @@ public class ActionSheet extends VBox implements Overlay {
     /**
      * Adds an action to {@link #getActions()}
      */
-    public ActionSheet action(String text, Runnable action, ActionStyle... styles) {
+    public ActionSheet addAction(String text, Runnable action, ActionStyle... styles) {
         actions.add(new Action(text, action, styles));
         return this;
     }
 
     // below the header
-    private void layoutActions() {
+    private void updateActions() {
         group.getChildren().retainAll(header);
         for (Action action : actions) {
-            var row = Gestures.buttonLabel(action.getText());
+            var row = Gestures.createButtonLabel(action.getText());
             row.getStyleClass().add("action");
             row.setWrapText(true);
             row.setMaxWidth(Double.MAX_VALUE);
-            Gestures.target(row).onTap(() -> overlayState.hideThen(overlay(), action.getOnAction()));
+            Gestures.install(row).onTap(() -> overlayState.hideThen(findOverlay(), action.getOnAction()));
             for (ActionStyle style : action.getStyles()) {
                 switch (style) {
                     case DESTRUCTIVE -> row.getStyleClass().add("destructive");
@@ -178,7 +186,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * The text of the cancel button on iOS, UIKit's "Cancel" in the default locale's language by default
+     * The text of the cancel button on iOS. The default is UIKit's "Cancel" in the language of the default locale.
      */
     public final StringProperty cancelTextProperty() {
         return cancel.textProperty();
@@ -193,13 +201,13 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Shows the sheet from the node it is about, such as the button that opened it. On iOS it is a popover pointing at
-     * that node. A centered one shows on the {@link MobileRoot} above the node, on iOS as the alert's card in the
-     * middle.
+     * Shows the sheet for a node, such as the button that was tapped. On iOS the sheet is a popover that points at the
+     * node. With {@link #centeredProperty()} it is a card in the middle of the {@link MobileRoot} that contains the
+     * node instead. On Android the sheet always slides up from the bottom.
      */
     public void show(Node from) {
         var root = MobileRoot.of(from);
-        if (isCentered() || root == null || root.getMotion() == Motion.Scheme.ANDROID) {
+        if (isCentered() || root == null || root.getMotion().isAndroid()) {
             var sheet = Shell.showSheet(from, this, null);
             if (sheet != null) {
                 shownIn = sheet;
@@ -214,8 +222,8 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Without a source. On iOS {@link #show} then puts it in the alert's card in the middle instead of a popover.
-     * False by default.
+     * Whether the sheet is a card in the middle on iOS instead of a popover that points at a node. This has no effect
+     * on Android. The default is false.
      */
     public final BooleanProperty centeredProperty() {
         return centered;
@@ -231,18 +239,19 @@ public class ActionSheet extends VBox implements Overlay {
 
     @Override
     public void hide() {
-        var overlay = overlay();
+        var overlay = findOverlay();
         if (overlay != null) {
             overlay.hide();
         }
     }
 
     /**
-     * False once it closes, also while it leaves
+     * Whether the sheet is open. The value turns false as soon as the sheet starts to close, even if the animation is
+     * still running.
      */
     @Override
     public final boolean isShowing() {
-        var overlay = overlay();
+        var overlay = findOverlay();
         return overlay != null && overlay.isShowing();
     }
 
@@ -254,7 +263,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the sheet is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -269,7 +278,7 @@ public class ActionSheet extends VBox implements Overlay {
     }
 
     /**
-     * Called once it has gone, after its exit motion
+     * Called once the sheet is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
@@ -283,17 +292,18 @@ public class ActionSheet extends VBox implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    // the sheet or popover that shows it, also before the popover's skin took it, null for none
-    private LayerEntry overlay() {
+    // The sheet or popover that shows the actions, null for none. A popover only becomes a parent once its skin has
+    // added the content, so shownIn covers the time before.
+    private BackClosable findOverlay() {
         for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
-            if (parent instanceof LayerEntry overlay) {
+            if (parent instanceof BackClosable overlay) {
                 return overlay;
             }
         }
         return shownIn;
     }
 
-    private static Label label(String styleClass) {
+    private static Label createLabel(String styleClass) {
         var label = new Label();
         label.getStyleClass().add(styleClass);
         label.setWrapText(true);
@@ -302,12 +312,12 @@ public class ActionSheet extends VBox implements Overlay {
 
     private final ObservableList<Action> actions = FXCollections.observableArrayList();
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
-    private LayerEntry shownIn;
+    private BackClosable shownIn;
     private final BooleanProperty centered = new SimpleBooleanProperty(this, "centered");
     private final VBox group = new VBox();
     private final VBox header = new VBox();
-    private final Label titleLabel = label("title");
-    private final Label messageLabel = label("message");
-    private final Label cancel = Gestures.buttonLabel(Strings.get("action.cancel"));
+    private final Label titleLabel = createLabel("title");
+    private final Label messageLabel = createLabel("message");
+    private final Label cancel = Gestures.createButtonLabel(Messages.get("action.cancel"));
 
 }

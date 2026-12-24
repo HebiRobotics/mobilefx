@@ -23,13 +23,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The phone's motion sensors. The image pulls the samples from the OS, so a sample costs no
- * allocation and crosses no other VM. A high-rate consumer reads them in batches on its own thread.
- * Other consumers get each sample through a listener on a thread of the module. Axes are the
- * phone's: x to the right, y up along the screen, z out of the screen.
+ * Reads the motion sensors, the magnetometer, and the barometer of the phone. Apps can get each sample through a
+ * listener, or read the samples in batches on a separate thread. Reading in batches is meant for high rates.
  * <p>
- * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
- * future to another thread.
+ * The samples come directly from the OS without passing through the Android runtime, and reading them does not allocate
+ * memory. The axes are the axes of the phone: x points to the right, y up along the screen, and z out of the screen.
+ * <p>
+ * Each method says which thread it calls back on. The Javadoc of MobilePlatform explains how to move a future to
+ * another thread.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -37,7 +38,10 @@ import java.util.concurrent.TimeUnit;
 public final class MobileSensors {
 
     public enum Sensor {
-        /** [m/s^2] x, y, z including gravity, about +9.81 along z when lying face up (Android's sign on both systems) */
+        /**
+         * [m/s^2] x, y, z including gravity, about +9.81 along z when lying face up. The sign is the one of Android on
+         * both systems.
+         */
         ACCELEROMETER,
         /** [m/s^2] x, y, z with gravity removed */
         LINEAR_ACCELERATION,
@@ -47,55 +51,62 @@ public final class MobileSensors {
         MAGNETOMETER,
         /** Quaternion w, x, y, z of the rotation from the phone to a gravity aligned frame with arbitrary yaw */
         ORIENTATION,
-        /** [kPa] barometric, in the first value. On iOS about one a second regardless of the rate, and none before requestPermission was allowed */
+        /**
+         * [kPa] air pressure in the first value. On iOS about one sample per second regardless of the rate, and none
+         * before requestPermission was allowed.
+         */
         PRESSURE
     }
 
     public interface SampleListener {
 
         /**
-         * @param nanos [ns] the OS's time of the sample on MobilePlatform.clockNanos()
+         * @param nanos [ns] the timestamp that the OS gave the sample, on the clock of MobilePlatform.clockNanos()
          */
         void onSample(long nanos, double a, double b, double c, double d);
 
     }
 
     /**
-     * False for every sensor on the desktop
+     * Whether the phone has the sensor. Always false on the desktop.
      */
     public static boolean isAvailable(Sensor sensor) {
         return isAvailable0(sensor.ordinal()) != 0;
     }
 
     /**
-     * Starts a sensor, or changes the rate and listener of a running one. Some phones derive one sensor
-     * from another and then limit the other's rate (the S20's accelerometer to 100 Hz), unless the derived
-     * one registers first. So sensors started in one go register with the linear acceleration first.
+     * Starts a sensor, or changes the rate and the listener of a running one.
+     * <p>
+     * Some phones compute one sensor from another one, which can limit the rate of the other sensor. For example, the
+     * linear acceleration limits the accelerometer of a Galaxy S20 to 100 Hz, unless the linear acceleration is
+     * registered first. Sensors that are started together are therefore registered with the linear acceleration first.
      *
-     * @param rateHz   [Hz] the wanted rate. The OS picks the nearest rate it has. Android 12 and
-     *                 later give at most 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission.
-     *                 The module does not declare it, so an app that wants more adds it to its
-     *                 manifest. On iOS the accelerometer, linear acceleration, gyroscope, and
-     *                 orientation come from one update and share the highest rate requested of the four
-     * @param listener called on the module's thread, the same for all sensors
-     * @return false when the sensor is not available, and nothing starts
-     * @throws IllegalStateException while sensors are pulled with read, until their queue closed
-     *                               after the last stop
+     * @param rateHz   [Hz] the wanted rate. The OS picks the nearest rate that it supports.
+     *                 <ul>
+     *                 <li>iOS: the accelerometer, linear acceleration, gyroscope, and orientation come from the same
+     *                 update, so all four use the highest rate requested for any of them</li>
+     *                 <li>Android 12 and later: at most 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission. The
+     *                 module does not declare it, so an app that needs more has to add it to the manifest</li>
+     *                 </ul>
+     * @param listener called on a thread of the module, which is the same for all sensors
+     * @return false if the sensor is not available. Nothing is started in this case
+     * @throws IllegalStateException if sensors are pulled with read. After the last stop this is still the case until
+     *                               the queue is closed, see read
      */
     public static boolean start(Sensor sensor, double rateHz, SampleListener listener) {
         Objects.requireNonNull(listener, "listener");
-        int periodMicros = periodMicros(rateHz);
+        int periodMicros = computePeriodMicros(rateHz);
         if (!isAvailable(sensor)) {
             return false;
         }
         synchronized (LOCK) {
-            if (isPulled() || reader != null) {
+            if (hasPulledSensors() || reader != null) {
                 throw new IllegalStateException("sensors are pulled with read, " + sensor + " cannot start with a listener");
             }
             setListener(sensor, listener);
             setPeriod0(sensor.ordinal(), periodMicros);
             if (thread == null) {
-                thread = new Thread(MobileSensors::pull, "mobile-sensors");
+                thread = new Thread(MobileSensors::dispatchSamples, "mobile-sensors");
                 thread.setDaemon(true);
                 thread.start();
             }
@@ -104,19 +115,19 @@ public final class MobileSensors {
     }
 
     /**
-     * Starts a sensor whose samples the app pulls with read, or changes the rate of a running one.
-     * Rates and availability are the same as with a listener.
+     * Starts a sensor whose samples the app pulls with read, or changes the rate of a running one. The rates and the
+     * availability are the same as with a listener.
      *
-     * @return false when the sensor is not available, and nothing starts
-     * @throws IllegalStateException while sensors run with listeners
+     * @return false if the sensor is not available. Nothing is started in this case
+     * @throws IllegalStateException if sensors are running with listeners
      */
     public static boolean start(Sensor sensor, double rateHz) {
-        int periodMicros = periodMicros(rateHz);
+        int periodMicros = computePeriodMicros(rateHz);
         if (!isAvailable(sensor)) {
             return false;
         }
         synchronized (LOCK) {
-            if (isListening()) {
+            if (hasListeners()) {
                 throw new IllegalStateException("sensors run with listeners, " + sensor + " cannot start to be pulled");
             }
             pulled[sensor.ordinal()] = true;
@@ -126,18 +137,22 @@ public final class MobileSensors {
     }
 
     /**
-     * Waits up to the timeout for a sample of the pulled sensors and reads up to the capacity of
-     * the batch. Returns 0 at once without a pulled sensor. Call it from one thread of the app while
-     * they run, since on Android the queue lives on the looper of the reading thread. Starts, stops,
-     * and rate changes take effect inside its wait. The queue closes with the last stop, in the
-     * read it wakes, or at once when the reading thread stops it, otherwise in that thread's next
-     * read. Once it is closed, the next start may read from another thread.
+     * Waits for samples of the pulled sensors and reads as many as fit into the batch. Returns 0 immediately if no
+     * sensor is pulled.
+     * <p>
+     * All reads have to come from the same thread while sensors are running, because on Android the queue belongs to
+     * the looper of the reading thread. Other threads can start and stop sensors or change the rate, which takes effect
+     * during a read.
+     * <p>
+     * The queue closes after the last sensor was stopped. If the reading thread calls stop, the queue closes
+     * immediately. Otherwise, it closes during the read that is currently waiting, or during the next read of the same
+     * thread. After that, sensors can be started again and read from another thread.
      *
      * @param timeout rounded up to milliseconds
-     * @return the number of samples in the batch, 0 when none came before the timeout or a start or
-     * stop woke the wait. Samples of a sensor that stopped since the last read may be among them
-     * @throws IllegalStateException while sensors run with listeners, and on another thread while
-     *                               the queue is still open on the thread that read before
+     * @return the number of samples in the batch. 0 if there were none before the timeout, or if a start or stop ended
+     * the wait. The batch may include samples of a sensor that was stopped since the last read
+     * @throws IllegalStateException if sensors are running with listeners, or if the queue is still open on another
+     *                               thread that read before
      */
     public static int read(SensorSamples into, long timeout, TimeUnit unit) {
         if (timeout < 0) {
@@ -146,15 +161,15 @@ public final class MobileSensors {
         long timeoutNanos = unit.toNanos(timeout);
         into.size = 0;
         synchronized (LOCK) {
-            if (isListening()) {
+            if (hasListeners()) {
                 throw new IllegalStateException("sensors run with listeners, read has nothing to pull");
             }
-            if (!isPulled()) {
+            if (!hasPulledSensors()) {
                 closeReader();
                 return 0;
             }
             if (thread != null) {
-                return 0; // the listeners' thread closes their queue as it ends, woken by the last stop
+                return 0; // the last stop woke the listener thread, which closes the queue when it ends
             }
             if (reader != null && reader != Thread.currentThread()) {
                 // on Android only the looper thread of the queue may close the queue, and that thread may be about to wait on
@@ -167,7 +182,7 @@ public final class MobileSensors {
         await0((int) Math.min(Math.ceilDiv(timeoutNanos, 1_000_000L), Integer.MAX_VALUE));
         into.size = read0(address0(into.buffer), into.capacity());
         synchronized (LOCK) {
-            if (!isPulled()) {
+            if (!hasPulledSensors()) {
                 closeReader();
             }
         }
@@ -175,8 +190,8 @@ public final class MobileSensors {
     }
 
     /**
-     * Stops a sensor of either kind. Does nothing for one that is not running. Samples the thread
-     * has already read may still reach the listener after this returns
+     * Stops a sensor that was started with or without a listener. Does nothing if the sensor is not running. Samples
+     * that have already been read from the OS may still reach the listener after this returns.
      */
     public static void stop(Sensor sensor) {
         if (!isAvailable(sensor)) {
@@ -186,13 +201,13 @@ public final class MobileSensors {
             setListener(sensor, null);
             pulled[sensor.ordinal()] = false;
             setPeriod0(sensor.ordinal(), 0);
-            if (reader == Thread.currentThread() && !isPulled()) {
+            if (reader == Thread.currentThread() && !hasPulledSensors()) {
                 closeReader();
             }
         }
     }
 
-    // On the reading thread, which owns the queue on Android. With LOCK
+    // Called with LOCK on the reading thread, which owns the queue on Android
     private static void closeReader() {
         if (reader != null) {
             close0();
@@ -201,40 +216,43 @@ public final class MobileSensors {
     }
 
     /**
-     * Whether the pressure may be started, from any thread: Motion and Fitness on iOS, BLOCKED once
-     * the user denied it. Android needs no permission, so it is GRANTED there when the phone has the
-     * sensor. DENIED without the sensor on both
+     * Whether the app may read the pressure sensor. Can be called from any thread.
+     * <ul>
+     * <li>iOS: needs the Motion and Fitness permission, which is BLOCKED once the user denied it</li>
+     * <li>Android: needs no permission, so this is always GRANTED if the phone has the sensor</li>
+     * </ul>
+     * Without a pressure sensor this is always DENIED.
      */
     public static PermissionStatus checkPermission() {
         return MOTION.check();
     }
 
     /**
-     * Asks the user for the permission the pressure needs, Motion and Fitness on iOS. Android needs
-     * none.
+     * Asks the user for the permission that the pressure sensor needs. This is Motion and Fitness on iOS. Android does
+     * not need a permission.
      *
-     * @return GRANTED, otherwise what checkPermission() returns after the question. Already completed
-     * unless the user is asked, then completed on the host's main thread
+     * @return GRANTED, or the result of checkPermission() after the user answered. The future is already completed if
+     *         the user is not asked. Otherwise it completes on the platform thread, see MobilePlatform
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return MOTION.request();
     }
 
-    private static int periodMicros(double rateHz) {
+    private static int computePeriodMicros(double rateHz) {
         if (!(rateHz > 0)) {
             throw new IllegalArgumentException("rate " + rateHz + " Hz");
         }
         return (int) Math.round(1E6 / rateHz);
     }
 
-    // Copied on write, so the pulling thread reads it without the lock
+    // Copied on write, so the listener thread can read it without the lock
     private static void setListener(Sensor sensor, SampleListener listener) {
         SampleListener[] copy = listeners.clone();
         copy[sensor.ordinal()] = listener;
         listeners = copy;
     }
 
-    private static boolean isListening() {
+    private static boolean hasListeners() {
         for (SampleListener listener : listeners) {
             if (listener != null) {
                 return true;
@@ -243,7 +261,7 @@ public final class MobileSensors {
         return false;
     }
 
-    private static boolean isPulled() {
+    private static boolean hasPulledSensors() {
         for (boolean sensor : pulled) {
             if (sensor) {
                 return true;
@@ -252,14 +270,14 @@ public final class MobileSensors {
         return false;
     }
 
-    // Ends with the last sensor. The next start makes a new thread
-    private static void pull() {
+    // Ends after the last sensor was stopped. The next start creates a new thread
+    private static void dispatchSamples() {
         VoidPointer records = UnmanagedMemory.malloc(BATCH_RECORDS * SensorRecords.BYTES);
         ByteBuffer buffer = CTypeConversion.asByteBuffer(records, BATCH_RECORDS * SensorRecords.BYTES).order(ByteOrder.nativeOrder());
         try {
             while (true) {
                 synchronized (LOCK) {
-                    if (!isListening()) {
+                    if (!hasListeners()) {
                         close0();
                         thread = null;
                         return;
@@ -280,57 +298,57 @@ public final class MobileSensors {
     private MobileSensors() {
     }
 
-    // The natives have one queue, so sensors run either with listeners or pulled by the app's reads
+    // The natives have one queue, so the sensors either call listeners or are pulled by the reads of the app
     private static final Object LOCK = new Object();
     private static final int BATCH_RECORDS = 64;
     private static final int AWAIT_MILLIS = 1000;
     private static final MobilePermission MOTION = MobilePermission.of(() -> motionPermission0(), request -> requestPressure0(request));
     private static volatile SampleListener[] listeners = new SampleListener[Sensor.values().length];
     private static final boolean[] pulled = new boolean[Sensor.values().length];
-    private static Thread thread; // until it closed the listeners' queue
-    private static Thread reader; // while the queue of the pulled sensors is open
+    private static Thread thread; // calls the listeners, null once it closed the queue
+    private static Thread reader; // reads the pulled sensors, null once the queue is closed
 
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0(int sensor) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Writes up to capacity records and returns their number, fewer than capacity once none are pending
     private static int read0(VoidPointer records, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
-    // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows. The
-    // others ask nothing and allow it with the sensor
+    // iOS: the earlier answer, or -1 if the user is asked and mobile_platform_permission_result follows. The other
+    // platforms ask nothing and allow it if the sensor exists
     private static int requestPressure0(long request) {
         return motionPermission0() == PermissionStatus.GRANTED.ordinal() ? 1 : 0;
     }
 
-    // iOS only: the ordinal of PermissionStatus without asking, from any thread. The others need
-    // nothing, GRANTED with the sensor
+    // iOS: the ordinal of PermissionStatus without asking, from any thread. The other platforms need no permission, so
+    // it is GRANTED if the sensor exists
     private static int motionPermission0() {
         return (isAvailable(Sensor.PRESSURE) ? PermissionStatus.GRANTED : PermissionStatus.DENIED).ordinal();
     }
 
     // The memory of a direct buffer, freed with the buffer
     private static VoidPointer address0(ByteBuffer direct) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return WordFactory.nullPointer();
     }
 
     private static void setPeriod0(int sensor, int periodMicros) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void await0(int timeoutMillis) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }
@@ -367,8 +385,8 @@ final class MobileSensorsSubstitutions {
 
 }
 
-// The JDK keeps a direct buffer's address private. MemorySegment has it, but reading the field
-// directly needs no segment for the buffer
+// The JDK keeps the address of a direct buffer private. MemorySegment has it, but reading the field directly needs no
+// segment for the buffer
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(Buffer.class)
 final class Target_java_nio_Buffer {

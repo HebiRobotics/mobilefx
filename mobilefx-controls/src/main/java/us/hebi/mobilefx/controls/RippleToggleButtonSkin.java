@@ -6,8 +6,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ToggleButton's own skin with Android's touch ripple ({@link Ripple}), as {@link RippleButtonSkin}
- * gives it to Button. Public for the stylesheet, not API.
+ * The stock skin of ToggleButton with the touch ripple of Android ({@link Ripple}), the same as
+ * {@link RippleButtonSkin} for a Button. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -17,13 +17,13 @@ public class RippleToggleButtonSkin extends ToggleButtonSkin {
 
     public RippleToggleButtonSkin(ToggleButton control) {
         super(control);
-        ripple.follow(control);
+        ripple.install(control);
         getChildren().add(0, ripple);
     }
 
     @Override
     public void dispose() {
-        ripple.unfollow();
+        ripple.uninstall();
         getChildren().remove(ripple);
         super.dispose();
     }

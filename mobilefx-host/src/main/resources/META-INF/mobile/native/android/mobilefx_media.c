@@ -1,6 +1,6 @@
 // Android natives of the media player and view, linked into the image. The players are handled in Dalvik
-// (DalvikMediaPlayer and DalvikMediaView in the dalvik directory), whose main thread calls back into the image with
-// the player's events.
+// (DalvikMediaPlayer.java and DalvikMediaView.java), whose main thread calls back into the image with the events of the
+// player.
 
 #include <jni.h>
 #include <stdint.h>
@@ -18,8 +18,8 @@ typedef void (*OnError)(void *thread, void *handle, int type, const char *messag
 typedef void (*OnUnregister)(void *thread, void *handle);
 typedef void (*OnFullscreen)(void *thread, void *handle, int fullscreen);
 
-// The player's upcalls in the order MediaPlayerUpcalls writes them: ready, video size, state, time, buffer, end,
-// error, unregister
+// The upcalls of the player, in the order in which MediaPlayerUpcalls writes them: ready, video size, state, time,
+// buffer, end, error, unregister
 typedef struct {
     OnReady ready;
     OnVideoSize videoSize;
@@ -42,8 +42,8 @@ static jclass viewClass; // a global ref in Dalvik
 #define PLAYER_CLASS "us.hebi.mobilefx.media.android.DalvikMediaPlayer"
 #define VIEW_CLASS "us.hebi.mobilefx.media.android.DalvikMediaView"
 
-// Called by the player's create: the id of a new paused player, whose upcalls pass the
-// handle, 0 without Dalvik. The headers are "Name: value" lines, empty for none
+// Called by MediaPlayer.create0: the id of a new paused player that passes the handle to its upcalls, 0 without Dalvik.
+// The headers are "Name: value" lines, empty for none.
 int mobilefx_media_player_create(void *handle, const char *url, const char *headers, const PlayerUpcalls *upcalls) {
     playerUpcalls = *upcalls;
     return mobile_platform_call_dalvik_int(PLAYER_CLASS, &playerClass, "create",
@@ -92,8 +92,7 @@ void mobilefx_media_player_close(int player) {
     mobile_platform_call_dalvik(PLAYER_CLASS, &playerClass, "close", "(I)V", (jint) player);
 }
 
-// Called by the media view's create: the id of a new view, whose upcalls pass the handle, 0
-// without Dalvik
+// Called by MediaView.create0: the id of a new view that passes the handle to its upcalls, 0 without Dalvik
 int mobilefx_media_view_create(void *handle, OnFullscreen fullscreenUpcall, OnUnregister unregisterUpcall) {
     onViewFullscreen = fullscreenUpcall;
     onViewUnregister = unregisterUpcall;
@@ -105,8 +104,8 @@ void mobilefx_media_view_set_player(int view, int player) {
     mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setPlayer", "(II)V", (jint) view, (jint) player);
 }
 
-// Fits (0), crops (1) or stretches (2) a video of that size to the view's frame, a size of 0 by 0 stretches. Called
-// directly by the image
+// Fits (0), crops (1), or stretches (2) the video to the frame of the view. Dalvik ignores the size, because PlayerView
+// takes it from the player. Called directly by the image.
 void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setFit", "(IIII)V", (jint) view, (jint) mode, (jint) width,
             (jint) height);
@@ -117,9 +116,9 @@ void mobilefx_media_view_set_bar_color(int view, int argb) {
     mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setBarColor", "(II)V", (jint) view, (jint) argb);
 }
 
-// Shows or hides media3's controls over the video, called directly by the image
+// Shows or hides the media3 controls over the video, called directly by the image
 void mobilefx_media_view_set_controls(int view, int shown) {
-    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setControls", "(IZ)V", (jint) view, (jboolean) (shown != 0));
+    mobile_platform_call_dalvik(VIEW_CLASS, &viewClass, "setControlsShown", "(IZ)V", (jint) view, (jboolean) (shown != 0));
 }
 
 // Enters (1) or leaves (0) the fullscreen, called directly by the image
@@ -128,7 +127,8 @@ void mobilefx_media_view_set_fullscreen(int view, int fullscreen) {
             (jboolean) (fullscreen != 0));
 }
 
-// On Dalvik's main thread, as are the calls below. The duration in milliseconds, -1 unknown, -2 live
+// Called on the main thread of Dalvik, like all functions below. The duration is in milliseconds, -1 if unknown and -2
+// for a live stream.
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeReady(
         JNIEnv *env, jclass type, jlong handle, jlong durationMs) {
     void *thread = mobile_platform_thread();
@@ -148,7 +148,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
     playerUpcalls.videoSize(thread, (void *) (intptr_t) handle, width, height);
 }
 
-// The state changed, 0 resting, 1 playing, 2 waiting to play
+// The state changed: 0 not playing, 1 playing, 2 waiting to play
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeState(
         JNIEnv *env, jclass type, jlong handle, jint state) {
     void *thread = mobile_platform_thread();
@@ -188,7 +188,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
     playerUpcalls.end(thread, (void *) (intptr_t) handle);
 }
 
-// Playback failed for good, the type as MediaException.Type's
+// Playback failed for good. The type is the ordinal of MediaException.Type.
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeError(
         JNIEnv *env, jclass type, jlong handle, jint errorType, jstring message) {
     void *thread = mobile_platform_thread();
@@ -200,7 +200,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
     free(messageChars);
 }
 
-// The close's last step: the image releases the handle, and no upcall passes it after this
+// The last step of a close, where the image releases the handle. No upcall passes the handle after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -210,7 +210,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nat
     playerUpcalls.unregister(thread, (void *) (intptr_t) handle);
 }
 
-// On Dalvik's main thread, as is the unregister. The view entered or left the fullscreen
+// The view entered or left the fullscreen
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativeFullscreen(
         JNIEnv *env, jclass type, jlong handle, jboolean fullscreen) {
     void *thread = mobile_platform_thread();
@@ -220,7 +220,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativ
     onViewFullscreen(thread, (void *) (intptr_t) handle, fullscreen ? 1 : 0);
 }
 
-// The last step of the view's close: the image releases the handle, and no upcall passes it after this
+// The last step of closing the view, where the image releases the handle. No upcall passes the handle after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();

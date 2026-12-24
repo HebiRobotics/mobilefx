@@ -38,11 +38,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 /**
- * The Photos &amp; Video pattern: the pictures and videos as square thumbnails, by album or all in one grid
- * (gallery.css). The grid has three columns on a phone and more on wider screens, and marks a video with a play badge.
- * A tapped one shows full screen in the PhotoViewer among the others of its grid. A video shows as its poster with a
- * play button that opens the VideoPage, and back returns from there to the poster. The grid runs under the status bar
- * and the home indicator, as in the Photos app. A menu in the bar switches between the albums and all.
+ * The Photos &amp; Video pattern: pictures and videos as square thumbnails, either by album or all in one grid
+ * (gallery.css).
+ * <ul>
+ * <li>The grid has three columns on a phone and more on wider screens. Videos have a play badge.
+ * <li>A tap opens the picture in a full-screen PhotoViewer, which pages through the other pictures of the same grid.
+ * <li>A video shows the poster with a play button that opens the VideoPage. Navigating back returns to the poster.
+ * <li>A menu in the app bar switches between the albums and all pictures.
+ * </ul>
+ * The grid also covers the area under the status bar and the home indicator, like in the Photos app.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -64,7 +68,7 @@ public final class GalleryPage extends Page {
         menu.setAccessibleText("Show albums or all");
         getTopAppBar().getActions().add(menu);
         sections.getStylesheets().add(STYLESHEET);
-        var scroller = Page.scrollPane(sections);
+        var scroller = Page.createScrollPane(sections);
         setContent(scroller);
         setScroller(scroller);
         setExtendsUnderSystemBars(true);
@@ -82,7 +86,7 @@ public final class GalleryPage extends Page {
         return viewer;
     }
 
-    // back from the video, which closed the viewer, on its poster again
+    // the video page closed the viewer, so this shows the poster again after navigating back
     @Override
     public void onShow() {
         if (playing) {
@@ -91,54 +95,55 @@ public final class GalleryPage extends Page {
         }
     }
 
-    // a header and a grid for each album, or one grid of all pictures
+    // fills the page with a header and a grid for each album, or with one grid of all pictures
     private void fill() {
         sections.getChildren().clear();
         if (all.isSelected()) {
-            sections.getChildren().add(grid(Albums.photos()));
+            sections.getChildren().add(createGrid(Albums.getPhotos()));
             return;
         }
-        for (Album album : Albums.all()) {
-            var header = TextRole.TITLE_3.label(album.name());
+        for (Album album : Albums.getAll()) {
+            var header = TextRole.TITLE_3.createLabel(album.name());
             header.setPadding(new Insets(16, 16, 8, 16));
-            sections.getChildren().addAll(header, grid(album.photos()));
+            sections.getChildren().addAll(header, createGrid(album.photos()));
         }
     }
 
-    // the viewer pages through all of the grid's pictures and videos
-    private SquareGrid grid(List<Photo> photos) {
+    // the viewer pages through all pictures and videos of the grid
+    private SquareGrid createGrid(List<Photo> photos) {
         var grid = new SquareGrid();
         for (int i = 0; i < photos.size(); i++) {
             var photo = photos.get(i);
-            var thumbnail = new ImageRegion(photo.thumbnail());
-            thumbnail.setAccessibleText(photo.caption());
+            var thumbnail = new ImageRegion(photo.getThumbnail());
+            thumbnail.setAccessibleText(photo.getCaption());
             Node tile = thumbnail;
-            if (photo.video() != null) {
+            if (photo.getVideo() != null) {
                 var badge = new StackPane(Icons.PLAY.create());
                 badge.getStyleClass().add("gallery-play");
                 tile = new StackPane(thumbnail, badge);
             }
             int index = i;
             var from = tile;
-            Gestures.target(tile).onTap(() -> open(photos, index, from));
+            Gestures.install(tile).onTap(() -> open(photos, index, from));
             grid.getChildren().add(tile);
         }
         return grid;
     }
 
-    // a video as its poster, the only size it has
+    // opens the viewer at this picture. Videos only have a poster image.
     private void open(List<Photo> photos, int index, Node from) {
-        viewer = new PhotoViewer(photos.stream().map(Photo::full).toList());
+        viewer = new PhotoViewer(photos.stream().map(Photo::getFullImage).toList());
         viewer.getStylesheets().add(STYLESHEET);
-        viewer.setCaptionFactory(i -> photos.get(i).caption());
-        viewer.setOverlayFactory(i -> photos.get(i).video() == null ? null : playButton());
-        viewer.setTopBar(bar(viewer, photos));
+        viewer.setCaptionFactory(i -> photos.get(i).getCaption());
+        viewer.setOverlayFactory(i -> photos.get(i).getVideo() == null ? null : createPlayButton());
+        viewer.setTopBar(createTopBar(viewer, photos));
         viewer.setSelectedIndex(index);
         viewer.show(from);
     }
 
-    // round over the poster. The push closes the viewer, since no page goes over it, and back shows it again.
-    private Node playButton() {
+    // The round play button over the poster. A pushed page can't cover the viewer, so the push closes the viewer, and
+    // navigating back opens it again.
+    private Node createPlayButton() {
         var play = new IconButton(Icons.PLAY, () -> {
             playing = true;
             getShell().push(new VideoPage());
@@ -148,8 +153,9 @@ public final class GalleryPage extends Page {
         return play;
     }
 
-    // a close button and the picture's place, as Google Photos' bar has them, and share where the phone has it
-    private Node bar(PhotoViewer viewer, List<Photo> photos) {
+    // a close button, the position of the picture as in Google Photos, and a share button if the platform can share
+    // files
+    private Node createTopBar(PhotoViewer viewer, List<Photo> photos) {
         var place = new Label();
         place.getStyleClass().add(TextRole.SUBHEADLINE.getStyleClass());
         place.textProperty().bind(Bindings.createStringBinding(
@@ -166,10 +172,10 @@ public final class GalleryPage extends Page {
         return bar;
     }
 
-    // the picture's or the video's file, copied to the cache where it is one of the app's resources
+    // shares the file of the picture or the video. Files inside the app resources are copied to the cache first.
     private void share(Photo photo) {
         try {
-            var url = photo.video() != null ? photo.video() : photo.full().getUrl();
+            var url = photo.getVideo() != null ? photo.getVideo() : photo.getFullImage().getUrl();
             Path file;
             if (url.startsWith("file:")) {
                 file = Path.of(URI.create(url));
@@ -179,7 +185,7 @@ public final class GalleryPage extends Page {
                     Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            MobileFiles.shareFiles(List.of(file), photo.caption());
+            MobileFiles.shareFiles(List.of(file), photo.getCaption());
         } catch (IOException | IllegalArgumentException e) {
             new Snackbar("Cannot share: " + e.getMessage()).show(getShell());
         }
@@ -190,7 +196,7 @@ public final class GalleryPage extends Page {
     private final RadioMenuItem all = new RadioMenuItem("All");
     private final VBox sections = new VBox();
     private PhotoViewer viewer;
-    // the viewer's video plays, back returns to it
+    // whether a video from the viewer is playing, so navigating back opens the viewer again
     private boolean playing;
 
 }

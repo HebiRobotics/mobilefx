@@ -10,8 +10,8 @@ import us.hebi.mobilefx.testing.FxTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page's ScrollPane lays its rows out at its own width, also where the desktop shows its bar, and has no horizontal
- * bar
+ * The rows in the ScrollPane of a page are as wide as its viewport, even when the desktop shows a scroll bar. There is
+ * no horizontal scroll bar.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -24,7 +24,7 @@ public class PageScrollPaneTest {
         for (int i = 1; i <= 20; i++) {
             rows.getChildren().add(new ListItem("Module " + i));
         }
-        var scroll = Page.scrollPane(rows);
+        var scroll = Page.createScrollPane(rows);
         assertSame(rows, scroll.getContent());
         assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
 
@@ -44,7 +44,7 @@ public class PageScrollPaneTest {
             for (int i = 1; i <= 20; i++) {
                 rows.getChildren().add(new ListItem("Module " + i));
             }
-            var scroll = Page.scrollPane(rows);
+            var scroll = Page.createScrollPane(rows);
             var root = new StackPane(scroll);
             var scene = new Scene(root, 393, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -59,12 +59,12 @@ public class PageScrollPaneTest {
     }
 
     @FxTest
-    public void groupedPageReadsTheClass() {
-        var scroll = Page.groupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
+    public void groupedScrollPaneMakesAGroupedPage() {
+        var scroll = Page.createGroupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
         assertTrue(scroll.getStyleClass().contains("grouped"));
         assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
         assertTrue(new Page("Grouped", scroll).isGrouped());
-        assertFalse(new Page("Plain", Page.scrollPane(new VBox())).isGrouped());
+        assertFalse(new Page("Plain", Page.createScrollPane(new VBox())).isGrouped());
     }
 
 }

@@ -5,13 +5,13 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shapes on a map take their stroke, width and fill from CSS per pulse: the map's stylesheet in the theme's primary
- * color, the app's classes, ids and inline styles over it, and the app's setters over both
+ * Shapes on a map get their stroke, width, and fill from CSS on each pulse. The stylesheet of the map uses the primary
+ * color of the theme. The classes, ids, and inline styles of the app override it, and the setters override both.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -20,7 +20,7 @@ public class MapShapeStyleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -30,7 +30,7 @@ public class MapShapeStyleTest {
         var line = new MapPolyline();
         var circle = new MapCircle(OFFICE, 250);
         map.getShapes().addAll(line, circle);
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(LIGHT, line.getStroke(), "styled without points");
         assertEquals(4, line.getStrokeWidth());
         assertEquals(LIGHT, circle.getStroke());
@@ -39,7 +39,7 @@ public class MapShapeStyleTest {
         line.setStroke(Color.ORANGE);
         line.setStrokeWidth(2);
         scene.getRoot().setStyle("-color-primary: #d0bcff;");
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(DARK, circle.getStroke(), "a new primary color restyles");
         assertEquals(Color.ORANGE, line.getStroke(), "the setter wins");
         assertEquals(2, line.getStrokeWidth());
@@ -55,14 +55,14 @@ public class MapShapeStyleTest {
         var circle = new MapCircle(OFFICE, 250);
         circle.setStyle("-map-fill: -color-primary;");
         map.getShapes().addAll(polygon, circle);
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(Color.RED, polygon.getStroke());
         assertEquals(6, polygon.getStrokeWidth());
         assertEquals(Color.web("#0000ff40"), polygon.getFill());
         assertEquals(LIGHT, circle.getFill());
 
         polygon.getStyleClass().remove("route");
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(LIGHT, polygon.getStroke(), "back to the map's stylesheet");
         assertEquals(4, polygon.getStrokeWidth());
     }
@@ -77,14 +77,14 @@ public class MapShapeStyleTest {
         assertFalse(line.styleNode.isVisible());
         assertSame(map, line.getStyleableParent());
 
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(LIGHT, line.getStroke());
 
         map.getShapes().set(0, new MapCircle(OFFICE, 250));
         assertFalse(map.getChildrenUnmodifiable().contains(line.styleNode));
         assertNull(line.getStyleableParent());
         scene.getRoot().setStyle("-color-primary: #d0bcff;");
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(LIGHT, line.getStroke(), "off the map, no longer styled");
     }
 

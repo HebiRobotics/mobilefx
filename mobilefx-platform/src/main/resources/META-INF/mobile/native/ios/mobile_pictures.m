@@ -8,7 +8,7 @@
 #import <objc/runtime.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, declared here since the image's header is generated after this file compiles
+// An entry point of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Entry point of the image, passed by mobile_pictures_take_picture
@@ -17,7 +17,7 @@ typedef void (*OnPicture)(void *thread, long long request, char *path);
 // A function pointer into the image. It stays valid for the whole process, so the native code can keep it
 static OnPicture onPicture;
 
-static char delegateKey; // its address is the key of the camera's delegate
+static char delegateKey; // its address is the key of the camera delegate
 static __weak UIViewController *shownPicker; // the camera, main thread
 
 // Main thread. A nil path means no picture
@@ -46,7 +46,7 @@ static UIViewController *frontViewController(void) {
     return controller;
 }
 
-// Writes the camera's picture as a JPEG and reports it, one per camera
+// Writes the picture of the camera as a JPEG and reports it. Each camera has a separate delegate
 @interface MobilePicturesCameraDelegate : NSObject <UINavigationControllerDelegate, UIImagePickerControllerDelegate>
 @property(nonatomic, copy) NSString *path;
 @property(nonatomic) long long request;
@@ -109,7 +109,7 @@ int mobile_pictures_permission(void) {
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the
 // main thread
-int mobile_pictures_request(long long request) {
+int mobile_pictures_request_permission(long long request) {
     @autoreleasepool { // a thread of the image has none
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
         if (status == AVAuthorizationStatusNotDetermined) {

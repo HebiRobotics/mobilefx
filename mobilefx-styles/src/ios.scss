@@ -1,6 +1,7 @@
 /* generated from mobilefx-styles/src/ios.scss by the build, do not edit */
-// iOS: UIKit's system colors and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
-// prefers-color-scheme, the accent is the one token -color-primary.
+// iOS: the system colors of UIKit, SF (the System font in JavaFX), and 44 pt targets. The default is light, and
+// prefers-color-scheme switches to dark. An app sets the accent with MobileTheme.setAccent, because -color-primary in
+// CSS does not change the fill of tonal buttons and the pressed colors.
 @use "sass:math";
 @use "mobile/ios-palette" as palette;
 @use "mobile/platform" with ($platform: ios);
@@ -20,7 +21,7 @@
   $radius-large: 18px
 );
 
-// AtlantaFX's defaults of the text nodes and its text colors, before the type roles
+// the AtlantaFX defaults and colors of text nodes, loaded before the type roles
 @use "mobile/text";
 @use "mobile/type";
 @use "mobile/root" with (
@@ -32,26 +33,28 @@
 @use "mobile/controls" with (
   $bar-height: 44px,
   $bar-title-padding: 0 8px,
-  // UINavigationItem's subtitle (iOS 27) in UINavigationBar's 54 pt: the title 15 pt semibold with its baseline 20.17 pt
-  // below the top, the subtitle 12 pt in secondaryLabel 15.1 pt below it. Their lines are centered on the baselines
-  // less half of SF's ascent less descent (0.953 and 0.241 em, not measured).
+  // The subtitle of UINavigationItem (iOS 27) in a UINavigationBar of 54 pt: the title is 15 pt semibold with the
+  // baseline 20.17 pt below the top. The subtitle is 12 pt in secondaryLabel with the baseline 15.1 pt below the
+  // baseline of the title. The center of each line is above its baseline by half of the difference between the ascent
+  // and descent of SF (0.953 and 0.241 em, not measured).
   $bar-subtitled-height: 54px,
   $bar-subtitled-title-padding: 0 8px 24.3px 8px,
   $bar-subtitled-title-role: bar-subtitled-title,
   $bar-subtitle-padding: 8px 8px 0 8px,
-  // UIButton's capsule, its corners capped at 48 pt once a large text size wraps its title
+  // The capsule of UIButton. The corners are capped at 48 pt for when the title wraps at a large text size.
   $button-height: 34px,
   $button-radius: 48px,
   $button-padding-x: 14px,
-  // UIButton.Configuration's small (28 pt, 15 pt label, 10 pt inset) and large (50.33 pt, 17 pt, 20 pt) sizes
+  // the small (28 pt, 15 pt label, 10 pt inset) and large (50.33 pt, 17 pt, 20 pt) sizes of UIButton.Configuration
   $button-height-small: 28px,
   $button-padding-x-small: 10px,
   $button-type-small: label-large,
   $button-height-large: 50px,
   $button-padding-x-large: 20px,
   $button-type-large: button,
-  // the style classes tonal, elevated and outlined as UIButton.Configuration's tinted, gray and bordered: the tint
-  // lightened under the tint (provisional, see native-gaps-to-measure.md), and secondarySystemFill under the label
+  // The style classes tonal, elevated, and outlined are the tinted, gray, and bordered styles of
+  // UIButton.Configuration. The tinted style has the tint on a lightened tint (measured on the
+  // iPhone, iOS 27). The gray and bordered styles have the label color on secondarySystemFill.
   $button-tonal-bg: -color-primary-container,
   $button-tonal-fg: -color-on-primary-container,
   $button-bg: -color-button-gray-fill,
@@ -60,50 +63,52 @@
   $button-elevated-fg: -color-on-surface,
   $button-outlined-bg: -color-button-gray-fill,
   $button-outlined-fg: -color-on-surface,
-  // UISwitch's classic 51 x 31 pt with a 27 pt knob
+  // the classic UISwitch of 51 x 31 pt with a 27 pt knob
   $switch-track-width: 51px,
   $switch-track-height: 31px,
   $switch-thumb-size: 27px,
   $switch-thumb-held-width: 34px,
   $slider-track-size: 8px,
-  // UITextView's selection, not measured
+  // the selection of UITextView, not measured
   $selection-opacity: 0.2,
   $handle-stem-width: 2px,
   $handle-knob-size: 16px,
   $handle-point-radius: 8px,
-  // a handle of UITextField of iOS 27, with its knob of 16 pt, is taken within 61 x 42 pt, from the knob's far
-  // edge over the line of text
+  // A touch grabs a handle of UITextField in iOS 27, which has a knob of 16 pt, within 61 x 42 pt. This area goes from
+  // the far edge of the knob over the line of text.
   $handle-target-width: 61px,
   $handle-target-height: 42px,
   $handle-start-target-offset-y: 12.5px,
   $handle-end-target-offset-y: -12.5px,
-  // UITextField's rounded rect of iOS 27: 34 pt, radius 5, the text 7 pt in, its outline one pixel at 3x, which
-  // JavaFX draws as a lighter line of one pixel at 2x and 1x. The outline of a FormField's problem is half a point.
+  // The rounded rect of UITextField in iOS 27: 34 pt tall, radius 5, and the text 7 pt in. The outline is one pixel at
+  // 3x, which JavaFX draws as a lighter line of one pixel at 2x and 1x. The outline of a FormField with a problem is
+  // half a point.
   $field-box-height: 34px,
   $field-box-radius: 5px,
   $field-box-border-width: math.div(1px, 3),
   $field-box-padding-x: 7px,
   $field-box-invalid-border-width: 0.5px,
-  // UIKit has no prefix or suffix, Compose's PrefixSuffixTextPadding between it and the text
+  // UIKit has no prefix or suffix, so the gap to the text is PrefixSuffixTextPadding from Compose
   $slot-affix-gap: 2px,
-  // UIStepper's halves
+  // the halves of UIStepper
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
   $elevated-dark: palette.$elevated-dark,
   // UIKit's sheet at the large detent
   $bottom-sheet-radius: 39px,
-  // UIKit's card below large() at its bottom, ~45-48 pt, concentric with its 8 pt inset on the display's ~55 pt corner
+  // the bottom corners of the card in UIKit below large(), ~45-48 pt, concentric with the ~55 pt corner of the display
+  // at the 8 pt inset
   $bottom-sheet-card-radius: 47px,
-  // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
+  // the actions of UIAlertController in iOS 27: capsules 48 pt tall, 8 pt apart
   $alert-button-height: 48px,
   $alert-button-spacing: 8px,
-  // UIRefreshControl of iOS 27: spokes of 3.67 x 10 pt that end 15 pt from the middle
+  // UIRefreshControl of iOS 27: spokes of 3.67 x 10 pt that end 15 pt from the center
   $refresh-size: 30px,
   $refresh-spoke-width: 3.67px,
   $refresh-spoke-length: 10px,
-  // UIScrollView's indicator of iOS 27: a thumb of 3 pt alone, 3 pt from the edge and 3 pt below the bar over
-  // the scroller. The end at the screen's bottom is not measured. At that end the indicator stops at the display's
-  // corner.
+  // The indicator of UIScrollView in iOS 27: a 3 pt thumb without a track, 3 pt from the edge and 3 pt below the bar
+  // over the scroller. At the bottom of the screen the indicator stops at the corner of the display. That end is not
+  // measured.
   $scroll-bar-width: 3px,
   $scroll-bar-margin: 3px,
   $scroll-bar-end-margin: 3px,
@@ -112,11 +117,11 @@
   $list-cell-height: 53px,
   $list-separator-width: 1px,
   $list-separator-inset: 16px,
-  // UITabBar of iOS 27 on an iPhone 14 Pro: a capsule of 351 x 62 pt, 21 pt from the sides and the bottom, its
-  // rim two pixels at 3x. The selected item's capsule of 95.67 x 54 pt lies 4 pt inside it and reaches 6.67 pt
-  // into the items beside it, four items are 82.33 pt apart. An icon's middle is 20 pt below the top of its
-  // item's capsule and the label's baseline 9.33 pt above its bottom. A round symbol is 24.3 pt across, which
-  // a box of 30 pt gives the glyphs with their margin.
+  // UITabBar in iOS 27 on an iPhone 14 Pro: a capsule of 351 x 62 pt, 21 pt from the sides and the bottom, with a rim
+  // of two pixels at 3x. The capsule of the selected item is 95.67 x 54 pt. It is 4 pt inside the bar and reaches
+  // 6.67 pt into the items beside it. Four items are 82.33 pt apart. The middle of an icon is 20 pt below the top of
+  // the item capsule, and the baseline of the label is 9.33 pt above the bottom of the item capsule. A round symbol is
+  // 24.3 pt across, which needs a box of 30 pt because the glyphs have a margin.
   $tab-capsule-margin: 21px,
   $tab-capsule-outline-width: math.div(2px, 3),
   $tab-capsule-inset: 4px,
@@ -125,19 +130,19 @@
   $tab-capsule-icon-size: 30px,
   $tab-capsule-icon-top: 5px,
   $tab-capsule-label-gap: 0,
-  // SF Medium, the selected tab's label in SF Semibold
+  // SF Medium, with the label of the selected tab in SF Semibold
   $tab-label-font-weight: 500,
   $tab-selected-label-font-weight: 600,
-  // UIDatePicker's compact date, measured on the iOS 27 simulator: a capsule 34.33 pt tall with 12 pt beside the
+  // the compact date of UIDatePicker, measured on the iOS 27 simulator: a capsule 34.33 pt tall with 12 pt beside the
   // text (36 pt beside a time)
   $date-picker-height: 34.33px,
   $date-picker-radius: shape.$radius-full,
   $date-picker-padding-x: 12px,
-  // UITabBarItem's badge, measured on the iOS 27 simulator: a capsule of 18.33 pt with 4 pt beside the text in SF
-  // Medium, an empty badgeValue the same circle as one digit. In the tab bar its left edge lies 5 pt inside the right
-  // edge of the icon view, 33.33 pt wide around the glyph where our icon is 30, and its top 2 pt below the item's,
-  // whose icon is 5 pt below it. The offsets of an icon button's badge are from memory, its middle on the icon's
-  // corner for one digit.
+  // The badge of UITabBarItem, measured on the iOS 27 simulator: a capsule of 18.33 pt with 4 pt beside the text in SF
+  // Medium. An empty badgeValue shows the same circle as one digit. In the tab bar, the left edge of the badge is 5 pt
+  // inside the right edge of the icon view, which is 33.33 pt wide around the glyph (the icon here is 30). The top of
+  // the badge is 2 pt below the top of the item, and the top of the icon is 5 pt below it. The badge offsets of an icon
+  // button are from memory, with the middle of the badge on the corner of the icon for one digit.
   $badge-dot-size: 18.33px,
   $badge-height: 18.33px,
   $badge-padding-x: 4px,
@@ -148,11 +153,12 @@
   $badge-offset-y: 9px,
   $tab-badge-offset-x: -3.33px,
   $tab-badge-offset-y: 15.33px,
-  // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
+  // UIKit has no stock look for a selected icon button, so this is the selected item of the tab bar
   $icon-button-selected-bg: -color-primary-container
 );
-// UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
-// regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
+// UITableViewCell in iOS 27: 53 pt, or 69.33 pt with a subtitle. A third line is not measured. The title is in the
+// regular weight, and the 1 pt separator ends at the trailing margin. The section header of a plain list is a 28 pt
+// band.
 @use "mobile/list-item" with (
   $height-one: 53px,
   $height-two: 69.33px,
@@ -160,24 +166,26 @@
   $padding-y: 6px,
   $spacing: 12px,
   $title-font-weight: normal,
-  // valueCell() never ellipsizes: when the title and the value do not fit side by side the value moves under the
-  // title, both wrapping
+  // valueCell() never ellipsizes. If the title and the value do not fit side by side, the value moves below the title
+  // and both wrap.
   $value-stacks: true,
-  // Settings flips a switch only on a tap on the switch, E41
+  // Settings flips a switch only on a tap on the switch
   $row-toggles: false,
-  // value1's detail text in secondaryLabel
+  // the detail text of a value1 cell in secondaryLabel
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,
-  // a plain UITableView's header after rows, its cap 30.3 pt below the last row (iOS 27): the band has 8 pt above
-  // SF's 17 pt cap, the rest is air above the band
+  // The header of a plain UITableView after rows: the top of the capital letters is 30.3 pt below the last row (iOS
+  // 27). The band already has 8 pt above the capitals of the 17 pt SF text, so the rest is space above the band.
   $header-spacing: 22px,
-  // the first header of a page, its cap 39.0 pt below the bar's controls (measured on the iPhone, iOS 27)
+  // the first header of a page: the top of the capital letters is 39.0 pt below the controls of the bar (measured on
+  // the iPhone, iOS 27)
   $header-first-spacing: 32px,
   $header-pinned-bg: -color-list-grouped-background,
-  // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
-  // 17 pt semibold in secondaryLabel 16 pt in from the group and 10 pt above it, on systemGroupedBackground
+  // The inset-grouped sections in the iOS 26 Settings, measured by the community: 16 pt from the sides with 26 pt outer
+  // corners, on systemGroupedBackground. The header is 17 pt semibold in secondaryLabel, 16 pt in from the group and
+  // 10 pt above it.
   $group-inset: 16px,
   $group-radius: 26px,
   $group-row-bg: -color-list-cell,
@@ -186,9 +194,9 @@
   $group-header-gap: 10px,
   $grouped-bg: -color-list-grouped-background
 );
-// UIMenu of iOS 27: a 1 pt line inset 24.5 pt between groups, 10 pt of air each side, in the palette's
-// -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
-// from the card's side moves the rows' text and the titles to 44 pt.
+// UIMenu in iOS 27: a 1 pt line between groups in -color-menu-separator from the palette, with an inset of 24.5 pt and
+// 10 pt of space on each side. The titles are 13 pt semibold with the capital letters 14 pt below the top of the card.
+// A checkmark of about 10 pt at 23 pt from the side of the card moves the text of the rows and the titles to 44 pt.
 @use "mobile/menu" with (
   $radius: 13px,
   $min-width: 250px,
@@ -211,13 +219,13 @@
   $box-width: selected,
   $list-min-width: 250px,
   $list-max-width: 250px,
-  // UIMenu's child menu, measured on the iOS 27 simulator: a 42 pt row with chevron.left at the marks' place and
-  // the title where the rows' text starts after a mark, then a line and 20 pt to the first item
+  // The child menu of UIMenu, measured on the iOS 27 simulator: a 42 pt row with chevron.left in the place of the
+  // marks, and the title where the text of the rows starts after a mark. A line and 20 pt to the first item follow.
   $header-height: 42px,
   $header-gap: 20px
 );
-// UIKit's loupe of iOS 27: a capsule of 117 x 86 pt, its lower edge 20.8 pt above the top of the line, over a
-// held finger and over a dragged end of a selection alike
+// The loupe of UIKit in iOS 27: a capsule of 117 x 86 pt with the lower edge 20.8 pt above the top of the line. It is
+// the same for a held finger and for a dragged end of a selection.
 @use "mobile/text-magnifier" with (
   $width: 117px,
   $height: 86px,
@@ -227,8 +235,8 @@
   $shadow-radius: 12px,
   $shadow-offset-y: 4px
 );
-// UIEditMenuInteraction's bar, measured on the iOS 27 simulator: a capsule 44 pt tall, 16 pt beside each item's
-// text in Subheadline, 1 x 18 pt lines between the items
+// The bar of UIEditMenuInteraction, measured on the iOS 27 simulator: a capsule 44 pt tall with 16 pt beside the text
+// of each item in Subheadline, and 1 x 18 pt lines between the items
 @use "mobile/text-menu" with (
   $height: 44px,
   $radius: shape.$radius-full,
@@ -239,7 +247,7 @@
   $shadow-radius: 16px,
   $shadow-offset-y: 4px
 );
-// no UIKit reference, the library's long-press tooltip in Footnote
+// no reference in UIKit, this is the long-press tooltip of the library in Footnote
 @use "mobile/tooltip" with (
   $radius: shape.$radius-small,
   $padding: 6px 10px
@@ -250,7 +258,7 @@
   $border-width: 0,
   $radius: shape.$radius-medium,
   $separator-height: 16px,
-  // SF Medium, as UISegmentedControl's selected segment
+  // SF Medium, like the selected segment of UISegmentedControl
   $selected-font-weight: 500
 );
 @use "mobile/tab-pane" with (
@@ -267,41 +275,41 @@
   $indicator-shadow-radius: 8,
   $indicator-shadow-offset-y: 3
 );
-// the elevated card's shadow, also the floating search bar's
+// the shadow of the elevated card and the floating search bar
 $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
-// UISearchBar of iOS 27: a 44 pt capsule, the text 40 pt from its start, and while the search is active UISearchController's
-// round 44 pt close button 11 pt beside it, the field at the top of the 54 pt bar below the status bar (measured on the
-// iPhone 14 Pro, iOS 27)
+// UISearchBar in iOS 27: a 44 pt capsule with the text 40 pt from the start. While the search is active,
+// UISearchController shows a round 44 pt close button 11 pt beside the capsule. The field is then at the top of the
+// 54 pt bar below the status bar (measured on the iPhone 14 Pro, iOS 27).
 @use "mobile/search-bar" with (
   $height: 44px,
   $radius: shape.$radius-full,
   $padding-x: 8px,
   $spacing: 8px,
   $clear-size: 28px,
-  // the app's 44 pt buttons side by side, the last icon's center 24 pt from the end as Apple Maps' mic (measured on
-  // the iPhone 14 Pro, iOS 27. Two items in the field are not measured)
+  // The 44 pt buttons of the app are side by side, with the center of the last icon 24 pt from the end like the mic in
+  // Apple Maps (measured on the iPhone 14 Pro, iOS 27). Two items in the field are not measured.
   $trailing-overlap: 6px,
   $cancel-gap: 11px,
   $cancel-size: 44px,
-  // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27
+  // .SFUI-Medium 17 as in UISearchBarTextField, measured on the iPhone 14 Pro, iOS 27
   $text-medium: true,
-  // UISearchTextField's tertiarySystemFill, which shows on the plain and the grouped page
+  // tertiarySystemFill as in UISearchTextField, which is visible on the plain and the grouped page
   $bar-bg: -color-secondary-container,
-  // the field at the top of the 54 pt bar, the bar's color over the status bar
+  // the field is at the top of the 54 pt bar, and the color of the bar also covers the status bar
   $view-padding: 0 0 10px 0,
   $view-bg: -color-surface,
   $results-bg: -color-surface,
-  // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
+  // the stacked search bar of UINavigationItem: the field is 10 pt below the 52 pt large title and 10 pt above the page
   $slot-padding: 10px 16px 10px 16px,
-  // the floating search bar's fill, rim and shadow
+  // the fill, rim, and shadow of the floating search bar
   $floating-bg: -color-surface-container,
   $floating-outline-width: math.div(2px, 3),
   $floating-elevation: $elevation-card
 );
-// UIAlertController's action sheet of iOS 27 is the alert's card: 320 pt wide with a radius of 34, the title
-// 22 pt below the top and 30 pt from the sides, the message 7.67 pt below it, the actions as capsules of
-// 288 x 48 pt 8 pt apart, the first 20.33 pt below the message, the last 16 pt above the bottom. From a source
-// a popover 240 pt wide
+// The action sheet of UIAlertController in iOS 27 has the card of the alert: 320 pt wide with a radius of 34. The title
+// is 22 pt below the top and 30 pt from the sides, and the message is 7.67 pt below the title. The actions are capsules
+// of 288 x 48 pt, 8 pt apart. The first action is 20.33 pt below the message, and the last action is 16 pt above the
+// bottom. A sheet that opens from a source is a popover 240 pt wide.
 @use "mobile/action-sheet" with (
   $action-height: 48px,
   $radius: 34px,
@@ -324,19 +332,19 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $radius: shape.$radius-large,
   $action-radius: 8px
 );
-// TipKit's popover tip, measured on the iOS 27 simulator, the action its full-width 350 x 50.3 pt capsule filled with
-// the tint and a white 17 pt semibold label
+// The popover tip of TipKit, measured on the iOS 27 simulator. The action is a full-width capsule of 350 x 50.3 pt,
+// filled with the tint and with a white 17 pt semibold label.
 @use "mobile/rich-tooltip" with (
-  // the smooth corner reaches its straight edge after about 36 pt, drawn as a circular one
+  // The smooth corner reaches the straight edge after about 36 pt. It is drawn as a circular corner here.
   $radius: 36px,
-  // the title's baseline 34.7 pt below the card's top and the capsule 16 pt above its bottom, no image column. The
-  // stack is fit from the simulator render vs the measured vertical stack
+  // The baseline of the title is 34.7 pt below the top of the card, and the capsule is 16 pt above the bottom. There is
+  // no image column. The padding was fitted by comparing a render on the simulator with the measured vertical stack.
   $padding: 18px 16px 16px 16px,
   $title-role: headline,
   $action-role: headline,
-  // the title's baseline 21.6 pt above the message's
+  // the baseline of the title is 21.6 pt above the baseline of the message
   $title-gap: 2.5px,
-  // the capsule's top 26.4 pt below the message's last baseline
+  // the top of the capsule is 26.4 pt below the last baseline of the message
   $action-gap: 22.7px,
   $action-height: 50px,
   $action-padding-x: 0,
@@ -347,20 +355,20 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $color-action-bg: -color-primary,
   // the press over the tint, not measured
   $color-action-pressed: (-color-primary, -color-pressed),
-  // the arrow's 28 x 12 pt with its rounded tip, the curve not measured
+  // the arrow of 28 x 12 pt with a rounded tip. The curve is not measured
   $caret-shape: "M 0 0 L 28 0 L 16.5 10.5 Q 14 12.5 11.5 10.5 Z",
   // a hairline rim of one pixel at 3x around the card and the arrow
   $rim-width: math.div(1px, 3),
   $color-rim: -color-rich-tooltip-rim,
-  // the light shadow fit to the simulator render: black at 12 %, a gaussian of 16.7 pt sigma, 8.3 pt down, lost on
-  // the black page in dark
+  // The light shadow is fitted to the render on the simulator: black at 12 %, a gaussian of 16.7 pt sigma, and 8.3 pt
+  // down. It is not visible on the black page in dark mode.
   $elevation: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 50, 0, 0, 8)
 );
 @use "mobile/chip" with (
   $height: 32px,
   $radius: shape.$radius-full
 );
-// two UISlider thumbs on the stock slider's track, the tracks meet under the thumbs
+// Two UISlider thumbs on the track of the stock slider. The tracks meet under the thumbs.
 @use "mobile/range-slider" with (
   $track-size: 8px,
   $thumb-width: 26px,
@@ -368,13 +376,14 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $thumb-border-width: 0.5px,
   $thumb-effect: atlantafx.$slider-thumb-shadow,
   $track-gap: -13px,
-  // the ends under the thumbs never show, one radius stays off NGRegion's path fill
+  // the ends under the thumbs never show, so a single radius is enough and avoids the path fill in NGRegion
   $track-radius-inner: shape.$radius-full,
   $stop-size: 0
 );
-// UIAlertController of iOS 27: 320 pt wide with a radius of 34, the title 22 pt below the top and 30 pt from
-// the sides, the message 7.67 pt below it, the actions 20.33 pt below that and 16 pt from the sides and the
-// bottom. The margin is UIKit's layout margin, the alert's own on a narrow screen is not measured.
+// UIAlertController in iOS 27: 320 pt wide with a radius of 34. The title is 22 pt below the top and 30 pt from the
+// sides, and the message is 7.67 pt below the title. The actions are 20.33 pt below the message and 16 pt from the
+// sides and the bottom. The margin is the layout margin of UIKit, because the margin of the alert on a narrow screen is
+// not measured.
 @use "mobile/scene-dialog" with (
   $radius: 34px,
   $margin: 16px,
@@ -387,8 +396,9 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $content-padding-top: 7.67px,
   $content-padding-x: 30px,
   $buttons-padding: 20.33px 16px 16px 16px,
-  // UIAlertController's fields of iOS 27, 48 pt each and stacked without a gap, filled with 23 pt outer corners (a
-  // circle fitted to the edge), a 1 pt line between them 14.67 pt in from the sides, Body (measured on the iPhone)
+  // The fields of UIAlertController in iOS 27: 48 pt each in Body, stacked without a gap. They are filled and have
+  // outer corners of 23 pt (a circle fitted to the edge). The 1 pt line between them is 14.67 pt in from the sides
+  // (measured on the iPhone).
   $field-height: 48px,
   $field-radius: shape.$radius-small,
   $field-border-width: math.div(1px, 3),
@@ -400,8 +410,8 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $field-line-width: 1px,
   $field-line-inset: math.div(44px, 3)
 );
-// UIPickerView: rows of 32 pt under a band of 34 pt, the row in the band in 23.5 pt, the others in 21 pt at
-// alpha 0.35, the band a capsule, measured on iOS 27
+// UIPickerView: rows of 32 pt under a band of 34 pt, which is a capsule. The text of the row in the band is 23.5 pt,
+// and the other rows are 21 pt at alpha 0.35, measured on iOS 27.
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
   $band-height: 34px,
@@ -409,17 +419,18 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $item-opacity: 0.35,
   $selection-radius: shape.$radius-full
 );
-@use "mobile/color-grid" with (
+@use "mobile/color-grid-picker" with (
   $outline-width: 0.5px
 );
-// UIDatePicker's band ends 9 pt inside the picker's sides, measured on iOS 27
+// the band of UIDatePicker ends 9 pt inside the sides of the picker, measured on iOS 27
 @use "mobile/date-time-picker" with (
   $band-inset: 9px
 );
-// UICalendarView and the inline UIDatePicker of iOS 27, measured on the simulator: the title and the weekdays in SF
-// Semibold, a tint chevron that turns down for the wheels, the selected day in the label's color, today in the tint. The
-// inline one is 320 wide, with the first row 86 below the top and 9 below the last one, and grows up to 391. The compact
-// one's popover is 320 x 332, on glass that is 250 to 254 over white and 31 to 33 over black, here the closest fill.
+// UICalendarView and the inline UIDatePicker of iOS 27, measured on the simulator. The title and the weekdays are in SF
+// Semibold, with a chevron in the tint that turns down for the wheels. The selected day has the color of the label, and
+// today is in the tint. The inline calendar is 320 wide and grows up to 391. It has 86 above the first row and 9 below
+// the last row. The popover of the compact style is 320 x 332. Its glass measures 250 to 254 over white and 31 to 33
+// over black, and the popup here has the closest fill.
 @use "mobile/calendar" with (
   $week-rows: five,
   $day-size: 44px,
@@ -449,37 +460,39 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $popup-nav-color: -color-on-surface,
   $popup-nav-offset: 9px,
   $nav-color: -color-primary,
-  // chevron.backward and chevron.forward: 10.33 x 17.67 pt with their stroke, 45.33 pt apart in buttons of 43.33 pt
+  // chevron.backward and chevron.forward are 10.33 x 17.67 pt with the stroke, 45.33 pt apart, in buttons of 43.33 pt
   $nav-size: 25.67px,
   $nav-stroke: 2.7px,
   $nav-width: math.div(130px, 3),
   $nav-offset: 7px,
   $nav-inset: math.div(4px, 3),
-  // 7 x 11.67 pt with its stroke
+  // the chevron of the title is 7 x 11.67 pt with the stroke
   $chevron-size: 16.57px,
   $chevron-stroke: 2px,
   $chevron-gap: 1.45px,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
 );
-// iOS has no date picker dialog, Compose's DatePickerDialog for an app that shows one, the DatePicker keeps the
-// compact calendar. Its buttons are 16 pt from the card's sides and bottom, as in the alert
+// iOS has no date picker dialog, so this is DatePickerDialog from Compose for apps that show one. The DatePicker keeps
+// the compact calendar. The buttons are 16 pt from the sides and the bottom of the card, like in the alert.
 @use "mobile/date-picker-dialog" with (
   $pane-padding: 0,
-  // the hint below the field as far above the buttons as the alert's fields
+  // the hint below the field has the same distance to the buttons as the fields of an alert
   $input-padding: 10px 24px 20.33px 24px,
   $calendar-padding: 0 8px 9px 8px,
   $buttons-padding: 0 16px 16px 16px
 );
-// iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
-// UIDatePicker's wheels. The unselected period on a list cell, iOS has no surface-container-lowest
+// iOS has no time picker dialog, so this is TimePickerDialog from Compose for apps that show one. The TimePicker keeps
+// the wheels of UIDatePicker. The unselected period has the color of a list cell, because iOS has no
+// surface-container-lowest.
 @use "mobile/time-dial" with (
   $skin: "us.hebi.mobilefx.controls.WheelTimePickerSkin",
   $period-bg: -color-list-cell
 );
-// UICollectionView's outline header in a list of iOS 27: 52 pt, about 15 pt above and below the title, which
-// wraps (78 pt at AX3, 155.3 at AX5, measured on the simulator), the tint's chevron at its end, right and then down,
-// separators of a hairline, not measured. 13 px around the chevron, the row's tallest part, make the 52
+// The outline header of UICollectionView in a list of iOS 27: 52 pt with about 15 pt above and below the title. The
+// title wraps (78 pt at AX3, 155.3 at AX5, measured on the simulator). The chevron at the end is in the tint and turns
+// from right to down. The hairline separators are not measured. The chevron is the tallest part of the row, so the
+// 13 px above and below it result in the 52.
 @use "mobile/titled-pane" with (
   $title-height: 52px,
   $padding-y: 13px,
@@ -488,29 +501,29 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $chevron-rotate-expanded: 90,
   $divider-width: math.div(1px, 3)
 );
-// Material 3's FAB, iOS has none and Shell shows its action in a bar instead
+// the FAB of Material 3. iOS has none, so Shell shows the action of the FAB as a button in a bar instead
 @use "mobile/fab" with (
   $radius-small: 12px,
   $radius-large: 28px,
   $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
-// UIToolbar of iOS 27 on an iPhone 14 Pro: discs of 48 pt with a rim of two pixels at 3x, the first and the
-// last 28 pt from the sides, all 28 pt above the bottom. The row is as high as the 49 pt bar over the 34 pt
-// of the home indicator was, which is also where UITabBar's capsule begins.
+// UIToolbar in iOS 27 on an iPhone 14 Pro: discs of 48 pt with a rim of two pixels at 3x. The first and the last disc
+// are 28 pt from the sides, and all of them are 28 pt above the bottom. The row is as high as the old 49 pt bar plus
+// the 34 pt of the home indicator. The capsule of UITabBar begins at the same height.
 @use "mobile/bottom-app-bar" with (
   $height: 83px,
   $padding: 7px 28px 28px 28px,
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
-// The floating controls of Apple Maps on iOS 27: one capsule of 48 pt items, no gap and no divider between them, a lone
-// item its own 48 pt circle. Apple Maps draws them as glass. Here they are the bottom app bar's discs, the surface
-// container with a rim of two pixels at 3x and no shadow, as one capsule, the FAB a disc of the same. UIToolbar's
-// segmented control sits 5 pt inside the ends of its capsule, 48 pt high with a full radius (174 x 48, radius 24), its
-// segments edge to edge, each the widest label in 15 pt Regular, also when selected, plus 9 pt on each side, the
-// selection 4 pt inside its segment (read off UIKit's view trees, iOS 27).
-// Spacers split the items into a capsule per group across the width, 28 pt inside the screen's edges (measured on
-// the iPhone 14 Pro, iOS 27).
+// The floating controls of Apple Maps in iOS 27: one capsule of 48 pt items without gaps or dividers. A single item is
+// a 48 pt circle. Apple Maps draws them as glass. Here the capsule looks like the discs of the bottom app bar, which
+// are the surface container with a rim of two pixels at 3x and no shadow. The FAB is a disc with the same look. The
+// segmented control of UIToolbar is 5 pt inside the ends of its capsule and 48 pt high with a full radius (174 x 48,
+// radius 24). The segments are edge to edge. Each segment is as wide as the widest label in 15 pt Regular, which is
+// also the weight of the selected label, plus 9 pt on each side. The selection is 4 pt inside its segment (read from
+// the view trees of UIKit, iOS 27). Spacers split the items into a capsule per group across the width, 28 pt inside the
+// edges of the screen (measured on the iPhone 14 Pro, iOS 27).
 @use "mobile/floating-toolbar" with (
   $padding: 0,
   $control-inset: 5px,
@@ -524,9 +537,9 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $fab-on-container: true,
   $vibrant: false
 );
-// UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold. With UINavigationItem's
-// subtitle (iOS 27) the band is 71.33 pt at Large and grows with the text from there (subtitle-bar.md), the subtitle
-// 11 pt medium in secondaryLabel, both placed by TopAppBar.
+// The large title of UINavigationBar: one size in SF Bold. The weight is 800, because bold is SF Semibold on iOS. With
+// the subtitle of UINavigationItem, the band is 71.33 pt at Large and grows with larger text sizes (measured on iOS
+// 27). The subtitle is 11 pt medium in secondaryLabel. TopAppBar places both texts.
 @use "mobile/large-title" with (
   $font-weight: 800,
   $subtitled-grows: true,
@@ -553,21 +566,23 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $shadow-radius: 32px,
   $shadow-offset-y: 8px
 );
-// iOS has neither: the side sheet as the same panel, the drawer as the iPad's tab sidebar
+// iOS has no side sheet or drawer. The side sheet is the same panel as on Android, and the drawer is the tab sidebar of
+// the iPad.
 @use "mobile/side-sheet" with (
   $radius: shape.$radius-large,
   $pref-width: 320px,
   $item-height: 44px,
-  // the iPad's tab sidebar, tiled or over the scrim in portrait, measured: 280 pt with rows of 248 x 44 on a capsule,
-  // the icon 16 pt into the row
+  // The tab sidebar of the iPad, tiled or over the scrim in portrait, measured: 280 pt with rows of 248 x 44 on a
+  // capsule. The icon is 16 pt into the row.
   $tiled-min-width: 280px,
   $tiled-width: 280px,
   $tiled-padding: 8px 16px,
   $tiled-item-radius: shape.$radius-full,
   $tiled-item-padding: 0 16px,
   $tiled-item-spacing: 12px,
-  // its button that hides it: a disc of 44 pt, 10 pt inside the column's end in the 44 pt band of the top bar, the
-  // first row 19 pt below the band, the glyph about 25 x 20 pt (itabssidebar-light-rest.png, 2026-11-19)
+  // The button that hides the sidebar: a disc of 44 pt in the 44 pt band of the top bar, 10 pt inside the end of the
+  // column. The first row is 19 pt below the band, and the glyph is about 25 x 20 pt (measured on
+  // iPadOS 27).
   $sidebar-header-padding: 0 10px 0 0,
   $sidebar-items-padding: 19px 16px 8px 16px,
   $sidebar-pill-padding: 0 16px,
@@ -577,19 +592,19 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 );
 @use "mobile/card" with (
   $elevation: $elevation-card,
-  // a grouped cell's white on the gray page, where the card's own gray would vanish
+  // the white of a grouped cell on the gray page, because the gray of the card would not be visible there
   $grouped-bg: -color-list-cell
 );
-// not measured: the cards as far apart as a card's spacing, photos 2 pt as in Photos
+// not measured: the gap between the cards is the spacing of a card, and photos are 2 pt apart as in Photos
 @use "mobile/card-grid";
-// iOS has no carousel, Material 3's with the radius of the shape scale
+// iOS has no carousel, so this is the one of Material 3 with the radius of the shape scale
 @use "mobile/carousel";
 // UIImageView with scaleAspectFill
 @use "mobile/image-region";
 // a platform view in the scene
 @use "mobile/native-view";
-// UIPageControl, measured on the iOS 27 simulator: 8 pt dots 17.67 pt apart in a row of 25.67 pt, for more pages a
-// window of 8 dots whose ends taper to 6 and 3.3 pt
+// UIPageControl, measured on the iOS 27 simulator: 8 pt dots, 17.67 pt apart, in a row of 25.67 pt. For more pages it
+// shows a window of 8 dots that taper to 6 and 3.3 pt at the ends.
 @use "mobile/page-indicator" with (
   $height: 25.67px,
   $dot-size: 8px,
@@ -598,14 +613,15 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $max-dots: 8,
   $edge-dot-scale: 0.4125
 );
-// iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
+// iOS has no photo viewer, so this is based on iOS Photos: the bars are on the system background, and the photos are on
+// black without the bars
 @use "mobile/photo-viewer" with (
   $page-spacing: 20px,
   $bg: -color-surface,
   $bar-fg: -color-on-surface,
   $bar-bg: -color-photo-bar-bg,
   $bar-height: 44px,
-  // Photos has no caption on the photo, Google Photos' band on the bars' background
+  // Photos has no caption on the photo, so this is the band of Google Photos on the background of the bars
   $caption-bg: -color-surface
 );
 @use "mobile/progress" with (
@@ -615,11 +631,11 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $ring-cap: butt,
   $spoke-width: 2.5px,
   $spoke-length: 5px,
-  // UIButton.Configuration's showsActivityIndicator: 20.33 pt beside the title with no gap (measured)
+  // showsActivityIndicator of UIButton.Configuration: 20.33 pt beside the title with no gap (measured)
   $button-indicator-size: 20.33px,
   $button-indicator-gap: 0
 );
-// GCVirtualController's thumbstick with a separator ring, its size and colors not measured
+// The thumbstick of GCVirtualController with a separator ring. The size and the colors are not measured
 @use "mobile/joystick" with (
   $color-base: -color-joystick-fill,
   $color-thumb: -color-on-surface-variant
@@ -635,18 +651,19 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $color-bg: -color-on-surface-variant,
   $color-fg: #ffffff
 );
-// UIKit has no code field, the boxes of Apple's two-factor sign-in: gray fills without an outline, not measured
+// UIKit has no code field, so this is based on the boxes of Apple's two-factor sign-in: gray fills without an outline,
+// not measured
 @use "mobile/one-time-code-field" with (
   $box-height: 52px,
   $radius: shape.$radius-medium,
   $color-bg: -color-secondary-container,
   $color-border: -color-secondary-container
 );
-// chart-fx's text at the system's text size, for third-party/chart-fx.css
+// the text of chart-fx in the text size of the system, for third-party/chart-fx.css
 @use "mobile/chart";
-// SystemBarsPreview for screenshots, in the system's colors
+// SystemBarsPreview for screenshots, in the colors of the system
 @use "mobile/system-bars-preview";
-// OnScreenKeyboard, the phone's keyboard on the desktop, in the keyboard's colors
+// OnScreenKeyboard, the keyboard drawn by JavaFX for the desktop and kiosk mode, in the colors of the phone keyboard
 @use "mobile/on-screen-keyboard";
 // slow path outlines, a debug aid
 @use "mobile/slow-paths";

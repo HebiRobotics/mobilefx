@@ -1,12 +1,12 @@
-// Android natives of MobileSecureStorage, linked into the image. The Keystore and SharedPreferences
-// calls run in Dalvik (DalvikSecureStorage in the dalvik directory), on the calling thread.
+// Android natives of MobileSecureStorage, linked into the image. The Keystore and SharedPreferences calls run in Dalvik
+// (DalvikSecureStorage.java), on the calling thread.
 
 #include <jni.h>
 #include "mobile_platform.h"
 
 static jclass dalvikSecureStorageClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikSecureStorage.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikSecureStorage.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.securestorage.android.DalvikSecureStorage", &dalvikSecureStorageClass,
             method, signature, id, attached);
@@ -88,7 +88,7 @@ void mobile_secure_storage_clear(void) {
 int mobile_secure_storage_keys(char *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("keys", "(Landroid/content/Context;)[B", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKeys", "(Landroid/content/Context;)[B", &id, &attached);
     if (dalvikEnv == NULL) {
         return -1;
     }

@@ -1,34 +1,47 @@
 # Buttons and cards
 
-Buttons, icon buttons and the cards that group content.
+Buttons start an action or switch an option, and cards group related content on a page.
 
 Each picture shows iOS and Android, light and dark.
 
 ## Button and ToggleButton
 
-Plain `Button` and `ToggleButton` get the theme's touch size and shapes. They take AtlantaFX's variants `accent`, `success`, `destructive`, and `flat` as style classes. `tonal`, `elevated`, and `outlined` are Compose's filled tonal, elevated, and outlined buttons on Android. On iOS they are UIKit's tinted, gray, and bordered buttons. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point. On iOS a press dims them.
+_Button_ is the JavaFX control to start an action, and _ToggleButton_ turns an option on or off. They get the touch size and shape of the platform from the theme. On iOS a press dims the button. On Android a ripple spreads from the touch point, which is drawn by `RippleButtonSkin` and `RippleToggleButtonSkin`.
 
 ![Button and ToggleButton](../images/controls/buttons--button-styles.png)
 
-![Button and ToggleButton](../images/controls/buttons--toggles.png)
+![ToggleButton](../images/controls/buttons--toggles.png)
 
-The style classes `small` and `large` are one step below and above the default size. The platforms name the sizes differently:
+The style classes `accent`, `success`, `destructive`, and `flat` are the same as in AtlantaFX. The following style classes match native buttons:
 
 | Style class | iOS | Android |
 |---|---|---|
-| `small` | UIButton's small (28 pt) | Compose's ExtraSmall (32 dp) |
-| none, the default | UIButton's medium (34 pt) | Compose's Small (40 dp) |
-| `large` | UIButton's large (50 pt) | Compose's Medium (56 dp) |
+| `tonal` | tinted button in UIKit | filled tonal button in Compose |
+| `elevated` | gray button in UIKit | elevated button in Compose |
+| `outlined` | bordered button in UIKit | outlined button in Compose |
 
-There is no `mini`, `medium` or `extra-large`. A size class the theme does not know gives the default size.
+The style classes `small` and `large` are one step below and above the default size. The platforms use different names for the sizes:
 
-`CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way. Material 3 has no links, so a hyperlink on Android is underlined text in the accent color. On iOS a `RadioButton` gets `CheckmarkRadioButtonSkin` and looks like a row in a single-choice list. It is as wide as its parent allows, with the text at the start and a checkmark at the end of the selected one.
+| Style class | iOS | Android |
+|---|---|---|
+| `small` | small in UIKit (28 pt) | ExtraSmall in Compose (32 dp) |
+| none, the default | medium in UIKit (34 pt) | Small in Compose (40 dp) |
+| `large` | large in UIKit (50 pt) | Medium in Compose (56 dp) |
 
-On iOS a `Button`, `ToggleButton`, `CheckBox`, `RadioButton` or `Hyperlink` stays pressed when the finger slides off it. It still fires if the finger lifts within about 70 pt of it, as a UIControl does, unless a scroll or another gesture took over the touch. On Android the press ends when the finger leaves the control.
+There is no `mini`, `medium`, or `extra-large`. Buttons with an unknown size class get the default size.
+
+`CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton`, and `Hyperlink` are themed as well. Two of them look different than on the desktop:
+
+- iOS: a `RadioButton` looks like a row in a single-choice list, with the text at the start and a checkmark at the end of the selected row. It is as wide as the parent allows, and uses `CheckmarkRadioButtonSkin`.
+- Android: a `Hyperlink` is underlined text in the accent color, because Material 3 has no links.
+
+On iOS buttons stay pressed when the finger slides off, and they still fire if the finger lifts within about 70 pt. This matches UIControl, and applies to `Button`, `ToggleButton`, `CheckBox`, `RadioButton`, and `Hyperlink`. The button does not fire if a scroll or another gesture took over the touch. On Android the press ends as soon as the finger leaves the control.
 
 ## IconButton
 
-`IconButton` is a 48x48 touch target around a 24x24 icon, for bars and rows. A screen reader reads the icon's text. The button runs its action on a tap and looks the same on both platforms apart from the theme's colors and fonts. An action that takes a parameter receives the button, for example to show a sheet from it. `setBadge` puts a badge at the icon's top trailing corner, like Compose's BadgedBox. Pass `""` for a dot, a text such as a count, or null to remove it.
+_IconButton_ is a button for bars and rows that shows a 24x24 icon inside a larger touch target (44 pt on iOS and 48 dp on Android). Screen readers read the text of the icon. The button looks the same on both platforms, except for the colors and fonts of the theme.
+
+The action can have a parameter that receives the button, for example to show a sheet from it:
 
 ```java
 var refresh = new IconButton(Icons.REFRESH, this::refresh);
@@ -37,9 +50,16 @@ var more = new IconButton(Icons.MORE, button -> actions.show(button));
 
 ![IconButton](../images/controls/buttons--icon-buttons.png)
 
+`setBadge` shows a badge at the top trailing corner of the icon, similar to BadgedBox in Compose. The badge can be a text such as a count, or `""` for a dot. Null removes the badge.
+
 ## Cards
 
-A `Card` is a `VBox` with the style class `card`: Material 3's filled card on Android and a grouped surface on iOS, both with the medium radius. `Card.Kind.OUTLINED` puts it on the page color with a border, and `ELEVATED` raises it with a shadow. The style classes `outlined` and `elevated` do the same on any region.
+_Card_ groups content in a box with a background and rounded corners. It extends `VBox`. By default it is the filled card of Material 3 on Android and a grouped surface on iOS. There are two other kinds:
+
+- `Card.Kind.OUTLINED` has a border and the color of the page.
+- `Card.Kind.ELEVATED` has a shadow.
+
+The kind can be passed to the constructor:
 
 ```java
 var card = new Card(Card.Kind.ELEVATED, heading, body);
@@ -47,7 +67,13 @@ var card = new Card(Card.Kind.ELEVATED, heading, body);
 
 ![Cards](../images/controls/cards-and-sections--elevated-card.png)
 
-A `CardGrid` puts cards in as many columns as fit, each at least `minColumnWidth` wide (160 by default), like Compose's `GridCells.Adaptive`. A phone shows two columns and a tablet more. A column is only narrower than `minColumnWidth` if the whole grid is. Each card fills its column, and a row is as tall as its tallest card. With an `aspectRatio` all cards take that shape instead. With the style class `photos` the gaps shrink to thin lines, as in a photo app. The grid lays out every card, including those out of view, so it suits a few dozen cards. A photo library needs a virtualized grid, which the library does not have yet.
+The style class `card` turns any other region into a card, together with `outlined` or `elevated` for the other kinds.
+
+### CardGrid
+
+_CardGrid_ puts cards into as many columns as fit, so a phone typically shows two columns and a tablet shows more. Each column is at least `minColumnWidth` wide (160 by default). It is only narrower if the whole grid is narrower than that. This is similar to GridCells.Adaptive in Compose.
+
+The cards fill the width of the column, and the tallest card determines the height of the row. An `aspectRatio` gives all cards the same shape instead. For photos, the style class `photos` shrinks the gaps to thin lines:
 
 ```java
 var products = new CardGrid(arm, gripper, base);
@@ -56,4 +82,6 @@ photos.setAspectRatio(1);
 photos.getStyleClass().add(Styles.PHOTOS);
 ```
 
-![Cards](../images/controls/cards-and-sections--card-grid.png)
+![CardGrid](../images/controls/cards-and-sections--card-grid.png)
+
+The grid lays out all cards, including the ones that are out of view, so it is meant for a few dozen cards. A photo library needs a virtualized grid. MobileFX does not have one yet.

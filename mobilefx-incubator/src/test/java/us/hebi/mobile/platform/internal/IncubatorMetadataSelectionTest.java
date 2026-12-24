@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Which of the incubator's metadata entries an image includes, from reached types and methods
+ * Checks which metadata entries of the incubator an image includes for the types and methods that are reached
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -29,14 +29,14 @@ public class IncubatorMetadataSelectionTest {
         String store = "us.hebi.mobile.incubator.store.MobileStore";
         String review = "android/java/us/hebi/mobile/store/android/DalvikStoreReview.java";
         MobileMetadataSelection listing = selectIncubator(store, store + "#openStoreListing");
-        assertTrue(listing.excludedFiles("incubator.jar").contains(review));
-        assertFalse(listing.excludedFiles("incubator.jar").contains("android/java/us/hebi/mobile/store/android/DalvikStore.java"));
-        assertEquals(Map.of(), MobilePackageFeature.androidLibraries(List.of("incubator.jar"), Map.of(), listing));
+        assertTrue(listing.getExcludedFiles("incubator.jar").contains(review));
+        assertFalse(listing.getExcludedFiles("incubator.jar").contains("android/java/us/hebi/mobile/store/android/DalvikStore.java"));
+        assertEquals(Map.of(), MobilePackageFeature.collectAndroidLibraries(List.of("incubator.jar"), Map.of(), listing));
 
         MobileMetadataSelection prompt = selectIncubator(store, store + "#requestReview");
-        assertFalse(prompt.excludedFiles("incubator.jar").contains(review));
+        assertFalse(prompt.getExcludedFiles("incubator.jar").contains(review));
         assertEquals(Map.of("incubator.jar", List.of("com.google.android.play:review:2.0.2")),
-                MobilePackageFeature.androidLibraries(List.of("incubator.jar"), Map.of(), prompt));
+                MobilePackageFeature.collectAndroidLibraries(List.of("incubator.jar"), Map.of(), prompt));
     }
 
     @Test
@@ -45,12 +45,12 @@ public class IncubatorMetadataSelectionTest {
         String exactAlarm = "android.permission.SCHEDULE_EXACT_ALARM";
         MobileMetadataSelection inexact = selectIncubator(notifications,
                 Set.of(notifications + "#schedule", notifications + "#getPending")::contains);
-        assertTrue(inexact.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(inexact.androidPermissions().contains(exactAlarm));
-        assertTrue(inexact.excludedEntries().stream().anyMatch(entry -> entry.contains("notifications-exact") && entry.contains("not reached")));
+        assertTrue(inexact.getAndroidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(inexact.getAndroidPermissions().contains(exactAlarm));
+        assertTrue(inexact.describeExcludedEntries().stream().anyMatch(entry -> entry.contains("notifications-exact") && entry.contains("not reached")));
 
-        MobileMetadataSelection exact = selectIncubator(notifications, "us.hebi.mobile.incubator.notifications.LocalNotification$Builder#exact");
-        assertTrue(exact.androidPermissions().contains(exactAlarm));
+        MobileMetadataSelection exact = selectIncubator(notifications, "us.hebi.mobile.incubator.notifications.LocalNotification$Builder#setExact");
+        assertTrue(exact.getAndroidPermissions().contains(exactAlarm));
     }
 
     @Test
@@ -59,19 +59,19 @@ public class IncubatorMetadataSelectionTest {
         String dalvikPush = "android/java/us/hebi/mobile/notifications/android/DalvikPush.java";
         String service = "android/java/us/hebi/mobile/notifications/android/DalvikPushService.java";
         MobileMetadataSelection listening = selectIncubator(push, push + "#addMessageListener");
-        assertTrue(listening.excludedFiles("incubator.jar").containsAll(List.of(dalvikPush, service, "android/push.xml")));
-        assertFalse(listening.excludedFiles("incubator.jar").contains("native/android/mobile_push.c"));
-        assertFalse(listening.excludedFiles("incubator.jar").contains("native/ios/mobile_notification_center.m"));
-        assertEquals(Map.of(), MobilePackageFeature.androidLibraries(List.of("incubator.jar"), Map.of(), listening));
+        assertTrue(listening.getExcludedFiles("incubator.jar").containsAll(List.of(dalvikPush, service, "android/push.xml")));
+        assertFalse(listening.getExcludedFiles("incubator.jar").contains("native/android/mobile_push.c"));
+        assertFalse(listening.getExcludedFiles("incubator.jar").contains("native/ios/mobile_notification_center.m"));
+        assertEquals(Map.of(), MobilePackageFeature.collectAndroidLibraries(List.of("incubator.jar"), Map.of(), listening));
 
         MobileMetadataSelection registering = selectIncubator(push, push + "#register");
-        assertFalse(registering.excludedFiles("incubator.jar").contains(dalvikPush));
-        assertFalse(registering.excludedFiles("incubator.jar").contains(service));
-        assertFalse(registering.excludedFiles("incubator.jar").contains("android/push.xml"));
+        assertFalse(registering.getExcludedFiles("incubator.jar").contains(dalvikPush));
+        assertFalse(registering.getExcludedFiles("incubator.jar").contains(service));
+        assertFalse(registering.getExcludedFiles("incubator.jar").contains("android/push.xml"));
         assertEquals(Map.of("incubator.jar", List.of("com.google.firebase:firebase-messaging:26.0.2")),
-                MobilePackageFeature.androidLibraries(List.of("incubator.jar"), Map.of(), registering));
-        assertFalse(registering.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(registering.androidPermissions().contains("android.permission.RECEIVE_BOOT_COMPLETED"));
+                MobilePackageFeature.collectAndroidLibraries(List.of("incubator.jar"), Map.of(), registering));
+        assertFalse(registering.getAndroidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(registering.getAndroidPermissions().contains("android.permission.RECEIVE_BOOT_COMPLETED"));
     }
 
     @Test
@@ -79,13 +79,13 @@ public class IncubatorMetadataSelectionTest {
         String notifications = "us.hebi.mobile.incubator.notifications.MobileNotifications";
         String boot = "android.permission.RECEIVE_BOOT_COMPLETED";
         MobileMetadataSelection asking = selectIncubator(notifications, notifications + "#requestPermission");
-        assertTrue(asking.androidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
-        assertFalse(asking.androidPermissions().contains(boot));
-        assertTrue(asking.excludedFiles("incubator.jar").contains("android/notifications.xml"));
+        assertTrue(asking.getAndroidPermissions().contains("android.permission.POST_NOTIFICATIONS"));
+        assertFalse(asking.getAndroidPermissions().contains(boot));
+        assertTrue(asking.getExcludedFiles("incubator.jar").contains("android/notifications.xml"));
 
         MobileMetadataSelection scheduling = selectIncubator(notifications, notifications + "#schedule");
-        assertTrue(scheduling.androidPermissions().contains(boot));
-        assertFalse(scheduling.excludedFiles("incubator.jar").contains("android/notifications.xml"));
+        assertTrue(scheduling.getAndroidPermissions().contains(boot));
+        assertFalse(scheduling.getExcludedFiles("incubator.jar").contains("android/notifications.xml"));
     }
 
     @Test
@@ -96,40 +96,40 @@ public class IncubatorMetadataSelectionTest {
     @Test
     public void nothingReachedIncludesNothing() throws IOException {
         MobileMetadataSelection none = selectIncubator("none", name -> false);
-        assertEquals(List.of(), none.includedEntries());
-        assertEquals(Set.of(), none.androidPermissions());
-        assertEquals(Map.of(), none.iosUsageDescriptions());
-        assertTrue(none.excludedFiles("incubator.jar").containsAll(List.of("android/bluetooth.xml", "native/ios/mobile_bluetooth.m",
+        assertEquals(List.of(), none.describeIncludedEntries());
+        assertEquals(Set.of(), none.getAndroidPermissions());
+        assertEquals(Map.of(), none.getIosUsageDescriptions());
+        assertTrue(none.getExcludedFiles("incubator.jar").containsAll(List.of("android/bluetooth.xml", "native/ios/mobile_bluetooth.m",
                 "native/ios/mobile_audio.m", "native/ios/mobile_notification_center.m")));
     }
 
     @Test
     public void bluetoothAndAudioComeWithTheirTypes() throws IOException {
         MobileMetadataSelection bluetooth = selectIncubator("us.hebi.mobile.incubator.bluetooth.MobileBluetooth", name -> false);
-        assertEquals(Set.of("NSBluetoothAlwaysUsageDescription"), bluetooth.iosUsageDescriptions().keySet());
-        assertEquals(Set.of(), bluetooth.androidPermissions());
-        assertFalse(bluetooth.excludedFiles("incubator.jar").contains("android/bluetooth.xml"));
-        assertTrue(bluetooth.excludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
+        assertEquals(Set.of("NSBluetoothAlwaysUsageDescription"), bluetooth.getIosUsageDescriptions().keySet());
+        assertEquals(Set.of(), bluetooth.getAndroidPermissions());
+        assertFalse(bluetooth.getExcludedFiles("incubator.jar").contains("android/bluetooth.xml"));
+        assertTrue(bluetooth.getExcludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
 
         MobileMetadataSelection audio = selectIncubator("us.hebi.mobile.incubator.audio.MobileAudio", name -> false);
-        assertEquals(Set.of("NSMicrophoneUsageDescription"), audio.iosUsageDescriptions().keySet());
-        assertEquals(Set.of("android.permission.RECORD_AUDIO"), audio.androidPermissions());
-        assertFalse(audio.excludedFiles("incubator.jar").contains("native/android/mobile_audio_record.c"));
-        assertTrue(audio.excludedFiles("incubator.jar").contains("native/ios/mobile_bluetooth.m"));
+        assertEquals(Set.of("NSMicrophoneUsageDescription"), audio.getIosUsageDescriptions().keySet());
+        assertEquals(Set.of("android.permission.RECORD_AUDIO"), audio.getAndroidPermissions());
+        assertFalse(audio.getExcludedFiles("incubator.jar").contains("native/android/mobile_audio_record.c"));
+        assertTrue(audio.getExcludedFiles("incubator.jar").contains("native/ios/mobile_bluetooth.m"));
     }
 
     @Test
     public void soundClipsAskForNothing() throws IOException {
         List<String> files = List.of("android/java/us/hebi/mobile/audio/android/DalvikSoundPool.java", "native/android/mobile_sound_clip.c",
                 "native/ios/mobile_sound_clip.m");
-        assertTrue(selectIncubator("none", name -> false).excludedFiles("incubator.jar").containsAll(files));
+        assertTrue(selectIncubator("none", name -> false).getExcludedFiles("incubator.jar").containsAll(files));
 
         MobileMetadataSelection clip = selectIncubator("us.hebi.mobile.incubator.audio.SoundClip", name -> false);
-        assertEquals(Set.of(), clip.androidPermissions());
-        assertEquals(Map.of(), clip.iosUsageDescriptions());
-        assertTrue(files.stream().noneMatch(clip.excludedFiles("incubator.jar")::contains));
-        assertTrue(clip.excludedFiles("incubator.jar").contains("native/android/mobile_audio.c"));
-        assertTrue(clip.excludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
+        assertEquals(Set.of(), clip.getAndroidPermissions());
+        assertEquals(Map.of(), clip.getIosUsageDescriptions());
+        assertTrue(files.stream().noneMatch(clip.getExcludedFiles("incubator.jar")::contains));
+        assertTrue(clip.getExcludedFiles("incubator.jar").contains("native/android/mobile_audio.c"));
+        assertTrue(clip.getExcludedFiles("incubator.jar").contains("native/ios/mobile_audio.m"));
     }
 
     @Test
@@ -139,12 +139,12 @@ public class IncubatorMetadataSelectionTest {
         classPath.put("incubator.jar", classPathEntry("incubator.jar", Path.of("src", "main", "resources", "META-INF", "mobile")));
         MobileMetadataSelection both = new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists,
                 "us.hebi.mobile.incubator.audio.MobileAudio"::equals, "us.hebi.mobile.camera.MobileCamera#startRecording"::equals);
-        assertTrue(both.includedEntries().stream().anyMatch(entry -> entry.startsWith("platform.jar's microphone ")));
-        assertTrue(both.includedEntries().stream().anyMatch(entry -> entry.startsWith("incubator.jar's audio ")));
-        assertTrue(both.iosUsageDescriptions().containsKey("NSMicrophoneUsageDescription"));
+        assertTrue(both.describeIncludedEntries().stream().anyMatch(entry -> entry.startsWith("platform.jar's microphone ")));
+        assertTrue(both.describeIncludedEntries().stream().anyMatch(entry -> entry.startsWith("incubator.jar's audio ")));
+        assertTrue(both.getIosUsageDescriptions().containsKey("NSMicrophoneUsageDescription"));
     }
 
-    // This module's own metadata, with one type and one method reached
+    // The metadata of this module, with one type and one method reached
     private static MobileMetadataSelection selectIncubator(String type, String method) throws IOException {
         return selectIncubator(type, method::equals);
     }
@@ -155,7 +155,7 @@ public class IncubatorMetadataSelectionTest {
         return new MobileMetadataSelection(classPath, name -> load(name) != null, IncubatorMetadataSelectionTest::methodExists, type::equals, methods);
     }
 
-    // A module's META-INF/mobile as the jar of that name would carry it
+    // The META-INF/mobile folder of a module, as it would be in the jar with that name
     private static MobileMetadataSelection.ClassPathEntry classPathEntry(String source, Path mobile) throws IOException {
         Set<String> files;
         try (Stream<Path> walk = Files.walk(mobile)) {

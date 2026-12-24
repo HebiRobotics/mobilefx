@@ -1,14 +1,14 @@
-/* The Live Charts demo (ChartsPage): the microphone waveform, the 1M-point random walk, the PID chart and the gyroscope's chart
-   in a row under a slim header, and the Wakeup latency check (LatencyPage): its scope and HdrHistogram percentiles. The styles use only
-   what Prism draws on its fast path (no dashed CSS borders, no opacity < 1, uniform radii). */
+/* The Live Charts demo (ChartsPage) and the Wakeup latency check (LatencyPage). The styles only use what Prism can draw
+   on its fast path: no dashed CSS borders, no opacity < 1, and uniform radii. */
 .charts-demo .chart {
   -fx-pref-width: 0;
   -fx-pref-height: 200px;
   -fx-min-height: 11em;
 }
 
-/* each chart on a card as a grouped list's (.list-group > .rows in _list-item.scss with ios.scss's and android.scss's
-   $group-* values), the row's 16 px padding inside: a box of its own, as padding on .chart offsets the Zoomer's drag */
+/* Each chart is on a card that looks like a grouped list (.list-group > .rows in _list-item.scss with the $group-*
+   values of ios.scss and android.scss) and has the 16 px padding of the rows. The card is a separate box, because
+   padding on .chart offsets the drag of the Zoomer. */
 .charts-demo .chart-card {
   -fx-padding: 8px 16px;
   -fx-background-color: -color-list-cell;
@@ -20,12 +20,12 @@
   -fx-background-radius: 16px;
 }
 
-/* the card's padding below the time axis, without chart-fx.css's 8 px on top of it */
+/* the card already has padding below the time axis, so this removes the 8 px of chart-fx.css */
 .charts-demo .chart-card > .chart {
   -fx-padding: 2px 0 0 0;
 }
 
-/* the reason there is no waveform on the card in the chart's place */
+/* the reason why there is no waveform, on the card in place of the chart */
 .charts-demo .chart-card > .empty-state {
   -fx-background-color: transparent;
 }
@@ -54,21 +54,21 @@
   -fx-min-height: 15em;
 }
 
-/* no grid over the spectrogram's image */
+/* no grid on top of the spectrogram image */
 .charts-demo .chart.spectrogram-chart .grid-renderer .chart-major-grid-lines,
 .charts-demo .chart.spectrogram-chart .grid-renderer .chart-minor-grid-lines {
   visibility: hidden;
 }
 
-/* taller with larger text, in em of the chart's Caption 1, so the y axis keeps its ticks (chart-fx fits a label per
-   twice its font size) */
+/* Taller with larger text, so the y axis keeps its ticks (chart-fx fits a label per twice its font size). The em is
+   relative to the Caption 1 text of the chart. */
 .charts-demo .chart.pid-chart,
 .charts-demo .chart.imu-chart {
   -fx-pref-height: 280px;
   -fx-min-height: 14em;
 }
 
-/* the PID and IMU cards' headers give the chart's name, and its axes stay unlabeled as chart-fx.css leaves them */
+/* The header of the PID and IMU cards has the name of the chart. The axes have no labels, like in chart-fx.css. */
 .charts-demo .chart.pid-chart .axis .axis-label,
 .charts-demo .chart.imu-chart .axis .axis-label {
   visibility: hidden;
@@ -83,7 +83,7 @@
   -fx-min-height: 0;
 }
 
-/* a phone in landscape (ChartsPage.SHORT_HEIGHT): tighter around the cards so the plots keep a usable height */
+/* a phone in landscape (ChartsPage.SHORT_HEIGHT) has less space around the cards, so the plots keep a usable height */
 .charts-demo:short .charts-pane,
 .root:android .charts-demo:short .charts-pane {
   -fx-padding: 8px 16px;
@@ -94,24 +94,24 @@
   -fx-spacing: 8px;
 }
 
-/* the time axes keep their tick labels without their name */
+/* hides the names of the time axes, but keeps the tick labels */
 .charts-demo:short .chart .axis:horizontal .axis-label {
   visibility: hidden;
 }
 
-/* the PID and IMU cards are a grouped list's own, inset as one */
+/* the PID and IMU cards are grouped lists, which already have insets */
 .charts-demo .charts-pane:list-card,
 .root:android .charts-demo .charts-pane:list-card {
   -fx-padding: 0;
 }
 
-/* level with the segmented control at the top of the controls */
+/* starts at the same height as the segmented control at the top of the controls */
 .charts-demo:landscape .charts-pane:list-card > .list-group {
   -fx-padding: 8px 16px;
 }
 
-/* the Live Charts' y axes left of the plot rather than chart-fx.css's right, where chart-fx hid the first x label as it
-   overhung the chart's left edge */
+/* In the Live Charts the y axes are to the left of the plot, and not to the right as in chart-fx.css. On the right,
+   chart-fx would hide the first x label, because it overhangs the left edge of the chart. */
 .charts-demo .chart.walk-chart .axis:vertical,
 .charts-demo .chart.audio-chart .axis:vertical,
 .charts-demo .chart.spectrogram-chart .axis:vertical,
@@ -120,19 +120,19 @@
   -fx-side: left;
 }
 
-/* room for the walk's last sample label, 0, which chart-fx hides where it overhangs the chart's right edge (the audio
-   plots have their color bar and its inset at that edge) */
+/* Makes room for 0, the last sample label of the walk. chart-fx would hide it, because it overhangs the right edge of
+   the chart. The audio plots already have the color bar or an inset at that edge. */
 .charts-demo .chart.walk-chart .chart-content {
   -fx-padding: 0 0.5em 0 0;
 }
 
-/* chart-fx.css hides the chart and axis titles, these cards name their chart and its axes with units */
+/* chart-fx.css hides the titles of the chart and the axes, but these cards show both, including the units */
 .charts-demo .chart .chart-title,
 .charts-demo .chart .axis .axis-label {
   visibility: visible;
 }
 
-/* the titles at the card's leading edge, as a card's title */
+/* the titles are at the leading edge, like the title of a card */
 .charts-demo .chart.walk-chart .chart-title,
 .charts-demo .chart.audio-chart .chart-title,
 .charts-demo .chart.spectrogram-chart .chart-title {
@@ -140,13 +140,14 @@
   -fx-padding: 0 0 8px 0;
 }
 
-/* a little more room above both audio plots, the same on both so their plots keep equal heights */
+/* a bit more room above both audio plots. It is the same for both, so the plots have the same height. */
 .charts-demo .chart.audio-chart .chart-title,
 .charts-demo .chart.spectrogram-chart .chart-title {
   -fx-padding: 0 0 12px 0;
 }
 
-/* the spectrogram's dBFS scale (SpectrogramView.ColorBar) in the axes' tick font and color, chart-fx.css's .axis rules */
+/* the dBFS scale of the spectrogram (Spectrogram.ColorBar) uses the tick font and color of the axes, like the .axis
+   rules in chart-fx.css */
 .charts-demo .chart .color-bar .axis-tick-label,
 .charts-demo .chart .color-bar .axis-label {
   -fx-fill: -color-on-surface-variant;
@@ -163,7 +164,8 @@
   -fx-padding: 8px 16px;
 }
 
-/* Latency series colors: Thread.sleep in primary accent, Spin in warm orange, Target in muted outline */
+/* the colors of the latency series: Thread.sleep in the primary accent, Spin in warm orange, and Target in a muted
+   outline */
 .charts-demo .chart .dataset.sleep {
   -color-dataset: -color-primary;
 }
@@ -192,7 +194,8 @@
   -fx-line-width: 1.5px;
 }
 
-/* the setpoint as a reference in the muted text color, the state in the accent, as one series in Swift Charts */
+/* the setpoint is a reference in the muted text color, and the state uses the accent, like a single series in Swift
+   Charts */
 .charts-demo .chart .dataset.setpoint {
   -color-dataset: -color-on-surface-variant;
 }
@@ -201,12 +204,13 @@
   -color-dataset: -color-primary;
 }
 
-/* M3's on-surface-variant is as dark as its primary in light and as pale in dark, its outline a gray between */
+/* On Android, on-surface-variant of Material 3 has almost the same brightness as the primary color, in light and in
+   dark. The outline color is a medium gray in both. */
 .root:android .charts-demo .chart .dataset.setpoint {
   -color-dataset: -color-outline;
 }
 
-/* the gyroscope's x, y and z in the theme's red, green and blue, as the axes of a 3D view */
+/* x, y, and z of the gyroscope in the red, green, and blue of the theme, like the axes of a 3D view */
 @each $axis, $tint in (x: "red", y: "green", z: "blue") {
   .charts-demo .chart .dataset.#{$axis} {
     -color-dataset: -color-tint-#{$tint};

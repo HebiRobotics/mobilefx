@@ -6,12 +6,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Switch;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The FXML page has the library's controls from its file, and its button calls the controller, which changes the label
+ * The FXML page creates the library controls from the file. The button calls the controller, which changes the label.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -20,13 +20,13 @@ public class FxmlPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
     public void buttonChangesTheLabel() {
-        FxTester.runAndWait(() -> {
-            var page = SamplerPages.all().stream().filter(sample -> sample.getName().equals("FXML")).findFirst().orElseThrow().create();
+        FxTestToolkit.runAndWait(() -> {
+            var page = Samples.getAll().stream().filter(sample -> sample.getName().equals("FXML")).findFirst().orElseThrow().createContent();
             var row = (ListItem) page.lookup(".list-item");
             assertEquals("Arm", row.getTitle());
             assertTrue(((Switch) page.lookup(".switch")).isSelected());

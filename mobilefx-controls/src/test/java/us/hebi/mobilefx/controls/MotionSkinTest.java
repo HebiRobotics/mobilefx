@@ -24,7 +24,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -35,8 +35,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A skin's own -mobile-* properties from a stylesheet, whether the skin came from setSkin or from
- * -fx-skin (Control.getCssMetaData merges the skin's), and the motion of the base class
+ * The -mobile-* properties of a skin from a stylesheet, and the motion of the base class. The skin comes from setSkin
+ * or from -fx-skin. Control.getCssMetaData includes the properties of the skin.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -45,8 +45,8 @@ public class MotionSkinTest {
 
     @FxTest
     public void skinPropertyFromStylesheet() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -58,14 +58,31 @@ public class MotionSkinTest {
         });
     }
 
+    // JavaFX sets a styleable property to null for "none", so the motion falls back to the default
+    @FxTest
+    public void motionNoneIsTheDefault() throws Exception {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
+            var label = new Label("x");
+            var skin = new LengthSkin(label);
+            label.setSkin(skin);
+            var root = new StackPane(label);
+            var scene = new Scene(root);
+            scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; } .label { -mobile-motion: none; }"));
+            root.applyCss();
+            assertEquals(Motion.Style.IOS, skin.getMotion(), "the system's on the desktop");
+        });
+    }
+
     @FxTest
     public void skinPropertyWithSkinFromCss() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var scene = new Scene(new StackPane(label));
             scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -mobile-test-length: 42px; }"));
-            // the skin comes in the first CSS pass, which reapplies the CSS, so its property only in the next pass
+            // the first CSS pass creates the skin and reapplies the CSS, so the property of the skin is only set in the
+            // next pass
             label.applyCss();
             var skin = assertInstanceOf(LengthSkin.class, label.getSkin());
             assertTrue(label.getCssMetaData().contains(LengthSkin.LENGTH));
@@ -77,24 +94,24 @@ public class MotionSkinTest {
 
     @FxTest
     public void motionInheritedFromTheRoot() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
             var root = new StackPane(new StackPane(label));
             var scene = new Scene(root);
-            assertEquals(Motion.Scheme.IOS, skin.getMotion(), "the system's on the desktop");
+            assertEquals(Motion.Style.IOS, skin.getMotion(), "the system's on the desktop");
             scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; }"));
             root.applyCss();
-            assertEquals(Motion.Scheme.ANDROID, skin.getMotion());
+            assertEquals(Motion.Style.ANDROID, skin.getMotion());
         });
     }
 
     @FxTest
     public void themesSetTheMotion() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var toggle = new Switch();
                 var shell = new Shell();
@@ -103,23 +120,23 @@ public class MotionSkinTest {
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.applyCss();
                 shell.applyCss();
-                var expected = platform == MobileOs.ANDROID ? Motion.Scheme.ANDROID : Motion.Scheme.IOS;
+                var expected = platform.isAndroid() ? Motion.Style.ANDROID : Motion.Style.IOS;
                 assertEquals(expected, ((SwitchSkin) toggle.getSkin()).getMotion(), platform.name());
-                assertEquals(expected, motion(shell), platform.name());
+                assertEquals(expected, getMotionStyle(shell), platform.name());
             }
         });
     }
 
     @SuppressWarnings("unchecked")
-    private static Motion.Scheme motion(Shell shell) {
+    private static Motion.Style getMotionStyle(Shell shell) {
         var metaData = shell.getCssMetaData().stream().filter(data -> data.getProperty().equals("-mobile-motion")).findFirst().orElseThrow();
-        return ((CssMetaData<Shell, Motion.Scheme>) metaData).getStyleableProperty(shell).getValue();
+        return ((CssMetaData<Shell, Motion.Style>) metaData).getStyleableProperty(shell).getValue();
     }
 
     @FxTest
     public void valueJumpsWithReducedMotion() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -132,14 +149,14 @@ public class MotionSkinTest {
 
     @FxTest
     public void disposeStopsTheMotion() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
             var scene = new Scene(new StackPane(label));
             scene.getPreferences().setReducedMotion(false);
-            assertTrue(Motion.isOn(label));
+            assertTrue(Motion.isAnimated(label));
 
             skin.offset.animateTo(20);
             assertTrue(skin.offset.isRunning());
@@ -148,11 +165,11 @@ public class MotionSkinTest {
         });
     }
 
-    // e.g. a switch that the Android curve slid on, then a tap in the iOS theme
+    // e.g. a switch that slid with the Android curve and is then tapped in the iOS theme
     @FxTest
     public void springStartsWhereTheCurveLeftTheValue() throws Exception {
-        FxTester.startOrAttach();
-        var skin = FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        var skin = FxTestToolkit.runAndWait(() -> {
             var label = new Label("x");
             var created = new LengthSkin(label);
             label.setSkin(created);
@@ -165,13 +182,13 @@ public class MotionSkinTest {
             assertTrue(created.offset.isRunning(), "the curve");
             return created;
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> !skin.offset.isRunning()));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !skin.offset.isRunning()));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(20, skin.part.getTranslateX());
             var root = skin.getSkinnable().getParent();
             root.getScene().getStylesheets().setAll(stylesheet(".root { -mobile-motion: ios; }"));
             root.applyCss();
-            assertEquals(Motion.Scheme.IOS, skin.getMotion());
+            assertEquals(Motion.Style.IOS, skin.getMotion());
             skin.offset.animateTo(0);
             assertTrue(skin.offset.isRunning(), "springs back");
             assertEquals(20, skin.part.getTranslateX(), "from where it was");
@@ -179,16 +196,17 @@ public class MotionSkinTest {
         });
     }
 
-    // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
-    // under reduced motion, an effects value never, and the Views scheme keeps the value's own curve, here none
+    // The Material springs by -mobile-motion-scheme. A spatial value only overshoots with the expressive scheme, and
+    // not under reduced motion. An effects value never does. The Views scheme uses the curve of the value, which is
+    // none here.
     @FxTest
     public void androidSchemesPickTheSprings() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             for (boolean reduced : new boolean[]{false, true}) {
                 String what = scheme + (reduced ? " reduced" : "");
                 double[] farthest = {0, 0};
-                var skin = FxTester.runAndWait(() -> {
+                var skin = FxTestToolkit.runAndWait(() -> {
                     var label = new Label("x");
                     var created = new SchemeSkin(label, farthest);
                     label.setSkin(created);
@@ -205,8 +223,8 @@ public class MotionSkinTest {
                     assertEquals(scheme != MobileTheme.AndroidMotion.VIEWS, created.effects.isRunning(), what);
                     return created;
                 });
-                FxTester.waitFor(() -> FxTester.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
+                FxTestToolkit.runAndWait(() -> {
                     assertEquals(20, skin.spatial.get(), what);
                     assertEquals(20, skin.effects.get(), what);
                     assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE && !reduced, farthest[0] > 20.5, what + " spatial " + farthest[0]);
@@ -217,11 +235,11 @@ public class MotionSkinTest {
         }
     }
 
-    // the stylesheet change resets the old skin's properties through its metadata
+    // a stylesheet change resets the properties of the old skin through the metadata of that skin
     @FxTest
     public void otherSkinSurvivesAStylesheetChange() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             List<Control> controls = List.of(new ComboBox<>(), new MenuButton("Menu"), new ChoiceBox<>(), new TabPane(new Tab("Tab")),
                     new Spinner<Integer>(0, 9, 1), new ScrollPane(), new Carousel(), new CalendarView(), new RangeSlider(), new WheelPicker<>(),
                     new TextField(), new TextArea());
@@ -236,7 +254,7 @@ public class MotionSkinTest {
                     control.setSkin(new SkinBase<>(control) {
                     });
                 }
-                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS));
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform.isIos() ? MobileOs.ANDROID : MobileOs.IOS));
                 assertDoesNotThrow(root::applyCss, platform.name());
                 controls.forEach(control -> control.setSkin(null));
                 scene.setUserAgentStylesheet(null);
@@ -249,19 +267,19 @@ public class MotionSkinTest {
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
     }
 
-    // a value of each kind of Material's springs, without a curve of its own
+    // one value for each kind of Material spring, without a curve for the Views scheme
     private static class SchemeSkin extends MotionSkin<Label> {
 
         SchemeSkin(Label label, double[] farthest) {
             super(label);
-            spatial = value(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL, 0.05,
+            spatial = createAnimatedValue(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_SPATIAL, 0.05,
                     value -> farthest[0] = Math.max(farthest[0], value));
-            effects = value(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_EFFECTS, 0.05,
+            effects = createAnimatedValue(Motion.SWITCH, Duration.ZERO, Motion.STANDARD, Motion.Token.FAST_EFFECTS, 0.05,
                     value -> farthest[1] = Math.max(farthest[1], value));
         }
 
-        final Value spatial;
-        final Value effects;
+        final AnimatedValue spatial;
+        final AnimatedValue effects;
 
     }
 
@@ -281,7 +299,7 @@ public class MotionSkinTest {
         }
 
         final Region part = new Region();
-        final Value offset = value(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.STANDARD, 0.05, part::setTranslateX);
+        final AnimatedValue offset = createAnimatedValue(Motion.SWITCH, Motion.SWITCH_SLIDE, Motion.STANDARD, 0.05, part::setTranslateX);
 
         static final CssMetaData<Label, Number> LENGTH = new CssMetaData<>("-mobile-test-length", StyleConverter.getSizeConverter(), 0d) {
             @Override

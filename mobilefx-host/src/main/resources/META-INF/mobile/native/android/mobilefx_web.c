@@ -1,5 +1,5 @@
-// Android natives of the web view, linked into the image. The WebView is handled in Dalvik (DalvikWebView in the
-// dalvik directory), whose main thread calls back into the image with the page's events.
+// Android natives of the web view, linked into the image. The WebView is handled in Dalvik (DalvikWebView.java),
+// which calls back into the image with the events of the page.
 
 #include <jni.h>
 #include <stdint.h>
@@ -59,12 +59,12 @@ typedef struct {
 // Every upcall comes from a view that a create made, so none runs before the first create sets them
 static EngineUpcalls engine;
 
-// Entry points of the image, passed by the WebData natives. They are separate from the engine's, since WebData needs
-// no web view
+// Entry points of the image, passed by the WebData natives. They are separate from the upcalls of the engine, since
+// WebData needs no web view
 typedef void (*OnCookies)(void *thread, long long call, const char *json);
 typedef void (*OnDataDone)(void *thread, long long call, int ok);
 
-// Code addresses in the image like the engine's, set before each WebData native starts its work
+// Function pointers into the image, the same as for the engine. They are set before each WebData native starts its work
 static OnCookies onCookies;
 static OnDataDone onDataDone;
 
@@ -76,8 +76,8 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
     return mobile_platform_find_dalvik(WEB_CLASS, &webViewClass, method, signature, id, attached);
 }
 
-// Called by the web view's create: the id of a new web view, whose upcalls pass the handle,
-// 0 without Dalvik
+// Called when WebEngine creates its web view. Returns the id of the new web view, or 0 without Dalvik. The upcalls of
+// the web view pass the handle
 int mobilefx_web_create(void *handle, const EngineUpcalls *upcalls) {
     engine = *upcalls;
     return mobile_platform_call_dalvik_int(WEB_CLASS, &webViewClass, "create", "(J)I", (jlong) (intptr_t) handle);
@@ -133,12 +133,12 @@ void mobilefx_web_set_autoplay(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAutoplay", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
-// Sends the asset origin's requests to the image or not, called directly by the image
+// Sets whether the requests to the asset origin go to the image, called directly by the image
 void mobilefx_web_set_assets(int id, int on) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAssets", "(IZ)V", (jint) id, (jboolean) (on != 0));
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAssetsEnabled", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
-// Sets the user agent, NULL for the WebView's own. Called directly by the image
+// Sets the user agent, NULL for the default of the WebView. Called directly by the image
 void mobilefx_web_set_user_agent(int id, const char *ua) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setUserAgent", "(ILjava/lang/String;)V", (jint) id, ua);
 }
@@ -155,7 +155,7 @@ void mobilefx_web_set_font_scale(int id, double scale) {
 
 // Goes back for -1 and forward for 1 if there is a page in that direction, called directly by the image
 void mobilefx_web_go(int id, int direction) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "go", "(II)V", (jint) id, (jint) direction);
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "goInHistory", "(II)V", (jint) id, (jint) direction);
 }
 
 // Runs a script, called directly by the image. nativeScriptResult answers with the call
@@ -164,29 +164,29 @@ void mobilefx_web_execute_script(int id, long long call, const char *script) {
             (jlong) call, script);
 }
 
-// Sets the document-start script of the page's functions, NULL to remove them. Called directly by the image
+// Sets the document-start script for the functions of the page, NULL to remove them. Called directly by the image
 void mobilefx_web_set_functions(int id, const char *script) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setFunctions", "(ILjava/lang/String;)V", (jint) id, script);
 }
 
-// Hands a function call's reply to the page, called directly by the image
+// Passes the reply of a function call to the page, called directly by the image
 void mobilefx_web_function_result(int id, long long call, const char *reply) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "functionResult", "(IJLjava/lang/String;)V", (jint) id,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "replyToFunctionCall", "(IJLjava/lang/String;)V", (jint) id,
             (jlong) call, reply);
 }
 
-// Sets whether the image answers the page's dialogs, nonzero for all three. Called directly by the image
-void mobilefx_web_set_dialog_handlers(int id, int on) {
+// Sets whether the image answers the dialogs of the page, nonzero for all three. Called directly by the image
+void mobilefx_web_set_dialog_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setDialogHandlers", "(II)V", (jint) id, (jint) on);
 }
 
 // Answers a dialog, text only for a prompt with ok. Called directly by the image
 void mobilefx_web_dialog_result(int id, long long call, int ok, const char *text) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "dialogResult", "(IJZLjava/lang/String;)V", (jint) id,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerDialog", "(IJZLjava/lang/String;)V", (jint) id,
             (jlong) call, (jboolean) (ok != 0), text);
 }
 
-// Sets whether the image decides the page's main-frame navigations, called directly by the image
+// Sets whether the image decides the main-frame navigations of the page, called directly by the image
 void mobilefx_web_set_navigation_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setNavigationHandler", "(IZ)V", (jint) id,
             (jboolean) (on != 0));
@@ -194,11 +194,12 @@ void mobilefx_web_set_navigation_handler(int id, int on) {
 
 // Allows or denies a navigation, called directly by the image
 void mobilefx_web_navigation_result(int id, long long call, int allow) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "navigationResult", "(IJZ)V", (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerNavigation", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (allow != 0));
 }
 
-// Sets whether the image answers the page's camera, microphone and location requests, called directly by the image
+// Sets whether the image answers the camera, microphone, and location requests of the page. Called directly by the
+// image
 void mobilefx_web_set_permission_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setPermissionHandler", "(IZ)V", (jint) id,
             (jboolean) (on != 0));
@@ -206,7 +207,7 @@ void mobilefx_web_set_permission_handler(int id, int on) {
 
 // Grants or denies a permission request, called directly by the image
 void mobilefx_web_permission_result(int id, long long call, int granted) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "permissionResult", "(IJZ)V", (jint) id, (jlong) call,
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerPermissionRequest", "(IJZ)V", (jint) id, (jlong) call,
             (jboolean) (granted != 0));
 }
 
@@ -218,11 +219,12 @@ void mobilefx_web_set_http_auth_handler(int id, int on) {
 
 // Logs in or cancels a login, user and password only with ok. Called directly by the image
 void mobilefx_web_http_auth_result(int id, long long call, int ok, const char *user, const char *password) {
-    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "httpAuthResult",
+    mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "answerHttpAuth",
             "(IJZLjava/lang/String;Ljava/lang/String;)V", (jint) id, (jlong) call, (jboolean) (ok != 0), user, password);
 }
 
-// Reads the cookies of a URL from the app's store, called directly by the image. nativeCookies answers with the call
+// Reads the cookies of a URL from the cookie store of the app, called directly by the image. nativeCookies answers with
+// the call
 void mobilefx_web_get_cookies(long long call, const char *url, OnCookies cookiesUpcall) {
     onCookies = cookiesUpcall;
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "getCookies", "(JLjava/lang/String;)V", (jlong) call, url);
@@ -235,7 +237,8 @@ void mobilefx_web_set_cookie(long long call, const char *url, const char *setCoo
             (jlong) call, url, setCookie);
 }
 
-// Clears the app's web data, types 1 cookies, 2 cache, 4 storage. Called directly by the image, nativeDataDone answers
+// Clears the web data of the app. The types are 1 cookies, 2 cache, and 4 storage. Called directly by the image, and
+// nativeDataDone answers with the call
 void mobilefx_web_clear_data(long long call, int types, OnDataDone dataDoneUpcall) {
     onDataDone = dataDoneUpcall;
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "clearData", "(JI)V", (jlong) call, (jint) types);
@@ -246,23 +249,23 @@ void mobilefx_web_set_inspectable(int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setInspectable", "(Z)V", (jboolean) (on != 0));
 }
 
-// Sets whether the image receives the page's console, called directly by the image
+// Sets whether the image receives the console messages of the page, called directly by the image
 void mobilefx_web_set_console_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setConsoleHandler", "(IZ)V", (jint) id,
             (jboolean) (on != 0));
 }
 
-// Sets whether the image receives the page's scrolls, called directly by the image
+// Sets whether the image receives the scrolls of the page, called directly by the image
 void mobilefx_web_set_scroll_handler(int id, int on) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setScrollHandler", "(IZ)V", (jint) id, (jboolean) (on != 0));
 }
 
-// Sets the page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, called directly by the image
+// Sets the prefers-color-scheme of the page, 1 dark, 0 light, -1 same as the system. Called directly by the image
 void mobilefx_web_set_appearance(int id, int appearance) {
     mobile_platform_call_dalvik(WEB_CLASS, &webViewClass, "setAppearance", "(II)V", (jint) id, (jint) appearance);
 }
 
-// On Dalvik's main thread, as are the calls below
+// Called on Dalvik's main thread, the same as the calls below except for nativeAsset
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadStarted(
         JNIEnv *env, jclass type, jlong handle, jstring url) {
     void *thread = mobile_platform_thread();
@@ -296,7 +299,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoa
     free(urlChars);
 }
 
-// The main frame failed to load, the code from the domain 0 for a WebResourceError, 1 for an SslError
+// The main frame failed to load. The code is a WebResourceError in domain 0 and an SslError in domain 1
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadFailed(
         JNIEnv *env, jclass type, jlong handle, jboolean cancelled, jstring url, jstring message, jint domain,
         jint code) {
@@ -311,7 +314,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoa
     free(messageChars);
 }
 
-// The page's title changed
+// The title of the page changed
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeTitle(
         JNIEnv *env, jclass type, jlong handle, jstring title) {
     void *thread = mobile_platform_thread();
@@ -335,7 +338,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoc
     free(urlChars);
 }
 
-// A script's result as JSON text, or its error, the other one NULL
+// The result of a script as JSON text, or an error. The other argument is NULL
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeScriptResult(
         JNIEnv *env, jclass type, jlong handle, jlong call, jstring json, jstring error) {
     void *thread = mobile_platform_thread();
@@ -423,7 +426,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHtt
     free(realmChars);
 }
 
-// The main frame's document came with an HTTP error status
+// The document of the main frame came with an HTTP error status
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHttpError(
         JNIEnv *env, jclass type, jlong handle, jstring url, jint status) {
     void *thread = mobile_platform_thread();
@@ -435,7 +438,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHtt
     free(urlChars);
 }
 
-// The render process died and a new WebView took the old one's place
+// The render process died, and a new WebView replaced the old one
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeProcessGone(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -463,7 +466,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDow
     free(suggestedNameChars);
 }
 
-// A URL's cookies as JSON text, NULL when reading them failed
+// The cookies of a URL as JSON text, NULL if they could not be read
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeCookies(
         JNIEnv *env, jclass type, jlong call, jstring json) {
     void *thread = mobile_platform_thread();
@@ -507,7 +510,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeScr
     engine.scroll(thread, (void *) (intptr_t) handle, x, y);
 }
 
-// The close's last step: the image releases the handle, and no upcall passes it after this
+// The last step of a close, where the image releases the handle. No upcall passes the handle after this
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeUnregister(
         JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
@@ -517,14 +520,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeUnr
     engine.unregister(thread, (void *) (intptr_t) handle);
 }
 
-// The request of one nativeAsset on the stack: the requesting thread's env and the file, NULL until the image replies
+// The state of one nativeAsset call, which is on the stack during the call. env is the one of the requesting thread.
+// The body and the MIME type of the file are NULL until the image replies
 struct asset_request {
     JNIEnv *env;
     jbyteArray body;
     jstring mimeType;
 };
 
-// A file of the image's assets folder: its bytes, with its MIME type in mimeType[0], NULL without one
+// Called on a thread of the WebView for a file in the assets folder. Returns the bytes and puts the MIME type into
+// mimeType[0], NULL if there is no file
 JNIEXPORT jbyteArray JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeAsset(
         JNIEnv *env, jclass type, jlong handle, jstring path, jobjectArray mimeType) {
     void *thread = mobile_platform_thread();
@@ -542,7 +547,7 @@ JNIEXPORT jbyteArray JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nat
     return request.body;
 }
 
-// The image's reply inside the asset upcall, copied into Dalvik before it returns
+// The reply of the image, called inside the asset upcall. The content is copied into Dalvik before this returns
 void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
     struct asset_request *asset = request;
     JNIEnv *env = asset->env;

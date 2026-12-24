@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Loading, progress and the page events follow the native's, and the view keeps to the FX thread
+ * Loading, progress, and the page events follow the native events, and the view can only be used on the FX thread
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -27,15 +27,15 @@ public class WebEngineTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // a made up view id: the natives do nothing on the JVM, so loads and scripts wait for the events handed in
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
             desktop = new WebView();
             view.setOnPageStarted(event -> started.add(event.getUrl()));
             view.setOnPageFinished(event -> finished.add(event.getUrl()));
@@ -52,9 +52,9 @@ public class WebEngineTest {
         assertTrue(view.isLoading());
         assertEquals("https://example.com/", view.getUrl());
         assertEquals(List.of("https://example.com/"), started);
-        engine.progressed(0.25);
+        engine.handleProgressChanged(0.25);
         assertEquals(0.25, view.getProgress());
-        engine.progressed(1.5);
+        engine.handleProgressChanged(1.5);
         assertEquals(1, view.getProgress(), "clamped");
         engine.loadFinished("https://example.com/");
         assertFalse(view.isLoading());
@@ -118,10 +118,10 @@ public class WebEngineTest {
         view.stopLoading();
         view.load("https://example.com");
         engine.loadStarted("https://example.com/");
-        engine.progressed(0.5);
+        engine.handleProgressChanged(0.5);
         view.stopLoading();
         assertFalse(view.isLoading());
-        engine.progressed(0.9);
+        engine.handleProgressChanged(0.9);
         engine.loadFinished("https://example.com/");
         engine.loadFailed(false, "https://example.com/", "late", WebErrorEvent.ANDROID, 0);
         assertEquals(0.5, view.getProgress());
@@ -134,9 +134,9 @@ public class WebEngineTest {
     @FxTest
     public void titleAndUrl() {
         assertNull(view.getTitle());
-        engine.titleChanged("Example");
+        engine.handleTitleChanged("Example");
         assertEquals("Example", view.getTitle());
-        engine.urlChanged("https://example.com/#top");
+        engine.handleUrlChanged("https://example.com/#top");
         assertEquals("https://example.com/#top", view.getUrl());
         assertTrue(view.isJavaScriptEnabled());
         assertFalse(view.isAutoplay(), "media waits for a tap");
@@ -145,7 +145,7 @@ public class WebEngineTest {
 
     @FxTest
     public void loadStartedClearsTheTitle() {
-        engine.titleChanged("Example");
+        engine.handleTitleChanged("Example");
         view.load("https://example.com/other");
         assertEquals("Example", view.getTitle(), "until the load starts");
         engine.loadStarted("https://example.com/other");
@@ -162,7 +162,7 @@ public class WebEngineTest {
     public void reloadRepeatsAFailedFirstLoad() {
         view.load("https://example.invalid", Map.of("X-Test", "1"));
         engine.loadFailed(false, "https://example.invalid/", "host not found", WebErrorEvent.ANDROID, 0);
-        engine.urlChanged(null);
+        engine.handleUrlChanged(null);
         assertFalse(view.isLoading());
         view.reload();
         assertTrue(view.isLoading(), "loads it again");
@@ -171,8 +171,8 @@ public class WebEngineTest {
     @FxTest
     public void reloadRepeatsTheLastReportedUrl() {
         desktop.load("https://example.com/a", Map.of("X-Test", "1"));
-        desktop.engine().loadStarted("https://example.com/b");
-        desktop.engine().urlChanged(null);
+        desktop.getEngine().loadStarted("https://example.com/b");
+        desktop.getEngine().handleUrlChanged(null);
         errors.clear();
         desktop.reload();
         assertEquals("https://example.com/b", errors.getFirst().getUrl(), "the desktop fails the load at once");
@@ -183,8 +183,8 @@ public class WebEngineTest {
         view.load("https://example.com");
         view.close();
         engine.loadStarted("https://example.com/");
-        engine.titleChanged("Example");
-        engine.urlChanged("https://example.com/");
+        engine.handleTitleChanged("Example");
+        engine.handleUrlChanged("https://example.com/");
         assertFalse(view.isLoading());
         assertTrue(started.isEmpty());
         assertNull(view.getTitle());
@@ -235,16 +235,16 @@ public class WebEngineTest {
 
     @Test
     public void scriptResultsArePlainValues() throws Exception {
-        var result = FxTester.runAndWait(() -> {
+        var result = FxTestToolkit.runAndWait(() -> {
             var future = view.executeScript("[1, 2.5, 'a']");
             assertFalse(future.isDone());
-            engine.scriptFinished(1, WebJson.quote("{\"v\":[1,2.5,\"a\"]}"), null);
+            engine.handleScriptFinished(1, WebJson.quote("{\"v\":[1,2.5,\"a\"]}"), null);
             return future;
         });
         assertEquals(List.of(1, 2.5, "a"), result.get());
-        assertNull(FxTester.runAndWait(() -> {
+        assertNull(FxTestToolkit.runAndWait(() -> {
             var future = view.executeScript("undefined");
-            engine.scriptFinished(2, WebJson.quote("{\"v\":null}"), null);
+            engine.handleScriptFinished(2, WebJson.quote("{\"v\":null}"), null);
             return future;
         }).get());
     }
@@ -253,8 +253,8 @@ public class WebEngineTest {
     public void scriptErrorsCompleteExceptionally() {
         var thrown = view.executeScript("missing()");
         var noView = view.executeScript("1");
-        engine.scriptFinished(1, WebJson.quote("{\"e\":\"missing is not defined\"}"), null);
-        engine.scriptFinished(2, null, "no web view");
+        engine.handleScriptFinished(1, WebJson.quote("{\"e\":\"missing is not defined\"}"), null);
+        engine.handleScriptFinished(2, null, "no web view");
         assertEquals("missing is not defined", thrown.exceptionNow().getMessage());
         assertEquals("no web view", noView.exceptionNow().getMessage());
     }
@@ -262,7 +262,7 @@ public class WebEngineTest {
     @FxTest
     public void badScriptResultsCompleteExceptionally() {
         var future = view.executeScript("1");
-        engine.scriptFinished(1, WebJson.quote("null"), null);
+        engine.handleScriptFinished(1, WebJson.quote("null"), null);
         assertTrue(future.exceptionNow().getMessage().startsWith("bad script result"), future.exceptionNow().getMessage());
     }
 
@@ -271,7 +271,7 @@ public class WebEngineTest {
         var beforeLoad = view.executeScript("1");
         engine.loadStarted("https://example.com/");
         assertTrue(beforeLoad.isCancelled());
-        engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
+        engine.handleScriptFinished(1, WebJson.quote("{\"v\":1}"), null);
         assertTrue(beforeLoad.isCancelled(), "a late result is ignored");
         var beforeClose = view.executeScript("2");
         view.close();
@@ -285,7 +285,7 @@ public class WebEngineTest {
         assertThrows(IllegalStateException.class, future::get);
         assertThrows(IllegalStateException.class, () -> future.get(1, TimeUnit.SECONDS));
         assertThrows(IllegalStateException.class, future::join);
-        engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
+        engine.handleScriptFinished(1, WebJson.quote("{\"v\":1}"), null);
         assertEquals(1, future.join(), "once done");
     }
 
@@ -293,7 +293,7 @@ public class WebEngineTest {
     public void waitingOnADependentFutureThrows() {
         var future = view.executeScript("1").thenApply(value -> value);
         assertThrows(IllegalStateException.class, future::join);
-        engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
+        engine.handleScriptFinished(1, WebJson.quote("{\"v\":1}"), null);
         assertEquals(1, future.join(), "once done");
     }
 
@@ -326,7 +326,7 @@ public class WebEngineTest {
     @Test
     public void inspectableIsOffUntilSwitchedOn() {
         assertThrows(IllegalStateException.class, () -> WebView.setInspectable(true));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(WebView.isInspectable());
             try {
                 WebView.setInspectable(true);
@@ -354,11 +354,11 @@ public class WebEngineTest {
 
     @FxTest
     public void consoleMessagesCarryTheirLevel() {
-        engine.consoleMessage(0, "before a handler");
+        engine.handleConsoleMessage(0, "before a handler");
         var events = new ArrayList<WebConsoleEvent>();
         view.setOnConsoleMessage(events::add);
         for (int level = 0; level <= 5; level++) {
-            engine.consoleMessage(level, "message " + level);
+            engine.handleConsoleMessage(level, "message " + level);
         }
         assertEquals(List.of(WebConsoleEvent.LOG, WebConsoleEvent.DEBUG, WebConsoleEvent.INFO, WebConsoleEvent.WARNING,
                 WebConsoleEvent.ERROR, WebConsoleEvent.LOG),
@@ -366,10 +366,10 @@ public class WebEngineTest {
         assertEquals("message 3", events.get(3).getMessage());
         assertSame(view, events.get(0).getSource());
         view.setOnConsoleMessage(null);
-        engine.consoleMessage(4, "after the handler");
+        engine.handleConsoleMessage(4, "after the handler");
         view.setOnConsoleMessage(events::add);
         view.close();
-        engine.consoleMessage(4, "after close");
+        engine.handleConsoleMessage(4, "after close");
         assertEquals(6, events.size());
     }
 
@@ -399,7 +399,7 @@ public class WebEngineTest {
     @Test
     public void scrollsFromAnotherThreadArriveAsTheLatestOnce() throws Exception {
         var events = new ArrayList<WebScrollEvent>();
-        FxTester.runAndWait(() -> view.setOnScrollChanged(events::add));
+        FxTestToolkit.runAndWait(() -> view.setOnScrollChanged(events::add));
         var busy = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
@@ -408,14 +408,14 @@ public class WebEngineTest {
                 Thread.currentThread().interrupt();
             }
         });
-        engine.scrollPosted(0, 10);
-        engine.scrollPosted(0, 20);
-        engine.scrollPosted(1, 30);
+        engine.postScroll(0, 10);
+        engine.postScroll(0, 20);
+        engine.postScroll(1, 30);
         busy.countDown();
-        FxTester.waitForEvents();
-        engine.scrollPosted(1, 40);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        engine.postScroll(1, 40);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(2, events.size(), "the busy FX thread hears the latest offset, a later one comes again");
             assertEquals(1, events.get(0).getScrollX());
             assertEquals(30, events.get(0).getScrollY());
@@ -425,7 +425,7 @@ public class WebEngineTest {
 
     @AfterEach
     public void closeEngines() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view.close();
             desktop.close();
         });

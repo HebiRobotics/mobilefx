@@ -15,7 +15,8 @@ import us.hebi.mobilefx.controls.ListItem;
 import java.util.List;
 
 /**
- * The Live Charts' IMU mode: the phone's gyroscope, where it has one
+ * The IMU mode of the Live Charts, which shows the gyroscope of the phone. Phones without a gyroscope do not have this
+ * mode.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -31,7 +32,7 @@ final class ImuMode extends ChartMode {
         chart.getRenderers().setAll(renderer);
         chart.getPlotArea().setTriggerDistance(0);
         response.setContent(chart);
-        // the chart alone, without the line of an empty title above it
+        // only the chart, without the empty title line above it
         response.getTitleLabel().setManaged(false);
         card = new ListGroup(null, header, response);
 

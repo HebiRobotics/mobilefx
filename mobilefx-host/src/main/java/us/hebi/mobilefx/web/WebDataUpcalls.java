@@ -10,7 +10,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to WebData's upcalls for its natives, so only an image that uses WebData has them
+ * Function pointers to the upcalls of WebData for the native code. They are in a separate class, so only an image that
+ * uses WebData includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

@@ -1,15 +1,15 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
- * A PID position loop on a mass-spring-damper, the loop of hebi-charts' example 05, with the target flipping its sign
- * every 2 s while auto flip is on
+ * Simulates a PID position loop on a mass-spring-damper, like example 05 of hebi-charts. While auto flip is on, the
+ * sign of the target flips every 2 s.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
  */
 final class Simulation {
 
-    /** Moves the loop on by dt seconds with semi-implicit Euler */
+    /** Advances the simulation by dt seconds with semi-implicit Euler */
     void step(double dt) {
         time += dt;
         sinceFlip += dt;
@@ -32,7 +32,7 @@ final class Simulation {
         state += velocity * dt;
     }
 
-    /** Back to rest at time 0, the settings kept */
+    /** Returns to rest at time 0 and keeps the settings */
     void reset() {
         time = 0;
         sinceFlip = 0;

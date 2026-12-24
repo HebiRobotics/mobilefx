@@ -15,8 +15,9 @@ import java.nio.channels.DatagramChannel;
 import java.util.function.Consumer;
 
 /**
- * MobileNetwork: takes and releases the multicast lock, and asks for a receive buffer on a
- * socket and on a channel's socket. MobileConnectivity: shows the network's state and watches it.
+ * Shows the calls of {@code MobileNetwork} and {@code MobileConnectivity}. It takes and releases the multicast lock,
+ * and sets the size of the receive buffer of a socket and of the socket of a channel. It also shows the state of the
+ * network and can watch it for changes.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -28,37 +29,37 @@ class NetworkPage extends VBox {
         Button acquire = new Button("Take lock");
         acquire.setOnAction(event -> {
             MobileNetwork.setMulticastEnabled(true);
-            say("multicast lock taken");
+            showResult("multicast lock taken");
         });
         Button release = new Button("Release lock");
         release.setOnAction(event -> {
             MobileNetwork.setMulticastEnabled(false);
-            say("multicast lock released");
+            showResult("multicast lock released");
         });
 
         Button socket = new Button("Socket buffer");
         socket.setOnAction(event -> {
             try (DatagramSocket udp = new DatagramSocket()) {
-                say("socket " + buffer(udp));
+                showResult("socket " + enlargeReceiveBuffer(udp));
             } catch (IOException e) {
-                say("socket failed " + e);
+                showResult("socket failed " + e);
             }
         });
         Button channel = new Button("Channel buffer");
         channel.setOnAction(event -> {
             try (DatagramChannel udp = DatagramChannel.open()) {
-                say("channel " + buffer(udp.socket()));
+                showResult("channel " + enlargeReceiveBuffer(udp.socket()));
             } catch (IOException e) {
-                say("channel failed " + e);
+                showResult("channel failed " + e);
             }
         });
 
         Button state = new Button("Network state");
-        state.setOnAction(event -> say("available " + MobileConnectivity.isAvailable() + ", " + MobileConnectivity.getState()));
+        state.setOnAction(event -> showResult("available " + MobileConnectivity.isAvailable() + ", " + MobileConnectivity.getState()));
         Button watch = new Button("Watch network");
         watch.setOnAction(event -> {
             if (watching == null) {
-                watching = current -> say("network " + current);
+                watching = current -> showResult("network " + current);
                 MobileConnectivity.addStateListener(watching, Platform::runLater);
                 watch.setText("Stop watching");
             } else {
@@ -84,8 +85,8 @@ class NetworkPage extends VBox {
         }
     }
 
-    // The JDK's own call first, which is what the module is measured against
-    private static String buffer(DatagramSocket socket) throws IOException {
+    // calls the method of the JDK first, to compare the result with MobileNetwork
+    private static String enlargeReceiveBuffer(DatagramSocket socket) throws IOException {
         int before = socket.getReceiveBufferSize();
         socket.setReceiveBufferSize(BUFFER_BYTES);
         int jdk = socket.getReceiveBufferSize();
@@ -94,8 +95,8 @@ class NetworkPage extends VBox {
                 + " KB, the module " + granted / 1024 + " KB";
     }
 
-    // For the console and for a screenshot
-    private void say(String text) {
+    // prints the text for the console and shows it for a screenshot
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

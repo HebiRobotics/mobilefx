@@ -1,4 +1,5 @@
-"""Renders the docs' pictures from ../snapshots next to this script: the hero, the swatch, the main parts, the layers, the native views, the plain screens and the kiosk panel."""
+"""Renders the pictures of the docs from ../snapshots into the directory of this script: the hero, the swatch, the main
+parts, the layers, the native views, the plain screens, and the kiosk panel."""
 import math
 import sys
 from pathlib import Path
@@ -7,7 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
-# The sampler's Screen export of an iPhone (<style>/<page>.png) and device screenshots of the native map and the live charts
+# The Screen export of the sampler on an iPhone (<style>/<page>.png), and device screenshots of the native map and the
+# live charts
 SRC = HERE.parent / "snapshots"
 OUT = HERE
 
@@ -82,7 +84,7 @@ def paste_shadow(canvas, mask, xy, blur, offset, strength):
 
 
 def phone(canvas, img, x, y, w, t):
-    """Draws img in a rounded phone frame with its screen at (x, y) and width w (canvas px); returns the scale."""
+    """Draws img in a rounded phone frame and returns the scale. The screen is at (x, y) and has width w (canvas px)."""
     k = w / img.width
     h = int(round(img.height * k))
     bez = int(round(w * 0.035))
@@ -104,7 +106,7 @@ def text(d, xy, s, f, fill, anchor="la"):
 
 
 def pill(d, x, y, label, color, size=30, anchor="l", code=True):
-    """Colored label pill; (x, y) is the left-middle (anchor l) or right-middle (anchor r) point in final px."""
+    """Colored label pill. (x, y) is the middle of the left edge (anchor l), right edge (r), or pill (c) in final px."""
     f = f_code(size) if code else f_semibold(size)
     tw = d.textlength(label, font=f) / S
     px, ph = size * 0.55, size * 0.85
@@ -141,7 +143,7 @@ def bezier(p0, p1, p2, n=40):
 
 
 def dashed_rounded_rect(d, box, r, color, width, dash, gap):
-    """Dashed rounded rectangle in the coordinates of d's image."""
+    """Dashed rounded rectangle in the coordinates of the image of d."""
     x0, y0, x1, y1 = box
     pts = []
     for cx, cy, a0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
@@ -169,7 +171,8 @@ def dashed_rounded_rect(d, box, r, color, width, dash, gap):
 
 
 def blank(h, t):
-    """A clear canvas h final px high. Its hidden color is the theme's page color, which soft edges blend toward."""
+    """A transparent canvas that is h final px high. The hidden color is the page color of the theme, so soft edges
+    blend toward it."""
     return Image.new("RGBA", (sc(WIDTH), sc(h)), t["bg"] + (0,))
 
 
@@ -185,8 +188,9 @@ def nearest(colors, palette):
 
 
 def quantized(img, rounds=12):
-    """An RGBA image reduced to 256 palette colors with alpha, about a fifth of the file. Pillow's octree palette is the
-    start, k-means then moves it to where the picture's colors are, which keeps the soft shadows on both page themes."""
+    """Reduces an RGBA image to 256 palette colors with alpha, which makes the file about a fifth of the size. It starts
+    with the octree palette of Pillow, and k-means moves that to the colors of the picture. This keeps the soft shadows
+    on both page themes."""
     px = np.asarray(img, dtype=np.float64).reshape(-1, 4)
     pre = np.round(np.hstack([px[:, :3] * px[:, 3:] / 255, px[:, 3:]]))
     colors, index, count = np.unique(pre, axis=0, return_inverse=True, return_counts=True)
@@ -201,7 +205,7 @@ def quantized(img, rounds=12):
         for ch in range(4):
             total = np.bincount(owner, weights=count * colors[:, ch], minlength=len(palette))
             palette[used, ch] = total[used] / weight[used]
-        # entries no color picked move to the colors the palette is furthest from
+        # palette entries that no color uses move to the colors with the largest error
         error = ((seen - on_black_and_white(palette)[owner]) ** 2).sum(1) * count
         palette[~used] = colors[np.argsort(error)[len(error) - (~used).sum():]]
     palette = np.round(palette)
@@ -230,7 +234,7 @@ def tilted_phone(size, img, w, t, angle):
 
 
 def hero(t):
-    """The Showcase per platform, in the theme's color mode in front and in the other one tilted behind it."""
+    """The Showcase page for each platform. The color mode of the theme is in front, and the other mode is behind it."""
     H = 800
     canvas = blank(H, t)
     box = (sc(560), sc(800))
@@ -252,16 +256,16 @@ def hero(t):
 
 # ---------------------------------------------------------------- 0b: swatch
 
-# (page, window) per platform on the 3x Screen export, each crop trimmed to its content: the first row of buttons,
-# the checked check box, the switch that is on and the first slider
-# The slider's window in the sliders page's export, and the time picker as the JVM draws it at 3x: Android's dialog on
-# the dial (time-picker-dialog), iOS's wheels on the page (time-picker)
+# The window of the first slider in the 3x Screen export of the sliders page, later trimmed to its content. The time
+# picker is a (page, scale) as the JVM draws it at 3x: the dialog with the dial on Android, and the wheels on the page on
+# iOS.
 SWATCH_SLIDER = {"android": (0, 770, 1179, 930), "ios": (0, 750, 1179, 870)}
 SWATCH_PICKER = {"android": ("time-picker-dialog", 0.30), "ios": ("time-picker", 0.42)}
 
 
 def trimmed(img, window):
-    """The window of img cut down to what differs from its top-left pixel, and that pixel's color."""
+    """Crops the window of img to what differs from the background, and returns the crop and the color of the
+    background. The background is the pixel at (2, 2) of the window."""
     c = img.crop(window)
     a = np.array(c).astype(int)
     bg = a[2, 2]
@@ -270,7 +274,7 @@ def trimmed(img, window):
 
 
 def swatch_card(platform, mode, w, t):
-    """The platform's time picker over its slider on the page color, w final px wide."""
+    """The time picker of the platform above the slider, on the page color and w final px wide."""
     slider, bg = trimmed(screen(f"{platform}-{mode}", "sliders-and-joysticks"), SWATCH_SLIDER[platform])
     page, k = SWATCH_PICKER[platform]
     picker = screen(f"{platform}-{mode}", page)
@@ -289,7 +293,7 @@ def swatch_card(platform, mode, w, t):
 
 
 def swatch(t):
-    """The README's two CSS rules in the four styles: Material and Cupertino as rows, light and dark as columns."""
+    """The two CSS rules from the README in four styles: Material and Cupertino as rows, light and dark as columns."""
     cw, top, gap = 640, 30, 30
     cards = {(p, m): swatch_card(p, m, cw, t) for p in ["android", "ios"] for m in ["light", "dark"]}
     rows = {p: max(cards[(p, m)].height for m in ["light", "dark"]) // S for p in ["android", "ios"]}
@@ -452,7 +456,7 @@ def element_shadow(tex, box, r, strength=110, blur=28, dy=18):
 
 
 def lit_edge(tex, box, r):
-    """A faint light edge around an element of a dark plane, where its shadow does not set it apart."""
+    """A faint light edge around an element of a dark plane, because a shadow is hard to see there."""
     ImageDraw.Draw(tex, "RGBA").rounded_rectangle(box, r, outline=(255, 255, 255, 64), width=4)
 
 
@@ -497,7 +501,7 @@ def status_overlay(style):
 
 
 def label_at(d, t, plane_origin, name, sub, color, lx):
-    """Leader from the plane's right corner to a pill at x = lx."""
+    """Line from the right corner of the plane to a pill at x = lx."""
     p = corner(plane_origin, PLANE_W, 0)
     ly = p[1]
     line(d, [(p[0] + 6, p[1]), (lx - 12, ly)], color, 2.5)
@@ -604,7 +608,7 @@ def layers(t):
     for (tex, name, sub, color), o in zip(planes, origins):
         label_at(d, t, o, name, sub, color, lx)
 
-    # bracket: MobileRoot's layers
+    # bracket: the layers of MobileRoot
     top = corner(origins[-1], PLANE_W, 0)[1] - 30
     bot = corner(origins[0], PLANE_W, 0)[1] + 60
     bx = 1340
@@ -668,21 +672,21 @@ def native_view(t):
     a = np.array(fx).astype(int)
     bg = a[1500, 600]
     diff = np.abs(a - bg).sum(2)
-    diff[:150] = 0  # the export's fake status bar is not part of the app's scene on the device
+    diff[:150] = 0  # the fake status bar of the export, on the device it is not part of the scene
 
-    # the scene's controls: closed mask of everything that is not the empty background
+    # the controls of the scene: closed mask of everything that is not the empty background
     ctl = Image.fromarray(((diff > 6) * 255).astype(np.uint8))
     ctl = ctl.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(15))
     ctl_mask = np.array(ctl) > 0
 
-    # map plane: the device shot, the strips under the controls and the status text filled from next to them
+    # map plane: the device shot, where parts of the map next to the controls and the status text are copied over them
     covered = np.array(ctl.filter(ImageFilter.MaxFilter(21))) > 0
     boxes = boxes_of(covered, [(0, 150, SCREEN_W, 700), (700, 700, SCREEN_W, SCREEN_H)])
     boxes += [(70, 30, 350, 125), (780, 30, 1130, 125)]
     map_tex = clip_rounded(shift_fill(dev, boxes).convert("RGBA"))
     outline(map_tex, GREEN)
 
-    # scene plane: faint blue glass, the controls opaque with their own shadows, the rest a clear hole
+    # scene plane: faint blue glass with opaque controls and their shadows, the rest is a clear hole
     scene_tex = clip_rounded(Image.new("RGBA", (SCREEN_W, SCREEN_H), BLUE + (int(255 * (0.10 if not dark else 0.14)),)))
     sm = np.roll((ctl_mask * (110 if not dark else 220)).astype(np.uint8), 16, axis=0)
     sm = Image.fromarray(sm).filter(ImageFilter.GaussianBlur(22))
@@ -702,7 +706,7 @@ def native_view(t):
     draw_plane(canvas, map_tex, o_map, t)
     d = ImageDraw.Draw(canvas)
     k = PLANE_W / SCREEN_W
-    cs = (int(SCREEN_W * RADIUS) - 30) * 0.29  # pulls the hole's corner points onto its rounded outline
+    cs = (int(SCREEN_W * RADIUS) - 30) * 0.29  # pulls the corner points of the hole onto its rounded outline
     for s_, t_ in ((inset, inset), (SCREEN_W - inset, inset), (inset, SCREEN_H - inset),
                    (SCREEN_W - inset, SCREEN_H - inset)):
         s2 = s_ + (cs if s_ < SCREEN_W / 2 else -cs)
@@ -738,7 +742,8 @@ def native_view(t):
 
 # ---------------------------------------------------------------- 4: screens
 
-# The plain screenshots in the docs, (snapshot, width): 480 like the README's, 393 like an iPhone's points
+# The plain screenshots in the docs as (snapshot, width). 480 is the width in the README, and 393 is the width of an
+# iPhone in points.
 SCREENS = [
     *[(f"ios-{mode}/{page}", 480) for mode in ["light", "dark"] for page in ["components", "3d-viewer-demo"]],
     *[(f"android-{mode}/{page}", 480) for mode in ["light", "dark"] for page in ["onboarding", "live-charts-device", "date-and-time"]],
@@ -752,8 +757,8 @@ SCREENS = [
 
 
 def plain_screen(snapshot, w):
-    """The snapshot in a slim phone frame of width w, the screen with the rounded corners of the iPhone 14 Pro's display.
-    The frame is dark with a lighter edge, so it stands out on a light page and on a dark one."""
+    """The snapshot in a slim phone frame of width w. The screen has rounded corners like the display of the iPhone 14
+    Pro. The frame is dark with a lighter edge, so it stands out on light and dark pages."""
     src = next(SRC.glob(f"{snapshot}.*"))
     k = 4
     bez = int(round(w * 0.03))
@@ -778,11 +783,11 @@ def plain_screen(snapshot, w):
 
 
 def kiosk_panel(mode, w=1600):
-    """The Pi 5 kiosk screenshot (1920x1200) in a touch panel's frame of width w: the dark frame of the phone screens,
-    as a rectangle with slightly rounded outer corners and a square screen."""
+    """The Pi 5 kiosk screenshot (1920x1200) in the frame of a touch panel with width w. It is dark like the frame of
+    the phone screens, but it is a rectangle with slightly rounded outer corners and a square screen."""
     src = SRC / f"android-{mode}" / "kiosk-pi5.png"
     k = 2
-    # the phone screens' bezel as the README shows them: 3% of 200 px, here at 800 px
+    # as wide as the bezel of the phone screens in the README: 3% of 200 px, here at 800 px
     bez = int(round(w * 0.03 * 200 / 800))
     sw = w - 2 * bez
     shot = Image.open(src).convert("RGB")

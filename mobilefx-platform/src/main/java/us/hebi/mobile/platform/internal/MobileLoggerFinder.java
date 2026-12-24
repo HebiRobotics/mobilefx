@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * System.Logger in logcat on Android and in os_log on iOS. MobileLinkFeature puts it in place of the
- * JDK's finder in phone images only. A JVM keeps the JDK's.
+ * Provides the loggers for logcat on Android and os_log on iOS. MobileLinkFeature replaces the finder of the JDK with
+ * this one in phone images. A JVM keeps the default.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -17,7 +17,7 @@ final class MobileLoggerFinder extends System.LoggerFinder {
         return loggers.computeIfAbsent(name, MobileLogger::new);
     }
 
-    // One per name, each holds the OS's log for good
+    // One logger per name, since each one holds a log of the OS that is never released
     private final Map<String, MobileLogger> loggers = new ConcurrentHashMap<>();
 
 }

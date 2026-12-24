@@ -6,8 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The JSON of executeScript's results and of the page's function calls: a strict reader to plain values and writers
- * of them and of the script's string literal
+ * Reads and writes the JSON of script results and function calls. The reader is strict and returns plain values.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -15,7 +14,8 @@ import java.util.Map;
 final class WebJson {
 
     /**
-     * @return null, Boolean, Integer when whole and in int range else Double, String, List or Map in the text's order
+     * @return null, Boolean, Integer if whole and in the int range, otherwise Double, String, List, or Map in the order
+     * of the text
      * @throws IllegalArgumentException with the offset of bad input
      */
     static Object parse(String json) {
@@ -23,12 +23,12 @@ final class WebJson {
         Object value = reader.readValue();
         reader.skipSpace();
         if (reader.pos != json.length()) {
-            throw reader.error("end of input expected");
+            throw reader.createError("end of input expected");
         }
         return value;
     }
 
-    /** The string as a JSON string literal, which JavaScript reads too */
+    /** Returns the string as a JSON string literal, which is also valid JavaScript */
     static String quote(String string) {
         var builder = new StringBuilder(string.length() + 2).append('"');
         for (int i = 0; i < string.length(); i++) {
@@ -54,9 +54,10 @@ final class WebJson {
     }
 
     /**
-     * The JSON of a plain value as parse gives them, with NaN and infinities null as in JSON.stringify
+     * Returns the JSON of a value like the ones that parse returns. NaN and infinities are null, the same as in
+     * JSON.stringify.
      *
-     * @throws IllegalArgumentException for anything but null, Boolean, Number, String, List or Map
+     * @throws IllegalArgumentException for anything but null, Boolean, Number, String, List, or Map
      */
     static String write(Object value) {
         var builder = new StringBuilder();
@@ -120,7 +121,7 @@ final class WebJson {
 
     private Object readNested() {
         if (++depth > MAX_DEPTH) {
-            throw error("nesting deeper than " + MAX_DEPTH);
+            throw createError("nesting deeper than " + MAX_DEPTH);
         }
         Object value = peek() == '{' ? readObject() : readArray();
         depth--;
@@ -141,7 +142,7 @@ final class WebJson {
             expect(':');
             map.put(key, readValue());
             skipSpace();
-        } while (next(',', '}'));
+        } while (readNext(',', '}'));
         return map;
     }
 
@@ -155,7 +156,7 @@ final class WebJson {
         do {
             list.add(readValue());
             skipSpace();
-        } while (next(',', ']'));
+        } while (readNext(',', ']'));
         return list;
     }
 
@@ -168,7 +169,7 @@ final class WebJson {
             if (c == '"') {
                 return builder.toString();
             } else if (c < 0x20) {
-                throw error("control character in string");
+                throw createError("control character in string");
             } else if (c != '\\') {
                 builder.append(c);
                 continue;
@@ -184,29 +185,29 @@ final class WebJson {
                 case 'f' -> builder.append('\f');
                 case 'u' -> {
                     if (pos + 4 > json.length()) {
-                        throw error("bad unicode escape");
+                        throw createError("bad unicode escape");
                     }
                     try {
                         builder.append((char) Integer.parseInt(json, pos, pos + 4, 16));
                     } catch (NumberFormatException e) {
-                        throw error("bad unicode escape");
+                        throw createError("bad unicode escape");
                     }
                     pos += 4;
                 }
-                default -> throw error("bad escape");
+                default -> throw createError("bad escape");
             }
         }
     }
 
     private Object readWord(String word, Object value) {
         if (!json.startsWith(word, pos)) {
-            throw error("value expected");
+            throw createError("value expected");
         }
         pos += word.length();
         return value;
     }
 
-    // Integer when whole and in int range, else Double
+    // Integer if whole and in the int range, otherwise Double
     private Object readNumber() {
         int start = pos;
         accept('-');
@@ -235,12 +236,12 @@ final class WebJson {
             pos++;
         }
         if (pos == start) {
-            throw error("digit expected");
+            throw createError("digit expected");
         }
     }
 
-    // the separator continues, the end stops
-    private boolean next(char separator, char end) {
+    // true after the separator, false after the end
+    private boolean readNext(char separator, char end) {
         if (accept(separator)) {
             return true;
         }
@@ -250,7 +251,7 @@ final class WebJson {
 
     private void expect(char c) {
         if (!accept(c)) {
-            throw error("'" + c + "' expected");
+            throw createError("'" + c + "' expected");
         }
     }
 
@@ -264,7 +265,7 @@ final class WebJson {
 
     private char peek() {
         if (pos >= json.length()) {
-            throw error("unexpected end of input");
+            throw createError("unexpected end of input");
         }
         return json.charAt(pos);
     }
@@ -275,7 +276,7 @@ final class WebJson {
         }
     }
 
-    private IllegalArgumentException error(String message) {
+    private IllegalArgumentException createError(String message) {
         return new IllegalArgumentException(message + " at offset " + pos);
     }
 

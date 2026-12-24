@@ -18,16 +18,16 @@ import javafx.scene.input.InputMethodTextRun;
 import java.util.List;
 
 /**
- * A text control as what the keyboard edits. Text goes to it as the events of a desktop input
- * method, which its skin shows with the composed text underlined. The mobile skins draw iOS's inline
- * prediction in the placeholder's color from the range in the control's properties.
+ * Lets the keyboard edit a JavaFX text control. The text arrives as the events of a desktop input method, and the skin
+ * shows the composed text with an underline. The mobile skins draw the inline prediction of iOS in the color of the
+ * placeholder, using the range in the properties of the control.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
  */
 final class ControlText implements EditableText {
 
-    // An editable text control, or the editor of a control that keeps the focus for it
+    // For an editable text control, or a control that keeps the focus for its editor. Otherwise null
     static EditableText of(Node owner) {
         TextInputControl control = owner instanceof TextInputControl text ? text
                 : owner instanceof ComboBox<?> box && box.isEditable() ? box.getEditor()
@@ -61,14 +61,15 @@ final class ControlText implements EditableText {
         control.selectRange(start, end);
     }
 
-    // The skin replaces the composed text it has, or else the selection. The event ends at the control: a
-    // ComboBox or DatePicker hands what bubbles up from its editor to the editor a second time (JDK-8096136)
+    // The skin replaces the composed text if there is any, otherwise the selection. The event is consumed at the
+    // control, because ComboBox and DatePicker pass events that bubble up from the editor to the editor a second time
+    // (JDK-8096136)
     @Override
     public void replace(int start, int end, String committed, String composed) {
         control.selectRange(start, end);
         int composedStart = start + committed.length();
         boolean predicts = prediction != null && prediction.getStart() > composedStart && prediction.getEnd() == composedStart + composed.length();
-        List<InputMethodTextRun> runs = runs(composed, predicts ? prediction.getStart() - composedStart : composed.length());
+        List<InputMethodTextRun> runs = createRuns(composed, predicts ? prediction.getStart() - composedStart : composed.length());
         control.addEventHandler(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, consume);
         try {
             Event.fireEvent(control, new InputMethodEvent(control, control, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, -1));
@@ -77,8 +78,8 @@ final class ControlText implements EditableText {
         }
     }
 
-    // The prediction without the underline, which TextInputControlSkin draws for no highlight
-    static List<InputMethodTextRun> runs(String composed, int predicted) {
+    // The prediction has no highlight, so TextInputControlSkin draws it without an underline
+    static List<InputMethodTextRun> createRuns(String composed, int predicted) {
         if (composed.isEmpty()) {
             return List.of();
         }
@@ -87,7 +88,7 @@ final class ControlText implements EditableText {
     }
 
     @Override
-    public void predicted(int start, int end) {
+    public void setPrediction(int start, int end) {
         prediction = start < end ? new IndexRange(start, end) : null;
         if (prediction != null) {
             control.getProperties().put(PREDICTION_PROPERTY, prediction);
@@ -96,7 +97,7 @@ final class ControlText implements EditableText {
         }
     }
 
-    // for the edit menu of the mobile skins, null for none
+    // for the edit menu of the mobile skins, null removes the entry
     void setWritingTools(Runnable show) {
         if (show != null) {
             control.getProperties().put(WRITING_TOOLS_PROPERTY, show);
@@ -131,10 +132,10 @@ final class ControlText implements EditableText {
     private final ChangeListener<Object> changed = (property, old, now) -> listener.run();
     private final EventHandler<InputMethodEvent> consume = Event::consume;
 
-    // mobilefx-controls PredictionPaint.PREDICTION_PROPERTY, the same
+    // same value as PredictionPainter.PREDICTION_PROPERTY in mobilefx-controls
     static final String PREDICTION_PROPERTY = "mobilefx.controls.prediction";
 
-    // mobilefx-controls TextTouch.WRITING_TOOLS_PROPERTY, the same
+    // same value as TextTouch.WRITING_TOOLS_PROPERTY in mobilefx-controls
     static final String WRITING_TOOLS_PROPERTY = "mobilefx.controls.writingTools";
 
 }

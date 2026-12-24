@@ -26,7 +26,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +34,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's back in the phone sampler: an open popup or dialog closes, also one in the scene, then the
- * sampler's shell takes the page off, and with nothing left the app leaves
+ * Android back in the phone sampler. It first closes an open popup or dialog, including one in the scene, and then pops
+ * the page of the sampler shell. The app leaves once nothing is left.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -44,34 +44,34 @@ public class SamplerBackTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
-        FxTester.resetTheme();
+        FxTestToolkit.runAndWait(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+        FxTestToolkit.resetTheme();
     }
 
     @AfterEach
     public void hidePopups() {
-        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTestToolkit.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow)
                 .forEach(Window::hide));
     }
 
     @Test
     public void closesThePopupOfAPageWithoutShell() throws Exception {
-        var combo = FxTester.runAndWait(() -> {
+        var combo = FxTestToolkit.runAndWait(() -> {
             var created = new ComboBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var page = FxTester.runAndWait(() -> new MobileRoot(new VBox(combo)));
+        var page = FxTestToolkit.runAndWait(() -> new MobileRoot(new VBox(combo)));
         show(new StackPane(page));
-        FxTester.runAndWait(combo::show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(combo::show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(combo.isShowing());
             assertTrue(new Sampler().back(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
@@ -79,19 +79,19 @@ public class SamplerBackTest {
         });
     }
 
-    // the sampler's root is the root of its pages, where a ChoiceBox's menu shows in the scene
+    // The root of the sampler is also the root of its pages. The menu of a ChoiceBox opens there in the scene.
     @Test
     public void closesTheSceneMenuOfAPageWithoutShell() throws Exception {
-        var choice = FxTester.runAndWait(() -> {
+        var choice = FxTestToolkit.runAndWait(() -> {
             var created = new ChoiceBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var area = FxTester.runAndWait(() -> new MobileRoot(new VBox(choice)));
+        var area = FxTestToolkit.runAndWait(() -> new MobileRoot(new VBox(choice)));
         show(new StackPane(area));
-        FxTester.runAndWait(choice::show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(choice::show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(choice.isShowing());
             assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), "in the scene");
             assertTrue(new Sampler().back(area));
@@ -102,9 +102,9 @@ public class SamplerBackTest {
 
     @Test
     public void closesTheDialogOfAPageWithoutShell() throws Exception {
-        var page = FxTester.runAndWait(() -> new MobileRoot());
+        var page = FxTestToolkit.runAndWait(() -> new MobileRoot());
         show(new StackPane(page));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var dialog = new Dialog<ButtonType>();
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(page.getScene().getWindow());
@@ -116,14 +116,14 @@ public class SamplerBackTest {
         });
     }
 
-    // on the sampler's root, as the Overlays page's button opens it
+    // on the root of the sampler, as opened by the button on the "Dialogs and snackbars" page
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
-        var first = FxTester.runAndWait(() -> new TextField());
-        var opener = FxTester.runAndWait(() -> new Button("Delete"));
-        var area = FxTester.runAndWait(() -> new MobileRoot(new VBox(first, opener)));
+        var first = FxTestToolkit.runAndWait(() -> new TextField());
+        var opener = FxTestToolkit.runAndWait(() -> new Button("Delete"));
+        var area = FxTestToolkit.runAndWait(() -> new MobileRoot(new VBox(first, opener)));
         show(new StackPane(area));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             opener.requestFocus();
             SceneDialog.show(opener, new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), results::add);
@@ -133,16 +133,16 @@ public class SamplerBackTest {
             assertNull(area.lookup(".scene-dialog"));
             assertFalse(new Sampler().back(area), "nothing left, the app leaves");
         });
-        FxTester.waitForEvents();
-        assertSame(opener, FxTester.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
+        FxTestToolkit.waitForEvents();
+        assertSame(opener, FxTestToolkit.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
     }
 
-    // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20)
+    // the dialogs on the "Dialog layouts" page are samples with separate roots, and back leaves them as they are
     @Test
     public void leavesTheOverlaysPagesSamples() throws Exception {
-        var root = CatalogTest.startSampler(393, 700);
-        CatalogTest.openCheck(root, "Dialog layouts");
-        FxTester.runAndWait(() -> {
+        var root = CatalogPageTest.startSampler(393, 700);
+        CatalogPageTest.openCheck(root, "Dialog layouts");
+        FxTestToolkit.runAndWait(() -> {
             var shell = (Shell) root.getContent();
             var opened = shell.getCurrentPage();
             var page = opened.getContent();
@@ -156,14 +156,14 @@ public class SamplerBackTest {
 
     @Test
     public void shellGoesBack() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var detail = FxTester.runAndWait(() -> page(new Label("Detail")));
-        var page = FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var detail = FxTestToolkit.runAndWait(() -> page(new Label("Detail")));
+        var page = FxTestToolkit.runAndWait(() -> {
             shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
             return new MobileRoot(shell);
         });
         show(new StackPane(page));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             shell.push(detail);
             assertTrue(new Sampler().back(page));
             assertNotSame(detail, shell.getCurrentPage(), "popped");
@@ -171,53 +171,53 @@ public class SamplerBackTest {
         });
     }
 
-    // UIKit's hidesBottomBarWhenPushed, while the detail beside the list keeps the shell's bar
+    // Like hidesBottomBarWhenPushed in UIKit. A detail beside the list keeps the bar of the shell.
     @Test
     public void hidesTheTabBarOfAPushedPage() throws Exception {
-        var root = CatalogTest.startSampler(393, 700);
-        var split = CatalogTest.split(root);
+        var root = CatalogPageTest.startSampler(393, 700);
+        var split = CatalogPageTest.components(root);
         var shell = (Shell) root.getContent();
-        FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
-        assertTrue(FxTester.runAndWait(() -> shell.getCurrentPage().isTabBarVisible()));
-        CatalogTest.open(split, "Buttons");
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+        assertTrue(FxTestToolkit.runAndWait(() -> shell.getCurrentPage().isTabBarVisible()));
+        CatalogPageTest.open(split, "Buttons");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertNotSame(split, shell.getCurrentPage());
             assertFalse(shell.getCurrentPage().isTabBarVisible());
             assertFalse(shell.lookup(".tab-bar").isVisible(), "the pushed page hides the bar");
             assertTrue(new Sampler().back(root));
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertTrue(shell.lookup(".tab-bar").isVisible(), "back shows it again"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertTrue(shell.lookup(".tab-bar").isVisible(), "back shows it again"));
     }
 
     @Test
     public void keepsTheTabBarBesideTheDetail() throws Exception {
-        var root = CatalogTest.startSampler(1024, 700);
-        var split = CatalogTest.split(root);
+        var root = CatalogPageTest.startSampler(1024, 700);
+        var split = CatalogPageTest.components(root);
         var shell = (Shell) root.getContent();
-        CatalogTest.open(split, "Buttons");
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        CatalogPageTest.open(split, "Buttons");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertSame(split, shell.getCurrentPage(), "the detail is in the pane");
             assertTrue(split.isTabBarVisible());
             assertTrue(shell.lookup(".tab-bar").isVisible() || shell.lookup(".rail").isVisible(), "the bar or the rail stays");
         });
     }
 
-    // a page's menu shows on the sampler's root, above the page that the sampler's shell pushed
+    // the menu of a page is on the root of the sampler, above the page that the shell of the sampler pushed
     @Test
     public void closesThePagesMenuBeforeTheShellGoesBack() throws Exception {
-        var root = CatalogTest.startSampler(393, 700);
-        var split = CatalogTest.split(root);
+        var root = CatalogPageTest.startSampler(393, 700);
+        var split = CatalogPageTest.components(root);
         var shell = (Shell) root.getContent();
-        CatalogTest.open(split, "Dialogs and snackbars");
-        FxTester.waitForEvents();
-        var menu = FxTester.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".list-item .menu-button"));
-        FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
-        FxTester.runAndWait(menu::show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        CatalogPageTest.open(split, "Dialogs and snackbars");
+        FxTestToolkit.waitForEvents();
+        var menu = FxTestToolkit.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".list-item .menu-button"));
+        FxTestToolkit.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+        FxTestToolkit.runAndWait(menu::show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var detail = split.getDetail();
             assertTrue(menu.isShowing());
             assertTrue(new Sampler().back(root));
@@ -231,10 +231,10 @@ public class SamplerBackTest {
     }
 
     private static void show(StackPane page) throws Exception {
-        FxTester.showScene(() -> new Scene(page), 393, 700);
-        // after the show, a theme that another test class installed sets the scene's preference when it shows
-        FxTester.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> new Scene(page), 393, 700);
+        // after the show, because a theme from another test class sets the scene preference when the scene shows
+        FxTestToolkit.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
+        FxTestToolkit.waitForEvents();
     }
 
     private static Page page(Node content) {

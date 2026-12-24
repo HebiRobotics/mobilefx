@@ -115,7 +115,8 @@ $separator-padding:       map.get(cfg.$separators, "small");
 ///////////////////////////////////////////////////////////////////////////////
 
 .context-menu {
-  // no idea what's that thing and how to trigger its appearance
+  // the areas at the top and the bottom that scroll a menu that is taller than the screen, with .menu-up-arrow or
+  // .menu-down-arrow inside
   >.scroll-arrow {
     -fx-padding: 0.5em;
     -fx-background-color: transparent;

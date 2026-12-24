@@ -1,5 +1,5 @@
-// iOS natives of MobileSettings, linked into the image: NSUserDefaults' standard defaults, which are
-// thread-safe, on the calling thread. getKeys and clear see only the app's persistent domain.
+// iOS natives of MobileSettings, linked into the image: the standard defaults of NSUserDefaults on the
+// calling thread, since they are thread-safe. getKeys and clear only see the persistent domain of the app.
 
 #import <Foundation/Foundation.h>
 #include <string.h>

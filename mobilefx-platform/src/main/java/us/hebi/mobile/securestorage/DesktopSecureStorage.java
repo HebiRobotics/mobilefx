@@ -19,9 +19,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * MobileSecureStorage on the desktop: an unencrypted properties file of the values in Base64, read at
- * the first call and written whole on every change. Only the owner may read it where the file system
- * has POSIX permissions
+ * MobileSecureStorage on the desktop: an unencrypted properties file with the values in Base64. The file is read at the
+ * first call and rewritten on every change. Only the owner may read it if the file system has POSIX permissions.
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -33,31 +32,31 @@ final class DesktopSecureStorage {
     }
 
     synchronized byte[] get(String key) {
-        byte[] value = values().get(key);
+        byte[] value = getValues().get(key);
         return value == null ? null : value.clone();
     }
 
     synchronized Set<String> getKeys() {
-        return Collections.unmodifiableSet(new LinkedHashSet<>(values().keySet()));
+        return Collections.unmodifiableSet(new LinkedHashSet<>(getValues().keySet()));
     }
 
     synchronized void put(String key, byte[] value) {
-        values().put(key, value.clone());
+        getValues().put(key, value.clone());
         write();
     }
 
     synchronized void remove(String key) {
-        if (values().remove(key) != null) {
+        if (getValues().remove(key) != null) {
             write();
         }
     }
 
     synchronized void clear() {
-        values().clear();
+        getValues().clear();
         write();
     }
 
-    private Map<String, byte[]> values() {
+    private Map<String, byte[]> getValues() {
         if (values == null) {
             values = read();
         }
@@ -78,7 +77,7 @@ final class DesktopSecureStorage {
             try {
                 result.put(key, Base64.getDecoder().decode(properties.getProperty(key)));
             } catch (IllegalArgumentException e) {
-                // text of another program, which the file loses at the next write
+                // text from another program, which gets lost at the next write
             }
         }
         return result;
@@ -93,7 +92,7 @@ final class DesktopSecureStorage {
             Path temp = file.resolveSibling(file.getFileName() + ".tmp");
             if (parent.getFileSystem().supportedFileAttributeViews().contains("posix")) {
                 Files.createDirectories(parent, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-                // a leftover temp file would keep its own permissions
+                // a leftover temp file would keep the permissions it was created with
                 Files.deleteIfExists(temp);
                 Files.createFile(temp, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
             } else {

@@ -19,11 +19,15 @@ import java.time.format.FormatStyle;
 import java.util.Locale;
 
 /**
- * The Android theme's {@link TimePicker}: its time in a field ("field") with Material's schedule icon at the end. A
- * tap on the field opens Compose's {@link TimePickerDialog} on the dial, and OK takes the time. Compose has no field
- * of its own for a time, so this field is Compose's read-only OutlinedTextField. The time is the system's short time
- * where the picker keeps the locale's clock, else the locale's hours and minutes on the picker's clock. Without a
- * {@link MobileRoot} above it the field opens nothing. Public for the stylesheet, not API.
+ * Skin of a {@link TimePicker} in the Android theme. It shows the time in a field ("field") with a clock icon at the
+ * end. A tap on the field opens a {@link TimePickerDialog} with the clock dial, and OK sets the time. Without a
+ * {@link MobileRoot} above the picker, a tap does nothing.
+ * <p>
+ * The time has the short format of the system if the picker uses the 12 or 24 hour clock of the locale. Otherwise it
+ * has the format of the locale for the clock of the picker.
+ * <p>
+ * Compose has no field for a time, so this one looks like a read-only OutlinedTextField. Public for the stylesheet, not
+ * API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -48,7 +52,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
                 open();
             }
         });
-        Gestures.target(field).onTap(this::open);
+        Gestures.install(field).onTap(this::open);
         getChildren().setAll(field);
         updateText();
         registerChangeListener(control.valueProperty(), obs -> updateText());
@@ -63,7 +67,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
         super.dispose();
     }
 
-    // as wide as it asks, as the DatePicker's field in a column
+    // no wider than the pref width, like the field of a DatePicker in a column
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
@@ -72,13 +76,14 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
     private void updateText() {
         var control = getSkinnable();
         var locale = Locale.getDefault(Locale.Category.FORMAT);
-        var format = control.isUse24Hour() == TimePicker.localeUses24Hour()
-                ? DateTimeFormatter.ofPattern(TimePicker.pattern(null, FormatStyle.SHORT), locale)
+        var format = control.isUse24Hour() == TimePicker.is24HourLocale()
+                ? DateTimeFormatter.ofPattern(TimePicker.getDateTimePattern(null, FormatStyle.SHORT), locale)
                 : DateTimeFormatter.ofLocalizedPattern(control.isUse24Hour() ? "Hm" : "hm").withLocale(locale);
         text.setText(format.format(control.getValue() == null ? LocalTime.MIDNIGHT : control.getValue()));
     }
 
-    // Compose's TimePickerDialog in DisplayMode.Picker on the picker's time and clock. Its OK sets the time
+    // As TimePickerDialog in Compose with DisplayMode.Picker. It starts with the time and the clock of the picker, and
+    // OK sets the time.
     private void open() {
         var control = getSkinnable();
         if (MobileRoot.of(control) == null) {

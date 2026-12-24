@@ -1,6 +1,6 @@
-// ProgressBar and ProgressIndicator through the progress skins: UIProgressView and the spokes of
-// UIActivityIndicatorView on iOS, Material 3's linear and circular indicators on Android. The fill
-// and the track are -color-progress-bar-* and -color-progress-indicator-* as in AtlantaFX, the spokes
+// ProgressBar and ProgressIndicator with the progress skins: UIProgressView and the spokes of UIActivityIndicatorView
+// on iOS, and the linear and circular indicators of Material 3 on Android. The colors of the fill and the track are
+// -color-progress-bar-* and -color-progress-indicator-* like in AtlantaFX. The color of the spokes is
 // -color-progress-indicator-spoke.
 @use "config" as cfg;
 @use "shape";
@@ -10,14 +10,14 @@
 $ios: platform.$ios;
 $bar-thickness: 4px !default;
 $stop-size: 4px !default;
-// of the control, the circle fills its content
+// the size of the control including the padding, the circle fills the area inside
 $indicator-size: 20px !default;
 $indicator-padding: 0 !default;
 $ring-width: 3px !default;
 $ring-cap: butt !default;
 $spoke-width: 2.5px !default;
 $spoke-length: 5px !default;
-// as a button's graphic, null keeps the button's gap to the text and the ring's width
+// as the graphic of a button, null keeps the default gap to the text and the default width of the ring
 $button-indicator-size: $indicator-size !default;
 $button-indicator-gap: null !default;
 $button-ring-width: null !default;
@@ -85,11 +85,12 @@ $button-ring-width: null !default;
   }
 }
 
-// Compose's progress indicators have no disabled state (ProgressIndicator.kt takes no enabled), nor has UIProgressView,
-// measured on the iPhone, iOS 27, so a disabled bar draws as an enabled one
+// The progress indicators in Compose have no disabled state (ProgressIndicator.kt has no enabled parameter), and
+// neither has UIProgressView (measured on the iPhone, iOS 27). So a disabled bar looks like an enabled one.
 
-// a busy button: an indicator as its graphic in the text's color, the button grows by its width. A gap other than the
-// button's comes from the indicator's right padding, which the text then moves into
+// A busy button has an indicator as the graphic in the color of the text, and it gets wider by the size of the
+// indicator. The right padding of the indicator changes the gap to the text if it is not the default gap of the button.
+// For a smaller gap the padding is negative, so the text moves into it.
 .button > .progress-indicator {
   $shift: if($button-indicator-gap == null, 0, $button-indicator-gap - cfg.$graphic-gap);
   -color-progress-indicator-fill: -color-button-fg;

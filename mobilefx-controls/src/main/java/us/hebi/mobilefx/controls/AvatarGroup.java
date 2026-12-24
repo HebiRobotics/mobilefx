@@ -14,9 +14,11 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * AvatarGroup: avatars in a row that overlap, each over the one before it with a ring of the background. An avatar "+N"
- * ("overflow") stands for those past the most it shows. Like {@link Avatar}, it follows M3's avatar. On iOS it follows
- * the Contacts monogram. The overlap and the ring come from the theme.
+ * Shows several avatars in a row, where each avatar overlaps the previous one and has a ring in the color of the
+ * background. If there are too many, the last one is an avatar with the text "+N" ("overflow") for the rest. The theme
+ * sets the overlap and the ring.
+ * <p>
+ * UIKit and Compose do not have a component for this.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -37,14 +39,15 @@ public class AvatarGroup extends HBox {
     }
 
     /**
-     * Everyone in the group, in the order they show
+     * All avatars of the group in the order in which they are shown
      */
     public final ObservableList<Avatar> getAvatars() {
         return avatars;
     }
 
     /**
-     * The most avatars it shows, including the "+N", which stands for the last of them and the rest. 0 for all
+     * The maximum number of avatars, including the "+N". For example, 4 shows three avatars and the "+N" if there are
+     * more than four. The default is 4, and 0 shows all of them.
      */
     public final IntegerProperty maxShownProperty() {
         return maxShown;
@@ -80,7 +83,7 @@ public class AvatarGroup extends HBox {
         }
     };
 
-    // three faces and the count
+    // three avatars and the "+N"
     private static final int DEFAULT_MAX_SHOWN = 4;
 
 }

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The kinds of a permission request as the natives send them and as Android calls them
+ * Converts the kinds of a permission request from the bits of the native code and to the permission names of Android
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -19,7 +19,7 @@ final class WebPermissions {
     static final String COARSE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
 
     // 1 camera, 2 microphone, 4 location, other bits ignored
-    static Set<WebPermission> kindsOf(int mask) {
+    static Set<WebPermission> toPermissions(int mask) {
         var kinds = EnumSet.noneOf(WebPermission.class);
         for (WebPermission kind : WebPermission.values()) {
             if ((mask & (1 << kind.ordinal())) != 0) {
@@ -30,7 +30,7 @@ final class WebPermissions {
     }
 
     // the Android runtime permissions behind the kinds
-    static String[] androidNames(Set<WebPermission> kinds) {
+    static String[] toAndroidNames(Set<WebPermission> kinds) {
         List<String> names = new ArrayList<>();
         for (WebPermission kind : kinds) {
             switch (kind) {
@@ -45,10 +45,10 @@ final class WebPermissions {
         return names.toArray(String[]::new);
     }
 
-    // all of them granted, or a location request with the approximate location, as MobileLocation counts it
-    static boolean granted(PermissionStatus all, PermissionStatus coarse, Set<WebPermission> kinds) {
-        return all == PermissionStatus.GRANTED
-                || kinds.equals(EnumSet.of(WebPermission.LOCATION)) && coarse == PermissionStatus.GRANTED;
+    // whether all are granted. A location request also accepts the approximate location, the same as MobileLocation
+    static boolean isGranted(PermissionStatus all, PermissionStatus coarse, Set<WebPermission> kinds) {
+        return all.isGranted()
+                || kinds.equals(EnumSet.of(WebPermission.LOCATION)) && coarse.isGranted();
     }
 
     private WebPermissions() {

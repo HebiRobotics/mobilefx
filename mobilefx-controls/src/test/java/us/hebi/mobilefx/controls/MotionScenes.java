@@ -3,7 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Scene;
 
 /**
- * A scene's motion settings as MobileTheme leaves them, through its package-private pseudo-classes
+ * Sets the motion of a scene like MobileTheme does, through the package-private pseudo-classes
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -11,8 +11,8 @@ import javafx.scene.Scene;
 public class MotionScenes {
 
     /**
-     * The scene as MobileTheme leaves it for the level, any but SYSTEM, without the theme's other changes: the reduced
-     * motion preference and :motion-reduced, :motion-cross-fade or :motion-off on its root. On the FX thread.
+     * Sets the reduced motion preference and :motion-reduced, :motion-cross-fade, or :motion-off on the root for the
+     * level. SYSTEM is not supported. Has to be called on the FX thread.
      */
     public static void setAnimations(Scene scene, MobileTheme.Animations level) {
         scene.getPreferences().setReducedMotion(level != MobileTheme.Animations.FULL);
@@ -23,8 +23,8 @@ public class MotionScenes {
     }
 
     /**
-     * The scene as MobileTheme leaves it for Android's motion scheme: :motion-standard, :motion-expressive or
-     * :motion-views on its root, and through them -mobile-motion-scheme. On the FX thread.
+     * Sets :motion-standard, :motion-expressive, or :motion-views on the root for the motion scheme of Android. The
+     * stylesheet turns them into -mobile-motion-scheme. Has to be called on the FX thread.
      */
     public static void setAndroidMotion(Scene scene, MobileTheme.AndroidMotion scheme) {
         scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_STANDARD, scheme == MobileTheme.AndroidMotion.STANDARD);

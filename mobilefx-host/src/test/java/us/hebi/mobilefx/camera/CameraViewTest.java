@@ -3,14 +3,14 @@ package us.hebi.mobilefx.camera;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.camera.MobileCamera;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view closes the camera's preview once, and the next view gets a new one
+ * The view closes the camera preview once, and the next view gets a new one
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -19,12 +19,12 @@ public class CameraViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
     public void closeClosesThePreviewOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = new CameraView();
             var preview = MobileCamera.getPreview();
             assertTrue(view.getStyleClass().containsAll(List.of("native-view", "camera-view")));

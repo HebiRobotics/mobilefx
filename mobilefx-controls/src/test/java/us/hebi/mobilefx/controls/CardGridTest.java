@@ -6,15 +6,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * CardGrid's columns from its width as GridCells.Adaptive, rows as tall as their tallest card, fixed-aspect tiles,
- * the theme's gaps and the order right to left
+ * CardGrid computes the columns from the width like GridCells.Adaptive, and each row is as tall as the tallest card in
+ * it. This also covers tiles with a fixed aspect ratio, the gaps from the theme, and the order from right to left.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -23,12 +23,12 @@ public class CardGridTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void columnsFromTheWidth() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var grid = grid(MobileOs.IOS, 6);
             // three columns of 160 need 496 with the two gaps of 8
             assertEquals(3, layout(grid, 496).getColumns());
@@ -52,7 +52,7 @@ public class CardGridTest {
 
     @FxTest
     public void oneColumnNarrowerThanTheMinimumInANarrowParent() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var grid = new CardGrid(new Region(), new Region());
             var box = new VBox(grid);
             new Scene(box).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -67,7 +67,7 @@ public class CardGridTest {
 
     @FxTest
     public void rowsAsTallAsTheirTallestCard() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var grid = grid(MobileOs.IOS, 3);
             ((Region) grid.getChildren().get(0)).setPrefHeight(50);
             ((Region) grid.getChildren().get(1)).setPrefHeight(80);
@@ -85,7 +85,7 @@ public class CardGridTest {
 
     @FxTest
     public void squarePhotos() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var grid = grid(MobileOs.ANDROID, 7);
             grid.setAspectRatio(1);
             grid.setMinColumnWidth(96);
@@ -105,7 +105,7 @@ public class CardGridTest {
 
     @FxTest
     public void gapsFromTheTheme() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var grid = grid(platform, 2);
                 grid.applyCss();
@@ -121,7 +121,7 @@ public class CardGridTest {
 
     @FxTest
     public void rightToLeftStartsAtTheRight() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var grid = grid(MobileOs.IOS, 3);
             grid.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             layout(grid, 358);

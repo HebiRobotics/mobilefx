@@ -4,17 +4,18 @@ import java.nio.IntBuffer;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * One run of the live spectrogram. The FX thread appends the samples it drains. One analysis thread turns every hop of
- * at most {@link #FFT_SIZE} samples into a column of ARGB pixels, one per row of the image. The FX thread copies the
- * new columns into its image.
+ * Computes the columns of a single run of the live spectrogram. The FX thread appends the drained samples. The analysis
+ * thread turns every hop of at most {@link #FFT_SIZE} samples into a column of ARGB pixels, with one pixel for each row
+ * of the image. The FX thread then copies the new columns into the image.
  * <p>
- * Both handoffs are single-producer single-consumer rings with volatile counters, so neither side waits for the other:
+ * The samples and the columns are passed in single-producer single-consumer rings with volatile counters, so neither
+ * thread waits for the other:
  * <ul>
- * <li>the FX thread drops samples when the input ring is full,
- * <li>the analysis thread parks when it has no hop to read or no free column slot to write.
+ * <li>The FX thread drops samples when the input ring is full.
+ * <li>The analysis thread parks when there is no hop to read or no free column to write.
  * </ul>
- * A run is started once and never restarted, so a thread still finishing a column after {@link #stop()} only writes
- * into its own rings.
+ * A run is started once and never restarted. A thread that still finishes a column after {@link #stop()} therefore only
+ * writes into the rings of the old run.
  */
 final class SpectrogramAnalysis {
 
@@ -27,7 +28,10 @@ final class SpectrogramAnalysis {
     private static final int INPUT_CAPACITY = 1 << 14; // 341 ms at 48 kHz
     static final int RING_COLUMNS = 64;
 
-    /** An analysis of one column per {@code hop} samples, of {@code rows} rows on the log frequency axis. */
+    /**
+     * Creates an analysis that computes a column every {@code hop} samples, with {@code rows} rows on the log frequency
+     * axis.
+     */
     SpectrogramAnalysis(int sampleRate, int[] colors, int hop, int rows) {
         this.colors = colors;
         this.hop = hop;
@@ -49,19 +53,19 @@ final class SpectrogramAnalysis {
         rowLastBin = new int[rows];
         rowFraction = new float[rows];
         for (int row = 0; row < rows; row++) {
-            double hiBin = frequencyAt(row / (double) rows) / binHz;
-            double loBin = frequencyAt((row + 1) / (double) rows) / binHz;
+            double hiBin = getFrequencyAt(row / (double) rows) / binHz;
+            double loBin = getFrequencyAt((row + 1) / (double) rows) / binHz;
             int first = (int) Math.ceil(loBin);
             int last = (int) Math.floor(hiBin);
             if (loBin > lastBin) {
-                // above Nyquist at a low sample rate, the row stays at the floor color
+                // above Nyquist at a low sample rate, so the row stays at the floor color
                 rowFirstBin[row] = -1;
             } else if (last > first) {
-                // a row spanning bins takes their maximum
+                // a row that spans several bins takes the maximum
                 rowFirstBin[row] = Math.min(first, lastBin - 1);
                 rowLastBin[row] = Math.min(last, lastBin);
             } else {
-                // a row between two bins interpolates at its center
+                // a row between two bins interpolates at the center of the row
                 double center = Math.min(Math.sqrt(loBin * hiBin), lastBin - 1);
                 int bin = (int) center;
                 rowFirstBin[row] = bin;
@@ -70,8 +74,9 @@ final class SpectrogramAnalysis {
             }
         }
 
-        // the color level of a raw power without a log per row: the power at which each level starts, and the level at
-        // the start of each run of floats that share their top 16 bits, which spans less than a level
+        // Lookup tables for the color level of a raw power, which avoid a log per row. thresholds has the power where
+        // each level starts. levelAtBits has the level at the start of each group of floats that share the top 16 bits.
+        // A group spans less than a level.
         int levels = colors.length;
         thresholds = new float[levels + 1];
         for (int level = 1; level < levels; level++) {
@@ -80,7 +85,7 @@ final class SpectrogramAnalysis {
             float threshold = (float) power;
             thresholds[level] = threshold < power ? Math.nextUp(threshold) : threshold;
         }
-        // no level above the top one, also for an infinite power
+        // there is no level above the top one, not even for an infinite power
         thresholds[levels] = Float.NaN;
         levelAtBits = new byte[1 << 15];
         for (int bits = 0, level = 0; bits < levelAtBits.length; bits++) {
@@ -88,30 +93,30 @@ final class SpectrogramAnalysis {
             while (level < levels - 1 && start >= thresholds[level + 1]) {
                 level++;
             }
-            // a NaN power at the floor
+            // a NaN power gets the floor color
             levelAtBits[bits] = (byte) (Float.isNaN(start) ? 0 : level);
         }
     }
 
-    /** The color level of a raw power, the same as {@code 10 log10(power)} rounded down on the dB scale. */
-    int levelOf(float power) {
+    /** Returns the color level of a raw power, which is {@code 10 log10(power)} rounded down on the dB scale. */
+    int getLevel(float power) {
         int level = levelAtBits[Float.floatToRawIntBits(power) >>> 16 & 0x7FFF] & 0xFF;
         return power >= thresholds[level + 1] ? level + 1 : level;
     }
 
-    /** The frequency in Hz at a fraction of the height from the top. */
-    static double frequencyAt(double fromTop) {
+    /** Returns the frequency in Hz at a fraction of the height, measured from the top. */
+    static double getFrequencyAt(double fromTop) {
         return MAX_HZ * Math.pow(MIN_HZ / MAX_HZ, fromTop);
     }
 
     void start() {
-        var thread = new Thread(this::analysisLoop, "mobilefx-spectrogram");
+        var thread = new Thread(this::runAnalysis, "mobilefx-spectrogram");
         thread.setDaemon(true);
         worker = thread;
         thread.start();
     }
 
-    /** Stops the analysis thread without waiting for it. A column it is still computing goes nowhere. */
+    /** Stops the analysis thread without waiting for it. A column that is still being computed is not used anymore. */
     void stop() {
         running = false;
         LockSupport.unpark(worker);
@@ -121,7 +126,7 @@ final class SpectrogramAnalysis {
         return worker;
     }
 
-    /** Appends drained samples on the FX thread, wait-free, and drops what does not fit. */
+    /** Appends drained samples on the FX thread, wait-free. Samples that do not fit are dropped. */
     void append(float[] samples, int count) {
         long head = inputHead;
         int room = INPUT_CAPACITY - (int) (head - inputTail);
@@ -148,11 +153,11 @@ final class SpectrogramAnalysis {
     }
 
     /**
-     * Copies the columns computed since the last call into an image of {@code width} columns of {@link #getRows()}
-     * rows, on the FX thread. It starts at column {@code x} and stops at the image's right edge, so the copied columns
-     * are one strip.
+     * Copies the columns computed since the last call into an image with {@code width} columns and {@link #getRows()}
+     * rows. This has to be called on the FX thread. The copy starts at column {@code x} and stops at the right edge of
+     * the image, so the copied columns are always a single strip.
      *
-     * @return the number of columns copied, the rest stay for the next call
+     * @return the number of copied columns. The remaining ones are copied by the next call.
      */
     int drainColumns(IntBuffer image, int width, int x) {
         long from = consumed;
@@ -170,7 +175,7 @@ final class SpectrogramAnalysis {
         return count;
     }
 
-    private void analysisLoop() {
+    private void runAnalysis() {
         while (running) {
             if (inputHead - inputTail >= hop && written - consumed < RING_COLUMNS) {
                 computeColumn();
@@ -180,13 +185,16 @@ final class SpectrogramAnalysis {
         }
     }
 
-    /** Fills the frame's history with the tail of these samples, before the first column. */
+    /** Fills the FFT history with the last of these samples. This is only meant for a new analysis without columns. */
     void prime(float[] samples) {
         int count = Math.min(FFT_SIZE - hop, samples.length);
         System.arraycopy(samples, samples.length - count, frame, FFT_SIZE - count, count);
     }
 
-    /** Reads one hop from the input ring and writes its column, on the analysis thread or a test's. */
+    /**
+     * Reads one hop from the input ring and writes a column. Runs on the analysis thread, or on the calling thread for
+     * the preview and in tests.
+     */
     void computeColumn() {
         System.arraycopy(frame, hop, frame, 0, FFT_SIZE - hop);
         long tail = inputTail;
@@ -199,7 +207,7 @@ final class SpectrogramAnalysis {
         for (int i = 0; i < FFT_SIZE; i++) {
             windowed[i] = frame[i] * window[i];
         }
-        fft.powerSpectrum(windowed, power);
+        fft.computePowerSpectrum(windowed, power);
 
         long column = written;
         int dst = (int) (column % RING_COLUMNS) * rows;
@@ -219,7 +227,7 @@ final class SpectrogramAnalysis {
                 float f = rowFraction[row];
                 p = power[first] + f * (power[first + 1] - power[first]);
             }
-            columns[dst + row] = colors[levelOf(p)];
+            columns[dst + row] = colors[getLevel(p)];
         }
         written = column + 1;
     }

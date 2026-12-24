@@ -5,15 +5,16 @@ import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.sampler.Samples.SamplerPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsPage;
-import us.hebi.mobilefx.sampler.apps.web.WebApp;
+import us.hebi.mobilefx.sampler.apps.web.HybridPage;
 
 import java.util.Locale;
 
 /**
- * The leading tile of a page's row in the catalog. It is a glyph in the stroke of {@link Icons}, on a colored rounded
- * square as in the rows of iOS Settings, or on a secondaryContainer circle as in Material's list items (catalog.css).
+ * The leading tile in the row of a page in the catalog. The glyph has the same stroke as the {@link Icons}. It is on a
+ * colored rounded square like in iOS Settings, or on a secondaryContainer circle like in the list items of Material
+ * (catalog.css).
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -26,80 +27,80 @@ final class CatalogIcons {
     }
 
     /**
-     * A new tile for the page's row, of its group's glyph where the page has none of its own
+     * Creates a new tile for the row of the page. Pages without a specific glyph get the glyph of the group.
      */
-    static Node tile(SamplerPage page) {
+    static Node createTile(SamplerPage page) {
         return switch (page.getName()) {
-            case "Buttons" -> tile(BUTTONS, Tint.BLUE);
-            case "Text fields" -> tile(TEXT_INPUT, Tint.GRAY);
-            case "Selection" -> tile(SELECTION, Tint.GREEN);
-            case "Pickers" -> tile(PICKERS, Tint.TEAL);
-            case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
-            case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
-            case "On-screen keyboard" -> tile(Icons.KEYBOARD, Tint.GRAY);
-            case "Lists" -> tile(LISTS, Tint.INDIGO);
-            case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
-            case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
-            case "Carousels" -> tile(CAROUSEL, Tint.PINK);
-            case "Progress and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
-            case "Top app bars" -> tile(BARS, Tint.INDIGO);
-            case "Adaptive Navigation" -> tile(DRAWER, Tint.GREEN);
-            case "Dialogs and snackbars" -> tile(DIALOG, Tint.RED);
-            case "Color" -> tile(PALETTE, Tint.PINK);
-            case "Typography" -> tile(TEXT, Tint.INDIGO);
-            case "Icons" -> tile(SHAPES, Tint.ORANGE);
-            case "Sign-in Flow" -> tile(PERSON, Tint.BLUE);
-            case "Alerts Inbox" -> tile(Icons.BELL, Tint.ORANGE);
-            case "Photos & Video" -> tile(PHOTO, Tint.PINK);
-            case "Product Catalog" -> tile(Icons.BAG, Tint.TEAL);
-            case "Chat" -> tile(CHAT, Tint.GREEN);
-            case "Robot Teleop" -> tile(JOYSTICK, Tint.CYAN);
-            case "Onboarding" -> tile(COMPASS, Tint.PURPLE);
-            case "Loading & Offline" -> tile(Icons.REFRESH, Tint.ORANGE);
-            case "Lottie Animations" -> tile(Icons.PLAY, Tint.GREEN);
-            case "Platform Services" -> tile(Icons.SHARE, Tint.INDIGO);
-            case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
-            case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);
-            case "Hybrid Web View" -> tile(WebApp.GLOBE, Tint.BLUE);
-            case "Live Charts" -> tile(CHART, Tint.BLUE);
-            case "3D Viewer" -> tile(CUBE, Tint.PURPLE);
-            case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
-            case "Dialog layouts" -> tile(DIALOG, Tint.GRAY);
-            case "Open choice box" -> tile(MENUS, Tint.BLUE);
-            case "Open menu button" -> tile(MENUS, Tint.INDIGO);
-            case "Open combo box" -> tile(PICKERS, Tint.TEAL);
-            case "Date and time pickers" -> tile(Icons.SCHEDULE, Tint.GRAY);
-            case "Menus at the bottom" -> tile(MENUS_UP, Tint.GREEN);
-            case "Long menus" -> tile(LONG_LIST, Tint.ORANGE);
-            case "List variants" -> tile(LISTS, Tint.GRAY);
-            case "Long list" -> tile(LONG_LIST, Tint.BLUE);
-            case "Keyboard pan" -> tile(Icons.KEYBOARD, Tint.GRAY);
-            case "Popover compact" -> tile(POPOVER, Tint.ORANGE);
-            case "Medium title scrolled" -> tile(BARS, Tint.INDIGO);
-            case "Tab bar list" -> tile(SHELL, Tint.BLUE);
-            case "Shell navigation" -> tile(SHELL, Tint.GRAY);
-            case "Text rendering" -> tile(TEXT, Tint.GRAY);
-            case "Input masks" -> tile(TEXT_INPUT, Tint.GRAY);
-            case "Edit menu" -> tile(Icons.EDIT, Tint.ORANGE);
-            case "Screen reader" -> tile(SCREEN_READER, Tint.BLUE);
-            case "Open search view" -> tile(Icons.SEARCH, Tint.GRAY);
-            case "Scroll panes" -> tile(LONG_LIST, Tint.TEAL);
-            case "Focus and keyboard" -> tile(Icons.KEYBOARD, Tint.ORANGE);
-            case "Keyboard layouts" -> tile(Icons.KEYBOARD, Tint.GRAY);
-            case "Keyboard looks" -> tile(Icons.KEYBOARD, Tint.INDIGO);
-            case "Bars, rows and fields" -> tile(LISTS, Tint.GRAY);
-            case "FXML" -> tile(FXML, Tint.PURPLE);
+            case "Buttons" -> createTile(BUTTONS, Tint.BLUE);
+            case "Text fields" -> createTile(TEXT_INPUT, Tint.GRAY);
+            case "Selection" -> createTile(SELECTION, Tint.GREEN);
+            case "Pickers" -> createTile(PICKERS, Tint.TEAL);
+            case "Date and time" -> createTile(Icons.SCHEDULE, Tint.ORANGE);
+            case "Sliders and joysticks" -> createTile(VALUES, Tint.ORANGE);
+            case "On-screen keyboard" -> createTile(Icons.KEYBOARD, Tint.GRAY);
+            case "Lists" -> createTile(LISTS, Tint.INDIGO);
+            case "Avatars and tags" -> createTile(PERSON, Tint.TEAL);
+            case "Cards and sections" -> createTile(CARDS, Tint.PURPLE);
+            case "Carousels" -> createTile(CAROUSEL, Tint.PINK);
+            case "Progress and empty states" -> createTile(Icons.REFRESH, Tint.TEAL);
+            case "Top app bars" -> createTile(BARS, Tint.INDIGO);
+            case "Adaptive Navigation" -> createTile(DRAWER, Tint.GREEN);
+            case "Dialogs and snackbars" -> createTile(DIALOG, Tint.RED);
+            case "Color" -> createTile(PALETTE, Tint.PINK);
+            case "Typography" -> createTile(TEXT, Tint.INDIGO);
+            case "Icons" -> createTile(SHAPES, Tint.ORANGE);
+            case "Sign-in Flow" -> createTile(PERSON, Tint.BLUE);
+            case "Alerts Inbox" -> createTile(Icons.BELL, Tint.ORANGE);
+            case "Photos & Video" -> createTile(PHOTO, Tint.PINK);
+            case "Product Catalog" -> createTile(Icons.BAG, Tint.TEAL);
+            case "Chat" -> createTile(CHAT, Tint.GREEN);
+            case "Robot Teleop" -> createTile(JOYSTICK, Tint.CYAN);
+            case "Onboarding" -> createTile(COMPASS, Tint.PURPLE);
+            case "Loading & Offline" -> createTile(Icons.REFRESH, Tint.ORANGE);
+            case "Lottie Animations" -> createTile(Icons.PLAY, Tint.GREEN);
+            case "Platform Services" -> createTile(Icons.SHARE, Tint.INDIGO);
+            case "Native Camera" -> createTile(Icons.CAMERA, Tint.GRAY);
+            case "Native Maps" -> createTile(MapsPage.PLACE, Tint.GREEN);
+            case "Hybrid Web View" -> createTile(HybridPage.GLOBE, Tint.BLUE);
+            case "Live Charts" -> createTile(CHART, Tint.BLUE);
+            case "3D Viewer" -> createTile(CUBE, Tint.PURPLE);
+            case "Stacked overlays" -> createTile(LAYERS, Tint.PURPLE);
+            case "Dialog layouts" -> createTile(DIALOG, Tint.GRAY);
+            case "Open choice box" -> createTile(MENUS, Tint.BLUE);
+            case "Open menu button" -> createTile(MENUS, Tint.INDIGO);
+            case "Open combo box" -> createTile(PICKERS, Tint.TEAL);
+            case "Date and time pickers" -> createTile(Icons.SCHEDULE, Tint.GRAY);
+            case "Menus at the bottom" -> createTile(MENUS_UP, Tint.GREEN);
+            case "Long menus" -> createTile(LONG_LIST, Tint.ORANGE);
+            case "List variants" -> createTile(LISTS, Tint.GRAY);
+            case "Long list" -> createTile(LONG_LIST, Tint.BLUE);
+            case "Keyboard pan" -> createTile(Icons.KEYBOARD, Tint.GRAY);
+            case "Popover compact" -> createTile(POPOVER, Tint.ORANGE);
+            case "Medium title scrolled" -> createTile(BARS, Tint.INDIGO);
+            case "Tab bar list" -> createTile(SHELL, Tint.BLUE);
+            case "Shell navigation" -> createTile(SHELL, Tint.GRAY);
+            case "Text rendering" -> createTile(TEXT, Tint.GRAY);
+            case "Input masks" -> createTile(TEXT_INPUT, Tint.GRAY);
+            case "Edit menu" -> createTile(Icons.EDIT, Tint.ORANGE);
+            case "Screen reader" -> createTile(SCREEN_READER, Tint.BLUE);
+            case "Open search view" -> createTile(Icons.SEARCH, Tint.GRAY);
+            case "Scroll panes" -> createTile(LONG_LIST, Tint.TEAL);
+            case "Focus and keyboard" -> createTile(Icons.KEYBOARD, Tint.ORANGE);
+            case "Keyboard layouts" -> createTile(Icons.KEYBOARD, Tint.GRAY);
+            case "Keyboard looks" -> createTile(Icons.KEYBOARD, Tint.INDIGO);
+            case "Bars, rows, and fields" -> createTile(LISTS, Tint.GRAY);
+            case "FXML" -> createTile(FXML, Tint.PURPLE);
             default -> switch (page.getGroup()) {
-                case SamplerPages.CONTROLS -> tile(BUTTONS, Tint.BLUE);
-                case SamplerPages.CONTENT -> tile(LISTS, Tint.INDIGO);
-                case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
-                case SamplerPages.DEMOS -> tile(CHAT, Tint.GREEN);
-                default -> tile(Icons.CHECK, Tint.GRAY);
+                case Samples.CONTROLS -> createTile(BUTTONS, Tint.BLUE);
+                case Samples.CONTENT -> createTile(LISTS, Tint.INDIGO);
+                case Samples.NAVIGATION -> createTile(SHELL, Tint.BLUE);
+                case Samples.DEMOS -> createTile(CHAT, Tint.GREEN);
+                default -> createTile(Icons.CHECK, Tint.GRAY);
             };
         };
     }
 
-    private static Node tile(Icon icon, Tint tint) {
+    private static Node createTile(Icon icon, Tint tint) {
         var tile = new StackPane(icon.create());
         tile.getStyleClass().addAll("catalog-icon", tint.name().toLowerCase(Locale.ROOT));
         tile.getStylesheets().add(STYLESHEET);
@@ -112,7 +113,7 @@ final class CatalogIcons {
     private static final Icon PALETTE = Icon.ofPath("palette", "Color",
             "M12 21a9 9 0 1 1 9-9c0 2-1.5 3.5-3.5 3.5h-2a1.75 1.75 0 0 0 -1.3 2.9c.3 .4 .5 .8 .5 1.2 0 .8-.7 1.4-2.7 1.4z"
                     + "M7.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM10 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM14.5 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
-    // a circle, a square, a triangle and a plus, as the glyphs of a set
+    // a circle, a square, a triangle, and a plus, as the glyphs of a set
     private static final Icon SHAPES = Icon.ofPath("shapes", "Icons",
             "M7 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM14 4.5h6v6h-6zM7 13.5l3.5 6h-7zM17 13.5v6M14 16.5h6");
     // a step response over its axes
@@ -130,7 +131,7 @@ final class CatalogIcons {
     // two sliders
     private static final Icon VALUES = Icon.ofPath("values", "Values",
             "M4 8h6M14 8h6M12 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM4 16h1.5M9.5 16H20M7.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4z");
-    // a wheel's selection band between the rows above and below it
+    // the selection band of a wheel between the rows above and below it
     private static final Icon PICKERS = Icon.ofPath("pickers", "Pickers",
             "M5 9h14a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2zM7 5h10M7 19h10");
     // Material's arrow_drop_down_circle, and the one that opens upward
@@ -164,7 +165,7 @@ final class CatalogIcons {
     private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 4v16");
-    // a narrow alert, its message over its two buttons
+    // a narrow alert with the message over two buttons
     private static final Icon DIALOG = Icon.ofPath("dialog", "Dialogs",
             "M7.5 5h9a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M8.5 9h7M5 14h14M12 14v5");
@@ -182,7 +183,7 @@ final class CatalogIcons {
     private static final Icon CHAT = Icon.ofPath("chat", "Chat",
             "M7 4h10a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h-7l-4 3.5v-3.6a3 3 0 0 1 -2 -2.9v-7a3 3 0 0 1 3 -3z");
     private static final Icon TEXT = Icon.ofPath("text", "Text", "M6 7V5h12v2M12 5v14M9.5 19h5");
-    // SF Symbols' accessibility, a figure with its arms out
+    // accessibility of SF Symbols, a figure with the arms stretched out
     private static final Icon SCREEN_READER = Icon.ofPath("screen_reader", "Screen reader",
             "M12 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6");
     private static final Icon FXML = Icon.ofPath("fxml", "FXML", "M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14");

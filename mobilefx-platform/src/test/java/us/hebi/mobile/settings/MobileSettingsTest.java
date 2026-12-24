@@ -29,7 +29,7 @@ class MobileSettingsTest {
     }
 
     @AfterEach
-    void forgetTempFile() {
+    void removeTempFile() {
         MobileSettings.desktop = null;
     }
 

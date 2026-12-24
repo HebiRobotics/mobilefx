@@ -8,7 +8,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +16,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The current page hides when its shell's scene leaves the window and shows again when a window takes the scene back,
- * once each, also around navigation in between. Hiding the stage sends nothing.
+ * The current page hides when the scene of the shell leaves the window, and shows again when a window takes the scene
+ * back. Each happens only once, also with navigation in between. Hiding the stage sends nothing.
  *
  * @author Florian Enner
  * @since 28 Nov 2026
@@ -26,10 +26,10 @@ public class ShellWindowTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
-    // e.g. FxTester.showScene, which kept every page that listened from onShow to onHide
+    // e.g. FxTestToolkit.showScene. Without onHide, every page that adds a listener in onShow would stay in memory.
     @FxTest
     public void sceneSwapHidesAndTheReturnShows() throws Exception {
         var calls = new ArrayList<String>();
@@ -37,10 +37,10 @@ public class ShellWindowTest {
         var stage = (Stage) scene.getWindow();
         assertEquals(List.of("show Root"), calls);
         calls.clear();
-        FxTester.showScene(() -> new Scene(new StackPane()), 393, 700);
+        FxTestToolkit.showScene(() -> new Scene(new StackPane()), 393, 700);
         assertEquals(List.of("hide Root"), calls, "the window let go of the scene");
         calls.clear();
-        FxTester.runAndWait(() -> stage.setScene(scene));
+        FxTestToolkit.runAndWait(() -> stage.setScene(scene));
         assertEquals(List.of("show Root"), calls, "the window took it back");
     }
 
@@ -50,49 +50,49 @@ public class ShellWindowTest {
         var shell = show(calls);
         var scene = shell.getScene();
         var stage = (Stage) scene.getWindow();
-        FxTester.showScene(() -> new Scene(new StackPane()), 393, 700);
+        FxTestToolkit.showScene(() -> new Scene(new StackPane()), 393, 700);
         calls.clear();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             shell.push(page("Pushed", calls));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             shell.push(page("Current", calls));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
         });
         assertEquals(List.of("removed Pushed"), calls, "no onShow or onHide off the window");
         calls.clear();
-        FxTester.runAndWait(() -> stage.setScene(scene));
+        FxTestToolkit.runAndWait(() -> stage.setScene(scene));
         assertEquals(List.of("show Current"), calls, "the page that is current then");
         calls.clear();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
         });
         assertEquals(List.of("hide Current", "removed Current", "show Root"), calls, "balanced after the return");
     }
 
-    // e.g. a shell in a full screen cover that closes, which only sent onRemoved
+    // e.g. a shell in a full screen cover that closes, which has to get onHide before onRemoved
     @FxTest
     public void shellLeavingItsSceneHidesBeforeRemoved() throws Exception {
         var calls = new ArrayList<String>();
         var shell = show(calls);
         calls.clear();
-        FxTester.runAndWait(() -> MobileRoot.of(shell).setContent(null));
+        FxTestToolkit.runAndWait(() -> MobileRoot.of(shell).setContent(null));
         assertEquals(List.of("hide Root", "removed Root"), calls, "once, as on back");
         calls.clear();
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
         assertEquals(List.of("show Root"), calls, "shown again on the new window");
     }
 
-    // a shell built into its scene before the stage, as an app's first
+    // a shell that is in its scene before the stage exists, like the first one of an app
     @FxTest
     public void firstWindowSendsNoSecondShow() throws Exception {
         var calls = new ArrayList<String>();
-        var shell = FxTester.runAndWait(() -> shell(calls));
-        var scene = FxTester.runAndWait(() -> new Scene(new MobileRoot(shell)));
+        var shell = FxTestToolkit.runAndWait(() -> shell(calls));
+        var scene = FxTestToolkit.runAndWait(() -> new Scene(new MobileRoot(shell)));
         assertEquals(List.of("show Root"), calls, "at arrive, without a window");
-        FxTester.showScene(() -> scene, 393, 700);
+        FxTestToolkit.showScene(() -> scene, 393, 700);
         assertEquals(List.of("show Root"), calls, "not again on the first window");
     }
 
@@ -102,34 +102,34 @@ public class ShellWindowTest {
         var calls = new ArrayList<String>();
         var stage = (Stage) show(calls).getScene().getWindow();
         calls.clear();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             stage.hide();
             stage.show();
         });
         assertEquals(List.of(), calls);
     }
 
-    // a scene that never had a window keeps its styles, so the push styles the page in that scene, e.g. the outline and
-    // prompt an outlined field's skin adds
+    // A scene that never had a window keeps its styles, so a push styles the page in that scene. This includes nodes
+    // that a skin adds, e.g. the outline and the prompt of an outlined field.
     @FxTest
     public void pagePushedInASceneWithoutWindowIsStyledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var shell = show(new ArrayList<>(), platform);
             var content = fields();
-            var scene = FxTester.runAndWait(() -> {
+            var scene = FxTestToolkit.runAndWait(() -> {
                 MobileRoot.of(shell).setContent(null);
                 var created = scene(shell, platform);
                 shell.push(new Page("Pushed", content));
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 return created;
             });
             var frames = new ArrayList<List<String>>();
-            Runnable pulsed = () -> frames.add(MobileRootTest.drawn(content));
-            FxTester.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
-            FxTester.showScene(() -> scene, 393, 700);
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-            assertEquals(MobileRootTest.drawn(content), frames.getFirst(), platform + " first frame");
+            Runnable pulsed = () -> frames.add(MobileRootTest.describeDrawnFields(content));
+            FxTestToolkit.runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
+            FxTestToolkit.showScene(() -> scene, 393, 700);
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(MobileRootTest.describeDrawnFields(content), frames.getFirst(), platform + " first frame");
         }
     }
 
@@ -138,9 +138,9 @@ public class ShellWindowTest {
     }
 
     private static Shell show(List<String> calls, MobileOs platform) throws Exception {
-        var shell = FxTester.runAndWait(() -> shell(calls));
-        FxTester.showScene(() -> scene(shell, platform), 393, 700);
-        FxTester.waitForEvents();
+        var shell = FxTestToolkit.runAndWait(() -> shell(calls));
+        FxTestToolkit.showScene(() -> scene(shell, platform), 393, 700);
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 
@@ -152,7 +152,7 @@ public class ShellWindowTest {
     }
 
     private static VBox fields() {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var labeled = new TextField("Ada Lovelace");
             labeled.setPromptText("Name");
             var prompt = new TextField();

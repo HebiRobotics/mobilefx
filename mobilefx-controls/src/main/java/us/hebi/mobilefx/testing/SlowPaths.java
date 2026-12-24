@@ -21,7 +21,6 @@ import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import javafx.scene.text.Text;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 
 import java.util.ArrayList;
@@ -31,8 +30,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The nodes a phone draws by a per-frame Prism slow path of docs/performance.md, as the phones' pipeline draws them,
- * so the native substitutions count (RegionEdgeRadii). Counted on the JVM, after CSS and layout. FX thread only.
+ * Finds nodes that are slow to draw on every frame, as described in docs/performance.md. The nodes are checked on the
+ * JVM, but the rules match how the phones draw, including the fixes in the native images (RegionEdgeRadii in
+ * jfx-static-feature). CSS and layout have to run first. FX thread only.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -40,19 +40,22 @@ import java.util.stream.Stream;
 public final class SlowPaths {
 
     /**
-     * A node that takes the rule's path, as "rule | identity" with its nearest two named ancestors
+     * A node that matches a rule. The text is "rule | identity". The identity is the node after the nearest two
+     * ancestors that have an ID or a style class.
      */
     public record SlowPath(String rule, Node node) {
 
         @Override
         public String toString() {
-            return rule + " | " + identity(node);
+            return rule + " | " + describeNode(node);
         }
 
     }
 
     /**
-     * What the window shows from the node and all of a scroll pane's content. A hit per node and rule, in walk order.
+     * Finds the slow paths of the node and the nodes below it, in the order of the scene graph. This covers everything
+     * visible in the window and the complete content of scroll panes, also the parts that are scrolled out of view. A
+     * node can be in the list several times.
      */
     public static List<SlowPath> find(Node from) {
         if (from.getScene() == null) {
@@ -64,14 +67,14 @@ public final class SlowPaths {
     }
 
     /**
-     * Each rule and what it catches
+     * The names of the rules, each with a description of what the rule catches
      */
-    public static Map<String, String> rules() {
+    public static Map<String, String> getRules() {
         return RULES;
     }
 
     /**
-     * Throws with each slow path and its rule when the node shows any
+     * Throws an AssertionError that lists each slow path and its rule, if there are any
      */
     public static void assertNone(Node from) {
         var hits = find(from);
@@ -82,8 +85,9 @@ public final class SlowPaths {
         }
     }
 
-    // What the window shows, and all of a scroll pane's content. A node in a still cache costs only when it rebuilds.
-    // A scroll pane's viewport cache rebuilds every scrolled frame.
+    // Walks what the window shows and the complete content of scroll panes. A node inside a cache that stays still only
+    // costs something when the cache is rebuilt. The viewport cache of a scroll pane is rebuilt on every scrolled
+    // frame.
     private static void walk(Node node, Scene scene, boolean scrolled, boolean cached, boolean effect, List<SlowPath> hits) {
         if (!node.isVisible() || node.getOpacity() == 0) {
             return;
@@ -92,35 +96,35 @@ public final class SlowPaths {
             return;
         }
         boolean viewport = node.getStyleClass().contains("viewport");
-        // ScrollingScrollPaneSkin drops the viewport cache on an iPhone, by OS rather than theme
-        boolean cache = node.isCache() && !(viewport && MobileTheme.getPlatform() == MobileOs.IOS);
+        // ScrollingScrollPaneSkin drops the viewport cache on an iPhone. The skin checks the OS, here it is the theme.
+        boolean cache = node.isCache() && !(viewport && MobileTheme.getPlatform().isIos());
         boolean still = cached || node.isCache() && !viewport;
-        // NGNode.renderOpacity: an effect, a cache, or a clip takes the opacity along
+        // as in NGNode.renderOpacity, where an effect, a cache, or a clip already applies the opacity
         if (!still && node.getOpacity() < 1 && node.getEffect() == null && node.getClip() == null && overlaps(node)) {
-            hit(hits, "opacity", node);
+            addHit(hits, "opacity", node);
         }
         if (!cached && node.getBlendMode() != null && node.getBlendMode() != BlendMode.SRC_OVER) {
-            hit(hits, "blend-mode", node);
+            addHit(hits, "blend-mode", node);
         }
         if (cache && effect) {
-            hit(hits, "cache-under-effect", node);
+            addHit(hits, "cache-under-effect", node);
         }
         if (!still) {
             if (node.getEffect() != null) {
-                hit(hits, "effect", node);
+                addHit(hits, "effect", node);
             }
             var clip = node.getClip();
             if (clip != null && !(clip instanceof Rectangle r && r.getArcWidth() == 0 && r.getArcHeight() == 0)) {
-                hit(hits, "clip", node);
+                addHit(hits, "clip", node);
             }
             if (node instanceof Region region) {
-                region(region, hits);
+                checkRegion(region, hits);
             } else if (node instanceof Text text) {
                 if (text.getFont().getSize() * SCALE > FONT_SIZE_LIMIT && !text.getText().isEmpty()) {
-                    hit(hits, "large-text", node);
+                    addHit(hits, "large-text", node);
                 }
             } else if (node instanceof Shape shape) {
-                shape(shape, hits);
+                checkShape(shape, hits);
             }
         }
         if (node instanceof Parent parent) {
@@ -131,7 +135,7 @@ public final class SlowPaths {
         }
     }
 
-    // NGNode.hasOverlappingContents, which NGRegion answers true for any region
+    // same as NGNode.hasOverlappingContents. NGRegion returns true for any region
     private static boolean overlaps(Node node) {
         if (node instanceof Region) {
             return true;
@@ -146,7 +150,7 @@ public final class SlowPaths {
         return true;
     }
 
-    private static void region(Region region, List<SlowPath> hits) {
+    private static void checkRegion(Region region, List<SlowPath> hits) {
         double width = region.getWidth(), height = region.getHeight();
         if (width <= 0 || height <= 0) {
             return;
@@ -159,60 +163,61 @@ public final class SlowPaths {
             if (w <= 0 || h <= 0 || fill.getFill() instanceof Color color && color.getOpacity() == 0) {
                 continue;
             }
-            var radii = normalized(fill.getRadii(), insets, width, height);
-            if (region.getShape() == null && !radii.isUniform() && !bands(fill.getFill(), radii, w, h, region)) {
-                hit(hits, "fill-radii", region);
+            var radii = normalize(fill.getRadii(), insets, width, height);
+            if (region.getShape() == null && !radii.isUniform() && !canDrawAsBands(fill.getFill(), radii, w, h, region)) {
+                addHit(hits, "fill-radii", region);
             }
-            stops(fill.getFill(), region, hits);
+            checkGradientStops(fill.getFill(), region, hits);
         }
         var strokes = region.getBorder() == null ? List.<BorderStroke>of() : region.getBorder().getStrokes().stream()
-                .filter(stroke -> !invisible(stroke)).toList();
+                .filter(stroke -> !isInvisible(stroke)).toList();
         if (region.getShape() != null) {
             if (!strokes.isEmpty() || !region.isCacheShape() || !fills.stream().allMatch(fill -> fill.getFill() instanceof Color)) {
-                hit(hits, "shape-region", region);
+                addHit(hits, "shape-region", region);
             }
             return;
         }
         for (BorderStroke stroke : strokes) {
-            var radii = normalized(stroke.getRadii(), stroke.getInsets(), width, height);
+            var radii = normalize(stroke.getRadii(), stroke.getInsets(), width, height);
             boolean square = radii.isUniform() && radii.getTopLeftHorizontalRadius() == 0;
-            if (dashed(stroke)) {
-                hit(hits, "dashed-stroke", region);
+            if (isDashed(stroke)) {
+                addHit(hits, "dashed-stroke", region);
             } else if (stroke.isStrokeUniform() && !radii.isUniform()) {
-                hit(hits, "border-radii", region);
+                addHit(hits, "border-radii", region);
             } else if (!stroke.isStrokeUniform() && !square) {
-                hit(hits, "per-side-border", region);
+                addHit(hits, "per-side-border", region);
             }
         }
     }
 
-    // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands. They
-    // are clipped at their seam where too short for them, and drawn axis-aligned.
-    private static boolean bands(Paint paint, CornerRadii radii, double w, double h, Region region) {
+    // RegionEdgeRadii draws opaque colors as two overlapping bands if the corners match at the top and at the bottom,
+    // or on the left and on the right. If the region is too short for that, the bands are clipped at the seam, which
+    // only works while the region is not rotated or skewed.
+    private static boolean canDrawAsBands(Paint paint, CornerRadii radii, double w, double h, Region region) {
         if (!(paint instanceof Color color) || color.getOpacity() < 1) {
             return false;
         }
         var tx = region.getLocalToSceneTransform();
         boolean aligned = tx.getMxy() == 0 && tx.getMyx() == 0;
         double top = radii.getTopLeftHorizontalRadius(), bottom = radii.getBottomLeftHorizontalRadius();
-        if (circular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && top + bottom <= h
+        if (isCircular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && top + bottom <= h
                 && (2 * top + bottom <= h && top + 2 * bottom <= h || Math.min(top, bottom) > 0 && aligned)) {
             return true;
         }
         double left = top, right = radii.getTopRightHorizontalRadius();
-        return circular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && left + right <= w
+        return isCircular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && left + right <= w
                 && (2 * left + right <= w && left + 2 * right <= w || Math.min(left, right) > 0 && aligned);
     }
 
-    private static boolean circular(CornerRadii radii, double topLeft, double topRight, double bottomRight, double bottomLeft) {
+    private static boolean isCircular(CornerRadii radii, double topLeft, double topRight, double bottomRight, double bottomLeft) {
         return radii.getTopLeftHorizontalRadius() == topLeft && radii.getTopLeftVerticalRadius() == topLeft
                 && radii.getTopRightHorizontalRadius() == topRight && radii.getTopRightVerticalRadius() == topRight
                 && radii.getBottomRightHorizontalRadius() == bottomRight && radii.getBottomRightVerticalRadius() == bottomRight
                 && radii.getBottomLeftHorizontalRadius() == bottomLeft && radii.getBottomLeftVerticalRadius() == bottomLeft;
     }
 
-    // Region.normalize, the radii NGRegion draws: percentages of the size, scaled down to fit it
-    private static CornerRadii normalized(CornerRadii radii, Insets insets, double width, double height) {
+    // the radii that NGRegion draws, as in Region.normalize: percentages of the size, scaled down to fit
+    private static CornerRadii normalize(CornerRadii radii, Insets insets, double width, double height) {
         width -= insets.getLeft() + insets.getRight();
         height -= insets.getTop() + insets.getBottom();
         if (width <= 0 || height <= 0) {
@@ -232,51 +237,51 @@ public final class SlowPaths {
                 false, false, false, false, false, false, false, false);
     }
 
-    private static void shape(Shape shape, List<SlowPath> hits) {
+    private static void checkShape(Shape shape, List<SlowPath> hits) {
         // Prism draws these directly, and all others as a path that CachingShapeRep keeps as a mask
         boolean direct = shape instanceof Rectangle || shape instanceof Circle || shape instanceof Ellipse;
         if (direct && shape.getStroke() != null && !shape.getStrokeDashArray().isEmpty()) {
-            hit(hits, "dashed-stroke", shape);
-        } else if (!direct && !masked(shape)) {
-            hit(hits, "shape-node", shape);
+            addHit(hits, "dashed-stroke", shape);
+        } else if (!direct && !canBeMasked(shape)) {
+            addHit(hits, "shape-node", shape);
         }
-        stops(shape.getFill(), shape, hits);
-        stops(shape.getStroke(), shape, hits);
+        checkGradientStops(shape.getFill(), shape, hits);
+        checkGradientStops(shape.getStroke(), shape, hits);
     }
 
     // CachingShapeRep.MaskCache.hasRoom: up to 512 device px a side, with the default prism.cacheshapes=complex
-    private static boolean masked(Shape shape) {
+    private static boolean canBeMasked(Shape shape) {
         var bounds = shape.localToScene(shape.getBoundsInLocal());
         return bounds.getWidth() * SCALE <= MAX_MASK_DIM && bounds.getHeight() * SCALE <= MAX_MASK_DIM;
     }
 
-    private static void stops(Paint paint, Node node, List<SlowPath> hits) {
+    private static void checkGradientStops(Paint paint, Node node, List<SlowPath> hits) {
         int stops = paint instanceof LinearGradient l ? l.getStops().size() : paint instanceof RadialGradient r ? r.getStops().size() : 0;
         if (stops > 12) {
-            hit(hits, "gradient-stops", node);
+            addHit(hits, "gradient-stops", node);
         }
     }
 
-    private static boolean invisible(BorderStroke stroke) {
-        return clear(stroke.getTopStroke(), stroke.getTopStyle()) && clear(stroke.getRightStroke(), stroke.getRightStyle())
-                && clear(stroke.getBottomStroke(), stroke.getBottomStyle()) && clear(stroke.getLeftStroke(), stroke.getLeftStyle());
+    private static boolean isInvisible(BorderStroke stroke) {
+        return isClear(stroke.getTopStroke(), stroke.getTopStyle()) && isClear(stroke.getRightStroke(), stroke.getRightStyle())
+                && isClear(stroke.getBottomStroke(), stroke.getBottomStyle()) && isClear(stroke.getLeftStroke(), stroke.getLeftStyle());
     }
 
-    private static boolean clear(Paint paint, BorderStrokeStyle style) {
+    private static boolean isClear(Paint paint, BorderStrokeStyle style) {
         return style == BorderStrokeStyle.NONE || paint instanceof Color c && c.getOpacity() == 0;
     }
 
-    private static boolean dashed(BorderStroke stroke) {
+    private static boolean isDashed(BorderStroke stroke) {
         return Stream.of(stroke.getTopStyle(), stroke.getRightStyle(), stroke.getBottomStyle(), stroke.getLeftStyle())
                 .anyMatch(style -> style != BorderStrokeStyle.NONE && !style.getDashArray().isEmpty());
     }
 
-    private static void hit(List<SlowPath> hits, String rule, Node node) {
+    private static void addHit(List<SlowPath> hits, String rule, Node node) {
         hits.add(new SlowPath(rule, node));
     }
 
-    // the node's class, style classes and id, after the nearest two ancestors with a style class or an id
-    private static String identity(Node node) {
+    // the class, style classes, and id of the node, after the nearest two ancestors with a style class or an id
+    private static String describeNode(Node node) {
         var name = new StringBuilder(node.getClass().getSimpleName());
         node.getStyleClass().forEach(style -> name.append('.').append(style));
         if (node.getId() != null) {
@@ -295,7 +300,7 @@ public final class SlowPaths {
     private SlowPaths() {
     }
 
-    // a phone's render scale, the launcher's prism.fontSizeLimit (3aef792d) and CachingShapeRep's MAX_MASK_DIM
+    // the render scale of a phone, prism.fontSizeLimit from MobileFxLauncher, and MAX_MASK_DIM of CachingShapeRep
     private static final double SCALE = 3;
     private static final double FONT_SIZE_LIMIT = 200;
     private static final double MAX_MASK_DIM = 512;
@@ -309,8 +314,8 @@ public final class SlowPaths {
             Map.entry("shape-node", "SVGPath, Path, Polygon, Arc, Line, curves as nodes above 512 device px a side"),
             Map.entry("clip", "clips that are not plain rectangles"),
             Map.entry("effect", "effects on nodes that redraw"),
-            Map.entry("cache-under-effect", "no cached children under an uncached effect"),
-            Map.entry("opacity", "opacity < 1 on any region, a parent of several nodes or a filled and stroked shape"),
+            Map.entry("cache-under-effect", "cached nodes under an uncached effect"),
+            Map.entry("opacity", "opacity < 1 on any region, a parent of several nodes, or a filled and stroked shape"),
             Map.entry("blend-mode", "non-default blend modes"),
             Map.entry("gradient-stops", "gradients with more than 12 stops"),
             Map.entry("large-text", "text above prism.fontSizeLimit device px"));

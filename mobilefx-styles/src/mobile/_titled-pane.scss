@@ -1,6 +1,6 @@
-// TitledPane and Accordion as expandable sections (DisclosureTitledPaneSkin, DisclosureAccordionSkin), one set of
-// rules for both platforms in place of AtlantaFX's bordered desktop panes: the title as a list row with the chevron
-// at its end, the content under it at the rows' inset, the sections of an accordion apart by a divider.
+// TitledPane and Accordion as expandable sections (DisclosureTitledPaneSkin, DisclosureAccordionSkin). Both platforms
+// use the same rules instead of the bordered desktop panes of AtlantaFX. The title is a list row with the chevron at
+// the end, and the content below it has the inset of the rows. A divider separates the sections of an accordion.
 @use "type" as *;
 @use "controls";
 @use "utils";
@@ -13,7 +13,7 @@ $padding-y: 8px !default;
 $spacing: 16px !default;
 $title-role: body !default;
 $chevron-color: -color-primary !default;
-// of the chevron, which points to the end unturned
+// the rotation of the chevron, which points to the end at 0
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
 $content-padding: 0 16px 8px 16px !default;
@@ -38,7 +38,7 @@ $divider-width: 1px !default;
 
     > .text {
       -fx-text-fill: -color-on-surface;
-      // wraps at the word as UIKit's list header, measured on iOS 27
+      // wraps at words like the list header of UIKit, measured on iOS 27
       -fx-wrap-text: true;
       @include type($title-role);
     }
@@ -47,7 +47,7 @@ $divider-width: 1px !default;
       -fx-background-color: #{"null"};
       -fx-padding: 0;
 
-      // the chevron grows with the title as UIKit's outline disclosure, measured on iOS 27
+      // the chevron grows with the title, like the outline disclosure of UIKit, measured on iOS 27
       > .icon {
         @if platform.$ios {
           @include symbol($title-role);
@@ -75,9 +75,9 @@ $divider-width: 1px !default;
   }
 }
 
-// neither platform has a titled pane: the title and the chevron in a disabled list cell's title color on iOS (measured
-// on the iPhone, iOS 27) and onSurface at DisabledAlpha 0.38 on Android (androidx-main 0fdef378,
-// ColorScheme.kt:1544), the content's controls in their own disabled colors
+// Neither platform has a titled pane. The title and the chevron have the title color of a disabled list cell on iOS
+// (measured on the iPhone, iOS 27), and onSurface at DisabledAlpha 0.38 on Android (androidx-main 0fdef378,
+// ColorScheme.kt:1544). The controls in the content use their normal disabled colors.
 .titled-pane:disabled {
   > .title > .text {
     -fx-text-fill: -color-content-disabled;

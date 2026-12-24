@@ -14,9 +14,12 @@ import javafx.scene.image.Image;
 import java.util.Objects;
 
 /**
- * A pin at a point of the map that moves with the map, Google's Marker and MapKit's annotation. It is in the markers
- * of one MapView at a time. Its changes reach the platform's marker together, one runLater after the first change,
- * and a new icon at once.
+ * A pin at a point of the map that moves with the map. A marker can only be on one MapView at a time.
+ * <p>
+ * Changes are sent to the native marker together, in a runLater after the first change. Only a new icon is sent right
+ * away.
+ * <p>
+ * Similar to Marker in Google Maps and the annotations in MapKit.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -35,7 +38,10 @@ public class MapMarker {
         coordinate.set(value);
     }
 
-    /** The point of the map the anchor sits on, required: a null leaves the platform's marker where it was */
+    /**
+     * The point of the map where the anchor is placed. The value is required, so null leaves the native marker where it
+     * was.
+     */
     public final ObjectProperty<LatLng> coordinateProperty() {
         return coordinate;
     }
@@ -48,7 +54,7 @@ public class MapMarker {
         title.set(value);
     }
 
-    /** The title of the marker's info window or callout, null by default for none */
+    /** The title of the info window (Android) or callout (iOS). The default is null for no title. */
     public final StringProperty titleProperty() {
         return title;
     }
@@ -61,7 +67,7 @@ public class MapMarker {
         snippet.set(value);
     }
 
-    /** The text below the title, null by default for none */
+    /** The text below the title. The default is null for no text. */
     public final StringProperty snippetProperty() {
         return snippet;
     }
@@ -75,8 +81,10 @@ public class MapMarker {
     }
 
     /**
-     * The image drawn instead of the platform's pin, iconScale image pixels per scene px, null by default for the pin.
-     * An image that is not loaded yet shows the pin and keeps it: set the icon again once it has loaded
+     * The image that is drawn instead of the default pin. The default is null, which shows the pin. The size of the
+     * image depends on {@link #iconScaleProperty()}.
+     * <p>
+     * The image has to be loaded already. Otherwise, the marker shows the pin until the icon is set again.
      */
     public final ObjectProperty<Image> iconProperty() {
         return icon;
@@ -91,8 +99,9 @@ public class MapMarker {
     }
 
     /**
-     * The icon's image pixels per scene px, 1 by default, a value not above 0 as 1: an image snapshotted at the
-     * window's output scale shows at its size in scene px with every pixel
+     * The number of image pixels per scene px, 1 by default. Values that are not above 0 count as 1. For example, an
+     * image that was snapshotted at the output scale of the window keeps the original size and all pixels if this is
+     * set to the same scale.
      */
     public final DoubleProperty iconScaleProperty() {
         return iconScale;
@@ -107,8 +116,9 @@ public class MapMarker {
     }
 
     /**
-     * The point of the icon on the coordinate, as fractions of its width and height, (0.5, 1) by default. Without an
-     * icon, Google's pin moves by it, and MapKit's pin keeps its own
+     * The point of the icon that is placed on the coordinate, as fractions of the width and height. The default is
+     * (0.5, 1), which is the center of the bottom edge. Without an icon the anchor also applies to the default pin on
+     * Android, but not on iOS.
      */
     public final ObjectProperty<Point2D> anchorProperty() {
         return anchor;
@@ -122,7 +132,7 @@ public class MapMarker {
         draggable.set(value);
     }
 
-    /** Whether the user's long press picks the marker up to drag it, false by default */
+    /** Whether the user can pick up the marker with a long press and drag it, false by default */
     public final BooleanProperty draggableProperty() {
         return draggable;
     }
@@ -140,10 +150,10 @@ public class MapMarker {
         return visible;
     }
 
-    // the map's change of a property while the marker is on it
-    private void changed(int property) {
+    // tells the map about a changed property while the marker is on a map
+    private void notifyMap(int property) {
         if (map != null) {
-            map.markerChanged(this, property);
+            map.handleMarkerChanged(this, property);
         }
     }
 
@@ -151,50 +161,50 @@ public class MapMarker {
         @Override
         protected void invalidated() {
             if (get() != null) {
-                changed(MapView.MARKER_COORDINATE);
+                notifyMap(MapView.MARKER_COORDINATE);
             }
         }
     };
     private final StringProperty title = new SimpleStringProperty(this, "title") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_TITLE);
+            notifyMap(MapView.MARKER_TITLE);
         }
     };
     private final StringProperty snippet = new SimpleStringProperty(this, "snippet") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_SNIPPET);
+            notifyMap(MapView.MARKER_SNIPPET);
         }
     };
     private final ObjectProperty<Image> icon = new SimpleObjectProperty<>(this, "icon") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ICON);
+            notifyMap(MapView.MARKER_ICON);
         }
     };
     private final DoubleProperty iconScale = new SimpleDoubleProperty(this, "iconScale", 1) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ICON);
+            notifyMap(MapView.MARKER_ICON);
         }
     };
     private final ObjectProperty<Point2D> anchor = new SimpleObjectProperty<>(this, "anchor", BOTTOM_CENTER) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_ANCHOR);
+            notifyMap(MapView.MARKER_ANCHOR);
         }
     };
     private final BooleanProperty draggable = new SimpleBooleanProperty(this, "draggable") {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_DRAGGABLE);
+            notifyMap(MapView.MARKER_DRAGGABLE);
         }
     };
     private final BooleanProperty visible = new SimpleBooleanProperty(this, "visible", true) {
         @Override
         protected void invalidated() {
-            changed(MapView.MARKER_VISIBLE);
+            notifyMap(MapView.MARKER_VISIBLE);
         }
     };
 
@@ -203,7 +213,7 @@ public class MapMarker {
     // set by the map the marker is on, null and 0 off a map
     MapView map;
     int id;
-    MapView.Icon nativeIcon; // null for the platform's pin
-    int unsent; // the properties UnsentWrites holds, a bit each
+    MapView.Icon nativeIcon; // null for the default pin of the platform
+    int unsent; // the changed properties that UnsentWrites still has to send, one bit each
 
 }

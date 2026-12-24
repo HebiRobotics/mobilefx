@@ -16,9 +16,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileBrowser: opens a page with every option changed, or closes it after 5 s. It also signs in against a server in
- * the app on 127.0.0.1, whose /login page has a Continue link that redirects to the callback scheme, or cancels the
- * sign-in after 5 s. The label shows the redirect, closed, cancelled, or the error, and how often the browser closed.
+ * Shows the calls of {@code MobileBrowser}. It opens a page, opens a page with all options changed, or closes the page
+ * after 5 s.
+ * <p>
+ * The sign-in uses a server inside the app on 127.0.0.1. The Continue link on its /login page redirects to the callback
+ * scheme. The sign-in can also be canceled after 5 s. The label shows how the sign-in ended (the redirect, closed,
+ * canceled, or an error) and how often the browser was closed.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -55,7 +58,7 @@ class BrowserPage extends VBox {
         said.setWrapText(true);
         getChildren().addAll(new FlowPane(12, 12, open, options, closing, signIn, cancelling), said);
         sceneProperty().addListener((property, old, scene) -> {
-            MobileBrowser.setOnClosed(scene == null ? null : () -> say("browser closed " + ++closes), Platform::runLater);
+            MobileBrowser.setOnClosed(scene == null ? null : () -> showResult("browser closed " + ++closes), Platform::runLater);
             if (scene == null && server != null) {
                 server.stop(0);
                 server = null;
@@ -63,17 +66,17 @@ class BrowserPage extends VBox {
         });
     }
 
-    // the sign-in against the server in the app, null when the server failed
+    // signs in on the server inside the app. Returns null if the server could not be started.
     private CompletableFuture<String> signIn() {
         try {
             startServer();
         } catch (IOException e) {
-            say("server failed " + e);
+            showResult("server failed " + e);
             return null;
         }
         String login = "http://127.0.0.1:" + server.getAddress().getPort() + "/login";
         CompletableFuture<String> result = MobileBrowser.authenticate(login, CALLBACK_SCHEME);
-        result.whenComplete((redirect, error) -> Platform.runLater(() -> say(result.isCancelled() ? "cancelled"
+        result.whenComplete((redirect, error) -> Platform.runLater(() -> showResult(result.isCancelled() ? "canceled"
                 : error != null ? "sign-in failed " + error.getMessage() : redirect == null ? "closed" : "redirect " + redirect)));
         return result;
     }
@@ -98,7 +101,7 @@ class BrowserPage extends VBox {
         server.start();
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }
@@ -107,7 +110,7 @@ class BrowserPage extends VBox {
     private HttpServer server;
     private int closes;
 
-    // the pom's -Dmobile.browser.callbackScheme, for Android browsers without an Auth Tab
+    // same as -Dmobile.browser.callbackScheme in the pom, which is for Android browsers without an Auth Tab
     private static final String CALLBACK_SCHEME = "us.hebi.services.signin";
     private static final String LOGIN_PAGE = "<!doctype html><meta name=viewport content=\"width=device-width\">"
             + "<h1>Sign in</h1><p><a href=\"/continue\">Continue</a></p>";

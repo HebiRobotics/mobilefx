@@ -18,18 +18,18 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 import us.hebi.mobilefx.testing.SlowPaths;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for the Wakeup latency check ({@link LatencyPage}): opens at rest on a preview named so in its title, pauses
- * worker and timer on stop/hide/close, zooms on touch without hijacking page scroll, and passes
- * {@link SlowPaths#assertNone}.
+ * Tests for the Wakeup latency check ({@link LatencyPage}). It opens at rest on a preview, and the chart titles say so.
+ * It pauses the worker and the timer on stop, hide, and close, zooms on touch without scrolling the page, and does not
+ * draw with a slow path ({@link SlowPaths#assertNone}).
  */
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class LatencyPageTest {
@@ -52,15 +52,15 @@ public class LatencyPageTest {
         assertFalse(page.isRunning(), "stopped on open");
         assertFalse(page.isWorkerRunning(), "no worker thread on open");
         assertEquals("Start", page.getRun().getText());
-        assertTrue(page.getLatencyData().getTotalSamples() >= 1000, "preview populated");
-        assertTrue(page.getLatencyData().getSleepPercentile().getDataCount() > 10, "percentile curve populated");
+        assertTrue(page.getLatencyProfiler().getTotalSamples() >= 1000, "preview populated");
+        assertTrue(page.getLatencyProfiler().getSleepPercentile().getDataCount() > 10, "percentile curve populated");
 
-        FxTester.settle(scene);
-        FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(scene), "0 pulses at rest");
+        FxTestToolkit.waitForIdle(scene);
+        FxTestToolkit.advance(Duration.seconds(1));
+        assertTrue(FxTestToolkit.isIdle(scene), "0 pulses at rest");
     }
 
-    // the preview's invented samples read as measured ones
+    // the made up samples of the preview looked like measured ones
     @FxTest
     public void theTitleNamesThePreviewUntilAStart() throws Exception {
         var page = (LatencyPage) show().getCurrentPage();
@@ -74,7 +74,7 @@ public class LatencyPageTest {
         page.getRun().fire();
         assertEquals("Wakeup latency", scope.getTitle(), "the measured samples after Stop");
 
-        FxTester.runAndWait(() -> reset(page).getOnAction().handle(null));
+        FxTestToolkit.runAndWait(() -> reset(page).getOnAction().handle(null));
         assertEquals("Wakeup latency (preview)", scope.getTitle(), "the preview again after a reset while stopped");
         assertEquals("Latency percentiles (preview)", percentiles.getTitle(), "the preview again after a reset while stopped");
     }
@@ -105,7 +105,7 @@ public class LatencyPageTest {
 
         // Closing the demo stops everything
         var scene = page.getScopeChart().getScene();
-        FxTester.runAndWait(() -> scene.setRoot(new StackPane()));
+        FxTestToolkit.runAndWait(() -> scene.setRoot(new StackPane()));
         assertFalse(page.isRunning(), "stopped on close");
         assertFalse(page.isWorkerRunning(), "worker stopped on close");
     }
@@ -121,38 +121,38 @@ public class LatencyPageTest {
         // a mostly vertical drag on the chart selects a Y band and leaves the page where it is
         var yAxis = scopeChart.getYAxis();
         double ySpan = yAxis.getMax() - yAxis.getMin();
-        Touch.swipe(scopeChart.getPlotArea(), 0, -60, Duration.seconds(0.4));
-        FxTester.settle(scene);
+        FakeTouch.swipe(scopeChart.getPlotArea(), 0, -60, Duration.seconds(0.4));
+        FxTestToolkit.waitForIdle(scene);
         assertEquals(0, scroll.getVvalue(), "drag on a chart does not scroll");
         assertFalse(yAxis.isAutoRanging(), "Y zoomed");
         assertTrue(scopeChart.getXAxis().isAutoRanging(), "X left alone");
         assertTrue(yAxis.getMax() - yAxis.getMin() < ySpan * 0.8, "Y span narrowed");
 
         // a double tap zooms all the way out
-        Touch.doubleTap(scopeChart.getPlotArea());
-        FxTester.settle(scene);
+        FakeTouch.doubleTap(scopeChart.getPlotArea());
+        FxTestToolkit.waitForIdle(scene);
         assertTrue(yAxis.isAutoRanging(), "double tap restores auto-ranging");
         assertTrue(page.getScopeZoomer().zoomStackDeque().isEmpty(), "zoom history cleared");
 
-        // a drag that starts outside the plot, on the card's edge above the chart, scrolls
-        var card = Nodes.sceneBounds(scopeChart.getParent());
+        // a drag that starts outside the plot, on the edge of the card above the chart, scrolls
+        var card = Nodes.getSceneBounds(scopeChart.getParent());
         var from = new Point2D(card.getCenterX(), card.getMinY() + 4);
-        Touch.swipe(scene, from, from.add(0, -200), Duration.seconds(0.4));
-        FxTester.settle(scene);
+        FakeTouch.swipe(scene, from, from.add(0, -200), Duration.seconds(0.4));
+        FxTestToolkit.waitForIdle(scene);
         assertTrue(scroll.getVvalue() > 0, "drag outside the plot scrolls");
     }
 
     @FxTest
     public void noTextChangesWhileRunning() throws Exception {
         var page = (LatencyPage) show().getCurrentPage();
-        var latency = page.getLatencyData();
+        var latency = page.getLatencyProfiler();
         page.getRun().fire();
-        FxTester.advance(Duration.millis(100));
+        FxTestToolkit.advance(Duration.millis(100));
         var before = SamplerTests.texts(page);
         long samples = latency.getTotalSamples();
         // the profiler samples in real time
-        FxTester.waitFor(() -> latency.getTotalSamples() > samples);
-        FxTester.advance(Duration.millis(100));
+        FxTestToolkit.waitFor(() -> latency.getTotalSamples() > samples);
+        FxTestToolkit.advance(Duration.millis(100));
         assertEquals(before, SamplerTests.texts(page));
         page.getRun().fire();
     }
@@ -161,9 +161,9 @@ public class LatencyPageTest {
     public void chartsFillTheHeightBesideTheControlsInLandscape() throws Exception {
         var page = (LatencyPage) show(1536, 864, null).getCurrentPage();
         var scene = page.getScopeChart().getScene();
-        FxTester.settle(scene);
-        var scope = Nodes.sceneBounds(page.getScopeChart());
-        var percentile = Nodes.sceneBounds(page.getPercentileChart());
+        FxTestToolkit.waitForIdle(scene);
+        var scope = Nodes.getSceneBounds(page.getScopeChart());
+        var percentile = Nodes.getSceneBounds(page.getPercentileChart());
         assertTrue(percentile.getMaxY() > 864 - 48, "percentile chart reaches the bottom: " + percentile);
         assertEquals(scope.getHeight(), percentile.getHeight(), 1, "the latency charts share the height");
         assertTrue(scope.getWidth() > 1536 - 400, "the charts take the width left of the controls: " + scope);
@@ -176,38 +176,38 @@ public class LatencyPageTest {
     public void theProfilerKeepsItsHeaderInPhoneLandscape() throws Exception {
         try {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
                 var page = (LatencyPage) show(800, 360, null).getCurrentPage();
-                FxTester.settle(page.getScopeChart().getScene());
+                FxTestToolkit.waitForIdle(page.getScopeChart().getScene());
                 var header = (Region) page.getContent().lookup(".list-header");
                 var rows = (Region) page.getContent().lookup(".list-group > .rows");
                 assertEquals(header.prefHeight(-1), header.getHeight(), 0.5, platform + " header at its full height");
                 assertEquals(rows.prefHeight(-1), rows.getHeight(), 0.5, platform + " rows at their full height");
-                assertTrue(Nodes.sceneBounds(rows).getMinY() >= Nodes.sceneBounds(header).getMaxY() - 0.5,
+                assertTrue(Nodes.getSceneBounds(rows).getMinY() >= Nodes.getSceneBounds(header).getMaxY() - 0.5,
                         platform + " rows under the header");
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
-    // the target interval's picker beside the charts was cut off at the right edge
+    // the picker of the target interval beside the charts was cut off at the right edge
     @FxTest
     public void theControlsFitTheWidthInSplitScreen() throws Exception {
         try {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
                 var page = (LatencyPage) show(360, 383, null).getCurrentPage();
-                FxTester.settle(page.getScopeChart().getScene());
+                FxTestToolkit.waitForIdle(page.getScopeChart().getScene());
                 for (var style : new String[]{".chart", ".segmented-control", ".list-item"}) {
                     for (var node : page.getContent().lookupAll(style)) {
-                        var bounds = Nodes.sceneBounds(node);
+                        var bounds = Nodes.getSceneBounds(node);
                         assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= 360, platform + " " + style + ": " + bounds);
                     }
                 }
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -216,14 +216,14 @@ public class LatencyPageTest {
         try {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
-                    FxTester.useTheme(platform, scheme);
+                    FxTestToolkit.useTheme(platform, scheme);
                     var page = (LatencyPage) show().getCurrentPage();
-                    FxTester.settle(page.getScopeChart().getScene());
+                    FxTestToolkit.waitForIdle(page.getScopeChart().getScene());
                     SlowPaths.assertNone(page.getContent());
                 }
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -234,20 +234,20 @@ public class LatencyPageTest {
             snapshots.setDirectory("apps");
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
-                    FxTester.useTheme(platform, scheme);
+                    FxTestToolkit.useTheme(platform, scheme);
                     var page = (LatencyPage) show().getCurrentPage();
-                    FxTester.settle(page.getScopeChart().getScene());
+                    FxTestToolkit.waitForIdle(page.getScopeChart().getScene());
                     snapshots.write("latency-" + MobileTheme.getName() + ".png", page.getScopeChart().getScene().getRoot());
 
-                    // the Pi 5 kiosk's landscape screen
+                    // the landscape screen of the Pi 5 kiosk
                     var widePage = (LatencyPage) show(1536, 864, null).getCurrentPage();
                     var wideScene = widePage.getScopeChart().getScene();
-                    FxTester.settle(wideScene);
+                    FxTestToolkit.waitForIdle(wideScene);
                     snapshots.write("latency-landscape-" + MobileTheme.getName() + ".png", wideScene.getRoot());
                 }
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 

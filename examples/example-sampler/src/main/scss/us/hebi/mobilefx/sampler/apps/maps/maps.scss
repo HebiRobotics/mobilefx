@@ -1,6 +1,6 @@
-/* The Maps demo (MapsPage): a floating search bar and toolbar over the platform's map, the search at the top with the
-   back button in front and the look's palette and the gear inside its end, the own compass below it at the end, and
-   at the bottom end the zoom buttons above a column of two icon buttons. */
+/* The Native Maps demo (MapsPage). The search bar floats at the top of the map, with the back button at the start, and the
+   appearance and settings buttons at the end. The JavaFX compass is below it at the end. The zoom buttons are at the
+   bottom end, above a column with two icon buttons. */
 
 $field-orange: #E96E38;
 
@@ -12,7 +12,7 @@ $field-orange: #E96E38;
   -fx-spacing: 12px;
 }
 
-/* The office's circle in Field Orange */
+/* the circle around the office in Field Orange */
 .maps-office {
   -map-stroke: $field-orange;
   -map-stroke-width: 3px;

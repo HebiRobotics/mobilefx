@@ -7,35 +7,39 @@ import javafx.scene.layout.StackPane;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * An app of its own over the whole {@link MobileRoot}, from {@link MobileRoot#showFullScreen}. On iOS it slides up
- * from the bottom edge on the sheet's spring, as UIKit's full-screen cover. On Android it comes up a little and fades
- * in, as Material 3's full-screen dialog. With cross-fade it only fades. A {@link PageSheet} is one that is smaller in some
- * windows.
+ * Covers the whole {@link MobileRoot} with other content, such as a separate {@link Shell}. It is shown by
+ * {@link MobileRoot#showFullScreen}. The transition depends on the platform:
+ * <ul>
+ * <li>iOS: the cover slides up from the bottom edge with the spring of a sheet, like a full-screen cover in UIKit</li>
+ * <li>Android: the cover fades in and moves up a little, like the full-screen dialog in Material 3</li>
+ * </ul>
+ * With cross-fade the cover only fades. The subclass {@link PageSheet} shows a page and is smaller in some windows.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
  */
 class FullScreenCover extends StackPane {
 
-    // the cover shown before with this content goes at once, and the new one gives the focus back in its place
+    // A previous cover with the same content is removed immediately. The new cover then returns the focus when it
+    // closes.
     static void show(MobileRoot root, Region content) {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         Node focusBefore = null;
-        for (Node node : host.snapshot()) {
+        for (Node node : host.copyChildren()) {
             if (node instanceof FullScreenCover previous && previous.content == content) {
-                focusBefore = previous.focusReturn.take();
+                focusBefore = previous.focusReturn.getAndClear();
                 previous.progress.stop();
-                host.children().remove(previous);
+                host.getNodes().remove(previous);
             }
         }
         root.closeForNavigation();
-        new FullScreenCover(root, content).join(focusBefore);
+        new FullScreenCover(root, content).showOnRoot(focusBefore);
     }
 
     /**
-     * @param focusBefore gets the focus back, null for the focus owner
+     * @param focusBefore gets the focus back when the cover closes, null for the current focus owner
      */
-    void join(Node focusBefore) {
+    void showOnRoot(Node focusBefore) {
         focusReturn.capture(root.getLayer(MobileRoot.Layer.FULL_SCREEN), focusBefore);
         root.show(MobileRoot.Layer.FULL_SCREEN, this);
         appear();
@@ -53,24 +57,25 @@ class FullScreenCover extends StackPane {
     }
 
     /**
-     * False once it hides, also while it leaves
+     * Whether the cover is open. The value turns false as soon as the cover starts to close, even if the animation is
+     * still running.
      */
     boolean isShowing() {
         return showing;
     }
 
-    // shown and at rest after its enter, so what it covers needs no drawing
-    boolean covers() {
+    // Whether the cover is open and the entrance animation has ended. The content below then does not have to be drawn.
+    boolean isFullyShown() {
         return showing && atRest;
     }
 
     void hide() {
-        // from where it is with its current speed, such as while still coming up
+        // continues with the current speed, for example if the cover is still coming up
         hide(progress.getVelocity());
     }
 
     /**
-     * @param velocity [progress/s] on iOS
+     * @param velocity [progress/s] where 1 is the whole way from hidden to shown. Only used on iOS
      */
     void hide(double velocity) {
         if (!showing) {
@@ -78,14 +83,15 @@ class FullScreenCover extends StackPane {
         }
         showing = false;
         atRest = false;
-        // what is below takes taps while it leaves
+        // the content below takes taps while the cover closes
         setMouseTransparent(true);
-        root.cover();
-        followBelow();
+        root.updateCoveredVisibility();
+        updateShownPage();
         animate(0, velocity, this::remove);
     }
 
-    // a showing cover above the node, whose page sets the phone's orientation lock and screen-on
+    // Whether a cover is showing above the node. The page of the cover then sets the orientation lock and
+    // the screen-on of the phone.
     static boolean isCovered(MobileRoot root, Node node) {
         Node own = node;
         while (own != null && !(own instanceof FullScreenCover) && own != root.getContent()) {
@@ -96,7 +102,7 @@ class FullScreenCover extends StackPane {
             return false;
         }
         boolean above = own == root.getContent();
-        for (Node child : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+        for (Node child : root.getLayer(MobileRoot.Layer.FULL_SCREEN).getNodes()) {
             if (above && child instanceof FullScreenCover cover && cover.isShowing()) {
                 return true;
             }
@@ -106,57 +112,59 @@ class FullScreenCover extends StackPane {
     }
 
     // [px] how far the cover around the node is below its place while it comes up or leaves, 0 without one
-    static double offset(Node node) {
+    static double getOffset(Node node) {
         for (Node at = node; at != null; at = at.getParent()) {
             if (at instanceof FullScreenCover cover) {
-                return cover.moving().getTranslateY();
+                return cover.getMovingNode().getTranslateY();
             }
         }
         return 0;
     }
 
-    // the page showing below takes back the phone's orientation lock and screen-on, as on a navigation
-    private void followBelow() {
+    // the visible page below sets the orientation lock and screen-on of the phone again, as after a navigation
+    private void updateShownPage() {
         Node below = root.getContent();
-        for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+        for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).getNodes()) {
             if (node instanceof FullScreenCover cover && cover.isShowing()) {
                 below = cover;
             }
         }
         if (below != null && below.lookup(".shell") instanceof Shell shell && shell.getCurrentPage() != null) {
-            MobileTheme.followPage(shell.getCurrentPage());
+            MobileTheme.setShownPage(shell.getCurrentPage());
         }
     }
 
     private void appear() {
-        // for its whole life, so it leaves as it came
-        material = root.getMotion() == Motion.Scheme.ANDROID;
+        // read when the cover opens, so it closes with the same motion
+        material = root.getMotion().isAndroid();
         fades = Motion.isCrossFade(this);
         // a text field below would keep its keyboard up
         requestFocus();
-        progress.set(0);
-        rest(0);
+        progress.setValue(0);
+        animateIntoPlace(0);
     }
 
-    // to its place
-    void rest(double velocity) {
+    /**
+     * @param velocity [progress/s] where 1 is the whole way from hidden to shown. Only used on iOS
+     */
+    void animateIntoPlace(double velocity) {
         animate(1, velocity, () -> {
             atRest = true;
-            root.cover();
+            root.updateCoveredVisibility();
         });
     }
 
     private void animate(double shown, double velocity, Runnable end) {
         progress.setOnFinished(null);
-        if (!Motion.isOn(this)) {
-            progress.set(shown);
+        if (!Motion.isAnimated(this)) {
+            progress.setValue(shown);
             end.run();
             return;
         }
         if (material) {
             progress.animateTo(shown, shown == 1 ? Motion.FULL_SCREEN_IN : Motion.FULL_SCREEN_OUT, shown == 1 ? Motion.ENTER : Motion.EXIT);
         } else {
-            progress.animateTo(Motion.SHEET, shown, velocity);
+            progress.animateTo(shown, Motion.SHEET, velocity);
         }
         if (progress.getStatus() == Animation.Status.STOPPED) {
             end.run();
@@ -165,11 +173,11 @@ class FullScreenCover extends StackPane {
         }
     }
 
-    // 1 shows it in place, 0 has it below the screen, or on Android a little lower and faded out
+    // At 1 the cover is in place. At 0 it is below the screen, or on Android a little lower and faded out.
     void place(double shown) {
         double height = root.getLayer(MobileRoot.Layer.FULL_SCREEN).getHeight();
         double clamped = Math.max(0, Math.min(1, shown));
-        // by whole pixels, else 1 px lines flicker
+        // on whole pixels, because lines of 1 px flicker otherwise
         if (fades) {
             setOpacity(clamped);
         } else if (material) {
@@ -183,15 +191,15 @@ class FullScreenCover extends StackPane {
     void remove() {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         if (getParent() == host) {
-            host.children().remove(this);
+            host.getNodes().remove(this);
             focusReturn.restore(host, root.getMotion());
         }
         // a cover that the app keeps would hold on to the node below
         focusReturn.clear();
     }
 
-    // what comes up and leaves
-    Region moving() {
+    // the node that moves when the cover opens and closes
+    Region getMovingNode() {
         return this;
     }
 
@@ -206,7 +214,7 @@ class FullScreenCover extends StackPane {
     private final FocusReturn focusReturn = new FocusReturn();
 
     private static final double PRECISION = 0.001;
-    // of the screen's height, from where Android's comes up
+    // the fraction of the screen height by which the cover moves up on Android
     static final double MATERIAL_SLIDE = 0.1;
 
 }

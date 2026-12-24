@@ -35,11 +35,11 @@ public class MobileStoreTest {
     public void appStoreIdIsNumeric() {
         try {
             System.clearProperty(MobileStore.APP_STORE_ID);
-            assertNull(MobileStore.appStoreId());
+            assertNull(MobileStore.getAppStoreId());
             System.setProperty(MobileStore.APP_STORE_ID, "id123");
-            assertNull(MobileStore.appStoreId());
+            assertNull(MobileStore.getAppStoreId());
             System.setProperty(MobileStore.APP_STORE_ID, "1234567890");
-            assertEquals("1234567890", MobileStore.appStoreId());
+            assertEquals("1234567890", MobileStore.getAppStoreId());
         } finally {
             System.clearProperty(MobileStore.APP_STORE_ID);
         }

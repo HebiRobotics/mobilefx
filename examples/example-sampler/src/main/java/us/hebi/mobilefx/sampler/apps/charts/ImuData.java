@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
- * The traces of the Live Charts' IMU mode: the gyroscope's x, y, and z over the last 1000 samples, 5 s at 200 Hz. The
- * sensors' thread hands the samples to the next frame.
+ * The traces of the IMU mode of the Live Charts: x, y, and z of the gyroscope over the last 1000 samples, which is 5 s
+ * at 200 Hz. The sensor thread adds samples, and the next frame shows them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -32,9 +32,10 @@ final class ImuData {
     }
 
     /**
-     * On the sensors' thread: a sample for the next frame, none while that frame's are full
+     * Stores a sample for the next frame. This is called on the sensor thread. Samples are dropped if the buffer is
+     * full.
      *
-     * @param nanos [ns] on MobilePlatform.clockNanos(), [rad/s] x, y, z
+     * @param nanos [ns] the timestamp on MobilePlatform.clockNanos(). x, y, and z are in [rad/s].
      */
     void onSample(long nanos, double x, double y, double z) {
         synchronized (samples) {
@@ -48,7 +49,7 @@ final class ImuData {
         }
     }
 
-    // the frame's samples into the traces, their time from the first since Start
+    // moves the samples of the frame into the traces. Times are relative to the first sample since Start.
     void drain() {
         synchronized (samples) {
             for (int i = 0; i < count; i++) {
@@ -67,13 +68,14 @@ final class ImuData {
         z.publish();
     }
 
-    // the rate asked of the OS, which gives the nearest it has. Android 12 and later give at most this.
+    // the rate that is requested from the OS, which uses the nearest one it has. Android 12 and later give at most
+    // this.
     static final int HZ = 200;
     private static final int WINDOW_SAMPLES = 5 * HZ;
-    // the gyroscope's samples of a frame, well above 200 Hz at 30 frames a second
+    // the buffer for the samples of one frame, well above what 200 Hz gives at 30 frames a second
     private static final int BUFFER = 64;
 
-    // by style class, charts.css colors them
+    // charts.css sets the colors by style class
     private final Trace x = new Trace("X", WINDOW_SAMPLES).addStyleClasses("x");
     private final Trace y = new Trace("Y", WINDOW_SAMPLES).addStyleClasses("y");
     private final Trace z = new Trace("Z", WINDOW_SAMPLES).addStyleClasses("z");

@@ -26,36 +26,39 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Android's autofill of a whole form, as of a login: the fields with a content type on the page, sheet or dialog
- * of the focused field, which the host lists to the autofill service as virtual views of its one view, so that a
- * saved username and password fill in together and the service can offer to save what was typed. TextInput hands
- * over each node that takes the focus, the service's values go into the fields, and the form is committed after
- * the return key of its last field and when it leaves the scene. iOS needs none of it.
+ * Autofill for a whole form on Android, such as a login. A form contains the fields with a content type on the page,
+ * sheet, or dialog of the focused field. The host reports the fields to the autofill service as virtual views of the
+ * single app view. A saved username and password can then be filled in together, and the service can offer to save what
+ * was typed.
+ * <p>
+ * TextInput passes each node that receives the focus. Values from the service go into the fields. The form is committed
+ * when Enter is pressed in the last field and when the form leaves the scene. iOS does not need this class.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
  */
 final class AutofillForm {
 
-    // Before the node's state and keyboard, which the host then takes as the form's field. A node without a content
-    // type empties the host's form, the one that is watched stays so until another replaces it or it leaves the scene
-    static void offer(Node focused) {
+    // Has to be sent before the state and keyboard of the node, so the host treats the node as a field of the form. A
+    // node without a content type empties the form in the host. The listener stays on the pane of the last form, so
+    // this form is still committed when the pane leaves the scene
+    static void sendForm(Node focused) {
         if (MobilePlatform.isIos()) {
             return;
         }
-        form = collect(focused);
+        form = collectFields(focused);
         if (!form.isEmpty()) {
-            watch(paneOf(focused));
+            moveListenerTo(findPane(focused));
         }
         send(encode(form, focused));
     }
 
-    // The nodes that take text and have a content type in the pane of the focused node, in the scene's order, none
-    // for a focused node without a content type
-    static List<Node> collect(Node focused) {
+    // The nodes in the pane of the focused node that take text and have a content type, in the order of the scene.
+    // Empty if the focused node has no content type
+    static List<Node> collectFields(Node focused) {
         List<Node> fields = new ArrayList<>();
-        if (contentTypeOf(focused) != null) {
-            collect(paneOf(focused), fields);
+        if (getEffectiveContentType(focused) != null) {
+            collect(findPane(focused), fields);
         }
         return fields;
     }
@@ -64,8 +67,8 @@ final class AutofillForm {
         if (!at.isVisible() || at.isDisabled()) {
             return;
         }
-        if (TextInput.textOf(at) != null) {
-            if (contentTypeOf(at) != null) {
+        if (TextInput.getEditableText(at) != null) {
+            if (getEffectiveContentType(at) != null) {
                 fields.add(at);
             }
         } else if (at instanceof Parent parent) {
@@ -75,9 +78,9 @@ final class AutofillForm {
         }
     }
 
-    // The page, sheet, or dialog that a screen reader announces as a pane, else the scene's root
-    static Node paneOf(Node node) {
-        Node pane = AccessibleTree.paneOf(node);
+    // The page, sheet, or dialog that a screen reader announces as a pane, otherwise the root of the scene
+    static Node findPane(Node node) {
+        Node pane = AccessibleTree.findPane(node);
         if (pane != null) {
             return pane;
         }
@@ -88,12 +91,12 @@ final class AutofillForm {
         return root;
     }
 
-    private static ContentType contentTypeOf(Node node) {
-        return TextInput.contentTypeOf(node, TextInput.typeOf(node));
+    private static ContentType getEffectiveContentType(Node node) {
+        return TextInput.getEffectiveContentType(node, TextInput.getEffectiveKeyboardType(node));
     }
 
-    // One field per line: id, content type, 1 for the focused one, x, y, width, height [screen px] and the text, whose
-    // backslashes and line breaks are escaped
+    // One field per line: id, content type, 1 for the focused one, x, y, width, height [screen px], and the text.
+    // Backslashes and line breaks in the text are escaped
     static String encode(List<Node> form, Node focused) {
         StringBuilder out = new StringBuilder();
         for (Node field : form) {
@@ -101,8 +104,8 @@ final class AutofillForm {
             if (bounds == null) {
                 bounds = new BoundingBox(0, 0, 0, 0);
             }
-            String text = TextInput.textOf(field).getText();
-            out.append(AccessibleTree.idOf(field)).append('\t').append(TextInput.code(contentTypeOf(field)))
+            String text = TextInput.getEditableText(field).getText();
+            out.append(AccessibleTree.getId(field)).append('\t').append(TextInput.toCode(getEffectiveContentType(field)))
                     .append('\t').append(field == focused ? 1 : 0)
                     .append('\t').append(String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f\t%.1f",
                             bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight()))
@@ -115,12 +118,12 @@ final class AutofillForm {
         return text.replace("\\", "\\\\").replace("\n", "\\n");
     }
 
-    // The service's value for the field of that id, which replaces its text with the caret at the end. TextInput
-    // sends the focused field's new state as after any change
+    // Replaces the text of the field with the value from the service and puts the caret at the end. TextInput sends the
+    // new state of the focused field like after any other change
     static void fill(int id, String value) {
         for (Node field : form) {
-            if (AccessibleTree.idOf(field) == id) {
-                EditableText text = field.getScene() == null ? null : TextInput.textOf(field);
+            if (AccessibleTree.getId(field) == id) {
+                EditableText text = field.getScene() == null ? null : TextInput.getEditableText(field);
                 if (text != null) {
                     String now = text.getText();
                     text.replace(0, now == null ? 0 : now.length(), value, "");
@@ -131,14 +134,14 @@ final class AutofillForm {
         }
     }
 
-    // The return key of the form's last field submits it, a text area's makes a new line
-    static void entered(Node node) {
+    // Enter submits the form in the last field, but starts a new line in a text area
+    static void commitIfLastField(Node node) {
         if (!form.isEmpty() && form.getLast() == node && !TextInput.isMultiLine(node)) {
             commit0();
         }
     }
 
-    private static void watch(Node pane) {
+    private static void moveListenerTo(Node pane) {
         if (pane == watched) {
             return;
         }
@@ -149,8 +152,8 @@ final class AutofillForm {
         pane.sceneProperty().addListener(LEFT);
     }
 
-    // A page that the shell went on or back from, a sheet or a dialog that closed
-    private static void left() {
+    // Called when the shell went to another page or back, or when a sheet or dialog closed
+    private static void commitIfPaneLeft() {
         if (watched != null && watched.getScene() == null) {
             watched.sceneProperty().removeListener(LEFT);
             watched = null;
@@ -166,16 +169,16 @@ final class AutofillForm {
             }
             return;
         }
-        // the empty form too, which a pinned array of no elements has no address for
+        // a pinned array needs at least one element to have an address, and an empty form has to be sent too
         char[] chars = encoded.isEmpty() ? new char[1] : encoded.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
-            form0(pinned.addressOfArrayElement(0), encoded.length());
+            setAutofillForm0(pinned.addressOfArrayElement(0), encoded.length());
         }
     }
 
     // On Android's main thread
     @CEntryPoint(name = "mobilefx_host_autofilled")
-    static void autofilled(IsolateThread thread, int id, CShortPointer chars, int length) {
+    static void onAutofilled(IsolateThread thread, int id, CShortPointer chars, int length) {
         char[] copy = new char[length];
         for (int i = 0; i < length; i++) {
             copy[i] = (char) chars.read(i);
@@ -187,24 +190,24 @@ final class AutofillForm {
     private AutofillForm() {
     }
 
-    private static final InvalidationListener LEFT = observable -> left();
+    private static final InvalidationListener LEFT = observable -> commitIfPaneLeft();
 
     // FX thread only
-    private static List<Node> form = List.of(); // as the host has it
+    private static List<Node> form = List.of(); // the last form sent to the host
     private static Node watched; // the pane of the last form that had fields
-    static Consumer<String> jvmForms; // told the encoded forms that the JVM, which has no host, is sent, in tests
+    static Consumer<String> jvmForms; // receives the encoded forms in tests, since the JVM has no host
     static Runnable jvmCommits;
 
     // ================== NATIVE SECTION ==================
 
     // UTF-16, the encoded fields
-    private static void form0(PointerBase chars, int length) {
-        MobileNatives.missing();
+    private static void setAutofillForm0(PointerBase chars, int length) {
+        MobileNatives.requireLinked();
     }
 
-    // The form was submitted or went, the service may offer to save its values
+    // The form was submitted or removed, so the service may offer to save the values
     private static void commit0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         if (jvmCommits != null) {
             jvmCommits.run();
         }
@@ -219,7 +222,7 @@ final class AutofillFormSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_host_autofill_form")
-    private static native void form0(PointerBase chars, int length);
+    private static native void setAutofillForm0(PointerBase chars, int length);
 
     @Substitute
     @CFunction("mobilefx_host_autofill_commit")

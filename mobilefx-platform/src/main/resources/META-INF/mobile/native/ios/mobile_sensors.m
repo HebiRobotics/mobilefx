@@ -1,5 +1,5 @@
-// iOS natives of MobileSensors, linked into the image: CoreMotion's handlers write records into
-// sensor_buffer, and the image's pulling thread reads them from that buffer.
+// iOS natives of MobileSensors, linked into the image: the CoreMotion handlers write records into
+// sensor_buffer, and the pulling thread of the image reads them from that buffer.
 
 #import <CoreMotion/CoreMotion.h>
 #import <Foundation/Foundation.h>
@@ -7,7 +7,7 @@
 #include "mobile_sensors.h"
 #include "sensor_buffer.h"
 
-// Entry point of the image, declared here since the image's header is generated after this file compiles
+// Entry point of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 static const double STANDARD_GRAVITY = 9.80665; // [m/s^2] per g
@@ -34,7 +34,7 @@ static void setUp(void) {
 }
 
 // CMLogItem timestamps are seconds of uptime on the mach_absolute_time clock
-static void push(int kind, NSTimeInterval timestamp, double a, double b, double c, double d) {
+static void pushRecord(int kind, NSTimeInterval timestamp, double a, double b, double c, double d) {
     if (wantedMicros[kind] == 0) {
         return;
     }
@@ -80,20 +80,20 @@ static void applyDeviceMotion(void) {
         if (data == nil) {
             return;
         }
-        // g with the opposite sign of Android, flipped to Android's
+        // CoreMotion reports g with the opposite sign of Android, so the values are negated
         CMAcceleration user = data.userAcceleration;
         CMAcceleration gravity = data.gravity;
-        push(MOBILE_SENSORS_ACCELEROMETER, data.timestamp, (user.x + gravity.x) * -STANDARD_GRAVITY,
+        pushRecord(MOBILE_SENSORS_ACCELEROMETER, data.timestamp, (user.x + gravity.x) * -STANDARD_GRAVITY,
              (user.y + gravity.y) * -STANDARD_GRAVITY, (user.z + gravity.z) * -STANDARD_GRAVITY, 0);
-        push(MOBILE_SENSORS_LINEAR_ACCELERATION, data.timestamp, user.x * -STANDARD_GRAVITY, user.y * -STANDARD_GRAVITY,
+        pushRecord(MOBILE_SENSORS_LINEAR_ACCELERATION, data.timestamp, user.x * -STANDARD_GRAVITY, user.y * -STANDARD_GRAVITY,
              user.z * -STANDARD_GRAVITY, 0);
-        push(MOBILE_SENSORS_GYROSCOPE, data.timestamp, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z, 0);
+        pushRecord(MOBILE_SENSORS_GYROSCOPE, data.timestamp, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z, 0);
         CMQuaternion q = data.attitude.quaternion;
-        push(MOBILE_SENSORS_ORIENTATION, data.timestamp, q.w, q.x, q.y, q.z);
+        pushRecord(MOBILE_SENSORS_ORIENTATION, data.timestamp, q.w, q.x, q.y, q.z);
     }];
 }
 
-// Raw, since device motion's calibrated field needs a north referenced attitude
+// The raw values, since the calibrated field of device motion needs an attitude that is referenced to north
 static void applyMagnetometer(int periodMicros) {
     if (periodMicros == 0) {
         [motion stopMagnetometerUpdates];
@@ -105,12 +105,12 @@ static void applyMagnetometer(int periodMicros) {
     }
     [motion startMagnetometerUpdatesToQueue:sensorQueue withHandler:^(CMMagnetometerData *data, NSError *error) {
         if (data != nil) {
-            push(MOBILE_SENSORS_MAGNETOMETER, data.timestamp, data.magneticField.x, data.magneticField.y, data.magneticField.z, 0);
+            pushRecord(MOBILE_SENSORS_MAGNETOMETER, data.timestamp, data.magneticField.x, data.magneticField.y, data.magneticField.z, 0);
         }
     }];
 }
 
-// The altimeter has its own rate, about one a second
+// The altimeter ignores the period and reports about once a second
 static void applyPressure(int periodMicros) {
     if (periodMicros == 0) {
         [altimeter stopRelativeAltitudeUpdates];
@@ -123,7 +123,7 @@ static void applyPressure(int periodMicros) {
     altimeter = [[CMAltimeter alloc] init];
     [altimeter startRelativeAltitudeUpdatesToQueue:sensorQueue withHandler:^(CMAltitudeData *data, NSError *error) {
         if (data != nil) {
-            push(MOBILE_SENSORS_PRESSURE, data.timestamp, data.pressure.doubleValue, 0, 0, 0); // kPa
+            pushRecord(MOBILE_SENSORS_PRESSURE, data.timestamp, data.pressure.doubleValue, 0, 0, 0); // kPa
         }
     }];
 }
@@ -165,7 +165,7 @@ void mobile_sensors_close(void) {
     sensor_buffer_clear();
 }
 
-// Main thread only, set while the question shows, and the requests that wait for its answer
+// Main thread only: the altimeter that shows the question, nil otherwise, and the requests that wait for the answer
 static CMAltimeter *pressureRequest;
 static NSMutableArray<NSNumber *> *pendingRequests;
 
@@ -179,9 +179,9 @@ static void answerRequests(int granted) {
     [pendingRequests removeAllObjects];
 }
 
-// The pressure needs Motion & Fitness. 1 allowed, 0 not, otherwise -1 and mobile_platform_permission_result
-// follows on the main thread. The system has no call that asks, so the first update shows the question and
-// the first data or error is the answer
+// The pressure needs Motion & Fitness. Returns 1 if it is allowed and 0 if not. Otherwise returns -1, and
+// mobile_platform_permission_result follows on the main thread. The system has no call that only asks for the
+// permission, so the first update shows the question, and the first data or error is the answer
 int mobile_sensors_request_pressure(long long request) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
         return 0;
@@ -202,15 +202,14 @@ int mobile_sensors_request_pressure(long long request) {
         [pressureRequest startRelativeAltitudeUpdatesToQueue:NSOperationQueue.mainQueue withHandler:^(CMAltitudeData *data, NSError *error) {
             [pressureRequest stopRelativeAltitudeUpdates];
             pressureRequest = nil;
-            // an error is CMErrorMotionActivityNotAuthorized after a no, and the status decides any other
+            // if the user says no, the error is CMErrorMotionActivityNotAuthorized. For other errors the status decides
             answerRequests(data != nil || CMAltimeter.authorizationStatus == CMAuthorizationStatusAuthorized);
         }];
     });
     return -1;
 }
 
-// What mobile_sensors_request_pressure would find without asking: the ordinal of PermissionStatus,
-// 1 (denied) without an altimeter
+// The ordinal of PermissionStatus without asking, 1 (denied) without an altimeter
 int mobile_sensors_motion_permission(void) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {
         return 1;

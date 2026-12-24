@@ -12,8 +12,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,9 +21,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A TitledPane opens and closes on a tap on its title or Space, its height and chevron move to the platform's open or
- * closed state and rest in that state, jump without motion and do not overshoot under reduced motion, and an Accordion
- * keeps one section open
+ * TitledPane: a tap on the title or the Space key opens and closes it, and the height and the chevron animate to the
+ * state of the platform. It jumps without motion and does not overshoot with reduced motion. An Accordion keeps one
+ * section open.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -32,32 +32,32 @@ public class TitledPaneTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void tapOpensAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var pane = FxTester.runAndWait(() -> new TitledPane("Arm", block(200)));
+            var pane = FxTestToolkit.runAndWait(() -> new TitledPane("Arm", block(200)));
             pane.setExpanded(false);
             var scene = show(platform, MobileTheme.Animations.FULL, pane);
-            var skin = FxTester.runAndWait(() -> assertInstanceOf(DisclosureTitledPaneSkin.class, pane.getSkin(), platform.name()));
-            double titleHeight = platform == MobileOs.IOS ? 52 : 56;
-            double closed = platform == MobileOs.IOS ? 0 : 90;
-            double open = platform == MobileOs.IOS ? 90 : 270;
-            FxTester.runAndWait(() -> {
+            var skin = FxTestToolkit.runAndWait(() -> assertInstanceOf(DisclosureTitledPaneSkin.class, pane.getSkin(), platform.name()));
+            double titleHeight = platform.isIos() ? 52 : 56;
+            double closed = platform.isIos() ? 0 : 90;
+            double open = platform.isIos() ? 90 : 270;
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(titleHeight, pane.getHeight(), platform + " only the title");
                 assertEquals(closed, chevron(pane).getRotate(), platform.name());
                 assertFalse(pane.lookup(".content").isVisible(), platform + " no content");
             });
 
             tap(scene, pane.lookup(".title"));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertTrue(pane.isExpanded(), platform.name());
                 assertTrue(skin.getExpansion() < 1, platform + " on its way");
             });
-            settle(skin, 1);
-            FxTester.runAndWait(() -> {
+            waitForExpansion(skin, 1);
+            FxTestToolkit.runAndWait(() -> {
                 var content = (Region) pane.lookup(".content");
                 assertEquals(titleHeight + content.getHeight(), pane.getHeight(), 0.5, platform + " the title and the content");
                 assertTrue(content.getHeight() >= 200, platform.name());
@@ -66,8 +66,8 @@ public class TitledPaneTest {
             });
 
             tap(scene, pane.lookup(".title"));
-            settle(skin, 0);
-            FxTester.runAndWait(() -> {
+            waitForExpansion(skin, 0);
+            FxTestToolkit.runAndWait(() -> {
                 assertFalse(pane.isExpanded(), platform.name());
                 assertEquals(titleHeight, pane.getHeight(), 0.5, platform + " closed again");
                 assertEquals(closed, chevron(pane).getRotate(), 0.01, platform.name());
@@ -80,18 +80,18 @@ public class TitledPaneTest {
                 assertFalse(pane.lookup(".arrow-button").isVisible(), platform + " no chevron when it cannot close");
             });
             tap(scene, pane.lookup(".title"));
-            FxTester.runAndWait(() -> assertTrue(pane.isExpanded(), platform + " a tap leaves it open"));
+            FxTestToolkit.runAndWait(() -> assertTrue(pane.isExpanded(), platform + " a tap leaves it open"));
         }
     }
 
     @FxTest
     public void jumpsWithoutMotionNoOvershootReduced() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var pane = FxTester.runAndWait(() -> new TitledPane("Arm", block(200)));
+            var pane = FxTestToolkit.runAndWait(() -> new TitledPane("Arm", block(200)));
             pane.setExpanded(false);
             var scene = show(platform, MobileTheme.Animations.OFF, pane);
-            var skin = (DisclosureTitledPaneSkin) FxTester.runAndWait(pane::getSkin);
-            FxTester.runAndWait(() -> {
+            var skin = (DisclosureTitledPaneSkin) FxTestToolkit.runAndWait(pane::getSkin);
+            FxTestToolkit.runAndWait(() -> {
                 pane.setExpanded(true);
                 assertEquals(1, skin.getExpansion(), platform + " jumps without motion");
                 MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
@@ -103,13 +103,13 @@ public class TitledPaneTest {
             });
             var highest = new AtomicReference<>(0.0);
             Runnable sample = () -> highest.set(Math.max(highest.get(), skin.getExpansion()));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 scene.addPostLayoutPulseListener(sample);
                 pane.setExpanded(true);
                 assertTrue(skin.getExpansion() < 1, platform + " moves under reduced motion");
             });
-            settle(skin, 1);
-            FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(sample));
+            waitForExpansion(skin, 1);
+            FxTestToolkit.runAndWait(() -> scene.removePostLayoutPulseListener(sample));
             assertTrue(highest.get() <= 1, platform + " without an overshoot " + highest.get());
         }
     }
@@ -117,22 +117,22 @@ public class TitledPaneTest {
     @FxTest
     public void accordionKeepsOneOpen() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var panes = FxTester.runAndWait(() -> List.of(new TitledPane("One", block(100)), new TitledPane("Two", block(120)),
+            var panes = FxTestToolkit.runAndWait(() -> List.of(new TitledPane("One", block(100)), new TitledPane("Two", block(120)),
                     new TitledPane("Three", block(140))));
-            var accordion = FxTester.runAndWait(() -> new Accordion(panes.toArray(TitledPane[]::new)));
+            var accordion = FxTestToolkit.runAndWait(() -> new Accordion(panes.toArray(TitledPane[]::new)));
             var scene = show(platform, MobileTheme.Animations.OFF, accordion);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertInstanceOf(DisclosureAccordionSkin.class, accordion.getSkin(), platform.name());
                 assertTrue(panes.stream().noneMatch(TitledPane::isExpanded), platform + " all closed");
                 assertEquals(sumOfHeights(panes), accordion.getHeight(), 0.5, platform + " as tall as its sections");
             });
             tap(scene, panes.get(0).lookup(".title"));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertSame(panes.get(0), accordion.getExpandedPane(), platform.name());
                 assertTrue(panes.get(0).isExpanded(), platform.name());
             });
             tap(scene, panes.get(1).lookup(".title"));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertSame(panes.get(1), accordion.getExpandedPane(), platform.name());
                 assertFalse(panes.get(0).isExpanded(), platform + " the other one closes");
                 assertTrue(panes.get(1).isExpanded(), platform.name());
@@ -141,7 +141,7 @@ public class TitledPaneTest {
                 assertEquals(panes.get(0).getHeight(), panes.get(1).getLayoutY(), 0.5, platform + " one under the other");
             });
             tap(scene, panes.get(1).lookup(".title"));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertNull(accordion.getExpandedPane(), platform + " none open");
                 accordion.setExpandedPane(panes.get(2));
                 assertTrue(panes.get(2).isExpanded(), platform + " by the expanded pane");
@@ -154,13 +154,13 @@ public class TitledPaneTest {
     public void longTitleWraps() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var title = "Section with a longer title";
-            var panes = FxTester.runAndWait(() -> List.of(new TitledPane("Arm", block(100)), new TitledPane(title, block(100))));
+            var panes = FxTestToolkit.runAndWait(() -> List.of(new TitledPane("Arm", block(100)), new TitledPane(title, block(100))));
             panes.forEach(pane -> {
                 pane.setExpanded(false);
                 pane.setMaxWidth(160);
             });
             show(platform, MobileTheme.Animations.OFF, new VBox(panes.toArray(Node[]::new)));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shortTitle = (Region) panes.get(0).lookup(".title");
                 var longTitle = (Region) panes.get(1).lookup(".title");
                 assertTrue(longTitle.getHeight() > shortTitle.getHeight(), platform + " grows " + longTitle.getHeight());
@@ -173,20 +173,20 @@ public class TitledPaneTest {
     }
 
     private static Scene show(MobileOs platform, MobileTheme.Animations level, Node node) throws Exception {
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(new VBox(node), 393, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, 393, 700);
-        // after the show, where an installed MobileTheme sets the scene's own
-        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, level));
-        FxTester.waitForEvents();
+        // set after the scene is shown, because an installed MobileTheme sets the level when it shows
+        FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, level));
+        FxTestToolkit.waitForEvents();
         return scene;
     }
 
-    private static void settle(DisclosureTitledPaneSkin skin, double target) throws Exception {
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> skin.getExpansion() == target));
-        FxTester.waitForEvents();
+    private static void waitForExpansion(DisclosureTitledPaneSkin skin, double target) throws Exception {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> skin.getExpansion() == target));
+        FxTestToolkit.waitForEvents();
     }
 
     private static Region block(double height) {
@@ -203,16 +203,16 @@ public class TitledPaneTest {
         return panes.stream().mapToDouble(Region::getHeight).sum();
     }
 
-    // a finger's tap through the scene, which picks the node under it
+    // a tap of a finger through the scene, which picks the node under it
     private static void tap(Scene scene, Node node) {
-        var at = FxTester.runAndWait(() -> {
+        var at = FxTestToolkit.runAndWait(() -> {
             var bounds = node.getLayoutBounds();
             return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         });
-        FxTester.runAndWait(() -> {
-            Touch.tap(scene, at.getX(), at.getY());
+        FxTestToolkit.runAndWait(() -> {
+            FakeTouch.tap(scene, at.getX(), at.getY());
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
 }

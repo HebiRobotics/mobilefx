@@ -14,46 +14,47 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TopAppBar;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+import us.hebi.mobilefx.sampler.SampleLayouts.RowsPage;
 
 import java.util.HashMap;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.PHONE_WIDTH;
-import static us.hebi.mobilefx.sampler.SamplerPages.TABLET_WIDTH;
+import static us.hebi.mobilefx.sampler.Samples.PHONE_WIDTH;
+import static us.hebi.mobilefx.sampler.Samples.TABLET_WIDTH;
 
 /**
- * A shell's tabs at different widths, switched live on its first tab. It shows the tab bar on a phone, the iPad's tab
- * bar at the top and its tab sidebar, Material's rail, and a navigation drawer, modal or beside the pages. The other
- * tabs have pushed pages under sticky headers and a large title.
+ * A shell that can be switched between the widths of a phone, a tablet, and a desktop on the first tab. Depending on
+ * the platform and the width, it shows the tab bar of a phone, the tab bar at the top or the sidebar of an iPad, or the
+ * navigation rail of Material. The first tab can also add a navigation drawer that is modal or beside the pages. The
+ * other tabs have pushed pages with sticky headers and a large title.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class AdaptiveNavigationPage {
 
-    // iPad Pro 11-inch in landscape in points, wide enough for the iPad's sidebar
+    // iPad Pro 11-inch in landscape in points, wide enough for the sidebar of an iPad
     static final double WIDTH = 1210;
-    // [px] the widest phones in portrait. Below Material's compact limit of 600
+    // [px] the widest phones in portrait, below the limit of 600 for compact windows in Material
     private static final double LARGEST_PHONE = 480;
 
-    // The tabs open as UITabBarController's .tabSidebar and Compose's expanded rail. The drawer comes and goes with the
-    // first tab's options.
+    // The tabs start expanded, like .tabSidebar of UITabBarController and the expanded rail in Compose. The options on
+    // the first tab add and remove the drawer.
     static Shell create() {
         var shell = new Shell();
         var groups = new VBox();
-        var options = new Page("Options", Page.groupedScrollPane(groups));
-        var pushed = new SamplePage("Pushed pages", 0);
+        var options = new Page("Options", Page.createGroupedScrollPane(groups));
+        var pushed = new RowsPage("Pushed pages", 0);
         for (int i = 1; i <= 6; i++) {
             String title = "Page " + i;
             pushed.content.getChildren().add(ListItem.disclosure(title, "Two sections under sticky headers",
-                    () -> shell.push(stickyHeadersPage(title))));
+                    () -> shell.push(createStickyHeadersPage(title))));
         }
-        var largeTitle = new SamplePage("Large title", 0);
+        var largeTitle = new RowsPage("Large title", 0);
         for (int i = 1; i <= 24; i++) {
             largeTitle.content.getChildren().add(new ListItem("Row " + i));
         }
         largeTitle.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        var settings = new SamplePage("Settings", 0);
+        var settings = new RowsPage("Settings", 0);
         for (String[] setting : new String[][]{{"Network", "Wi-Fi"}, {"Notifications", "On"},
                 {"Appearance", "System"}, {"About", "Version 1.4.0"}}) {
             var row = new ListItem(setting[0], setting[1]);
@@ -69,7 +70,7 @@ final class AdaptiveNavigationPage {
             String title = pages[i].getTopAppBar().getTitle();
             var tab = shell.addTab(title, icons[i], pages[i]);
             var item = drawer.addItem(title, icons[i], () -> shell.select(tab));
-            // the tab's badge on the bar or the rail and in the drawer
+            // the badge of the tab on the bar or the rail, and in the drawer
             item.badgeProperty().bind(tab.badgeProperty());
             items.put(tab, item);
             if (pages[i] == largeTitle) {
@@ -77,7 +78,7 @@ final class AdaptiveNavigationPage {
             }
         }
         drawer.select(items.get(shell.getSelectedTab()));
-        // also after a tap on a tab
+        // updates the drawer when a tab gets selected on the bar or the rail
         shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.select(items.get(tab)));
         shell.setSidebarExpanded(true);
 
@@ -91,11 +92,11 @@ final class AdaptiveNavigationPage {
         }, width.selectedIndexProperty()));
         var drawerMode = new SegmentedControl("Off", "Modal", "Beside");
         drawerMode.setSelectedIndex(0);
-        shell.tileDrawerProperty().bind(drawerMode.selectedIndexProperty().isEqualTo(2));
+        shell.drawerTileableProperty().bind(drawerMode.selectedIndexProperty().isEqualTo(2));
         drawerMode.selectedIndexProperty().addListener((obs, old, index) -> shell.setDrawer(index.intValue() == 0 ? null : drawer));
         var widthRow = ListItem.control("Width", width);
         var layout = new ListGroup("Layout", ListItem.control("Drawer", drawerMode));
-        // every width looks the same in a window as narrow as a phone
+        // hides the row in a window as narrow as a phone, because every width looks the same there
         groups.sceneProperty().flatMap(Scene::widthProperty).map(window -> window.doubleValue() > LARGEST_PHONE)
                 .orElse(false).addListener((obs, old, wider) -> {
                     if (wider) {
@@ -111,13 +112,12 @@ final class AdaptiveNavigationPage {
                 new ListGroup("Tab bar", ListItem.toggle("Always show labels", shell.alwaysShowTabLabelsProperty()),
                         ListItem.toggle("Minimize on scroll", shell.tabBarMinimizesOnScrollProperty()),
                         ListItem.toggle("Badge on a tab", badge)));
-        return SamplerPages.closePinned(shell);
+        return DemoButtons.pinCloseButton(shell);
     }
 
-    // two sections under headers that pin to the top, as UITableView's plain style does. Compose's stickyHeader does
-    // the same
-    private static Page stickyHeadersPage(String title) {
-        var page = new SamplePage(title, 0);
+    // two sections with headers that stay at the top, like the plain style of UITableView and stickyHeader in Compose
+    private static Page createStickyHeadersPage(String title) {
+        var page = new RowsPage(title, 0);
         for (String section : new String[]{"First section", "Second section"}) {
             var header = new ListSection(section);
             header.setSticky(true);

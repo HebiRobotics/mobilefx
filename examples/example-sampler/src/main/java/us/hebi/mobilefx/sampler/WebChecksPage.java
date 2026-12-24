@@ -33,8 +33,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * The web view's device checks. Each row pushes a web view with one fixture (checks/web) or Java action. Every result
- * shows under the view and is logged as "sampler: web check result" for the device scripts.
+ * Device checks for the web view. Each row pushes a web view with one fixture (checks/web) or Java action. Every result
+ * is shown below the view, and is logged for the device scripts as "sampler: web", the name of the check, and the
+ * result.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -45,33 +46,33 @@ final class WebChecksPage {
     static Shell create() {
         var shell = new Shell();
         var rows = new VBox(
-                row(shell, "app", "App on a page without a base", WebChecksPage::app),
-                row(shell, "dialogs", "Alert, confirm and prompt", WebChecksPage::dialogs),
-                row(shell, "auth", "An HTTP login", WebChecksPage::auth),
-                row(shell, "request", "Headers, a post and a replaced load", WebChecksPage::request),
-                row(shell, "ends", "Loads that never start a page", WebChecksPage::ends),
-                row(shell, "console", "Console lines", WebChecksPage::console),
-                row(shell, "cookies", "Cookies, cache and storage", WebChecksPage::cookies),
-                row(shell, "media", "Camera and microphone", check -> permissions(check, "media.html")),
-                row(shell, "location", "Location", check -> permissions(check, "location.html")),
-                row(shell, "download", "Downloads", WebChecksPage::download),
-                row(shell, "file", "File inputs", check -> check.load("file.html")),
-                row(shell, "forms", "Form inputs and a fullscreen video", check -> check.load("forms.html")),
-                row(shell, "timer", "A timer while the app is home", WebChecksPage::timer),
-                row(shell, "history", "Pushed states and the history", WebChecksPage::history),
-                row(shell, "close", "Closed from a url listener", WebChecksPage::close),
-                row(shell, "crash", "A killed renderer", WebChecksPage::crash),
-                row(shell, "cert", "Bad certificates", WebChecksPage::cert),
-                row(shell, "scroll", "Scroll offsets and zoom", WebChecksPage::scroll),
-                row(shell, "scheme", "Light and dark pages", check -> check.load("scheme.html")),
-                row(shell, "autoplay", "Autoplay with sound", WebChecksPage::autoplay),
-                row(shell, "assets", "Bundled pages", WebChecksPage::assets),
-                row(shell, "open", "Open native views", WebChecksPage::open));
-        shell.addTab("Web", Icons.CHECK, new Page("Web checks", Page.scrollPane(rows)));
+                createRow(shell, "app", "App on a page without a base", WebChecksPage::setUpApp),
+                createRow(shell, "dialogs", "Alert, confirm, and prompt", WebChecksPage::setUpDialogs),
+                createRow(shell, "auth", "An HTTP login", WebChecksPage::setUpAuth),
+                createRow(shell, "request", "Headers, a post, and a replaced load", WebChecksPage::setUpRequests),
+                createRow(shell, "ends", "Loads that never start a page", WebChecksPage::setUpLoadEnds),
+                createRow(shell, "console", "Console lines", WebChecksPage::setUpConsole),
+                createRow(shell, "cookies", "Cookies, cache, and storage", WebChecksPage::setUpCookies),
+                createRow(shell, "media", "Camera and microphone", check -> setUpPermissions(check, "media.html")),
+                createRow(shell, "location", "Location", check -> setUpPermissions(check, "location.html")),
+                createRow(shell, "download", "Downloads", WebChecksPage::setUpDownload),
+                createRow(shell, "file", "File inputs", check -> check.load("file.html")),
+                createRow(shell, "forms", "Form inputs and a fullscreen video", check -> check.load("forms.html")),
+                createRow(shell, "timer", "A timer while the app is home", WebChecksPage::setUpTimer),
+                createRow(shell, "history", "Pushed states and the history", WebChecksPage::setUpHistory),
+                createRow(shell, "close", "Closed from a url listener", WebChecksPage::setUpClose),
+                createRow(shell, "crash", "A killed renderer", WebChecksPage::setUpCrash),
+                createRow(shell, "cert", "Bad certificates", WebChecksPage::setUpCertificates),
+                createRow(shell, "scroll", "Scroll offsets and zoom", WebChecksPage::setUpScroll),
+                createRow(shell, "scheme", "Light and dark pages", check -> check.load("scheme.html")),
+                createRow(shell, "autoplay", "Autoplay with sound", WebChecksPage::setUpAutoplay),
+                createRow(shell, "assets", "Bundled pages", WebChecksPage::setUpAssets),
+                createRow(shell, "open", "Open native views", WebChecksPage::setUpOpenCounts));
+        shell.addTab("Web", Icons.CHECK, new Page("Web checks", Page.createScrollPane(rows)));
         return shell;
     }
 
-    private static ListItem row(Shell shell, String name, String title, Consumer<Check> setup) {
+    private static ListItem createRow(Shell shell, String name, String title, Consumer<Check> setup) {
         return ListItem.disclosure(title, () -> {
             var check = new Check(name, title);
             setup.accept(check);
@@ -79,16 +80,16 @@ final class WebChecksPage {
         });
     }
 
-    // typeof app as the app reads it, the page's await app.ping(1) through its report
-    private static void app(Check check) {
+    // shows the typeof app that Java reads from the page. The page also calls app.ping(1) and reports the result.
+    private static void setUpApp(Check check) {
         var webView = check.webView;
         webView.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
-        check.loaded = () -> check.outcome("typeof app", webView.executeScript("typeof app"));
+        check.loaded = () -> check.logOutcome("typeof app", webView.executeScript("typeof app"));
         check.load("app.html");
     }
 
-    // the platform's dialogs without a handler, else the app's answer on a later turn of the FX thread
-    private static void dialogs(Check check) {
+    // without a handler the platform shows the dialogs, otherwise the app answers later on the FX thread
+    private static void setUpDialogs(Check check) {
         var webView = check.webView;
         var handler = new SegmentedControl("None", "App, later");
         handler.setSelectedIndex(0);
@@ -101,8 +102,9 @@ final class WebChecksPage {
         check.load("dialogs.html");
     }
 
-    // the server's 401 page without a handler, else the app's login or cancel on a later turn of the FX thread
-    private static void auth(Check check) {
+    // without a handler the 401 page of the server is shown, otherwise the app logs in or cancels later on the FX
+    // thread
+    private static void setUpAuth(Check check) {
         var webView = check.webView;
         var handler = new SegmentedControl("None", "App, later", "Cancel");
         handler.setSelectedIndex(0);
@@ -113,34 +115,35 @@ final class WebChecksPage {
                     } else {
                         event.cancel();
                     }
-                    check.log((index.intValue() == 1 ? "answered " : "cancelled ") + event.getHost() + " " + event.getRealm());
+                    check.log((index.intValue() == 1 ? "answered " : "canceled ") + event.getHost() + " " + event.getRealm());
                 })));
         check.buttons.getChildren().add(handler);
-        check.button("Load", () -> webView.load(AUTH));
+        check.addButton("Load", () -> webView.load(AUTH));
         webView.load(AUTH);
     }
 
-    // what the server saw of the request, echoed as the page text. A load replaced by another must stay loading.
-    private static void request(Check check) {
+    // The server echoes the request as the page text. If a load is replaced by another one, the view must stay loading.
+    private static void setUpRequests(Check check) {
         var webView = check.webView;
-        check.loaded = () -> check.outcome("echo", webView.executeScript(
+        check.loaded = () -> check.logOutcome("echo", webView.executeScript(
                 "document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400)"));
-        check.button("Header", () -> webView.load(ECHO + "/headers", Map.of("X-Mfx", "1")));
-        check.button("Post", () -> webView.post(ECHO + "/post", "mfx=1".getBytes(StandardCharsets.UTF_8)));
-        check.button("Reload", webView::reload);
-        check.button("Replace a load", () -> {
+        check.addButton("Header", () -> webView.load(ECHO + "/headers", Map.of("X-Mfx", "1")));
+        check.addButton("Post", () -> webView.post(ECHO + "/post", "mfx=1".getBytes(StandardCharsets.UTF_8)));
+        check.addButton("Reload", webView::reload);
+        check.addButton("Replace a load", () -> {
             ChangeListener<Boolean> changed = (obs, old, loading) -> check.log("loading " + loading);
             webView.loadingProperty().addListener(changed);
             webView.load(ECHO + "/delay/3");
             webView.load(ECHO + "/delay/2");
-            later(5, () -> webView.loadingProperty().removeListener(changed));
+            runLater(5, () -> webView.loadingProperty().removeListener(changed));
         });
         webView.load(ECHO + "/headers", Map.of("X-Mfx", "1"));
     }
 
-    // a response without a page and a redirect the app denies must end loading, and a reload repeats a first load
-    // that failed, so Fail, reload goes first on a fresh row
-    private static void ends(Check check) {
+    // Loading must also end if the response has no page, or if the app denies a redirect. A reload must repeat a first
+    // load that failed. "Fail, reload" has to be tapped first after opening the row, because it needs a view without a
+    // page.
+    private static void setUpLoadEnds(Check check) {
         var webView = check.webView;
         webView.setNavigationHandler(request -> {
             var allowed = "httpbin.org".equals(URI.create(request.getUrl()).getHost());
@@ -149,41 +152,42 @@ final class WebChecksPage {
             }
             return allowed;
         });
-        check.button("Fail, reload", () -> {
+        check.addButton("Fail, reload", () -> {
             webView.load("https://mfx.invalid/");
-            later(2, () -> {
+            runLater(2, () -> {
                 webView.reload();
-                later(1, () -> check.log("loading " + webView.isLoading() + " " + webView.getUrl()));
+                runLater(1, () -> check.log("loading " + webView.isLoading() + " " + webView.getUrl()));
             });
         });
-        check.button("204", () -> {
+        check.addButton("204", () -> {
             webView.load(ECHO + "/status/204");
-            later(2, () -> check.log("loading " + webView.isLoading()));
+            runLater(2, () -> check.log("loading " + webView.isLoading()));
         });
-        check.button("Denied redirect", () -> {
+        check.addButton("Denied redirect", () -> {
             webView.load(ECHO + "/redirect-to?url=https%3A%2F%2Fexample.com%2F");
-            later(2, () -> check.log("loading " + webView.isLoading()));
+            runLater(2, () -> check.log("loading " + webView.isLoading()));
         });
     }
 
-    private static void console(Check check) {
+    private static void setUpConsole(Check check) {
         check.webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
         check.load("console.html");
     }
 
-    private static void cookies(Check check) {
+    private static void setUpCookies(Check check) {
         var webView = check.webView;
-        check.loaded = () -> check.outcome("document.cookie", webView.executeScript("document.cookie"));
-        check.button("Set", () -> check.outcome("set", WebData.setCookie(SITE, new HttpCookie("mfx", "1"))));
-        check.button("Load", () -> webView.load(SITE));
-        check.button("Get", () -> check.outcome("get", WebData.getCookies(SITE)));
-        check.button("Clear cookies", () -> check.outcome("clear cookies", WebData.clearCookies()));
-        check.button("Clear cache", () -> check.outcome("clear cache", WebData.clearCache()));
-        check.button("Clear storage", () -> check.outcome("clear storage", WebData.clearStorage()));
+        check.loaded = () -> check.logOutcome("document.cookie", webView.executeScript("document.cookie"));
+        check.addButton("Set", () -> check.logOutcome("set", WebData.setCookie(SITE, new HttpCookie("mfx", "1"))));
+        check.addButton("Load", () -> webView.load(SITE));
+        check.addButton("Get", () -> check.logOutcome("get", WebData.getCookies(SITE)));
+        check.addButton("Clear cookies", () -> check.logOutcome("clear cookies", WebData.clearCookies()));
+        check.addButton("Clear cache", () -> check.logOutcome("clear cache", WebData.clearCache()));
+        check.addButton("Clear storage", () -> check.logOutcome("clear storage", WebData.clearStorage()));
     }
 
-    // on the site's origin, a secure context, with the handler picked: none for the platform's own answer
-    private static void permissions(Check check, String fixture) {
+    // The fixture has the origin of the site, which is a secure context. Without a handler (None), the platform answers
+    // the request.
+    private static void setUpPermissions(Check check, String fixture) {
         var webView = check.webView;
         var handler = new SegmentedControl("None", "Grant", "Deny", "Later");
         handler.setSelectedIndex(0);
@@ -204,28 +208,28 @@ final class WebChecksPage {
                 event.deny();
                 check.log("denied");
             }
-            default -> later(2, () -> {
+            default -> runLater(2, () -> {
                 event.grant();
                 check.log("granted after 2 s");
             });
         }
     }
 
-    // whether the view loads a second after a tap, which must not stay on
-    private static void download(Check check) {
+    // The view should no longer be loading a second after a tap, so this logs whether it still is
+    private static void setUpDownload(Check check) {
         var webView = check.webView;
         webView.setOnDownload(event -> check.log("download " + event.getUrl() + " " + event.getContentType() + " "
                 + event.getSuggestedName() + " " + event.getContentLength()));
         webView.addFunction("tapped", link -> {
             check.log("tap " + link);
-            later(1, () -> check.log("loading " + webView.isLoading()));
+            runLater(1, () -> check.log("loading " + webView.isLoading()));
             return null;
         });
         check.load("download.html");
     }
 
-    // logged only, the page shows the count, so the app does not redraw each second
-    private static void timer(Check check) {
+    // only logged, because the page already shows the count and the app should not redraw every second
+    private static void setUpTimer(Check check) {
         check.webView.addFunction("tick", ticks -> {
             Sampler.log("sampler: web timer " + ticks);
             return null;
@@ -233,14 +237,14 @@ final class WebChecksPage {
         check.load("timer.html");
     }
 
-    private static void history(Check check) {
+    private static void setUpHistory(Check check) {
         var webView = check.webView;
         InvalidationListener changed = obs -> check.log("back " + webView.canGoBack() + " forward "
                 + webView.canGoForward());
         webView.canGoBackProperty().addListener(changed);
         webView.canGoForwardProperty().addListener(changed);
-        check.button("Go back", webView::goBack);
-        check.button("Reload", webView::reload);
+        check.addButton("Go back", webView::goBack);
+        check.addButton("Reload", webView::reload);
         webView.addFunction("pushed", length -> {
             check.log("page length " + length);
             return null;
@@ -248,21 +252,21 @@ final class WebChecksPage {
         check.load("history.html");
     }
 
-    // closed inside the url's change to the next page, as a login flow does once it reaches its callback
-    private static void close(Check check) {
+    // closes the view while the url changes to the next page, like a login flow that has reached the callback
+    private static void setUpClose(Check check) {
         var webView = check.webView;
         webView.urlProperty().addListener((obs, old, url) -> {
             if (old != null && !old.isEmpty() && url != null && !url.equals(old)) {
                 webView.close();
                 check.log("closed at " + url);
-                later(1, () -> check.log("alive after close at " + url + " loading " + webView.isLoading()));
+                runLater(1, () -> check.log("alive after close at " + url + " loading " + webView.isLoading()));
             }
         });
         webView.load(SITE);
     }
 
-    // the app fixture again after the renderer is gone, whose ping shows that the new page talks to the app
-    private static void crash(Check check) {
+    // Loads the app fixture again after the renderer is gone. The ping shows that the new page can talk to the app.
+    private static void setUpCrash(Check check) {
         var webView = check.webView;
         webView.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
         webView.setOnError(event -> {
@@ -274,7 +278,7 @@ final class WebChecksPage {
             check.log("view " + (check.webView.isClosed() ? "closed" : "open"));
             check.load("app.html");
         });
-        check.button("Kill the renderer", () -> {
+        check.addButton("Kill the renderer", () -> {
             if (MobilePlatform.isIos()) {
                 check.log("kill out of reach on iOS");
             }
@@ -283,31 +287,32 @@ final class WebChecksPage {
         check.load("app.html");
     }
 
-    // a failed load with its reason and code, and no page after the platform cancelled the connection
-    private static void cert(Check check) {
+    // The load must fail with a reason and a code, and no page may show after the platform has canceled the connection.
+    private static void setUpCertificates(Check check) {
         var webView = check.webView;
         webView.setOnPageStarted(event -> check.log("started " + event.getUrl()));
         webView.setOnError(event -> check.log("error " + event.getEventType() + " " + event.getReason() + " "
                 + event.getErrorCode() + " " + event.getUrl()));
-        check.button("Expired", () -> webView.load("https://expired.badssl.com/"));
-        check.button("Expired, no slash", () -> webView.load("https://expired.badssl.com"));
-        check.button("Self-signed", () -> webView.load("https://self-signed.badssl.com/"));
-        check.button("Good", () -> webView.load("https://badssl.com/"));
+        check.addButton("Expired", () -> webView.load("https://expired.badssl.com/"));
+        check.addButton("Expired, no slash", () -> webView.load("https://expired.badssl.com"));
+        check.addButton("Self-signed", () -> webView.load("https://self-signed.badssl.com/"));
+        check.addButton("Good", () -> webView.load("https://badssl.com/"));
     }
 
-    // the offsets as the view reports them, and as the page reads them on a tap
-    private static void scroll(Check check) {
+    // the offsets that the view reports, and the ones that the page reads after a tap on the button
+    private static void setUpScroll(Check check) {
         var webView = check.webView;
         webView.setOnScrollChanged(event -> check.log(String.format("scroll %.1f %.1f",
                 event.getScrollX(), event.getScrollY())));
-        check.button("Page offset", () -> check.outcome("page", webView.executeScript(
+        check.addButton("Page offset", () -> check.logOutcome("page", webView.executeScript(
                 "window.scrollX.toFixed(1) + ' ' + window.scrollY.toFixed(1) + ' scale ' + visualViewport.scale")));
-        check.button("To 1000", () -> webView.executeScript("window.scrollTo(0, 1000)"));
+        check.addButton("To 1000", () -> webView.executeScript("window.scrollTo(0, 1000)"));
         check.load("scroll.html");
     }
 
-    // the fixture on the site's origin, or a site to switch on mid-page. Probe shows what must survive a switch.
-    private static void autoplay(Check check) {
+    // The fixture with the origin of the site, or the site itself. Autoplay can be switched while a page is open. Probe
+    // shows what must survive a switch.
+    private static void setUpAutoplay(Check check) {
         var webView = check.webView;
         webView.setUserAgent("MfxCheck/1");
         webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
@@ -318,30 +323,30 @@ final class WebChecksPage {
             check.log("autoplay " + webView.isAutoplay());
         });
         check.buttons.getChildren().add(toggle);
-        check.button("Fixture", () -> check.load("autoplay.html", SITE + "/"));
-        check.button("Site", () -> webView.load(SITE));
-        check.button("Probe", () -> check.outcome("probe", webView.executeScript(
+        check.addButton("Fixture", () -> check.load("autoplay.html", SITE + "/"));
+        check.addButton("Site", () -> webView.load(SITE));
+        check.addButton("Probe", () -> check.logOutcome("probe", webView.executeScript(
                 "console.log('mfx probe'); typeof app + ' ' + navigator.userAgent")));
         check.load("autoplay.html", SITE + "/");
     }
 
-    // the fixture folder from the asset origin, whose page logs what its script, style and fetches got
-    private static void assets(Check check) {
+    // Loads the fixture folder from the asset origin. The page logs what the script, the style, and the fetches got.
+    private static void setUpAssets(Check check) {
         var webView = check.webView;
         webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
-        webView.setAssets(ASSETS);
+        webView.setAssetFolder(ASSETS);
         webView.load(webView.getAssetOrigin() + "/index.html");
     }
 
-    // the open handles of each kind, which come back down once a closed view is gone, on Android after its main thread
-    // unregistered it
-    private static void open(Check check) {
-        check.button("Log the counts", () -> logOpenCounts(check));
-        check.button("Open and close a view", () -> {
+    // The number of open handles of each kind. It has to go back down after a view was closed. On Android this happens
+    // after the main thread has unregistered the handles.
+    private static void setUpOpenCounts(Check check) {
+        check.addButton("Log the counts", () -> logOpenCounts(check));
+        check.addButton("Open and close a view", () -> {
             var view = new WebView();
             logOpenCounts(check);
             view.close();
-            later(0.5, () -> logOpenCounts(check));
+            runLater(0.5, () -> logOpenCounts(check));
         });
         logOpenCounts(check);
     }
@@ -350,13 +355,14 @@ final class WebChecksPage {
         NativeHandles.getOpenCounts().forEach((kind, count) -> check.log(kind + " " + count));
     }
 
-    private static void later(double seconds, Runnable action) {
+    private static void runLater(double seconds, Runnable action) {
         var pause = new PauseTransition(Duration.seconds(seconds));
         pause.setOnFinished(event -> action.run());
         pause.play();
     }
 
-    // a pushed check: its buttons over the web view and the last result below, closed on leaving
+    // The pushed page of a check, with the buttons above the web view and the last result below. The web view is closed
+    // when leaving the page.
     static final class Check extends Page {
 
         Check(String name, String title) {
@@ -408,12 +414,12 @@ final class WebChecksPage {
         }
 
         // ok with the value, or failed with the reason
-        void outcome(String what, CompletableFuture<?> future) {
+        void logOutcome(String what, CompletableFuture<?> future) {
             future.whenComplete((value, error) -> log(what + (error != null ? " failed " + error.getMessage()
                     : value == null ? " ok" : " ok " + value)));
         }
 
-        void button(String text, Runnable action) {
+        void addButton(String text, Runnable action) {
             var button = new Button(text);
             button.setOnAction(event -> action.run());
             buttons.getChildren().add(button);
@@ -424,8 +430,8 @@ final class WebChecksPage {
         }
 
         void load(String fixture, String baseUrl) {
-            webView.loadContent(SamplerPages.readText(WebChecksPage.class, "checks/web/head.html")
-                    + SamplerPages.readText(WebChecksPage.class, "checks/web/" + fixture), "text/html", baseUrl);
+            webView.loadContent(Samples.readText(WebChecksPage.class, "checks/web/head.html")
+                    + Samples.readText(WebChecksPage.class, "checks/web/" + fixture), "text/html", baseUrl);
         }
 
         private final String name;

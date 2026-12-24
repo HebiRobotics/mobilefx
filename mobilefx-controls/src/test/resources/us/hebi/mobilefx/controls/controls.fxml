@@ -11,7 +11,7 @@
 <?import javafx.util.Duration?>
 <?import us.hebi.mobilefx.controls.*?>
 
-<!-- One element per control of the package, as an app's layout declares it, see FxmlTest -->
+<!-- One element per control of the package, as declared in the layout of an app, see FxmlTest -->
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
     <MobileRoot fx:id="mobileRoot">
         <Label text="Content"/>
@@ -23,14 +23,14 @@
         <Label text="Second"/>
     </Carousel>
     <PageIndicator fx:id="pageIndicator" carousel="$carousel"/>
-    <ImageRegion fx:id="imageRegion" contentScale="FIT"/>
+    <ImageRegion fx:id="imageRegion" contentMode="FIT"/>
     <Pager fx:id="pager" pannable="false">
         <Label text="First"/>
         <Label text="Second"/>
         <Label text="Third"/>
     </Pager>
     <PageIndicator fx:id="pagerIndicator" pager="$pager"/>
-    <ColorGrid fx:id="colorGrid"/>
+    <ColorGridPicker fx:id="colorGrid"/>
     <ListItem fx:id="listItem" title="Arm" subtitle="3 modules" accessory="DISCLOSURE">
         <trailing><Tag text="Hot"/></trailing>
     </ListItem>
@@ -88,9 +88,9 @@
         <icon><AppIcons fx:constant="ROBOT"/></icon>
     </IconButton>
     <TopAppBar fx:id="topBar" title="Devices" titleSize="LARGE">
-        <navigation>
+        <navigationIcon>
             <IconButton><icon><Icons fx:constant="BACK"/></icon></IconButton>
-        </navigation>
+        </navigationIcon>
         <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
         <IconButton><icon><Icons fx:constant="MORE"/></icon></IconButton>
     </TopAppBar>
@@ -120,9 +120,9 @@
     <FormField fx:id="formField" label="Address" text=" 10.0.0.2 ">
         <leadingIcon><Icons fx:constant="SEARCH"/></leadingIcon>
     </FormField>
-    <TextField fx:id="traitsField" InputTraits.keyboard="NUMBER" InputTraits.returnKey="NEXT"
+    <TextField fx:id="traitsField" InputTraits.keyboardType="NUMBER" InputTraits.returnKey="NEXT"
                InputTraits.autocorrect="false" InputTraits.capitalization="WORDS"
-               InputTraits.contentType="POSTAL_CODE" InputTraits.keyboardAccessory="false"/>
+               InputTraits.contentType="POSTAL_CODE" InputTraits.keyboardDoneBar="false"/>
     <OneTimeCodeField fx:id="oneTimeCodeField" length="4" onComplete="#complete"/>
     <Snackbar fx:id="snackbar" message="Saved" actionText="Undo" onAction="#undo" dismissActionVisible="true">
         <duration><Duration fx:value="10s"/></duration>
@@ -141,7 +141,7 @@
         <topBar><Label text="1 of 1"/></topBar>
     </PhotoViewer>
     <SystemBarsPreview fx:id="systemBarsPreview" statusBarVisible="true" navigationMode="THREE_BUTTON"/>
-    <OnScreenKeyboard fx:id="onScreenKeyboard" keys="EMAIL" returnKey="GO"/>
+    <OnScreenKeyboard fx:id="onScreenKeyboard" keyboardType="EMAIL" returnKey="GO"/>
     <SwipeRow fx:id="swipeRow">
         <ListItem/>
     </SwipeRow>

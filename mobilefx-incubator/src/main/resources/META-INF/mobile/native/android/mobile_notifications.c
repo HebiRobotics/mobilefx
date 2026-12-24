@@ -1,5 +1,5 @@
 // Android natives of MobileNotifications, linked into the image. The alarms, the store, and the notifications are
-// handled in Dalvik (DalvikNotifications in the dalvik directory), and MobileHost passes on the taps.
+// handled in Dalvik (DalvikNotifications.java), and MobileHost passes on the taps.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -53,8 +53,8 @@ void mobile_notifications_cancel_all(void) {
             "(Landroid/content/Context;)V", mobile_platform_context());
 }
 
-// The string returned by a static method of DalvikNotifications that takes the Context and an optional string, as
-// standard UTF-8 for the caller to free. NULL for null, and *failed is 1 without Dalvik or after an exception
+// Calls a static method of DalvikNotifications that takes the Context and an optional string. Returns the string as
+// standard UTF-8 that the caller has to free, or NULL for null. *failed is 1 without Dalvik or after an exception
 static char *callForString(const char *method, const char *signature, const char *argument, int *failed) {
     int attached;
     jmethodID id;
@@ -70,7 +70,7 @@ static char *callForString(const char *method, const char *signature, const char
             : (*dalvikEnv)->CallStaticObjectMethod(dalvikEnv, dalvikNotificationsClass, id, mobile_platform_context(),
                     argumentString);
     char *chars = NULL;
-    if (!(*dalvikEnv)->ExceptionCheck(dalvikEnv)) { // logged and cleared by the detach otherwise
+    if (!(*dalvikEnv)->ExceptionCheck(dalvikEnv)) { // otherwise the detach logs and clears it
         *failed = 0;
         chars = mobile_platform_utf8_chars(dalvikEnv, result);
     }
@@ -84,7 +84,7 @@ static char *callForString(const char *method, const char *signature, const char
     return chars;
 }
 
-// The upcall follows on the calling thread before this returns
+// Calls the upcall on the calling thread before this returns
 void mobile_notifications_schedule(long long request, const char *record, OnScheduled onScheduled) {
     int failed;
     char *error = callForString("schedule", "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;", record,
@@ -96,10 +96,10 @@ void mobile_notifications_schedule(long long request, const char *record, OnSche
     free(error);
 }
 
-// The upcall follows on the calling thread before this returns, with NULL records when Android failed
+// Calls the upcall on the calling thread before this returns. The records are NULL if Android failed
 void mobile_notifications_pending(long long request, OnPending onPending) {
     int failed;
-    char *records = callForString("pending", "(Landroid/content/Context;)Ljava/lang/String;", NULL, &failed);
+    char *records = callForString("getPendingRecords", "(Landroid/content/Context;)Ljava/lang/String;", NULL, &failed);
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         onPending(thread, request, failed ? NULL : records);
@@ -107,14 +107,14 @@ void mobile_notifications_pending(long long request, OnPending onPending) {
     free(records);
 }
 
-// The taps kept by MobileHost go to the upcall before this returns
+// The taps kept by MobileHost are passed to the upcall before this returns
 void mobile_notifications_listen_for_taps(OnTap tapUpcall) {
     onTap = tapUpcall;
     mobile_platform_call_dalvik(NOTIFICATIONS_CLASS, &dalvikNotificationsClass, "listenForTaps",
             "(Landroid/content/Context;)V", mobile_platform_context());
 }
 
-// Called by Dalvik on the main thread, or on the image's thread inside listenForTaps, so env is Dalvik's
+// Called by Dalvik on the main thread, or on the thread of the image inside listenForTaps, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_notifications_android_DalvikNotifications_nativeTapped(JNIEnv *env,
         jclass type, jstring id, jstring payload) {
     void *thread = mobile_platform_thread();

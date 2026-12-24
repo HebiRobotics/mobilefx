@@ -1,6 +1,6 @@
-// AtlantaFX's general/_root.scss with the color tokens from a light and a dark palette, light as the
-// default and dark under prefers-color-scheme, so one stylesheet follows the scene's color scheme.
-// AtlantaFX compiles a theme per mode instead.
+// The general/_root.scss of AtlantaFX with the color tokens of a light and a dark palette. Light is the default, and
+// dark is under prefers-color-scheme, so one stylesheet follows the color scheme of the scene. AtlantaFX compiles a
+// separate theme for each mode instead.
 @use "sass:map";
 @use "config" as cfg;
 @use "palette";
@@ -10,7 +10,7 @@ $light: () !default;
 $dark: () !default;
 $font-family: "System" !default;
 
-// a palette's own value wins over the mode's, in the order of the palette
+// a value in the palette wins over the value of the mode, in the order of the palette
 @mixin tokens($colors, $modes) {
   @each $name, $value in map.merge(map.merge($colors, $modes), $colors) {
     -color-#{$name}: $value;
@@ -42,8 +42,8 @@ $font-family: "System" !default;
   }
 }
 
-// a part of the scene in the other scheme, as UIKit's overrideUserInterfaceStyle or a nested MaterialTheme: the
-// tokens on the node, which the nodes inside it look up before the root's
+// A part of the scene in the other scheme, similar to overrideUserInterfaceStyle in UIKit or a nested MaterialTheme in
+// Compose. The tokens are set on the node, so the nodes inside it find them before the tokens of the root.
 .dark-scheme {
   @include tokens($dark, palette.$mode-dark);
 }
@@ -52,9 +52,8 @@ $font-family: "System" !default;
   @include tokens($light, palette.$mode-light);
 }
 
-// Hide mnemonic stroke by default. It can only appear when user holds
-// Meta button, which adds ":show-mnemonics" pseudo-class to each control
-// that set mnemonicParsing = true.
+// Hide the mnemonic stroke by default. It only appears while the user holds the Alt key, which adds the
+// ":show-mnemonics" pseudo-class to each control with mnemonicParsing = true.
 .mnemonic-underline {
   -fx-stroke: transparent;
 }

@@ -84,7 +84,7 @@
             <resource>
                 <directory>src/main/resources</directory>
             </resource>
-            <!-- the parent's LICENSE, which this list replaces, and LICENSE-GPL -->
+            <!-- this list replaces the one in the parent pom, so LICENSE is here again, and LICENSE-GPL is added -->
             <resource>
                 <directory>${license.directory}</directory>
                 <targetPath>META-INF</targetPath>
@@ -125,17 +125,17 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- MobileMetadata reads with the image builder's JSON parser, as native-image.properties exports it -->
+                    <!-- MobileMetadata uses the JSON parser of the image builder. In an image build, native-image.properties exports it. -->
                     <argLine>--add-exports=jdk.graal.compiler/jdk.graal.compiler.util.json=ALL-UNNAMED</argLine>
                     <systemPropertyVariables>
                         <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
                         <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
-                        <!-- the Android check projects' minSdk, also their compileSdk without an ANDROID_HOME -->
+                        <!-- the minSdk of the Android check projects, which is also the compileSdk if ANDROID_HOME is not set -->
                         <mobile.check.minSdk>${android.api}</mobile.check.minSdk>
                     </systemPropertyVariables>
                 </configuration>
                 <executions>
-                    <!-- MobileTheme.install cannot be undone in a JVM, so the classes that install it run in a JVM of their own -->
+                    <!-- MobileTheme.install can't be undone, so the test classes that call it run in a separate JVM -->
                     <execution>
                         <id>default-test</id>
                         <configuration>

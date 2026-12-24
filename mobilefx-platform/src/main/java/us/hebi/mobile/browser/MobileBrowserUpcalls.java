@@ -9,8 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to MobileBrowser's upcalls for mobile_browser_open and mobile_browser_authenticate, so only an
- * image that shows the browser has them
+ * Function pointers to the upcalls of MobileBrowser for mobile_browser_open and mobile_browser_authenticate. They are
+ * in a separate class, so only an image that shows the browser includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -42,8 +42,8 @@ final class MobileBrowserUpcalls {
     }
 
     private static final CEntryPointLiteral<CFunctionPointer> ON_CLOSED = CEntryPointLiteral.create(
-            MobileBrowser.class, "closed", IsolateThread.class);
+            MobileBrowser.class, "onClosed", IsolateThread.class);
     private static final CEntryPointLiteral<CFunctionPointer> ON_AUTHENTICATED = CEntryPointLiteral.create(
-            MobileBrowser.class, "authenticated", IsolateThread.class, long.class, CCharPointer.class, CCharPointer.class);
+            MobileBrowser.class, "onAuthenticated", IsolateThread.class, long.class, CCharPointer.class, CCharPointer.class);
 
 }

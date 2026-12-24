@@ -16,7 +16,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,9 +27,9 @@ import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The edit menu's pages on iOS: items that do not fit the width go behind UIKit's chevron, which replaces them in
- * place with the next ones behind a chevron back. On Android they go behind FloatingToolbar's overflow button, which
- * replaces the row with a column of them and an arrow back.
+ * Items of the edit menu that do not fit go to more pages. iOS shows the next page in place, with the chevrons of UIKit
+ * to go forward and back. Android opens a column in place of the row, with the overflow button and the back arrow of
+ * FloatingToolbar in AOSP.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -39,8 +39,8 @@ public class TextMenuTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             MobileTheme.install();
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
         });
@@ -48,43 +48,43 @@ public class TextMenuTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
     public void itemsThatDoNotFitGoToTheNextPage() throws Exception {
         var fired = new ArrayList<String>();
         var shown = show(MobileOs.IOS, 300, fired);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
-            assertTrue(Nodes.sceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.sceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN,
-                    "inside the margins: " + Nodes.sceneBounds(bar));
+            assertTrue(Nodes.getSceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.getSceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN,
+                    "inside the margins: " + Nodes.getSceneBounds(bar));
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             var next = (Label) bar.lookup(".pager.next");
             assertEquals("More", next.getAccessibleText());
             assertEquals(bar.getHeight(), next.getHeight(), 0, "as tall as the bar");
             next.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(List.of("previous", "Select All Text"), items(bar));
             assertEquals("Previous", bar.lookup(".pager.previous").getAccessibleText());
-            assertTrue(Nodes.sceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.sceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
+            assertTrue(Nodes.getSceneBounds(bar).getMinX() >= TextMenu.MARGIN && Nodes.getSceneBounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
             bar.lookup(".pager.previous").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             assertEquals(List.of(), fired, "a chevron chooses nothing");
             bar.lookup(".pager.next").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         // a new show starts at the first page
-        FxTester.runAndWait(() -> shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar(shown.root)));
             shown.menu.hide();
         });
@@ -93,17 +93,17 @@ public class TextMenuTest {
     @FxTest
     public void allItemsWhereTheyFit() throws Exception {
         var wide = show(MobileOs.IOS, 400, new ArrayList<>());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(wide.root);
             assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar));
             // UIKit's 18 pt lines in the middle of the bar
             var hairline = bar.lookupAll(".hairline").stream().filter(Node::isVisible).findFirst().orElseThrow();
-            assertEquals(18, Nodes.sceneBounds(hairline).getHeight(), 0);
-            assertEquals(Nodes.sceneBounds(bar).getCenterY(), Nodes.sceneBounds(hairline).getCenterY(), 0.5);
+            assertEquals(18, Nodes.getSceneBounds(hairline).getHeight(), 0);
+            assertEquals(Nodes.getSceneBounds(bar).getCenterY(), Nodes.getSceneBounds(hairline).getCenterY(), 0.5);
             wide.menu.hide();
         });
         var android = show(MobileOs.ANDROID, 500, new ArrayList<>());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar(android.root)));
             android.menu.hide();
         });
@@ -114,53 +114,53 @@ public class TextMenuTest {
         var fired = new ArrayList<String>();
         var shown = show(MobileOs.ANDROID, 300, fired);
         var row = new ArrayList<String>();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             row.addAll(items(bar));
             assertTrue(row.size() > 1 && row.size() < 5 && row.get(row.size() - 1).equals("more"), "leading items and the overflow: " + row);
             assertEquals(ITEMS.subList(0, row.size() - 1), row.subList(0, row.size() - 1));
             for (var node : bar.getChildrenUnmodifiable()) {
                 if (node.isVisible()) {
-                    assertTrue(Nodes.sceneBounds(node).getMinX() >= 16 && Nodes.sceneBounds(node).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.sceneBounds(node));
+                    assertTrue(Nodes.getSceneBounds(node).getMinX() >= 16 && Nodes.getSceneBounds(node).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.getSceneBounds(node));
                 }
             }
             var more = (Label) bar.lookup(".more");
             assertEquals("More options", more.getAccessibleText());
             more.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
             var rest = new ArrayList<>(ITEMS.subList(row.size() - 1, 4));
-            // above the selection, so the arrow back at the bottom
+            // above the selection, so the back arrow is at the bottom
             rest.add("back");
             assertEquals(rest, items(column));
             assertEquals(List.of(column), bar.getChildrenUnmodifiable(), "in place of the row");
             double y = Double.NEGATIVE_INFINITY;
             for (var node : column.getChildrenUnmodifiable()) {
-                assertTrue(Nodes.sceneBounds(node).getMinY() >= y, "one below the other");
-                y = Nodes.sceneBounds(node).getMaxY();
+                assertTrue(Nodes.getSceneBounds(node).getMinY() >= y, "one below the other");
+                y = Nodes.getSceneBounds(node).getMaxY();
             }
-            assertTrue(Nodes.sceneBounds(bar).getMinX() >= 16 && Nodes.sceneBounds(bar).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.sceneBounds(bar));
+            assertTrue(Nodes.getSceneBounds(bar).getMinX() >= 16 && Nodes.getSceneBounds(bar).getMaxX() <= 300 - 16, "inside the margins: " + Nodes.getSceneBounds(bar));
             var back = (Label) column.lookup(".back");
             assertEquals("Close overflow", back.getAccessibleText());
             back.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(row, items(bar), "the row again");
             assertEquals(List.of(), fired, "the overflow chooses nothing");
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var column = (Parent) bar(shown.root).lookup(".overflow");
             ((Label) column.getChildrenUnmodifiable().get(0)).executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of(ITEMS.get(row.size() - 1)), fired, "as from the row");
             assertFalse(shown.menu.isShowing());
         });
@@ -176,17 +176,17 @@ public class TextMenuTest {
 
     private static void assertOpensFromTheRow(double fieldY, boolean upwards) throws Exception {
         var shown = show(MobileOs.ANDROID, 200, fieldY, new ArrayList<>());
-        var row = FxTester.runAndWait(() -> {
+        var row = FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
-            assertTrue(Nodes.sceneBounds(bar).getMaxY() <= fieldY, "the row above the field: " + Nodes.sceneBounds(bar));
+            assertTrue(Nodes.getSceneBounds(bar).getMaxY() <= fieldY, "the row above the field: " + Nodes.getSceneBounds(bar));
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
-            return Nodes.sceneBounds(bar);
+            return Nodes.getSceneBounds(bar);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
-            var open = Nodes.sceneBounds(bar);
+            var open = Nodes.getSceneBounds(bar);
             var items = items(column);
             assertTrue(open.getHeight() > row.getHeight() && items.size() > 2, "a column: " + items);
             assertEquals(row.getMaxX(), open.getMaxX(), 1e-6, "at the row's end");
@@ -199,37 +199,37 @@ public class TextMenuTest {
             }
             column.lookup(".back").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
+            assertEquals(row, Nodes.getSceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
 
     @FxTest
     public void theOverflowStaysInsideTheWindowWithoutARoot() throws Exception {
-        var field = FxTester.runAndWait(() -> {
+        var field = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return new TextField("Ada Lovelace");
         });
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             field.relocate(10, 120);
             field.setPrefWidth(280);
             return new Scene(new Pane(field));
         }, 300, 300);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         var menu = new TextMenu();
-        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = popupBar();
             assertEquals("more", items(bar).get(items(bar).size() - 1));
             assertInside(bar, scene);
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = popupBar();
             assertNotNull(bar.lookup(".overflow"), "the column");
             assertInside(bar, scene);
@@ -239,7 +239,7 @@ public class TextMenuTest {
 
     @FxTest
     public void theOverflowStaysInsideTheBand() throws Exception {
-        // a row below the field near the bottom, whose column fits neither way and moves up into the band
+        // the row is below the field near the bottom. The column fits neither way and moves up into the band.
         assertInsideTheBand(260, false);
         // one in a scene shorter than the column, which is capped at the band from its top
         assertInsideTheBand(150, true);
@@ -247,16 +247,16 @@ public class TextMenuTest {
 
     private static void assertInsideTheBand(double height, boolean capped) throws Exception {
         var shown = show(MobileOs.ANDROID, 200, height, 20, NodeOrientation.LEFT_TO_RIGHT, new ArrayList<>());
-        var row = FxTester.runAndWait(() -> {
+        var row = FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
-            return Nodes.sceneBounds(bar);
+            return Nodes.getSceneBounds(bar);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
-            var open = Nodes.sceneBounds(bar);
+            var open = Nodes.getSceneBounds(bar);
             assertTrue(open.getMinY() >= TextMenu.MARGIN && open.getMaxY() <= height - TextMenu.MARGIN, "inside the band: " + open);
             if (capped) {
                 assertEquals(height - 2 * TextMenu.MARGIN, open.getHeight(), 1e-6, "as tall as the band");
@@ -267,9 +267,9 @@ public class TextMenuTest {
             }
             column.lookup(".back").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
+            assertEquals(row, Nodes.getSceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
@@ -277,57 +277,57 @@ public class TextMenuTest {
     @FxTest
     public void theOverflowKeepsTheRowsLeftEdgeRightToLeft() throws Exception {
         var shown = show(MobileOs.ANDROID, 300, 300, 250, NodeOrientation.RIGHT_TO_LEFT, new ArrayList<>());
-        var row = FxTester.runAndWait(() -> {
+        var row = FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
             var more = bar.lookup(".more");
-            assertEquals(Nodes.sceneBounds(bar).getMinX() + bar.snappedLeftInset(), Nodes.sceneBounds(more).getMinX(), 1e-6, "the overflow button on the left");
+            assertEquals(Nodes.getSceneBounds(bar).getMinX() + bar.snappedLeftInset(), Nodes.getSceneBounds(more).getMinX(), 1e-6, "the overflow button on the left");
             more.executeAccessibleAction(AccessibleAction.FIRE);
-            return Nodes.sceneBounds(bar);
+            return Nodes.getSceneBounds(bar);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = bar(shown.root);
-            var open = Nodes.sceneBounds(bar);
+            var open = Nodes.getSceneBounds(bar);
             assertTrue(open.getWidth() < row.getWidth(), "a narrower column: " + open);
             assertEquals(row.getMinX(), open.getMinX(), 1e-6, "at the row's left edge");
             var back = bar.lookup(".overflow").lookup(".back");
-            assertEquals(open.getMaxX() - bar.snappedRightInset(), Nodes.sceneBounds(back).getMaxX(), 1e-6, "the arrow back on the right");
+            assertEquals(open.getMaxX() - bar.snappedRightInset(), Nodes.getSceneBounds(back).getMaxX(), 1e-6, "the arrow back on the right");
             back.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertEquals(row, Nodes.sceneBounds(bar(shown.root)), "the row where it was");
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
+            assertEquals(row, Nodes.getSceneBounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
 
     @FxTest
     public void theOverflowKeepsTheRowsLeftEdgeRightToLeftWithoutARoot() throws Exception {
-        var field = FxTester.runAndWait(() -> {
+        var field = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return new TextField("Ada Lovelace");
         });
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             field.relocate(10, 250);
             field.setPrefWidth(280);
             var rtl = new Scene(new Pane(field));
             rtl.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             return rtl;
         }, 300, 300);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         var menu = new TextMenu();
-        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
-        FxTester.waitForEvents();
-        var row = FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
+        FxTestToolkit.waitForEvents();
+        var row = FxTestToolkit.runAndWait(() -> {
             var bar = popupBar();
             assertInside(bar, scene);
             var shown = bar.localToScreen(bar.getLayoutBounds());
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
             return shown;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var bar = popupBar();
             var open = bar.localToScreen(bar.getLayoutBounds());
             assertTrue(open.getWidth() < row.getWidth(), "a narrower column: " + open);
@@ -337,7 +337,7 @@ public class TextMenuTest {
         });
     }
 
-    // a field across a scene of the width, the menu for its whole text
+    // a field in a scene of the given width, with the menu for the whole text
     private static Shown show(MobileOs platform, double width, List<String> fired) throws Exception {
         return show(platform, width, 120, fired);
     }
@@ -347,24 +347,24 @@ public class TextMenuTest {
     }
 
     private static Shown show(MobileOs platform, double width, double height, double fieldY, NodeOrientation orientation, List<String> fired) throws Exception {
-        var field = FxTester.runAndWait(() -> {
+        var field = FxTestToolkit.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return new TextField("Ada Lovelace");
         });
-        var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(field)));
-        FxTester.showScene(() -> {
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new Pane(field)));
+        FxTestToolkit.showScene(() -> {
             field.relocate(10, fieldY);
             field.setPrefWidth(width - 20);
             var scene = new Scene(root);
             scene.setNodeOrientation(orientation);
             return scene;
         }, width, height);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         var items = items(fired);
         var menu = new TextMenu();
-        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items, platform == MobileOs.IOS));
-        FxTester.waitForEvents();
+        FxTestToolkit.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items, platform.isIos()));
+        FxTestToolkit.waitForEvents();
         return new Shown(root, field, menu, items);
     }
 
@@ -380,7 +380,7 @@ public class TextMenuTest {
         return (Region) root.lookup(".text-menu");
     }
 
-    // the shown items' text, a chevron by its direction, the overflow's buttons by their class
+    // the visible items: their text, the direction of a chevron, or the class of an overflow button
     private static List<String> items(Parent bar) {
         return bar.getChildrenUnmodifiable().stream()
                 .filter(node -> node.isVisible() && node.getStyleClass().contains("item"))
@@ -404,7 +404,7 @@ public class TextMenuTest {
                 .findFirst().orElseThrow();
     }
 
-    // within Android's side margins of the scene, on the screen
+    // the bar is inside the side margins of Android, in screen coordinates
     private static void assertInside(Region bar, Scene scene) {
         var shown = bar.localToScreen(bar.getLayoutBounds());
         double left = scene.getWindow().getX() + scene.getX();

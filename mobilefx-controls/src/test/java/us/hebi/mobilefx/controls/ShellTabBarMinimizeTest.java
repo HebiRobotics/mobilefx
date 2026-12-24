@@ -17,14 +17,14 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The shell's tab bar on the page's scroll, opt-in: UITabBar's capsule of iOS 26 shrinks to the selected tab's icon at
- * the leading edge on a scroll down and is whole again on a scroll up, at the top and on a tap, and Material's
- * navigation bar hides with the finger and floats over the end of the page
+ * The tab bar with the option to minimize when the page scrolls. The capsule of UITabBar in iOS 26 shrinks to the icon
+ * of the selected tab at the leading edge on a scroll down. It is whole again on a scroll up, at the top, and on a tap.
+ * The navigation bar in Material hides with the finger and floats over the end of the page.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -33,12 +33,12 @@ public class ShellTabBarMinimizeTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void capsuleMinimizesOnScrollDownOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage();
             var shell = phone(MobileOs.IOS, page, true);
             var tabBar = (Region) shell.lookup(".tab-bar");
@@ -58,13 +58,13 @@ public class ShellTabBarMinimizeTest {
             assertEquals(selected.getHeight(), selected.getWidth(), 0.5, "a circle");
             assertEquals(minimized.getCenterX(), selected.getCenterX(), 0.5);
             assertEquals(minimized.getCenterY(), selected.getCenterY(), 0.5);
-            var icon = Nodes.sceneBounds(one.lookup(".icon"));
+            var icon = Nodes.getSceneBounds(one.lookup(".icon"));
             assertEquals(selected.getCenterX(), icon.getCenterX(), 1, "the icon in the middle");
             assertEquals(selected.getCenterY(), icon.getCenterY(), 1, "the icon in the middle");
             assertEquals(0, one.lookup(".label").getOpacity());
             assertFalse(two.isVisible(), "only the selected tab");
 
-            // on down it stays, back up by more than a little it is whole again
+            // it stays minimized further down, and is whole again once the page scrolls back up by more than a little
             scrollTo(shell, page.scroll, 400);
             assertEquals(minimized, fill(tabBar));
             scrollTo(shell, page.scroll, 370);
@@ -89,60 +89,60 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    // on its spring with motion, which ends where the bar is minimized or whole
+    // with motion it moves on a spring, which ends with the bar minimized or whole
     @FxTest
     public void minimizesOnASpring() throws Exception {
         var page = new ScrollPage();
-        var shell = FxTester.runAndWait(() -> shell(page, true));
-        var scene = FxTester.showScene(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> shell(page, true));
+        var scene = FxTestToolkit.showScene(() -> {
             var created = new Scene(new MobileRoot(shell), WIDTH, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, WIDTH, 700);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             shell.safeAreaProperty().set(SAFE_AREA);
         });
-        FxTester.waitForEvents();
-        var tabBar = FxTester.runAndWait(() -> (Region) shell.lookup(".tab-bar"));
-        double whole = FxTester.runAndWait(() -> fill(tabBar).getWidth());
-        FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 60));
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        var tabBar = FxTestToolkit.runAndWait(() -> (Region) shell.lookup(".tab-bar"));
+        double whole = FxTestToolkit.runAndWait(() -> fill(tabBar).getWidth());
+        FxTestToolkit.runAndWait(() -> scrollTo(shell, page.scroll, 60));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> {
             var minimized = fill(tabBar);
             return Math.abs(minimized.getWidth() - minimized.getHeight()) < 0.5 && !shell.lookup("#tab-two").isVisible();
         }));
-        FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 20));
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
+        FxTestToolkit.runAndWait(() -> scrollTo(shell, page.scroll, 20));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
                 && shell.lookup("#tab-two .label").getOpacity() == 1));
     }
 
-    // the tabs where the whole bar at the new width has them, on the spring that expands it after a rotation
+    // after a rotation the tabs expand on the spring to where the whole bar has them at the new width
     @FxTest
     public void expandsToTheNewWidth() {
         var page = new ScrollPage();
-        var shell = FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> {
             var created = phone(MobileOs.IOS, page, true);
             MotionScenes.setAnimations(MobileRoot.of(created).getScene(), MobileTheme.Animations.FULL);
             scrollTo(created, page.scroll, 60);
             return created;
         });
-        FxTester.advance(Duration.seconds(1));
+        FxTestToolkit.advance(Duration.seconds(1));
         var tabBar = (Region) shell.lookup(".tab-bar");
         var two = (Region) shell.lookup("#tab-two");
-        double minimized = FxTester.runAndWait(() -> {
+        double minimized = FxTestToolkit.runAndWait(() -> {
             MobileRoot.of(shell).resize(WIDTH + 40, HEIGHT);
             layOut(shell);
             double width = fill(tabBar).getWidth();
             scrollTo(shell, page.scroll, 0);
             return width;
         });
-        FxTester.advance(Duration.millis(100));
-        var during = FxTester.runAndWait(() -> {
+        FxTestToolkit.advance(Duration.millis(100));
+        var during = FxTestToolkit.runAndWait(() -> {
             layOut(shell);
             return new double[]{fill(tabBar).getWidth(), two.getLayoutX()};
         });
-        FxTester.advance(Duration.seconds(1));
-        var whole = FxTester.runAndWait(() -> {
+        FxTestToolkit.advance(Duration.seconds(1));
+        var whole = FxTestToolkit.runAndWait(() -> {
             layOut(shell);
             return new double[]{fill(tabBar).getWidth(), two.getLayoutX()};
         });
@@ -152,15 +152,15 @@ public class ShellTabBarMinimizeTest {
 
     @FxTest
     public void navigationBarHidesWithTheFingerOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage();
             var shell = phone(MobileOs.ANDROID, page, true);
             var bar = (Region) shell.lookup(".tab-bar");
             double height = bar.getHeight();
-            assertEquals(HEIGHT, Nodes.sceneBounds(bar).getMaxY());
+            assertEquals(HEIGHT, Nodes.getSceneBounds(bar).getMaxY());
             assertEquals(SAFE_AREA.getBottom(), bar.getPadding().getBottom(), "above the gesture area");
-            assertEquals(HEIGHT, Nodes.sceneBounds(page.scroll).getMaxY(), "the page reaches under the bar");
-            assertEquals(HEIGHT - height, Nodes.sceneBounds(page.scroll.lookup(".viewport")).getMaxY(), 0.5, "the content ends above it");
+            assertEquals(HEIGHT, Nodes.getSceneBounds(page.scroll).getMaxY(), "the page reaches under the bar");
+            assertEquals(HEIGHT - height, Nodes.getSceneBounds(page.scroll.lookup(".viewport")).getMaxY(), 0.5, "the content ends above it");
 
             // [px] scrolled to, how far the bar went down after it
             double[][] steps = {{30, 30}, {400, height}, {380, height - 20}, {500, height}, {0, 0}};
@@ -169,7 +169,7 @@ public class ShellTabBarMinimizeTest {
                 assertEquals(step[1], bar.getTranslateY(), 0.5, "at " + step[0]);
             }
 
-            var settles = ((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles;
+            var settles = ((FingerScroller) page.scroll.getProperties().get(Scrolling.class)).barSettles;
             assertEquals(1, settles.size(), "the bar settles at rest");
             shell.setTabBarMinimizesOnScroll(false);
             assertTrue(settles.isEmpty(), "no longer settled");
@@ -179,13 +179,13 @@ public class ShellTabBarMinimizeTest {
     @FxTest
     public void staysByDefault() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var page = new ScrollPage();
                 var shell = phone(platform, page, false);
                 var bar = (Region) shell.lookup(".tab-bar");
                 var whole = fill(bar);
-                if (platform == MobileOs.ANDROID) {
-                    assertEquals(Nodes.sceneBounds(bar).getMinY(), Nodes.sceneBounds(page.scroll).getMaxY(), "the page ends above the bar");
+                if (platform.isAndroid()) {
+                    assertEquals(Nodes.getSceneBounds(bar).getMinY(), Nodes.getSceneBounds(page.scroll).getMaxY(), "the page ends above the bar");
                 }
                 scrollTo(shell, page.scroll, 400);
                 assertEquals(whole, fill(bar), platform.name());
@@ -197,25 +197,26 @@ public class ShellTabBarMinimizeTest {
     // Material's FAB above the navigation bar that floats over the end of the page, and a snackbar above the FAB
     @FxTest
     public void fabAboveTheFloatingBarOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage();
             page.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
             var shell = phone(MobileOs.ANDROID, page, true);
             var bar = (Region) shell.lookup(".tab-bar");
-            var fab = Nodes.sceneBounds(page.getFab());
-            assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, fab.getMaxY(), 0.5, "16 above the bar");
+            var fab = Nodes.getSceneBounds(page.getFab());
+            assertEquals(Nodes.getSceneBounds(bar).getMinY() - 16, fab.getMaxY(), 0.5, "16 above the bar");
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
             layOut(shell);
-            assertEquals(fab.getMinY() - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB");
+            assertEquals(fab.getMinY() - 16, Nodes.getSceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB");
         });
     }
 
-    // both go down with the bar as it scrolls away, as Scaffold places them on the bar's height
+    // the FAB and the snackbar go down with the bar as it scrolls away, because Scaffold places them by the height of
+    // the bar
     @FxTest
     public void fabFollowsTheBarDownOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage();
             page.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
@@ -233,20 +234,21 @@ public class ShellTabBarMinimizeTest {
                 String at = "at " + step[0];
                 assertEquals(step[1], bar.getTranslateY(), 0.5, at);
                 double fab = HEIGHT - height + step[1] - 16;
-                assertEquals(fab, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, "the FAB 16 above the bar " + at);
-                assertEquals(fab - fabHeight - 16, Nodes.sceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB " + at);
+                assertEquals(fab, Nodes.getSceneBounds(page.getFab()).getMaxY(), 0.5, "the FAB 16 above the bar " + at);
+                assertEquals(fab - fabHeight - 16, Nodes.getSceneBounds(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB " + at);
             }
         });
     }
 
-    // a page that scrolls less than the bar is high, dragged past its end and let go: the bar settles whole, shown
-    // where less than half of it went and else all of it below the screen, the safe area's padding too, with the FAB
-    // above it, as Compose's onPostFling settles it after the stretch (AppBar.kt:2585-2596, Scrollable.kt:720-736)
+    // A page that scrolls less than the height of the bar is dragged past its end and released. If less than half of
+    // the bar was hidden, it shows fully. Otherwise it hides below the screen, including the padding of the safe area.
+    // The FAB stays above the bar. Compose's onPostFling does the same after the stretch (AppBar.kt:2585-2596,
+    // Scrollable.kt:720-736).
     @FxTest
-    public void settlesWholeAtTheEndOfAShortPageOnAndroid() {
+    public void showsWholeAtTheEndOfAShortPageOnAndroid() {
         for (double part : new double[]{0.3, 0.7}) {
             var page = new ScrollPage();
-            var shell = FxTester.runAndWait(() -> {
+            var shell = FxTestToolkit.runAndWait(() -> {
                 page.setFab(new FloatingActionButton(Icons.ADD, () -> {
                 }));
                 var created = phone(MobileOs.ANDROID, page, true, THREE_BUTTONS);
@@ -257,17 +259,17 @@ public class ShellTabBarMinimizeTest {
             double height = bar.getHeight();
             double range = Math.round(part * height);
             String at = "scrolls " + range + " of " + height;
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(THREE_BUTTONS.getBottom(), bar.getPadding().getBottom());
                 var content = new Region();
                 content.setPrefHeight(page.scroll.getViewportBounds().getHeight() + range);
                 page.rows.getChildren().setAll(content);
                 layOut(shell);
 
-                var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+                var scrolling = (FingerScroller) page.scroll.getProperties().get(Scrolling.class);
                 long[] nanos = {0};
                 scrolling.nanoTime = () -> nanos[0];
-                double y = Nodes.sceneBounds(content).getMinY() + 100;
+                double y = Nodes.getSceneBounds(content).getMinY() + 100;
                 fire(content, MouseEvent.MOUSE_PRESSED, y);
                 // past the slop first, then on past the end into the stretch
                 fire(content, MouseEvent.MOUSE_DRAGGED, y - 20);
@@ -276,37 +278,37 @@ public class ShellTabBarMinimizeTest {
                     fire(content, MouseEvent.MOUSE_DRAGGED, y - 20 - (range + 100) * i / 8);
                     layOut(shell);
                 }
-                assertEquals(range, Scrolling.getOffset(page.scroll), 0.5, at + " at its end");
+                assertEquals(range, Scrolling.getVerticalOffset(page.scroll), 0.5, at + " at its end");
                 assertEquals(range, bar.getTranslateY(), 0.5, at + " part way at the release");
                 // held still, so it does not fling
                 nanos[0] += 1_000_000_000;
                 fire(content, MouseEvent.MOUSE_RELEASED, y - 20 - (range + 100));
             });
-            FxTester.advance(Duration.seconds(1));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.advance(Duration.seconds(1));
+            FxTestToolkit.runAndWait(() -> {
                 layOut(shell);
                 double to = part < 0.5 ? 0 : height;
                 assertEquals(to, bar.getTranslateY(), 0.5, at);
-                assertEquals(HEIGHT - height + to, Nodes.sceneBounds(bar).getMinY(), 0.5, at + " shown or below the screen");
-                assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, at + " the FAB 16 above the bar");
+                assertEquals(HEIGHT - height + to, Nodes.getSceneBounds(bar).getMinY(), 0.5, at + " shown or below the screen");
+                assertEquals(Nodes.getSceneBounds(bar).getMinY() - 16, Nodes.getSceneBounds(page.getFab()).getMaxY(), 0.5, at + " the FAB 16 above the bar");
             });
         }
     }
 
-    // and as before above the one the page ends above
+    // by default the page ends above the bar, and the FAB is above the bar as well
     @FxTest
     public void fabAboveTheBarByDefaultOnAndroid() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new ScrollPage();
             page.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
             var shell = phone(MobileOs.ANDROID, page, false);
             var bar = (Region) shell.lookup(".tab-bar");
-            assertEquals(Nodes.sceneBounds(bar).getMinY() - 16, Nodes.sceneBounds(page.getFab()).getMaxY(), 0.5, "16 above the bar");
+            assertEquals(Nodes.getSceneBounds(bar).getMinY() - 16, Nodes.getSceneBounds(page.getFab()).getMaxY(), 0.5, "16 above the bar");
         });
     }
 
-    // two tabs, the first with the page, on a phone's screen with its safe area under reduced motion
+    // two tabs on the screen of a phone with its safe area, the first one with the page, under reduced motion
     private static Shell phone(MobileOs platform, Page page, boolean minimizes) {
         return phone(platform, page, minimizes, SAFE_AREA);
     }
@@ -350,7 +352,7 @@ public class ShellTabBarMinimizeTest {
 
     // what the topmost fill of its background covers, in the scene
     private static Bounds fill(Region region) {
-        var bounds = Nodes.sceneBounds(region);
+        var bounds = Nodes.getSceneBounds(region);
         var insets = region.getBackground().getFills().getLast().getInsets();
         return new BoundingBox(bounds.getMinX() + insets.getLeft(), bounds.getMinY() + insets.getTop(),
                 bounds.getWidth() - insets.getLeft() - insets.getRight(), bounds.getHeight() - insets.getTop() - insets.getBottom());

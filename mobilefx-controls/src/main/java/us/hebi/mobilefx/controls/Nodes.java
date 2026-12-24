@@ -13,7 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Helpers for the nodes of a layout
+ * Helpers for nodes in a layout
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -32,14 +32,14 @@ public final class Nodes {
         node.managedProperty().bind(shown);
     }
 
-    /** The node's layout bounds in its scene's coordinates */
-    public static Bounds sceneBounds(Node node) {
+    /** The layout bounds of the node in scene coordinates */
+    public static Bounds getSceneBounds(Node node) {
         return node.localToScene(node.getLayoutBounds());
     }
 
     /**
-     * Saves the node as it shows now as a PNG in the window's pixels, such as a page on the phone to pull off later.
-     * FX thread only.
+     * Saves a picture of the node as a PNG with the resolution of the window, for example to copy a page from the phone
+     * later. Creates missing directories. Has to be called on the FX thread.
      */
     public static Path saveSnapshot(Node node, Path file) {
         if (!Platform.isFxApplicationThread()) {

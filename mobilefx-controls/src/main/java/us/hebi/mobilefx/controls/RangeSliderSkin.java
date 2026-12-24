@@ -27,12 +27,15 @@ import java.text.NumberFormat;
 import java.util.List;
 
 /**
- * Two thumbs ("thumb" with "low" or "high") with the active track ("active-track") between them, and an inactive
- * track ("inactive-track") with a stop dot ("stop") outside each. A bubble ("value-indicator") shows over a pressed
- * thumb (:showing). The Android theme shows it with the Views scheme, as Views' RangeSlider does. The theme hides it
- * with the standard and expressive schemes, as Compose's RangeSlider has none by default. A press takes the nearer
- * thumb. With -mobile-tap-to-value (Material's) the thumb jumps to the press, otherwise it follows the finger from
- * where it was grabbed (UISlider's). On iOS a value set by code or keys moves the thumb to that value on a spring.
+ * Shows two thumbs ("thumb" with "low" or "high") with the active track ("active-track") between them. Outside of each
+ * thumb is an inactive track ("inactive-track") with a stop dot ("stop"). A pressed thumb that snaps to ticks has a
+ * bubble ("value-indicator", :showing) with the value. The Android theme shows the bubble with the Views scheme, as
+ * RangeSlider in Material Components does. It is hidden with the standard and expressive schemes, because RangeSlider
+ * in Compose has none by default.
+ * <p>
+ * A press takes the nearer thumb. With -mobile-tap-to-value the thumb jumps to the press, as in Material. Otherwise the
+ * thumb follows the finger from where it was grabbed, as in UISlider. On iOS a value that is set by code or keys moves
+ * the thumb on a spring.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -49,10 +52,10 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         highThumb.bubble.setViewOrder(-2);
         getChildren().addAll(lowThumb.track, activeTrack, highThumb.track, lowThumb.stop, highThumb.stop,
                 lowThumb, highThumb, lowThumb.bubble, highThumb.bubble);
-        lowThumb.position.set(lowThumb.fraction());
-        highThumb.position.set(highThumb.fraction());
-        registerChangeListener(control.lowProperty(), obs -> lowThumb.valueChanged());
-        registerChangeListener(control.highProperty(), obs -> highThumb.valueChanged());
+        lowThumb.position.set(lowThumb.getFraction());
+        highThumb.position.set(highThumb.getFraction());
+        registerChangeListener(control.lowProperty(), obs -> lowThumb.onValueChanged());
+        registerChangeListener(control.highProperty(), obs -> highThumb.onValueChanged());
         registerChangeListener(control.minProperty(), obs -> jumpToValues());
         registerChangeListener(control.maxProperty(), obs -> jumpToValues());
         registerChangeListener(control.snapToTicksProperty(), obs -> updateBubbles());
@@ -84,7 +87,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + 2 * reach() + rightInset;
+        return leftInset + 2 * getMaxHalfThumbWidth() + rightInset;
     }
 
     @Override
@@ -92,7 +95,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // Slider's
+    // the same as Slider
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         return leftInset + 140 + rightInset;
@@ -100,8 +103,8 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        double thumbs = Math.max(Skins.height(lowThumb), Skins.height(highThumb));
-        return topInset + Math.max(thumbs, Skins.height(activeTrack)) + bottomInset;
+        double thumbs = Math.max(Skins.computeHeight(lowThumb), Skins.computeHeight(highThumb));
+        return topInset + Math.max(thumbs, Skins.computeHeight(activeTrack)) + bottomInset;
     }
 
     @Override
@@ -118,18 +121,18 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     }
 
     private void placeParts() {
-        double size = Skins.height(activeTrack);
-        double lowCenter = center(lowThumb);
-        double highCenter = center(highThumb);
-        // from a thumb's middle to the tracks beside it
-        double lowSpace = Skins.width(lowThumb) / 2 + trackGap.get();
-        double highSpace = Skins.width(highThumb) / 2 + trackGap.get();
+        double size = Skins.computeHeight(activeTrack);
+        double lowCenter = computeCenter(lowThumb);
+        double highCenter = computeCenter(highThumb);
+        // from the middle of a thumb to the tracks next to it
+        double lowSpace = Skins.computeWidth(lowThumb) / 2 + trackGap.get();
+        double highSpace = Skins.computeWidth(highThumb) / 2 + trackGap.get();
         double lowEnd = lowCenter - lowSpace;
         double highStart = highCenter + highSpace;
         place(lowThumb.track, x, lowEnd, size);
         place(activeTrack, lowCenter + lowSpace, highCenter - highSpace, size);
         place(highThumb.track, highStart, x + width, size);
-        double dot = Skins.width(lowThumb.stop);
+        double dot = Skins.computeWidth(lowThumb.stop);
         place(lowThumb.stop, x + size / 2 - dot / 2, x + size / 2 + dot / 2, dot);
         place(highThumb.stop, x + width - size / 2 - dot / 2, x + width - size / 2 + dot / 2, dot);
         lowThumb.stop.setVisible(dot > 0 && lowEnd - x >= size);
@@ -138,31 +141,32 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         highThumb.place(highCenter);
     }
 
-    // a part from "from" to "to" along the track, centered on the middle across it
+    // places a part between "from" and "to" along the track, centered across it
     private void place(Region part, double from, double to, double size) {
         part.setVisible(to > from);
         part.resizeRelocate(snapPositionX(from), snapPositionY(middle - size / 2), snapSizeX(Math.max(0, to - from)), snapSizeY(size));
     }
 
-    // A thumb's middle reaches from half a thumb inside either end. A pressed thumb that narrows stays where it was.
-    private double center(Thumb thumb) {
-        return x + reach() + thumb.position.get() * Math.max(0, width - 2 * reach());
+    // The middle of a thumb stays half a thumb away from each end. A pressed thumb that gets narrower keeps the same
+    // middle.
+    private double computeCenter(Thumb thumb) {
+        return x + getMaxHalfThumbWidth() + thumb.position.get() * Math.max(0, width - 2 * getMaxHalfThumbWidth());
     }
 
-    private double valueAt(double position) {
+    private double computeValueAt(double position) {
         var slider = getSkinnable();
-        double span = width - 2 * reach();
-        double fraction = span > 0 ? Math.clamp((position - x - reach()) / span, 0, 1) : 0;
+        double span = width - 2 * getMaxHalfThumbWidth();
+        double fraction = span > 0 ? Math.clamp((position - x - getMaxHalfThumbWidth()) / span, 0, 1) : 0;
         return slider.getMin() + fraction * (slider.getMax() - slider.getMin());
     }
 
-    private double reach() {
-        return Math.max(Skins.width(lowThumb), Skins.width(highThumb)) / 2;
+    private double getMaxHalfThumbWidth() {
+        return Math.max(Skins.computeWidth(lowThumb), Skins.computeWidth(highThumb)) / 2;
     }
 
     private void jumpToValues() {
-        lowThumb.position.set(lowThumb.fraction());
-        highThumb.position.set(highThumb.fraction());
+        lowThumb.position.set(lowThumb.getFraction());
+        highThumb.position.set(highThumb.getFraction());
     }
 
     private void updateBubbles() {
@@ -184,10 +188,10 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         event.consume();
     }
 
-    // the nearer thumb. On two thumbs on top of each other the first drag decides.
+    // Grabs the nearer thumb. If the thumbs are on top of each other, the direction of the first drag decides.
     private void press(double position) {
-        double lowCenter = center(lowThumb);
-        double highCenter = center(highThumb);
+        double lowCenter = computeCenter(lowThumb);
+        double highCenter = computeCenter(highThumb);
         double toLow = Math.abs(position - lowCenter);
         double toHigh = Math.abs(position - highCenter);
         if (!tapToValue.get() && Math.min(toLow, toHigh) > GRAB_DISTANCE) {
@@ -195,7 +199,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         }
         getSkinnable().requestFocus();
         pressPosition = position;
-        if (lowCenter == highCenter && toLow <= Skins.width(lowThumb) / 2) {
+        if (lowCenter == highCenter && toLow <= Skins.computeWidth(lowThumb) / 2) {
             tied = true;
         } else if (toLow < toHigh || toLow == toHigh && position < lowCenter) {
             grab(lowThumb, position);
@@ -210,28 +214,29 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             grab(position < pressPosition ? lowThumb : highThumb, pressPosition);
         }
         if (grabbed != null) {
-            // past the slop along the track the thumb keeps the touch until the lift, wherever the finger strays
+            // after passing the touch slop along the track, the thumb keeps the touch until the finger lifts, wherever
+            // it moves
             if (Math.abs(position - pressPosition) > Gestures.TOUCH_SLOP) {
-                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+                Scrolling.claimDrags(getSkinnable(), Orientation.VERTICAL);
             }
-            grabbed.setValue(valueAt(position - grabOffset));
+            grabbed.setValue(computeValueAt(position - grabOffset));
         }
     }
 
     private void grab(Thumb thumb, double position) {
         grabbed = thumb;
-        grabOffset = tapToValue.get() ? 0 : position - center(thumb);
+        grabOffset = tapToValue.get() ? 0 : position - computeCenter(thumb);
         thumb.markFocused();
         thumb.pseudoClassStateChanged(PRESSED, true);
         (thumb == lowThumb ? highThumb : lowThumb).setViewOrder(0);
         thumb.setViewOrder(-1);
         if (tapToValue.get()) {
-            thumb.setValue(valueAt(position));
+            thumb.setValue(computeValueAt(position));
         }
         thumb.updateBubble();
     }
 
-    // a snapping thumb goes to the nearest tick, and on iOS it springs there
+    // a thumb that snaps goes to the nearest tick, on iOS with a spring
     private void release() {
         tied = false;
         getSkinnable().getProperties().remove(Scrolling.class);
@@ -252,7 +257,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         switch (event.getCode()) {
             case LEFT, DOWN, KP_LEFT, KP_DOWN -> focused.step(-1);
             case RIGHT, UP, KP_RIGHT, KP_UP -> focused.step(1);
-            // as in Slider, with the other thumb stopping it on the way
+            // as in Slider, but the thumb stops at the other thumb
             case HOME -> focused.setValue(slider.getMin());
             case END -> focused.setValue(slider.getMax());
             default -> {
@@ -283,20 +288,20 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             bubbleLabel.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
             bubble.getChildren().add(bubbleLabel);
             setMouseTransparent(true);
-            // the thumb stays managed, so one that narrows while pressed lays the parts out again
+            // the thumb stays managed, so the parts get a new layout when it becomes narrower while pressed
             for (Region part : List.of(track, stop, bubble)) {
                 part.setManaged(false);
                 part.setMouseTransparent(true);
             }
             setAccessibleRole(AccessibleRole.SLIDER);
-            setAccessibleText(Strings.get(high ? "slider.end" : "slider.start"));
+            setAccessibleText(Messages.get(high ? "slider.end" : "slider.start"));
         }
 
         double getValue() {
             return high ? getSkinnable().getHigh() : getSkinnable().getLow();
         }
 
-        // stops at the other thumb
+        // the value stops at the other thumb
         void setValue(double value) {
             if (high) {
                 getSkinnable().setHigh(value);
@@ -305,13 +310,13 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             }
         }
 
-        double fraction() {
+        double getFraction() {
             var slider = getSkinnable();
             double range = slider.getMax() - slider.getMin();
             return range > 0 ? (getValue() - slider.getMin()) / range : 0;
         }
 
-        // a key or a screen reader, by a tick on a snapping slider
+        // moves by one tick or by the block increment, for a key or a screen reader
         void step(int direction) {
             var slider = getSkinnable();
             markFocused();
@@ -326,25 +331,25 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             }
         }
 
-        // a held thumb follows the finger at once
-        void valueChanged() {
+        // a thumb that is held follows the finger immediately
+        void onValueChanged() {
             if (grabbed == this) {
-                position.set(fraction());
+                position.set(getFraction());
             } else {
-                position.animateTo(fraction());
+                position.animateTo(getFraction());
             }
             notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
             updateBubble();
         }
 
         void place(double center) {
-            double thumbWidth = snapSizeX(Skins.width(this));
-            double thumbHeight = snapSizeY(Skins.height(this));
+            double thumbWidth = snapSizeX(Skins.computeWidth(this));
+            double thumbHeight = snapSizeY(Skins.computeHeight(this));
             resizeRelocate(snapPositionX(center - thumbWidth / 2), snapPositionY(middle - thumbHeight / 2), thumbWidth, thumbHeight);
             placeBubble();
         }
 
-        // the value it will snap to while pressed, over the thumb
+        // shows the value that a pressed thumb will snap to
         void updateBubble() {
             var slider = getSkinnable();
             boolean showing = slider.isSnapToTicks() && grabbed == this;
@@ -395,7 +400,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
         private final StackPane bubble = new StackPane();
         private final Label bubbleLabel = new Label();
         // from 0 at min to 1 at max
-        private final Value position = value(Motion.SLIDER, Duration.ZERO, Motion.STANDARD, PRECISION, fraction -> placeParts());
+        private final AnimatedValue position = createAnimatedValue(Motion.SLIDER, Duration.ZERO, Motion.STANDARD, PRECISION, fraction -> placeParts());
 
     }
 
@@ -405,7 +410,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     private final EventHandler<MouseEvent> onMouse = this::handle;
     private final EventHandler<KeyEvent> onKey = this::handle;
     private final EventHandler<Event> onCanceled = event -> release();
-    // from a thumb's edge to the tracks. A negative gap runs them under it.
+    // From the edge of a thumb to the tracks next to it. With a negative gap the tracks go below the thumb.
     private final StyleableDoubleProperty trackGap = new SimpleStyleableDoubleProperty(TRACK_GAP, this, "trackGap", DEFAULT_TRACK_GAP) {
         @Override
         protected void invalidated() {
@@ -415,29 +420,29 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
     private final StyleableBooleanProperty tapToValue = new SimpleStyleableBooleanProperty(TAP_TO_VALUE, this, "tapToValue", true);
     private Thumb focused = lowThumb;
     private Thumb grabbed;
-    // a press on two thumbs on top of each other, until the first drag
+    // a press on two thumbs at the same position, until the first drag decides which one moves
     private boolean tied;
     private double pressPosition;
-    // from the thumb's middle to where it was grabbed
+    // from the middle of the thumb to where it was grabbed
     private double grabOffset;
     private double x;
     private double width;
     private double middle;
 
-    // half of the 44 pt touch target around a thumb's middle, as in CupertinoSliderSkin
+    // half of the 44 pt touch target around the middle of a thumb, as in CupertinoSliderSkin
     private static final double GRAB_DISTANCE = 22;
     // between the bubble and the thumb, not measured, as in MaterialSliderSkin
     private static final double BUBBLE_GAP = 4;
     // of the position from 0 to 1, about 0.3 px of a 300 px track
     private static final double PRECISION = 0.001;
-    // Material 3's 6 dp between a handle and the tracks
+    // 6 dp between a handle and the tracks in Material 3
     private static final double DEFAULT_TRACK_GAP = 6;
     private static final PseudoClass PRESSED = PseudoClass.getPseudoClass("pressed");
     private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
 
-    private static final CssMetaData<RangeSlider, Number> TRACK_GAP = Css.size("-mobile-track-gap", DEFAULT_TRACK_GAP,
+    private static final CssMetaData<RangeSlider, Number> TRACK_GAP = Css.createSize("-mobile-track-gap", DEFAULT_TRACK_GAP,
             control -> control.getSkin() instanceof RangeSliderSkin skin ? skin.trackGap : null);
-    private static final CssMetaData<RangeSlider, Boolean> TAP_TO_VALUE = Css.bool("-mobile-tap-to-value", true,
+    private static final CssMetaData<RangeSlider, Boolean> TAP_TO_VALUE = Css.createBoolean("-mobile-tap-to-value", true,
             control -> control.getSkin() instanceof RangeSliderSkin skin ? skin.tapToValue : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
             TRACK_GAP, TAP_TO_VALUE);

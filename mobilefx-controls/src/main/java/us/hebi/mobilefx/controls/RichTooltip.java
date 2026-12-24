@@ -14,13 +14,22 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Compose's RichTooltip on Android. iOS has no rich tooltip, so there it is TipKit's popover tip. It shows a title,
- * the tooltip's text as the body, and an optional action in a card ("rich-tooltip") with a caret at its node. Set it
- * as any tooltip. A long press under a {@link MobileRoot} shows it, or {@link #showInScene} does. It stays until a
- * tap outside or on its node, its action, Escape, its node leaving the scene, or {@link #hideInScene}. An outside tap
- * goes on to the page on Android but not on iOS. Back leaves it, as the Android popup takes no focus.
- * {@link #isShowing()} and {@link #show(Node, double, double)} are the stock tooltip window's. The card uses none of
- * Tooltip's graphic, wrapText, or sizes.
+ * Tooltip that shows a title, a text, and an optional action in a card ("rich-tooltip"). It can be set like any other
+ * tooltip. A long press below a {@link MobileRoot} opens the card, and so does {@link #showInScene}. The card stays
+ * open until one of the following happens:
+ * <ul>
+ * <li>A tap outside or on the node. On Android an outside tap also reaches the page, but not on iOS.</li>
+ * <li>A tap on the action</li>
+ * <li>Escape is pressed</li>
+ * <li>The node leaves the scene</li>
+ * <li>The app calls {@link #hideInScene}</li>
+ * </ul>
+ * Back does not close the card, because the popup on Android does not take the focus.
+ * <p>
+ * {@link #isShowing()} and {@link #show(Node, double, double)} still refer to the window of the stock tooltip. The card
+ * ignores the graphic, wrapText, and the sizes of Tooltip.
+ * <p>
+ * Similar to RichTooltip in Compose. iOS has no rich tooltip, so there it looks like the popover tip of TipKit.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -37,19 +46,19 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * Shows it above the node on the root's tooltip layer, in place of a tooltip that shows. Tooltip's show methods
-     * open its window, which a root does not use. A node without a scene, such as one of a page that has left its
-     * shell, shows nothing.
+     * Shows the card above the node, or below it if there is not enough room. It replaces a tooltip that is already
+     * open. The show methods of Tooltip open a window instead, which is not used below a root. Nothing is shown if the
+     * node has been removed in the meantime, e.g., because the page was closed.
      *
-     * @throws IllegalStateException in a scene without a {@link MobileRoot} above the node, or in a scene that
-     *                               {@link MobileTheme#install} does not follow yet
+     * @throws IllegalStateException if the node is in a scene without a {@link MobileRoot}, or if
+     *                               {@link MobileTheme#install} has not styled the scene yet
      */
     public void showInScene(Node owner) {
         TooltipPress.show(this, owner);
     }
 
     /**
-     * Hides it where {@link #showInScene} or a long press showed it
+     * Hides the card that {@link #showInScene} or a long press opened
      */
     public void hideInScene() {
         if (inScene != null) {
@@ -58,7 +67,7 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * Hides the stock tooltip window and the card
+     * Hides the card and the window of the stock tooltip
      */
     @Override
     public void hide() {
@@ -67,7 +76,7 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * The headline above the text, null for none
+     * The title above the text, null for none
      */
     public final StringProperty titleProperty() {
         return title;
@@ -82,7 +91,8 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * The text of a text button below the text, null for none. A tap hides it, then fires {@link #onActionProperty()}.
+     * The text of the button below the text, null for none. A tap on the button hides the card and then calls
+     * {@link #onActionProperty()}.
      */
     public final StringProperty actionTextProperty() {
         return actionText;
@@ -109,7 +119,8 @@ public class RichTooltip extends Tooltip {
     }
 
     /**
-     * Compose's caret at the node, by default false. iOS always has its arrow.
+     * Whether the card has a caret that points at the node on Android, like in Compose. The default is false. On iOS
+     * the card always has an arrow.
      */
     public final BooleanProperty caretVisibleProperty() {
         return caretVisible;
@@ -127,9 +138,9 @@ public class RichTooltip extends Tooltip {
     private final StringProperty actionText = new SimpleStringProperty(this, "actionText");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
     private final BooleanProperty caretVisible = new SimpleBooleanProperty(this, "caretVisible");
-    // the card while it shows
+    // the card while it is open
     SceneRichTooltip inScene;
-    // the card in its hide motion
+    // the card during the exit animation
     SceneRichTooltip leaving;
 
 }

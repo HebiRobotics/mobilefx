@@ -1,20 +1,20 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * How an action of an {@link ActionSheet}, a {@link BottomSheet}, a {@link SwipeRow}, or a {@link SceneDialog} looks
- * and acts
+ * The look and behavior of an action in an {@link ActionSheet}, a {@link BottomSheet}, a {@link SwipeRow}, or a
+ * {@link SceneDialog}
  *
  * @author Florian Enner
  * @since 24 Oct 2026
  */
 public enum ActionStyle {
     /**
-     * Destructive, such as Delete, drawn red by the themes
+     * A destructive action, such as Delete. The themes show it in red.
      */
     DESTRUCTIVE,
     /**
-     * Grayed out and ignores taps, as UIAlertAction.isEnabled. A sheet's hint says why. A swipe action is never
-     * disabled
+     * The action is grayed out and ignores taps. In a sheet, a hint can explain why. Swipe actions can't be disabled.
+     * Similar to UIAlertAction.isEnabled in UIKit.
      */
     DISABLED
 }

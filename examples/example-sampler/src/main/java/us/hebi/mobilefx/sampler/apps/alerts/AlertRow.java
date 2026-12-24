@@ -17,8 +17,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * An alert's row with its robot's picture and a dot while unread. As in Mail, it swipes to Done from its trailing edge
- * and to Read or Unread from its leading one.
+ * The row of an alert with the picture of the robot, and a dot while the alert is unread. The swipe actions work like
+ * in Mail: Done is at the trailing edge, and Read or Unread is at the leading edge.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -29,7 +29,7 @@ final class AlertRow extends SwipeRow {
         this.alert = alert;
         this.onSwipedRead = onSwipedRead;
         dot.getStyleClass().add("alert-dot");
-        var leading = new HBox(dot, new Avatar(alert.robot(), SamplePhotos.avatar(alert.robot())));
+        var leading = new HBox(dot, new Avatar(alert.robot(), SamplePhotos.getAvatar(alert.robot())));
         leading.getStyleClass().add("alert-leading");
         item.setLeading(leading);
         item.setTitle(alert.subject());
@@ -39,7 +39,7 @@ final class AlertRow extends SwipeRow {
         item.getSubtitleLabel().setWrapText(false);
         item.setOnAction(event -> onOpen.accept(this));
         setRow(item);
-        action(Icons.CHECK, "Done", () -> onDone.accept(this));
+        addAction(Icons.CHECK, "Done", () -> onDone.accept(this));
         read = !alert.unread();
         getLeadingActions().add(read ? unread : markRead);
         update();
@@ -57,10 +57,6 @@ final class AlertRow extends SwipeRow {
         return read;
     }
 
-    void setRead() {
-        setRead(true);
-    }
-
     boolean matches(AlertsPage.Filter filter, String query) {
         boolean shown = switch (filter) {
             case ALL -> true;
@@ -70,19 +66,19 @@ final class AlertRow extends SwipeRow {
                 .toLowerCase(Locale.ROOT).contains(query));
     }
 
-    private void setRead(boolean value) {
+    void setRead(boolean value) {
         read = value;
         update();
-        swapAtRest();
+        swapActionWhenClosed();
     }
 
-    private void swipedRead(boolean value) {
+    private void setReadAndNotify(boolean value) {
         setRead(value);
         onSwipedRead.accept(this);
     }
 
-    // the action behind the row turns over once the row is back, not while it still slides over it
-    private void swapAtRest() {
+    // changes the action behind the row only after the row has closed, so it does not change while it is still visible
+    private void swapActionWhenClosed() {
         var next = read ? unread : markRead;
         if (getLeadingActions().getFirst() == next) {
             return;
@@ -96,7 +92,7 @@ final class AlertRow extends SwipeRow {
             public void invalidated(Observable obs) {
                 if (Math.abs(getRow().getTranslateX()) < 0.5) {
                     getRow().translateXProperty().removeListener(this);
-                    swapAtRest();
+                    swapActionWhenClosed();
                 }
             }
         });
@@ -114,8 +110,8 @@ final class AlertRow extends SwipeRow {
     private final Consumer<AlertRow> onSwipedRead;
     private final ListItem item = new ListItem();
     private final Region dot = new Region();
-    private final Action markRead = new Action(Icons.VISIBILITY, "Read", () -> swipedRead(true));
-    private final Action unread = new Action(Icons.VISIBILITY_OFF, "Unread", () -> swipedRead(false));
+    private final Action markRead = new Action(Icons.VISIBILITY, "Read", () -> setReadAndNotify(true));
+    private final Action unread = new Action(Icons.VISIBILITY_OFF, "Unread", () -> setReadAndNotify(false));
     private boolean read;
 
 }

@@ -34,13 +34,20 @@ import java.util.function.BinaryOperator;
 import java.util.function.BooleanSupplier;
 
 /**
- * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
- * the window JavaFX renders into, with the requests an app makes of it. Use it from the FX thread
- * once the toolkit runs. Earlier it throws. The first use starts the reports of the host. A desktop
- * has no safe area and no software keyboard, other than the preview of -Dmobilefx.keyboard. On the
- * desktop the app is always active, landscape follows the app's window, and the frame counter is a
- * plain property. The desktop follows the first Stage that shows, also a splash shown before the app's, and
- * compares its scene's size, since the Stage's own size includes the decorations.
+ * Provides the state of the phone and of the window as read-only properties that change on the FX thread, such as the
+ * dark mode, the safe area, and the software keyboard. It also has a few settings, such as the back handler.
+ * <p>
+ * This class is meant to be used on the FX thread once the toolkit runs. A first use from any other thread throws an
+ * IllegalStateException. Apps without JavaFX can use {@link MobilePlatform} instead.
+ * <p>
+ * On the desktop there are a few differences:
+ * <ul>
+ * <li>The app is always active</li>
+ * <li>There is no safe area, and no software keyboard other than the preview of -Dmobilefx.keyboard</li>
+ * <li>{@link #landscapeProperty()} follows the size of the first Stage that shows, which may also be a splash screen.
+ * Once this Stage has closed, it follows the next one</li>
+ * <li>{@link #frameCounterVisibleProperty()} has no effect</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -48,8 +55,7 @@ import java.util.function.BooleanSupplier;
 public final class MobileFx {
 
     /**
-     * Whether the app is in front and taking input, visible without input, or in the background. Always ACTIVE on the
-     * desktop.
+     * Whether the app is active, visible without taking input, or in the background. Always ACTIVE on the desktop.
      */
     public static ReadOnlyObjectProperty<AppState> appStateProperty() {
         start();
@@ -57,10 +63,14 @@ public final class MobileFx {
     }
 
     /**
-     * The time of JavaFX's animations, on the same clock as the now of AnimationTimer.handle. On Android and iOS it stops
-     * while the app is in the background, so a game continues where it stopped. On the desktop it is System.nanoTime. An
-     * FxTest steps it, but only while an animation or an AnimationTimer runs. Only the difference between two calls has a
-     * meaning. Use Instant.now for anything that has to count the time in the background, such as a stopwatch.
+     * The time of the JavaFX animations, on the same clock as the timestamp of AnimationTimer.handle. Only the
+     * difference between two calls has a meaning.
+     * <p>
+     * On Android and iOS the time stops while the app is in the background, so a game continues where it stopped. Use
+     * Instant.now for anything that has to include the time in the background, such as a stopwatch.
+     * <p>
+     * On the desktop it is System.nanoTime. An FxTest steps the time, but only while an animation or an AnimationTimer
+     * runs.
      *
      * @return [ns]
      */
@@ -69,27 +79,27 @@ public final class MobileFx {
     }
 
     /**
-     * A NativeView of a platform's view that has no node of its own (the camera's is CameraView), light or dark as the
-     * app while shown. Closing the node closes the handle
+     * Creates a node for a native view that has no dedicated node class (the camera has CameraView). The view follows
+     * the light or dark appearance of the app while it is shown. Closing the node closes the handle.
      */
-    public static NativeView nativeView(NativeViewHandle view) {
-        return new NativeView(handleOf(view));
+    public static NativeView createNativeView(NativeViewHandle view) {
+        return new NativeView(createPeer(view));
     }
 
-    /** The handle a NativeView subclass passes to super, light or dark as the app while shown */
-    public static NativeView.Handle handleOf(NativeViewHandle view) {
+    /** Creates the handle that a NativeView subclass passes to super. The view follows the light or dark appearance. */
+    public static NativeView.Peer createPeer(NativeViewHandle view) {
         start();
         InvalidationListener appearance = ignored -> pushAppearance(view);
         pushAppearance(view);
-        return new NativeView.Handle() {
+        return new NativeView.Peer() {
             @Override
             public void setFrame(double x, double y, double width, double height) {
-                betweenRenders(() -> view.setFrame(x, y, width, height));
+                runBetweenRenders(() -> view.setFrame(x, y, width, height));
             }
 
             @Override
             public void setShown(boolean shown) {
-                betweenRenders(() -> view.setShown(shown));
+                runBetweenRenders(() -> view.setShown(shown));
                 MobileTheme.darkProperty().removeListener(appearance);
                 if (shown) {
                     MobileTheme.darkProperty().addListener(appearance);
@@ -99,7 +109,7 @@ public final class MobileFx {
 
             @Override
             public void setInteractive(boolean interactive) {
-                betweenRenders(() -> view.setInteractive(interactive));
+                runBetweenRenders(() -> view.setInteractive(interactive));
             }
 
             @Override
@@ -110,19 +120,19 @@ public final class MobileFx {
             @Override
             public void close() {
                 MobileTheme.darkProperty().removeListener(appearance);
-                betweenRenders(view::close);
+                runBetweenRenders(view::close);
             }
         };
     }
 
-    // The app's appearance, which a shown view follows
+    // the appearance of the app, which a shown view follows
     private static void pushAppearance(NativeViewHandle view) {
         var appearance = MobileTheme.isDark() ? MobilePlatform.Appearance.DARK : MobilePlatform.Appearance.LIGHT;
-        betweenRenders(() -> view.setAppearance(appearance));
+        runBetweenRenders(() -> view.setAppearance(appearance));
     }
 
-    // On iOS between two renders, so the next present carries the change along with the frame that shows it
-    private static void betweenRenders(Runnable change) {
+    // on iOS between two renders, so the next present applies the change together with the frame that shows it
+    private static void runBetweenRenders(Runnable change) {
         if (MobilePlatform.isIos()) {
             QuantumToolkit.runWithRenderLock(() -> {
                 change.run();
@@ -158,8 +168,8 @@ public final class MobileFx {
     }
 
     /**
-     * Whether a password field shows the last typed character for a moment: Android's Show passwords setting,
-     * always true on iOS, and on the desktop false unless the app calls setShowPasswords.
+     * Whether a password field shows the last typed character for a moment. On Android this is the Show passwords
+     * setting, and on iOS it is always true. On the desktop it is false unless the app calls setShowPasswords.
      */
     public static ReadOnlyBooleanProperty showPasswordsProperty() {
         start();
@@ -178,9 +188,13 @@ public final class MobileFx {
     }
 
     /**
-     * The system's text size relative to its default, which the theme follows: Android's font scale, on iOS the size
-     * of the Body text style divided by 17, and 1.0 on the desktop. On iOS it is not a factor for other sizes, since
-     * the theme sizes each text role by the platform's own tables
+     * The text size setting of the system relative to the default size. The theme follows this value:
+     * <ul>
+     * <li>Android: the font scale</li>
+     * <li>iOS: the size of the Body text style divided by 17. This is not a factor for other sizes, because the theme
+     * sizes each text role by the tables of the platform</li>
+     * <li>Desktop: 1.0</li>
+     * </ul>
      */
     public static ReadOnlyDoubleProperty fontScaleProperty() {
         start();
@@ -188,7 +202,7 @@ public final class MobileFx {
     }
 
     /**
-     * Whether the app's interface is turned sideways
+     * Whether the interface of the app is turned sideways. On the desktop, whether the scene is wider than high.
      */
     public static ReadOnlyBooleanProperty landscapeProperty() {
         start();
@@ -196,9 +210,10 @@ public final class MobileFx {
     }
 
     /**
-     * [scene px] how much of the scene the system bars, a display cutout, and the home indicator cover
-     * from its edges. App layout reads {@link MobileTheme#systemSafeAreaProperty()}, and tests set that with
-     * {@link us.hebi.mobilefx.testing.FakeHost#setSafeArea}
+     * [scene px] the insets that are covered by the system bars, a display cutout, and the home indicator.
+     * <p>
+     * Layouts should use {@link MobileTheme#systemSafeAreaProperty()}, which also includes the preview on the desktop.
+     * Tests can set that property with {@link us.hebi.mobilefx.testing.FakeHost#setSafeArea}.
      */
     public static ReadOnlyObjectProperty<Insets> safeAreaProperty() {
         start();
@@ -206,34 +221,35 @@ public final class MobileFx {
     }
 
     /**
-     * The software keyboard and how the system moves it into place
+     * How far the software keyboard covers the scene, and how the system animates it
      *
-     * @param overlap  [scene px] the keyboard's overlap of the scene from its bottom edge, not its height: 0 while
-     *                 hidden and for the iPad's floating keyboard. Includes the home indicator or navigation bar
-     * @param duration the system's own animation, zero for a jump
-     * @param curve    the system's timing curve
+     * @param overlap  [scene px] measured from the bottom edge of the scene, including the home indicator or the
+     *                 navigation bar. This is not the height of the keyboard. 0 while the keyboard is hidden and for
+     *                 the floating keyboards of the iPad
+     * @param duration the duration of the system animation, zero for a jump
+     * @param curve    the timing curve of the system animation
      */
-    public record Keyboard(double overlap, Duration duration, Interpolator curve) {
+    public record KeyboardOverlap(double overlap, Duration duration, Interpolator curve) {
 
-        public static final Keyboard HIDDEN = new Keyboard(0, Duration.ZERO, Interpolator.LINEAR);
+        public static final KeyboardOverlap HIDDEN = new KeyboardOverlap(0, Duration.ZERO, Interpolator.LINEAR);
 
     }
 
     /**
-     * Changes when the keyboard starts to move, so the app can move along. Also changes with a zero duration in each
-     * frame while a finger moves the keyboard ({@code KeyboardDismissMode.INTERACTIVE})
+     * Changes when the keyboard starts to move, so the app can move along. While a finger moves the keyboard
+     * ({@code KeyboardDismissMode.INTERACTIVE}), it changes on every frame with a zero duration.
      */
-    public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
+    public static ReadOnlyObjectProperty<KeyboardOverlap> keyboardOverlapProperty() {
         start();
         return keyboard.getReadOnlyProperty();
     }
 
     /**
-     * MobilePlatform.setBackHandler with the handler on the FX thread
+     * Sets the handler for the back action on Android. This is the same as {@link MobilePlatform#setBackHandler}, but
+     * the handler runs on the FX thread. iOS has no system back.
      *
-     * @param handler called on the FX thread for Android's system back. Returns true if the app went back
-     *                itself. Without a handler or on false the app goes to the background, as the system
-     *                does for a launcher's root activity since Android 12. iOS has no system back
+     * @param handler returns true if the app went back. If it returns false or if the handler is null, the app goes to
+     *                the background, as the system does for the root launcher activity of an app since Android 12
      */
     public static void setBackHandler(BooleanSupplier handler) {
         start();
@@ -241,7 +257,7 @@ public final class MobileFx {
             try {
                 Platform.runLater(() -> {
                     if (!handler.getAsBoolean()) {
-                        MobilePlatform.moveToBack();
+                        MobilePlatform.moveToBackground();
                     }
                 });
                 return true;
@@ -252,17 +268,18 @@ public final class MobileFx {
     }
 
     /**
-     * Shows the presented frames and JavaFX's pulses per second over the app, counted and drawn by the host
-     * outside JavaFX. A debug aid, off unless -Dmobilefx.frameCounter=true was set before the first use
+     * Whether the presented frames and the JavaFX pulses per second are shown in a label over the app. This is a debug
+     * aid that the host counts and draws outside JavaFX. The default is false, unless -Dmobilefx.frameCounter=true was
+     * set before the first use.
      */
-    public static BooleanProperty frameCounterProperty() {
+    public static BooleanProperty frameCounterVisibleProperty() {
         start();
-        return frameCounter;
+        return frameCounterVisible;
     }
 
     /**
-     * Restores the light, dark, or system appearance the user chose last and saves every later change in
-     * MobileSettings. Call it once at startup. A second call does nothing
+     * Restores the light, dark, or system appearance that the user chose last, and saves every later change in
+     * MobileSettings. Call this once at startup. A second call does nothing.
      */
     public static void persistAppearance() {
         start();
@@ -284,8 +301,8 @@ public final class MobileFx {
     }
 
     /**
-     * Restores each Tip's display count and invalidation and saves every change in MobileSettings. Call it once at
-     * startup before the first tip. A second call does nothing
+     * Restores the display count and the invalidation of each Tip, and saves every change in MobileSettings. Call this
+     * once at startup before the first tip. A second call does nothing.
      */
     public static void persistTips() {
         start();
@@ -295,7 +312,7 @@ public final class MobileFx {
         }
     }
 
-    static void checkReady() {
+    static void checkFxThread() {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("MobileFx is used from the FX thread once the toolkit runs, "
                     + "e.g. in Application.start, not from " + Thread.currentThread().getName());
@@ -306,9 +323,9 @@ public final class MobileFx {
         return MobilePlatform.isAndroid() || MobilePlatform.isIos();
     }
 
-    // Also for a test, since the desktop gets no display reports
+    // also called by tests, because the desktop gets no display reports
     static void readDisplay() {
-        dark.set(MobilePlatform.isDark());
+        dark.set(MobilePlatform.isSystemDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
         crossFade.set(MobilePlatform.isCrossFade());
         if (isPhone()) {
@@ -319,29 +336,29 @@ public final class MobileFx {
     }
 
     // Window.getWindows() adds a window each time it shows. JavaFX does not tell which stage is the primary, so the
-    // first one that shows is taken for it, as in AndroidStageBounds, and the next one once it closed
-    private static void followWindow(List<? extends Window> windows) {
+    // first one that shows is used, as in AndroidStageBounds. Once it has closed, the next one is used
+    private static void useFirstStage(List<? extends Window> windows) {
         if (window != null && window.isShowing()) {
             return;
         }
         for (Window shown : windows) {
             if (shown instanceof Stage stage) {
-                followStage(stage);
+                setStage(stage);
                 return;
             }
         }
-        followStage(null);
+        setStage(null);
     }
 
-    // Also for a test's own window, since earlier tests may leave theirs open
-    static void followStage(Stage stage) {
+    // also called by tests with their window, because earlier tests may leave windows open
+    static void setStage(Stage stage) {
         if (window != null) {
             window.widthProperty().removeListener(windowResized);
             window.heightProperty().removeListener(windowResized);
             window.sceneProperty().removeListener(sceneChanged);
         }
         window = stage;
-        followScene(window == null ? null : window.getScene());
+        setScene(window == null ? null : window.getScene());
         if (window != null) {
             window.widthProperty().addListener(windowResized);
             window.heightProperty().addListener(windowResized);
@@ -350,7 +367,7 @@ public final class MobileFx {
         }
     }
 
-    private static void followScene(Scene now) {
+    private static void setScene(Scene now) {
         if (scene != null) {
             scene.widthProperty().removeListener(windowResized);
             scene.heightProperty().removeListener(windowResized);
@@ -366,58 +383,59 @@ public final class MobileFx {
     }
 
     private static final ReadOnlyObjectWrapper<AppState> appState = new ReadOnlyObjectWrapper<>(MobilePlatform.getAppState());
-    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
+    private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isSystemDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
     private static final ReadOnlyBooleanWrapper showPasswords = new ReadOnlyBooleanWrapper(MobilePlatform.isShowPasswords());
     private static final ReadOnlyDoubleWrapper fontScale = new ReadOnlyDoubleWrapper(MobilePlatform.getFontScale());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
-    // HostBridge's reports
+    // reported by HostBridge
     static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
-    static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
-    private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
+    static final ReadOnlyObjectWrapper<KeyboardOverlap> keyboard = new ReadOnlyObjectWrapper<>(KeyboardOverlap.HIDDEN);
+    private static final BooleanProperty frameCounterVisible = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
     static final String APPEARANCE_KEY = "mobilefx.appearance";
     private static boolean appearancePersisted;
     private static boolean tipsPersisted;
     // set on the FX thread, read on any
     private static volatile boolean started;
-    // the desktop's app window, FX thread only
+    // the window of the app on the desktop, FX thread only. Its scene is compared, because the size of the Stage
+    // includes the decorations
     private static Stage window;
     private static Scene scene;
     private static final InvalidationListener windowResized = observable -> landscape.set(scene != null
             ? scene.getWidth() > scene.getHeight()
             : window.getWidth() > window.getHeight());
     private static final ChangeListener<Scene> sceneChanged = (property, old, now) -> {
-        followScene(now);
+        setScene(now);
         windowResized.invalidated(property);
     };
 
-    // On the first use, which throws off the FX thread and leaves the class usable for the next use. A failed static
-    // initializer would not
+    // Runs on the first use and throws outside the FX thread. After a failed static initializer the class could not be
+    // used again, so this is a method
     private static void start() {
         if (started) {
             return;
         }
-        checkReady();
+        checkFxThread();
         started = true;
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
             MobilePlatform.addAppStateListener(AnimationClock.INSTANCE::setAppState, Runnable::run);
         }
-        // a report between the fields' first read and the listener
+        // reads the state again, since it may have changed between the initialization of the fields and the listener
         appState.set(MobilePlatform.getAppState());
         readDisplay();
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
-            Window.getWindows().addListener((ListChangeListener<Window>) change -> followWindow(change.getList()));
-            followWindow(Window.getWindows());
+            Window.getWindows().addListener((ListChangeListener<Window>) change -> useFirstStage(change.getList()));
+            useFirstStage(Window.getWindows());
         }
-        HostBridge.observe();
-        frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
-        FrameCounter.show(frameCounter.get());
+        HostBridge.startReports();
+        frameCounterVisible.addListener((property, old, on) -> FrameCounter.setVisible(on));
+        FrameCounter.setVisible(frameCounterVisible.get());
     }
 
-    // the package's own first use on the FX thread, such as a keyboard report, also starts it
+    // a first use by this package on the FX thread, such as a keyboard report, also starts it
     static {
         if (Platform.isFxApplicationThread()) {
             start();

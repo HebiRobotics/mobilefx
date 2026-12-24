@@ -15,8 +15,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Locale;
 
 /**
- * Card as Material 3's filled, outlined, and elevated cards, with the style class card. On iOS it is the rounded
- * surface of a grouped inset section. The kind is the style class outlined or elevated, none for filled.
+ * A surface that groups related content (style class "card"). The kind is filled by default, or it can be outlined or
+ * elevated, which are also style classes.
+ * <p>
+ * Similar to the cards of Material 3. On iOS it looks like the rounded surface of an inset grouped section.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -29,8 +31,8 @@ public class Card extends VBox {
 
     public Card() {
         getStyleClass().add("card");
-        // cached while the theme gives it a shadow, which would otherwise render offscreen every frame in an uncached
-        // viewport. A card cached by the app stays cached.
+        // In an uncached viewport, a shadow would be rendered offscreen on every frame. So the card is cached while the
+        // theme gives it a shadow. A card that the app caches stays cached.
         effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 
@@ -45,7 +47,7 @@ public class Card extends VBox {
     }
 
     /**
-     * The style class outlined or elevated, FILLED by default
+     * The kind of card. OUTLINED and ELEVATED add the style class "outlined" or "elevated". The default is FILLED.
      */
     public final ObjectProperty<Kind> kindProperty() {
         return kind;
@@ -73,8 +75,8 @@ public class Card extends VBox {
     };
 
     /**
-     * Fires on a tap and for a screen reader's FIRE. A card with a handler is a button with press feedback, as
-     * Compose's Card(onClick)
+     * Called on a tap and when a screen reader activates the card. A card with a handler is a button with press
+     * feedback. Similar to Card(onClick) in Compose.
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -109,7 +111,7 @@ public class Card extends VBox {
             return;
         }
         if (value) {
-            gestures = Gestures.target(this).afterTap(() -> fireEvent(new ActionEvent()));
+            gestures = Gestures.install(this).onAfterTap(() -> fireEvent(new ActionEvent()));
             setAccessibleRole(AccessibleRole.BUTTON);
         } else {
             gestures.uninstall();
@@ -118,9 +120,9 @@ public class Card extends VBox {
         }
     }
 
-    // off while held (CacheHolds)
+    // the cache is off while CacheSuspension suspends it
     void cacheShadow(Effect effect) {
-        boolean cache = effect != null && !CacheHolds.isHeld(this);
+        boolean cache = effect != null && !CacheSuspension.isSuspended(this);
         if (cache && !isCache()) {
             setCache(true);
             cachedShadow = true;

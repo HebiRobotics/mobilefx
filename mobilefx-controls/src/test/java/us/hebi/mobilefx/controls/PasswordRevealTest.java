@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -24,8 +24,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Android's Show passwords as Compose's TextObfuscationMode.System: the last typed character for 1.5 s, restarted by
- * the next, hidden by any other edit and on focus loss. iOS's secure entry the same, but not over a selection
+ * With the Android setting Show passwords, the last typed character shows for 1.5 s, like TextObfuscationMode.System in
+ * Compose. The next character restarts the time. Any other edit and losing the focus hide it. iOS does the same, except
+ * for a character typed over a selection.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -34,19 +35,19 @@ public class PasswordRevealTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void setUp() {
-        host = FxTester.runAndWait(FakeHost::install);
-        FxTester.runAndWait(() -> ControlClock.step(true));
+        host = FxTestToolkit.runAndWait(FakeHost::install);
+        FxTestToolkit.runAndWait(() -> ControlClock.setMode(ControlClock.Mode.MANUAL));
     }
 
     @AfterEach
     public void tearDown() {
-        FxTester.runAndWait(() -> {
-            ControlClock.step(false);
+        FxTestToolkit.runAndWait(() -> {
+            ControlClock.setMode(ControlClock.Mode.SYSTEM);
             host.close();
         });
     }
@@ -54,7 +55,7 @@ public class PasswordRevealTest {
     @Test
     public void showsTheLastTypedCharacterFor1500Ms() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "a");
             assertEquals("a", shown(password));
@@ -71,7 +72,7 @@ public class PasswordRevealTest {
     @Test
     public void retypingAtTheSameIndexKeepsTheTimer() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "a");
             ControlClock.advance(1_000_000_000L);
@@ -93,7 +94,7 @@ public class PasswordRevealTest {
     @Test
     public void masksAtOnceWithoutTheSetting() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(false);
             type(password, "a");
             type(password, "b");
@@ -105,7 +106,7 @@ public class PasswordRevealTest {
     public void masksAtOnceWithoutASource() throws Exception {
         // without mobilefx-host no one sets Show passwords
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             type(password, "a");
             assertEquals("•", shown(password));
         });
@@ -114,7 +115,7 @@ public class PasswordRevealTest {
     @Test
     public void iosShowsTheLastTypedButNotOverASelection() throws Exception {
         var password = show(MobileOs.IOS, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "a");
             assertEquals("a", shown(password));
@@ -132,7 +133,7 @@ public class PasswordRevealTest {
     @Test
     public void appTurnsItOff() throws Exception {
         var password = show(MobileOs.ANDROID, ".password-field { -mobile-reveal-last-typed: false; }");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "a");
             type(password, "b");
@@ -143,7 +144,7 @@ public class PasswordRevealTest {
     @Test
     public void severalCharactersAtOnceHide() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "ab");
             assertEquals("••", shown(password), "two at once");
@@ -162,7 +163,7 @@ public class PasswordRevealTest {
     @Test
     public void showsOneGrapheme() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "🇩🇪");
             assertEquals("🇩🇪", shown(password), "a flag of two code points");
@@ -180,7 +181,7 @@ public class PasswordRevealTest {
     @Test
     public void focusLossHides() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             type(password, "a");
             assertEquals("a", shown(password));
@@ -192,7 +193,7 @@ public class PasswordRevealTest {
     @Test
     public void onlyTypedInputShows() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             password.replaceSelection("a");
             assertEquals("•", shown(password), "replaceSelection");
@@ -212,7 +213,7 @@ public class PasswordRevealTest {
     @Test
     public void aNewSkinStillShows() throws Exception {
         var password = show(MobileOs.ANDROID, null);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             host.setShowPasswords(true);
             password.setSkin(new CaretTextFieldSkin(password));
             password.applyCss();
@@ -221,7 +222,7 @@ public class PasswordRevealTest {
         });
     }
 
-    // as mobilefx-host's ControlText commits what the keyboard typed
+    // same as ControlText in mobilefx-host, which commits the text typed on the keyboard
     private static void type(PasswordField password, String committed) {
         Event.fireEvent(password, new InputMethodEvent(password, password, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED,
                 List.of(), committed, -1));
@@ -233,8 +234,8 @@ public class PasswordRevealTest {
 
     // focused, beside a button that can take the focus
     private static PasswordField show(MobileOs platform, String css) throws Exception {
-        var password = FxTester.runAndWait(PasswordField::new);
-        FxTester.showScene(() -> {
+        var password = FxTestToolkit.runAndWait(PasswordField::new);
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new VBox(password, new Button("Other")), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             if (css != null) {
@@ -245,8 +246,8 @@ public class PasswordRevealTest {
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 300, 400);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             password.requestFocus();
             password.applyCss();
             assertTrue(password.isFocused());

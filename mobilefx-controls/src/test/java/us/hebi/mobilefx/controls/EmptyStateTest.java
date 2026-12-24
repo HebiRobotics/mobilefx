@@ -10,13 +10,13 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * EmptyState's factories after UIContentUnavailableConfiguration: loading() with a spinner in the icon's place,
- * search() with the search glyph and the query in the title, and an action under the text
+ * The factories of EmptyState, which follow UIContentUnavailableConfiguration: loading() with a spinner in place of the
+ * icon, search() with the search glyph and the query in the title, and an action under the text
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -25,19 +25,19 @@ public class EmptyStateTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void loadingShowsASpinnerOverItsWords() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = EmptyState.loading();
             var spinner = assertInstanceOf(ProgressIndicator.class, state.getChildren().getFirst());
             assertTrue(spinner.isIndeterminate());
             assertNull(state.getIcon());
-            assertEquals(Strings.get("empty-state.loading"), state.getTitle());
+            assertEquals(Messages.get("empty-state.loading"), state.getTitle());
 
-            // an app that edits it puts an icon in the spinner's place
+            // an icon that the app sets later replaces the spinner
             state.setIcon(Icons.REFRESH);
             assertEquals(3, state.getChildren().size());
             assertFalse(state.getChildren().stream().anyMatch(ProgressIndicator.class::isInstance));
@@ -46,23 +46,23 @@ public class EmptyStateTest {
 
     @FxTest
     public void searchNamesTheQuery() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = EmptyState.search("Gripper");
             assertEquals(Icons.SEARCH, state.getIcon());
             assertEquals(3, state.getChildren().size());
             assertTrue(state.getTitle().contains("Gripper"), state.getTitle());
-            assertEquals(Strings.get("empty-state.search.text"), state.getText());
+            assertEquals(Messages.get("empty-state.search.text"), state.getText());
 
             for (String none : new String[]{null, ""}) {
-                assertEquals(Strings.get("empty-state.search.title"), EmptyState.search(none).getTitle());
+                assertEquals(Messages.get("empty-state.search.title"), EmptyState.search(none).getTitle());
             }
         });
     }
 
-    // in a short column the title and the text were cut to a line each with an ellipsis
+    // a column that is too short must not cut the title and the text to one line each
     @FxTest
     public void aShortParentKeepsTheWrappedText() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = new EmptyState(Icons.REFRESH, "No connection to the robot on the network",
                     "The robot did not answer, check that it is on and in the same network as the phone.");
             var filler = new Region();
@@ -76,10 +76,10 @@ public class EmptyStateTest {
         });
     }
 
-    // ContentUnavailableView's actions under the description
+    // the actions are under the description, same as in ContentUnavailableView
     @FxTest
     public void actionUnderTheText() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var state = new EmptyState(Icons.REFRESH, "No connection", "The robot did not answer.");
             var retry = new Button("Try again");
             state.setAction(retry);
@@ -108,16 +108,16 @@ public class EmptyStateTest {
         });
     }
 
-    // At a larger text size a title wider than the screen takes more lines, centered as the text under it. Long enough
-    // to be wider than both screens in any system font, which is SF on macOS and narrower than Linux's
+    // At a larger text size a wide title wraps and stays centered. The title is long enough to be wider than both
+    // screens with any system font. SF on macOS is narrower than the font on Linux.
     @FxTest
     public void titleWrapsAtALargerTextSize() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var state = new EmptyState(Icons.REFRESH, "Nothing to show yet in this list of saved places", "Nothing to show yet.");
-                // as wide as the iPhone's and the S20's screens
-                var scene = new Scene(state, platform == MobileOs.IOS ? 393 : 360, 600);
-                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));
+                // as wide as the screens of the iPhone and the S20
+                var scene = new Scene(state, platform.isIos() ? 393 : 360, 600);
+                scene.setUserAgentStylesheet(FontScaleStylesheet.of(platform, 1.3));
                 state.applyCss();
                 state.layout();
                 var title = (Label) state.lookup(".title");

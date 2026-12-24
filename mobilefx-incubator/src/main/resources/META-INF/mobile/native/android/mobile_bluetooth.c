@@ -1,6 +1,6 @@
-// Android natives of MobileBluetooth and BleConnection, linked into the image. The adapter's broadcast, the scan, and
-// the connections are handled in Dalvik (DalvikBluetooth and DalvikBleConnection in the dalvik directory). They report
-// on the Bluetooth thread, which calls back into the image.
+// Android natives of MobileBluetooth and BleConnection, linked into the image. The adapter, the scan, and the
+// connections are handled in Dalvik (DalvikBluetooth.java and DalvikBleConnection.java). Both classes
+// report on the Bluetooth thread, which calls back into the image.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -32,18 +32,18 @@ static jclass dalvikBluetoothClass; // a global ref in Dalvik
 static jclass dalvikConnectionClass; // a global ref in Dalvik
 
 int mobile_bluetooth_is_available(void) {
-    return mobile_platform_call_dalvik_boolean(BLUETOOTH_CLASS, &dalvikBluetoothClass, "available",
+    return mobile_platform_call_dalvik_boolean(BLUETOOTH_CLASS, &dalvikBluetoothClass, "isAvailable",
             "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
-// The ordinal of MobileBluetooth.AdapterState, UNSUPPORTED without Dalvik
+// The ordinal of MobileBluetooth.AdapterState, UNSUPPORTED if Dalvik is not available
 int mobile_bluetooth_state(void) {
-    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "state",
+    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "getAdapterState",
             "(Landroid/content/Context;)I", mobile_platform_context());
 }
 
 int mobile_bluetooth_sdk(void) {
-    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "sdk", "()I");
+    return mobile_platform_call_dalvik_int(BLUETOOTH_CLASS, &dalvikBluetoothClass, "getSdkVersion", "()I");
 }
 
 void mobile_bluetooth_watch(OnAdapterState stateUpcall) {
@@ -57,7 +57,7 @@ void mobile_bluetooth_unwatch(void) {
             mobile_platform_context());
 }
 
-// The comma separated service UUIDs, "" for all, copied into a Dalvik string inside the call
+// Takes the service UUIDs separated by commas, or "" for all. The string is copied during the call
 void mobile_bluetooth_scan_start(OnAdapterState stateUpcall, OnScanResult resultUpcall, OnScanFailed failedUpcall,
         const char *services) {
     onAdapterState = stateUpcall;
@@ -72,8 +72,8 @@ void mobile_bluetooth_scan_stop(void) {
             mobile_platform_context());
 }
 
-// Requests are posted to the Bluetooth thread. DalvikBleConnection answers each one via nativeResult. Strings and bytes
-// are copied into Dalvik during the call
+// The requests below are posted to the Bluetooth thread, and DalvikBleConnection answers each one with nativeResult.
+// Strings and bytes are copied into Dalvik during the call
 
 void mobile_bluetooth_connect(OnConnection connectionUpcall, OnResult resultUpcall, int connection,
         const char *deviceId) {
@@ -127,13 +127,13 @@ void mobile_bluetooth_subscribe(int connection, long long request, const char *s
             (jint) notificationId, (jboolean) (on != 0));
 }
 
-// From any thread, 0 for a connection Dalvik does not have
+// From any thread. 0 if Dalvik does not have the connection
 int mobile_bluetooth_max_write_length(int connection, int withResponse) {
-    return mobile_platform_call_dalvik_int(CONNECTION_CLASS, &dalvikConnectionClass, "maxWriteLength", "(IZ)I",
+    return mobile_platform_call_dalvik_int(CONNECTION_CLASS, &dalvikConnectionClass, "getMaxWriteLength", "(IZ)I",
             (jint) connection, (jboolean) (withResponse != 0));
 }
 
-// Called by Dalvik on the Bluetooth thread from here on, so env is Dalvik's
+// The functions below are called by Dalvik on the Bluetooth thread, so env belongs to Dalvik
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBluetooth_nativeState(JNIEnv *env, jclass type,
         jint state) {
@@ -165,7 +165,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBluetooth_nat
     free(idChars);
 }
 
-// The system's reason is NULL for none
+// The reason is NULL if the system gave none
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBluetooth_nativeFailed(JNIEnv *env, jclass type,
         jint failure, jstring reason) {
     void *thread = mobile_platform_thread();
@@ -177,7 +177,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBluetooth_nat
     free(reasonChars);
 }
 
-// The system's reason is NULL for none
+// The reason is NULL if the system gave none
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection_nativeConnection(JNIEnv *env,
         jclass type, jint connection, jint code, jstring reason) {
     void *thread = mobile_platform_thread();
@@ -189,7 +189,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection
     free(reasonChars);
 }
 
-// The value is NULL for a failure, the reason NULL for none
+// The value is NULL for a failure. The reason is NULL if there is none
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection_nativeResult(JNIEnv *env, jclass type,
         jint connection, jlong request, jint code, jbyteArray value, jstring reason) {
     void *thread = mobile_platform_thread();
@@ -209,8 +209,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection
     free(bytes);
 }
 
-// Each notification of a subscribed characteristic, with the time taken first in Dalvik, goes into the connection's
-// ring without entering the image
+// Writes a notification of a subscribed characteristic into the ring of the connection without entering the image. The
+// time was taken in Dalvik when the notification arrived
 JNIEXPORT void JNICALL Java_us_hebi_mobile_bluetooth_android_DalvikBleConnection_nativeNotification(JNIEnv *env,
         jclass type, jint connection, jint packetId, jlong nanos, jbyteArray value) {
     char bytes[MOBILE_BLUETOOTH_RING_MAX_VALUE];

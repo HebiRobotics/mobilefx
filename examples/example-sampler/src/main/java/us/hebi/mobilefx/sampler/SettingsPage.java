@@ -22,21 +22,21 @@ import us.hebi.mobilefx.controls.SystemBarsPreview;
 import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
-import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
-import us.hebi.mobilefx.testing.SlowPathsOverlay;
+import us.hebi.mobilefx.sampler.Samples.SamplerPage;
+import us.hebi.mobilefx.testing.SlowPathOutlines;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * The sampler's settings as a phone's settings screen:
+ * The settings of the sampler, similar to a settings screen on a phone:
  * <ul>
- * <li>the look and the motion, as values that open their platform's choice,
- * <li>the host's frame counter and the slow path outlines ({@link SlowPathsOverlay}),
- * <li>in dev mode the test pages opened by the tests and the device scripts,
- * <li>and the app's version and what it is, with its open source licenses and the export of the pages and of this one
- * ({@link SamplerExport}).
+ * <li>the look and the motion, as rows that open the choices in the style of the platform,
+ * <li>the frame counter of the host and the outlines of the slow paths ({@link SlowPathOutlines}),
+ * <li>in dev mode the test pages that the tests and the device scripts open,
+ * <li>and the version, a description of the app, the open source licenses, and the export of all pages including this
+ * one ({@link SamplerExport}).
  * </ul>
  *
  * @author Florian Enner
@@ -48,18 +48,19 @@ final class SettingsPage extends Page {
             ObjectProperty<NavigationMode> navigation, SystemBarsPreview bars, boolean dev) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths));
+        var developer = new ListGroup("Developer", createFrameCounterRow(), ListItem.toggle("Outline slow paths", slowPaths));
         if (dev) {
-            developer.getRows().add(checks(checks));
+            developer.getRows().add(createChecksRow(checks));
         }
         developer.setFooter("Tools for checking how the app draws and behaves.");
         var appearance = new ListGroup("Appearance",
-                choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
-                choices("Theme", MobileTheme.appearanceProperty(),
+                createChoicesRow("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
+                createChoicesRow("Theme", MobileTheme.appearanceProperty(),
                         List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"));
-        // while the sampler draws Android's navigation bar: on the desktop, and on the iPhone in the Material look
-        var mode = choices("Material navigation", navigation,
+                createChoicesRow("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"));
+        // Only shown while the sampler draws the navigation bar of Android. This is the case on the desktop, and on an
+        // iPhone with the Material look.
+        var mode = createChoicesRow("Material navigation", navigation,
                 List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures");
         InvalidationListener drawn = obs -> {
             appearance.getRows().remove(mode);
@@ -69,91 +70,91 @@ final class SettingsPage extends Page {
         };
         bars.navigationBarVisibleProperty().addListener(drawn);
         drawn.invalidated(null);
-        var aboutGroup = new ListGroup("About", version(), about(), licenses(),
-                export(showcase, components, slowPaths, bars, dev));
+        var aboutGroup = new ListGroup("About", createVersionRow(), createAboutRow(), createLicensesRow(),
+                createExportRow(showcase, components, slowPaths, bars, dev));
         if (Boolean.getBoolean("mobilefx.kiosk")) {
             aboutGroup.getRows().add(ListItem.disclosure("Quit", Platform::exit));
         }
         rows = new VBox(
                 appearance,
                 new ListGroup("Motion",
-                        choices("Animations", MobileTheme.animationsProperty(), List.of(Animations.SYSTEM,
+                        createChoicesRow("Animations", MobileTheme.animationsProperty(), List.of(Animations.SYSTEM,
                                 Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
-                        choices("Material motion", MobileTheme.androidMotionProperty(),
+                        createChoicesRow("Material motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
                 aboutGroup);
-        setContent(Page.groupedScrollPane(rows));
+        setContent(Page.createGroupedScrollPane(rows));
     }
 
-    // the whole page for the export, which the scroll would cut to what shows
+    // the whole page for the export, because the scroll pane would cut it to the visible part
     VBox getRows() {
         return rows;
     }
 
-    // the values' texts in their order
-    private static <T> ListItem choices(String title, ObjectProperty<T> property, List<T> values, String... texts) {
+    // the texts have the same order as the values
+    private static <T> ListItem createChoicesRow(String title, ObjectProperty<T> property, List<T> values, String... texts) {
         return ListItem.choice(title, values, value -> texts[values.indexOf(value)], property);
     }
 
-    private static ListItem frameCounter() {
-        return ListItem.toggle("Frame counter", MobileFx.frameCounterProperty());
+    private static ListItem createFrameCounterRow() {
+        return ListItem.toggle("Frame counter", MobileFx.frameCounterVisibleProperty());
     }
 
-    // the test pages in a catalog of their own, pushed on the tab. Its rows push their pages.
-    private ListItem checks(List<SamplerPage> pages) {
+    // the test pages in a separate catalog that is pushed on the tab. The rows push the test pages.
+    private ListItem createChecksRow(List<SamplerPage> pages) {
         return ListItem.disclosure("Test pages", () -> {
-            var catalog = new Catalog("Test pages", pages);
-            catalog.setOnOpen(sample -> getShell().push(Sampler.detail(sample)));
+            var catalog = new CatalogPage("Test pages", pages);
+            catalog.setOnOpen(sample -> getShell().push(Sampler.createDetailPage(sample)));
             getShell().push(catalog);
         });
     }
 
-    // the store build's version and build number, none on the desktop outside a jar
-    private static ListItem version() {
+    // the version and the build number of the store build. The desktop has none outside of a jar.
+    private static ListItem createVersionRow() {
         var row = new ListItem();
         row.setTitle("Version");
-        row.setValue(versionText());
+        row.setValue(getVersionText());
         return row;
     }
 
-    private static String versionText() {
+    private static String getVersionText() {
         return MobilePlatform.getAppVersion()
                 .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
                 .orElse("Development build");
     }
 
-    private ListItem about() {
-        return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).message(runtimeVersions()).show(getContent()));
+    private ListItem createAboutRow() {
+        return ListItem.disclosure("About", () -> new BottomSheet("About").addMessage(Sampler.ABOUT).addMessage(getRuntimeVersions()).show(getContent()));
     }
 
-    // the JavaFX and Java versions the app runs on, Java as feature.interim.update
-    static String runtimeVersions() {
+    // the versions of JavaFX and Java that the app runs on, with Java as feature.interim.update
+    static String getRuntimeVersions() {
         var lines = new ArrayList<String>();
         String javaFx = System.getProperty("javafx.runtime.version");
         if (javaFx != null) {
-            lines.add("JavaFX " + withoutBuild(javaFx));
+            lines.add("JavaFX " + removeBuild(javaFx));
         }
         var java = Runtime.version();
         lines.add("Java " + java.feature() + "." + java.interim() + "." + java.update());
         return String.join("\n", lines);
     }
 
-    private static String withoutBuild(String version) {
+    private static String removeBuild(String version) {
         int build = version.indexOf('+');
         return build < 0 ? version : version.substring(0, build);
     }
 
-    // the library's licenses, then the sampler's
-    private ListItem licenses() {
+    // the licenses of the library, followed by the ones of the sampler
+    private ListItem createLicensesRow() {
         return ListItem.disclosure("Open source licenses", () -> {
-            var page = new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics");
-            page.getLicenses().addAll(SamplerLicenses.chartFx());
+            var page = new LicensesPage("MobileFX Sampler", getVersionText(), "© 2026 HEBI Robotics");
+            page.getLicenses().addAll(SamplerLicenses.getAll());
             getShell().push(page);
         });
     }
 
-    private ListItem export(Shell.Tab showcase, Shell.Tab components, BooleanProperty slowPaths,
+    private ListItem createExportRow(Shell.Tab showcase, Shell.Tab components, BooleanProperty slowPaths,
             SystemBarsPreview bars, boolean dev) {
         return ListItem.disclosure("Export pages...",
                 () -> SamplerExport.showSheet(getContent(), showcase, components, slowPaths, bars, dev));
@@ -161,7 +162,7 @@ final class SettingsPage extends Page {
 
     private final VBox rows;
 
-    // HEBI's brand color
+    // the brand color of HEBI
     static final Color FIELD_ORANGE = Color.web("#E96E38");
 
 }

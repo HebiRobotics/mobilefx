@@ -40,24 +40,25 @@ import us.hebi.mobilefx.controls.TopAppBar;
 final class RowsAndFieldsPage {
 
     static Region create() {
-        var page = new VBox(titleGraphics(), formFields(), listItems(), scopedScheme());
+        var page = new VBox(createTitleGraphics(), createFormFields(), createListItems(), createScopedScheme());
         return page;
     }
 
-    // Pushed pages: a graphic before the title, a graphic in place of an empty title, a switch that turns the bar
-    // contextual and hides the graphic, and a subtitle below a large title that collapses into the bar's subtitle.
-    private static Region titleGraphics() {
+    // Pushes pages with a graphic before the title, with a graphic instead of the title, with a switch that makes the
+    // bar contextual and hides the graphic, and with a subtitle below a large title. The subtitle collapses into the
+    // bar.
+    private static Region createTitleGraphics() {
         var withTitle = new Button("Graphic and title");
         withTitle.setOnAction(event -> {
-            var avatar = SamplerPages.avatar("Tready");
+            var avatar = SampleLayouts.createAvatar("Tready");
             avatar.setSize(Avatar.Size.SMALL);
-            var page = pushedPage("Title", "Row 1", "Row 2", "Row 3");
+            var page = createPushedPage("Title", "Row 1", "Row 2", "Row 3");
             page.getTopAppBar().setTitleGraphic(avatar);
             Shell.of(withTitle).push(page);
         });
         var withoutTitle = new Button("Graphic, no title");
         withoutTitle.setOnAction(event -> {
-            var page = pushedPage("", "Row 1", "Row 2", "Row 3");
+            var page = createPushedPage("", "Row 1", "Row 2", "Row 3");
             var view = new SegmentedControl("Modules", "Groups");
             view.setSelectedIndex(0);
             page.getTopAppBar().setTitleGraphic(view);
@@ -67,7 +68,7 @@ final class RowsAndFieldsPage {
         selection.setOnAction(event -> {
             var selecting = new Switch();
             var row = ListItem.control("Select", selecting);
-            var page = new Page("Modules", SamplerPages.column(row));
+            var page = new Page("Modules", SampleLayouts.createColumn(row));
             var bar = page.getTopAppBar();
             bar.setTitleGraphic(Icons.CHECK.create());
             selecting.selectedProperty().addListener((obs, was, on) -> {
@@ -85,16 +86,16 @@ final class RowsAndFieldsPage {
                 row.setTitle("Module " + i);
                 rows.getChildren().add(row);
             }
-            var page = new Page("Modules", Page.scrollPane(rows));
+            var page = new Page("Modules", Page.createScrollPane(rows));
             page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSubtitle("20 online");
             Shell.of(subtitled).push(page);
         });
-        return section("TopAppBar title graphic and subtitle",
-                SamplerPages.column(SamplerPages.flow(withTitle, withoutTitle, selection, subtitled)));
+        return createSection("TopAppBar title graphic and subtitle",
+                SampleLayouts.createColumn(SampleLayouts.createFlow(withTitle, withoutTitle, selection, subtitled)));
     }
 
-    private static Page pushedPage(String title, String... rows) {
+    private static Page createPushedPage(String title, String... rows) {
         var list = new VBox();
         for (String text : rows) {
             var row = new ListItem();
@@ -106,18 +107,18 @@ final class RowsAndFieldsPage {
         return new Page(title, list);
     }
 
-    private static Region formFields() {
+    private static Region createFormFields() {
         var address = new FormField("Address", "");
         address.setPromptText("10.0.0.1");
-        return section("FormField, with a placeholder and without", SamplerPages.column(address, new FormField("Name", "")));
+        return createSection("FormField, with a placeholder and without", SampleLayouts.createColumn(address, new FormField("Name", "")));
     }
 
-    private static Region listItems() {
+    private static Region createListItems() {
         var update = new ListItem();
         update.setTitle("Update");
         update.setSubtitle("A progress bar as the content");
         update.setContent(new ProgressBar(0.4));
-        var modules = TextRole.CAPTION_1.label("7 of 10 modules");
+        var modules = TextRole.CAPTION_1.createLabel("7 of 10 modules");
         modules.getStyleClass().add(Styles.TEXT_MUTED);
         var two = new ListItem();
         two.setTitle("Firmware");
@@ -135,28 +136,29 @@ final class RowsAndFieldsPage {
         volume.setOnAction(event -> Sampler.log("sampler: tapped Volume"));
         var speed = ListItem.control("Speed", new Slider(0, 100, 60));
         speed.setOnAction(event -> Sampler.log("sampler: tapped Speed"));
-        return section("ListItem content and trailing", new VBox(update, two, range, wifi, volume, speed));
+        return createSection("ListItem content and trailing", new VBox(update, two, range, wifi, volume, speed));
     }
 
-    // the same row in a dark-scheme container and outside it, each with overlays in the scheme of where they come from
-    private static Region scopedScheme() {
-        var dark = new Card(Card.Kind.FILLED, schemeRow("In a dark container"));
+    // the same row inside and outside of a dark-scheme container. The overlays use the scheme of the button that opens
+    // them.
+    private static Region createScopedScheme() {
+        var dark = new Card(Card.Kind.FILLED, createSchemeRow("In a dark container"));
         dark.getStyleClass().add(Styles.DARK_SCHEME);
-        return section("Scoped scheme", new VBox(SamplerPages.column(dark), SamplerPages.column(schemeRow("Outside"))));
+        return createSection("Scoped scheme", new VBox(SampleLayouts.createColumn(dark), SampleLayouts.createColumn(createSchemeRow("Outside"))));
     }
 
-    private static Node[] schemeRow(String text) {
+    private static Node[] createSchemeRow(String text) {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Rename"), new MenuItem("Delete"));
         var sheet = new Button("Sheet");
-        sheet.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(sheet));
+        sheet.setOnAction(event -> new BottomSheet("Sheet").addMessage("In the scheme of its button.").show(sheet));
         var snackbar = new Button("Snackbar");
         snackbar.setOnAction(event -> Snackbar.show(snackbar, "In the scheme of its button"));
         var label = new Label(text);
         label.getStyleClass().add(Styles.TEXT_MUTED);
-        return new Node[]{label, SamplerPages.flow(menu, sheet, snackbar)};
+        return new Node[]{label, SampleLayouts.createFlow(menu, sheet, snackbar)};
     }
 
-    private static Region section(String header, Node body) {
+    private static Region createSection(String header, Node body) {
         return new VBox(new ListSection(header), body);
     }
 

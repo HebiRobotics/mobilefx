@@ -23,7 +23,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.Fling;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Item widths on the keylines of a 393 px wide carousel with the theme's 186 px items, 56 px small
- * ones and 8 px between them (multi-browse: 186, 135, 56), the snap after a release, vertical drags
- * left to the page, a button in an item that a drag cancels, keys and a sideways wheel that step an item,
- * and jumps under reduced motion. A release snaps by the speed of the finger's samples and uncontained items
- * go on as far as a page of the platform, with the skin's clock the test's.
+ * Tests a carousel that is 393 px wide with the 186 px items of the theme, 56 px small items, and 8 px between them
+ * (multi-browse: 186, 135, 56). A release snaps by the speed of the touch samples, and uncontained items glide as far
+ * as a page of the platform. The tests set the clock of the skin.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -45,13 +43,13 @@ public class CarouselTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void multiBrowseKeylines() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
                 layOut(platform, carousel);
                 assertEquals(List.of(186.0, 135.0, 56.0), widths(carousel), platform.name());
@@ -70,10 +68,11 @@ public class CarouselTest {
 
     @FxTest
     public void widthsBetweenKeylines() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
             layOut(MobileOs.ANDROID, carousel);
-            // half an item, held: each item halfway to the next keyline, the first one toward the small one past the start
+            // held after half an item, so each item is halfway to the next keyline, and the first one halfway to the
+            // small one past the start
             fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 280, 50);
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 280 - 97, 50);
@@ -86,10 +85,10 @@ public class CarouselTest {
         });
     }
 
-    // a picture wider than the item takes the width of a large one, whatever the keylines show of it, on the item's color
+    // a picture is as wide as a large item, however much of it the keylines show, on the color of the item
     @FxTest
     public void imageRegionTakesTheItemsWidth() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var carousel = new Carousel();
             for (int i = 0; i < 8; i++) {
                 var picture = new ImageRegion(new WritableImage(1200, 800));
@@ -112,7 +111,7 @@ public class CarouselTest {
 
     @FxTest
     public void heroAndUncontained() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var hero = carousel(Carousel.Layout.HERO);
             layOut(MobileOs.ANDROID, hero);
             assertEquals(List.of(329.0, 56.0), widths(hero));
@@ -127,7 +126,7 @@ public class CarouselTest {
     @FxTest
     public void snapsAfterRelease() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var carousel = FxTester.runAndWait(() -> {
+            var carousel = FxTestToolkit.runAndWait(() -> {
                 var created = carousel(Carousel.Layout.MULTI_BROWSE);
                 layOut(platform, created);
                 // a third of an item from where the drag started, held still: back to the first
@@ -136,8 +135,8 @@ public class CarouselTest {
                 fire(created, MouseEvent.MOUSE_DRAGGED, 225, 50);
                 return created;
             });
-            FxTester.advance(Duration.millis(150));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.advance(Duration.millis(150));
+            FxTestToolkit.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 225, 50);
                 assertEquals(0, carousel.getSelectedIndex(), platform.name());
                 assertEquals(0, left(carousel, 0), platform.name());
@@ -146,12 +145,12 @@ public class CarouselTest {
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 160, 50);
             });
-            FxTester.advance(Duration.millis(150));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.advance(Duration.millis(150));
+            FxTestToolkit.runAndWait(() -> {
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
                 assertEquals(1, carousel.getSelectedIndex(), platform.name());
                 assertEquals(0, left(carousel, 1), platform.name());
-                // a quick flick past the middle goes on to the next one, and only that one, also without a speed
+                // a quick flick past the middle goes on by exactly one item, even without a speed
                 fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 170, 50);
@@ -163,8 +162,8 @@ public class CarouselTest {
     }
 
     @FxTest
-    public void buttonInAnItemLetsGo() throws Exception {
-        FxTester.runAndWait(() -> {
+    public void buttonInAnItemTapsButNotAfterADrag() throws Exception {
+        FxTestToolkit.runAndWait(() -> {
             var taps = new AtomicInteger();
             var button = new Button("Open");
             button.setOnAction(event -> taps.incrementAndGet());
@@ -187,11 +186,11 @@ public class CarouselTest {
 
     @FxTest
     public void panInAnItemKeepsTheDrag() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plot = new Region();
             plot.setPrefSize(100, 100);
             var pans = new ArrayList<Gestures.Pan>();
-            Gestures.area(plot).onPan(pans::add);
+            Gestures.installUnstyled(plot).onPan(pans::add);
             var item = new StackPane(plot);
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
             carousel.getItems().set(0, item);
@@ -213,10 +212,10 @@ public class CarouselTest {
 
     @FxTest
     public void pressOnAPanCatchesAMovingCarousel() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var plot = new Region();
             plot.setPrefSize(100, 100);
-            Gestures.area(plot).onPan(pan -> {});
+            Gestures.installUnstyled(plot).onPan(pan -> {});
             var item = new StackPane(plot);
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
             carousel.getItems().set(0, item);
@@ -227,7 +226,7 @@ public class CarouselTest {
             fire(plot, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
             carousel.layout();
             var caught = widths(carousel);
-            FxTester.advance(Duration.millis(50));
+            FxTestToolkit.advance(Duration.millis(50));
             carousel.layout();
             assertEquals(caught, widths(carousel), "held where the press caught it");
             fire(plot, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
@@ -237,18 +236,18 @@ public class CarouselTest {
     // as in a UIScrollView, see ScrollingTest
     @FxTest
     public void restedPressStaysWithAButtonOnIos() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (long restMillis : new long[]{50, 120}) {
                     String name = platform + " after " + restMillis + " ms";
-                    boolean kept = platform == MobileOs.IOS && restMillis == 120;
+                    boolean kept = platform.isIos() && restMillis == 120;
                     var taps = new AtomicInteger();
                     var button = new Button("Open");
                     button.setOnAction(event -> taps.incrementAndGet());
                     var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
                     carousel.getItems().set(0, new StackPane(button));
                     layOut(platform, carousel);
-                    // the skin's motion comes with the second pass
+                    // the second pass sets the motion of the skin
                     carousel.applyCss();
                     long[] nanos = new long[1];
                     ((CarouselSkin) carousel.getSkin()).nanoTime = () -> nanos[0];
@@ -269,32 +268,32 @@ public class CarouselTest {
 
     @FxTest
     public void springsOntoTheItem() throws Exception {
-        var carousel = FxTester.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
-        FxTester.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
-        FxTester.runAndWait(() -> {
+        var carousel = FxTestToolkit.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
+        FxTestToolkit.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
+        FxTestToolkit.runAndWait(() -> {
             fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
-            FxTester.advance(Duration.millis(16));
+            FxTestToolkit.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
-            FxTester.advance(Duration.millis(16));
+            FxTestToolkit.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_DRAGGED, 270, 50);
-            FxTester.advance(Duration.millis(16));
+            FxTestToolkit.advance(Duration.millis(16));
             fire(carousel, MouseEvent.MOUSE_RELEASED, 270, 50);
             assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 1));
-        FxTester.runAndWait(() -> assertEquals(0, left(carousel, 1), 0.5));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> carousel.getSelectedIndex() == 1));
+        FxTestToolkit.runAndWait(() -> assertEquals(0, left(carousel, 1), 0.5));
     }
 
     @FxTest
     public void reducedMotionJumps() throws Exception {
-        var carousel = FxTester.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
-        FxTester.showScene(() -> scene(MobileOs.ANDROID, new StackPane(carousel)), 393, 400);
-        FxTester.runAndWait(() -> {
+        var carousel = FxTestToolkit.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
+        FxTestToolkit.showScene(() -> scene(MobileOs.ANDROID, new StackPane(carousel)), 393, 400);
+        FxTestToolkit.runAndWait(() -> {
             carousel.setSelectedIndex(2);
             assertEquals(337, left(carousel, 2), 0.5, "on its way");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> left(carousel, 2) == 0));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> left(carousel, 2) == 0));
+        FxTestToolkit.runAndWait(() -> {
             carousel.getScene().getPreferences().setReducedMotion(true);
             carousel.setSelectedIndex(4);
             assertEquals(List.of(56.0, 186.0, 135.0), widths(carousel));
@@ -304,7 +303,7 @@ public class CarouselTest {
     // cached at rest, not while a finger, a spring or a glide moves them, as each frame would rebuild the caches
     @FxTest
     public void cachedAtRest() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
                 layOut(platform, carousel, true);
@@ -313,12 +312,12 @@ public class CarouselTest {
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
                 fire(carousel, MouseEvent.MOUSE_DRAGGED, 160, 50);
                 assertEquals(List.of(false), cached(carousel), platform + " under the finger");
-                FxTester.advance(Duration.millis(150));
+                FxTestToolkit.advance(Duration.millis(150));
                 fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
-                FxTester.advance(Duration.millis(32));
+                FxTestToolkit.advance(Duration.millis(32));
                 assertEquals(0, carousel.getSelectedIndex(), platform + " still moving");
                 assertEquals(List.of(false), cached(carousel), platform + " on its way");
-                FxTester.advance(Duration.seconds(2));
+                FxTestToolkit.advance(Duration.seconds(2));
                 assertEquals(1, carousel.getSelectedIndex(), platform.name());
                 assertEquals(List.of(true), cached(carousel), platform + " come to rest");
 
@@ -330,7 +329,7 @@ public class CarouselTest {
                 fire(jumping, MouseEvent.MOUSE_DRAGGED, 160, 50);
                 assertEquals(List.of(false), cached(jumping), platform + " under the finger");
                 fire(jumping, MouseEvent.MOUSE_RELEASED, 160, 50);
-                FxTester.advance(Duration.millis(100));
+                FxTestToolkit.advance(Duration.millis(100));
                 assertEquals(List.of(true), cached(jumping), platform + " jumped");
 
                 // a glide that the end stops
@@ -343,7 +342,7 @@ public class CarouselTest {
                 assertEquals(List.of(false), cached(atTheEnd), platform + " gliding");
                 glide.interpolate(0.5);
                 assertEquals(Animation.Status.STOPPED, glide.getStatus(), platform + " is over at the end");
-                FxTester.advance(Duration.millis(100));
+                FxTestToolkit.advance(Duration.millis(100));
                 assertEquals(List.of(true), cached(atTheEnd), platform + " at the end");
             }
         });
@@ -352,7 +351,7 @@ public class CarouselTest {
     // at rest the item in view caches at once and the others on screen one per frame, so that no frame builds them all
     @FxTest
     public void cachesOneItemPerFrameAtRest() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
                 layOut(platform, carousel);
@@ -366,10 +365,10 @@ public class CarouselTest {
                 assertTrue(items(carousel).get(1).isCache(), platform + " in view");
                 int waiting = onScreen.size() - 1;
                 assertEquals(waiting, uncached(onScreen), platform + " at rest");
-                FxTester.advance(FRAME);
+                FxTestToolkit.advance(FRAME);
                 assertEquals(waiting, uncached(onScreen), platform + " in the frame that draws the item in view");
                 while (waiting > 0) {
-                    FxTester.advance(FRAME);
+                    FxTestToolkit.advance(FRAME);
                     assertEquals(--waiting, uncached(onScreen), platform + " a frame later");
                 }
                 assertEquals(List.of(true), cached(carousel), platform.name());
@@ -379,7 +378,7 @@ public class CarouselTest {
 
     @FxTest
     public void keysAndASidewaysWheelStepAnItem() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
             layOut(MobileOs.ANDROID, carousel);
             key(carousel, KeyCode.RIGHT);
@@ -403,66 +402,66 @@ public class CarouselTest {
 
     @FxTest
     public void keysStepFromWhereItIsHeading() throws Exception {
-        var carousel = FxTester.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
-        FxTester.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        var carousel = FxTestToolkit.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
+        FxTestToolkit.showScene(() -> scene(MobileOs.IOS, new StackPane(carousel)), 393, 400);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             key(carousel, KeyCode.RIGHT);
             key(carousel, KeyCode.RIGHT);
             assertEquals(0, carousel.getSelectedIndex(), "still moving");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> carousel.getSelectedIndex() == 2));
-        FxTester.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> carousel.getSelectedIndex() == 2));
+        FxTestToolkit.runAndWait(() -> assertEquals(0, left(carousel, 2), 0.5));
     }
 
     @FxTest
     public void verticalDragsGoToThePage() throws Exception {
-        var carousel = FxTester.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
-        var scroll = FxTester.runAndWait(() -> {
+        var carousel = FxTestToolkit.runAndWait(() -> carousel(Carousel.Layout.MULTI_BROWSE));
+        var scroll = FxTestToolkit.runAndWait(() -> {
             var filler = new Region();
             filler.setPrefHeight(2000);
             var created = new ScrollPane(new VBox(carousel, filler));
             created.setFitToWidth(true);
             layOut(MobileOs.IOS, created);
-            Scrolling.install(created);
+            FingerScroller.install(created);
             return created;
         });
-        var item = FxTester.runAndWait(() -> items(carousel).get(1));
-        var before = FxTester.runAndWait(() -> widths(carousel));
-        FxTester.runAndWait(() -> {
+        var item = FxTestToolkit.runAndWait(() -> items(carousel).get(1));
+        var before = FxTestToolkit.runAndWait(() -> widths(carousel));
+        FxTestToolkit.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_PRESSED, 250, 100);
             for (double y = 95; y >= 20; y -= 5) {
                 fire(item, MouseEvent.MOUSE_DRAGGED, 252, y);
             }
         });
         // held still, so neither flings
-        FxTester.advance(Duration.millis(150));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.advance(Duration.millis(150));
+        FxTestToolkit.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 252, 20);
-            assertTrue(Scrolling.getOffset(scroll) > 50, "the page scrolled");
+            assertTrue(Scrolling.getVerticalOffset(scroll) > 50, "the page scrolled");
             assertEquals(0, carousel.getSelectedIndex());
             assertEquals(before, widths(carousel), "the carousel stayed");
 
-            // sideways it is the carousel's, and the page forgets the press
+            // a sideways drag belongs to the carousel, and the page forgets the press
             scroll.setVvalue(0);
             fire(item, MouseEvent.MOUSE_PRESSED, 250, 100);
             for (double x = 240; x >= 40; x -= 10) {
                 fire(item, MouseEvent.MOUSE_DRAGGED, x, 103);
             }
         });
-        FxTester.advance(Duration.millis(150));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.advance(Duration.millis(150));
+        FxTestToolkit.runAndWait(() -> {
             fire(item, MouseEvent.MOUSE_RELEASED, 40, 103);
             assertEquals(0, scroll.getVvalue());
             assertEquals(1, carousel.getSelectedIndex());
         });
     }
 
-    // a paged scroll view goes to where 0.099 s at the speed of the release end, CarouselSnapHelper on in the
-    // direction of a fling of 50 dp/s or more
+    // A paged scroll view goes to the page that it would reach in 0.099 s at the speed of the release.
+    // CarouselSnapHelper goes on in the direction of a fling of 50 dp/s or more.
     @FxTest
     public void snapsByTheSpeedOfTheRelease() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (double[] release : releases(platform)) {
                     var carousel = snapping(platform);
@@ -473,10 +472,10 @@ public class CarouselTest {
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
-    public void queuedDragsSnapAsOneAFrame() throws Exception {
-        FxTester.runAndWait(() -> {
+    public void snapsTheSameWhenThreeDragsArriveInOneFrame() throws Exception {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (double[] release : releases(platform)) {
                     for (long gapNanos : new long[]{0, 20_000}) {
@@ -492,7 +491,7 @@ public class CarouselTest {
 
     @FxTest
     public void snapsAtTheSpeedOfTheSystemsSamples() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 double[] slow = releases(platform)[0];
                 double[] fast = releases(platform)[1];
@@ -503,7 +502,7 @@ public class CarouselTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
+                    SystemServices.setSystemTouchSamples(() -> touch[0]);
                     var carousel = snapping(platform);
                     touch[0] = sampled(fast[0], (int) fast[1], 0);
                     flick(carousel, fast[0], (int) fast[1], (int) fast[1], 0);
@@ -521,40 +520,42 @@ public class CarouselTest {
                     flick(rested, fast[0], (int) fast[1], 1, 0);
                     assertEquals(0, rested.getSelectedIndex(), platform + " after a rest");
 
-                    // a finger that went down since is not the one of this release, which leaves the handlers' times
+                    // another finger went down since, so its samples are not from this release and the times of the
+                    // handlers count
                     var pressedAgain = snapping(platform);
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     flick(pressedAgain, fast[0], (int) fast[1], 1, 0);
                     assertEquals(1, pressedAgain.getSelectedIndex(), platform + " with another finger down");
                 } finally {
-                    MobileTheme.Host.setSystemTouch(null);
+                    SystemServices.setSystemTouchSamples(null);
                 }
             }
         });
     }
 
-    // as a page of the platform, see ScrollingTest: from 1000 px/s UIScrollView's decay goes 494.5 px in 2.30 s
-    // and OverScroller's spline 194.3 px in 0.555 s. The glide is played by hand.
+    // The same distance as a page of the platform, see ScrollingTest. From 1000 px/s the decay of UIScrollView goes
+    // 494.5 px in 2.30 s, and the spline of OverScroller 194.3 px in 0.555 s. The test steps the glide by hand.
     @FxTest
     public void uncontainedGlidesAsFarAsAPage() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                Fling page = platform == MobileOs.IOS ? Motion.SCROLL_DECAY : Motion.SCROLL_SPLINE;
+                Fling page = platform.isIos() ? Motion.SCROLL_DECAY : Motion.SCROLL_SPLINE;
                 var carousel = carousel(Carousel.Layout.UNCONTAINED);
                 layOut(platform, carousel, true);
                 carousel.applyCss();
                 var glide = ((CarouselSkin) carousel.getSkin()).glide;
                 flick(carousel, 1000, 18, 1, 0);
                 assertEquals(Animation.Status.RUNNING, glide.getStatus(), platform.name());
-                assertEquals(page.seconds(page.distance(1000)), glide.getCycleDuration().toSeconds(), 0.001, platform.name());
+                assertEquals(page.computeDuration(page.computeDistance(1000)), glide.getCycleDuration().toSeconds(), 0.001, platform.name());
                 double released = scrolled(carousel);
                 assertTrue(released > 100, platform + " scrolled under the finger: " + released);
                 glide.interpolate(1);
                 // the items lie on whole pixels
-                assertEquals(released + page.distance(1000), scrolled(carousel), 1, platform.name());
+                assertEquals(released + page.computeDistance(1000), scrolled(carousel), 1, platform.name());
                 glide.stop();
 
-                // 215 px before the end at 3000 px/s, which would go on 1494 and 1309 px: the end stops it
+                // A release at 3000 px/s, 215 px before the end. It would go on for 1494 px on iOS and 1309 px on
+                // Android, but the end stops it.
                 var atTheEnd = carousel(Carousel.Layout.UNCONTAINED);
                 layOut(platform, atTheEnd, true);
                 atTheEnd.applyCss();
@@ -570,13 +571,13 @@ public class CarouselTest {
         });
     }
 
-    // An uncontained UICollectionView is a UIScrollView, which flings from Flutter's 100 pt/s (Motion.SCROLL_DECAY_MIN),
-    // a RecyclerView from ViewConfiguration's 50 dp/s
+    // An uncontained UICollectionView is a UIScrollView, which flings from 100 pt/s (from Flutter,
+    // Motion.SCROLL_DECAY_MIN). A RecyclerView flings from 50 dp/s (ViewConfiguration).
     @FxTest
     public void uncontainedGlidesFromThePagesSpeed() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
-                double[] speeds = platform == MobileOs.IOS ? new double[]{80, 350} : new double[]{45, 60};
+                double[] speeds = platform.isIos() ? new double[]{80, 350} : new double[]{45, 60};
                 for (double speed : speeds) {
                     var carousel = carousel(Carousel.Layout.UNCONTAINED);
                     layOut(platform, carousel, true);
@@ -593,13 +594,13 @@ public class CarouselTest {
     }
 
     /**
-     * Releases 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
-     * middle, and a tenth of an item on Android
+     * Releases about 0.3 of an item from the first one on iOS, where a speed of 400 px/s takes the projection past the
+     * middle, and about a tenth of an item from it on Android
      *
-     * @return [px/s, drags of 8 ms, the item it comes to rest on] below and above the platform's speed
+     * @return [px/s, drags of 8 ms, the item it comes to rest on] below and above the speed for the next item
      */
     private static double[][] releases(MobileOs platform) {
-        return platform == MobileOs.IOS
+        return platform.isIos()
                 ? new double[][]{{300, 28, 0}, {520, 16, 1}}
                 : new double[][]{{45, 60, 0}, {120, 30, 1}};
     }
@@ -608,7 +609,7 @@ public class CarouselTest {
     private static Carousel snapping(MobileOs platform) {
         var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
         layOut(platform, carousel);
-        // the skin's motion comes with the second pass
+        // the second pass sets the motion of the skin
         carousel.applyCss();
         return carousel;
     }
@@ -617,8 +618,8 @@ public class CarouselTest {
      * Presses the carousel and drags it at a steady speed, which the screen reports every 8 ms, then lifts
      * with the last drag
      *
-     * @param pixelsPerSecond of the items toward the end, so of a finger that moves to the left
-     * @param batch           drags that the skin handles together, when the last of them happens
+     * @param pixelsPerSecond speed of the finger to the left, which moves the items toward the end
+     * @param batch           number of drags that the skin handles together, at the time of the last one
      * @param gapNanos        between the drags of a batch
      */
     private static void flick(Carousel carousel, double pixelsPerSecond, int drags, int batch, long gapNanos) {
@@ -640,7 +641,7 @@ public class CarouselTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #flick}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #flick}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -656,7 +657,7 @@ public class CarouselTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // [px] that uncontained items of 186 px and 8 px between them are scrolled, by the first one that shows
+    // [px] how far uncontained items of 186 px with gaps of 8 px are scrolled, from the first visible item
     private static double scrolled(Carousel carousel) {
         var items = items(carousel);
         for (int i = 0; i < items.size(); i++) {
@@ -773,7 +774,7 @@ public class CarouselTest {
     private static final long TOUCH_NANOS = 8_000_000;
     // [scene px] where a flick starts
     private static final double FINGER = 350;
-    // the system's clock for touches when the finger went down, which is not the skin's
+    // [ns] when the finger went down, on the touch clock of the system, which is not the clock of the skin
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
 
 }

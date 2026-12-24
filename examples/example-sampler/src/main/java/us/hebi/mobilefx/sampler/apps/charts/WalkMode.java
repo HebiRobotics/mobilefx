@@ -16,11 +16,12 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.addZoomer;
-import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.card;
-import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.labels;
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createCard;
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createLabelFormatter;
 
 /**
- * The Live Charts' walk mode: a random walk of 1M points streaming at up to 500 kHz, zoomable down to single samples
+ * The random walk mode of the Live Charts. The chart shows 1M points that stream at up to 500 kHz, and it can be zoomed
+ * down to single samples.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -29,7 +30,7 @@ final class WalkMode extends ChartMode {
 
     WalkMode() {
         var x = new DefaultNumericAxis("Sample", null);
-        x.setTickLabelFormatter(labels(WalkMode::formatSampleIndex));
+        x.setTickLabelFormatter(createLabelFormatter(WalkMode::formatSampleIndex));
         var y = new DefaultNumericAxis("Value", null);
         y.setAutoRangePadding(0.08);
         chart = new XYChart(x, y);
@@ -37,7 +38,7 @@ final class WalkMode extends ChartMode {
         chart.getRenderers().setAll(new MinMaxLineRenderer(data));
         zoomer = addZoomer(chart, AxisMode.XY);
 
-        card = card(chart);
+        card = createCard(chart);
         chart.getStyleClass().add("walk-chart");
 
         ratePicker.setMaxWidth(Double.MAX_VALUE);

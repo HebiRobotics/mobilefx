@@ -18,10 +18,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
 /**
- * The app in its store: the system's review prompt (SKStoreReviewController on iOS, Play In-App
- * Review on Android) and the app's store page. Neither system tells the app whether
- * the prompt showed or whether the user wrote a review. On iOS the App Store id of the app comes from the
- * build property mobile.app.appStoreId, the number in the app's App Store URL.
+ * Shows the review prompt of the system and opens the store page of the app. iOS and Android don't tell the app whether
+ * the prompt was shown or whether the user wrote a review.
+ * <p>
+ * On iOS the store page needs the build property mobile.app.appStoreId, which is the number in the App Store URL of the
+ * app.
+ * <p>
+ * This uses SKStoreReviewController on iOS and Play In-App Review on Android.
  *
  * @author Florian Enner
  * @since 02 Dec 2026
@@ -29,23 +32,28 @@ import java.util.regex.Pattern;
 public final class MobileStore {
 
     /**
-     * @return whether requestReview can ask the system: with the Play Store installed on Android,
-     * always on iOS, and never on the desktop
+     * @return whether requestReview can ask the system. Android needs the Play Store. Always true on iOS and false on
+     * the desktop.
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * Asks the system to show its review prompt over the app, from any thread. The system decides
-     * whether the prompt shows: iOS at most three times a year, and Play by its own quota. On
-     * Android it shows only in a build installed from Play. On iOS it always shows in a build run
-     * from Xcode, and never in TestFlight.
+     * Asks the system to show the review prompt over the app, from any thread. The system decides whether it is shown:
+     * <ul>
+     * <li>Android: only in builds that were installed from Play, and limited by a quota of Play</li>
+     * <li>iOS: at most three times a year. Builds that run from Xcode always show it, and TestFlight builds never
+     * do.</li>
+     * </ul>
+     * The future fails with a MobileServiceException:
+     * <ul>
+     * <li>UNAVAILABLE on the desktop</li>
+     * <li>FAILED if the app has no activity or scene in front, or if the review service of Play fails</li>
+     * </ul>
      *
-     * @return completed on the host's main thread once the system handled the request. Completion does
-     * not mean that the prompt showed or a review was written, since both systems hide that. Fails with a
-     * MobileServiceException of reason UNAVAILABLE at once on the desktop, and of reason FAILED when
-     * the app has no activity or scene in front or Play's review service fails
+     * @return completed on the main thread of the host once the system has handled the request. This does not mean that
+     * the prompt was shown or that a review was written.
      */
     public static CompletableFuture<Void> requestReview() {
         CompletableFuture<Void> result = new CompletableFuture<>();
@@ -58,25 +66,28 @@ public final class MobileStore {
             throw t;
         }
         if (asked == 0) {
-            reviewDone(request, new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, UNAVAILABLE));
+            completeReview(request, new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, UNAVAILABLE));
         }
         return result;
     }
 
     /**
-     * Asks the system to open the app's store page, from any thread, and returns at once: the Play
-     * Store's on Android, its web page when the phone has no Play Store, and the App Store's review page
-     * on iOS. On the desktop the browser shows the App Store's page when mobile.app.appStoreId is set.
-     * A page that does not open is logged, as in MobilePlatform.openUrl.
+     * Opens the store page of the app, from any thread. The call returns immediately, and a page that does not open is
+     * logged, same as in MobilePlatform.openUrl.
+     * <ul>
+     * <li>Android: the page in the Play Store, or the web page if the phone has no Play Store</li>
+     * <li>iOS: the review page in the App Store</li>
+     * <li>Desktop: the web page of the App Store, if mobile.app.appStoreId is set</li>
+     * </ul>
      *
-     * @throws IllegalStateException on iOS without a numeric mobile.app.appStoreId
+     * @throws IllegalStateException on iOS if mobile.app.appStoreId is missing or not a number
      */
     public static void openStoreListing() {
         if (MobilePlatform.isAndroid()) {
             openStoreListing0();
             return;
         }
-        String id = appStoreId();
+        String id = getAppStoreId();
         if (MobilePlatform.isIos()) {
             if (id == null) {
                 throw new IllegalStateException(NO_APP_STORE_ID);
@@ -87,13 +98,13 @@ public final class MobileStore {
         }
     }
 
-    // null without a numeric id
-    static String appStoreId() {
+    // null if the id is missing or not a number
+    static String getAppStoreId() {
         String id = System.getProperty(APP_STORE_ID, "");
         return DIGITS.matcher(id).matches() ? id : null;
     }
 
-    private static void reviewDone(long request, MobileServiceException error) {
+    private static void completeReview(long request, MobileServiceException error) {
         CompletableFuture<Void> result = requests.remove(request);
         if (result == null) {
             return;
@@ -105,12 +116,12 @@ public final class MobileStore {
         }
     }
 
-    // Upcall on the host's main thread, once per requestReview0 that returned 1. A null error means the request was
-    // handled
+    // Upcall on the main thread of the host, once per requestReview0 that returned 1. The error is null if the request
+    // was handled
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void reviewed(IsolateThread thread, long request, CCharPointer error) {
-        reviewDone(request, error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
+    static void onReviewed(IsolateThread thread, long request, CCharPointer error) {
+        completeReview(request, error.isNull() ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, CTypeConversion.toJavaString(error)));
     }
 
     private MobileStore() {
@@ -125,19 +136,19 @@ public final class MobileStore {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
-    // 0 when the system is not asked. In that case reviewed is not called
+    // Returns 0 if the system was not asked. In that case there is no upcall
     private static int requestReview0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Android only
     private static void openStoreListing0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

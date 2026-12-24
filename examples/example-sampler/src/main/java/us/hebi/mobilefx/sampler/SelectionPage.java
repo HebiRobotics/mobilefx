@@ -28,13 +28,13 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.Arrays;
 import java.util.List;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.chip;
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFilterChip;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Check boxes, switches, segments, chips and tabs
+ * Check boxes, radio buttons, switches, segments, tabs, and chips
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -74,8 +74,8 @@ final class SelectionPage {
         modes.setSelectedIndex(0);
         var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
         icons.setSelectedIndex(0);
-        var tabs = new TabPane(new Tab("First", tabText("The first tab")), new Tab("Second", tabText("The second tab")),
-                new Tab("Third", tabText("The third tab")));
+        var tabs = new TabPane(new Tab("First", createTabText("The first tab")), new Tab("Second", createTabText("The second tab")),
+                new Tab("Third", createTabText("The third tab")));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Input chip", "Removable")) {
@@ -83,13 +83,13 @@ final class SelectionPage {
                     && input.getText().equals(text))));
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
-        // null for all, on from the start as in a filter
+        // null stands for all, which is selected from the start like in a filter
         var group = new ChipGroup<>(Arrays.asList(null, "One", "Two", "Three"),
                 choice -> choice == null ? "All" : choice);
-        // Compose's elevated chips on Android, the same capsules on iOS
-        var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
+        // the elevated chips of Compose on Android, the same capsules as above on iOS
+        var elevated = new FlowPane(8, 8, createFilterChip("Selected", true), createFilterChip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
         elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
-        // Compose's filter chip with a drop-down menu, its text the chosen size
+        // the filter chip of Compose with a drop-down menu. The text shows the chosen size.
         var size = new MenuChip("Any size");
         for (String text : List.of("Small", "Medium", "Large")) {
             var item = new CheckMenuItem(text);
@@ -99,31 +99,32 @@ final class SelectionPage {
             });
             size.getItems().add(item);
         }
-        return column(
-                section("Check boxes", "CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
-                section("Radio buttons", "RadioButton"), selected, unselected,
-                section("Toggle group", "ToggleButton"), flow(selectedToggle, unselectedToggle),
-                section("Switches", "Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
-                section("Segmented control", "SegmentedControl"), captioned("Single select", segments), captioned("Two segments", ends),
-                captioned("Multi select, one disabled", views),
-                section("Segments with icons", "SegmentedControl"), modes, icons,
-                section("Tabs", "TabPane"), tabs,
-                section("Filter chips", "FilterChip"), flow(chip("Photos", true), chip("Videos", false), chip("Favorites", true)),
-                section("Chip group", "ChipGroup"), flow(group.getChips().toArray(Node[]::new)),
-                section("Input and assist chips", "InputChip · AssistChip"), tokens,
-                section("Elevated chips", "FilterChip · AssistChip"), elevated,
-                section("Menu chip", "MenuChip"), flow(size));
+        return createColumn(
+                createSectionTitle("Check boxes", "CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
+                createSectionTitle("Radio buttons", "RadioButton"), selected, unselected,
+                createSectionTitle("Toggle group", "ToggleButton"), createFlow(selectedToggle, unselectedToggle),
+                createSectionTitle("Switches", "Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
+                createSectionTitle("Segmented control", "SegmentedControl"), createCaptioned("Single select", segments), createCaptioned("Two segments", ends),
+                createCaptioned("Multi select, one disabled", views),
+                createSectionTitle("Segments with icons", "SegmentedControl"), modes, icons,
+                createSectionTitle("Tabs", "TabPane"), tabs,
+                createSectionTitle("Filter chips", "FilterChip"), createFlow(createFilterChip("Photos", true), createFilterChip("Videos", false), createFilterChip("Favorites", true)),
+                createSectionTitle("Chip group", "ChipGroup"), createFlow(group.getChips().toArray(Node[]::new)),
+                createSectionTitle("Input and assist chips", "InputChip · AssistChip"), tokens,
+                createSectionTitle("Elevated chips", "FilterChip · AssistChip"), elevated,
+                createSectionTitle("Menu chip", "MenuChip"), createFlow(size));
     }
 
-    // a muted caption over the control, as on the Icons page, kept together so the caption is not a section
-    private static Node captioned(String caption, Node control) {
-        var label = TextRole.CAPTION_1.label(caption);
+    // A muted caption above the control, with the same style as on the Icons page. The two stay together, so the
+    // caption is not mistaken for a section.
+    private static Node createCaptioned(String caption, Node control) {
+        var label = TextRole.CAPTION_1.createLabel(caption);
         label.getStyleClass().add(Styles.TEXT_MUTED);
         return new VBox(4, label, control);
     }
 
-    // a tab's content, padded as a page's text
-    private static Label tabText(String text) {
+    // the content of a tab, with the padding of the text on a page
+    private static Label createTabText(String text) {
         var label = new Label(text);
         label.setPadding(new Insets(12, 0, 0, 0));
         return label;

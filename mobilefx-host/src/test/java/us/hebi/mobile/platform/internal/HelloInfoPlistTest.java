@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Info.plist that the build writes from the class path's modules is the hello example's ios/Info.plist
+ * The ios/Info.plist of the hello example is the one that the build writes from the modules on the class path
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -30,7 +30,7 @@ public class HelloInfoPlistTest {
             }
         }
         assertFalse(fragments.isEmpty());
-        String written = MobilePackageFeature.appInfoPlist(MobilePackageFeature.infoPlist("HelloFx", "", fragments));
+        String written = MobilePackageFeature.createAppInfoPlist(MobilePackageFeature.createInfoPlist("HelloFx", "", fragments));
         Path hello = Path.of("").toAbsolutePath().getParent().resolve("examples/example-hellofx/ios/Info.plist");
         assertEquals(Files.readString(hello).replace("\r\n", "\n"), written.replace("\r\n", "\n"));
     }

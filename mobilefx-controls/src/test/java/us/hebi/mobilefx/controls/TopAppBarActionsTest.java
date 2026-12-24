@@ -11,14 +11,14 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The actions centered in the bar's height, also where the bar is taller than its buttons
+ * The actions are centered in the height of the bar, also where the bar is taller than its buttons
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -27,13 +27,13 @@ public class TopAppBarActionsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
-    // Material's 64 dp bar around its 48 dp icon buttons, which sat 8 px high
+    // the 64 dp bar in Material is taller than its 48 dp icon buttons, which must not sit 8 px too high
     @FxTest
     public void actionsCenteredInTheBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var action = new IconButton(Icons.SEARCH, () -> {
@@ -50,40 +50,41 @@ public class TopAppBarActionsTest {
         });
     }
 
-    // UINavigationBar's text buttons grow to 21 pt as its title, the bar's Cancel and Delete sat at Body's 34
+    // text buttons in UINavigationBar grow to at most 21 pt like its title, and without this limit they would have the
+    // 34 pt of Body
     @FxTest
     public void textButtonsCappedOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = new TopAppBar("Modules");
             var cancel = new Button("Cancel");
             var delete = new Button("Delete");
-            bar.setNavigation(cancel);
+            bar.setNavigationIcon(cancel);
             bar.getActions().add(delete);
             var root = new VBox(bar);
-            new Scene(root, 393, 700).setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 2));
+            new Scene(root, 393, 700).setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.IOS, 2));
             root.applyCss();
             assertEquals(21, cancel.getFont().getSize(), "navigation");
             assertEquals(21, delete.getFont().getSize(), "action");
         });
     }
 
-    // a pull-down in the bar is a bar button item, its menu's items stay at Body
+    // a pull-down button in the bar has the same limit, and the items of its menu stay at Body
     @FxTest
     public void menuButtonsCappedOnIos() throws Exception {
-        var menu = FxTester.runAndWait(() -> new MenuButton("Edit", null, new MenuItem("Copy")));
-        FxTester.showScene(() -> {
+        var menu = FxTestToolkit.runAndWait(() -> new MenuButton("Edit", null, new MenuItem("Copy")));
+        FxTestToolkit.showScene(() -> {
             var bar = new TopAppBar("Modules");
             bar.getActions().add(menu);
             var scene = new Scene(new VBox(bar), 393, 700);
-            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 2));
+            scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.IOS, 2));
             return scene;
         }, 393, 700);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         try {
-            FxTester.runAndWait(() -> assertEquals(21, menu.getFont().getSize(), "button"));
-            FxTester.runAndWait(menu::show);
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> assertEquals(21, menu.getFont().getSize(), "button"));
+            FxTestToolkit.runAndWait(menu::show);
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 var popup = Window.getWindows().stream()
                         .filter(window -> window instanceof ContextMenu context && context.getOwnerNode() == menu)
                         .findFirst().orElseThrow();
@@ -91,12 +92,12 @@ public class TopAppBarActionsTest {
                 assertEquals(34, label.getFont().getSize(), "item");
             });
         } finally {
-            FxTester.runAndWait(menu::hide);
+            FxTestToolkit.runAndWait(menu::hide);
         }
     }
 
     private static double centerInBar(TopAppBar bar, Node node) {
-        return bar.sceneToLocal(Nodes.sceneBounds(node)).getCenterY();
+        return bar.sceneToLocal(Nodes.getSceneBounds(node)).getCenterY();
     }
 
 }

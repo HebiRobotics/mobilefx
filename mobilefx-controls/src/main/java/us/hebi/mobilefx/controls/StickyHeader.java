@@ -10,9 +10,13 @@ import java.util.List;
 
 /**
  * A copy of the last header that scrolled above the top of a pane or a list, with the style classes list-header and
- * sticky. It is pinned there until the next one pushes it up, as in UITableView's plain style and Compose's
- * stickyHeader. Grouped lists do not pin, so it is opt-in. Only the content's children and their children are
- * searched for headers, in their order, and a list's items.
+ * sticky. The copy stays pinned at the top until the next header pushes it up. Headers of grouped lists are not pinned
+ * natively, so this is opt-in.
+ * <p>
+ * In a pane, only the children of the content and the children of those are searched for headers, in their order. In a
+ * list, the items are searched.
+ * <p>
+ * Similar to the plain style of UITableView in UIKit and to stickyHeader in Compose.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -27,15 +31,17 @@ final class StickyHeader {
     }
 
     /**
-     * The copy, a child of the pane's skin over the viewport
+     * The copy, which the skin of the pane adds above the viewport
      */
     Label getNode() {
         return pinned;
     }
 
     /**
-     * @param top [viewport px] of what shows of the content, such as above the viewport under a bar that scrolled away
-     * @param radius [px] of the round corners there, 0 without
+     * Pins the header of a pane.
+     *
+     * @param top [viewport px] the top of the visible content. It is above the viewport if a bar has scrolled away.
+     * @param radius [px] the radius of the round corners at the top, 0 for none
      */
     void update(Node content, Region viewport, double top, double radius) {
         Label header = null;
@@ -48,9 +54,9 @@ final class StickyHeader {
                     if (!isSticky(node)) {
                         continue;
                     }
-                    // by its band, below the air above a header that follows rows
+                    // the top of the band, without the space above a header that follows rows
                     double y = viewport.sceneToLocal(node.localToScene(0, ((Region) node).snappedTopInset())).getY();
-                    // the scene's floats put one that is right at the top up to 1e-5 px above it
+                    // the scene uses floats, so a header right at the top can be up to 1e-5 px above it
                     if (y >= top - 0.01) {
                         next = y;
                         break search;
@@ -64,9 +70,10 @@ final class StickyHeader {
     }
 
     /**
-     * The same for a vertical list whose items are headers, shown as their cells' graphic as by the default cell. The
-     * items give the header above the top, even once its row is no longer a cell. In a grouped list it is as wide as
-     * the content of a row.
+     * Pins the header of a vertical list whose items are headers. The default cell shows them as its graphic.
+     * <p>
+     * The items determine the header above the top, so it is found even if its row no longer has a cell. In a grouped
+     * list the copy is as wide as the content of a row.
      */
     void update(List<?> items, ScrollingVirtualFlow<?> flow, boolean grouped) {
         Label header = null;
@@ -81,11 +88,11 @@ final class StickyHeader {
             width = first.getWidth() - first.snappedLeftInset() - first.snappedRightInset();
         }
         if (first != null && last != null) {
-            // by their rows, which the flow placed and sized before the rows lay out the headers
+            // uses the rows, because the flow has already placed and sized them while the headers are not laid out yet
             for (int i = first.getIndex(); i <= last.getIndex() && i < items.size(); i++) {
                 var row = flow.getVisibleCell(i);
                 if (items.get(i) instanceof Label node && isSticky(node) && node.getParent() == row) {
-                    // below the space above the first header of a grouped list
+                    // without the space above the first header of a grouped list
                     rowHeight = row.getHeight() - row.snappedTopInset() - row.snappedBottomInset();
                     double y = flow.sceneToLocal(row.localToScene(0, row.snappedTopInset())).getY();
                     if (y >= 0) {
@@ -99,7 +106,7 @@ final class StickyHeader {
             for (int i = Math.min(first.getIndex(), items.size()) - 1; header == null && i >= 0; i--) {
                 if (items.get(i) instanceof Label node && isSticky(node)) {
                     header = node;
-                    // as tall as the last one that was a row
+                    // as tall as the last header that had a row
                     height = rowHeight > 0 ? rowHeight : pinned.prefHeight(width);
                 }
             }
@@ -107,7 +114,7 @@ final class StickyHeader {
         pin(header, height, flow.getLayoutY() + next, x, flow.getLayoutY(), width, 0);
     }
 
-    // at y, unless the next header at next pushes it up, in the skin's coordinates
+    // places the copy at y unless the next header pushes it up, in the coordinates of the skin
     private void pin(Label header, double height, double next, double x, double y, double width, double radius) {
         pinned.setVisible(header != null);
         if (header == null) {
@@ -122,8 +129,8 @@ final class StickyHeader {
         // pushed up by the next header
         double pushed = Double.isNaN(next) ? 0 : Math.min(0, next - y - height);
         pinned.resizeRelocate(x, y + pushed, width, height);
-        // the part pushed out by the next header would cover a bar above the list, and its text the outside of a round
-        // corner, up to where the corner's curve is above the text's start
+        // The part that the next header pushes out would cover a bar above the list. At a round corner the text would
+        // show outside of the corner, so the clip starts where the curve reaches the start of the text.
         double inside = Math.max(0, radius - pinned.snappedLeftInset());
         double corner = radius - Math.sqrt(radius * radius - inside * inside);
         clip.setY(corner - pushed);
@@ -141,7 +148,7 @@ final class StickyHeader {
     private final Rectangle clip = new Rectangle();
     // the header that the copy shows
     private Label copied;
-    // [px] of the last row of a list that was a header
+    // [px] the height of the last list row that was a header
     private double rowHeight;
 
 }

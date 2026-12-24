@@ -40,24 +40,34 @@ import java.util.function.Function;
 import java.util.function.LongConsumer;
 
 /**
- * A connection to a device as its central, opened by MobileBluetooth.connect: the device's
- * services, reads, writes, and notifications. Android runs one operation at a time, so a request
- * waits for the ones before it. iOS queues them itself. A characteristic is the first of its UUID
- * in the first service of its UUID, after discoverServices found them.
+ * A connection to a Bluetooth LE device, opened by MobileBluetooth.connect. It discovers the services of the device,
+ * reads and writes the characteristics, and receives notifications. The phone always has the role of the central.
  * <p>
- * The futures complete on the system's thread (iOS: central's queue, Android: Bluetooth thread),
- * so code that depends on them must not block that thread. thenAcceptAsync(...,
- * Platform::runLater) moves such code to the JavaFX thread. The futures fail with a
- * MobileServiceException of reason FAILED when the device refused, or the connection ended or was
- * closed. A request the device does not answer stalls the ones behind it until the connection ends,
- * which fails them all. On Android that happens after 10 seconds without an answer, with reason
- * FAILED and a message such as "disconnected, the device did not answer the read of ...". On iOS
- * the system ends the connection after about 30 seconds. An app that wants a shorter wait uses
- * orTimeout and close().
+ * The app needs to call discoverServices before any other request. Requests select a characteristic by the UUID of the
+ * service and the UUID of the characteristic. If a device has several with the same UUID, the first one is used.
+ * Android runs one operation at a time, so a request waits for the ones before it. iOS queues the requests itself.
  * <p>
- * Notifications are polled, since a device may send hundreds a second. subscribe turns them on, and
- * readNotifications drains them into the app's buffer, from a thread of its own or a timer. The
- * notifications wait in a native ring per connection and never enter the app's threads one by one.
+ * The futures complete on a thread of the system (iOS: the queue of the central, Android: the Bluetooth thread), so
+ * code that depends on them must not block. thenAcceptAsync(..., Platform::runLater) moves such code to the JavaFX
+ * thread. The futures fail with a MobileServiceException:
+ * <ul>
+ * <li>FAILED if the device refused the request, or if the connection ended or was closed</li>
+ * <li>DISABLED if the connection ended because Bluetooth was switched off</li>
+ * <li>NOT_PERMITTED if the connection ended because iOS revoked the permission</li>
+ * </ul>
+ * If the device does not answer a request, the requests behind it are blocked until the connection ends. Then all of
+ * them fail:
+ * <ul>
+ * <li>Android: after 10 seconds without an answer, with the reason FAILED and a message such as "disconnected, the
+ * device did not answer the read of ...". A new connection first asks the device for a larger MTU, and the requests
+ * wait for this answer as well. If the device does not answer within 30 seconds, the connection ends.</li>
+ * <li>iOS: the system ends the connection after about 30 seconds</li>
+ * </ul>
+ * Apps that need a shorter limit can use orTimeout and close().
+ * <p>
+ * A device may send hundreds of notifications per second, so the app polls them instead of getting a call for each one.
+ * subscribe turns the notifications on. They wait in a native ring buffer until readNotifications moves them into the
+ * buffer of the app, typically on a separate thread or from a timer. Every connection has a separate ring buffer.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -67,23 +77,22 @@ public final class BleConnection implements AutoCloseable {
     public interface DisconnectListener {
 
         /**
-         * Called once when the device or the system ended the connection, never after close().
-         * DISABLED when Bluetooth was switched off, NOT_PERMITTED when iOS revoked the permission,
-         * otherwise FAILED
+         * Called once if the device or the system ended the connection, but never after close(). The reason is DISABLED
+         * if Bluetooth was switched off, NOT_PERMITTED if iOS revoked the permission, and FAILED otherwise.
          */
         void onDisconnected(MobileServiceException reason);
 
     }
 
     /**
-     * @return the id that MobileBluetooth.connect got
+     * @return the device id that was passed to MobileBluetooth.connect
      */
     public String getDeviceId() {
         return deviceId;
     }
 
     /**
-     * @return false once the device disconnected or close() was called
+     * @return false once the connection has ended or close() was called
      */
     public boolean isOpen() {
         synchronized (lock) {
@@ -92,29 +101,30 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * Finds the device's services and their characteristics, which the other requests need first.
-     * Discovering again returns what the device has now
+     * Finds the services and characteristics of the device. All other requests need them, so this has to be called
+     * first. Calling it again returns the current services of the device.
      */
     public CompletableFuture<List<BleService>> discoverServices() {
-        return request(BleService::services, request -> discover0(id, request));
+        return sendRequest(BleService::parseServices, request -> discover0(id, request));
     }
 
     /**
-     * @return the characteristic's value as answered by the device. On iOS a read of a subscribed
-     * characteristic is answered by its next value, read or notified, which also goes to the packets
+     * @return the value of the characteristic, as answered by the device. On iOS the next value of a subscribed
+     * characteristic also completes a read, no matter if it was read or notified. That value also goes into the
+     * notification packets.
      */
     public CompletableFuture<byte[]> read(UUID service, UUID characteristic) {
         String serviceUuid = service.toString();
         String characteristicUuid = characteristic.toString();
-        return request(value -> value, request -> read0(id, request, serviceUuid, characteristicUuid));
+        return sendRequest(value -> value, request -> read0(id, request, serviceUuid, characteristicUuid));
     }
 
     /**
-     * Writes the value, which is copied inside the call. A write with response completes when the
-     * device confirmed it. A write without response completes when the system accepted it, which
-     * waits while the system's buffer is full. So a sender that waits for each future cannot overrun it.
+     * Writes a value. The array is copied during the call. A write with response completes when the device has
+     * confirmed it. A write without response completes when the system has accepted it, which can take a while if the
+     * buffer of the system is full. A sender that waits for each future can therefore not overrun the buffer.
      *
-     * @param value up to getMaxWriteLength(type) bytes
+     * @param value at most getMaxWriteLength(type) bytes
      */
     public CompletableFuture<Void> write(UUID service, UUID characteristic, byte[] value, WriteType type) {
         String serviceUuid = service.toString();
@@ -125,14 +135,14 @@ public final class BleConnection implements AutoCloseable {
             throw new IllegalArgumentException(value.length + " bytes, at most " + max + " go in one write "
                     + (withResponse ? "with" : "without") + " response");
         }
-        return request(none -> null, request -> write0(id, request, serviceUuid, characteristicUuid, value, withResponse));
+        return sendRequest(none -> null, request -> write0(id, request, serviceUuid, characteristicUuid, value, withResponse));
     }
 
     /**
-     * @return the most bytes one write accepts: 512 with response, and without response what the
-     * MTU allows, 20 bytes before the phone and the device agreed on a larger one. Android asks for
-     * the largest MTU when it connects, and iOS does so on its own. 0 once closed. On iOS it waits
-     * for the central's queue, as each write does
+     * @return the maximum number of bytes for a single write, or 0 if the connection is not open. With response this is
+     * 512. Without response it depends on the MTU, and it is 20 until the phone and the device have agreed on a larger
+     * one. Android asks for the largest MTU when it connects, and iOS negotiates the MTU itself. On iOS this call and
+     * every write wait for the queue of the central.
      */
     public int getMaxWriteLength(WriteType type) {
         Objects.requireNonNull(type, "type");
@@ -140,11 +150,10 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * Turns on the characteristic's notifications, or its indications when it has no
-     * notifications. They wait for readNotifications, marked with the caller's id. Two
-     * characteristics may use the same id.
+     * Turns on the notifications of a characteristic, or the indications if it has no notifications. The app gets them
+     * from readNotifications, where each packet has the given id. Several characteristics may use the same id.
      *
-     * @param packetId 0 to 65535, marks the characteristic's packets
+     * @param packetId 0 to 65535, marks the packets of this characteristic
      */
     public CompletableFuture<Void> subscribe(UUID service, UUID characteristic, int packetId) {
         String serviceUuid = service.toString();
@@ -152,31 +161,39 @@ public final class BleConnection implements AutoCloseable {
         if (packetId < 0 || packetId > 0xFFFF) {
             throw new IllegalArgumentException("packet id " + packetId + ", 0 to 65535");
         }
-        return request(none -> null,
+        return sendRequest(none -> null,
                 request -> subscribe0(id, request, serviceUuid, characteristicUuid, packetId, true));
     }
 
     /**
-     * Turns the characteristic's notifications off. Packets that came before can still be read
+     * Turns off the notifications of a characteristic. Packets that arrived earlier can still be read.
      */
     public CompletableFuture<Void> unsubscribe(UUID service, UUID characteristic) {
         String serviceUuid = service.toString();
         String characteristicUuid = characteristic.toString();
-        return request(none -> null, request -> subscribe0(id, request, serviceUuid, characteristicUuid, 0, false));
+        return sendRequest(none -> null, request -> subscribe0(id, request, serviceUuid, characteristicUuid, 0, false));
     }
 
     /**
-     * Waits up to the timeout for notifications and moves the whole packets that fit into the
-     * buffer, from one thread of the app at a time. The buffer is a direct one or one with an
-     * array, in little endian order like Bluetooth's own numbers, and its position moves past the
-     * packets. Each packet has its time, the id passed to subscribe, and the value's length (a long
-     * and two unsigned shorts), then the value. The time [ns] on MobilePlatform.clockNanos() is when
-     * the app's process received the packet, not when the device sent it, and the packets of one
-     * connection event are within a few milliseconds. Packets that came before the device
-     * disconnected can still be read, at once and without waiting. None can be read after close().
+     * Moves the waiting notifications into the buffer, as many whole packets as fit. If there are none, this waits for
+     * the first ones up to the timeout. Only one thread may call this at a time.
+     * <p>
+     * The buffer has to be direct or array-backed, and in little endian order. The position moves behind the packets.
+     * Each packet consists of:
+     * <ol>
+     * <li>[ns] the time on the clock of MobilePlatform.clockNanos(), as a long</li>
+     * <li>the id that was passed to subscribe, as an unsigned short</li>
+     * <li>the length of the value, as an unsigned short</li>
+     * <li>the value</li>
+     * </ol>
+     * The time is when the process of the app received the packet, not when the device sent it. The packets of one
+     * connection event are within a few milliseconds.
+     * <p>
+     * After a disconnect the remaining packets can still be read, and the call does not wait anymore. After close()
+     * there are no packets.
      *
-     * @param into         with room for at least MAX_PACKET bytes, so the longest value fits
-     * @param timeout      0 reads what is there
+     * @param into         needs room for at least MAX_PACKET bytes, so the longest value fits
+     * @param timeout      0 only reads the packets that are already there
      * @return the number of packets, 0 when none came before the timeout
      */
     public int readNotifications(ByteBuffer into, long timeout, TimeUnit unit) {
@@ -206,17 +223,18 @@ public final class BleConnection implements AutoCloseable {
     }
 
     /**
-     * @return the notifications that did not fit into the waiting packets, since reads came too seldom
+     * @return the number of notifications that were dropped because the ring buffer was full. This happens if
+     * readNotifications is not called often enough.
      */
     public long getDroppedNotifications() {
         return ringDropped0(id);
     }
 
     /**
-     * @param listener called once when the device or the system ends the connection, or at once when
-     *                 it already ended. Never after close()
+     * @param listener called once when the device or the system ends the connection, or immediately if it has already
+     *                 ended. Never called after close()
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for
-     *                 the system's thread
+     *                 the thread of the system
      */
     public void addDisconnectListener(DisconnectListener listener, Executor executor) {
         Objects.requireNonNull(listener, "listener");
@@ -235,16 +253,18 @@ public final class BleConnection implements AutoCloseable {
         executor.execute(() -> listener.onDisconnected(reason));
     }
 
-    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated. */
     public void removeDisconnectListener(DisconnectListener listener) {
         listeners.remove(listener);
     }
 
     /**
-     * Disconnects and frees what the system holds for the connection. Does nothing the second
-     * time. Waiting requests fail, and the disconnect listeners are not called. A disconnected
-     * connection keeps its ring of 64 KiB for the packets until this call, so an app that connects
-     * again should close the old one first. getDroppedNotifications() is 0 afterwards
+     * Disconnects and frees what the system holds for the connection. Waiting requests fail, and the disconnect
+     * listeners are not called. After this call getDroppedNotifications() returns 0. Closing a connection twice does
+     * nothing.
+     * <p>
+     * A connection that was ended by the device or the system keeps the ring buffer of 64 KiB until this call, because
+     * the app may still read the packets. Apps should therefore close the old connection before they connect again.
      */
     @Override
     public void close() {
@@ -256,7 +276,7 @@ public final class BleConnection implements AutoCloseable {
         return "BleConnection{deviceId=" + deviceId + ", open=" + isOpen() + "}";
     }
 
-    // MobileBluetooth.connect's on a phone
+    // the part of MobileBluetooth.connect that only runs on a phone
     static CompletableFuture<BleConnection> open(String deviceId, Duration timeout) {
         BleConnection connection;
         synchronized (connections) {
@@ -268,7 +288,7 @@ public final class BleConnection implements AutoCloseable {
             connection = new BleConnection(++lastId, deviceId);
             connections.put(connection.id, connection);
         }
-        // a cancel. A late connect is closed again
+        // closes the connection if the app cancels the future, also if the device connects after that
         connection.opened.whenComplete((opened, failure) -> {
             if (failure != null) {
                 connection.close();
@@ -277,30 +297,30 @@ public final class BleConnection implements AutoCloseable {
         ringOpen0(connection.id, RING_BYTES);
         connect0(connection.id, deviceId);
         // after connect0, so a short timeout closes what the natives opened
-        CompletableFuture.delayedExecutor(timeout.toNanos(), TimeUnit.NANOSECONDS).execute(() -> connection.timedOut(timeout));
+        CompletableFuture.delayedExecutor(timeout.toNanos(), TimeUnit.NANOSECONDS).execute(() -> connection.closeIfConnecting(timeout));
         return connection.opened;
     }
 
     // Ends a connect that is still under way
-    void timedOut(Duration timeout) {
+    void closeIfConnecting(Duration timeout) {
         String within = timeout.getNano() == 0 ? timeout.getSeconds() + " s"
                 : timeout.toMillis() + (timeout.getNano() % 1_000_000 == 0 ? 0 : 1) + " ms";
         close(new TimeoutException("not connected within " + within), true);
     }
 
-    // The connections that the natives may report on, see the upcalls
+    // The connection for an upcall, null once it is closed or has ended
     static BleConnection find(int id) {
         return connections.get(id);
     }
 
-    static void connected(int connection, int code, String reason) {
+    static void deliverConnection(int connection, int code, String reason) {
         BleConnection open = find(connection);
         if (open != null) {
             open.onConnection(code, reason);
         }
     }
 
-    static void answered(int connection, long request, int code, byte[] value, String reason) {
+    static void deliverResult(int connection, long request, int code, byte[] value, String reason) {
         BleConnection open = find(connection);
         if (open == null) {
             return;
@@ -315,12 +335,12 @@ public final class BleConnection implements AutoCloseable {
         if (code == DONE) {
             answered.complete(value);
         } else {
-            answered.future.completeExceptionally(failure(code, reason));
+            answered.future.completeExceptionally(createException(code, reason));
         }
     }
 
     // The requests waiting for an answer, for the tests
-    List<Long> waiting() {
+    List<Long> getWaitingRequests() {
         synchronized (lock) {
             return new ArrayList<>(requests.keySet());
         }
@@ -335,13 +355,13 @@ public final class BleConnection implements AutoCloseable {
         this.deviceId = deviceId;
     }
 
-    // The natives' reason, a word where they gave none
-    private static MobileServiceException failure(int code, String reason) {
-        return MobileBluetooth.failure(code, reason != null ? reason : "the system failed");
+    // With the reason from the native code, or a generic text if there is none
+    private static MobileServiceException createException(int code, String reason) {
+        return MobileBluetooth.createException(code, reason != null ? reason : "the system failed");
     }
 
-    // Closes first and then fails the waiting requests, so a handler that connects again finds the device free. With
-    // connecting, only a connection that is still connecting
+    // Closes the connection before the waiting requests fail, so a handler that connects again finds the device free.
+    // If connecting is true, this only closes a connection that is still connecting
     private void close(Throwable failure, boolean connecting) {
         List<Request<?>> failed;
         boolean connected;
@@ -363,7 +383,7 @@ public final class BleConnection implements AutoCloseable {
         failed.forEach(request -> request.future.completeExceptionally(failure));
     }
 
-    // The packets that fit at the buffer's position, which moves past them
+    // Moves the packets that fit into the buffer and advances the position
     private int readPackets(ByteBuffer into) {
         if (!MobilePlatform.isMobile()) {
             return 0;
@@ -394,11 +414,11 @@ public final class BleConnection implements AutoCloseable {
                 state = OPEN;
             }
             if (!opened.complete(this)) {
-                close(); // cancelled or timed out just now
+                close(); // canceled or timed out just now
             }
             return;
         }
-        MobileServiceException failure = failure(code, reason);
+        MobileServiceException failure = createException(code, reason);
         boolean wasOpen;
         List<Request<?>> failed;
         synchronized (lock) {
@@ -423,8 +443,9 @@ public final class BleConnection implements AutoCloseable {
         }
     }
 
-    // Registers the request, then start passes its number to the natives outside the lock
-    private <T> CompletableFuture<T> request(Function<byte[], T> result, LongConsumer start) {
+    // Registers the request and then calls start outside of the lock, which passes the request number to the native
+    // code
+    private <T> CompletableFuture<T> sendRequest(Function<byte[], T> result, LongConsumer start) {
         Request<T> request = new Request<>(result);
         long number = 0;
         MobileServiceException failure = null;
@@ -459,22 +480,22 @@ public final class BleConnection implements AutoCloseable {
 
     }
 
-    // Upcalls on the OS's thread, which the natives attach to the image
+    // Upcalls on a thread of the system, which the natives attach to the image
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onConnection(IsolateThread thread, int connection, int code, CCharPointer reason) {
-        connected(connection, code, reason.isNull() ? null : CTypeConversion.toJavaString(reason));
+        deliverConnection(connection, code, reason.isNull() ? null : CTypeConversion.toJavaString(reason));
     }
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onResult(IsolateThread thread, int connection, long request, int code, CCharPointer bytes, int length,
                          CCharPointer reason) {
-        answered(connection, request, code, bytes(bytes, length), reason.isNull() ? null : CTypeConversion.toJavaString(reason));
+        deliverResult(connection, request, code, copyBytes(bytes, length), reason.isNull() ? null : CTypeConversion.toJavaString(reason));
     }
 
-    private static byte[] bytes(CCharPointer bytes, int length) {
+    private static byte[] copyBytes(CCharPointer bytes, int length) {
         byte[] copy = new byte[length];
         for (int i = 0; i < length; i++) {
             copy[i] = bytes.read(i);
@@ -482,10 +503,10 @@ public final class BleConnection implements AutoCloseable {
         return copy;
     }
 
-    /** The most bytes that readNotifications puts in for one packet, a header of 12 and 512 for the value */
+    /** The maximum size of a packet from readNotifications: a header of 12 bytes and a value of 512 bytes */
     public static final int MAX_PACKET = 524;
 
-    // The natives' code of a success, otherwise one of MobileBluetooth's failure codes
+    // The code for a success in the native code. All other values are failure codes of MobileBluetooth
     static final int DONE = -1;
 
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
@@ -497,75 +518,75 @@ public final class BleConnection implements AutoCloseable {
     private static final int CONNECTING = 0, OPEN = 1, DISCONNECTED = 2, CLOSED = 3;
 
     private static final Map<Integer, BleConnection> connections = new ConcurrentHashMap<>(); // open or connecting
-    static int lastId; // the newest connection's, with connections
+    static int lastId; // of the newest connection, guarded by connections
 
     private final int id;
     private final String deviceId;
     private final CompletableFuture<BleConnection> opened = new CompletableFuture<>();
     private final Listeners<DisconnectListener> listeners = new Listeners<>();
     private final Object lock = new Object();
-    private final Map<Long, Request<?>> requests = new LinkedHashMap<>(); // waiting for the natives, with lock
-    private long lastRequest; // with lock
-    private int state = CONNECTING; // with lock
-    private MobileServiceException ended; // why the natives ended it, with lock
+    private final Map<Long, Request<?>> requests = new LinkedHashMap<>(); // waiting for an answer, guarded by lock
+    private long lastRequest; // guarded by lock
+    private int state = CONNECTING; // guarded by lock
+    private MobileServiceException ended; // why the connection ended or failed, guarded by lock
 
     // ================== NATIVE SECTION ==================
 
     private static void connect0(int connection, String deviceId) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void disconnect0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void discover0(int connection, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void read0(int connection, long request, String service, String characteristic) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void write0(int connection, long request, String service, String characteristic, byte[] value,
                                boolean withResponse) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
-    // Off with packetId 0
+    // packetId is 0 when on is false
     private static void subscribe0(int connection, long request, String service, String characteristic,
                                    int packetId, boolean on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static int maxWriteLength0(int connection, int withResponse) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return withResponse != 0 ? 512 : 20;
     }
 
     // see META-INF/mobile/native/common/mobile_bluetooth_ring.h
     private static void ringOpen0(int connection, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
-    // The packets moved into dst
+    // Returns the number of packets that were moved into dst
     private static int ringRead0(int connection, CCharPointer dst, int room) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static long ringDropped0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void ringClose0(int connection) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The memory of a direct buffer, freed with the buffer
     private static long address0(ByteBuffer direct) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
@@ -647,7 +668,7 @@ final class BleConnectionSubstitutions {
 
 }
 
-// The JDK keeps a direct buffer's address private, as in MobileAudio
+// The JDK keeps the address of a direct buffer private, same as in MobileAudio
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(Buffer.class)
 final class Target_java_nio_Buffer_Bluetooth {

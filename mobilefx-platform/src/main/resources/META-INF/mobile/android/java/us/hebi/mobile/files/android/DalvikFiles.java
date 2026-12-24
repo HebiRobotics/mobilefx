@@ -38,12 +38,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c): the
- * share sheet, the document picker, and the photo picker. Since Android 7 receivers of a share
- * cannot read file URIs, so this is also the provider that gives them a content URI for each
- * shared file in the app's data directory (the support library's FileProvider is not in the
- * app). Not exported, so receivers get a read grant per URI. Declared by the module's
- * android-manifest.xml.
+ * The Android API calls of MobileFiles, called by the image through JNI (mobile_files.c). They open the share sheet,
+ * the document picker, and the photo picker.
+ * <p>
+ * Since Android 7 the receivers of a share cannot read file URIs, so this class is also the content provider that gives
+ * them a content URI for each shared file in the data directory of the app. The app does not include the FileProvider
+ * of the support library. The provider is not exported, so the receivers get a read grant for each URI. It is declared
+ * in files.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -54,9 +55,9 @@ public final class DalvikFiles extends ContentProvider {
         return context.getPackageManager().resolveContentProvider(context.getPackageName() + AUTHORITY_SUFFIX, 0) != null;
     }
 
-    // Without an activity the app is in the background, where Android 10 lets it start no activity
+    // Without an activity the app is in the background, and since Android 10 it cannot start an activity from there
     static void share(String[] paths, String subject) {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             Log.e(TAG, "no activity to share from");
             return;
@@ -65,7 +66,7 @@ public final class DalvikFiles extends ContentProvider {
         String type = null;
         for (String path : paths) {
             uris.add(new Uri.Builder().scheme("content").authority(activity.getPackageName() + AUTHORITY_SUFFIX).path(path).build());
-            String fileType = typeOf(path);
+            String fileType = getMimeType(path);
             type = type == null || type.equals(fileType) ? fileType : "*/*";
         }
         Intent send = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
@@ -94,7 +95,7 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     static void shareText(String text, String subject) {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             Log.e(TAG, "no activity to share from");
             return;
@@ -127,9 +128,9 @@ public final class DalvikFiles extends ContentProvider {
     }
 
     /**
-     * The system's photo picker where Android has one, from 13 and on 11 and 12 with the system
-     * update that adds it. Else the document picker for images, which cannot be held to the limit,
-     * so only the first maxCount are copied. Not GET_CONTENT, since its grant ends before the copies
+     * Uses the photo picker of the system on Android 13 and later, and on Android 11 and 12 with the system update that
+     * adds it. Otherwise uses the document picker for images, which cannot limit the count, so only the first maxCount
+     * are copied. GET_CONTENT is not an option, since its grant ends before the copies are done.
      *
      * @return false without an activity in front. In that case nativePickDone is not called
      */
@@ -152,7 +153,7 @@ public final class DalvikFiles extends ContentProvider {
 
     private static boolean startPick(final Context context, Intent pick, final File target, final Set<String> wanted,
                                      final int maxCount, final long request) {
-        return MobileHost.startForResult(pick, new MobileHost.ActivityResult() {
+        return MobileHost.startForResult(pick, new MobileHost.ActivityResultListener() {
             @Override
             public void onResult(int resultCode, Intent data) {
                 final List<Uri> uris = new ArrayList<>();
@@ -170,7 +171,7 @@ public final class DalvikFiles extends ContentProvider {
                     Log.i(TAG, "copying the first " + maxCount + " of " + uris.size() + " picked");
                     uris.subList(maxCount, uris.size()).clear();
                 }
-                // The result's grant ends with the activity that got it, which finishes after this call
+                // The grant ends with the activity that got the result, and that activity finishes after this call
                 final ContentResolver resolver = context.getContentResolver();
                 for (Uri uri : uris) {
                     try {
@@ -212,9 +213,9 @@ public final class DalvikFiles extends ContentProvider {
         });
     }
 
-    // Staged under a dot name in the directory, then moved over a file of the document's name
+    // Copies into a hidden file in the directory first, and then replaces any file with the name of the document
     private static File copy(ContentResolver resolver, Uri uri, File directory, Set<String> wanted, int index, Set<String> names) {
-        String original = nameOf(resolver, uri, index);
+        String original = getFileName(resolver, uri, index);
         int dot = original.lastIndexOf('.');
         if (!wanted.isEmpty() && !wanted.contains(dot < 0 ? "" : original.substring(dot + 1).toLowerCase(Locale.ROOT))) {
             Log.i(TAG, "skipped " + original + ", not one of " + wanted);
@@ -246,8 +247,8 @@ public final class DalvikFiles extends ContentProvider {
         return copy;
     }
 
-    // The provider's name for the document. A content URI's path does not have to end with it
-    private static String nameOf(ContentResolver resolver, Uri uri, int index) {
+    // The name of the document from the provider. The path of a content URI does not have to end with this name
+    private static String getFileName(ContentResolver resolver, Uri uri, int index) {
         String name = null;
         try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
@@ -259,15 +260,15 @@ public final class DalvikFiles extends ContentProvider {
         return name == null || name.isEmpty() ? "picked-" + index : name.replace('/', '_');
     }
 
-    private static String typeOf(String path) {
+    private static String getMimeType(String path) {
         int dot = path.lastIndexOf('.');
         String extension = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
         String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         return type == null ? "application/octet-stream" : type;
     }
 
-    // Only the app's data directory. A grant for anything else is a bug
-    private File fileOf(Uri uri) throws FileNotFoundException {
+    // Only files in the data directory of the app. A grant for anything else is a bug
+    private File toFile(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();
             String root = getContext().getFilesDir().getParentFile().getCanonicalPath() + File.separator;
@@ -290,7 +291,7 @@ public final class DalvikFiles extends ContentProvider {
         if (!"r".equals(mode)) {
             throw new SecurityException("read only: " + uri);
         }
-        return ParcelFileDescriptor.open(fileOf(uri), ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(toFile(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     // The name and size that mail and the like show
@@ -298,7 +299,7 @@ public final class DalvikFiles extends ContentProvider {
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file;
         try {
-            file = fileOf(uri);
+            file = toFile(uri);
         } catch (FileNotFoundException e) {
             return null;
         }
@@ -323,7 +324,7 @@ public final class DalvikFiles extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return typeOf(uri.getPath());
+        return getMimeType(uri.getPath());
     }
 
     @Override
@@ -348,7 +349,7 @@ public final class DalvikFiles extends ContentProvider {
 
     private static final String TAG = "mobile-files";
 
-    // the provider's authority in android-manifest.xml is the application id plus this
+    // the authority of the provider in files.xml is the application id plus this
     private static final String AUTHORITY_SUFFIX = ".mobile.files";
 
 }

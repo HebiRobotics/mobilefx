@@ -1,5 +1,5 @@
-// iOS natives of NativeViewHandle, linked into the image: a table of platform views by id, touched only
-// by the main thread. Frames are in points, as the scene's pixels are.
+// iOS natives of NativeViewHandle, linked into the image. The table of native views by id is only used on the main
+// thread. Frames are in points, like the pixels of the scene.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -50,9 +50,9 @@ static void onMain(dispatch_block_t block) {
     }
 }
 
-// Origin and size snapped to the device's pixels separately, and hidden while not shown or empty. Nested in a caller's
-// transaction, the change commits with that transaction
-static void apply(MobilePlatformNativeView *entry) {
+// Snaps the origin and the size to the pixels of the device separately, and hides the view while it is not shown or
+// empty. If the caller has an open transaction, the change commits with that transaction
+static void updateView(MobilePlatformNativeView *entry) {
     UIView *view = entry.view;
     if (view == nil) {
         return;
@@ -81,7 +81,7 @@ static void apply(MobilePlatformNativeView *entry) {
     [CATransaction commit];
 }
 
-static void place(UIView *view) {
+static void insertIntoParent(UIView *view) {
     if (view == nil) {
         return;
     }
@@ -106,8 +106,8 @@ int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIVie
             views = [NSMutableDictionary dictionary];
         }
         views[@(viewId)] = entry;
-        place(entry.view);
-        apply(entry);
+        insertIntoParent(entry.view);
+        updateView(entry);
     });
     return viewId;
 }
@@ -115,7 +115,7 @@ int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIVie
 void mobile_platform_native_view_set_parent(void (^insert)(UIView *view)) {
     insertView = insert;
     for (NSNumber *viewId in [views.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
-        place(views[viewId].view);
+        insertIntoParent(views[viewId].view);
     }
 }
 
@@ -162,7 +162,7 @@ void mobile_platform_native_view_apply(id taken) {
         if (change.hasInteractive) {
             entry.interactive = change.interactive;
         }
-        apply(entry);
+        updateView(entry);
     }
 }
 
@@ -174,7 +174,7 @@ UIView *mobile_platform_native_view_get(int viewId) {
     return views[@(viewId)].view;
 }
 
-// The latest added is the topmost, since each goes in above the ones before
+// The view that was added last is on top, because every new view is inserted above the others
 int mobile_platform_native_view_at(UIView *in, double x, double y) {
     CGPoint point = CGPointMake(x, y);
     int found = 0;
@@ -188,8 +188,8 @@ int mobile_platform_native_view_at(UIView *in, double x, double y) {
     return found;
 }
 
-// An id's add is queued before anyone knows the id, so a call that misses on the main thread is queued
-// after it. Unknown and closed ids are a no-op
+// The add of a view is queued before anyone knows the id. If the main thread does not find the id yet, the call is
+// queued as well, so it runs after the add. Unknown and closed ids do nothing
 static void withEntry(int viewId, void (^block)(MobilePlatformNativeView *entry)) {
     if (NSThread.isMainThread && views[@(viewId)] != nil) {
         block(views[@(viewId)]);
@@ -216,7 +216,7 @@ void mobile_platform_native_view_set_frame(int viewId, double x, double y, doubl
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.frame = CGRectMake(x, y, width, height);
         entry.hasFrame = YES;
-        apply(entry);
+        updateView(entry);
     });
 }
 
@@ -231,7 +231,7 @@ void mobile_platform_native_view_set_shown(int viewId, int shown) {
     }
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.shown = shown != 0;
-        apply(entry);
+        updateView(entry);
     });
 }
 

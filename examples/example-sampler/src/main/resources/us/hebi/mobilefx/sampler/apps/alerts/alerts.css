@@ -1,5 +1,5 @@
-/* The Alerts demo (AlertsPage): the dot of an unread alert in the accent before the robot's picture, its subject in
-   bold, as the mail lists of both platforms. */
+/* The Alerts Inbox pattern (AlertsPage). An unread alert has a dot in the accent color before the picture of the robot and a
+   bold subject, like in the mail apps of both platforms. */
 .alert-leading {
   -fx-spacing: 6px;
   -fx-alignment: center-left;

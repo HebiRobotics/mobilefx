@@ -8,7 +8,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -16,8 +16,8 @@ import java.util.Base64;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The bars, the snackbar and the sheets keep the stylesheet's padding in a safe area and take the inset
- * only where it is larger, also after the stylesheet's padding changed with a state
+ * The bars, the snackbar, and the sheets keep the padding of the stylesheet in a safe area. They only take the inset
+ * where it is larger, also after another stylesheet changes the padding.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -26,44 +26,45 @@ public class SafeAreaPaddingTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void barsKeepTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = phone(platform, 393, 700, ".tab-bar, .top-app-bar { -fx-padding: 30px; }");
                 assertEquals(new Insets(59, 30, 30, 30), shell.getCurrentPage().getTopAppBar().getPadding(), platform.name());
-                // UIKit's floats over the home indicator with the stylesheet's padding
-                assertEquals(platform == MobileOs.IOS ? new Insets(30) : new Insets(30, 30, 34, 30),
+                // the tab bar in UIKit floats over the home indicator, so it keeps the padding of the stylesheet
+                assertEquals(platform.isIos() ? new Insets(30) : new Insets(30, 30, 34, 30),
                         ((Region) shell.lookup(".tab-bar")).getPadding(), platform.name());
             });
         }
     }
 
-    // the iOS look on an Android phone, whose navigation bar holds buttons where an iPhone's home indicator lies
+    // the iOS look on an Android phone, where the navigation bar has buttons in the place of the home indicator of an
+    // iPhone
     @FxTest
     public void floatingTabBarClearsAndroidsNavigationBar() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = phone(MobileOs.IOS, 393, 700, null);
             shell.safeAreaProperty().set(new Insets(24, 0, 48, 0));
             layOut(shell);
             layOut(shell);
             var tabBar = (Region) shell.lookup(".tab-bar");
             double below = Motion.ANDROID ? 48 : 0;
-            assertEquals(700 - below, Nodes.sceneBounds(tabBar).getMaxY(), 0.5);
-            assertEquals(tabBar.getHeight() + below, shell.getCurrentPage().getContentInset(), 0.5);
+            assertEquals(700 - below, Nodes.getSceneBounds(tabBar).getMaxY(), 0.5);
+            assertEquals(tabBar.getHeight() + below, shell.getCurrentPage().getBottomContentInset(), 0.5);
         });
     }
 
     @FxTest
     public void bottomBarAndRailKeepTheAppsPadding() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = page();
-            page.setBottomBar(new BottomAppBar(new Label("Edit")));
+            page.setBottomAppBar(new BottomAppBar(new Label("Edit")));
             var shell = phone(MobileOs.ANDROID, 393, 700, ".bottom-app-bar { -fx-padding: 30px; }", page);
-            assertEquals(new Insets(30, 30, 34, 30), page.getBottomBar().getPadding());
+            assertEquals(new Insets(30, 30, 34, 30), page.getBottomAppBar().getPadding());
 
             var wide = phone(MobileOs.ANDROID, 700, 900, ".rail { -fx-padding: 30px; }");
             var rail = (Region) wide.lookup(".rail");
@@ -75,7 +76,7 @@ public class SafeAreaPaddingTest {
     @FxTest
     public void snackbarKeepsTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = phone(platform, 393, 700, ".snackbar { -fx-padding: 30px; }");
                 shell.safeAreaProperty().set(new Insets(10));
                 layOut(shell);
@@ -83,10 +84,10 @@ public class SafeAreaPaddingTest {
                 snackbar.show(shell);
                 layOut(shell);
                 var padding = snackbar.getPadding();
-                if (platform == MobileOs.IOS) {
+                if (platform.isIos()) {
                     assertEquals(new Insets(30), padding);
                 } else {
-                    // above the tab bar by its own padding
+                    // above the tab bar, plus the padding of the app
                     var tabBar = (Region) shell.lookup(".tab-bar");
                     assertEquals(new Insets(30, 30, tabBar.getHeight() + 30, 30), padding);
                 }
@@ -97,7 +98,7 @@ public class SafeAreaPaddingTest {
     @FxTest
     public void sheetsKeepTheAppsPadding() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = phone(platform, 393, 700, ".bottom-sheet, .action-sheet, .side-sheet > .panel { -fx-padding: 30px; }");
                 shell.safeAreaProperty().set(new Insets(10));
                 layOut(shell);
@@ -106,7 +107,7 @@ public class SafeAreaPaddingTest {
                 layOut(shell);
                 assertEquals(new Insets(30), bottomSheet.getPadding(), platform.name());
 
-                var actionSheet = new ActionSheet("Title", "Message").action("One", () -> {
+                var actionSheet = new ActionSheet("Title", "Message").addAction("One", () -> {
                 });
                 actionSheet.setCentered(true);
                 actionSheet.show(shell);
@@ -122,9 +123,9 @@ public class SafeAreaPaddingTest {
     }
 
     @FxTest
-    public void themesOwnPaddingWithTheInset() throws Exception {
-        FxTester.runAndWait(() -> {
-            // the theme's top bar in place of the iPhone 14 Pro's safe area, which the :ios rule holds
+    public void safeAreaReplacesTheThemesDefaultInset() throws Exception {
+        FxTestToolkit.runAndWait(() -> {
+            // the safe area replaces the inset of the iPhone 14 Pro, which is the default in the :ios rule of the theme
             var ios = phone(MobileOs.IOS, 393, 700, null);
             ios.safeAreaProperty().set(new Insets(47, 0, 34, 0));
             layOut(ios);
@@ -138,7 +139,7 @@ public class SafeAreaPaddingTest {
             layOut(ios);
             assertEquals(new Insets(47, 0, 34, 0), side.getPanel().getPadding());
 
-            // the tab bar's padding of the portrait screen and then of the landscape one
+            // the padding of the tab bar on the portrait screen and then on the landscape one
             var android = phone(MobileOs.ANDROID, 393, 700, null);
             var tabBar = (Region) android.lookup(".tab-bar");
             assertEquals(new Insets(0, 0, 34, 0), tabBar.getPadding());
@@ -149,16 +150,16 @@ public class SafeAreaPaddingTest {
             // and the chrome that changed with it
             layOut(android);
             layOut(android);
-            assertTrue(android.compactProperty().get());
-            // Compose's short navigation bar has no padding of its own there either
+            assertTrue(android.compactHeightProperty().get());
+            // the short navigation bar in Compose adds no padding there either
             assertEquals(new Insets(0, 0, 1, 0), tabBar.getPadding());
         });
     }
 
     @FxTest
     public void safeAreaBeforeTheScene() throws Exception {
-        // as on a phone whose insets arrived before the app's first page
-        var ios = FxTester.runAndWait(() -> {
+        // as on a phone where the insets arrived before the first page of the app
+        var ios = FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.safeAreaProperty().set(new Insets(47, 0, 34, 0));
             shell.addTab("One", Icons.CHECK, page());
@@ -168,15 +169,15 @@ public class SafeAreaPaddingTest {
             scene.getPreferences().setReducedMotion(true);
             return shell;
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             layOut(ios);
             assertEquals(new Insets(47, 4, 0, 4), ios.getCurrentPage().getTopAppBar().getPadding());
         });
     }
 
     @FxTest
-    public void stylesheetsOwnWithoutASafeArea() throws Exception {
-        FxTester.runAndWait(() -> {
+    public void stylesheetPaddingAppliesAfterTheSafeAreaIsCleared() throws Exception {
+        FxTestToolkit.runAndWait(() -> {
             var ios = phone(MobileOs.IOS, 393, 700, null);
             ios.safeAreaProperty().set(new Insets(59, 0, 34, 0));
             layOut(ios);
@@ -188,10 +189,10 @@ public class SafeAreaPaddingTest {
         });
     }
 
-    // the safe area apart from the stylesheet's padding, which a later CSS pass still sets on its own
+    // the safe area is separate from the padding of the stylesheet, so a later CSS pass can still change that padding
     @FxTest
-    public void stylesheetsChangeWithTheSafeArea() throws Exception {
-        FxTester.runAndWait(() -> {
+    public void laterStylesheetsStillChangeThePaddingWithASafeArea() throws Exception {
+        FxTestToolkit.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, 393, 700, null);
             var topBar = shell.getCurrentPage().getTopAppBar();
             assertEquals("", topBar.getStyle(), "no inline style");
@@ -206,17 +207,17 @@ public class SafeAreaPaddingTest {
         });
     }
 
-    // a tab with a page on a phone's screen with the iPhone 14 Pro's safe area and the app's stylesheet if any,
-    // under reduced motion, so nothing slides
+    // a tab with a page on a phone screen with the safe area of the iPhone 14 Pro and an optional stylesheet of the
+    // app, under reduced motion, so nothing slides
     private static Shell phone(MobileOs platform, double width, double height, String css, Page... pages) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, pages.length > 0 ? pages[0] : page());
-        // a second tab, whose bar shows
+        // a second tab, so the tab bar is visible
         shell.addTab("Two", Icons.REFRESH, page());
         var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         // as MobileTheme marks the root
-        scene.getRoot().pseudoClassStateChanged(PseudoClass.getPseudoClass(platform == MobileOs.IOS ? "ios" : "android"), true);
+        scene.getRoot().pseudoClassStateChanged(PseudoClass.getPseudoClass(platform.isIos() ? "ios" : "android"), true);
         if (css != null) {
             scene.getStylesheets().add("data:text/css;base64,"
                     + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8)));

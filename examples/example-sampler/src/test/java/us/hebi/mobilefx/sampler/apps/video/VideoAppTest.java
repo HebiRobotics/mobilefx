@@ -12,14 +12,14 @@ import us.hebi.mobilefx.media.FakeMediaPlayers;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The video of the Photos & Video demo on the desktop, which has no media player: the play button on the gallery's
- * video in the viewer opens it, the time follows the player again after a drag, the player halts into the empty state
- * under the controls, a new source gets a new player, and leaving closes the player and the view
+ * The video of the Photos & Video demo on the desktop, which has no media player. The play button in the viewer opens
+ * the page. The time follows the player again after a drag. A halted player shows the empty state under the controls. A
+ * new source gets a new player, and leaving closes the player and the view.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -29,19 +29,19 @@ public class VideoAppTest {
 
     @Test
     public void theGallerysVideoOpensThePage() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new GalleryPage()));
+        var shell = FxTestToolkit.runAndWait(() -> new Shell(new GalleryPage()));
         showScene(shell);
-        FxTester.runAndWait(() -> SamplerTests.tap(shell.lookup(".gallery-play").getParent()));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> SamplerTests.tap(root.lookup(".gallery-viewer-play")));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertInstanceOf(VideoPage.class, shell.getCurrentPage()));
+        FxTestToolkit.runAndWait(() -> SamplerTests.tap(shell.lookup(".gallery-play").getParent()));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> SamplerTests.tap(root.lookup(".gallery-viewer-play")));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertInstanceOf(VideoPage.class, shell.getCurrentPage()));
     }
 
     @Test
     public void theTimeFollowsThePlayerAgainAfterADrag() throws Exception {
         var page = showReady();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals("0:05 / 0:50", page.getTime().getText());
             var position = page.getPosition();
             position.setValueChanging(true);
@@ -57,7 +57,7 @@ public class VideoAppTest {
     @Test
     public void aHaltedPlayerShowsTheEmptyState() throws Exception {
         var page = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertSame(page.getView().getMediaPlayer(), page.getPlayer());
             assertTrue(page.getPlayer().getSource().endsWith("clip.mp4"));
             assertNotNull(page.getPlayer().getError());
@@ -78,7 +78,7 @@ public class VideoAppTest {
     @Test
     public void anotherSourceClosesTheOldPlayer() throws Exception {
         var page = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var old = page.getPlayer();
             page.getTopAppBar().getOverflowItems().stream().filter(item -> "HLS stream".equals(item.getText()))
                     .findFirst().orElseThrow().fire();
@@ -87,32 +87,32 @@ public class VideoAppTest {
             assertSame(page.getPlayer(), page.getView().getMediaPlayer());
             assertTrue(page.getPlayer().getSource().endsWith(".m3u8"));
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertTrue(page.getFailed().isVisible(), "the new player halted as well"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertTrue(page.getFailed().isVisible(), "the new player halted as well"));
     }
 
-    // back closes them, as its shell leaving the scene does
+    // back closes both, and so does removing the shell from the scene
     @Test
     public void leavingClosesThePlayerAndTheView() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new Page("Gallery")));
+        var shell = FxTestToolkit.runAndWait(() -> new Shell(new Page("Gallery")));
         showScene(shell);
-        var page = FxTester.runAndWait(() -> new VideoPage());
-        FxTester.runAndWait(() -> shell.push(page));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        var page = FxTestToolkit.runAndWait(() -> new VideoPage());
+        FxTestToolkit.runAndWait(() -> shell.push(page));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertSame(page, shell.getCurrentPage());
             assertFalse(page.getPlayer().isClosed());
             assertFalse(page.getView().isClosed());
             shell.back();
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(page.getPlayer().isClosed());
             assertTrue(page.getView().isClosed(), "the view closed");
         });
 
         var shown = show();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(shown.getView().isClosed());
             root.getScene().setRoot(new Region());
             assertTrue(shown.getPlayer().isClosed(), "the shell left the scene");
@@ -120,28 +120,28 @@ public class VideoAppTest {
         });
     }
 
-    // the last of the controls, which the desktop cannot show
+    // the full screen button is the last control, but the desktop has no full screen video
     @Test
     public void theFullScreenButtonEndsTheControls() throws Exception {
         var page = showReady();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var controls = page.getPlay().getParent().getChildrenUnmodifiable();
             assertSame(page.getFullscreen(), controls.getLast());
             assertEquals("Full screen", page.getFullscreen().queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertFalse(page.getFullscreen().isDisabled());
             page.getFullscreen().fire();
-            assertFalse(page.getView().isFullscreen());
+            assertFalse(page.getView().isFullScreen());
         });
     }
 
     // with a ready player 5 s into the 50 s clip
     private static VideoPage showReady() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new VideoPage("Video", "https://example.com/clip.mp4",
+        var shell = FxTestToolkit.runAndWait(() -> new Shell(new VideoPage("Video", "https://example.com/clip.mp4",
                 FakeMediaPlayers::create)));
         showScene(shell);
-        var page = (VideoPage) FxTester.runAndWait(shell::getCurrentPage);
-        FxTester.runAndWait(() -> {
-            FakeMediaPlayers.ready(page.getPlayer(), 50_000);
+        var page = (VideoPage) FxTestToolkit.runAndWait(shell::getCurrentPage);
+        FxTestToolkit.runAndWait(() -> {
+            FakeMediaPlayers.reportReady(page.getPlayer(), 50_000);
             FakeMediaPlayers.time(page.getPlayer(), 5_000);
         });
         return page;
@@ -149,19 +149,19 @@ public class VideoAppTest {
 
     // on a phone, after the player halted
     private static VideoPage show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell(new VideoPage()));
+        var shell = FxTestToolkit.runAndWait(() -> new Shell(new VideoPage()));
         showScene(shell);
-        return (VideoPage) FxTester.runAndWait(shell::getCurrentPage);
+        return (VideoPage) FxTestToolkit.runAndWait(shell::getCurrentPage);
     }
 
     private static void showScene(Shell shell) throws Exception {
-        root = FxTester.runAndWait(() -> new MobileRoot(shell));
-        FxTester.showScene(() -> {
+        root = FxTestToolkit.runAndWait(() -> new MobileRoot(shell));
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(root);
             SamplerFonts.install(scene);
             return scene;
         }, 393, 852);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
     private static MobileRoot root;

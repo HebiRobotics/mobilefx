@@ -61,12 +61,12 @@ public class MobilePushTest {
         PushMessage first = message("first", true);
         PushMessage second = message("second", true);
         try {
-            assertNull(MobilePush.getLaunchMessage());
-            MobilePush.arrived(first);
-            MobilePush.arrived(data);
-            MobilePush.arrived(second);
-            assertEquals(second, MobilePush.getLaunchMessage());
-            assertNull(MobilePush.getLaunchMessage());
+            assertNull(MobilePush.getAndClearLaunchMessage());
+            MobilePush.deliverMessage(first);
+            MobilePush.deliverMessage(data);
+            MobilePush.deliverMessage(second);
+            assertEquals(second, MobilePush.getAndClearLaunchMessage());
+            assertNull(MobilePush.getAndClearLaunchMessage());
 
             // the data message waits for the first listener, the taps before the launch message are gone
             MobilePush.addMessageListener(listener, Runnable::run);
@@ -84,21 +84,21 @@ public class MobilePushTest {
         PushMessage tapped = message("tapped", true);
         PushMessage late = message("late", false);
         try {
-            MobilePush.arrived(early);
-            MobilePush.arrived(tapped);
+            MobilePush.deliverMessage(early);
+            MobilePush.deliverMessage(tapped);
             MobilePush.addMessageListener(listener, Runnable::run);
             assertEquals(List.of(early, tapped), received);
-            MobilePush.arrived(late);
+            MobilePush.deliverMessage(late);
             assertEquals(List.of(early, tapped, late), received);
-            assertNull(MobilePush.getLaunchMessage());
+            assertNull(MobilePush.getAndClearLaunchMessage());
         } finally {
             MobilePush.removeMessageListener(listener);
         }
 
-        MobilePush.arrived(tapped);
+        MobilePush.deliverMessage(tapped);
         assertEquals(3, received.size());
-        assertEquals(tapped, MobilePush.getLaunchMessage());
-        assertNull(MobilePush.getLaunchMessage());
+        assertEquals(tapped, MobilePush.getAndClearLaunchMessage());
+        assertNull(MobilePush.getAndClearLaunchMessage());
     }
 
     @Test
@@ -108,15 +108,15 @@ public class MobilePushTest {
         try {
             MobilePush.addMessageListener(listener, Runnable::run);
             // kept while the image did not listen, handed over while the app is in front
-            MobilePush.received(record(null, null, "kept", "1"), false, false);
-            MobilePush.received(record(null, null, "live", "1"), false, true);
-            MobilePush.received(record(null, null, "tapped", "1"), true, true);
+            MobilePush.deliverRecord(record(null, null, "kept", "1"), false, false);
+            MobilePush.deliverRecord(record(null, null, "live", "1"), false, true);
+            MobilePush.deliverRecord(record(null, null, "tapped", "1"), true, true);
             assertFalse(received.get(0).isForeground());
             assertTrue(received.get(1).isForeground());
             assertFalse(received.get(2).isForeground());
             assertTrue(received.get(2).isTapped());
 
-            MobilePush.received("5", false, true);
+            MobilePush.deliverRecord("5", false, true);
             assertEquals(3, received.size());
         } finally {
             MobilePush.removeMessageListener(listener);
@@ -128,7 +128,7 @@ public class MobilePushTest {
         List<PushMessage> received = new ArrayList<>();
         MessageListener listener = received::add;
         for (int i = 0; i <= MobilePush.KEPT; i++) {
-            MobilePush.arrived(message(Integer.toString(i), false));
+            MobilePush.deliverMessage(message(Integer.toString(i), false));
         }
         try {
             MobilePush.addMessageListener(listener, Runnable::run);
@@ -145,10 +145,10 @@ public class MobilePushTest {
         TokenListener listener = tokens::add;
         try {
             MobilePush.addTokenListener(listener, Runnable::run);
-            MobilePush.token("one", null);
-            MobilePush.token("one", null);
-            MobilePush.token(null, "no token");
-            MobilePush.token("two", null);
+            MobilePush.deliverToken("one", null);
+            MobilePush.deliverToken("one", null);
+            MobilePush.deliverToken(null, "no token");
+            MobilePush.deliverToken("two", null);
             assertEquals(List.of(new PushToken(PushToken.FCM, "one"), new PushToken(PushToken.FCM, "two")), tokens);
         } finally {
             MobilePush.removeTokenListener(listener);
@@ -160,14 +160,14 @@ public class MobilePushTest {
         String[] names = {MobilePush.FIREBASE_APPLICATION_ID, MobilePush.FIREBASE_API_KEY, MobilePush.FIREBASE_PROJECT_ID,
                 MobilePush.FIREBASE_SENDER_ID};
         try {
-            assertNull(MobilePush.firebaseOptions());
+            assertNull(MobilePush.getFirebaseOptions());
             for (String name : names) {
                 System.setProperty(name, name + " value");
             }
             assertArrayEquals(new String[]{names[0] + " value", names[1] + " value", names[2] + " value", names[3] + " value"},
-                    MobilePush.firebaseOptions());
+                    MobilePush.getFirebaseOptions());
             System.setProperty(MobilePush.FIREBASE_SENDER_ID, " ");
-            assertNull(MobilePush.firebaseOptions());
+            assertNull(MobilePush.getFirebaseOptions());
         } finally {
             for (String name : names) {
                 System.clearProperty(name);
@@ -192,7 +192,7 @@ public class MobilePushTest {
     private static String record(String... fields) {
         StringBuilder record = new StringBuilder();
         for (String field : fields) {
-            Records.field(record, field);
+            FieldCodec.appendField(record, field);
         }
         return record.toString();
     }

@@ -31,7 +31,7 @@ class MobileSecureStorageTest {
     }
 
     @AfterEach
-    void forgetTempFile() {
+    void removeTempFile() {
         MobileSecureStorage.desktop = null;
     }
 

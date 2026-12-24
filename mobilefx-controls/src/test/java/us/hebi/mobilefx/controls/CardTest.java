@@ -12,8 +12,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,18 +31,18 @@ public class CardTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void computedStyles() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var filled = new Card();
                 var outlined = new Card(Card.Kind.OUTLINED);
                 var elevated = new Card(Card.Kind.ELEVATED);
                 TimePickerTest.layOut(platform, new VBox(filled, outlined, elevated));
-                double radius = platform == MobileOs.IOS ? 10 : 12;
+                double radius = platform.isIos() ? 10 : 12;
                 for (Region card : new Region[]{filled, outlined, elevated}) {
                     var fill = card.getBackground().getFills().get(0);
                     assertEquals(radius, fill.getRadii().getTopLeftHorizontalRadius(), platform.name());
@@ -72,7 +72,7 @@ public class CardTest {
     @FxTest
     public void cachedWhileItHasTheShadow() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var filled = new Card();
                 var outlined = new Card(Card.Kind.OUTLINED);
                 var elevated = new Card(Card.Kind.ELEVATED);
@@ -84,7 +84,7 @@ public class CardTest {
 
                 elevated.setKind(Card.Kind.FILLED);
                 outlined.getStyleClass().add("elevated");
-                FxTester.layoutPulse(elevated.getScene());
+                FxTestToolkit.runLayoutPulse(elevated.getScene());
                 assertNull(elevated.getEffect(), platform.name());
                 assertFalse(elevated.isCache(), platform + " no longer elevated");
                 assertTrue(outlined.isCache(), platform + " elevated by its style class");
@@ -93,16 +93,16 @@ public class CardTest {
                 cached.setCache(true);
                 TimePickerTest.layOut(platform, cached);
                 cached.setKind(Card.Kind.FILLED);
-                FxTester.layoutPulse(cached.getScene());
+                FxTestToolkit.runLayoutPulse(cached.getScene());
                 assertTrue(cached.isCache(), "cached by the app " + platform);
             });
         }
     }
 
-    // its shadow cache is off while held above a native view's hole, an app's own stays
+    // A card held above the hole of a native view turns off the cache for its shadow. A cache set by the app stays on.
     @FxTest
     public void uncachedWhileHeld() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = new Region();
             var elevated = new Card(Card.Kind.ELEVATED, view);
             var appView = new Region();
@@ -111,13 +111,13 @@ public class CardTest {
             TimePickerTest.layOut(MobileOs.ANDROID, new VBox(elevated, cached));
             assertTrue(elevated.isCache());
 
-            var held = CacheHolds.hold(view);
+            var held = CacheSuspension.suspendCaches(view);
             assertEquals(List.of(elevated), held);
-            var appHeld = CacheHolds.hold(appView);
+            var appHeld = CacheSuspension.suspendCaches(appView);
             assertFalse(elevated.isCache(), "held");
             assertTrue(cached.isCache(), "cached by the app");
-            CacheHolds.release(held);
-            CacheHolds.release(appHeld);
+            CacheSuspension.resumeCaches(held);
+            CacheSuspension.resumeCaches(appHeld);
             assertTrue(elevated.isCache(), "released");
             assertTrue(cached.isCache());
         });
@@ -126,7 +126,7 @@ public class CardTest {
     @FxTest
     public void buttonWhileItHasAnAction() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var fired = new ArrayList<String>();
                 var card = new Card(new Label("Spin"));
                 TimePickerTest.layOut(platform, card);
@@ -134,11 +134,11 @@ public class CardTest {
 
                 card.setOnAction(event -> fired.add("action"));
                 assertEquals(AccessibleRole.BUTTON, card.getAccessibleRole(), platform.name());
-                Touch.press(card);
-                FxTester.layoutPulse(card.getScene());
+                FakeTouch.press(card);
+                FxTestToolkit.runLayoutPulse(card.getScene());
                 assertEquals(2, card.getBackground().getFills().size(), platform + " pressed");
-                Touch.release(card.getScene(), center(card).getX(), center(card).getY());
-                FxTester.layoutPulse(card.getScene());
+                FakeTouch.release(card.getScene(), center(card).getX(), center(card).getY());
+                FxTestToolkit.runLayoutPulse(card.getScene());
                 assertEquals(1, card.getBackground().getFills().size(), platform + " released");
                 card.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(List.of("action", "action"), fired, platform + " tap and a screen reader's FIRE");
@@ -147,10 +147,10 @@ public class CardTest {
                 assertEquals(AccessibleRole.PARENT, card.getAccessibleRole(), platform.name());
                 assertFalse(card.getProperties().containsKey(Gestures.class), platform + " gestures taken back");
                 assertFalse(card.getStyleClass().contains(Gestures.TAPPABLE), platform.name());
-                Touch.press(card);
-                FxTester.layoutPulse(card.getScene());
+                FakeTouch.press(card);
+                FxTestToolkit.runLayoutPulse(card.getScene());
                 assertEquals(1, card.getBackground().getFills().size(), platform + " no feedback without one");
-                Touch.release(card.getScene(), center(card).getX(), center(card).getY());
+                FakeTouch.release(card.getScene(), center(card).getX(), center(card).getY());
                 card.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(2, fired.size(), platform.name());
 

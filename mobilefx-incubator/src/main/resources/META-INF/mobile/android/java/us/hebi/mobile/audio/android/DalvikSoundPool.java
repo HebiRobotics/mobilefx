@@ -27,7 +27,7 @@ public final class DalvikSoundPool {
 
     // Blocks until the sound is decoded, since a play before that fails. Returns 0 if it could not be decoded
     static int load(String path) {
-        SoundPool pool = pool();
+        SoundPool pool = getPool();
         int sound = pool.load(path, 1);
         if (sound == 0) {
             Log.w(TAG, "SoundPool did not load " + path);
@@ -53,16 +53,16 @@ public final class DalvikSoundPool {
             pool.unload(sound);
             return 0;
         }
-        long duration = duration(path);
+        long duration = readDurationMillis(path);
         synchronized (lock) {
             durations.put(sound, duration);
         }
         return sound;
     }
 
-    // SoundPool's play takes milliseconds, so it runs on the sound thread. Plays start in the order of the calls
+    // SoundPool.play takes milliseconds, so it runs on the sound thread. Plays start in the order of the calls
     static void play(int sound, double left, double right, int priority, int loop, double rate) {
-        SoundPool pool = pool();
+        SoundPool pool = getPool();
         int stopped;
         synchronized (lock) {
             pending.merge(sound, 1, Integer::sum);
@@ -105,7 +105,7 @@ public final class DalvikSoundPool {
 
     // isPlaying is false right away. The streams stop on the sound thread, after the plays queued earlier
     static void stop(int sound) {
-        SoundPool pool = pool();
+        SoundPool pool = getPool();
         List<Stream> playing = forget(sound);
         if (playing != null) {
             handler.post(() -> {
@@ -133,7 +133,7 @@ public final class DalvikSoundPool {
     }
 
     static void unload(int sound) {
-        SoundPool pool = pool();
+        SoundPool pool = getPool();
         List<Stream> playing = forget(sound);
         synchronized (lock) {
             durations.remove(sound);
@@ -161,7 +161,7 @@ public final class DalvikSoundPool {
     }
 
     // Called on the sound thread
-    private static void loaded(SoundPool pool, int sound, int status) {
+    private static void onLoaded(SoundPool pool, int sound, int status) {
         synchronized (lock) {
             statuses.put(sound, status);
             lock.notifyAll();
@@ -169,7 +169,7 @@ public final class DalvikSoundPool {
     }
 
     // In milliseconds, 0 if the file has no duration
-    private static long duration(String path) {
+    private static long readDurationMillis(String path) {
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
         try {
             retriever.setDataSource(path);
@@ -189,7 +189,7 @@ public final class DalvikSoundPool {
 
     // SoundPool reports a finished load on the Looper of the thread that set the listener, or on the main Looper.
     // A load on Android's main thread would then wait for itself, so the listener is set on the sound thread
-    private static synchronized SoundPool pool() {
+    private static synchronized SoundPool getPool() {
         if (pool != null) {
             return pool;
         }
@@ -205,7 +205,7 @@ public final class DalvikSoundPool {
         CountDownLatch listening = new CountDownLatch(1);
         Handler posts = new Handler(thread.getLooper());
         posts.post(() -> {
-            created.setOnLoadCompleteListener(DalvikSoundPool::loaded);
+            created.setOnLoadCompleteListener(DalvikSoundPool::onLoaded);
             listening.countDown();
         });
         boolean interrupted = false;

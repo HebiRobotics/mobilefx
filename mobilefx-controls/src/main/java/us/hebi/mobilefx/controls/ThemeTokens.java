@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The color tokens and -mobile- properties of the themes that an app may read or set, the ones docs/css-reference.md
- * lists. The others belong to the controls that declare them and may change.
+ * The color tokens and -mobile- properties of the themes that an app may read or set. They are listed in
+ * docs/css-reference.md. All others belong to the controls that declare them and may change.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -14,7 +14,8 @@ import java.util.Set;
 public final class ThemeTokens {
 
     /**
-     * Material 3's color roles that both themes define, and the press overlay of the controls
+     * The color roles that both themes define. They are the roles of Material 3 plus colors for success, for warnings,
+     * and for the press overlay of the controls.
      */
     public static final List<String> ROLES = List.of(
             "-color-surface",
@@ -46,7 +47,7 @@ public final class ThemeTokens {
             "-color-pressed");
 
     /**
-     * The colors iOS has for a control that no role carries. On Android they are roles.
+     * Colors for parts of single controls that match none of the roles on iOS. On Android they are set to a role.
      */
     public static final List<String> PLATFORM_COLORS = List.of(
             "-color-list-grouped-background",
@@ -62,7 +63,7 @@ public final class ThemeTokens {
             "-color-menu-separator");
 
     /**
-     * The named hues for content colored by category, the system tints on iOS
+     * Named colors for content that is colored by category. On iOS they are the tints of the system.
      */
     public static final List<String> TINTS = List.of(
             "-color-tint-red",
@@ -80,7 +81,7 @@ public final class ThemeTokens {
             "-color-tint-gray");
 
     /**
-     * The fill and initials of an {@link Avatar}, declared on the avatar rather than the root
+     * The background and the initials of an {@link Avatar}. The avatar declares them instead of the root.
      */
     public static final List<String> AVATAR_COLORS = List.of(
             "-color-avatar-bg",
@@ -89,7 +90,7 @@ public final class ThemeTokens {
     public static final List<String> PROPERTIES = List.of(
             "-mobile-motion",
             "-mobile-motion-scheme",
-            "-mobile-width",
+            "-mobile-sizing-strategy",
             "-mobile-tab-mode",
             "-mobile-tab-indicator",
             "-mobile-weekday-style",
@@ -101,39 +102,42 @@ public final class ThemeTokens {
             "-mobile-group-titles",
             "-mobile-color-by-name",
             "-mobile-segment-checkmark",
-            "-mobile-side");
+            "-mobile-snackbar-side");
 
     // what each of PROPERTIES does, one line for docs/css-reference.md
     static final Map<String, String> PROPERTY_DESCRIPTIONS = Map.ofEntries(
-            Map.entry("-mobile-motion", "How the skins and the shell move, UIKit's springs or Material 3's durations and curves"),
-            Map.entry("-mobile-motion-scheme", "Which of Compose Material3's motion schemes Android's motion follows, "
-                    + "from `MobileTheme.androidMotionProperty()`. iOS ignores it"),
-            Map.entry("-mobile-width", "Sizes the closed box to its selected value, as UIKit's pop-up button does, "
-                    + "or to its widest item, as Android's Spinner does"),
-            Map.entry("-mobile-tab-mode", "Whether the tabs share the header's width, as Material's fixed tabs do, "
-                    + "or each is as wide as its label in a scrolling row"),
+            Map.entry("-mobile-motion", "How the controls and the shell move: with the springs of UIKit, or like Material 3"),
+            Map.entry("-mobile-motion-scheme", "The motion scheme on Android. `standard` and `expressive` are the schemes of "
+                    + "Compose Material 3, and `views` has the durations and curves of the older Material Components. "
+                    + "The theme sets it from `MobileTheme.androidMotionProperty()`, and iOS ignores it"),
+            Map.entry("-mobile-sizing-strategy", "Whether the closed box is as wide as the selected value, like the pop-up button in UIKit, "
+                    + "or as wide as the widest item, like Spinner on Android"),
+            Map.entry("-mobile-tab-mode", "Whether the tabs share the width of the header, like fixed tabs in Material, "
+                    + "or are in a scrolling row where each tab is as wide as the label"),
             Map.entry("-mobile-tab-indicator", "What the indicator covers: the label (Material 3 primary tabs), "
                     + "the whole tab (iOS segmented control), or a line under the whole tab (Material 3 secondary tabs)"),
-            Map.entry("-mobile-weekday-style", "How the days of the week are labeled, UICalendarView's \"MON\" "
-                    + "(`short-standalone`) or Material's \"M\" (`narrow-standalone`)"),
-            Map.entry("-mobile-shimmer", "Whether a highlight sweeps over the placeholders while loading, never under reduced motion"),
-            Map.entry("-mobile-tooltips", "Whether a long press shows the tooltip of a node below the root"),
-            Map.entry("-mobile-color-by-name", "Whether an avatar takes one of the theme's eight tones by its name "
-                    + "instead of the platform's tint"),
-            Map.entry("-mobile-handles-cross", "Whether a dragged selection handle goes past the other one. "
-                    + "False stops it one character before the other handle, as Android's EditText does"),
-            Map.entry("-mobile-reveal-last-typed", "Whether a password field shows its last typed character for 1.5 s "
-                    + "while the system's Show passwords is on, as Android's and iOS's fields do"),
+            Map.entry("-mobile-weekday-style", "How the days of the week are labeled, such as \"MON\" in UICalendarView "
+                    + "(`short-standalone`) or \"M\" in Material (`narrow-standalone`)"),
+            Map.entry("-mobile-shimmer", "Whether a highlight sweeps over the placeholders while loading. "
+                    + "The highlight never shows with reduced motion"),
+            Map.entry("-mobile-tooltips", "Whether a long press shows the tooltips of the nodes below the root"),
+            Map.entry("-mobile-color-by-name", "Whether an avatar gets one of the eight tones of the theme based on the name "
+                    + "instead of the tint of the platform"),
+            Map.entry("-mobile-handles-cross", "Whether a dragged selection handle can move past the other one. "
+                    + "False stops it one character before the other handle, like EditText on Android"),
+            Map.entry("-mobile-reveal-last-typed", "Whether a password field shows the last typed character for 1.5 s, "
+                    + "like on Android and iOS. This also requires `MobileFx.showPasswordsProperty()` to be true"),
             Map.entry("-mobile-reveal-over-selection", "Whether a password field also shows a character typed over a selection. "
-                    + "False shows only dots, as iOS's fields do"),
-            Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles. "
-                    + "False hides the titles and only a line separates the groups, as in Material's menu"),
-            Map.entry("-mobile-segment-checkmark", "Whether Android's segmented control shows a checkmark before the selected label. "
-                    + "False leaves out the checkmark and its space with any motion scheme, like a Compose SegmentedButton with an empty icon"),
-            Map.entry("-mobile-side", "The edge a snackbar shows at, Material's at the bottom or the iOS banner at the top. "
-                    + "`top` keeps it clear of an app's own controls at the bottom, such as a game's"));
+                    + "False shows only dots, like on iOS"),
+            Map.entry("-mobile-group-titles", "Whether the menu shows the titles of the groups. "
+                    + "False hides the titles and only separates the groups with a line, like menus in Material"),
+            Map.entry("-mobile-segment-checkmark", "Whether the segmented control on Android shows a checkmark before the selected label. "
+                    + "False leaves out the checkmark and its space with any motion scheme, like a SegmentedButton with an empty icon in Compose"),
+            Map.entry("-mobile-snackbar-side", "The edge where a snackbar shows up: the bottom like in Material, or the top like a banner on iOS. "
+                    + "`top` keeps the bottom free for other controls, such as the ones of a game"));
 
-    // the root's other tokens and the other properties, so that CssReferenceTest can tell a new one apart
+    // The remaining tokens on the root and the remaining properties. CssReferenceTest fails for new ones that are not
+    // listed.
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(
             "-color-tint-1", "-color-tint-2", "-color-tint-3", "-color-tint-4",
             "-color-tint-5", "-color-tint-6", "-color-tint-7", "-color-tint-8",
@@ -221,7 +225,8 @@ public final class ThemeTokens {
             "-mobile-week-rows",
             "-mobile-year-picker");
 
-    // the properties of views in other modules, documented on the view, as this module cannot see their CssMetaData
+    // Properties of views in other modules. They are documented on the view, because this module can't see their
+    // CssMetaData.
     static final Set<String> VIEW_PROPERTIES = Set.of(
             "-mobile-page-fill");
 

@@ -3,32 +3,34 @@
 > A JavaFX library for Android and iOS: self-rendered controls with the look and motion of Compose Material 3 and UIKit, built into a native library with GraalVM native-image.
 
 - [README](README.md): what MobileFX is, a first app, how it works
-- [App guidelines](docs/app-guidelines.md): the rules for app code, building and tests that are easy to get wrong
-- [Controls README](mobilefx-controls/README.md): which control to use, the differences between iOS and Android, languages and FXML. How each control is used, with code, is on its family's page:
+- [App guidelines](docs/app-guidelines.md): the rules for app code, building, and tests that are easy to get wrong
+- [Controls README](mobilefx-controls/README.md): which control to use, the differences between iOS and Android, languages, and FXML. Each family of controls has a page with code examples:
   - [Navigation](mobilefx-controls/docs/controls/navigation.md): the root of the scene, the shell with its tabs and pages, and the bars and buttons that move between them
-  - [Buttons and cards](mobilefx-controls/docs/controls/buttons-and-cards.md): buttons, icon buttons and the cards that group content
-  - [Overlays](mobilefx-controls/docs/controls/overlays.md): sheets, dialogs, popovers, snackbars and the photo viewer
-  - [Inputs](mobilefx-controls/docs/controls/inputs.md): text fields, switches, sliders, joysticks, spinners, segmented controls and chips
-  - [Pickers](mobilefx-controls/docs/controls/pickers.md): wheels, calendars and a grid of colors to pick a time, a date or a color
-  - [Lists](mobilefx-controls/docs/controls/lists.md): rows with their groups and sections, scrolling, carousels, pagers, images and avatars
-  - [Feedback](mobilefx-controls/docs/controls/feedback.md): progress, placeholders, tags, empty states, tooltips and the touch ripple
+  - [Buttons and cards](mobilefx-controls/docs/controls/buttons-and-cards.md): buttons, icon buttons, and the cards that group content
+  - [Overlays](mobilefx-controls/docs/controls/overlays.md): sheets, dialogs, popovers, snackbars, and the photo viewer
+  - [Inputs](mobilefx-controls/docs/controls/inputs.md): text fields, switches, sliders, joysticks, spinners, segmented controls, and chips
+  - [Pickers](mobilefx-controls/docs/controls/pickers.md): wheels, calendars, and a grid of colors to pick a time, a date, or a color
+  - [Lists](mobilefx-controls/docs/controls/lists.md): rows with groups and sections, scrolling, carousels, pagers, images, and avatars
+  - [Feedback](mobilefx-controls/docs/controls/feedback.md): progress, placeholders, tags, empty states, tooltips, and the touch ripple
   - [Menus and popups](mobilefx-controls/docs/controls/menus-and-popups.md): the menus and lists that the stock JavaFX controls open
-  - [Gestures](mobilefx-controls/docs/controls/gestures.md): tap, double tap, long press, swipe, pan, and pinch on an app's own nodes, and how they share a touch with the scrollers around them
+  - [Gestures](mobilefx-controls/docs/controls/gestures.md): tap, double tap, long press, swipe, pan, and pinch on custom nodes, and how they share a touch with the scrollers around them
 - [Documentation index](docs/README.md): the pages below, grouped
-- [Getting started](docs/getting-started.md): from an empty directory to an app on the desktop, an Android phone and an iPhone
-- [Components](docs/components.md): every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered
-- [Theming and styling](docs/theming.md): the accent, light and dark, text roles, color roles, an app's own stylesheet
-- [Services](docs/services.md): settings, secure storage, sensors, camera, location, files, network, and the experimental store, microphone, Bluetooth, notifications and push of `mobilefx-incubator`
-- [Testing an app](docs/testing.md): headless JUnit tests that tap, swipe and step time
+- [Getting started](docs/getting-started.md): from a checkout of this repository to a separate app on the desktop, an Android phone, and an iPhone
+- [Components](docs/components.md): every control, its counterpart in UIKit, SwiftUI, Compose, and Flutter, and what is not covered
+- [Theming and styling](docs/theming.md): the accent color, light and dark mode, text roles, color roles, and custom stylesheets
+- [Services](docs/services.md): settings, secure storage, sensors, camera, location, files, network, and the experimental store, microphone, Bluetooth, notifications, and push services of `mobilefx-incubator`
+- [Testing an app](docs/testing.md): headless JUnit tests that tap, swipe, and step time
 - [Performance](docs/performance.md): what makes a page slow on a phone and how to find it
 - [Coming from desktop JavaFX](docs/from-desktop-javafx.md): what differs on a phone
-- [Troubleshooting](docs/troubleshooting.md): messages and symptoms, by where they show
+- [Troubleshooting](docs/troubleshooting.md): messages and symptoms, grouped by where they show
 - [Limitations](docs/limitations.md): what is not supported, and where the screen readers differ from native
-- [Your own project](docs/your-own-project.md): the pom of an app, the versions that move together, the build commands
+- [Your own project](docs/your-own-project.md): the pom of an app, the versions that belong together, and the build commands
 - [Building for Android and iOS](docs/building.md): the toolchains and the host projects
-- [The JavaFX host](docs/host.md): what the host does at run time, and its hooks into glass
+- [The JavaFX host](docs/host.md): what the host does at runtime: launch, system bars, back action, files and links, software keyboard, start parameters, and locales
 - [Store publishing](docs/store-publishing.md): Google Play and TestFlight
-- [Kiosk mode](docs/kiosk.md): a desktop app full screen on a touch panel, with the software keyboard
-- [Architecture](docs/architecture.md): the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering
+- [Kiosk mode](docs/kiosk.md): running a desktop app full screen on a touch panel, with a software keyboard drawn by JavaFX
+- [Architecture](docs/architecture.md): the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, the hooks into glass, and rendering
 - [Modules](docs/modules.md): what each module is for, and which packages are API
-- [Writing a module with native code](docs/native-modules.md): how a jar brings natives, Android classes, permissions and Info.plist entries
+- [Writing a module with native code](docs/native-modules.md): how a jar brings native code, Android classes, permissions, and `Info.plist` entries
+- [CSS reference](mobilefx-controls/docs/css-reference.md): the color tokens and the CSS properties of the controls
+- [Styles README](mobilefx-styles/README.md): all color roles, and how to build the themes from SCSS

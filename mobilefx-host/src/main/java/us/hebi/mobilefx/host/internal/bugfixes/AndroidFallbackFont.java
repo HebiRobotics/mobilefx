@@ -24,18 +24,21 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The code points that the app's font lacks, drawn with Android's own fonts through the system's fallback chain
- * (CJK, emoji, Samsung's emoji font). It is the only slot after the primary font of a composite, so the primary
- * always wins and this sees only its misses. A glyph code is its code point. Emoji are color glyphs, which Prism
- * draws as a texture of their own in user space, drawn at the screen's scale for AndroidColorGlyphScale to draw back
- * down. All others go through the glyph cache's mask in device space like the primary's glyphs.
+ * Draws the code points that are missing in the font of the app with the fonts of Android. This uses the fallback chain
+ * of the system, which includes CJK, emoji, and the emoji font of Samsung. It is the only slot after the primary font
+ * of a composite, so it is only used if the primary font does not have the character.
  * <p>
- * Each code point is looked up once, its advance and bounds measured once per size, and each glyph drawn once per
- * size and kept across strikes, the last 512 of them, so a glyph that was on screen costs no call into Android. Line
- * metrics stay the primary's. There are no outlines: a glyph drawn as a shape is blank, as color glyphs are on iOS.
+ * A glyph code is the same as the code point. Emoji are color glyphs, which Prism draws as a separate texture in user
+ * space. They are drawn at the scale of the screen, and AndroidColorGlyphScale scales them back down. All other glyphs
+ * use the mask of the glyph cache in device space, like the glyphs of the primary font.
  * <p>
- * Glyphs that AndroidShapedLayout placed in one of Android's fonts have codes after the code points, from
- * GlyphRegistry, and are drawn by glyph id the same way, once per size into the same cache.
+ * Each code point is looked up once, and the advance and bounds are measured once per size. Each glyph is drawn once
+ * per size. The last 512 glyph images are kept across strikes, so showing a glyph again typically needs no call into
+ * Android. The line metrics are the ones of the primary font. There are no outlines, so a glyph that is drawn as a
+ * shape is blank, like color glyphs on iOS.
+ * <p>
+ * Glyphs that AndroidShapedLayout placed in one of the Android fonts have codes after the last code point, see
+ * GlyphRegistry. They are drawn by glyph id, also once per size and into the same cache.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -50,15 +53,15 @@ final class AndroidFallbackFont implements FontResource {
         style = (primary.isBold() ? GlyphSource.BOLD : 0) | (primary.isItalic() ? GlyphSource.ITALIC : 0);
     }
 
-    // Joiners, variation selectors and tags draw nothing between the code points around them. Sequences need shaping
+    // Joiners, variation selectors, and tags draw nothing between the surrounding code points. Sequences need shaping
     static boolean isBlank(int codePoint) {
         return codePoint == 0x200D || codePoint == 0xFE0E || codePoint == 0xFE0F
                 || (codePoint >= 0xE0020 && codePoint <= 0xE007F);
     }
 
-    // Glyphs that AndroidShapedLayout placed in one of Android's fonts
-    int handleOf(int font, int glyph, boolean color) {
-        return registry.handleOf(font, glyph, color);
+    // The code for a glyph that AndroidShapedLayout placed in one of the Android fonts
+    int getOrCreateHandle(int font, int glyph, boolean color) {
+        return registry.getOrCreateHandle(font, glyph, color);
     }
 
     @Override
@@ -66,14 +69,14 @@ final class AndroidFallbackFont implements FontResource {
         return GlyphRegistry.isHandle(gc) ? registry.isColor(gc) : Character.isEmojiPresentation(gc);
     }
 
-    // Shaped glyphs take their advances from the run and have no box before they are drawn
+    // Shaped glyphs get their advance from the run and have no bounds before they are drawn
     private static boolean isUnmeasured(int gc) {
         return gc == CharToGlyphMapper.MISSING_GLYPH || isBlank(gc) || GlyphRegistry.isHandle(gc);
     }
 
     @Override
     public float getAdvance(int gc, float size) {
-        int[] metrics = isUnmeasured(gc) ? null : metricsAt(gc, size);
+        int[] metrics = isUnmeasured(gc) ? null : getGlyphMetrics(gc, size);
         return metrics == null ? 0 : metrics[0] / 64f;
     }
 
@@ -82,11 +85,11 @@ final class AndroidFallbackFont implements FontResource {
         if (retArr == null || retArr.length < 4) {
             retArr = new float[4];
         }
-        int[] metrics = isUnmeasured(gc) ? null : metricsAt(gc, size);
+        int[] metrics = isUnmeasured(gc) ? null : getGlyphMetrics(gc, size);
         if (metrics == null || metrics[3] == 0) {
             retArr[0] = retArr[1] = retArr[2] = retArr[3] = 0;
         } else {
-            // The image less its pixel on each side, y up
+            // The image has an extra pixel on each side. y points up
             retArr[0] = metrics[1] + 1;
             retArr[1] = -(metrics[2] + metrics[4] - 1);
             retArr[2] = metrics[1] + metrics[3] - 1;
@@ -95,8 +98,8 @@ final class AndroidFallbackFont implements FontResource {
         return retArr;
     }
 
-    // Advance x64, left, top, width and height at the size in px, null without a glyph. Measured once
-    private synchronized int[] metricsAt(int codePoint, float sizePx) {
+    // Advance x64, left, top, width, and height for the size in px. Null without a glyph. Measured once
+    private synchronized int[] getGlyphMetrics(int codePoint, float sizePx) {
         long key = ((long) codePoint << 32) | (Float.floatToIntBits(sizePx) & 0xFFFFFFFFL);
         int[] metrics = sizes.get(key);
         if (metrics == null) {
@@ -115,7 +118,7 @@ final class AndroidFallbackFont implements FontResource {
         source.render(Character.toString(codePoint), sizePx, matrix, color ? style | GlyphSource.COLOR : style, into);
     }
 
-    // Prism's color texture is BYTE_BGRA_PRE, Android's bitmap R, G, B, A
+    // The color texture in Prism is BYTE_BGRA_PRE, but the Android bitmap is R, G, B, A
     static void swapRedBlue(byte[] image) {
         for (int i = 0; i + 3 < image.length; i += 4) {
             byte red = image[i];
@@ -129,7 +132,7 @@ final class AndroidFallbackFont implements FontResource {
         return mapper;
     }
 
-    // Caches misses too, since the composite asks again for every code point that no slot has
+    // Also caches missing glyphs, since the composite asks again for every code point that no slot has
     private final class Mapper extends CharToGlyphMapper {
 
         @Override
@@ -153,7 +156,7 @@ final class AndroidFallbackFont implements FontResource {
                     || Character.getType(codePoint) == Character.SURROGATE) {
                 return missingGlyph;
             }
-            return metricsAt(codePoint, LOOKUP_SIZE) != null ? codePoint : missingGlyph;
+            return getGlyphMetrics(codePoint, LOOKUP_SIZE) != null ? codePoint : missingGlyph;
         }
 
     }
@@ -175,8 +178,8 @@ final class AndroidFallbackFont implements FontResource {
         return strike;
     }
 
-    // A uniform scale, the screen's, is drawn at the scaled size in px, and any other transform as a matrix over the
-    // size
+    // A uniform scale, such as the scale of the screen, is part of the size in px. Any other transform is a matrix on
+    // top of the size
     private final class Strike implements FontStrike {
 
         Strike(float size, BaseTransform transform, int aaMode, FontStrikeDesc desc) {
@@ -281,45 +284,47 @@ final class AndroidFallbackFont implements FontResource {
 
     }
 
-    // A color glyph's image px per user unit, 1 for another font's strike. Prism passes the text's composite strike
-    static float colorScale(FontStrike strike, int glyphCode) {
+    // Image px of a color glyph per user unit, 1 for any other font. Prism passes the composite strike of the text
+    static float getColorScale(FontStrike strike, int glyphCode) {
         if (strike instanceof CompositeStrike composite) {
             strike = composite.getStrikeSlot(composite.getStrikeSlotForGlyph(glyphCode));
         }
         return strike instanceof Strike fallback ? fallback.colorScale : 1;
     }
 
-    // Measured and drawn on first use and kept, so the glyph cache and color texture ask nothing of Android again
+    // Measured and drawn on the first use and then kept, so the glyph cache and the color texture do not call Android
+    // again
     private final class FallbackGlyph implements Glyph {
 
         FallbackGlyph(Strike strike, int code) {
             this.strike = strike;
             this.code = code;
             color = isColorGlyph(code);
-            // A color glyph's image is at the screen's scale under a uniform one, at the user size under any other
+            // the image of a color glyph has the scale of the screen if that is uniform, and the user size for any
+            // other transform
             sizePx = color && strike.matrix != null ? strike.size : strike.sizePx;
             matrix = color ? null : strike.matrix;
         }
 
-        private GlyphImage image() {
+        private GlyphImage getImage() {
             synchronized (AndroidFallbackFont.this) {
                 if (image == null) {
                     image = code == CharToGlyphMapper.MISSING_GLYPH || isBlank(code)
                             ? blank
-                            : imageAt(code, sizePx, matrix, color);
+                            : getGlyphImage(code, sizePx, matrix, color);
                 }
                 return image;
             }
         }
 
-        private int[] metrics() {
-            return image().metrics;
+        private int[] getMetrics() {
+            return getImage().metrics;
         }
 
         @Override
         public byte[] getPixelData(int subPixel) {
             synchronized (AndroidFallbackFont.this) {
-                GlyphImage image = image();
+                GlyphImage image = getImage();
                 if (image.pixels == null) {
                     byte[] pixels = new byte[getWidth() * image.metrics[4]];
                     if (pixels.length > 0) {
@@ -360,13 +365,13 @@ final class AndroidFallbackFont implements FontResource {
 
         @Override
         public float getPixelXAdvance() {
-            float advance = metrics()[0] / 64f;
+            float advance = getMetrics()[0] / 64f;
             return matrix == null ? advance : advance * matrix[0];
         }
 
         @Override
         public float getPixelYAdvance() {
-            return matrix == null ? 0 : metrics()[0] / 64f * matrix[2];
+            return matrix == null ? 0 : getMetrics()[0] / 64f * matrix[2];
         }
 
         @Override
@@ -377,22 +382,22 @@ final class AndroidFallbackFont implements FontResource {
         // In bytes, as Prism's color path expects
         @Override
         public int getWidth() {
-            return metrics()[3] * (color ? 4 : 1);
+            return getMetrics()[3] * (color ? 4 : 1);
         }
 
         @Override
         public int getHeight() {
-            return metrics()[4];
+            return getMetrics()[4];
         }
 
         @Override
         public int getOriginX() {
-            return metrics()[1];
+            return getMetrics()[1];
         }
 
         @Override
         public int getOriginY() {
-            return metrics()[2];
+            return getMetrics()[2];
         }
 
         private final Strike strike;
@@ -404,15 +409,16 @@ final class AndroidFallbackFont implements FontResource {
 
     }
 
-    // Kept across strikes, which Prism holds weakly, so a strike made again draws nothing new
-    private synchronized GlyphImage imageAt(int code, float sizePx, float[] matrix, boolean color) {
+    // Kept across strikes, because Prism only has weak references to them. A new strike then does not need to draw the
+    // glyphs again
+    private synchronized GlyphImage getGlyphImage(int code, float sizePx, float[] matrix, boolean color) {
         String key = code + " " + sizePx + (matrix == null ? "" : " " + Arrays.toString(matrix));
         GlyphImage image = images.get(key);
         if (image == null) {
             if (GlyphRegistry.isHandle(code)) {
                 image = drawShaped(code, sizePx, matrix, color);
             } else {
-                int[] metrics = matrix == null ? metricsAt(code, sizePx) : measure(code, sizePx, matrix);
+                int[] metrics = matrix == null ? getGlyphMetrics(code, sizePx) : measure(code, sizePx, matrix);
                 image = new GlyphImage(metrics == null ? new int[5] : metrics);
             }
             images.put(key, image);
@@ -420,14 +426,15 @@ final class AndroidFallbackFont implements FontResource {
         return image;
     }
 
-    // Drawn into a box of 4 by 3 em around the glyph's origin, since marks sit left of and above the origin, and
-    // cropped to its pixels: one drawing per glyph and size, no measuring. The glyph's advance is the run's
+    // Draws into a box of 4 by 3 em around the origin of the glyph, since marks are to the left of and above the
+    // origin. The image is then cropped to the drawn pixels, so there is a single drawing per glyph and size and no
+    // measuring. The advance of the glyph comes from the run
     private GlyphImage drawShaped(int handle, float sizePx, float[] matrix, boolean color) {
-        int[] box = shapedBox(sizePx, matrix);
+        int[] box = computeShapedBox(sizePx, matrix);
         int pixel = color ? 4 : 1;
         byte[] pixels = new byte[box[2] * box[3] * pixel];
         if (pixels.length > 0) {
-            source.renderGlyph(registry.fontOf(handle), registry.glyphOf(handle), sizePx, matrix,
+            source.renderGlyph(registry.getFont(handle), registry.getGlyph(handle), sizePx, matrix,
                     color ? GlyphSource.COLOR : 0, box, pixels);
         }
         GlyphImage image = crop(box, pixels, pixel);
@@ -435,8 +442,8 @@ final class AndroidFallbackFont implements FontResource {
         return image;
     }
 
-    // Left, top, width and height in px around the origin, y down, under the matrix if there is one
-    private static int[] shapedBox(float sizePx, float[] matrix) {
+    // Left, top, width, and height in px around the origin with y down, transformed by the matrix if there is one
+    private static int[] computeShapedBox(float sizePx, float[] matrix) {
         float[] xs = {-sizePx, 3 * sizePx};
         float[] ys = {-2 * sizePx, sizePx};
         float left = Float.MAX_VALUE, top = Float.MAX_VALUE, right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
@@ -455,7 +462,7 @@ final class AndroidFallbackFont implements FontResource {
         return new int[]{x, y, (int) Math.ceil(right) - x, (int) Math.ceil(bottom) - y};
     }
 
-    // The smallest image with all the drawn pixels, its metrics with no advance
+    // The smallest image that contains all drawn pixels. The advance in the metrics is 0
     private static GlyphImage crop(int[] box, byte[] pixels, int pixel) {
         int width = box[2];
         int height = box[3];
@@ -491,7 +498,7 @@ final class AndroidFallbackFont implements FontResource {
         return image;
     }
 
-    // Advance x64, left, top, width and height at one size and matrix, and the image once drawn
+    // Advance x64, left, top, width, and height for one size and matrix, and the image once it was drawn
     private static final class GlyphImage {
 
         GlyphImage(int[] metrics) {
@@ -583,7 +590,7 @@ final class AndroidFallbackFont implements FontResource {
         return false;
     }
 
-    // Any size answers whether a font has the code point
+    // The size does not matter for checking whether a font has the code point
     private static final float LOOKUP_SIZE = 12;
     private static final int[] NO_GLYPH = new int[0];
     private static final int MAX_IMAGES = 512;

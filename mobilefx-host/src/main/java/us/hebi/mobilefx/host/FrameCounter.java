@@ -12,10 +12,10 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobileNatives;
 
 /**
- * Presented frames and JavaFX's pulses per second in a label of the host over the app, a debug aid. The host
- * counts the presents at the native swap and shows both from its own timer, outside JavaFX, so the counter
- * never causes a pulse itself. The pulses are those of the first showing window's scene, so a second window,
- * e.g. a popup, does not count them twice.
+ * Shows the presented frames and the JavaFX pulses per second in a label over the app, as a debug aid. The host counts
+ * the presents at the native swap and updates the label from a native timer, so the counter never causes a pulse
+ * itself. The pulses are counted for the scene of the first showing window, so a second window, e.g., a popup, does not
+ * count them twice.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -23,7 +23,7 @@ import us.hebi.mobile.platform.MobileNatives;
 final class FrameCounter {
 
     // FX thread only
-    static void show(boolean on) {
+    static void setVisible(boolean on) {
         if (on == shown) {
             return;
         }
@@ -33,13 +33,13 @@ final class FrameCounter {
         } else {
             Window.getWindows().removeListener(windowsChanged);
         }
-        count();
+        moveListenerToFirstScene();
         frameCounter0(on ? 1 : 0);
     }
 
-    // Window.getWindows() adds a window each time it shows. A new scene of a window is taken at the next change of
-    // the windows
-    private static void count() {
+    // Window.getWindows() adds a window each time it shows. If a window gets a new scene, the listener only moves to it
+    // once another window opens or closes
+    private static void moveListenerToFirstScene() {
         Scene scene = null;
         if (shown) {
             for (Window window : Window.getWindows()) {
@@ -64,7 +64,7 @@ final class FrameCounter {
     }
 
     private static final Runnable PULSED = FrameCounter::pulsed0;
-    private static final ListChangeListener<Window> windowsChanged = change -> count();
+    private static final ListChangeListener<Window> windowsChanged = change -> moveListenerToFirstScene();
     private static boolean shown;
     private static Scene counted;
 
@@ -72,12 +72,12 @@ final class FrameCounter {
 
     // From the FX thread
     private static void pulsed0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // From the FX thread
     private static void frameCounter0(int on) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }
@@ -88,11 +88,11 @@ final class FrameCounter {
 final class FrameCounterSubstitutions {
 
     @Substitute
-    @CFunction("mobilefx_host_pulsed")
+    @CFunction("mobilefx_host_count_pulse")
     private static native void pulsed0();
 
     @Substitute
-    @CFunction("mobilefx_host_frame_counter")
+    @CFunction("mobilefx_host_set_frame_counter_visible")
     private static native void frameCounter0(int on);
 
 }

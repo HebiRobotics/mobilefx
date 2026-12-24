@@ -20,8 +20,8 @@ import java.nio.file.Path;
 import java.util.Set;
 
 /**
- * AAC-LC in an MPEG-4 file from the system's encoder: NDK MediaCodec and MediaMuxer on Android, an ExtAudioFile
- * on iOS. Only on the phones. The frames come from a direct buffer
+ * Writes AAC-LC to an MPEG-4 file with the encoder of the system: MediaCodec and MediaMuxer of the NDK on Android, and
+ * an ExtAudioFile on iOS. Only works on the phones. The frames have to be in a direct buffer.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -29,16 +29,16 @@ import java.util.Set;
 final class AacSink implements AudioSink {
 
     /**
-     * @return whether AAC-LC supports the rate, as far as both systems' encoders accept it
+     * @return whether the AAC-LC encoders of both systems accept the rate
      */
-    static boolean hasRate(int sampleRate) {
+    static boolean isSupportedRate(int sampleRate) {
         return RATES.contains(sampleRate);
     }
 
     /**
      * @return [bit/s] 64 kbit/s per channel, two bits per sample below 32 kHz
      */
-    static int bitRate(AudioFormat format) {
+    static int getBitRate(AudioFormat format) {
         return format.getChannels() * Math.min(64_000, 2 * format.getSampleRate());
     }
 
@@ -46,11 +46,11 @@ final class AacSink implements AudioSink {
         channels = format.getChannels();
         try (CCharPointerHolder path = CTypeConversion.toCString(file.toString());
              PinnedObject pinned = PinnedObject.create(error)) {
-            encoder = open0(path.get(), format.getSampleRate(), channels, bitRate(format),
+            encoder = open0(path.get(), format.getSampleRate(), channels, getBitRate(format),
                     pinned.addressOfArrayElement(0), error.length).rawValue();
         }
         if (encoder == 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
     }
 
@@ -63,7 +63,7 @@ final class AacSink implements AudioSink {
             result = write0(WordFactory.pointer(encoder), samples, count, pinned.addressOfArrayElement(0), error.length);
         }
         if (result != 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
         frames.position(frames.position() + count * channels);
     }
@@ -79,11 +79,11 @@ final class AacSink implements AudioSink {
         }
         encoder = 0;
         if (result != 0) {
-            throw new IOException(errorText());
+            throw new IOException(readErrorText());
         }
     }
 
-    private String errorText() {
+    private String readErrorText() {
         int length = 0;
         while (length < error.length && error[length] != 0) {
             length++;
@@ -93,28 +93,29 @@ final class AacSink implements AudioSink {
 
     private static final Set<Integer> RATES = Set.of(8_000, 11_025, 12_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000);
     private final int channels;
-    // The system's text of the last failure, as a C string
+    // The text of the last error, as a C string
     private final byte[] error = new byte[256];
     private long encoder;
 
     // ================== NATIVE SECTION ==================
-    // The plain Java methods are the desktop's, which has no encoder
+    // The plain Java methods are for the desktop, which has no encoder
 
-    // A new or replaced file, null with the system's text in error when it did not open
+    // Creates or replaces the file. Returns null with the error text in error if the file did not open
     private static VoidPointer open0(CCharPointer path, int sampleRate, int channels, int bitRate, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return WordFactory.nullPointer();
     }
 
-    // 0, or -1 with the system's text in error
+    // Returns 0, or -1 with the error text in error
     private static int write0(VoidPointer encoder, VoidPointer samples, int frames, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
-    // Completes the file and frees the encoder, also after a failed write: 0, or -1 with the system's text in error
+    // Completes the file and frees the encoder, also after a failed write.
+    // Returns 0, or -1 with the error text in error
     private static int finish0(VoidPointer encoder, CCharPointer error, int errorSize) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 

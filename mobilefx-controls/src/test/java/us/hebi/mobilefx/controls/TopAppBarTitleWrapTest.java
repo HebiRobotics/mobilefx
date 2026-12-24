@@ -8,13 +8,13 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The bar's title on two lines at Android's largest font scale, as Compose's TopAppBar on the S20 at 2.0 ("Module
- * settings" at 35 sp in a bar that grows for it, its 40 dp icon buttons as they were)
+ * The title of the bar wraps to two lines at the largest font scale of Android, as in TopAppBar in Compose on the S20
+ * at 2.0. For "Module settings" at 35 sp the bar grows, and its 40 dp icon buttons keep their size.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -23,27 +23,27 @@ public class TopAppBarTitleWrapTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void titleWrapsAndTheContentStaysBelow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var shell = shell(new Page("Module settings", content));
             var bar = shell.getCurrentPage().getTopAppBar();
             var title = (Label) bar.lookup(".title");
             assertEquals("Module settings", shown(title), "whole");
             assertTrue(title.getHeight() > 64, "on two lines: " + title.getHeight());
-            assertTrue(Nodes.sceneBounds(bar).getMaxY() >= Nodes.sceneBounds(title).getMaxY() - 0.5, "the bar grew for it");
-            assertTrue(Nodes.sceneBounds(content).getMinY() >= Nodes.sceneBounds(bar).getMaxY() - 0.5, "the content below the bar");
+            assertTrue(Nodes.getSceneBounds(bar).getMaxY() >= Nodes.getSceneBounds(title).getMaxY() - 0.5, "the bar grew for it");
+            assertTrue(Nodes.getSceneBounds(content).getMinY() >= Nodes.getSceneBounds(bar).getMaxY() - 0.5, "the content below the bar");
         });
     }
 
-    // the third line and on cut, so a long title leaves the page its room
+    // cut after the second line, so a long title leaves room for the page
     @FxTest
     public void twoLinesAtMost() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(new Page("Module settings of the arm on the left side of the robot", new StackPane()));
             var title = (Label) shell.getCurrentPage().getTopAppBar().lookup(".title");
             var twoLines = new Text("1\n2");
@@ -54,10 +54,10 @@ public class TopAppBarTitleWrapTest {
         });
     }
 
-    // above a subtitle the title keeps its one line, cut at the end of what fits as before
+    // with a subtitle the title stays on one line and is cut at the end
     @FxTest
     public void oneLineAboveASubtitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new Page("HEBI Support", new StackPane());
             page.getTopAppBar().setSubtitle("Online");
             var title = (Label) shell(page).getCurrentPage().getTopAppBar().lookup(".title");
@@ -67,14 +67,14 @@ public class TopAppBarTitleWrapTest {
     }
 
     private static Shell shell(Page page) {
-        page.getTopAppBar().setNavigation(new IconButton(Icons.ARROW_BACK, () -> {
+        page.getTopAppBar().setNavigationIcon(new IconButton(Icons.ARROW_BACK, () -> {
         }));
         page.getTopAppBar().getOverflowItems().add(new MenuItem("Refresh"));
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
         var root = new MobileRoot(shell);
         var scene = new Scene(root, 360, 800);
-        scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 2));
+        scene.setUserAgentStylesheet(FontScaleStylesheet.of(MobileOs.ANDROID, 2));
         scene.getPreferences().setReducedMotion(true);
         for (int pass = 0; pass < 2; pass++) {
             root.applyCss();

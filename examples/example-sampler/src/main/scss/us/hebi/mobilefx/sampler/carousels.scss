@@ -1,5 +1,5 @@
-/* The Carousels page (CarouselsPage): the pager's pictures rounded as the carousel's items, shape's radius-large of
-   each platform */
+/* The Carousels page (CarouselsPage): the pictures of the pager are rounded like the items of a carousel, with
+   shape.$radius-large of each platform */
 
 .root:ios .robot-picture {
   -fx-background-radius: 18px;

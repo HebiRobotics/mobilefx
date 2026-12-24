@@ -26,11 +26,12 @@ import us.hebi.mobilefx.controls.FormField;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.ContentType;
-import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.SystemServices;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -41,14 +42,16 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The keyboard comes up for a still tap on the node or inside it, also a tap that moved the focus to the node, not for
- * the end of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a
- * screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline prediction is the
- * composed text after the caret, without an underline. iOS's bar with Done is over the pads without a return key unless
- * the node says otherwise. A text area keeps Android's return key for a new line. Next moves the focus on to the next
- * field with the keyboard up, Return on one line and Done put it down and take the caret with it. Text is corrected
- * and, on iOS, capitalized by sentence unless the node says otherwise. The keys of a password, phone number, email, web
- * address and code tell the system what to fill in.
+ * The system keyboard comes up for a tap without movement on the node or inside it, also if the tap moved the focus
+ * there. It does not come up for the end of a scroll over the node, for a tap next to it, or for the focus alone. The
+ * Next key, showKeyboard, and the double tap of a screen reader bring it up as well. Back on Android first ends a
+ * selection.
+ *
+ * <p>The inline prediction of iOS is the composed text after the caret, without an underline. The iOS bar with Done is
+ * above the pads without a return key, unless the node says otherwise. A text area keeps the Android return key for a
+ * new line. Next moves the focus to the next field with the keyboard up. Return on a single line and Done hide the
+ * keyboard and the caret. Text is corrected, and on iOS capitalized by sentence, unless the node says otherwise. The
+ * keyboard types for a password, phone number, email, web address, and code also tell the system what to fill in.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -76,7 +79,8 @@ public class TextInputTest {
         assertFalse(TextInput.isTapOn(field, tail -> tail, 0, 0), "not a node, as the scene itself");
     }
 
-    // TextView's selection mode ends at the selection's end, an empty selection stays as it is
+    // The caret goes to the end of the selection, like when the selection mode of TextView ends. An empty selection
+    // stays as it is
     @Test
     public void backEndsTheSelectionAtItsEnd() {
         var text = new Text(4, 9);
@@ -88,96 +92,98 @@ public class TextInputTest {
         assertEquals(1, text.selects, "a caret");
     }
 
-    // What iOS gets for a caret: a line at it, not the node, also at the end of the text where typing puts it
+    // For a caret iOS gets a line at the caret instead of the bounds of the node, also at the end of the text where
+    // typing puts it
     @Test
-    public void caretIsALineAtIt() {
+    public void caretBoundsAreALineAtTheCaret() {
         var text = new Text(0, 0);
-        assertCaret(120, TextInput.caret(text, "Ada Lovelace", 12), "at the end");
-        assertCaret(30, TextInput.caret(text, "Ada Lovelace", 3), "between two characters");
-        assertCaret(0, TextInput.caret(text, "Ada Lovelace", 0), "at the start");
-        assertCaret(40, TextInput.caret(text, "Ada\nLovelace", 4), "at the start of a line");
-        assertCaret(30, TextInput.caret(text, "Ada\nLovelace", 3), "at the end of a line");
-        assertNull(TextInput.caret(text, "Ada\n\nLovelace", 4), "an empty line");
-        assertNull(TextInput.caret(text, "", 0), "no text");
+        assertCaret(120, TextInput.computeCaretBounds(text, "Ada Lovelace", 12), "at the end");
+        assertCaret(30, TextInput.computeCaretBounds(text, "Ada Lovelace", 3), "between two characters");
+        assertCaret(0, TextInput.computeCaretBounds(text, "Ada Lovelace", 0), "at the start");
+        assertCaret(40, TextInput.computeCaretBounds(text, "Ada\nLovelace", 4), "at the start of a line");
+        assertCaret(30, TextInput.computeCaretBounds(text, "Ada\nLovelace", 3), "at the end of a line");
+        assertNull(TextInput.computeCaretBounds(text, "Ada\n\nLovelace", 4), "an empty line");
+        assertNull(TextInput.computeCaretBounds(text, "", 0), "no text");
     }
 
     // "hel|p": the keyboard composes "help" with the caret after "hel"
     @Test
     public void predictionIsTheComposedRestAfterTheCaret() {
-        assertEquals(14, TextInput.predictedEnd(Keys.TEXT, 13, 13, 10, 14), "hel|p");
-        assertEquals(10, TextInput.predictedEnd(Keys.TEXT, 10, 10, 10, 14), "a caret at the start of the word");
-        assertEquals(14, TextInput.predictedEnd(Keys.TEXT, 14, 14, 10, 14), "a caret at the end of the word");
-        assertEquals(13, TextInput.predictedEnd(Keys.TEXT, 11, 13, 10, 14), "a selection");
-        assertEquals(13, TextInput.predictedEnd(Keys.TEXT, 13, 13, -1, -1), "nothing composed");
-        for (Keys type : Keys.values()) {
-            if (type != Keys.TEXT) {
-                assertEquals(13, TextInput.predictedEnd(type, 13, 13, 10, 14), type.name());
+        assertEquals(14, TextInput.computePredictedEnd(KeyboardType.TEXT, 13, 13, 10, 14), "hel|p");
+        assertEquals(10, TextInput.computePredictedEnd(KeyboardType.TEXT, 10, 10, 10, 14), "a caret at the start of the word");
+        assertEquals(14, TextInput.computePredictedEnd(KeyboardType.TEXT, 14, 14, 10, 14), "a caret at the end of the word");
+        assertEquals(13, TextInput.computePredictedEnd(KeyboardType.TEXT, 11, 13, 10, 14), "a selection");
+        assertEquals(13, TextInput.computePredictedEnd(KeyboardType.TEXT, 13, 13, -1, -1), "nothing composed");
+        for (KeyboardType type : KeyboardType.values()) {
+            if (type != KeyboardType.TEXT) {
+                assertEquals(13, TextInput.computePredictedEnd(type, 13, 13, 10, 14), type.name());
             }
         }
     }
 
     @Test
     public void predictionWithoutAnUnderline() {
-        assertEquals(List.of(), ControlText.runs("", 0));
-        assertRuns(List.of(new InputMethodTextRun("help", InputMethodHighlight.UNSELECTED_RAW)), ControlText.runs("help", 4));
+        assertEquals(List.of(), ControlText.createRuns("", 0));
+        assertRuns(List.of(new InputMethodTextRun("help", InputMethodHighlight.UNSELECTED_RAW)), ControlText.createRuns("help", 4));
         assertRuns(List.of(new InputMethodTextRun("hel", InputMethodHighlight.UNSELECTED_RAW), new InputMethodTextRun("p", null)),
-                ControlText.runs("help", 3));
+                ControlText.createRuns("help", 3));
     }
 
     @Test
     public void doneBarOverThePadsWithoutReturnKey() {
-        var withBar = EnumSet.of(Keys.NUMBER, Keys.DECIMAL, Keys.PHONE, Keys.ONE_TIME_CODE);
-        for (Keys type : Keys.values()) {
+        var withBar = EnumSet.of(KeyboardType.NUMBER, KeyboardType.DECIMAL, KeyboardType.PHONE, KeyboardType.ONE_TIME_CODE);
+        for (KeyboardType type : KeyboardType.values()) {
             assertEquals(withBar.contains(type), TextInput.hasAccessory(field, type), type.name());
         }
     }
 
     @Test
     public void nodeSetsTheDoneBar() {
-        InputTraits.setKeyboardAccessory(field, true);
-        assertTrue(TextInput.hasAccessory(field, Keys.TEXT), "opted in");
-        assertFalse(TextInput.hasAccessory(field, Keys.NONE), "no keyboard");
-        InputTraits.setKeyboardAccessory(field, false);
-        assertFalse(TextInput.hasAccessory(field, Keys.NUMBER), "opted out");
-        InputTraits.setKeyboardAccessory(field, null);
-        assertTrue(TextInput.hasAccessory(field, Keys.NUMBER), "the default again");
-        assertNull(InputTraits.getKeyboardAccessory(field));
+        InputTraits.setKeyboardDoneBar(field, true);
+        assertTrue(TextInput.hasAccessory(field, KeyboardType.TEXT), "opted in");
+        assertFalse(TextInput.hasAccessory(field, KeyboardType.NONE), "no keyboard");
+        InputTraits.setKeyboardDoneBar(field, false);
+        assertFalse(TextInput.hasAccessory(field, KeyboardType.NUMBER), "opted out");
+        InputTraits.setKeyboardDoneBar(field, null);
+        assertTrue(TextInput.hasAccessory(field, KeyboardType.NUMBER), "the default again");
+        assertNull(InputTraits.getKeyboardDoneBar(field));
     }
 
-    // the TEXT_ defines of mobilefx_host.m and FxTextInput's constants, which were the keys' order
+    // the TEXT_ defines of mobilefx_host.m and the constants of DalvikTextInput, in the order of the enum
     @Test
     public void keysByTheHostsNumbers() {
-        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(Keys.class).stream().map(TextInput::code).toList());
-        assertEquals(3, TextInput.code(Keys.NUMBER));
-        assertEquals(10, TextInput.code(Keys.ONE_TIME_CODE));
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(KeyboardType.class).stream().map(TextInput::toCode).toList());
+        assertEquals(3, TextInput.toCode(KeyboardType.NUMBER));
+        assertEquals(10, TextInput.toCode(KeyboardType.ONE_TIME_CODE));
     }
 
-    // the RETURN_ defines of mobilefx_host.m and FxTextInput's constants
+    // the RETURN_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void returnKeysByTheHostsNumbers() {
-        assertEquals(List.of(0, 1, 2, 3, 4, 5), EnumSet.allOf(ReturnKey.class).stream().map(TextInput::code).toList());
+        assertEquals(List.of(0, 1, 2, 3, 4, 5), EnumSet.allOf(ReturnKey.class).stream().map(TextInput::toCode).toList());
     }
 
     @Test
     public void nodeSetsTheReturnKey() {
-        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field));
-        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(null), "no node");
+        assertEquals(ReturnKey.DEFAULT, TextInput.getEffectiveReturnKey(field));
+        assertEquals(ReturnKey.DEFAULT, TextInput.getEffectiveReturnKey(null), "no node");
         InputTraits.setReturnKey(field, ReturnKey.NEXT);
-        assertEquals(ReturnKey.NEXT, TextInput.returnKeyOf(field));
+        assertEquals(ReturnKey.NEXT, TextInput.getEffectiveReturnKey(field));
         field.setAccessibleRole(AccessibleRole.TEXT_AREA);
-        assertEquals(ReturnKey.NEXT, TextInput.returnKeyOf(field), "a text area's, as Compose's imeAction without singleLine");
+        assertEquals(ReturnKey.NEXT, TextInput.getEffectiveReturnKey(field), "a text area's, as Compose's imeAction without singleLine");
         field.setAccessibleRole(AccessibleRole.TEXT_FIELD);
         InputTraits.setReturnKey(field, null);
-        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field), "the default again");
+        assertEquals(ReturnKey.DEFAULT, TextInput.getEffectiveReturnKey(field), "the default again");
     }
 
     @Test
     public void searchBarHasTheSearchKey() throws Exception {
         ControlTextTest.startToolkit();
-        assertEquals(ReturnKey.SEARCH, ControlTextTest.fx(() -> TextInput.returnKeyOf(new SearchBar().getEditor())));
+        assertEquals(ReturnKey.SEARCH, ControlTextTest.fx(() -> TextInput.getEffectiveReturnKey(new SearchBar().getEditor())));
     }
 
-    // Next after the field's action, with the keyboard of each field and none in between, Done keeps the focus
+    // Next runs the action of the field and then switches to the keyboard of the next field without hiding it in
+    // between. Done keeps the focus
     @Test
     public void nextMovesOnWithTheKeyboardUp() throws Exception {
         ControlTextTest.startToolkit();
@@ -188,7 +194,7 @@ public class TextInputTest {
         var password = ControlTextTest.fx(PasswordField::new);
         var notes = ControlTextTest.fx(TextArea::new);
         InputTraits.setReturnKey(name, ReturnKey.NEXT);
-        InputTraits.setKeyboard(email, Keys.EMAIL);
+        InputTraits.setKeyboardType(email, KeyboardType.EMAIL);
         InputTraits.setReturnKey(email, ReturnKey.NEXT);
         InputTraits.setReturnKey(password, ReturnKey.DONE);
         name.setOnAction(event -> actions.add("name"));
@@ -196,7 +202,7 @@ public class TextInputTest {
         password.setOnAction(event -> actions.add("password"));
         ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(name, email, password, notes), 300, 400);
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
@@ -204,7 +210,7 @@ public class TextInputTest {
             TextInput.showKeyboard(name);
         });
         try {
-            settle();
+            waitForRunLater();
             enter(name);
             assertSame(email, ControlTextTest.fx(() -> email.getScene().getFocusOwner()));
             enter(email);
@@ -212,7 +218,7 @@ public class TextInputTest {
             enter(password);
             assertSame(password, ControlTextTest.fx(() -> password.getScene().getFocusOwner()), "Done");
             assertEquals(List.of("name", "email", "password"), actions, "the fields' actions first");
-            assertEquals(List.of(TextInput.code(Keys.TEXT), TextInput.code(Keys.EMAIL), TextInput.code(Keys.PASSWORD)), keyboards);
+            assertEquals(List.of(TextInput.toCode(KeyboardType.TEXT), TextInput.toCode(KeyboardType.EMAIL), TextInput.toCode(KeyboardType.PASSWORD)), keyboards);
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
@@ -221,7 +227,8 @@ public class TextInputTest {
         }
     }
 
-    // A form's fields take the focus on a tap only, Next still moves to the next one and not past them to a button
+    // The fields of a form only take the focus on a tap. Next still moves to the next field and does not skip to a
+    // button
     @Test
     public void nextMovesToFieldsThatTabSkips() throws Exception {
         ControlTextTest.startToolkit();
@@ -230,26 +237,26 @@ public class TextInputTest {
         var email = ControlTextTest.fx(() -> new FormField("Email", ""));
         var password = ControlTextTest.fx(FormField::secure);
         var below = ControlTextTest.fx(() -> new Button("Below"));
-        InputTraits.setReturnKey(name.getField(), ReturnKey.NEXT);
-        InputTraits.setKeyboard(email.getField(), Keys.EMAIL);
-        InputTraits.setReturnKey(email.getField(), ReturnKey.NEXT);
-        InputTraits.setReturnKey(password.getField(), ReturnKey.DONE);
+        InputTraits.setReturnKey(name.getEditor(), ReturnKey.NEXT);
+        InputTraits.setKeyboardType(email.getEditor(), KeyboardType.EMAIL);
+        InputTraits.setReturnKey(email.getEditor(), ReturnKey.NEXT);
+        InputTraits.setReturnKey(password.getEditor(), ReturnKey.DONE);
         ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(name, email, password, below), 300, 400);
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
             TextInput.jvmKeyboard = keyboards::add;
-            TextInput.showKeyboard(name.getField());
+            TextInput.showKeyboard(name.getEditor());
         });
         try {
-            settle();
-            androidNext(name.getField());
-            assertSame(email.getField(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
-            androidNext(email.getField());
-            assertSame(password.getField(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
-            assertEquals(List.of(TextInput.code(Keys.TEXT), TextInput.code(Keys.EMAIL), TextInput.code(Keys.PASSWORD)), keyboards);
+            waitForRunLater();
+            androidNext(name.getEditor());
+            assertSame(email.getEditor(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
+            androidNext(email.getEditor());
+            assertSame(password.getEditor(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
+            assertEquals(List.of(TextInput.toCode(KeyboardType.TEXT), TextInput.toCode(KeyboardType.EMAIL), TextInput.toCode(KeyboardType.PASSWORD)), keyboards);
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
@@ -258,19 +265,19 @@ public class TextInputTest {
         }
     }
 
-    // A focus alone leaves the keyboard down, as JavaFX's move to the first control once the owner left the scene. A
-    // still tap on the node asks for it, a scroll over it does not, and so does showKeyboard. The node it is up for is
-    // the keyboard's owner.
+    // The focus alone leaves the keyboard down, e.g. when JavaFX focuses the first control after the owner left the
+    // scene. A tap without movement on the node and showKeyboard bring it up, but a scroll over the node does not. The
+    // keyboard owner is the node that has the keyboard
     @Test
     public void keyboardForATapOrShowKeyboardOnly() throws Exception {
         ControlTextTest.startToolkit();
         var keyboards = new ArrayList<Integer>();
         var field = ControlTextTest.fx(TextField::new);
         var other = ControlTextTest.fx(TextField::new);
-        InputTraits.setKeyboard(other, Keys.EMAIL);
+        InputTraits.setKeyboardType(other, KeyboardType.EMAIL);
         ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(field, other), 300, 400);
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
@@ -278,28 +285,28 @@ public class TextInputTest {
             field.requestFocus();
         });
         try {
-            settle();
-            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "the focus alone");
+            waitForRunLater();
+            assertEquals(List.of(TextInput.toCode(KeyboardType.NONE)), keyboards, "the focus alone");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
             tap(field, 20);
-            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "a scroll over it");
+            assertEquals(List.of(TextInput.toCode(KeyboardType.NONE)), keyboards, "a scroll over it");
             tap(field, 0);
-            assertEquals(List.of(TextInput.code(Keys.NONE), TextInput.code(Keys.TEXT)), keyboards, "a tap on it");
+            assertEquals(List.of(TextInput.toCode(KeyboardType.NONE), TextInput.toCode(KeyboardType.TEXT)), keyboards, "a tap on it");
             assertSame(field, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
 
             keyboards.clear();
             tap(other, 0);
             assertSame(other, ControlTextTest.fx(() -> other.getScene().getFocusOwner()));
-            assertEquals(List.of(TextInput.code(Keys.EMAIL)), keyboards, "a tap that moves the focus there");
+            assertEquals(List.of(TextInput.toCode(KeyboardType.EMAIL)), keyboards, "a tap that moves the focus there");
 
             keyboards.clear();
             ControlTextTest.run(field::requestFocus);
-            settle();
-            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "the app's focus");
+            waitForRunLater();
+            assertEquals(List.of(TextInput.toCode(KeyboardType.NONE)), keyboards, "the app's focus");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
             ControlTextTest.run(() -> TextInput.showKeyboard(other));
-            settle();
-            assertEquals(List.of(TextInput.code(Keys.NONE), TextInput.code(Keys.EMAIL)), keyboards, "showKeyboard");
+            waitForRunLater();
+            assertEquals(List.of(TextInput.toCode(KeyboardType.NONE), TextInput.toCode(KeyboardType.EMAIL)), keyboards, "showKeyboard");
             assertSame(other, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
         } finally {
             ControlTextTest.run(() -> {
@@ -309,10 +316,10 @@ public class TextInputTest {
         }
     }
 
-    // Return on one line and Done put the keyboard down and leave the focus, as UITextField's and Compose's: the host
-    // hides the keyboard itself, the caret goes with it and a tap brings both back
+    // Return on a single line and Done hide the keyboard but keep the focus, like in UITextField and Compose. The caret
+    // goes with the keyboard, and a tap brings both back
     @Test
-    public void returnPutsTheKeyboardDown() throws Exception {
+    public void returnHidesTheKeyboard() throws Exception {
         ControlTextTest.startToolkit();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var keyboards = new ArrayList<Integer>();
@@ -320,10 +327,10 @@ public class TextInputTest {
             var done = ControlTextTest.fx(() -> new TextField("Lovelace"));
             InputTraits.setReturnKey(done, ReturnKey.DONE);
             ControlTextTest.run(() -> {
-                MobileTheme.Host.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
+                SystemServices.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
                 var scene = new Scene(new VBox(field, done), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                TextInput.watch(scene);
+                TextInput.addListeners(scene);
                 var stage = new Stage();
                 stage.setScene(scene);
                 stage.show();
@@ -342,11 +349,11 @@ public class TextInputTest {
                 }
                 keyboards.clear();
                 tap(done, 0);
-                assertEquals(List.of(TextInput.code(Keys.TEXT)), keyboards, platform + " a tap on it");
+                assertEquals(List.of(TextInput.toCode(KeyboardType.TEXT)), keyboards, platform + " a tap on it");
                 assertSame(done, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), platform + " a tap on it");
             } finally {
                 ControlTextTest.run(() -> {
-                    MobileTheme.Host.setSystemKeyboardOwner(null);
+                    SystemServices.setSystemKeyboardOwner(null);
                     TextInput.jvmKeyboard = null;
                     hide(field);
                 });
@@ -354,8 +361,8 @@ public class TextInputTest {
         }
     }
 
-    // Compose's default keyboard actions: in a text area only Done puts the keyboard down, Shift+Return and Ctrl+Return
-    // run no action and keep it too. One line still puts it down for Send
+    // Like the default keyboard actions in Compose: only Done hides the keyboard in a text area, and Shift+Return and
+    // Ctrl+Return run no action and keep it. On a single line Send still hides it
     @Test
     public void textAreaKeepsTheKeyboardForItsAction() throws Exception {
         ControlTextTest.startToolkit();
@@ -372,10 +379,10 @@ public class TextInputTest {
             at.addEventHandler(ActionEvent.ACTION, event -> actions.add(at));
         }
         ControlTextTest.run(() -> {
-            MobileTheme.Host.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
+            SystemServices.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
             var scene = new Scene(new VBox(send, done, field, plain), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
@@ -395,8 +402,8 @@ public class TextInputTest {
             assertSame(send, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Shift, Ctrl, Alt and Meta keep the keyboard");
             tap(done, 0);
             // as iOS's host sends a hardware Shift+Return
-            TextInput.key(null, TextInput.SHIFT_ENTER);
-            settle();
+            TextInput.onKey(null, TextInput.SHIFT_ENTER);
+            waitForRunLater();
             assertEquals("\n", ControlTextTest.fx(done::getText), "iOS's Shift+Return is a new line");
             assertEquals(List.of(send), actions, "iOS's Shift+Return runs no action");
             press(done, KeyCode.ENTER, false, false, false, false);
@@ -406,14 +413,15 @@ public class TextInputTest {
             press(field, KeyCode.ENTER, false, false, false, false);
             assertEquals(List.of(send, done, field), actions, "one line runs its action");
             assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "one line puts the keyboard down");
-            // a Shift+Return that reaches the image elsewhere is a Return, which JavaFX binds unshifted only
+            // outside of text areas with an action key, a Shift+Return from the iOS host is a regular Return, since
+            // JavaFX only handles Return without Shift
             tap(field, 0);
-            TextInput.key(null, TextInput.SHIFT_ENTER);
-            settle();
+            TextInput.onKey(null, TextInput.SHIFT_ENTER);
+            waitForRunLater();
             assertEquals(List.of(send, done, field, field), actions, "iOS's Shift+Return in one line runs its action");
             tap(plain, 0);
-            TextInput.key(null, TextInput.SHIFT_ENTER);
-            settle();
+            TextInput.onKey(null, TextInput.SHIFT_ENTER);
+            waitForRunLater();
             assertEquals("\n", ControlTextTest.fx(plain::getText), "iOS's Shift+Return in a default area is a new line");
             // Android's host sends the shifted key itself
             press(plain, KeyCode.ENTER, true, false, false, false);
@@ -421,14 +429,14 @@ public class TextInputTest {
             assertSame(plain, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), "Shift+Return in a default area keeps the keyboard");
         } finally {
             ControlTextTest.run(() -> {
-                MobileTheme.Host.setSystemKeyboardOwner(null);
+                SystemServices.setSystemKeyboardOwner(null);
                 TextInput.jvmKeyboard = null;
                 hide(send);
             });
         }
     }
 
-    // VoiceOver's and TalkBack's double tap on a field, as a tap on a UITextField or EditText
+    // a double tap in VoiceOver or TalkBack asks for the keyboard, like a tap on a UITextField or EditText
     @Test
     public void screenReaderAsksForTheKeyboard() throws Exception {
         ControlTextTest.startToolkit();
@@ -436,7 +444,7 @@ public class TextInputTest {
         var field = ControlTextTest.fx(TextField::new);
         ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(new Button("Elsewhere"), field), 300, 400);
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
@@ -444,8 +452,8 @@ public class TextInputTest {
             AccessibleTree.activate(field, AccessibleTree.Kind.TEXT_FIELD);
         });
         try {
-            settle();
-            assertEquals(List.of(TextInput.code(Keys.TEXT)), keyboards);
+            waitForRunLater();
+            assertEquals(List.of(TextInput.toCode(KeyboardType.TEXT)), keyboards);
             assertSame(field, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
         } finally {
             ControlTextTest.run(() -> {
@@ -465,7 +473,7 @@ public class TextInputTest {
         reply.setOnAction(event -> field.requestFocus());
         ControlTextTest.run(() -> {
             var scene = new Scene(new VBox(reply, field), 300, 400);
-            TextInput.watch(scene);
+            TextInput.addListeners(scene);
             var stage = new Stage();
             stage.setScene(scene);
             stage.show();
@@ -474,7 +482,7 @@ public class TextInputTest {
         try {
             tap(reply, 0);
             assertSame(field, ControlTextTest.fx(() -> field.getScene().getFocusOwner()));
-            assertEquals(TextInput.code(Keys.TEXT), keyboards.getLast(), "the field's keyboard");
+            assertEquals(TextInput.toCode(KeyboardType.TEXT), keyboards.getLast(), "the field's keyboard");
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;
@@ -483,7 +491,7 @@ public class TextInputTest {
         }
     }
 
-    // as glass sends a tap, released that far below the press
+    // a tap in the form that glass sends, released `moved` px below the press
     private static void tap(Node node, double moved) {
         ControlTextTest.run(() -> {
             var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
@@ -493,7 +501,7 @@ public class TextInputTest {
                         false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, false, false, moved == 0, null));
             }
         });
-        settle();
+        waitForRunLater();
     }
 
     // as FxActivity sends the Enter of BaseInputConnection.performEditorAction: pressed, a new line typed, released
@@ -503,13 +511,13 @@ public class TextInputTest {
             Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_TYPED, "\n", "", KeyCode.UNDEFINED, false, false, false, false));
             Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
         });
-        settle();
+        waitForRunLater();
     }
 
     // as iOS's host sends Return
     private static void enter(TextField field) {
         ControlTextTest.run(() -> TextInput.press(field, KeyCode.ENTER));
-        settle();
+        waitForRunLater();
     }
 
     // a hardware Return with its modifiers
@@ -519,19 +527,19 @@ public class TextInputTest {
             Event.fireEvent(at, new KeyEvent(at, at, KeyEvent.KEY_PRESSED, "", "", key, shift, control, alt, meta));
             Event.fireEvent(at, new KeyEvent(at, at, KeyEvent.KEY_RELEASED, "", "", key, shift, control, alt, meta));
         });
-        settle();
+        waitForRunLater();
     }
 
-    // A headless window keeps its focus once hidden, and its field the caret's blink that asks for pulses in later tests,
-    // until the scene leaves it
+    // A headless window keeps its focus after it was hidden. The blinking caret of its field would request pulses in
+    // later tests, so the scene leaves the window
     static void hide(Node node) {
         var stage = (Stage) node.getScene().getWindow();
         stage.hide();
         stage.setScene(null);
     }
 
-    // the focus listener's and the traversal's runLater
-    private static void settle() {
+    // waits for the runLater of the focus listener and of the traversal
+    private static void waitForRunLater() {
         for (int i = 0; i < 3; i++) {
             ControlTextTest.run(() -> {
             });
@@ -540,58 +548,58 @@ public class TextInputTest {
 
     @Test
     public void correctionsForTextOnly() {
-        for (Keys type : Keys.values()) {
-            assertEquals(type == Keys.TEXT, TextInput.autocorrects(field, type), type.name());
+        for (KeyboardType type : KeyboardType.values()) {
+            assertEquals(type == KeyboardType.TEXT, TextInput.shouldAutocorrect(field, type), type.name());
         }
-        assertTrue(TextInput.autocorrects(null, Keys.TEXT), "no node");
+        assertTrue(TextInput.shouldAutocorrect(null, KeyboardType.TEXT), "no node");
         InputTraits.setAutocorrect(field, false);
-        assertFalse(TextInput.autocorrects(field, Keys.TEXT), "opted out");
+        assertFalse(TextInput.shouldAutocorrect(field, KeyboardType.TEXT), "opted out");
         InputTraits.setAutocorrect(field, true);
-        assertTrue(TextInput.autocorrects(field, Keys.EMAIL), "opted in");
+        assertTrue(TextInput.shouldAutocorrect(field, KeyboardType.EMAIL), "opted in");
         InputTraits.setAutocorrect(field, null);
-        assertFalse(TextInput.autocorrects(field, Keys.EMAIL), "the default again");
+        assertFalse(TextInput.shouldAutocorrect(field, KeyboardType.EMAIL), "the default again");
     }
 
-    // the CAPS_ defines of mobilefx_host.m and FxTextInput's constants
+    // the CAPS_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void capitalizationsByTheHostsNumbers() {
-        assertEquals(List.of(0, 1, 2, 3), EnumSet.allOf(Capitalization.class).stream().map(TextInput::code).toList());
+        assertEquals(List.of(0, 1, 2, 3), EnumSet.allOf(Capitalization.class).stream().map(TextInput::toCode).toList());
     }
 
-    // UITextField's sentences, Compose's none
+    // sentences like UITextField, none like Compose
     @Test
     public void capitalizationOfThePlatform() {
-        for (Keys type : Keys.values()) {
-            var expected = type == Keys.CHARACTERS ? Capitalization.CHARACTERS : Capitalization.NONE;
-            assertEquals(type == Keys.TEXT ? Capitalization.SENTENCES : expected, TextInput.capitalizationOf(field, type, true), "iOS " + type);
-            assertEquals(expected, TextInput.capitalizationOf(field, type, false), "Android " + type);
+        for (KeyboardType type : KeyboardType.values()) {
+            var expected = type == KeyboardType.CHARACTERS ? Capitalization.CHARACTERS : Capitalization.NONE;
+            assertEquals(type == KeyboardType.TEXT ? Capitalization.SENTENCES : expected, TextInput.getEffectiveCapitalization(field, type, true), "iOS " + type);
+            assertEquals(expected, TextInput.getEffectiveCapitalization(field, type, false), "Android " + type);
         }
         InputTraits.setCapitalization(field, Capitalization.WORDS);
-        assertEquals(Capitalization.WORDS, TextInput.capitalizationOf(field, Keys.TEXT, true));
-        assertEquals(Capitalization.WORDS, TextInput.capitalizationOf(field, Keys.EMAIL, false));
+        assertEquals(Capitalization.WORDS, TextInput.getEffectiveCapitalization(field, KeyboardType.TEXT, true));
+        assertEquals(Capitalization.WORDS, TextInput.getEffectiveCapitalization(field, KeyboardType.EMAIL, false));
         InputTraits.setCapitalization(field, null);
-        assertEquals(Capitalization.NONE, TextInput.capitalizationOf(field, Keys.TEXT, false), "the default again");
+        assertEquals(Capitalization.NONE, TextInput.getEffectiveCapitalization(field, KeyboardType.TEXT, false), "the default again");
     }
 
-    // the CONTENT_ defines of mobilefx_host.m and FxTextInput's constants
+    // the CONTENT_ defines of mobilefx_host.m and the constants of DalvikTextInput
     @Test
     public void contentTypesByTheHostsNumbers() {
         assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13),
-                EnumSet.allOf(ContentType.class).stream().map(TextInput::code).toList());
-        assertEquals(0, TextInput.code((ContentType) null), "none");
+                EnumSet.allOf(ContentType.class).stream().map(TextInput::toCode).toList());
+        assertEquals(0, TextInput.toCode((ContentType) null), "none");
     }
 
     @Test
     public void keysImplyTheirContentType() {
-        var implied = new EnumMap<Keys, ContentType>(Map.of(Keys.PASSWORD, ContentType.PASSWORD, Keys.PHONE, ContentType.PHONE,
-                Keys.EMAIL, ContentType.EMAIL, Keys.URL, ContentType.URL, Keys.ONE_TIME_CODE, ContentType.ONE_TIME_CODE));
-        for (Keys type : Keys.values()) {
-            assertEquals(implied.get(type), TextInput.contentTypeOf(field, type), type.name());
+        var implied = new EnumMap<KeyboardType, ContentType>(Map.of(KeyboardType.PASSWORD, ContentType.PASSWORD, KeyboardType.PHONE, ContentType.PHONE,
+                KeyboardType.EMAIL, ContentType.EMAIL, KeyboardType.URL, ContentType.URL, KeyboardType.ONE_TIME_CODE, ContentType.ONE_TIME_CODE));
+        for (KeyboardType type : KeyboardType.values()) {
+            assertEquals(implied.get(type), TextInput.getEffectiveContentType(field, type), type.name());
         }
         InputTraits.setContentType(field, ContentType.USERNAME);
-        assertEquals(ContentType.USERNAME, TextInput.contentTypeOf(field, Keys.EMAIL), "the node's");
+        assertEquals(ContentType.USERNAME, TextInput.getEffectiveContentType(field, KeyboardType.EMAIL), "the node's");
         InputTraits.setContentType(field, null);
-        assertNull(TextInput.contentTypeOf(field, Keys.TEXT), "the default again");
+        assertNull(TextInput.getEffectiveContentType(field, KeyboardType.TEXT), "the default again");
     }
 
     @Test

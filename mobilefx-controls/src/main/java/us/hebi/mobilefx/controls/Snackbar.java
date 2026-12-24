@@ -41,17 +41,26 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Snackbar as Material 3's snackbar. iOS has no snackbar, so there it is a banner that slides down from the top. It
- * shows a short message about something that just happened, with at most one action and a close icon, and goes
- * away by itself. On Android it fades in while it grows from 80 %. It sits at the edge -mobile-side sets, by default
- * the bottom on Android and the top on iOS, where the banner slides in from that edge. A swipe dismisses it. A finger on
- * the snackbar holds it until the finger lifts.
+ * Shows a short message about something that just happened, with an optional action and an optional close icon. The
+ * snackbar goes away by itself after the {@link #durationProperty()}. Swiping dismisses it early. A finger on the
+ * snackbar keeps it open, and the duration starts over when the finger lifts.
  * <p>
- * A new one on the same root waits until the one showing has gone, after any that wait before it. This is how Compose's
- * SnackbarHostState queues them, also for the banner. With the Views scheme a new snackbar sends the one showing away
- * and follows once that one is gone, as Views' SnackbarManager does. SnackbarManager keeps only the newest one waiting.
- * The node fills the root's snackbar layer, and its padding keeps the bar ("bar") off the edges, so only the bar takes
- * taps. A screen reader announces the message as it appears.
+ * The look depends on the platform:
+ * <ul>
+ * <li>Android: fades in at the bottom while it grows from 80 %</li>
+ * <li>iOS: slides in from the top as a banner, because iOS has no snackbar</li>
+ * </ul>
+ * The CSS property -mobile-snackbar-side selects the edge, and the banner slides in from that edge.
+ * <p>
+ * A root shows only one snackbar at a time. A new snackbar waits until the current one and all that are already waiting
+ * are gone. With {@link MobileTheme.AndroidMotion#VIEWS} a new snackbar closes the current one instead, and only the
+ * newest one waits.
+ * <p>
+ * The node fills the snackbar layer of the root. The padding keeps the visible bar ("bar") off the edges, and only the
+ * bar takes taps. Screen readers announce the message when it appears.
+ * <p>
+ * Similar to the snackbar in Material 3. The queue works like SnackbarHostState in Compose, also on iOS, or like
+ * SnackbarManager with the Views scheme.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -60,16 +69,16 @@ import java.util.function.Consumer;
 public class Snackbar extends StackPane implements Overlay {
 
     /**
-     * How it went away, Compose's SnackbarResult
+     * How the snackbar went away. Similar to SnackbarResult in Compose.
      */
     public enum Result {
-        /** It timed out, was swiped, dismissed or hidden, or another one sent it away */
+        /** The snackbar timed out, was closed by the user or the app, or was replaced by another snackbar */
         DISMISSED,
-        /** Its action was tapped and has run */
+        /** The action was tapped and has already run */
         ACTION_PERFORMED
     }
 
-    // the value of -mobile-side, the edge of its layer it shows at
+    // the value of -mobile-snackbar-side, which is the edge of the layer where the snackbar shows
     enum Side {
         TOP,
         BOTTOM
@@ -82,7 +91,7 @@ public class Snackbar extends StackPane implements Overlay {
         message.getStyleClass().addAll("message", TextRole.SUBHEADLINE.getStyleClass());
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
-        // A screen reader reads it out as it appears. Compose's snackbar is a polite live region.
+        // Screen readers read the message when the snackbar appears, like the polite live region in Compose.
         message.setAccessibleRoleDescription("live");
         HBox.setHgrow(message, Priority.ALWAYS);
         bar.getStyleClass().add("bar");
@@ -92,17 +101,17 @@ public class Snackbar extends StackPane implements Overlay {
         getChildren().add(bar);
         actionButton.getStyleClass().addAll("action", TextRole.LABEL_LARGE.getStyleClass());
         actionButton.textProperty().bind(actionText);
-        // keeps its whole label, and the message wraps beside it as in Compose
+        // keeps the whole label, and the message wraps beside it as in Compose
         actionButton.setMinWidth(Region.USE_PREF_SIZE);
-        Gestures.target(actionButton).onTap(() -> {
+        Gestures.install(actionButton).onTap(() -> {
             if (isShowing()) {
                 close(Result.ACTION_PERFORMED);
             }
         });
-        actionText.addListener((InvalidationListener) obs -> layoutBar());
-        dismissActionVisible.addListener((InvalidationListener) obs -> layoutBar());
-        Gestures.target(bar).onSwipe(swipe -> hide());
-        // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
+        actionText.addListener((InvalidationListener) obs -> updateBar());
+        dismissActionVisible.addListener((InvalidationListener) obs -> updateBar());
+        Gestures.install(bar).onSwipe(swipe -> hide());
+        // as pauseTimeout and restoreTimeoutIfPaused in Material, where the duration starts over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (timeout.isPending()) {
                 stopTimeout();
@@ -140,17 +149,18 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Sets the action's text, such as Undo, and what it runs
+     * Sets the text of the action, such as Undo, and what it runs
      */
-    public Snackbar action(String text, Runnable action) {
+    public Snackbar setAction(String text, Runnable action) {
         setActionText(text);
         setOnAction(event -> action.run());
         return this;
     }
 
     /**
-     * The text of a text button at the end, such as Undo, null for none. A tap closes the snackbar, then fires
-     * {@link #onActionProperty()}, then reports {@link Result#ACTION_PERFORMED}. A tap while it leaves does nothing.
+     * The text of the action button, such as Undo, null for none. A tap closes the snackbar, fires
+     * {@link #onActionProperty()}, and then reports {@link Result#ACTION_PERFORMED}. Taps do nothing while the snackbar
+     * is closing.
      */
     public final StringProperty actionTextProperty() {
         return actionText;
@@ -177,9 +187,10 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * A close icon at the end, after the action, as Compose's Snackbar(withDismissAction = true). A tap closes the
-     * snackbar and reports {@link Result#DISMISSED}. For example for one of an indefinite duration. On iOS it is
-     * UIKit's close button.
+     * Whether there is a close icon at the end, after the action. This is useful for a snackbar with an indefinite
+     * duration. A tap closes the snackbar and reports {@link Result#DISMISSED}. The default is false.
+     * <p>
+     * Similar to withDismissAction in Compose. On iOS it looks like the close button of UIKit.
      */
     public final BooleanProperty dismissActionVisibleProperty() {
         return dismissActionVisible;
@@ -193,8 +204,8 @@ public class Snackbar extends StackPane implements Overlay {
         dismissActionVisible.set(value);
     }
 
-    // the message, the action and the dismiss action at the end
-    private void layoutBar() {
+    // the message, then the action, then the dismiss action
+    private void updateBar() {
         var children = new ArrayList<Node>(3);
         children.add(message);
         if (getActionText() != null) {
@@ -216,7 +227,7 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * How long it shows, 4 s by default
+     * How long the snackbar stays open. The default is 4 seconds.
      */
     public final ObjectProperty<Duration> durationProperty() {
         return duration;
@@ -231,7 +242,7 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Shows a plain message as {@link #show(Node)} does, for one without an action or a result
+     * Shows a plain message without an action or a result, see {@link #show(Node)}
      */
     public static Snackbar show(Node from, String message) {
         var snackbar = new Snackbar(message);
@@ -240,32 +251,38 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Shows it on the snackbar layer of the {@link MobileRoot} above the node, once the one showing there has gone. It
-     * is at the edge -mobile-side sets, by default the bottom on Android and the top on iOS. A shell above the node keeps
-     * it clear of its safe area and tab bar, and on Android at the top also of the page's top app bar. A node without a
-     * scene or root, such as one of a page that has left its shell, shows nothing and reports {@link Result#DISMISSED}.
-     * A node in a scene without a root above it throws.
+     * Shows the snackbar on the {@link MobileRoot} that contains the node. If another snackbar is open, this one waits
+     * until the other one is gone. By default a snackbar appears at the bottom on Android and at the top on iOS
+     * (-mobile-snackbar-side).
+     * <p>
+     * If the node is inside a {@link Shell}, the snackbar stays clear of the safe area and the tab bar. On Android a
+     * snackbar at the top also stays below the top app bar of the page.
+     * <p>
+     * Nothing is shown if the node has been removed in the meantime, e.g., because the page was closed. A node in a
+     * scene without a MobileRoot throws an IllegalStateException.
      *
      * @param from a node below the root, such as the shell
      */
     public void show(Node from) {
-        showAbove(from, null);
+        showOrQueue(from, null);
     }
 
     /**
-     * Shows it as {@link #show(Node)} does and reports once how it went away, as Compose's showSnackbar returns its
-     * SnackbarResult. It reports right as it starts to leave, after the action has run, or when it closes while it
-     * waits.
+     * Shows the snackbar like {@link #show(Node)} and reports once how it went away. The result arrives as soon as the
+     * snackbar starts to close, after the action has run. A snackbar that is closed while it waits also reports a
+     * result. If the node has been removed, the result is {@link Result#DISMISSED} immediately.
+     * <p>
+     * Similar to showSnackbar in Compose, which returns the SnackbarResult.
      *
      * @param from     a node below the root, such as the shell
      * @param onResult receives the result once
      */
     public void show(Node from, Consumer<Result> onResult) {
-        showAbove(from, onResult);
+        showOrQueue(from, onResult);
     }
 
-    private void showAbove(Node from, Consumer<Result> onResult) {
-        var host = MobileRoot.host(MobileRoot.Layer.SNACKBAR, from);
+    private void showOrQueue(Node from, Consumer<Result> onResult) {
+        var host = MobileRoot.findLayer(MobileRoot.Layer.SNACKBAR, from);
         if (host == null) {
             if (onResult != null) {
                 onResult.accept(Result.DISMISSED);
@@ -274,16 +291,16 @@ public class Snackbar extends StackPane implements Overlay {
         }
         this.from = from;
         this.onResult = onResult;
-        var overlays = host.children();
+        var overlays = host.getNodes();
         var shown = overlays.stream()
                 .filter(node -> node instanceof Snackbar && node != this)
                 .map(Snackbar.class::cast)
                 .findFirst();
         if (shown.isPresent()) {
-            var waiting = waiting(host);
-            boolean sendsAway = shown.get().sendsAway();
+            var waiting = getWaitingSnackbars(host);
+            boolean sendsAway = shown.get().isReplacedByNext();
             if (sendsAway) {
-                // the newest one alone waits
+                // only the newest one waits
                 waiting.remove(this);
                 for (Snackbar dropped : List.copyOf(waiting)) {
                     dropped.hide();
@@ -303,37 +320,37 @@ public class Snackbar extends StackPane implements Overlay {
         if (!overlays.contains(this)) {
             overlays.add(this);
         }
-        // Styled as it joins, since the next lines read its styled values. -mobile-side decides its edge, its motion
-        // style its motion, and the banner slides by its styled height.
+        // The next lines read styled values, so the CSS has to be applied now. -mobile-snackbar-side selects the edge, the
+        // motion style selects the animation, and the banner slides by the styled height.
         applyCss();
         pad();
-        boolean material = motion.get() == Motion.Scheme.ANDROID;
+        boolean material = motion.get().isAndroid();
         boolean top = isTop();
         stopMotion();
         overlayState.update();
         if (Motion.isCrossFade(this)) {
-            // a fade in place of the growth or the slide with cross-fade, not measured
-            playEnter(Motion.fade(bar, 0, 1, material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE));
-        } else if (Motion.isOn(this)) {
+            // with cross-fade a fade replaces the growth or the slide, not measured
+            playEnter(Motion.createFade(bar, 0, 1, material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE));
+        } else if (Motion.isAnimated(this)) {
             if (material) {
                 // Compose's SnackbarHost: FastEffects and FastSpatial
-                Spring effects = Motion.Token.FAST_EFFECTS.spring(scheme.get(), this);
-                Spring spatial = Motion.Token.FAST_SPATIAL.spring(scheme.get(), this);
-                var fade = new FadeTransition(Motion.duration(effects, Motion.SNACKBAR_IN), bar);
+                Spring effects = Motion.Token.FAST_EFFECTS.getSpring(scheme.get(), this);
+                Spring spatial = Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), this);
+                var fade = new FadeTransition(Motion.computeDuration(effects, Motion.SNACKBAR_IN), bar);
                 fade.setFromValue(0);
                 fade.setToValue(1);
-                fade.setInterpolator(Motion.curve(effects, Motion.EMPHASIZED));
-                var scale = new ScaleTransition(Motion.duration(spatial, Motion.SNACKBAR_IN), bar);
+                fade.setInterpolator(Motion.createCurve(effects, Motion.EMPHASIZED));
+                var scale = new ScaleTransition(Motion.computeDuration(spatial, Motion.SNACKBAR_IN), bar);
                 scale.setFromX(0.8);
                 scale.setFromY(0.8);
                 scale.setToX(1);
                 scale.setToY(1);
-                scale.setInterpolator(Motion.curve(spatial, Motion.EMPHASIZED));
+                scale.setInterpolator(Motion.createCurve(spatial, Motion.EMPHASIZED));
                 playEnter(new ParallelTransition(fade, scale));
             } else {
                 var slide = new SpringTransition(PRECISION, bar::setTranslateY);
-                slide.set(top ? -prefHeight(host.getWidth()) : prefHeight(host.getWidth()));
-                slide.animateTo(Motion.BANNER, 0);
+                slide.setValue(top ? -prefHeight(host.getWidth()) : prefHeight(host.getWidth()));
+                slide.animateTo(0, Motion.BANNER);
                 playEnter(slide);
             }
         }
@@ -341,29 +358,28 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Goes away, or no longer shows after the one it waits for. Reports {@link Result#DISMISSED}.
+     * Closes the snackbar and reports {@link Result#DISMISSED}. A snackbar that is still waiting will not show anymore.
      */
     @Override
     public void hide() {
         close(Result.DISMISSED);
     }
 
-    // above the bars and the keyboard of the shell it was shown from
+    // clear of the bars and the keyboard of the shell that it was shown from
     void pad() {
-        // at the top or the bottom of the layer
         setAlignment(isTop() ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
         var shell = Shell.of(from);
         if (shell != null) {
             shell.padSnackbar(this);
         } else {
-            Chrome.padSnackbarAlone(this, from, isTop(), motion.get() == Motion.Scheme.ANDROID);
+            Chrome.padSnackbarAlone(this, from, isTop(), motion.get().isAndroid());
         }
     }
 
     private void close(Result result) {
         var report = onResult;
         onResult = null;
-        exit();
+        startClosing();
         if (result == Result.ACTION_PERFORMED && getOnAction() != null) {
             getOnAction().handle(new ActionEvent(this, null));
         }
@@ -372,10 +388,10 @@ public class Snackbar extends StackPane implements Overlay {
         }
     }
 
-    private void exit() {
+    private void startClosing() {
         stopTimeout();
         if (waitingOn != null) {
-            waiting(waitingOn).remove(this);
+            getWaitingSnackbars(waitingOn).remove(this);
             waitingOn = null;
             return;
         }
@@ -383,36 +399,37 @@ public class Snackbar extends StackPane implements Overlay {
             return;
         }
         stopMotion();
-        if (!Motion.isOn(this)) {
-            leave(host);
+        if (!Motion.isAnimated(this)) {
+            removeAndShowNext(host);
             return;
         }
         leaving = true;
         overlayState.update();
         Animation exit;
-        boolean material = motion.get() == Motion.Scheme.ANDROID;
+        boolean material = motion.get().isAndroid();
         if (material || Motion.isCrossFade(this)) {
             boolean emphasized = material && !Motion.isCrossFade(this);
-            Spring effects = emphasized ? Motion.Token.FAST_EFFECTS.spring(scheme.get(), this) : null;
-            var fade = new FadeTransition(Motion.duration(effects, material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE), bar);
+            Spring effects = emphasized ? Motion.Token.FAST_EFFECTS.getSpring(scheme.get(), this) : null;
+            var fade = new FadeTransition(Motion.computeDuration(effects, material ? Motion.SNACKBAR_OUT : Motion.CROSS_FADE), bar);
             fade.setToValue(0);
-            fade.setInterpolator(Motion.curve(effects, emphasized ? Motion.EMPHASIZED : Interpolator.LINEAR));
+            fade.setInterpolator(Motion.createCurve(effects, emphasized ? Motion.EMPHASIZED : Interpolator.LINEAR));
             exit = fade;
         } else {
             var slide = new SpringTransition(PRECISION, bar::setTranslateY);
-            slide.set(bar.getTranslateY());
-            slide.animateTo(Motion.BANNER, isTop() ? -prefHeight(getWidth()) : prefHeight(getWidth()));
+            slide.setValue(bar.getTranslateY());
+            slide.animateTo(isTop() ? -prefHeight(getWidth()) : prefHeight(getWidth()), Motion.BANNER);
             exit = slide;
         }
         exit.setOnFinished(event -> {
             leaving = false;
-            leave(host);
+            removeAndShowNext(host);
         });
         playMotion(exit);
     }
 
     /**
-     * On its layer. False while it waits for the one before it, and once it closes, also while it leaves.
+     * Whether the snackbar is open. The value is false while the snackbar waits for another one. It turns false as soon
+     * as the snackbar starts to close, even if the animation is still running.
      */
     @Override
     public final boolean isShowing() {
@@ -427,7 +444,7 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the snackbar is open, before the entrance animation ends
      */
     public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
@@ -442,7 +459,7 @@ public class Snackbar extends StackPane implements Overlay {
     }
 
     /**
-     * Called once it has gone, after its exit motion
+     * Called once the snackbar is gone, after the exit animation
      */
     public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
@@ -456,13 +473,13 @@ public class Snackbar extends StackPane implements Overlay {
         overlayState.onHidden.set(handler);
     }
 
-    private void leave(MobileRoot.LayerRegion host) {
-        host.children().remove(this);
-        var next = waiting(host).poll();
-        // one whose node has left meanwhile goes without its turn
-        while (next != null && MobileRoot.detached(next.from)) {
+    private void removeAndShowNext(MobileRoot.LayerRegion host) {
+        host.getNodes().remove(this);
+        var next = getWaitingSnackbars(host).poll();
+        // skips the ones whose node was removed while they waited
+        while (next != null && MobileRoot.isDetached(next.from)) {
             next.close(Result.DISMISSED);
-            next = waiting(host).poll();
+            next = getWaitingSnackbars(host).poll();
         }
         if (next != null) {
             next.waitingOn = null;
@@ -470,15 +487,15 @@ public class Snackbar extends StackPane implements Overlay {
         }
     }
 
-    // With the Views scheme as Views' SnackbarManager, which sends the one showing away for a new one. Compose's
-    // SnackbarHostState keeps the one showing until its time is up. So does the banner on iOS.
-    private boolean sendsAway() {
-        return motion.get() == Motion.Scheme.ANDROID && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
+    // The Views scheme works like SnackbarManager in Views, which closes the current snackbar for a new one.
+    // SnackbarHostState in Compose keeps the current one until the time is up, and so does the banner on iOS.
+    private boolean isReplacedByNext() {
+        return motion.get().isAndroid() && scheme.get() == MobileTheme.AndroidMotion.VIEWS;
     }
 
-    // the ones to show on the host's layer after the one on that layer, in their order
+    // the snackbars that wait for the current one on this layer, in the order they will show
     @SuppressWarnings("unchecked")
-    private static Deque<Snackbar> waiting(Region host) {
+    private static Deque<Snackbar> getWaitingSnackbars(Region host) {
         return (Deque<Snackbar>) host.getProperties().computeIfAbsent(Snackbar.class, key -> new ArrayDeque<Snackbar>());
     }
 
@@ -486,7 +503,7 @@ public class Snackbar extends StackPane implements Overlay {
         return bar;
     }
 
-    // at the top of its layer, else at the bottom
+    // whether the snackbar is at the top of the layer instead of at the bottom
     boolean isTop() {
         return side.get() == Side.TOP;
     }
@@ -505,8 +522,9 @@ public class Snackbar extends StackPane implements Overlay {
         animation.play();
     }
 
-    // From the frame after the bar's first, which held it where it starts. ValueAnimator also starts its time only once
-    // its first frame is drawn, and the S20 took longer for this frame than the enter lasts.
+    // The first frame shows the bar in the start position, and the animation starts one frame later. ValueAnimator also
+    // starts the time only once the first frame is drawn. On a Galaxy S20 this first frame took longer than the whole
+    // enter animation.
     private void playEnter(Animation enter) {
         current = enter;
         enter.play();
@@ -527,8 +545,8 @@ public class Snackbar extends StackPane implements Overlay {
         }.start();
     }
 
-    // From a Delay, as a PauseTransition pulses in every frame. That is 120 times a second on the iPhone for the 4 s
-    // the bar stands still.
+    // Uses a Delay, because a PauseTransition pulses in every frame. On the iPhone that is 120 times a second for the
+    // 4 s in which nothing moves.
     private void startTimeout() {
         stopTimeout();
         if (!getDuration().isIndefinite()) {
@@ -555,7 +573,7 @@ public class Snackbar extends StackPane implements Overlay {
 
     private final Label message = new Label();
     private final HBox bar = new HBox();
-    private final Label actionButton = Gestures.buttonLabel(null);
+    private final Label actionButton = Gestures.createButtonLabel(null);
     private final StringProperty actionText = new SimpleStringProperty(this, "actionText");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
     private final BooleanProperty dismissActionVisible = new SimpleBooleanProperty(this, "dismissActionVisible");
@@ -564,8 +582,8 @@ public class Snackbar extends StackPane implements Overlay {
     // FX thread only: the pending timeout, held while a finger is on the bar
     private final Delay timeout = new Delay(this::hide);
     private boolean held;
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
     private final StyleableObjectProperty<Side> side = new SimpleStyleableObjectProperty<>(SIDE, this, "side", DEFAULT_SIDE);
     private Animation current;
     private boolean leaving;
@@ -574,15 +592,15 @@ public class Snackbar extends StackPane implements Overlay {
     private Node from;
     // until it reports, then null
     private Consumer<Result> onResult;
-    // the layer it shows on once the one there has gone
+    // the layer where this snackbar waits for the current one
     private Region waitingOn;
 
     // [px] of the slide
     private static final double PRECISION = 0.1;
-    private static final CssMetaData<Snackbar, Motion.Scheme> MOTION = Motion.styleMetaData(snackbar -> snackbar.motion);
-    private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(snackbar -> snackbar.scheme);
+    private static final CssMetaData<Snackbar, Motion.Style> MOTION = Motion.createStyleMetaData(snackbar -> snackbar.motion);
+    private static final CssMetaData<Snackbar, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(snackbar -> snackbar.scheme);
     private static final Side DEFAULT_SIDE = Motion.ANDROID ? Side.BOTTOM : Side.TOP;
-    private static final CssMetaData<Snackbar, Side> SIDE = Css.enumeration("-mobile-side", Side.class, DEFAULT_SIDE, false,
+    private static final CssMetaData<Snackbar, Side> SIDE = Css.createEnum("-mobile-snackbar-side", Side.class, DEFAULT_SIDE, false,
             snackbar -> snackbar.side);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(StackPane.getClassCssMetaData(),
             MOTION, SCHEME, SIDE);

@@ -9,7 +9,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,9 +17,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Digits into the boxes after the last one, a whole code in place of them, backspace from the end, the callback once
- * the boxes are full, the invalid state until the next edit, the code keyboard, and the theme's boxes with the caret in
- * the next one
+ * Typed digits go after the last one, a whole code replaces them, and backspace removes the last digit. The callback
+ * runs once the boxes are full. The invalid state lasts until the next edit. The field asks for the code keyboard, and
+ * the caret is in the next box.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -28,14 +28,14 @@ public class OneTimeCodeFieldTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void digitsGoAfterTheLastOne() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
-            var field = code.getField();
+            var field = code.getEditor();
             field.replaceSelection("4");
             field.replaceSelection("a");
             assertEquals("4", code.getCode(), "no letters");
@@ -53,25 +53,25 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void wholeCodeReplacesTheDigits() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
-            code.getField().replaceSelection("47");
-            code.getField().replaceSelection("Your code is 123-456");
+            code.getEditor().replaceSelection("47");
+            code.getEditor().replaceSelection("Your code is 123-456");
             assertEquals("123456", code.getCode());
-            code.getField().replaceSelection("654 3210");
+            code.getEditor().replaceSelection("654 3210");
             assertEquals("654321", code.getCode(), "a new code over a full field, cut to the boxes");
         });
     }
 
     @FxTest
     public void backspaceTakesTheLastDigit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("1234");
-            code.getField().positionCaret(1);
-            code.getField().deletePreviousChar();
+            code.getEditor().positionCaret(1);
+            code.getEditor().deletePreviousChar();
             assertEquals("123", code.getCode());
-            assertEquals(3, code.getField().getCaretPosition());
+            assertEquals(3, code.getEditor().getCaretPosition());
             assertEquals(List.of("1", "2", "3", "", "", ""), texts(code));
             assertTrue(boxes(code).get(2).getPseudoClassStates().contains(FILLED));
             assertFalse(boxes(code).get(3).getPseudoClassStates().contains(FILLED));
@@ -80,25 +80,25 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void completesOncePerCode() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField(4);
             var completed = new ArrayList<String>();
             code.setOnComplete(event -> completed.add(code.getCode()));
             for (String digit : List.of("1", "2", "3")) {
-                code.getField().replaceSelection(digit);
+                code.getEditor().replaceSelection(digit);
             }
             assertEquals(List.of(), completed);
-            code.getField().replaceSelection("4");
-            code.getField().replaceSelection("5");
+            code.getEditor().replaceSelection("4");
+            code.getEditor().replaceSelection("5");
             assertEquals(List.of("1234"), completed, "not again for a digit too many");
-            code.getField().replaceSelection("9876");
+            code.getEditor().replaceSelection("9876");
             assertEquals(List.of("1234", "9876"), completed, "a new whole code");
         });
     }
 
     @FxTest
     public void problemMarksInvalidUntilTheNextEdit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("12345");
             var scene = new Scene(code, 400, 300);
@@ -113,7 +113,7 @@ public class OneTimeCodeFieldTest {
             assertTrue(code.isInvalid());
             assertTrue(code.getPseudoClassStates().contains(INVALID));
             assertTrue(code.prefHeight(400) > before, "room for the problem");
-            code.getField().replaceSelection("6");
+            code.getEditor().replaceSelection("6");
             assertNull(code.getProblem());
             assertFalse(code.isInvalid());
             assertFalse(label.isVisible());
@@ -126,21 +126,21 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void appHelpComesBackAfterTheProblem() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
-            code.getField().setAccessibleHelp("Sent by text message");
+            code.getEditor().setAccessibleHelp("Sent by text message");
             code.setProblem("That code is wrong");
-            assertEquals("That code is wrong", code.getField().getAccessibleHelp());
-            code.getField().setAccessibleHelp("Sent by email");
-            code.getField().replaceSelection("1");
-            assertEquals("Sent by email", code.getField().getAccessibleHelp());
+            assertEquals("That code is wrong", code.getEditor().getAccessibleHelp());
+            code.getEditor().setAccessibleHelp("Sent by email");
+            code.getEditor().replaceSelection("1");
+            assertEquals("Sent by email", code.getEditor().getAccessibleHelp());
         });
     }
 
-    // wrapped at the boxes' width and centered under them, also in a field wider than its boxes
+    // the text wraps at the width of the boxes and is centered under them, even if the field is wider
     @FxTest
     public void problemUnderTheBoxes() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             var root = new StackPane(code);
             var scene = new Scene(root, 800, 400);
@@ -158,10 +158,10 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    // a page shrunk by the docked keyboard, the row under the field must not cover the boxes
+    // The docked keyboard can shrink the page. The row under the field must not cover the boxes then.
     @FxTest
     public void keepsItsHeightInAShortColumn() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             var below = new Label("Send again");
             var root = new VBox(code, below);
@@ -179,12 +179,12 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void invalidUntilTheNextEdit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("123456");
             code.setInvalid(true);
             assertTrue(code.getPseudoClassStates().contains(INVALID));
-            code.getField().deletePreviousChar();
+            code.getEditor().deletePreviousChar();
             assertFalse(code.isInvalid());
             assertFalse(code.getPseudoClassStates().contains(INVALID));
         });
@@ -192,7 +192,7 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void fewerBoxesCutTheCode() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("123456");
             code.setLength(4);
@@ -203,48 +203,48 @@ public class OneTimeCodeFieldTest {
 
     @FxTest
     public void asksForTheCodeKeyboard() {
-        var code = FxTester.runAndWait(() -> new OneTimeCodeField());
-        assertEquals(InputTraits.Keys.ONE_TIME_CODE, InputTraits.getKeyboard(code.getField()));
-        assertEquals(InputTraits.ContentType.ONE_TIME_CODE, InputTraits.getContentType(code.getField()));
+        var code = FxTestToolkit.runAndWait(() -> new OneTimeCodeField());
+        assertEquals(InputTraits.KeyboardType.ONE_TIME_CODE, InputTraits.getKeyboardType(code.getEditor()));
+        assertEquals(InputTraits.ContentType.ONE_TIME_CODE, InputTraits.getContentType(code.getEditor()));
     }
 
     @FxTest
     public void screenReaderGetsTheField() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setAccessibleText("Verification code");
-            assertEquals(List.of(code.getField()), code.queryAccessibleAttribute(AccessibleAttribute.CHILDREN));
-            assertEquals("Verification code", code.getField().getAccessibleText());
+            assertEquals(List.of(code.getEditor()), code.queryAccessibleAttribute(AccessibleAttribute.CHILDREN));
+            assertEquals("Verification code", code.getEditor().getAccessibleText());
         });
     }
 
     @FxTest
-    public void problemIsTheFieldsHelp() {
-        FxTester.runAndWait(() -> {
+    public void problemIsTheAccessibleHelp() {
+        FxTestToolkit.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("123456");
             code.setProblem("That code is wrong");
-            assertEquals("That code is wrong", code.getField().queryAccessibleAttribute(AccessibleAttribute.HELP));
-            code.getField().deletePreviousChar();
-            assertEquals("", code.getField().queryAccessibleAttribute(AccessibleAttribute.HELP), "gone with the problem");
+            assertEquals("That code is wrong", code.getEditor().queryAccessibleAttribute(AccessibleAttribute.HELP));
+            code.getEditor().deletePreviousChar();
+            assertEquals("", code.getEditor().queryAccessibleAttribute(AccessibleAttribute.HELP), "gone with the problem");
         });
     }
 
     @FxTest
     public void themedBoxesWithTheCaretInTheNext() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var code = FxTester.runAndWait(() -> new OneTimeCodeField());
-            FxTester.showScene(() -> {
+            var code = FxTestToolkit.runAndWait(() -> new OneTimeCodeField());
+            FxTestToolkit.showScene(() -> {
                 var themed = new Scene(new MobileRoot(new StackPane(code)));
                 themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return themed;
             }, 393, 600);
-            FxTester.runAndWait(() -> {
-                code.getField().requestFocus();
+            FxTestToolkit.runAndWait(() -> {
+                code.getEditor().requestFocus();
                 code.setCode("12");
             });
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 var boxes = boxes(code);
                 assertEquals(44, boxes.get(0).getWidth(), platform.toString());
                 assertTrue(boxes.get(1).getBoundsInParent().getMinX() >= boxes.get(0).getBoundsInParent().getMaxX(), "apart");
@@ -254,15 +254,15 @@ public class OneTimeCodeFieldTest {
                 var caret = code.lookup(".caret");
                 assertTrue(caret.isVisible());
                 var box = boxes.get(2).localToScene(boxes.get(2).getLayoutBounds());
-                var drawn = Nodes.sceneBounds(caret);
+                var drawn = Nodes.getSceneBounds(caret);
                 assertTrue(box.contains(drawn), platform + " " + box + " " + drawn);
                 assertEquals(box.getCenterX(), drawn.getCenterX(), 1);
 
-                var field = Nodes.sceneBounds(code.getField());
+                var field = Nodes.getSceneBounds(code.getEditor());
                 var all = code.lookup(".boxes").localToScene(code.lookup(".boxes").getLayoutBounds());
                 assertEquals(all, field, "the field takes the taps on every box");
-                assertTrue(code.getField().getSkin() instanceof CaretTextFieldSkin, "the theme's touch editing and paste");
-                assertEquals(0, code.getField().getOpacity(), "the boxes show the digits, not the field");
+                assertTrue(code.getEditor().getSkin() instanceof CaretTextFieldSkin, "the theme's touch editing and paste");
+                assertEquals(0, code.getEditor().getOpacity(), "the boxes show the digits, not the field");
 
                 code.setCode("123456");
                 assertFalse(caret.isVisible(), "full");

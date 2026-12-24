@@ -12,16 +12,16 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.regex.Pattern;
 
 /**
- * The first step: a work email prefilled with the demo's, Continue once there is text, and a problem under the field
- * for one that does not look like an address
+ * The first step, which asks for a work email. The field starts with the address of the demo. Continue is enabled once
+ * there is text, and a problem shows below the field if the text does not look like an address.
  */
 public final class EmailPage extends Page {
 
     public EmailPage() {
         super("Sign in");
         email.setPromptText("name@company.com");
-        var field = email.getField();
-        InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
+        var field = email.getEditor();
+        InputTraits.setKeyboardType(field, InputTraits.KeyboardType.EMAIL);
         InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);
         InputTraits.setCapitalization(field, InputTraits.Capitalization.NONE);
         InputTraits.setAutocorrect(field, false);
@@ -33,11 +33,11 @@ public final class EmailPage extends Page {
         email.textProperty().addListener((obs, old, text) -> email.setProblem(null));
         password.getStyleClass().addAll(Styles.FLAT, Styles.FILL_WIDTH);
         password.setOnAction(event -> Snackbar.show(password, "Not part of this demo"));
-        var headline = TextRole.TITLE_2.label("Sign in with your work email");
+        var headline = TextRole.TITLE_2.createLabel("Sign in with your work email");
         headline.setWrapText(true);
-        var content = new VBox(SignInApp.step(1), headline, email, proceed, password);
+        var content = new VBox(SignInSteps.createProgress(1), headline, email, proceed, password);
         content.getStyleClass().add("sign-in");
-        content.getStylesheets().add(SignInApp.STYLESHEET);
+        content.getStylesheets().add(SignInSteps.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
     }
@@ -62,7 +62,7 @@ public final class EmailPage extends Page {
         getShell().push(new CodePage(email.getText().strip(), this::startOver));
     }
 
-    // back from the welcome, which is right above this page, with the demo's email
+    // returns from the welcome page, which is right above this page, and restores the email of the demo
     private void startOver() {
         email.setText(DEMO_EMAIL);
         getShell().back();

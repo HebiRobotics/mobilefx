@@ -12,7 +12,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The jar carries the Swift package and the app's Xcode project, which filled for the hello example is its ios/
+ * The jar contains the Swift package and the Xcode project of an app. The project filled in for the hello example is
+ * the same as its ios/ directory.
  *
  * @author Florian Enner
  * @since 25 Nov 2026

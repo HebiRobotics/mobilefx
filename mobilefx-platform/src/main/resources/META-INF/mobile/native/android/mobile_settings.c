@@ -1,12 +1,12 @@
 // Android natives of MobileSettings, linked into the image. The SharedPreferences calls run in Dalvik
-// (DalvikSettings in the dalvik directory), on the calling thread.
+// (DalvikSettings.java), on the calling thread.
 
 #include <jni.h>
 #include "mobile_platform.h"
 
 static jclass dalvikSettingsClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikSettings.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikSettings.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.settings.android.DalvikSettings", &dalvikSettingsClass, method, signature, id, attached);
 }
@@ -26,7 +26,7 @@ static int copyBytes(JNIEnv *dalvikEnv, jbyteArray array, char *bytes, int capac
 int mobile_settings_kind(char *key) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("kind", "(Landroid/content/Context;Ljava/lang/String;)I", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKind", "(Landroid/content/Context;Ljava/lang/String;)I", &id, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
@@ -187,7 +187,7 @@ void mobile_settings_flush(void) {
 int mobile_settings_keys(char *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("keys", "(Landroid/content/Context;)[B", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("getKeys", "(Landroid/content/Context;)[B", &id, &attached);
     if (dalvikEnv == NULL) {
         return -1;
     }

@@ -23,9 +23,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Swipe Lists pattern, a robot fleet's alerts under a large title with a search and the filters All and Unread
- * (alerts.css). A pull brings in the next of two new alerts, Done takes one away until Undo, the leading swipe marks
- * one read or unread, and a tap opens it on a page of its own and marks it read.
+ * The Alerts Inbox pattern: the alerts of a robot fleet under a large title, with a search and the filters All and
+ * Unread (alerts.css).
+ * <ul>
+ * <li>Pulling down adds the next one of two new alerts.
+ * <li>The Done action removes an alert, and Undo brings it back.
+ * <li>The leading swipe marks an alert as read or unread.
+ * <li>A tap marks an alert as read and opens it on a separate page.
+ * </ul>
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -36,7 +41,8 @@ public final class AlertsPage extends Page {
     enum Filter {ALL, UNREAD}
 
     /**
-     * An alert of a robot at a time of the last week, with a short and a full text, and whether it starts unread
+     * An alert of a robot. The time is a label within the last week, such as "Monday". The detail is the short text in
+     * the list, and unread is the initial state.
      */
     record Alert(String robot, String time, String subject, String detail, String text, boolean unread) {
     }
@@ -53,10 +59,10 @@ public final class AlertsPage extends Page {
         filters.selectedIndexProperty().addListener((obs, old, index) -> filter());
         VBox.setMargin(filters, new Insets(8, 16, 8, 16));
         for (Alert alert : ALERTS) {
-            rows.add(new AlertRow(alert, this::open, this::done, this::swipedRead));
+            rows.add(new AlertRow(alert, this::open, this::markAsDone, this::removeIfNoLongerShown));
         }
         filter();
-        setContent(new PullToRefresh(Page.groupedScrollPane(content), this::refresh));
+        setContent(new PullToRefresh(Page.createGroupedScrollPane(content), this::refresh));
     }
 
     SearchBar getSearch() {
@@ -68,7 +74,7 @@ public final class AlertsPage extends Page {
     }
 
     /**
-     * The rows that show, empty while the empty state does
+     * The visible rows. The list is empty while the empty state shows.
      */
     List<AlertRow> getShown() {
         return group.getRows().stream().map(AlertRow.class::cast).toList();
@@ -80,43 +86,43 @@ public final class AlertsPage extends Page {
 
     boolean refresh() {
         if (incoming < INCOMING.size()) {
-            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::done, this::swipedRead));
+            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::markAsDone, this::removeIfNoLongerShown));
             filter();
         }
         return true;
     }
 
     private void open(AlertRow row) {
-        row.setRead();
+        row.setRead(true);
         filter();
         var alert = row.getAlert();
         var robot = new ListItem(alert.robot(), alert.time());
-        robot.setLeading(new Avatar(alert.robot(), SamplePhotos.avatar(alert.robot())));
-        var subject = TextRole.HEADLINE.label(alert.subject());
-        var text = TextRole.BODY.label(alert.text());
+        robot.setLeading(new Avatar(alert.robot(), SamplePhotos.getAvatar(alert.robot())));
+        var subject = TextRole.HEADLINE.createLabel(alert.subject());
+        var text = TextRole.BODY.createLabel(alert.text());
         subject.setWrapText(true);
         text.setWrapText(true);
         var details = new VBox(8, subject, text);
         details.setPadding(new Insets(16));
-        var page = new Page(alert.robot(), Page.groupedScrollPane(new VBox(new ListGroup(null, robot), details)));
+        var page = new Page(alert.robot(), Page.createGroupedScrollPane(new VBox(new ListGroup(null, robot), details)));
         page.setTabBarVisible(false);
         getShell().push(page);
     }
 
-    private void done(AlertRow row) {
+    private void markAsDone(AlertRow row) {
         row.dismiss(() -> {
             int index = rows.indexOf(row);
             rows.remove(index);
             filter();
-            new Snackbar("Marked as done").action("Undo", () -> row.insert(() -> {
+            new Snackbar("Marked as done").setAction("Undo", () -> row.insert(() -> {
                 rows.add(index, row);
                 filter();
             })).show(getShell());
         });
     }
 
-    // a row read under Unread leaves the list as a done one does
-    private void swipedRead(AlertRow row) {
+    // removes a read row from the Unread filter, with the same animation as Done
+    private void removeIfNoLongerShown(AlertRow row) {
         if (!row.matches(Filter.values()[filters.getSelectedIndex()], "")) {
             row.dismiss(this::filter);
         }

@@ -1,11 +1,15 @@
-// The stock menus and lists that drop from a control: ContextMenu (also MenuButton's and ChoiceBox's) and ComboBox's
-// list. UIMenu on iOS, 42 pt rows with 10 pt above the first and below the last, a 1 pt line inset 24.5 pt between
-// groups with 10 pt of air each side and a checkmark on the left of the selected item. Material 3's menu on Android, 48
-// dp rows, a divider between groups and a radio button or check box at the end of a checkable item, the selected item
-// of a ChoiceBox's or ComboBox's in a container color. -color-menu-bg is the container, -color-menu-separator the
-// lines, -color-menu-selected that fill, none on iOS. A ChoiceBox drops its menu below the box, a ComboBox's list
-// scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed box of both is as wide as
-// -mobile-width says.
+// The stock menus and lists that open from a control: ContextMenu, which is also the menu of MenuButton and ChoiceBox,
+// and the list of ComboBox.
+// On iOS they look like UIMenu. The rows are 42 pt with 10 pt above the first and below the last one. Groups are
+// separated by a 1 pt line with an inset of 24.5 pt and 10 pt of space on each side. The selected item has a checkmark
+// on the left.
+// On Android they look like the menu of Material 3. The rows are 48 dp, and groups are separated by a divider. A
+// checkable item has a radio button or a check box at the end. The selected item of a ChoiceBox or ComboBox has a
+// container color.
+// -color-menu-bg is the container, -color-menu-separator is the color of the lines, and -color-menu-selected is the
+// fill of the selected item, which is transparent on iOS.
+// On Android a ChoiceBox opens the menu below the box. The list of a ComboBox scrolls without closing. On iOS both look
+// like a UIMenu and lie over the box. -mobile-sizing-strategy sets the width of the closed box of both controls.
 @use "sass:math";
 @use "config" as cfg;
 @use "icons";
@@ -23,57 +27,58 @@ $row-height: 44px !default;
 $row-padding-x: 16px !default;
 // between two rows, 0 for none
 $row-separator: 0.5px !default;
-// a SeparatorMenuItem: the space around the line and its width
+// a SeparatorMenuItem: the space above and below the line, and the thickness of the line
 $group-padding: 0 !default;
 $group-separator: 8px !default;
-// the line's distance from the card's sides
+// between the line and the sides of the card
 $group-inset: 0 !default;
-// the lines' color, false for the palette's own -color-menu-separator
+// the color of the lines, false for the -color-menu-separator of the palette
 $separator: -color-outline-variant !default;
-// the selected item's fill, none for UIMenu's checkmark
+// the fill of the selected item, transparent for UIMenu because it has a checkmark
 $color-selected: transparent !default;
-// the column of the check and radio marks, in front of the rows' text on iOS and at the rows' end on Android: the
-// iOS mark's size and the space before and after the mark
+// The column of the check and radio marks, which is before the text on iOS and at the end of the row on Android: the
+// size of the mark on iOS, and the space before and after the mark
 $check-size: cfg.$checkbox-mark-size !default;
 $check-before: 0 !default;
 $check-after: 1em !default;
-// a section's caption, a MenuItem with the style class title
+// the title of a section, a MenuItem with the style class title
 $title-height: 28px !default;
-// its weight where that is a family of its own, as Roboto's Medium
+// the medium weight of the title if it is a separate font family, such as Roboto Medium
 $title-font-family: null !default;
-// and where it is the font's bold, as SF Semibold, which is JavaFX's bold of System
+// the weight of the title if it is the bold weight of the font. On iOS that is SF Semibold, which JavaFX uses for bold
+// System.
 $title-font-weight: null !default;
-// the space under its text, which lifts the text in its height
+// the space below the text, which moves the text up within the height
 $title-padding-bottom: 0 !default;
 $title-role: title-small !default;
 $title-color: -color-on-surface-variant !default;
-// a submenu's row: the glyph at its end from _icons.scss, at its own size where that is set
+// the row that opens a submenu: the glyph at the end from _icons.scss, and the size of the glyph, null for the default
 $submenu-arrow: "chevron-right" !default;
 $submenu-arrow-size: null !default;
-// the row above a submenu's items that leads back: its glyph (Icons.BACK, Icons.ARROW_BACK) from the rows' start,
-// then the space to the title
+// the row above the items of a submenu that leads back: the glyph (Icons.BACK, Icons.ARROW_BACK) is at the start of the
+// rows, followed by a gap and the title
 $header-height: $row-height !default;
 $header-role: body !default;
 $header-font-family: null !default;
 $header-glyph-color: -color-on-surface-variant !default;
 $header-glyph-gap: 4px !default;
-// the space between it and the first item, with a group separator in its middle, 0 for none
+// the space between this row and the first item, with a group separator in the middle, 0 for none
 $header-gap: 0 !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
-// the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, widest for the
-// widest item's
+// the width of the closed box of a ComboBox and a ChoiceBox, from the selected value (selected) or from the widest item
+// (widest)
 $box-width: selected !default;
-// a ComboBox's list, null for the width of its box or of its rows, UIMenu's width on iOS
+// the width of the list of a ComboBox, null for the width of the box or the rows. On iOS it is the width of UIMenu.
 $list-min-width: null !default;
 $list-max-width: null !default;
 
-// a size in em at the rows' text size in px
+// converts a size in em to px, based on the text size of the rows
 @function px($size) {
   @return if(math.unit($size) == "em", math.div($size, 1em) * size(body), $size);
 }
 
-// the menu's colors, also for the platter of a lifted preview, which lies beside the menu's surface
+// the colors of the menu, also for the background of a lifted preview, which is a sibling of the menu surface
 .context-menu, .combo-box-popup, .menu-surface, .scene-menu > .preview {
   -color-menu-bg: -color-surface-container;
   @if $separator {
@@ -91,7 +96,7 @@ $list-max-width: null !default;
   -fx-effect: dropshadow(gaussian, -color-shadow, $shadow-radius, 0, 0, $shadow-offset-y);
 }
 
-// A hairline above every row but the first, whose line the clip of the rows cuts off
+// a hairline above every row. The clip of the rows cuts off the line of the first one.
 @mixin row-separator() {
   @if $row-separator > 0 {
     -fx-border-color: -color-menu-separator transparent transparent transparent;
@@ -108,13 +113,13 @@ $list-max-width: null !default;
 
   .menu-item {
     @include row-separator();
-    // the menu lays its rows out at their preferred height
+    // the menu uses the preferred height for the layout of the rows
     -fx-pref-height: $row-height;
     -fx-padding: 0 $row-padding-x;
     -fx-background-radius: 0;
 
-    // the finger's row (MenuRows), not the one a ChoiceBox focuses when it opens nor the one a touch left
-    // :hover on
+    // Only the row under the finger lights up (MenuRows). ChoiceBox also focuses a row when it opens, and a touch can
+    // leave :hover on a row.
     &, &:focused, &:hover {
       -fx-background-color: transparent;
     }
@@ -128,8 +133,8 @@ $list-max-width: null !default;
       -fx-padding: 0;
     }
 
-    // UIMenu's destructive action in red, as the action sheet's and the alert's. Compose has no such item, so an
-    // app colors it by hand
+    // a destructive action is red in UIMenu, like in the action sheet and the alert. Compose has no such item, so apps
+    // set the color there.
     &.destructive > .label, &.destructive:focused > .label {
       -fx-text-fill: -color-error;
     }
@@ -138,9 +143,9 @@ $list-max-width: null !default;
       -fx-border-color: -color-error;
     }
 
-    // UIMenu's disabled row, measured on the iPhone, iOS 27: the title, a destructive one too, the image and the
-    // checkmark in tertiaryLabel, not faded. This rule comes before the section title below, which is a disabled item
-    // in its own color
+    // A disabled row of UIMenu, measured on the iPhone, iOS 27. The title (also of a destructive action), the image,
+    // and the checkmark are tertiaryLabel and not faded. This rule has to come before the section title below, which is
+    // a disabled item with a different color.
     @if $ios {
       &:disabled > .label, &.destructive:disabled > .label {
         -fx-text-fill: -color-content-disabled;
@@ -154,16 +159,16 @@ $list-max-width: null !default;
         -fx-background-color: -color-content-disabled;
       }
 
-      // UIKit has no disabled submenu row (an all-disabled UIMenu keeps label colors), so its chevron as
-      // the row's image
+      // UIKit has no disabled submenu row (a UIMenu with only disabled items keeps the label colors), so the chevron
+      // has the color of the image in a disabled row
       &:disabled > .right-container > .arrow {
         -fx-background-color: -color-content-disabled;
       }
     }
   }
 
-  // UIMenu's inline section title, muted, and Compose's DropdownMenuGroupLabel, Label Large in the menu's
-  // content color.
+  // The muted inline section title of UIMenu, and DropdownMenuGroupLabel in Compose, which is Label Large in the
+  // content color of the menu.
   .menu-item.title {
     -fx-pref-height: $title-height;
     @include type($title-role);
@@ -172,7 +177,7 @@ $list-max-width: null !default;
       -fx-background-color: transparent;
     }
 
-    // the row centers its label whatever the row's padding
+    // the row centers the label independent of the padding of the row
     > .label {
       -fx-padding: 0 0 $title-padding-bottom 0;
       -fx-text-fill: $title-color;
@@ -181,8 +186,8 @@ $list-max-width: null !default;
     }
   }
 
-  // a caption right after rows (MenuRows), parted from them on iOS by UIMenu's group separator, as a
-  // SeparatorMenuItem before it would
+  // A title right after rows (MenuRows). On iOS the group separator of UIMenu is above it, like with a
+  // SeparatorMenuItem before the title.
   @if $ios {
     .menu-item.title:after-rows {
       -fx-pref-height: $title-height + 2 * $group-padding + $group-separator;
@@ -196,9 +201,9 @@ $list-max-width: null !default;
     }
   }
 
-  // The same title where an item cannot be a MenuItem, as a ChoiceBox's: a label with the style class title as
-  // a SeparatorMenuItem's content, which the menu lays out at its start. Its text starts at the rows' labels,
-  // after the check column of a ChoiceBox's rows on iOS, at the rows' size.
+  // The same title for menus that can't use a MenuItem, such as the one of a ChoiceBox. It is a label with the style
+  // class title in a SeparatorMenuItem, and the menu places it at the start. The text starts at the labels of the rows.
+  // On iOS this is after the check column, which is based on the text size of the rows.
   .label.title {
     -fx-pref-height: $title-height;
     -fx-padding: 0 $row-padding-x $title-padding-bottom
@@ -215,10 +220,11 @@ $list-max-width: null !default;
     -fx-min-height: $submenu-arrow-size;
   }
 
-  // The row that leads back from a submenu's items (MenuRows), with the glyph of the theme's back button
+  // The row that leads back from the items of a submenu (MenuRows), with the glyph of the back button of the theme
   .menu-item.submenu-header {
     -fx-pref-height: $header-height + $header-gap;
-    // the row lays out its glyph and title in its whole height, which their padding lifts back into the header's
+    // The height of the row includes the gap below it. The padding of the glyph and the title moves both up into the
+    // header.
     @if $header-gap > 0 {
       $line-inset: math.div($header-gap - $group-separator, 2);
       -fx-background-insets: 0 0 $header-gap 0, ($header-height + $line-inset) $group-inset $line-inset $group-inset;
@@ -272,14 +278,14 @@ $list-max-width: null !default;
   }
 }
 
-// A menu in the scene (SceneMenu) has the container's fill and shadow in a node of its own under the rows, which
-// renders once per size and not again when a row lights up
+// The fill and the shadow of a menu in the scene (SceneMenu) are on a separate node below the rows. This node only
+// renders again if the size changes, and not when a row lights up.
 .scene-menu {
   .menu-surface {
     @include container();
   }
 
-  // a ComboBox's list and a DatePicker's calendar are the container in their stock popup
+  // the stock popups of ComboBox and DatePicker have the container on the list and the calendar
   .context-menu, .combo-box-popup > .list-view, .combo-box-popup > .calendar-view {
     -fx-background-color: transparent;
     -fx-effect: none;
@@ -287,9 +293,9 @@ $list-max-width: null !default;
 }
 
 @if $ios {
-  // A ContextMenu that a long press lifts out of the page: its preview with the menu's shadow over the dim, which
-  // follows a picture's own shape, and an app's own preview on a platter with the menu's fill and corners, not
-  // measured
+  // A ContextMenu that opens with a long press and lifts the control out of the page. The preview has the shadow of the
+  // menu and is above the dim. The shadow follows the shape of a picture. A preview set by the app has a background
+  // with the fill and the corners of the menu. Not measured.
   .scene-menu > .preview {
     -fx-effect: dropshadow(gaussian, -color-shadow, $shadow-radius, 0, 0, $shadow-offset-y);
   }
@@ -330,7 +336,7 @@ $list-max-width: null !default;
     -fx-padding: 0 $check-after 0 $check-before;
   }
 
-  // Material's radio button, a 20 dp ring with a 10 dp dot when checked
+  // the radio button of Material, a 20 dp ring with a 10 dp dot when checked
   .context-menu .radio-menu-item {
     &, &:checked, &:focused:checked, &:hover:checked {
       > .left-container > .radio {
@@ -353,7 +359,7 @@ $list-max-width: null !default;
     }
   }
 
-  // and its check box, 18 dp with a 2 dp outline, filled with the tick when checked
+  // the check box of Material, 18 dp with a 2 dp outline, filled with the tick when checked
   .context-menu .check-menu-item {
     &, &:checked, &:focused:checked, &:hover:checked {
       > .left-container > .check {
@@ -389,7 +395,7 @@ $list-max-width: null !default;
     }
   }
 
-  // a ChoiceBox's choice in the container color without a mark, as Material's exposed dropdown menu
+  // the selected item of a ChoiceBox has the container color and no mark, like the exposed dropdown menu of Material
   .context-menu #choice-box-menu-item {
     &:checked, &:checked:focused, &:checked:hover, &:checked:active {
       -fx-background-color: -color-menu-selected;
@@ -411,7 +417,8 @@ $list-max-width: null !default;
   @include container();
   -fx-min-width: $list-min-width;
   -fx-max-width: $list-max-width;
-  // CSS makes the rows' skin in one pass and sizes them in the next, the list measures them in between
+  // CSS creates the skin of the rows in one pass and sizes them in the next one, but the list already measures them in
+  // between
   -fx-fixed-cell-size: $row-height;
 
   > .virtual-flow > .clipped-container > .sheet > .list-cell {
@@ -423,14 +430,14 @@ $list-max-width: null !default;
 
     &:filled {
       @if $ios {
-        // not the line under the rows of a ListView (_controls.scss)
+        // removes the line below the rows of a ListView (_controls.scss)
         -fx-border-width: 0;
         -fx-border-insets: 0;
       }
       @include row-separator();
     }
 
-    // the finger's row (ScrollingComboBoxSkin), not the one a touch left :hover on
+    // only the row under the finger lights up (ScrollingComboBoxSkin), because a touch can leave :hover on a row
     &:filled:hover {
       -fx-background-color: transparent;
     }
@@ -445,7 +452,7 @@ $list-max-width: null !default;
       -fx-text-fill: -color-on-surface;
     }
 
-    // UIMenu's checkmark in its column in front of the rows, as the ContextMenu's (CheckmarkListCellSkin)
+    // the checkmark of UIMenu in a column before the text, like in the ContextMenu (CheckmarkListCellSkin)
     @if $ios {
       -fx-skin: "us.hebi.mobilefx.controls.CheckmarkListCellSkin";
 
@@ -469,18 +476,19 @@ $list-max-width: null !default;
       -fx-skin: "javafx.scene.control.skin.ListCellSkin";
     }
 
-    // after the skin above, which Sass moves up into the rule
+    // has to come after the skin above, because Sass moves it up into the rule
     @include type(body);
   }
 }
 
-// ComboBox's list stays open while a finger scrolls it
+// the list of a ComboBox stays open while a finger scrolls it
 .combo-box {
   -fx-skin: "us.hebi.mobilefx.controls.ScrollingComboBoxSkin";
 }
 
-// ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its
-// shape around the box's end, the open button keeps the ComboBox's gap to the label.
+// The menu of a ChoiceBox is below the box, or above it if there is no room. On iOS it is over the box. The arrow of
+// AtlantaFX has no size and draws the shape around the end of the box, so the padding of the open button keeps the same
+// gap to the label as in a ComboBox.
 .choice-box {
   -fx-skin: "us.hebi.mobilefx.controls.DropDownChoiceBoxSkin";
 
@@ -489,25 +497,25 @@ $list-max-width: null !default;
   }
 }
 
-// On iOS a MenuButton's menu keeps the touch that opened it. On Android it opens when the finger lifts, as a
-// SplitMenuButton's does from its arrow.
+// On iOS the menu of a MenuButton opens at the press and keeps the touch. On Android it opens when the finger lifts. On
+// a SplitMenuButton only the arrow opens the menu.
 .menu-button, .split-menu-button {
   -fx-skin: "us.hebi.mobilefx.controls.TouchMenuButtonSkin";
 }
 
-// UIKit's pop-up button is as wide as its selected title, Android's Spinner as its widest item. An editable
-// ComboBox is a text field, which keeps its width.
+// The pop-up button of UIKit is as wide as the selected title, and the Spinner of Android is as wide as the widest
+// item. An editable ComboBox is a text field, so its width does not change with the selection.
 .combo-box, .choice-box {
-  -mobile-width: $box-width;
+  -mobile-sizing-strategy: $box-width;
 }
 
 .combo-box:editable {
-  -mobile-width: widest;
+  -mobile-sizing-strategy: widest;
 }
 
 @if not $ios {
-  // Compose's disabled DropdownMenuItem (androidx-main 0fdef378, MenuDefaults.kt:744-761, ListTokens.kt:63-83): the
-  // text and the icons in onSurface at 0.38
+  // A disabled DropdownMenuItem in Compose (androidx-main 0fdef378, MenuDefaults.kt:744-761, ListTokens.kt:63-83): the
+  // text and the icons are onSurface at 0.38
   .context-menu .menu-item:disabled {
     > .label {
       -fx-text-fill: -color-content-disabled;

@@ -51,7 +51,7 @@ public final class SoundClip implements AutoCloseable {
      */
     public static SoundClip load(URL source) throws IOException {
         Objects.requireNonNull(source, "source");
-        listenOnce();
+        addAppStateListenerOnce();
         SoundClip clip = new SoundClip(load0(source));
         open.add(clip);
         return clip;
@@ -75,17 +75,17 @@ public final class SoundClip implements AutoCloseable {
         return loaded;
     }
 
-    /** Starts a new voice with the clip's settings and returns at once */
+    /** Starts a new voice with the settings of the clip and returns immediately */
     public void play() {
         play(volume);
     }
 
-    /** Starts a new voice with this volume and the clip's other settings */
+    /** Starts a new voice with this volume and the other settings of the clip */
     public void play(double volume) {
         play(volume, balance, rate, pan, priority);
     }
 
-    /** Starts a new voice with these values and the clip's cycle count. Values outside their range are clamped */
+    /** Starts a new voice with these values and the cycle count of the clip. Values outside the range are clamped. */
     public synchronized void play(double volume, double balance, double rate, double pan, int priority) {
         if (closed) {
             return;
@@ -108,7 +108,7 @@ public final class SoundClip implements AutoCloseable {
         return !closed && isPlaying0(sound) != 0;
     }
 
-    /** Stops all voices and frees the sound. Further calls do nothing */
+    /** Stops all voices and frees the sound. Further calls do nothing. */
     @Override
     public synchronized void close() {
         if (!closed) {
@@ -140,7 +140,7 @@ public final class SoundClip implements AutoCloseable {
         return rate;
     }
 
-    /** 0.125..8, default 1. A higher rate plays faster and at a higher pitch */
+    /** 0.125..8, default 1. A higher rate plays faster and at a higher pitch. */
     public void setRate(double rate) {
         this.rate = rate;
     }
@@ -158,7 +158,7 @@ public final class SoundClip implements AutoCloseable {
         return priority;
     }
 
-    /** Default 0. When all voices are in use, voices with a higher priority keep playing */
+    /** Default 0. When all voices are in use, voices with a higher priority keep playing. */
     public void setPriority(int priority) {
         this.priority = priority;
     }
@@ -167,38 +167,38 @@ public final class SoundClip implements AutoCloseable {
         return cycleCount;
     }
 
-    /** Default 1. INDEFINITE loops until stop, and values below 1 play once */
+    /** Default 1. INDEFINITE loops until stop, and values below 1 play once. */
     public void setCycleCount(int cycleCount) {
         this.cycleCount = cycleCount;
     }
 
-    // Called on the platform's thread. Stops all open clips when the app goes to the background
-    static void appState(MobilePlatform.AppState state) {
+    // Called on the thread of the platform. Stops all open clips when the app goes to the background
+    static void onAppState(MobilePlatform.AppState state) {
         if (state == MobilePlatform.AppState.BACKGROUND) {
             open.forEach(SoundClip::stop);
         }
     }
 
-    private static void listenOnce() {
+    private static void addAppStateListenerOnce() {
         synchronized (open) {
             if (!listening) {
-                MobilePlatform.addAppStateListener(SoundClip::appState, Runnable::run);
+                MobilePlatform.addAppStateListener(SoundClip::onAppState, Runnable::run);
                 listening = true;
             }
         }
     }
 
     // SoundPool only has a left and a right volume, so pan works like a second balance
-    static double leftGain(double volume, double balance, double pan) {
+    static double computeLeftGain(double volume, double balance, double pan) {
         return volume * (1 - Math.max(0, balance)) * (1 - Math.max(0, pan));
     }
 
-    static double rightGain(double volume, double balance, double pan) {
+    static double computeRightGain(double volume, double balance, double pan) {
         return volume * (1 + Math.min(0, balance)) * (1 + Math.min(0, pan));
     }
 
     // AVAudioEngine only has a pan, so balance is added to it
-    static double foldedPan(double balance, double pan) {
+    static double computePan(double balance, double pan) {
         return clamp(pan + balance, -1, 1);
     }
 
@@ -222,14 +222,14 @@ public final class SoundClip implements AutoCloseable {
     private volatile int cycleCount = 1;
 
     // ================== NATIVE SECTION ==================
-    // The plain Java methods are the desktop's
+    // The plain Java methods are for the desktop
 
     // Returns a handle of the loaded sound. IOException if the source cannot be opened or decoded
     private static long load0(URL source) throws IOException {
         return DesktopSoundClip.load(source);
     }
 
-    // The values are already clamped to AudioClip's ranges. cycleCount is INDEFINITE or at least 1
+    // The values are already clamped to the ranges of AudioClip. cycleCount is INDEFINITE or at least 1
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
         DesktopSoundClip.play(sound, volume, balance, rate, pan, cycleCount, priority);
     }
@@ -268,7 +268,7 @@ final class SoundClipAndroid {
 
     @Substitute
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
-        SoundClipAndroidNatives.play((int) sound, SoundClip.leftGain(volume, balance, pan), SoundClip.rightGain(volume, balance, pan),
+        SoundClipAndroidNatives.play((int) sound, SoundClip.computeLeftGain(volume, balance, pan), SoundClip.computeRightGain(volume, balance, pan),
                 priority, cycleCount == SoundClip.INDEFINITE ? -1 : cycleCount - 1, Math.max(0.5, Math.min(2, rate)));
     }
 
@@ -335,7 +335,7 @@ final class SoundClipIos {
 
     @Substitute
     private static void play0(long sound, double volume, double balance, double rate, double pan, int cycleCount, int priority) {
-        SoundClipIosNatives.play((int) sound, volume, SoundClip.foldedPan(balance, pan), Math.max(0.25, Math.min(4, rate)),
+        SoundClipIosNatives.play((int) sound, volume, SoundClip.computePan(balance, pan), Math.max(0.25, Math.min(4, rate)),
                 cycleCount == SoundClip.INDEFINITE ? -1 : cycleCount - 1, priority);
     }
 

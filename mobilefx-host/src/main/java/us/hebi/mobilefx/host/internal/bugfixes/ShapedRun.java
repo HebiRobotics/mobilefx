@@ -1,15 +1,16 @@
 package us.hebi.mobilefx.host.internal.bugfixes;
 
 /**
- * A run as a Shaper returns it, its glyphs in visual order: each one's font, glyph id in that font, position from the
- * run's start in user units with y down, and the char its cluster starts at, from the run's start.
+ * The result of a Shaper for a run, with the glyphs in visual order. Each glyph has a font, the glyph id in that font,
+ * a position, and a cluster. The position is relative to the start of the run in user units with y down. The cluster is
+ * the index of its first char, also relative to the start of the run.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
  */
 final class ShapedRun {
 
-    // 0 is the app's font, any other font is a handle of the shaper's, odd for a color font
+    // 0 is the font of the app. Any other font is a handle from the shaper, which is odd for a color font
     static final int APP_FONT = 0;
 
     static boolean isColorFont(int font) {

@@ -11,18 +11,19 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The strong handles that the native wrappers of a kind hold to their Java objects, from any thread
+ * Strong handles from native wrappers to their Java objects, with one instance per kind of wrapper. Can be used from
+ * any thread.
  * <p>
- * The native gets the handle when the native is created and passes the handle back in every upcall. The native's
- * close ends with an unregister upcall that destroys the handle, so no callback sees a freed slot. Unclosed objects
- * stay alive.
+ * The native object gets the handle when it is created and passes the handle back in every upcall. Closing the native
+ * object ends with an unregister upcall that destroys the handle, so no callback sees a freed slot. Objects that are
+ * not closed stay alive.
  *
  * @author Florian Enner
  * @since 21 Nov 2026
  */
 public final class NativeHandles<T> {
 
-    /** @param kind what the open counts list it as, such as "web view" */
+    /** @param kind the name in the open counts, such as "web view" */
     public NativeHandles(String kind) {
         this.kind = kind;
         ALL.add(this);
@@ -33,41 +34,44 @@ public final class NativeHandles<T> {
         if (!ImageInfo.inImageRuntimeCode()) {
             return null;
         }
-        ObjectHandle handle = handles().create(object);
+        ObjectHandle handle = getOrCreateHandles().create(object);
         open.incrementAndGet();
         return handle;
     }
 
     /** @return the object of a live handle */
     public T get(ObjectHandle handle) {
-        return handles().get(handle);
+        return getOrCreateHandles().get(handle);
     }
 
-    /** Frees the handle, from the native close's unregister or after a create that made no native. Nothing outside an image */
+    /**
+     * Frees the handle. Called for the unregister upcall of a native close, or after a create that made no native
+     * object. Does nothing outside an image.
+     */
     public void destroy(ObjectHandle handle) {
         if (!ImageInfo.inImageRuntimeCode()) {
             return;
         }
-        handles().destroy(handle);
+        getOrCreateHandles().destroy(handle);
         open.decrementAndGet();
     }
 
-    /** For a kind without upcalls, such as a plain native view: counts one more open */
-    public void opened() {
+    /** Increments the open count for a kind without upcalls, such as a plain native view */
+    public void incrementOpenCount() {
         open.incrementAndGet();
     }
 
-    /** Counts one less open */
-    public void closed() {
+    /** Decrements the open count for a kind without upcalls */
+    public void decrementOpenCount() {
         open.decrementAndGet();
     }
 
-    /** @return how many are open */
+    /** @return the number of open objects */
     public int getOpenCount() {
         return open.get();
     }
 
-    /** @return the open count of every kind, in the order the kinds were made */
+    /** @return the open count of every kind, in the order in which the kinds were created */
     public static Map<String, Integer> getOpenCounts() {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (NativeHandles<?> handles : ALL) {
@@ -76,7 +80,7 @@ public final class NativeHandles<T> {
         return counts;
     }
 
-    private ObjectHandles handles() {
+    private ObjectHandles getOrCreateHandles() {
         ObjectHandles value = handles;
         if (value == null) {
             synchronized (this) {

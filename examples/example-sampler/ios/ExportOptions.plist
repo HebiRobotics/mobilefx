@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The export of an App Store build for xcodebuild -exportArchive. scripts/ci/ios-release.sh replaces TEAM_ID with
-     APPLE_TEAM_ID and destination with export when it uploads with altool or not at all -->
+<!-- The options of xcodebuild -exportArchive for an App Store build. scripts/ci/ios-release.sh replaces TEAM_ID with
+     APPLE_TEAM_ID. It also changes destination to export if the upload uses altool or if there is no upload. -->
 <plist version="1.0">
 <dict>
     <key>method</key>

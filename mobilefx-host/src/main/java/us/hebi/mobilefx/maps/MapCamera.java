@@ -3,9 +3,10 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * The map's camera, as Google's CameraPosition: the point at the map's center, Google's zoom level, where 0 shows the
- * world in 256 points and each level doubles it, the bearing clockwise from north [deg], and the tilt from straight
- * down [deg]. NaN and infinity are refused.
+ * The camera of a map, which consists of the target at the center, the zoom level, the bearing, and the tilt. NaN and
+ * infinity throw an IllegalArgumentException.
+ * <p>
+ * Similar to CameraPosition in Google Maps.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -23,42 +24,42 @@ public final class MapCamera {
         this.tilt = tilt;
     }
 
-    /** The point at the map's center */
+    /** The point at the center of the map. With a map padding it is at the center of the remaining area. */
     public LatLng getTarget() {
         return target;
     }
 
-    /** Google's zoom level, 0 for the world in 256 points, twice as large per level */
+    /** The zoom level as in Google Maps. Level 0 shows the world in 256 points, and each level doubles the size. */
     public double getZoom() {
         return zoom;
     }
 
-    /** The direction up on the map, clockwise from north [deg] */
+    /** The direction that is up on the map, clockwise from north [deg] */
     public double getBearing() {
         return bearing;
     }
 
-    /** The view's angle from straight down [deg] */
+    /** The viewing angle, measured from straight down [deg] */
     public double getTilt() {
         return tilt;
     }
 
-    /** This camera on another point */
+    /** Returns a copy of this camera with a different target */
     public MapCamera withTarget(LatLng target) {
         return new MapCamera(target, zoom, bearing, tilt);
     }
 
-    /** This camera at another zoom level */
+    /** Returns a copy of this camera with a different zoom level */
     public MapCamera withZoom(double zoom) {
         return new MapCamera(target, zoom, bearing, tilt);
     }
 
-    /** This camera turned to another bearing */
+    /** Returns a copy of this camera with a different bearing */
     public MapCamera withBearing(double bearing) {
         return new MapCamera(target, zoom, bearing, tilt);
     }
 
-    /** This camera at another tilt */
+    /** Returns a copy of this camera with a different tilt */
     public MapCamera withTilt(double tilt) {
         return new MapCamera(target, zoom, bearing, tilt);
     }

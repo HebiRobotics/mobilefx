@@ -1,15 +1,16 @@
-// Skeleton: SwiftUI's redacted(reason: .placeholder) on iOS, rounded fills in place of the lines of text and the
-// images of its content without motion. Compose has none, so on Android the same fills with accompanist's shimmer. The
-// colors are -color-skeleton-bg and -color-skeleton-shimmer, the highlight that sweeps over the fills.
+// Skeleton. On iOS it looks like redacted(reason: .placeholder) in SwiftUI, with rounded fills instead of the lines of
+// text and the images of the content, and without motion. Compose has no skeleton, so Android uses the same fills with
+// the shimmer of accompanist. The colors are -color-skeleton-bg for the fills and -color-skeleton-shimmer for the
+// highlight that moves over them.
 @use "shape";
 
 $shimmer: false !default;
-// of a line's fill above and below, within the line's height
+// the space above and below the fill of a line, within the height of the line
 $line-inset: 3px !default;
 $line-radius: 4px !default;
 $image-radius: shape.$radius-small !default;
 $shimmer-width: 160px !default;
-// accompanist's shimmerHighlightColor, the surface at 75 %
+// shimmerHighlightColor in accompanist, the surface at 75 %
 $shimmer-opacity: 0.75 !default;
 $color-bg: -color-secondary-container !default;
 $color-shimmer: -color-surface !default;
@@ -18,7 +19,7 @@ $color-shimmer: -color-surface !default;
   -color-skeleton-bg: $color-bg;
   -color-skeleton-shimmer: $color-shimmer;
   -mobile-shimmer: $shimmer;
-  // drawn on the skeleton's canvas, the shimmer as a gradient from transparent to the color and back
+  // drawn on the canvas of the skeleton, the shimmer is a gradient from transparent to the color and back
   -mobile-placeholder-fill: -color-skeleton-bg;
   -mobile-line-inset: $line-inset;
   -mobile-line-radius: $line-radius;
@@ -27,7 +28,7 @@ $color-shimmer: -color-surface !default;
   -mobile-shimmer-color: -color-skeleton-shimmer;
   -mobile-shimmer-opacity: $shimmer-opacity;
 
-  // the content's own text and images under the fills
+  // hides the text and the images of the content below the fills
   &:loading *:redacted {
     -fx-opacity: 0;
   }

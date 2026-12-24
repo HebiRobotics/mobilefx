@@ -1,5 +1,5 @@
-// Android natives of SoundClip, linked into the image. The SoundPool calls run in Dalvik (DalvikSoundPool in the dalvik
-// directory), on the calling thread.
+// Android natives of SoundClip, linked into the image. The SoundPool calls are in Dalvik (DalvikSoundPool.java), which
+// runs plays and stops on the sound thread.
 
 #include <jni.h>
 #include "mobile_platform.h"
@@ -13,7 +13,7 @@ int mobile_sound_clip_load(char *path) {
     return mobile_platform_call_dalvik_int(SOUND_POOL_CLASS, &dalvikSoundPoolClass, "load", "(Ljava/lang/String;)I", path);
 }
 
-// Called by SoundClip.play. The volumes and the rate are doubles, since C's varargs turn floats into doubles
+// Called by SoundClip.play. The volumes and the rate are doubles, since C turns floats into doubles in varargs
 void mobile_sound_clip_play(int sound, double left, double right, int priority, int loop, double rate) {
     mobile_platform_call_dalvik(SOUND_POOL_CLASS, &dalvikSoundPoolClass, "play", "(IDDIID)V",
             (jint) sound, (jdouble) left, (jdouble) right, (jint) priority, (jint) loop, (jdouble) rate);

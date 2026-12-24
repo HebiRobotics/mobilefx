@@ -7,7 +7,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,9 +15,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's hooks around the CSS and layout passes of every pulse in the order they were added, the pre-layout ones
- * also when the root gets a scene, changes to the hooks while they run, and LayoutHooks on the root above a node, on
- * the scene without one and on the next scene or root after a move
+ * The hooks of the root run around the CSS and layout passes of every pulse, in the order they were added. The
+ * pre-layout hooks also run when the root gets a scene, and hooks can change while they run. LayoutHooks uses the root
+ * above a node, or the scene if there is none, and follows the node to another scene or root.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -26,54 +26,54 @@ public class MobileRootHooksTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
-    public void preCssLayoutPostInAPulse() throws Exception {
+    public void hooksRunAroundCssAndLayoutInAPulse() throws Exception {
         var events = new ArrayList<String>();
-        var content = FxTester.runAndWait(() -> new Recording(events));
-        var root = FxTester.runAndWait(() -> {
+        var content = FxTestToolkit.runAndWait(() -> new Recording(events));
+        var root = FxTestToolkit.runAndWait(() -> {
             var created = new MobileRoot(content);
             created.addPreLayoutHook(() -> events.add("pre"));
             created.addPreLayoutHook(() -> events.add("pre 2"));
             created.addPostLayoutHook(() -> events.add("post"));
             return created;
         });
-        var scene = FxTester.showScene(() -> new Scene(root), 300, 300);
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> {
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 300, 300);
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> {
             events.clear();
             content.setStyle("-fx-padding: 4");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre 2", "css", "layout", "post"), events.subList(0, 5)));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre 2", "css", "layout", "post"), events.subList(0, 5)));
     }
 
     @FxTest
-    public void preRunsWhenTheRootGetsAScene() throws Exception {
+    public void preLayoutHooksRunWhenTheRootGetsAScene() throws Exception {
         var events = new ArrayList<String>();
-        var root = FxTester.runAndWait(() -> {
+        var root = FxTestToolkit.runAndWait(() -> {
             var content = new Recording(events);
             content.setStyle("-fx-padding: 2");
             var created = new MobileRoot(content);
             created.addPreLayoutHook(() -> events.add("pre"));
             return created;
         });
-        var holder = FxTester.runAndWait(() -> new StackPane());
-        var scene = FxTester.showScene(() -> new Scene(holder), 300, 300);
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> {
+        var holder = FxTestToolkit.runAndWait(() -> new StackPane());
+        var scene = FxTestToolkit.showScene(() -> new Scene(holder), 300, 300);
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> {
             holder.getChildren().add(root);
             assertEquals(List.of("pre"), events, "right away");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout"), events.subList(0, 4), "and in the pulse before its CSS pass"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout"), events.subList(0, 4), "and in the pulse before its CSS pass"));
     }
 
     @FxTest
     public void hooksChangeWhileTheyRun() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var events = new ArrayList<String>();
             var root = new MobileRoot();
             Runnable added = () -> events.add("added");
@@ -104,17 +104,17 @@ public class MobileRootHooksTest {
 
     @FxTest
     public void afterNextLayoutRunsWhatItAdds() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var events = new ArrayList<String>();
             var root = new MobileRoot();
             var scene = new Scene(root);
-            root.afterNextLayout(() -> {
+            root.runAfterNextLayout(() -> {
                 events.add("first");
-                root.afterNextLayout(() -> events.add("added"));
+                root.runAfterNextLayout(() -> events.add("added"));
             });
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(List.of("first", "added"), events, "the added one in the same pass");
-            FxTester.layoutPulse(scene);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(List.of("first", "added"), events, "each once");
         });
     }
@@ -123,62 +123,62 @@ public class MobileRootHooksTest {
     public void layoutHooksOnTheRootOrTheScene() throws Exception {
         var events = new ArrayList<String>();
         Runnable pre = () -> events.add("pre");
-        var node = FxTester.runAndWait(() -> new Recording(events));
-        FxTester.runAndWait(() -> LayoutHooks.install(node, pre, () -> events.add("post")));
-        var plain = FxTester.runAndWait(() -> new StackPane());
-        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
-        var scene = FxTester.showScene(() -> new Scene(new HBox(plain, root)), 300, 300);
-        Pulses.waitForRest(scene);
+        var node = FxTestToolkit.runAndWait(() -> new Recording(events));
+        FxTestToolkit.runAndWait(() -> LayoutHooks.install(node, pre, () -> events.add("post")));
+        var plain = FxTestToolkit.runAndWait(() -> new StackPane());
+        var root = FxTestToolkit.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTestToolkit.showScene(() -> new Scene(new HBox(plain, root)), 300, 300);
+        Pulses.waitUntilNoPulses(scene);
 
         // without a root, on the scene
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             node.setStyle("-fx-padding: 1");
             plain.getChildren().add(node);
             assertEquals(List.of("pre"), events, "once right away");
-            assertTrue(listens(scene, pre));
+            assertTrue(isListening(scene, pre));
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
-        // into the root in the same scene, off the scene's listeners
-        FxTester.runAndWait(() -> {
+        // moved into the root in the same scene, so the scene no longer has the listener
+        FxTestToolkit.runAndWait(() -> {
             events.clear();
             node.setStyle("-fx-padding: 2");
             ((StackPane) root.getContent()).getChildren().add(node);
             assertEquals(List.of("pre"), events, "once for the move");
-            assertFalse(listens(scene, pre), "the root's hooks instead of the scene's");
+            assertFalse(isListening(scene, pre), "the root's hooks instead of the scene's");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
-        // into another scene, off the first scene's root
-        var other = FxTester.runAndWait(() -> new Scene(new StackPane()));
-        FxTester.runAndWait(() -> {
+        // moved into another scene, so the root of the first scene no longer has the hooks
+        var other = FxTestToolkit.runAndWait(() -> new Scene(new StackPane()));
+        FxTestToolkit.runAndWait(() -> {
             events.clear();
             ((StackPane) other.getRoot()).getChildren().add(node);
             assertEquals(List.of("pre"), events);
-            assertTrue(listens(other, pre));
+            assertTrue(isListening(other, pre));
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             events.clear();
             root.setStyle("-fx-padding: 1");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of(), events, "nothing from the first scene's root");
             ((StackPane) other.getRoot()).getChildren().clear();
-            assertFalse(listens(other, pre), "none left behind");
+            assertFalse(isListening(other, pre), "none left behind");
         });
     }
 
-    // a node gets its scene before the root above it, which then runs its hooks
+    // A node gets its scene before the root above it. The hooks still run only once, together with those of the root.
     @FxTest
     public void layoutHooksOnceWithTheRoot() throws Exception {
         var events = new ArrayList<String>();
-        var holder = FxTester.runAndWait(() -> new StackPane());
-        var scene = FxTester.showScene(() -> new Scene(holder), 300, 300);
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> {
+        var holder = FxTestToolkit.runAndWait(() -> new StackPane());
+        var scene = FxTestToolkit.showScene(() -> new Scene(holder), 300, 300);
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> {
             var node = new StackPane();
             LayoutHooks.install(node, () -> events.add("pre"), null);
             holder.getChildren().add(new MobileRoot(node));
@@ -186,7 +186,7 @@ public class MobileRootHooksTest {
         });
     }
 
-    private static boolean listens(Scene scene, Runnable listener) {
+    private static boolean isListening(Scene scene, Runnable listener) {
         try {
             var field = Scene.class.getDeclaredField("preLayoutPulseListeners");
             field.setAccessible(true);
@@ -196,7 +196,7 @@ public class MobileRootHooksTest {
         }
     }
 
-    // its CSS pass, by the padding that a style sets, and its layout pass among the hooks
+    // records its CSS pass (a style changes the padding) and its layout pass between the hooks
     private static final class Recording extends Region {
 
         Recording(List<String> events) {

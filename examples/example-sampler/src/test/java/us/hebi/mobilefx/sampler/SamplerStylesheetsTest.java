@@ -3,7 +3,7 @@ package us.hebi.mobilefx.sampler;
 import javafx.css.CssParser;
 import javafx.css.CssParser.ParseError;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -17,8 +17,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's compiled stylesheets: every scss source has its css on the classpath, JavaFX's parser reads each
- * without an error, and no css is left without its source.
+ * The compiled stylesheets of the sampler. Every scss source has a css file on the classpath that JavaFX parses without
+ * an error, and every css file has a source.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -30,8 +30,8 @@ public class SamplerStylesheetsTest {
         List<String> sheets = compiledSheets();
         assertFalse(sheets.isEmpty(), "no scss under " + SOURCES);
 
-        FxTester.startOrAttach();
-        List<String> found = FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        List<String> found = FxTestToolkit.runAndWait(() -> {
             List<ParseError> errors = CssParser.errorsProperty();
             List<String> parsed = new ArrayList<>();
             for (String sheet : sheets) {
@@ -70,7 +70,7 @@ public class SamplerStylesheetsTest {
         }
     }
 
-    // the module from its target/test-classes, so that an IDE run from the repository's root finds the sources too
+    // found through target/test-classes, so that an IDE run from the root of the repository finds the sources too
     private static Path module() {
         try {
             var classes = SamplerStylesheetsTest.class.getProtectionDomain().getCodeSource().getLocation().toURI();
@@ -84,7 +84,7 @@ public class SamplerStylesheetsTest {
     private static final Path SOURCES = MODULE.resolve("src/main/scss");
     private static final Path RESOURCES = MODULE.resolve("src/main/resources");
 
-    // the web check's own page, not a compiled sheet
+    // the css of the page in the web check, which is not a compiled sheet
     private static final String WEB_PAGE_STYLE = "us/hebi/mobilefx/sampler/checks/web/assets/style.css";
 
 }

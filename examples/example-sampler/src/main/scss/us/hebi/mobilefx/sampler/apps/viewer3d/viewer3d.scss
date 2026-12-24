@@ -1,11 +1,11 @@
-/* The 3D viewer demo (ViewerPage): the 3D view is transparent over the page's surface, and the floor grid takes the
-   outline over the surface from the view's colors (ViewerScene). */
+/* The 3D viewer demo (ViewerPage). The 3D view is transparent, so the surface of the page shows behind it. ViewerScene
+   reads the colors below, and ViewerPage blends the outline color of the floor grid with the surface. */
 
 .viewer3d {
   -fx-background-color: -color-surface;
 }
 
-/* narrow segments, so that the toolbar keeps Material's 16 dp from the sides of a 360 dp phone */
+/* narrow segments, so that the toolbar keeps the 16 dp of Material from the sides of a 360 dp phone */
 .root:android .viewer3d-presets > .segment {
   -fx-padding: 0 5px;
 }

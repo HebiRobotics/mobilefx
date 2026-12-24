@@ -2,7 +2,7 @@ package us.hebi.mobilefx.web;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.net.HttpCookie;
 import java.net.URI;
@@ -13,8 +13,8 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Cookies go to the platform as one Set-Cookie line, come back as HttpCookies filtered by url, and the calls
- * complete with the native's events
+ * Cookies go to the platform as one Set-Cookie line and come back as HttpCookies filtered by URL. The calls complete
+ * with the events from the native side.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -23,7 +23,7 @@ public class WebDataTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
@@ -35,21 +35,21 @@ public class WebDataTest {
         cookie.setSecure(true);
         cookie.setHttpOnly(true);
         assertEquals("a=b; Domain=.example.com; Path=/; Max-Age=3600; Expires=Fri, 20 Nov 2026 13:00:00 GMT; Secure; HttpOnly",
-                WebData.setCookieLine(cookie, NOW));
-        assertEquals("a=b", WebData.setCookieLine(new HttpCookie("a", "b"), NOW), "no expiry for -1");
+                WebData.formatCookie(cookie, NOW));
+        assertEquals("a=b", WebData.formatCookie(new HttpCookie("a", "b"), NOW), "no expiry for -1");
         cookie = new HttpCookie("a", "");
         cookie.setMaxAge(0);
-        assertEquals("a=; Max-Age=0; Expires=Fri, 20 Nov 2026 12:00:00 GMT", WebData.setCookieLine(cookie, NOW));
+        assertEquals("a=; Max-Age=0; Expires=Fri, 20 Nov 2026 12:00:00 GMT", WebData.formatCookie(cookie, NOW));
     }
 
     @Test
     public void setCookieLineRejectsInjection() {
         for (String value : List.of("b; Domain=evil.com", "b,c=d", "b\r\nSet-Cookie: c=d")) {
-            assertThrows(IllegalArgumentException.class, () -> WebData.setCookieLine(new HttpCookie("a", value), NOW), value);
+            assertThrows(IllegalArgumentException.class, () -> WebData.formatCookie(new HttpCookie("a", value), NOW), value);
         }
         var cookie = new HttpCookie("a", "b");
         cookie.setPath("/; Secure");
-        assertThrows(IllegalArgumentException.class, () -> WebData.setCookieLine(cookie, NOW));
+        assertThrows(IllegalArgumentException.class, () -> WebData.formatCookie(cookie, NOW));
     }
 
     @Test
@@ -106,11 +106,11 @@ public class WebDataTest {
         WebData.cookieCalls.put(1002L, failed);
         WebData.dataCalls.put(1003L, cleared);
         WebData.dataCalls.put(1004L, notCleared);
-        WebData.cookiesArrived(1001, "[{\"name\":\"a\",\"value\":\"1\"}]");
-        WebData.cookiesArrived(1002, null);
-        WebData.dataDone(1003, true);
-        WebData.dataDone(1004, false);
-        WebData.dataDone(1005, true);
+        WebData.handleCookiesArrived(1001, "[{\"name\":\"a\",\"value\":\"1\"}]");
+        WebData.handleCookiesArrived(1002, null);
+        WebData.handleDataDone(1003, true);
+        WebData.handleDataDone(1004, false);
+        WebData.handleDataDone(1005, true);
         assertEquals("1", cookies.join().getFirst().getValue());
         assertEquals(Exception.class, failed.exceptionNow().getClass());
         assertNull(cleared.join());
@@ -120,7 +120,7 @@ public class WebDataTest {
 
     @Test
     public void desktopHasNoWebData() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var future : List.of(WebData.getCookies("https://example.com"), WebData.setCookie("https://example.com",
                     new HttpCookie("a", "1")), WebData.clearCookies(), WebData.clearCache(), WebData.clearStorage())) {
                 assertInstanceOf(UnsupportedOperationException.class, future.exceptionNow());

@@ -13,11 +13,15 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ListGroup: an optional header over rows that sit inset from the sides with rounded outer corners, with the style
- * class list-group. On iOS it is UITableView's inset-grouped section. SwiftUI writes it as Section("Header") { rows }.
- * On Android it is Compose's segmented list items. The rows have the pseudo-classes first and last. A group that
- * follows no other group in its parent has the pseudo-class first. A page of groups has the style class grouped for the
- * grouped background. For a long list use a ListView of ListItems with the style class grouped.
+ * A group of rows with rounded outer corners and a margin at the sides (style class "list-group"). It has an optional
+ * header above the rows and an optional footer below. For a long list, use a ListView of ListItems with the style class
+ * grouped instead.
+ * <p>
+ * The first and the last row have the pseudo-classes first and last. The group has the pseudo-class first if there is
+ * no other group right before it in the parent. The style class grouped on the page sets the grouped background.
+ * <p>
+ * Similar to an inset-grouped section of UITableView in UIKit, to Section("Header") { rows } in SwiftUI, and to the
+ * segmented list items in Compose.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -60,26 +64,26 @@ public class ListGroup extends VBox {
             if (parent != null) {
                 parent.getChildrenUnmodifiable().addListener(siblings);
             }
-            follow();
+            updatePositionStates();
         });
     }
 
-    // the space above its header, which differs for a group after another group and for the first one
-    private void follow() {
+    // the space above the header is different for a group after another group and for the first group
+    private void updatePositionStates() {
         var siblings = getParent() == null ? null : getParent().getChildrenUnmodifiable();
         int index = siblings == null ? -1 : siblings.indexOf(this);
         pseudoClassStateChanged(FIRST, index <= 0 || !(siblings.get(index - 1) instanceof ListGroup));
     }
 
     /**
-     * The rows, with the pseudo-classes first and last on the first and the last
+     * The rows of the group. The first and the last row have the pseudo-classes first and last.
      */
     public final ObservableList<Node> getRows() {
         return rows.getChildren();
     }
 
     /**
-     * The text over the rows, none while null or empty
+     * The text above the rows. The header is hidden if the text is null or empty.
      */
     public final StringProperty headerProperty() {
         return header.textProperty();
@@ -94,8 +98,8 @@ public class ListGroup extends VBox {
     }
 
     /**
-     * The muted text under the rows, as UITableView's section footer and the summary under a Compose preference
-     * category. It wraps. None while null or empty
+     * The muted text below the rows, which wraps. The footer is hidden if the text is null or empty. Similar to the
+     * section footer of UITableView in UIKit and to the summary below a preference category in Compose.
      */
     public final StringProperty footerProperty() {
         return footer.textProperty();
@@ -112,7 +116,7 @@ public class ListGroup extends VBox {
     private final ListSection header = new ListSection();
     private final Label footer = new Label();
     private final VBox rows = new VBox();
-    private final InvalidationListener siblings = obs -> follow();
+    private final InvalidationListener siblings = obs -> updatePositionStates();
 
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");

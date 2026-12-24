@@ -32,38 +32,40 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The Android API calls of MobilePictures, called by the image through JNI (mobile_pictures.c):
- * the camera app for one picture. Since Android 7 a camera app cannot write to a file URI, so
- * this is also the provider that gives it a content URI for the file of its picture (the support
- * library's FileProvider is not in the app). Not exported, so the camera gets a write grant for
- * that URI, and no other file is served. Declared by the module's android-manifest.xml.
+ * The Android API calls of MobilePictures, called by the image through JNI (mobile_pictures.c). They open the camera
+ * app for one picture.
+ * <p>
+ * Since Android 7 a camera app cannot write to a file URI, so this class is also the content provider that gives the
+ * camera app a content URI for the file of the picture. The app does not include the FileProvider of the support
+ * library. The provider is not exported, so the camera app gets a write grant for that URI, and no other file is
+ * served. It is declared in pictures.xml.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
 public final class DalvikPictures extends ContentProvider {
 
-    // An activity may be missing all the same: seeing it needs a <queries> entry since Android 11, which is the app's
+    // There may still be no camera app. Since Android 11 finding one needs a <queries> entry, which is left to the app
     static boolean isAvailable(Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
     }
 
     /**
-     * The camera app writes into the file through this provider. A picture for a directory
-     * outside the app's data directory is taken in the cache and moved
+     * The camera app writes into the file through this provider. If the target is outside of the data
+     * directory of the app, the picture is taken in the cache and then moved.
      *
      * @return false when no camera is shown. In that case nativePicture is not called
      */
     static boolean takePicture(final Context context, String path, final long request) {
         final File target = new File(path);
         // one camera at a time
-        if (cameraRefused(context) || !shown.compareAndSet(0, 1)) {
+        if (isCameraPermissionMissing(context) || !shown.compareAndSet(0, 1)) {
             return false;
         }
         final boolean served;
         final File captured;
         try {
-            served = target.getCanonicalPath().startsWith(dataRoot(context));
+            served = target.getCanonicalPath().startsWith(getDataRoot(context));
             captured = (served ? target : new File(context.getCacheDir(), "picture-" + UUID.randomUUID() + ".jpg")).getCanonicalFile();
             if (!captured.createNewFile()) {
                 throw new IOException(captured + " exists");
@@ -80,7 +82,7 @@ public final class DalvikPictures extends ContentProvider {
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         capture.setClipData(ClipData.newRawUri(null, uri));
         writable = captured.getPath();
-        boolean started = MobileHost.startForResult(capture, new MobileHost.ActivityResult() {
+        boolean started = MobileHost.startForResult(capture, new MobileHost.ActivityResultListener() {
             @Override
             public void onResult(int resultCode, Intent data) {
                 writable = null;
@@ -120,18 +122,19 @@ public final class DalvikPictures extends ContentProvider {
         return started;
     }
 
-    // Android throws a SecurityException when an app starts the capture with the camera permission in its manifest,
-    // such as MobileCamera's, but not granted. The exception would hit RequestActivity, so the check comes first
-    private static boolean cameraRefused(Context context) {
-        if (!requestsCamera(context) || context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+    // If the manifest of the app has the camera permission, e.g., for MobileCamera, and the permission is not granted,
+    // Android throws a SecurityException when the capture starts. This would happen in RequestActivity, so check it
+    // first
+    private static boolean isCameraPermissionMissing(Context context) {
+        if (!declaresCameraPermission(context) || context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             return false;
         }
         Log.e(TAG, "no picture, the app declares " + Manifest.permission.CAMERA + " and it is not granted");
         return true;
     }
 
-    // Whether the app's manifest has the camera permission, which the capture then needs granted
-    static boolean requestsCamera(Context context) {
+    // Whether the manifest of the app has the camera permission. In that case the capture needs it to be granted
+    static boolean declaresCameraPermission(Context context) {
         String[] declared;
         try {
             declared = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
@@ -141,7 +144,7 @@ public final class DalvikPictures extends ContentProvider {
         return declared != null && Arrays.asList(declared).contains(Manifest.permission.CAMERA);
     }
 
-    // Never over a file that appeared meanwhile
+    // Does not overwrite a file that appeared in the meantime
     private static boolean move(File captured, File target) {
         try {
             if (!target.createNewFile()) {
@@ -168,12 +171,12 @@ public final class DalvikPictures extends ContentProvider {
         }
     }
 
-    private static String dataRoot(Context context) throws IOException {
+    private static String getDataRoot(Context context) throws IOException {
         return context.getFilesDir().getParentFile().getCanonicalPath() + File.separator;
     }
 
-    // Only the file of the camera that is up. A grant for anything else is a bug
-    private static File fileOf(Uri uri) throws FileNotFoundException {
+    // Only serves the file of the camera that is open. A grant for anything else is a bug
+    private static File toFile(Uri uri) throws FileNotFoundException {
         try {
             File file = new File(uri.getPath()).getCanonicalFile();
             if (file.getPath().equals(writable) && file.isFile()) {
@@ -190,17 +193,17 @@ public final class DalvikPictures extends ContentProvider {
         return true;
     }
 
-    // In whatever mode the camera asks for, since the file is its own
+    // Allows any mode that the camera asks for, since the file only exists for this picture
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(fileOf(uri), ParcelFileDescriptor.parseMode(mode));
+        return ParcelFileDescriptor.open(toFile(uri), ParcelFileDescriptor.parseMode(mode));
     }
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file;
         try {
-            file = fileOf(uri);
+            file = toFile(uri);
         } catch (FileNotFoundException e) {
             return null;
         }
@@ -248,7 +251,7 @@ public final class DalvikPictures extends ContentProvider {
 
     private static final String TAG = "mobile-pictures";
 
-    // the provider's authority in android-manifest.xml is the application id plus this
+    // the authority of the provider in pictures.xml is the application id plus this
     private static final String AUTHORITY_SUFFIX = ".mobile.pictures";
 
     // cameras that are up, one at most

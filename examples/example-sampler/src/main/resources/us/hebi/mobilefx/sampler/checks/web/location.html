@@ -1,7 +1,7 @@
 <button onclick="locate()">Location</button>
 <script>
     show('secure ' + window.isSecureContext);
-    // the accuracy only, the device's position stays out of the logs
+    // logs only the accuracy, so the position of the device stays out of the logs
     function locate() {
         navigator.geolocation.getCurrentPosition(
             position => report('resolved accuracy ' + Math.round(position.coords.accuracy) + ' m'),

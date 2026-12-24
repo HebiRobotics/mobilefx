@@ -5,7 +5,7 @@
 @use "icons";
 @use "platform";
 
-// UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
+// the pop-up buttons of UIKit mark the menu with chevron.up.chevron.down in the tint
 // the colors that differ by platform, iOS's by default
 $arrow-fg: -color-primary !default;
 

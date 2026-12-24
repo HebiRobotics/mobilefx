@@ -1,26 +1,26 @@
 package us.hebi.mobilefx.media;
 
 /**
- * MediaException: why a Media or MediaPlayer failed, as one of the six types that AVPlayer and media3 ExoPlayer tell
- * apart. Every one is fatal to the player.
+ * Describes why a MediaPlayer failed. The types are the failures that AVPlayer and media3 ExoPlayer can tell apart.
+ * Every failure is fatal to the player.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public class MediaException extends RuntimeException {
 
-    /** The kind of failure, in the order of the natives' codes */
+    /** The kind of failure */
     public enum Type {
         UNKNOWN,
-        /** Not found, not reachable or not allowed, e.g. cleartext http */
+        /** Not found, not reachable, or not allowed, e.g., cleartext http */
         MEDIA_INACCESSIBLE,
-        /** A container or codec the platform does not play */
+        /** A container or codec that the platform can't play */
         MEDIA_UNSUPPORTED,
         /** Unreadable content of a known format */
         MEDIA_CORRUPTED,
         /** Any other failure while playing */
         PLAYBACK_ERROR,
-        /** No media player on the desktop */
+        /** There is no media player on the desktop */
         OPERATION_UNSUPPORTED
     }
 
@@ -42,8 +42,8 @@ public class MediaException extends RuntimeException {
         return "MediaException: " + type + " : " + getMessage();
     }
 
-    // the type of a native's code, UNKNOWN for one out of range
-    static Type type(int code) {
+    // the type of a native code, UNKNOWN if the code is out of range
+    static Type toType(int code) {
         Type[] types = Type.values();
         return code >= 0 && code < types.length ? types[code] : Type.UNKNOWN;
     }

@@ -14,11 +14,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A list beside the detail of its selection, as Compose's ListDetailPaneScaffold and UISplitViewController. From the
- * tiledFrom width class on, the expanded one by default, each pane shows with its own bars. The placeholder shows in
- * the detail's pane while there is no detail. When narrower, the list shows alone and a detail is pushed onto the
- * tab's stack above it. While tiled, the shell's push and replace go onto the detail's own stack in its pane, as
- * UISplitViewController's secondary navigation controller does.
+ * Shows a list and the detail of the selected item, side by side if there is enough room. Each pane has separate bars,
+ * and the pane of the detail shows the placeholder while there is no detail. If the shell is narrower than
+ * {@link #tiledFromProperty()}, only the list shows, and a detail is pushed on top of it.
+ * <p>
+ * While a detail shows beside the list, {@link Shell#push} and {@link Shell#replace} change the pages in the pane of
+ * the detail, so the list stays visible.
+ * <p>
+ * Similar to UISplitViewController in UIKit and to ListDetailPaneScaffold in Compose.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -32,25 +35,26 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * Shows the page in the detail's pane, or pushes it. A detail already shown is replaced without motion. Null
-     * clears the detail.
+     * Shows the page as the detail, either in the pane beside the list or by pushing it on top of the list. A new
+     * detail replaces the previous one without an animation. Null clears the detail.
      */
     public void showDetail(Page detail) {
         show(detail, null);
     }
 
     /**
-     * Shows a sibling of the detail, such as the next module. The sibling replaces the detail in its pane, or acts as
-     * Shell.replace of a pushed detail, which slides in from the side it comes from
+     * Shows a sibling of the current detail, such as the next item of the list. If the detail was pushed on top of the
+     * list, the sibling slides in from the side given by the direction, like in {@link Shell#replace}. In the pane
+     * beside the list it replaces the detail without an animation.
      *
-     * @param next true when it comes from the right
+     * @param direction NEXT when it comes from the right. Null throws a NullPointerException.
      */
-    public void showDetail(Page detail, boolean next) {
-        show(detail, next);
+    public void showDetail(Page detail, Shell.SlideDirection direction) {
+        show(detail, Objects.requireNonNull(direction, "direction"));
     }
 
-    // without motion for a null next
-    private void show(Page detail, Boolean next) {
+    // without motion for a null direction
+    private void show(Page detail, Shell.SlideDirection direction) {
         if (detail == getDetail()) {
             // back to the detail under the pages pushed in its pane
             if (detail != null && !paneStack.isEmpty() && getShell() != null) {
@@ -59,22 +63,23 @@ public class ListDetailPage extends Page {
             return;
         }
         if (getShell() != null) {
-            getShell().showDetail(this, detail, next);
+            getShell().showDetail(this, detail, direction);
         } else {
             swapPane(() -> setDetail(detail), () -> {});
         }
     }
 
     /**
-     * Shows the placeholder in the detail's pane, or pops a pushed detail
+     * Removes the detail. The pane beside the list shows the placeholder again, and a pushed detail is popped.
      */
     public void clearDetail() {
         showDetail(null);
     }
 
     /**
-     * The detail that shows, null for none, also under the pages pushed above it in its pane. A back or another
-     * shell navigation that takes a pushed detail off the stack clears it.
+     * The current detail, or null if there is none. Pages that were pushed on top of the detail in the pane beside the
+     * list do not change this value. The value is reset to null if a pushed detail leaves the stack, e.g., because the
+     * user navigated back.
      */
     public final ReadOnlyObjectProperty<Page> detailProperty() {
         return detail.getReadOnlyProperty();
@@ -89,10 +94,17 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * The narrowest width class at which the list and detail show side by side, as Compose's pane scaffold directive
-     * (maxHorizontalPartitions). For example MEDIUM tiles a phone in landscape. EXPANDED by default, null never tiles.
-     * EXPANDED tiles from the platform's two-pane width: 840 on Android, 770 on an iPad, and 896 on an iPhone in
-     * landscape. The iOS widths follow Apple's size classes for UISplitViewController. The iPhone width is not measured.
+     * The smallest width class that shows the list and the detail side by side. For example, MEDIUM also does this on
+     * a phone in landscape. Null always shows only one of them. The default is EXPANDED, which starts at a different
+     * width on each platform:
+     * <ul>
+     * <li>Android: 840 dp</li>
+     * <li>iPad: 770</li>
+     * <li>iPhone in landscape: 896. This width is not measured.</li>
+     * </ul>
+     * The iOS widths follow Apple's size classes for UISplitViewController.
+     * <p>
+     * Similar to maxHorizontalPartitions of the pane scaffold directive in Compose.
      */
     public final ObjectProperty<Shell.WidthClass> tiledFromProperty() {
         return tiledFrom;
@@ -107,7 +119,8 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * Whether the list and detail show side by side, set by the shell from tiledFrom and its width class
+     * Whether the list and the detail show side by side. The shell sets this value from {@link #tiledFromProperty()}
+     * and the current width.
      */
     public final ReadOnlyBooleanProperty tiledProperty() {
         return tiled.getReadOnlyProperty();
@@ -118,7 +131,7 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * The list's bar, which carries the shell's back or drawer button and the page title
+     * The top app bar of the list, which holds the page title and the back or drawer button of the shell
      */
     @Override
     public TopAppBar getTopAppBar() {
@@ -126,12 +139,17 @@ public class ListDetailPage extends Page {
     }
 
     /**
-     * Tries the detail's back, then the list's. Then a page pushed in the detail's pane goes. Then a detail beside the
-     * list goes and the placeholder shows
+     * Handles back in this order:
+     * <ol>
+     * <li>{@link Page#onBack()} of the page in the pane of the detail, and then of the list</li>
+     * <li>removes the top page that was pushed in the pane of the detail</li>
+     * <li>clears the detail, so the pane shows the placeholder</li>
+     * </ol>
+     * If the list shows alone, only the list is asked.
      */
     @Override
     public boolean onBack() {
-        var shown = isTiled() ? paneTop() : null;
+        var shown = isTiled() ? getTopPanePage() : null;
         if (shown != null && shown.onBack() || list.onBack()) {
             return true;
         }
@@ -149,7 +167,7 @@ public class ListDetailPage extends Page {
     @Override
     public void onShow() {
         showing = true;
-        for (Page pane : panes()) {
+        for (Page pane : getPanes()) {
             pane.onShow();
         }
     }
@@ -157,38 +175,38 @@ public class ListDetailPage extends Page {
     @Override
     public void onHide() {
         showing = false;
-        for (Page pane : panes()) {
+        for (Page pane : getPanes()) {
             pane.onHide();
         }
     }
 
     @Override
     public void onRemoved() {
-        clearPane();
-        gone.addAll(panes());
+        clearPaneStack();
+        gone.addAll(getPanes());
         removeGone();
     }
 
-    // the showing pages, the list beside the detail or the placeholder while tiled
-    List<Page> panes() {
+    // the pages on the screen. The list, and while tiled also the detail or the placeholder.
+    List<Page> getPanes() {
         if (!isTiled()) {
             return List.of(list);
         }
-        return List.of(list, getDetail() != null ? paneTop() : placeholder);
+        return List.of(list, getDetail() != null ? getTopPanePage() : placeholder);
     }
 
-    // whose bottom bar takes the shell's slot
-    Page bottomPane() {
-        return isTiled() && getDetail() != null ? paneTop() : list;
+    // the page whose bottom bar the shell shows
+    Page getBottomBarPage() {
+        return isTiled() && getDetail() != null ? getTopPanePage() : list;
     }
 
-    // the page on top of the detail's stack in its pane
-    Page paneTop() {
+    // the page on top of the stack in the detail pane
+    Page getTopPanePage() {
         return paneStack.isEmpty() ? getDetail() : paneStack.peek();
     }
 
-    // the pages pushed above the detail in its pane, the top first
-    Deque<Page> paneStack() {
+    // the pages pushed above the detail in the detail pane, the top first
+    Deque<Page> getPaneStack() {
         return paneStack;
     }
 
@@ -200,7 +218,7 @@ public class ListDetailPage extends Page {
     // a new detail removes the pages pushed above the old one
     void setDetail(Page detail) {
         Page old = getDetail();
-        clearPane();
+        clearPaneStack();
         this.detail.set(detail);
         if (isTiled() && old != null && old != detail) {
             gone.add(old);
@@ -221,11 +239,11 @@ public class ListDetailPage extends Page {
     }
 
     void popPaneToDetail() {
-        clearPane();
+        clearPaneStack();
     }
 
     // the pages pushed above the detail leave its pane and the shell
-    void clearPane() {
+    void clearPaneStack() {
         while (!paneStack.isEmpty()) {
             popPane();
         }
@@ -237,22 +255,22 @@ public class ListDetailPage extends Page {
         gone.add(page);
     }
 
-    // the pane's page changes while the panes show. The new one is shown once the rebuild put it in the scene, and
-    // the old one is removed once the rebuild took it out
+    // Changes the page in the pane of the detail. While the panes show, onShow of the new page runs after the rebuild
+    // has added it to the scene, and onRemoved of the old page runs after the rebuild has removed it.
     void swapPane(Runnable change, Runnable rebuild) {
         boolean swap = isTiled() && showing;
         if (swap) {
-            panes().getLast().onHide();
+            getPanes().getLast().onHide();
         }
         change.run();
         rebuild.run();
         removeGone();
         if (swap) {
-            panes().getLast().onShow();
+            getPanes().getLast().onShow();
         }
     }
 
-    // each removed on its own, so a throw from one still lets the others be called
+    // Shell.callRemoved logs an exception, so the remaining pages are still called
     private void removeGone() {
         var pages = List.copyOf(gone);
         gone.clear();
@@ -272,7 +290,7 @@ public class ListDetailPage extends Page {
     private final Page placeholder;
     private final ReadOnlyObjectWrapper<Page> detail = new ReadOnlyObjectWrapper<>(this, "detail");
     private final Deque<Page> paneStack = new ArrayDeque<>();
-    // left the pane, removed once out of the scene
+    // pages that have left the pane, onRemoved runs once they are out of the scene
     private final List<Page> gone = new ArrayList<>();
     private final ObjectProperty<Shell.WidthClass> tiledFrom = new SimpleObjectProperty<>(this, "tiledFrom",
             Shell.WidthClass.EXPANDED) {

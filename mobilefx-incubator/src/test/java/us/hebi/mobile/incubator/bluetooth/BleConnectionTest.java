@@ -27,13 +27,13 @@ public class BleConnectionTest {
 
     @Test
     public void servicesFromTheNatives() {
-        List<BleService> services = BleService.services(("180D:2A37/24,2A38/1;" + CUSTOM + ":" + DATA + "/22,nonsense/3,"
+        List<BleService> services = BleService.parseServices(("180D:2A37/24,2A38/1;" + CUSTOM + ":" + DATA + "/22,nonsense/3,"
                 + "2A00/x;nonsense:2A37/1;1800:").getBytes(StandardCharsets.UTF_8));
         assertEquals(List.of(
                 new BleService(HEART_RATE, List.of(new BleCharacteristic(uuid("2a37"), 24), new BleCharacteristic(uuid("2a38"), 1))),
                 new BleService(CUSTOM, List.of(new BleCharacteristic(DATA, 22))),
                 new BleService(uuid("1800"), List.of())), services);
-        assertEquals(List.of(), BleService.services(new byte[0]));
+        assertEquals(List.of(), BleService.parseServices(new byte[0]));
 
         BleCharacteristic measurement = services.get(0).getCharacteristics().get(0);
         assertTrue(measurement.canNotify());
@@ -75,10 +75,10 @@ public class BleConnectionTest {
             CompletableFuture<List<BleService>> services = connection.discoverServices();
             CompletableFuture<byte[]> read = connection.read(CUSTOM, DATA);
             CompletableFuture<Void> write = connection.write(CUSTOM, DATA, new byte[20], WriteType.WITHOUT_RESPONSE);
-            List<Long> waiting = connection.waiting();
+            List<Long> waiting = connection.getWaitingRequests();
             assertEquals(3, waiting.size());
             answer(connection, waiting.get(1), new byte[]{7});
-            BleConnection.answered(connection.getId(), waiting.get(2), MobileBluetooth.FAILURE_FAILED, null, "GATT status 3");
+            BleConnection.deliverResult(connection.getId(), waiting.get(2), MobileBluetooth.FAILURE_FAILED, null, "GATT status 3");
             answer(connection, waiting.get(0), (CUSTOM + ":" + DATA + "/2").getBytes(StandardCharsets.UTF_8));
             assertEquals(List.of(new BleService(CUSTOM, List.of(new BleCharacteristic(DATA, 2)))), services.join());
             assertArrayEquals(new byte[]{7}, read.join());
@@ -86,14 +86,14 @@ public class BleConnectionTest {
             assertEquals("GATT status 3", cause(write).getMessage());
 
             CompletableFuture<byte[]> unexplained = connection.read(CUSTOM, DATA);
-            BleConnection.answered(connection.getId(), connection.waiting().get(0), MobileBluetooth.FAILURE_FAILED, null,
+            BleConnection.deliverResult(connection.getId(), connection.getWaitingRequests().get(0), MobileBluetooth.FAILURE_FAILED, null,
                     null);
             assertEquals("the system failed", cause(unexplained).getMessage());
 
             // answered twice or for nothing
             answer(connection, waiting.get(1), new byte[]{8});
             answer(connection, 999, new byte[0]);
-            assertEquals(List.of(), connection.waiting());
+            assertEquals(List.of(), connection.getWaitingRequests());
         } finally {
             connection.close();
         }
@@ -104,12 +104,12 @@ public class BleConnectionTest {
         BleConnection connection = connect("a");
         try {
             CompletableFuture<Void> subscribed = connection.subscribe(CUSTOM, DATA, 0xFFFF);
-            answer(connection, connection.waiting().get(0), new byte[0]);
+            answer(connection, connection.getWaitingRequests().get(0), new byte[0]);
             assertNull(subscribed.join());
             assertThrows(IllegalArgumentException.class, () -> connection.subscribe(CUSTOM, DATA, -1));
             assertThrows(IllegalArgumentException.class, () -> connection.subscribe(CUSTOM, DATA, 0x10000));
             CompletableFuture<Void> off = connection.unsubscribe(CUSTOM, DATA);
-            answer(connection, connection.waiting().get(0), new byte[0]);
+            answer(connection, connection.getWaitingRequests().get(0), new byte[0]);
             assertNull(off.join());
 
             ByteBuffer packets = ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN);
@@ -136,8 +136,8 @@ public class BleConnectionTest {
         connection.removeDisconnectListener(removed);
         CompletableFuture<byte[]> read = connection.read(CUSTOM, DATA);
 
-        BleConnection.connected(connection.getId(), MobileBluetooth.FAILURE_BLUETOOTH_OFF, null);
-        BleConnection.connected(connection.getId(), MobileBluetooth.FAILURE_FAILED, "again");
+        BleConnection.deliverConnection(connection.getId(), MobileBluetooth.FAILURE_BLUETOOTH_OFF, null);
+        BleConnection.deliverConnection(connection.getId(), MobileBluetooth.FAILURE_FAILED, "again");
         assertFalse(connection.isOpen());
         assertEquals(List.of(Reason.DISABLED), heard);
         assertEquals(Reason.DISABLED, reason(read));
@@ -145,7 +145,7 @@ public class BleConnectionTest {
         assertEquals(0, connection.getMaxWriteLength(WriteType.WITH_RESPONSE));
         assertNull(BleConnection.find(connection.getId()));
 
-        // a read returns at once once disconnected
+        // a read returns immediately after a disconnect
         assertEquals(0, connection.readNotifications(
                 ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), Long.MAX_VALUE, TimeUnit.NANOSECONDS));
 
@@ -166,14 +166,14 @@ public class BleConnectionTest {
         List<MobileServiceException> heard = new ArrayList<>();
         connection.addDisconnectListener(heard::add, Runnable::run);
         CompletableFuture<Void> subscribed = connection.subscribe(CUSTOM, DATA, 1);
-        long request = connection.waiting().get(0);
+        long request = connection.getWaitingRequests().get(0);
 
         connection.close();
         assertFalse(connection.isOpen());
         assertEquals(Reason.FAILED, reason(subscribed));
         assertEquals("the connection was closed", cause(subscribed).getMessage());
         answer(connection, request, new byte[0]);
-        BleConnection.connected(connection.getId(), MobileBluetooth.FAILURE_FAILED, "late");
+        BleConnection.deliverConnection(connection.getId(), MobileBluetooth.FAILURE_FAILED, "late");
         assertEquals(List.of(), heard);
         assertEquals(0, connection.readNotifications(
                 ByteBuffer.allocate(BleConnection.MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN), 0, TimeUnit.MILLISECONDS));
@@ -187,7 +187,7 @@ public class BleConnectionTest {
         CompletableFuture<BleConnection> refused = BleConnection.open("a", BleConnection.CONNECT_TIMEOUT);
         int refusedId = BleConnection.lastId;
         assertThrows(IllegalStateException.class, () -> BleConnection.open("a", BleConnection.CONNECT_TIMEOUT));
-        BleConnection.connected(refusedId, MobileBluetooth.FAILURE_UNAUTHORIZED, null);
+        BleConnection.deliverConnection(refusedId, MobileBluetooth.FAILURE_UNAUTHORIZED, null);
         assertEquals(Reason.NOT_PERMITTED, reason(refused));
         assertNull(BleConnection.find(refusedId));
 
@@ -196,7 +196,7 @@ public class BleConnectionTest {
         BleConnection connection = BleConnection.find(cancelledId);
         assertTrue(cancelled.cancel(false));
         assertNull(BleConnection.find(cancelledId));
-        BleConnection.connected(cancelledId, BleConnection.DONE, null);
+        BleConnection.deliverConnection(cancelledId, BleConnection.DONE, null);
         assertFalse(connection.isOpen());
     }
 
@@ -206,15 +206,15 @@ public class BleConnectionTest {
         BleConnection connection = BleConnection.find(BleConnection.lastId);
         List<CompletableFuture<BleConnection>> retries = new ArrayList<>();
         timedOut.whenComplete((opened, failure) -> retries.add(BleConnection.open("a", BleConnection.CONNECT_TIMEOUT)));
-        connection.timedOut(BleConnection.CONNECT_TIMEOUT);
+        connection.closeIfConnecting(BleConnection.CONNECT_TIMEOUT);
         assertEquals("not connected within 10 s", timeout(timedOut).getMessage());
         assertEquals(1, retries.size());
         BleConnection retry = BleConnection.find(BleConnection.lastId);
         assertNotSame(connection, retry);
 
         // too late for one that connected
-        BleConnection.connected(BleConnection.lastId, BleConnection.DONE, null);
-        retry.timedOut(BleConnection.CONNECT_TIMEOUT);
+        BleConnection.deliverConnection(BleConnection.lastId, BleConnection.DONE, null);
+        retry.closeIfConnecting(BleConnection.CONNECT_TIMEOUT);
         assertTrue(retry.isOpen());
         retry.close();
     }
@@ -233,12 +233,12 @@ public class BleConnectionTest {
     private static BleConnection connect(String deviceId) {
         CompletableFuture<BleConnection> opened = BleConnection.open(deviceId, BleConnection.CONNECT_TIMEOUT);
         assertFalse(opened.isDone());
-        BleConnection.connected(BleConnection.lastId, BleConnection.DONE, null);
+        BleConnection.deliverConnection(BleConnection.lastId, BleConnection.DONE, null);
         return opened.join();
     }
 
     private static void answer(BleConnection connection, long request, byte[] value) {
-        BleConnection.answered(connection.getId(), request, BleConnection.DONE, value, null);
+        BleConnection.deliverResult(connection.getId(), request, BleConnection.DONE, value, null);
     }
 
     private static MobileServiceException cause(CompletableFuture<?> future) {

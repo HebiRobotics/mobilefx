@@ -1,6 +1,6 @@
-// Android natives of MobileFiles, linked into the image. The share sheet, the document and photo
-// pickers, and the provider behind a share are handled in Dalvik (DalvikFiles in the dalvik directory), which
-// reports the picked copies on Android's main thread.
+// Android natives of MobileFiles, linked into the image. The share sheet, the document and photo pickers, and the
+// provider behind a share are handled in Dalvik (DalvikFiles.java), which reports the picked copies on Android's main
+// thread.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -16,7 +16,7 @@ static OnPickDone onPickDone;
 
 static jclass dalvikFilesClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikFiles.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikFiles.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik("us.hebi.mobile.files.android.DalvikFiles", &dalvikFilesClass, method, signature, id, attached);
 }
@@ -125,7 +125,7 @@ int mobile_files_pick_photos(char *directory, int maxCount, long long request,
     return shown;
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's
+// Called by Dalvik on Android's main thread, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_files_android_DalvikFiles_nativePicked(
         JNIEnv *env, jclass type, jlong request, jstring path) {
     void *thread = mobile_platform_thread();

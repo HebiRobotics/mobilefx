@@ -51,11 +51,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The Android API calls of MobileCamera, called by the image through JNI (mobile_camera.c):
- * Camera2 with a MediaRecorder on a persistent surface (H.264 mp4, AAC from the microphone if
- * requested), the SENSOR_TIMESTAMP of every frame sent to the recorder through nativeFrame, and a
- * SurfaceTexture for the preview, shown by a TextureView in a NativeViewHandle. Camera work runs
- * on its own thread, and views on the UI thread. The structure follows Google's Camera2Video sample.
+ * The Android API calls of MobileCamera, called by the image through JNI (mobile_camera.c). Videos are recorded with
+ * Camera2 and a MediaRecorder on a persistent surface (H.264 mp4, with AAC from the microphone if requested), and
+ * nativeFrame passes on the SENSOR_TIMESTAMP of every frame that was sent to the recorder. The preview is a
+ * SurfaceTexture that is shown by a TextureView in a NativeViewHandle.
+ * <p>
+ * The camera calls run on a separate thread, and the views on the UI thread. The structure follows the Camera2Video
+ * sample from Google.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -67,9 +69,10 @@ public final class DalvikCamera {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA);
     }
 
-    // The camera stays with the activity it started in, whose end stops it. False without one
+    // The camera belongs to the activity it started in and stops when that activity is destroyed. Returns false
+    // without an activity
     static boolean start() {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         if (activity == null) {
             Log.e(TAG, "no activity to run the camera in");
             return false;
@@ -81,7 +84,7 @@ public final class DalvikCamera {
         instance = camera;
         activity.getApplication().registerActivityLifecycleCallbacks(camera.lifecycle);
         // the camera streams into the texture whether or not a preview shows it
-        final Surface surface = new Surface(texture());
+        final Surface surface = new Surface(getTexture());
         camera.handler.post(new Runnable() {
             @Override
             public void run() {
@@ -106,8 +109,8 @@ public final class DalvikCamera {
         });
     }
 
-    // A new preview view of the shared texture, the id of its NativeViewHandle in the image
-    static int preview() {
+    // Creates a view that shows the shared texture and returns the id for a NativeViewHandle in the image
+    static int createPreview() {
         return MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
@@ -150,7 +153,7 @@ public final class DalvikCamera {
     }
 
     /**
-     * Blocks until the file is complete
+     * Blocks until the file is complete, but at most 5 s
      */
     static void stopRecording() {
         final DalvikCamera camera = instance;
@@ -196,9 +199,9 @@ public final class DalvikCamera {
         this.handler = new Handler(thread.getLooper());
     }
 
-    // The camera's preview stream, created on the first thread that needs it. It outlives the
-    // cameras and the views that show it
-    private static synchronized SurfaceTexture texture() {
+    // The preview stream of the camera. It is created on the first thread that needs it, and it outlives the cameras
+    // and the views that show it
+    private static synchronized SurfaceTexture getTexture() {
         if (texture == null) {
             texture = new SurfaceTexture(false);
             texture.setDefaultBufferSize(WIDTH, HEIGHT);
@@ -208,8 +211,7 @@ public final class DalvikCamera {
 
     /* UI thread */
 
-    // Shows the shared texture, the whole frame letterboxed or cropped to fill, for the display's
-    // rotation
+    // Shows the shared texture for the rotation of the display, with the whole frame letterboxed or cropped to fill
     private static final class PreviewView extends TextureView {
 
         PreviewView(Context context) {
@@ -239,8 +241,8 @@ public final class DalvikCamera {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            if (getSurfaceTexture() != texture()) {
-                setSurfaceTexture(texture());
+            if (getSurfaceTexture() != getTexture()) {
+                setSurfaceTexture(getTexture());
             }
             previewView = this;
         }
@@ -262,16 +264,16 @@ public final class DalvikCamera {
         void updateTransform() {
             Display display = getDisplay();
             if (getWidth() > 0 && getHeight() > 0 && display != null) {
-                setTransform(previewTransform(getWidth(), getHeight(), display.getRotation(), previewFill));
+                setTransform(computePreviewTransform(getWidth(), getHeight(), display.getRotation(), previewFill));
             }
         }
 
     }
 
-    // Aspect fit of the camera image, the whole frame letterboxed, or with fill an aspect fill, cropped at
-    // the center. The SurfaceTexture shows it upright for portrait, but stretched to the view and not
-    // rotated for the display. Based on Google's Camera2Basic, which fills.
-    private static Matrix previewTransform(int width, int height, int rotation, boolean fill) {
+    // Shows the whole frame letterboxed (aspect fit), or crops it at the center to fill the view (aspect fill). The
+    // SurfaceTexture is upright in portrait, but it is stretched to the view and not rotated for the display. Based on
+    // Camera2Basic from Google, which always fills.
+    private static Matrix computePreviewTransform(int width, int height, int rotation, boolean fill) {
         Matrix matrix = new Matrix();
         float cx = width / 2f;
         float cy = height / 2f;
@@ -297,7 +299,7 @@ public final class DalvikCamera {
         return matrix;
     }
 
-    private int displayRotation() {
+    private int getDisplayRotation() {
         return activity.getWindowManager().getDefaultDisplay().getRotation();
     }
 
@@ -317,7 +319,7 @@ public final class DalvikCamera {
                     sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION);
                     Integer source = characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE);
                     realtimeTimestamps = source != null && source == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME;
-                    stillSize = largestStill(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP));
+                    stillSize = findLargestStillSize(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP));
                     Log.i(TAG, "camera " + id + " sensor orientation " + sensorOrientation
                             + ", timestamp source " + (realtimeTimestamps ? "REALTIME" : "UNKNOWN"));
                     cameras.openCamera(id, deviceCallback, handler);
@@ -351,7 +353,7 @@ public final class DalvikCamera {
             disconnected.close();
             device = null;
             session = null; // closed with its device
-            dropStills();
+            failPendingStills();
             interrupted = true;
             if (instance == DalvikCamera.this) {
                 nativeFailed("camera-interrupted");
@@ -364,13 +366,13 @@ public final class DalvikCamera {
             failed.close();
             device = null;
             session = null;
-            dropStills();
+            failPendingStills();
             // another client took the camera, or the system blocks it in the background
             interrupted = error == ERROR_CAMERA_IN_USE || error == ERROR_MAX_CAMERAS_IN_USE || error == ERROR_CAMERA_DISABLED;
             fail("device error", error);
         }
 
-        // the thread goes after the stopped camera's last notification
+        // the last notification of a stopped camera, so the thread can quit afterwards
         @Override
         public void onClosed(CameraDevice closed) {
             if (instance != DalvikCamera.this) {
@@ -380,18 +382,18 @@ public final class DalvikCamera {
 
     };
 
-    // The recorder surface is persistent, so one session serves preview and recording, also in the
-    // sessions of a reopened camera. The surface takes its size from a recorder that was prepared once.
+    // The recorder surface is persistent, so one session serves the preview and the recording, and a reopened camera
+    // can use the same surface again. The surface takes its size from a recorder that was prepared once.
     private void createSession() {
         try {
             if (recorderSurface == null) {
                 recorderSurface = MediaCodec.createPersistentInputSurface();
                 File dummy = new File(activity.getCacheDir(), "camera-prepare.mp4");
-                MediaRecorder prepared = newRecorder(dummy.getAbsolutePath(), 30, 0, false);
+                MediaRecorder prepared = createRecorder(dummy.getAbsolutePath(), 30, 0, false);
                 prepared.release();
                 dummy.delete();
             }
-            texture().setDefaultBufferSize(WIDTH, HEIGHT); // a TextureView sets its own size on it
+            getTexture().setDefaultBufferSize(WIDTH, HEIGHT); // a TextureView sets its own size on it
             configureSession(stillSize);
         } catch (Exception e) {
             Log.e(TAG, "could not create the session", e);
@@ -399,7 +401,7 @@ public final class DalvikCamera {
         }
     }
 
-    // Stills of the video's size when the camera takes no session with larger ones
+    // Falls back to stills of the video size if the camera does not accept a session with larger ones
     private void configureSession(final Size still) throws CameraAccessException {
         stillReader = ImageReader.newInstance(still.getWidth(), still.getHeight(), ImageFormat.JPEG, 2);
         stillReader.setOnImageAvailableListener(stillListener, handler);
@@ -407,13 +409,14 @@ public final class DalvikCamera {
                 new CameraCaptureSession.StateCallback() {
             @Override
             public void onConfigured(CameraCaptureSession configured) {
-                // the camera stopped meanwhile. A session that nobody closed posts to the gone thread when finalized
+                // The camera stopped in the meantime. A session that is not closed would post to the finished thread
+                // when it is finalized
                 if (device == null) {
                     configured.close();
                     return;
                 }
                 session = configured;
-                repeat(false, 30);
+                startRepeatingRequest(false, 30);
             }
 
             @Override
@@ -437,8 +440,8 @@ public final class DalvikCamera {
         }, handler);
     }
 
-    // The largest JPEG of the video's aspect up to 3840x2160, the video's size if there is none
-    private static Size largestStill(StreamConfigurationMap map) {
+    // The largest JPEG size up to 3840x2160 with the aspect ratio of the video, or the video size if there is none
+    private static Size findLargestStillSize(StreamConfigurationMap map) {
         Size largest = new Size(WIDTH, HEIGHT);
         Size[] sizes = map == null ? null : map.getOutputSizes(ImageFormat.JPEG);
         if (sizes == null) {
@@ -453,7 +456,7 @@ public final class DalvikCamera {
         return largest;
     }
 
-    private MediaRecorder newRecorder(String path, int fps, int orientationHint, boolean audio) throws Exception {
+    private MediaRecorder createRecorder(String path, int fps, int orientationHint, boolean audio) throws Exception {
         MediaRecorder recorder = new MediaRecorder();
         if (audio) {
             // CAMCORDER is the microphone that points like the camera, where there are several
@@ -480,7 +483,7 @@ public final class DalvikCamera {
     }
 
     // Returns the sequence id, -1 when it failed
-    private int repeat(boolean record, int fps) {
+    private int startRepeatingRequest(boolean record, int fps) {
         try {
             CaptureRequest.Builder request = device.createCaptureRequest(record
                     ? CameraDevice.TEMPLATE_RECORD : CameraDevice.TEMPLATE_PREVIEW);
@@ -503,10 +506,10 @@ public final class DalvikCamera {
             fail("no session for a video", -6);
             return;
         }
-        // clockwise from the back camera's sensor to the display, as the players should rotate it
-        int rotation = (sensorOrientation - 90 * displayRotation() + 360) % 360;
+        // the clockwise rotation from the sensor of the back camera to the display, which players should apply
+        int rotation = (sensorOrientation - 90 * getDisplayRotation() + 360) % 360;
         try {
-            recorder = newRecorder(path, fps, rotation, audio);
+            recorder = createRecorder(path, fps, rotation, audio);
             recorder.start();
         } catch (Exception e) {
             Log.e(TAG, "could not start the recorder for " + path, e);
@@ -518,7 +521,7 @@ public final class DalvikCamera {
         videoRotation = rotation;
         videoAudio = audio;
         firstFrame = true;
-        recordSequence = repeat(true, fps);
+        recordSequence = startRepeatingRequest(true, fps);
     }
 
     private void captureStill(String path, long request) {
@@ -531,7 +534,7 @@ public final class DalvikCamera {
             still.addTarget(previewSurface); // or the preview stalls
             still.addTarget(stillReader.getSurface());
             // clockwise from the sensor to the display, as for a recording
-            still.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation - 90 * displayRotation() + 360) % 360);
+            still.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation - 90 * getDisplayRotation() + 360) % 360);
             still.set(CaptureRequest.JPEG_QUALITY, (byte) JPEG_QUALITY);
             still.setTag(STILL);
             session.capture(still.build(), captureCallback, handler);
@@ -543,7 +546,7 @@ public final class DalvikCamera {
         stills.add(new PendingStill(path, request));
     }
 
-    // The reader's images come in the order of the captures
+    // The images of the reader arrive in the order of the captures
     private final ImageReader.OnImageAvailableListener stillListener = new ImageReader.OnImageAvailableListener() {
         @Override
         public void onImageAvailable(ImageReader reader) {
@@ -567,7 +570,7 @@ public final class DalvikCamera {
         }
     };
 
-    // Closes the image right away, so the reader can take the next still during the turn
+    // Closes the image right away, so the reader can take the next still while this one is rotated
     private static byte[] takeBytes(Image image) {
         try {
             ByteBuffer buffer = image.getPlanes()[0].getBuffer();
@@ -579,11 +582,11 @@ public final class DalvikCamera {
         }
     }
 
-    // Upright pixels with a normal orientation tag, since viewers such as JavaFX's Image ignore the tag.
-    // Mirrored tags, which Camera2 does not set, stay as they are
+    // Writes upright pixels with a normal orientation tag, since viewers such as JavaFX's Image ignore the tag.
+    // Mirrored tags stay as they are, but Camera2 does not set them
     private static void writeJpeg(byte[] bytes, String path) throws IOException {
         ExifInterface exif = new ExifInterface(new ByteArrayInputStream(bytes));
-        int degrees = taggedRotation(exif);
+        int degrees = getTaggedRotation(exif);
         Bitmap upright = degrees == 0 ? null : rotate(bytes, degrees);
         if (upright == null) {
             try (FileOutputStream out = new FileOutputStream(path)) {
@@ -608,7 +611,7 @@ public final class DalvikCamera {
     }
 
     // Clockwise degrees of the EXIF orientation, which Camera2 may set instead of turning the pixels
-    private static int taggedRotation(ExifInterface exif) {
+    private static int getTaggedRotation(ExifInterface exif) {
         switch (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
             case ExifInterface.ORIENTATION_ROTATE_90:
                 return 90;
@@ -621,7 +624,8 @@ public final class DalvikCamera {
         }
     }
 
-    // Bitmap.compress writes no EXIF, so the turned still gets the original's tags back with a normal orientation
+    // Bitmap.compress writes no EXIF, so this copies the tags of the original to the turned still, with a normal
+    // orientation
     private static void copyExif(ExifInterface original, String path, int width, int height) throws IOException {
         ExifInterface written = new ExifInterface(path);
         for (String tag : KEPT_EXIF_TAGS) {
@@ -680,10 +684,10 @@ public final class DalvikCamera {
             finishRecorder.run();
             return;
         }
-        // the captures in flight still reach the encoder. The recorder stops once the camera
-        // reports the last of them (onCaptureSequenceCompleted), or after a timeout
+        // The captures in flight still reach the encoder. The recorder stops once the camera reports the last capture
+        // (onCaptureSequenceCompleted), or after a timeout
         stopped = done;
-        repeat(false, videoFps);
+        startRepeatingRequest(false, videoFps);
         handler.postDelayed(finishRecorder, DRAIN_TIMEOUT_MILLIS);
     }
 
@@ -723,7 +727,7 @@ public final class DalvikCamera {
             nativeFrame(timestamp, realtimeTimestamps ? 0 : 1);
         }
 
-        // a still that failed without an image gets none from the reader
+        // the reader gets no image for a still that failed without one, so the failure is reported here
         @Override
         public void onCaptureFailed(CameraCaptureSession session, CaptureRequest request, CaptureFailure failure) {
             if (request.getTag() != STILL || failure.wasImageCaptured()) {
@@ -750,7 +754,7 @@ public final class DalvikCamera {
     };
 
     private void close() {
-        boolean notifies = device != null || opening; // in that case the device's onClosed quits the thread
+        boolean notifies = device != null || opening; // in that case onClosed of the device quits the thread
         if (recorder != null) {
             recorder.release();
             recorder = null;
@@ -795,7 +799,7 @@ public final class DalvikCamera {
     }
 
     // The stills of a gone device fail at once, and a reopened device gets a new reader
-    private void dropStills() {
+    private void failPendingStills() {
         if (stillReader != null) {
             stillReader.close();
             stillReader = null;
@@ -806,8 +810,8 @@ public final class DalvikCamera {
         stills.clear();
     }
 
-    // An interrupted camera opens again when its activity resumes next, as iOS resumes on its own. A
-    // recreated activity starts without the preview. The image is told and can start the camera again
+    // An interrupted camera opens again when its activity resumes, since iOS also resumes the camera automatically. A
+    // recreated activity starts without the preview, so the image gets a failure and can start the camera again
     private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override
@@ -854,7 +858,7 @@ public final class DalvikCamera {
 
     private void fail(String what, int code) {
         Log.e(TAG, "camera failed: " + what + " (" + code + ")");
-        if (instance == this) { // a stopped camera's late callbacks report nothing
+        if (instance == this) { // late callbacks of a stopped camera report nothing
             nativeFailed("camera-error " + code);
         }
     }
@@ -863,7 +867,7 @@ public final class DalvikCamera {
         return activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    // Call MobileCamera.onStarted, onFrame, onFailed and onStill in the image (mobile_camera.c)
+    // Call MobileCamera.onStarted, onFrame, onFailed, and onStill in the image (mobile_camera.c)
     private static native void nativeStarted(int width, int height, int fps, int rotationDegrees, boolean audio);
 
     private static native void nativeFrame(long timestampNanos, int source);
@@ -915,8 +919,8 @@ public final class DalvikCamera {
     private static final long STOP_TIMEOUT_MILLIS = 5000;
     private static final long DRAIN_TIMEOUT_MILLIS = 1000;
 
-    // The capture time, camera and GPS tags a turned still keeps, without the ones of the JPEG's layout.
-    // ExifInterface passes ExposureTime, FNumber, DigitalZoomRatio and SubjectDistance as decimals and
+    // The tags for the capture time, the camera, and GPS that a rotated still keeps. Tags about the layout of the JPEG
+    // are left out. ExifInterface passes ExposureTime, FNumber, DigitalZoomRatio, and SubjectDistance as decimals and
     // truncates them to x/10000 on the copy, so 1/8000 s comes out as 1/10000 s
     private static final String[] KEPT_EXIF_TAGS = {
             ExifInterface.TAG_DATETIME,

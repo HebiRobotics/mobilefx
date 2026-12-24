@@ -4,8 +4,8 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebScrollEvent: the page of a WebView scrolled, with its scroll offset in CSS pixels as the page's window.scrollX
- * and window.scrollY.
+ * The page of a WebView scrolled. The offset is in CSS pixels, the same as window.scrollX and window.scrollY in the
+ * page.
  *
  * @author Florian Enner
  * @since 21 Nov 2026
@@ -15,7 +15,7 @@ public final class WebScrollEvent extends Event {
     /** The supertype of all web scroll events */
     public static final EventType<WebScrollEvent> ANY = new EventType<>(Event.ANY, "WEB_SCROLL");
 
-    /** The page's scroll offset changed */
+    /** The scroll offset of the page changed */
     public static final EventType<WebScrollEvent> SCROLL_CHANGED = new EventType<>(ANY, "SCROLL_CHANGED");
 
     WebScrollEvent(Object source, EventType<WebScrollEvent> type, double scrollX, double scrollY) {
@@ -24,12 +24,12 @@ public final class WebScrollEvent extends Event {
         this.scrollY = scrollY;
     }
 
-    /** The page's window.scrollX in CSS pixels */
+    /** window.scrollX of the page in CSS pixels */
     public double getScrollX() {
         return scrollX;
     }
 
-    /** The page's window.scrollY in CSS pixels */
+    /** window.scrollY of the page in CSS pixels */
     public double getScrollY() {
         return scrollY;
     }

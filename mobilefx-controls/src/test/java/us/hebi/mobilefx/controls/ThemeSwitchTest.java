@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A switch of the appearance or the platform shows all its styles in one frame, also in popups and dialog windows, and
- * the states' transitions run again right after it
+ * the transitions of the states run again right after it
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -43,13 +43,13 @@ public class ThemeSwitchTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> MobileTheme.setAnimations(MobileTheme.Animations.FULL));
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> MobileTheme.setAnimations(MobileTheme.Animations.FULL));
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
     @FxTest
@@ -88,7 +88,7 @@ public class ThemeSwitchTest {
             try {
                 popup.show(owner);
                 dialog.show();
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 MobileTheme.setAppearance(Appearance.DARK);
                 assertSwitched(platform + " showing", popup.getScene().getRoot(), dialog.getScene().getRoot());
                 var dark = styles(popup.getScene().getRoot(), dialog.getScene().getRoot());
@@ -97,10 +97,10 @@ public class ThemeSwitchTest {
                 popup.hide();
                 dialog.hide();
                 MobileTheme.setAppearance(Appearance.LIGHT);
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 popup.show(owner);
                 dialog.show();
-                FxTester.advance(ONE_FRAME);
+                FxTestToolkit.advance(ONE_FRAME);
                 assertNotEquals(dark, styles(popup.getScene().getRoot(), dialog.getScene().getRoot()), platform + " light");
                 assertShowsLastStyles(platform + " shown again", popup.getScene().getRoot(), dialog.getScene().getRoot());
             } finally {
@@ -110,17 +110,18 @@ public class ThemeSwitchTest {
         }
     }
 
-    // a new tab's pill fades in on the rail, the switch finds it on its way. The old one's still fades out.
+    // the pill of the new tab is still fading in on the rail when the theme switches, and the pill of the old tab is
+    // still fading out
     @FxTest
     public void switchEndsRunningTransitions() throws Exception {
         var scene = show(MobileOs.ANDROID, 900);
         shell.select(shell.getTabs().get(1));
-        FxTester.advance(Duration.millis(50));
+        FxTestToolkit.advance(Duration.millis(50));
         MobileTheme.setAppearance(Appearance.DARK);
-        FxTester.advance(ONE_FRAME);
+        FxTestToolkit.advance(ONE_FRAME);
         var pill = (Region) scene.getRoot().lookup(".rail .tab:selected .pill");
         var first = pill.getBackground();
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         assertEquals(pill.getBackground(), first);
     }
 
@@ -132,10 +133,10 @@ public class ThemeSwitchTest {
             var runs = new ArrayList<Node>();
             scene.getRoot().addEventHandler(TransitionEvent.RUN, event -> runs.add((Node) event.getTarget()));
             MobileTheme.setAppearance(Appearance.DARK);
-            FxTester.advance(ONE_FRAME);
+            FxTestToolkit.advance(ONE_FRAME);
             assertEquals(List.of(), runs, platform + " the switch itself");
             toggle.setSelected(true);
-            FxTester.advance(ONE_FRAME);
+            FxTestToolkit.advance(ONE_FRAME);
             assertFalse(runs.isEmpty(), platform + " the switch's track or thumb");
         }
     }
@@ -143,14 +144,14 @@ public class ThemeSwitchTest {
     // the styles of the next frame are those left after every transition
     private static void assertSwitched(String message, Parent... roots) {
         var before = styles(roots);
-        FxTester.advance(ONE_FRAME);
+        FxTestToolkit.advance(ONE_FRAME);
         assertNotEquals(before, styles(roots), message + " switches");
         assertShowsLastStyles(message, roots);
     }
 
     private static void assertShowsLastStyles(String message, Parent... roots) {
         var first = styles(roots);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         var last = styles(roots);
         var late = new ArrayList<String>();
         last.forEach((node, styles) -> {
@@ -197,8 +198,8 @@ public class ThemeSwitchTest {
         shell = new Shell();
         shell.addTab("First", Icons.CHECK, new Page("First", controls()));
         shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane(new Label("Second"))));
-        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, 700);
-        FxTester.settle(scene);
+        var scene = FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), width, 700);
+        FxTestToolkit.waitForIdle(scene);
         return scene;
     }
 
@@ -209,7 +210,7 @@ public class ThemeSwitchTest {
         icon.getStyleClass().add("icon-button");
         var checked = new CheckBox("Checked");
         checked.setSelected(true);
-        // its separators beside the selection show on Android only
+        // the separators beside the selection only show on Android
         var segments = new SegmentedControl("Day", "Week", "Month");
         segments.setSelectedIndex(1);
         return new VBox(new ListGroup("Group", new ListItem("One"), new ListItem("Two")), new Button("Button"), icon, toggle,

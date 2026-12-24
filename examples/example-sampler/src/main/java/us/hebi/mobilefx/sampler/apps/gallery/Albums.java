@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The Gallery's albums: the sampler's robots, then HEBI's press photos (assets/README.md), and last the bundled clip.
- * Each picture has a thumbnail for the grid, and its full size loads the first time the viewer asks for it.
+ * The albums of the Gallery: the robots of the sampler, press photos of HEBI (assets/README.md), and the bundled video
+ * clip. Each picture has a thumbnail for the grid. The full size loads the first time the viewer asks for it.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -31,20 +31,20 @@ final class Albums {
             this.video = video;
         }
 
-        String caption() {
+        String getCaption() {
             return caption;
         }
 
-        Image thumbnail() {
+        Image getThumbnail() {
             return thumbnail;
         }
 
-        /** The video's URL, null for a picture */
-        String video() {
+        /** The URL of the video, or null for a picture */
+        String getVideo() {
             return video;
         }
 
-        Image full() {
+        Image getFullImage() {
             if (full == null) {
                 full = loader.get();
             }
@@ -59,52 +59,52 @@ final class Albums {
 
     }
 
-    static List<Album> all() {
+    static List<Album> getAll() {
         return ALL;
     }
 
-    static List<Photo> photos() {
+    static List<Photo> getPhotos() {
         return ALL.stream().flatMap(album -> album.photos().stream()).toList();
     }
 
-    private static Album robots() {
+    private static Album createRobotAlbum() {
         var photos = new ArrayList<Photo>();
-        for (int i = 0; i < SamplePhotos.captions().size(); i++) {
+        for (int i = 0; i < SamplePhotos.getCaptions().size(); i++) {
             int index = i;
-            photos.add(new Photo(SamplePhotos.captions().get(i), SamplePhotos.thumbnails().get(i), () -> SamplePhotos.all().get(index), null));
+            photos.add(new Photo(SamplePhotos.getCaptions().get(i), SamplePhotos.getThumbnails().get(i), () -> SamplePhotos.getPhotos().get(index), null));
         }
         return new Album("Robots", photos);
     }
 
-    // file.jpg and file-thumb.jpg, the full size loading in the background
-    private static Photo photo(String file, String caption) {
+    // file-thumb.jpg is the thumbnail, and file.jpg is the full size, which loads in the background
+    private static Photo createPhoto(String file, String caption) {
         String path = "photos/" + file;
-        return new Photo(caption, new Image(url(path + "-thumb.jpg")), () -> new Image(url(path + ".jpg"), true), null);
+        return new Photo(caption, new Image(getUrl(path + "-thumb.jpg")), () -> new Image(getUrl(path + ".jpg"), true), null);
     }
 
-    // the clip that VideoPage plays, its poster as the thumbnail
-    private static Photo video(String file, String caption) {
+    // the clip that VideoPage plays, with the poster as the thumbnail
+    private static Photo createVideo(String file, String caption) {
         var thumbnail = new Image(VideoPage.class.getResource(file + "-thumb.jpg").toExternalForm());
         return new Photo(caption, thumbnail, () -> thumbnail, VideoPage.class.getResource(file + ".mp4").toExternalForm());
     }
 
-    static String url(String path) {
+    static String getUrl(String path) {
         return Albums.class.getResource(path).toExternalForm();
     }
 
     private static final List<Album> ALL = List.of(
-            robots(),
+            createRobotAlbum(),
             new Album("Field", List.of(
-                    photo("allegheny-river", "Arm in the Allegheny River"),
-                    photo("tready-and-maggie", "Tready and Maggie"),
-                    photo("r8-under-water", "R8 under water"),
-                    photo("armadas-inchworm", "Inchworm for NASA ARMADAS"),
-                    photo("hexapod-lily", "Hexapod Lily"))),
+                    createPhoto("allegheny-river", "Arm in the Allegheny River"),
+                    createPhoto("tready-and-maggie", "Tready and Maggie"),
+                    createPhoto("r8-under-water", "R8 under water"),
+                    createPhoto("armadas-inchworm", "Inchworm for NASA ARMADAS"),
+                    createPhoto("hexapod-lily", "Hexapod Lily"))),
             new Album("Actuators", List.of(
-                    photo("h25", "H25 actuator"),
-                    photo("r8-r25", "R8 and R25"),
-                    photo("t5-t8-t25", "T5, T8 and T25"))),
+                    createPhoto("h25", "H25 actuator"),
+                    createPhoto("r8-r25", "R8 and R25"),
+                    createPhoto("t5-t8-t25", "T5, T8, and T25"))),
             new Album("Videos", List.of(
-                    video("clip", "From actuator to robot"))));
+                    createVideo("clip", "From actuator to robot"))));
 
 }

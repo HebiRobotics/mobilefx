@@ -12,9 +12,13 @@ import us.hebi.mobilefx.controls.InputTraits;
 import java.util.function.Consumer;
 
 /**
- * The bar under the chat: an add button, the field that grows with its text up to six lines, and a send button that
- * shows a waveform while the field is empty. iOS keeps the send button in the field as Messages does, Android has
- * add, emoji and camera in the field and the send button beside it (chat.css). After MatrixFX's Composer.
+ * The bar below the chat with an add button, a text field that grows up to six lines, and a send button. The send
+ * button shows a waveform while the field is empty. The stylesheet arranges the buttons for each platform (chat.css):
+ * <ul>
+ * <li>iOS: the send button is inside the field like in Messages, and the add button is beside it
+ * <li>Android: the add, emoji, and camera buttons are inside the field, and the send button is beside it
+ * </ul>
+ * Modeled after Composer in MatrixFX.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -23,8 +27,8 @@ final class ChatComposer extends HBox {
 
     ChatComposer() {
         getStyleClass().add("chat-composer");
-        // The list gives way instead. A VBox short of room shrinks every child, and the S20's keyboard leaves less
-        // room than the list asks for, which held the field at one line.
+        // A small VBox shrinks every child, so a keyboard could shrink everything to one line. The min height keeps the
+        // composer at full size, so it only shrinks the list.
         setMinHeight(USE_PREF_SIZE);
 
         field.setPromptText("Message");
@@ -63,7 +67,7 @@ final class ChatComposer extends HBox {
     }
 
     /**
-     * What the add and camera buttons do, e.g. send a photo
+     * Sets the action of the add and camera buttons, e.g., to send a photo
      */
     void setOnPhoto(Runnable onPhoto) {
         add.setOnAction(event -> onPhoto.run());
@@ -71,7 +75,7 @@ final class ChatComposer extends HBox {
         camera.setOnAction(event -> onPhoto.run());
     }
 
-    // Sends the text and empties the field. A blank field sends nothing, since its button shows the waveform.
+    // Sends the text and clears the field. A blank field sends nothing, because the button shows the waveform.
     private void send() {
         String text = field.getText();
         if (text != null && !text.isBlank()) {
@@ -91,12 +95,12 @@ final class ChatComposer extends HBox {
 
     private static final int MAX_LINES = 6;
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
-    // the arrow of iOS Messages' send button, on the button's filled capsule, which Icons.ARROW_CIRCLE_UP draws as a
-    // ring
+    // The arrow of the send button in iOS Messages. The button already draws the filled capsule, while
+    // Icons.ARROW_CIRCLE_UP would add a ring.
     private static final Icon ARROW_UP = Icon.ofPath("arrow_up", "Send", "M12 18V6.5M6.5 11.5L12 6l5.5 5.5");
-    // the audio message's glyph of iOS Messages: five bars 2 pt wide at a 4 pt pitch, 4 / 8 / 16 / 8 / 4 pt high
+    // the audio message glyph of iOS Messages: five bars 2 pt wide at a 4 pt pitch, 4 / 8 / 16 / 8 / 4 pt high
     private static final Icon WAVEFORM = Icon.ofPath("waveform", "Record audio", "M4 11v2M8 9v6M12 5v14M16 9v6M20 11v2");
-    // Google Messages': seven bars 2 dp wide at a 3 dp pitch, 4 / 14 / 10 / 20 / 10 / 14 / 4 dp high
+    // the glyph of Google Messages: seven bars 2 dp wide at a 3 dp pitch, 4 / 14 / 10 / 20 / 10 / 14 / 4 dp high
     private static final Icon GRAPHIC_EQ = Icon.ofPath("graphic_eq", "Record audio", "M3 11v2M6 6v12M9 8v8M12 3v18M15 8v8M18 6v12M21 11v2");
 
     private final TextArea field = new TextArea();

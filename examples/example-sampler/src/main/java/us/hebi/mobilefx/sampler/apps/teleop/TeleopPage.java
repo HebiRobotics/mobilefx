@@ -31,7 +31,6 @@ import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.DeviceKind;
 import us.hebi.mobile.platform.MobilePlatform.Haptic;
-import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.camera.CameraView;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
@@ -39,21 +38,22 @@ import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.OrientationLock;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.sampler.LookMenu;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.AppearanceButton;
+import us.hebi.mobilefx.sampler.DemoButtons;
 
 import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The Robot Teleop pattern: DRIVE and STEER {@link Joystick}s drive a simulated rover, seen from above with north up
- * and the rover turning on the grid. On phones with a camera, Sim | Camera switches the underlay to a live {@link CameraView}.
+ * The Robot Teleop pattern. Two {@link Joystick}s (DRIVE and STEER) control a simulated rover on a grid. The rover is
+ * seen from above and turns on the screen, while north always stays up. On phones with a camera, Sim | Camera switches
+ * the background to a live {@link CameraView}.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -73,15 +73,15 @@ public final class TeleopPage extends Page {
             this.label = label;
         }
 
-        double maxLinear() {
+        double getMaxLinearVelocity() {
             return maxLinear;
         }
 
-        double maxAngular() {
+        double getMaxAngularVelocity() {
             return maxAngular;
         }
 
-        String label() {
+        String getLabel() {
             return label;
         }
 
@@ -91,7 +91,7 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Opens the teleop HUD in a full-screen shell of its own
+     * Creates a full-screen shell that only contains this page
      */
     public static Shell create() {
         var shell = new Shell();
@@ -101,7 +101,7 @@ public final class TeleopPage extends Page {
 
     public TeleopPage() {
         super("Robot Teleop");
-        setOrientationLock(orientationLock(MobilePlatform.getDeviceKind()));
+        setOrientationLock(getOrientationLockFor(MobilePlatform.getDeviceKind()));
         setKeepScreenOn(true);
         setTopAppBarVisible(false);
         setTabBarVisible(false);
@@ -117,7 +117,7 @@ public final class TeleopPage extends Page {
         var signal = Icons.WIFI.create();
         signal.getStyleClass().add("teleop-signal");
         signal.setAccessibleText("Connected");
-        var battery = TextRole.CAPTION_1.label("84%");
+        var battery = TextRole.CAPTION_1.createLabel("84%");
         battery.getStyleClass().add("teleop-telemetry-sub");
         var statusBox = new HBox(8, dot, signal, battery);
         statusBox.setAlignment(Pos.CENTER_LEFT);
@@ -129,7 +129,7 @@ public final class TeleopPage extends Page {
         speedMode.getStyleClass().add(Styles.ON_MEDIA);
         speedMode.setSelectedIndex(SpeedMode.NORMAL.ordinal());
         speedMode.selectedIndexProperty().addListener((obs, old, idx) -> {
-            MobilePlatform.haptic(Haptic.SELECTION);
+            MobilePlatform.playHaptic(Haptic.SELECTION);
             updateTelemetry();
             viewport.redraw();
         });
@@ -145,7 +145,7 @@ public final class TeleopPage extends Page {
 
         topRow.getChildren().addAll(close, hudBar, look, info);
         topRow.setAlignment(Pos.CENTER_LEFT);
-        // the compass sits below the row, which moves within the viewport with the safe area's margin
+        // the compass is below the row, so it has to follow when the row moves with the margin of the safe area
         ChangeListener<Number> belowTopRow = (obs, old, value) -> viewport.redraw();
         topRow.layoutYProperty().addListener(belowTopRow);
         topRow.heightProperty().addListener(belowTopRow);
@@ -161,8 +161,8 @@ public final class TeleopPage extends Page {
         steerStick.xProperty().addListener((obs, old, val) -> onStickChanged());
         steerStick.activeProperty().addListener((obs, old, val) -> onStickChanged());
 
-        var driveColumn = stickColumn("DRIVE", driveStick, driveReadout);
-        var steerColumn = stickColumn("STEER", steerStick, steerReadout);
+        var driveColumn = createStickColumn("DRIVE", driveStick, driveReadout);
+        var steerColumn = createStickColumn("STEER", steerStick, steerReadout);
 
         stopButton.getStyleClass().addAll(Styles.DESTRUCTIVE, "teleop-stop");
         stopButton.setOnAction(event -> toggleEmergencyStop());
@@ -184,7 +184,8 @@ public final class TeleopPage extends Page {
         overlay.setBottom(bottomRow);
         overlay.getStyleClass().add("teleop-overlay");
         overlay.setPickOnBounds(false);
-        // the sim or camera fills under the system bars, the controls stay inside the safe area
+        // the simulation or the camera covers the area under the system bars, but the controls stay inside the safe
+        // area
         safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
 
         content.getStyleClass().addAll("teleop", Styles.DARK_SCHEME);
@@ -196,10 +197,11 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Landscape on phones and the desktop, none on tablets, where iPadOS refuses a resizable window's lock
+     * Landscape on phones and the desktop, or null on tablets. iPadOS refuses an orientation lock for resizable
+     * windows.
      */
-    static ScreenOrientation orientationLock(Optional<DeviceKind> device) {
-        return device.orElse(DeviceKind.PHONE) == DeviceKind.TABLET ? null : ScreenOrientation.LANDSCAPE;
+    static OrientationLock getOrientationLockFor(Optional<DeviceKind> device) {
+        return device.orElse(DeviceKind.PHONE) == DeviceKind.TABLET ? null : OrientationLock.LANDSCAPE;
     }
 
     @Override
@@ -224,21 +226,21 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Current speed scaling mode
+     * The selected speed limit
      */
     public SpeedMode getSpeedMode() {
         return SpeedMode.values()[speedMode.getSelectedIndex()];
     }
 
     /**
-     * Current viewport underlay mode
+     * Whether the background shows the simulation or the camera
      */
     public ViewMode getViewMode() {
         return ViewMode.values()[viewMode.getSelectedIndex()];
     }
 
     /**
-     * Whether the emergency stop latch is engaged
+     * Whether the emergency stop is engaged. It stays engaged until it is reset.
      */
     public boolean isEmergencyStopped() {
         return emergencyStopped;
@@ -259,7 +261,7 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * The rover's turn on the north-up screen in degrees, clockwise like the canvas
+     * The rotation of the rover on the screen in degrees, clockwise like on the canvas
      */
     double getRoverRotation() {
         return -Math.toDegrees(heading);
@@ -313,8 +315,8 @@ public final class TeleopPage extends Page {
         onStickChanged();
     }
 
-    private VBox stickColumn(String caption, Joystick stick, Label readout) {
-        var title = TextRole.CAPTION_2.label(caption);
+    private VBox createStickColumn(String caption, Joystick stick, Label readout) {
+        var title = TextRole.CAPTION_2.createLabel(caption);
         title.getStyleClass().add("teleop-stick-label");
         readout.getStyleClass().add("teleop-readout");
         var col = new VBox(6, title, stick, readout);
@@ -325,18 +327,18 @@ public final class TeleopPage extends Page {
     private void onViewModeChanged(int index) {
         if (index == ViewMode.CAMERA.ordinal()) {
             if (!MobileCamera.isAvailable()) {
-                MobilePlatform.haptic(Haptic.ERROR);
-                Snackbar.show(viewMode, "No live camera underlay on the desktop");
+                MobilePlatform.playHaptic(Haptic.ERROR);
+                Snackbar.show(viewMode, "There is no camera on the desktop");
                 viewMode.setSelectedIndex(ViewMode.SIM.ordinal());
                 return;
             }
-            MobilePlatform.haptic(Haptic.SELECTION);
+            MobilePlatform.playHaptic(Haptic.SELECTION);
             viewport.setVisible(false);
             if (shown) {
                 startCamera();
             }
         } else {
-            MobilePlatform.haptic(Haptic.SELECTION);
+            MobilePlatform.playHaptic(Haptic.SELECTION);
             stopCamera();
             viewport.setVisible(true);
             viewport.redraw();
@@ -349,14 +351,14 @@ public final class TeleopPage extends Page {
             if (!shown || getViewMode() != ViewMode.CAMERA) {
                 return;
             }
-            if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+            if (status.isGranted() && MobileCamera.startPreview()) {
                 if (cameraPreview == null) {
                     cameraPreview = new CameraView();
                     content.getChildren().addFirst(cameraPreview);
                 }
             } else {
                 viewMode.setSelectedIndex(ViewMode.SIM.ordinal());
-                Snackbar.show(viewMode, "Camera permission is required for live underlay");
+                Snackbar.show(viewMode, "Allow the camera to see the live picture");
             }
         }, Platform::runLater);
     }
@@ -375,7 +377,7 @@ public final class TeleopPage extends Page {
         stopButton.getStyleClass().removeAll(Styles.DESTRUCTIVE, Styles.SUCCESS);
         stopButton.getStyleClass().add(emergencyStopped ? Styles.SUCCESS : Styles.DESTRUCTIVE);
         stopButton.setText(emergencyStopped ? "RESET" : "STOP");
-        MobilePlatform.haptic(emergencyStopped ? Haptic.ERROR : Haptic.SUCCESS);
+        MobilePlatform.playHaptic(emergencyStopped ? Haptic.ERROR : Haptic.SUCCESS);
         if (emergencyStopped) {
             linearVelocity = 0;
             angularVelocity = 0;
@@ -395,9 +397,9 @@ public final class TeleopPage extends Page {
             angularVelocity = 0;
         } else {
             var mode = getSpeedMode();
-            linearVelocity = driveInput * mode.maxLinear();
+            linearVelocity = driveInput * mode.getMaxLinearVelocity();
             // Positive steer stick (right) rotates clockwise (negative rad/s in standard robotics Z-up)
-            angularVelocity = -steerInput * mode.maxAngular();
+            angularVelocity = -steerInput * mode.getMaxAngularVelocity();
         }
 
         updateTelemetry();
@@ -411,13 +413,13 @@ public final class TeleopPage extends Page {
     }
 
     private void updateTelemetry() {
-        driveReadout.setText(readout(linearVelocity) + " m/s");
-        steerReadout.setText(readout(angularVelocity) + " rad/s");
+        driveReadout.setText(formatReadout(linearVelocity) + " m/s");
+        steerReadout.setText(formatReadout(angularVelocity) + " rad/s");
         boolean driving = !emergencyStopped && (driveStick.isActive() || steerStick.isActive() || useSynthetic);
         if (emergencyStopped) {
             deadmanLabel.setText("E-STOP engaged · Tap RESET");
         } else if (driving) {
-            deadmanLabel.setText("Driving · " + getSpeedMode().label());
+            deadmanLabel.setText("Driving · " + getSpeedMode().getLabel());
         } else {
             deadmanLabel.setText("Hold sticks to drive");
         }
@@ -425,7 +427,7 @@ public final class TeleopPage extends Page {
     }
 
     // a small negative speed would read -0.00
-    private static String readout(double value) {
+    private static String formatReadout(double value) {
         return String.format(Locale.ROOT, "%.2f", Math.round(value * 100) / 100.0);
     }
 
@@ -455,7 +457,7 @@ public final class TeleopPage extends Page {
         if (dt <= 0) {
             return;
         }
-        // heading counts counterclockwise from north, so a right turn (negative rad/s) decreases it
+        // the heading is counterclockwise from north, so a right turn (negative rad/s) decreases it
         heading += angularVelocity * dt;
         positionX -= Math.sin(heading) * linearVelocity * dt;
         positionY += Math.cos(heading) * linearVelocity * dt;
@@ -473,23 +475,24 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * Number of trail samples in the ring, of which the draw shows the last few seconds of driving
+     * Number of trail samples in the ring. Only the ones from the last few seconds of driving are drawn.
      */
-    int getTrailLength() {
+    int getTrailSampleCount() {
         return trailCount;
     }
 
     /**
-     * Seconds the rover has moved, which ages the trail
+     * Seconds that the rover has been moving, which determines the age of the trail samples
      */
     double getDriveTime() {
         return driveTime;
     }
 
     /**
-     * Traces the path of the next 1.5 s at the current command, in screen pixels from the rover with its nose up
+     * Computes the path for the next 1.5 s at the current velocities. The points are pixels relative to the rover, with
+     * the nose pointing up.
      */
-    void tracePreview(double[] xs, double[] ys) {
+    void computePreviewPath(double[] xs, double[] ys) {
         double theta = 0;
         double dt = 0.05;
         xs[0] = 0;
@@ -501,8 +504,8 @@ public final class TeleopPage extends Page {
         }
     }
 
-    // the accent fading from the rover back to the end of the trail
-    private static Color[] trailShades(int count) {
+    // shades of the accent color that fade from the rover to the end of the trail
+    private static Color[] createTrailShades(int count) {
         var shades = new Color[count];
         for (int i = 0; i < count; i++) {
             shades[i] = ACCENT_CYAN.deriveColor(0, 1, 1, 0.85 * (1 - i / (double) count));
@@ -511,14 +514,15 @@ public final class TeleopPage extends Page {
     }
 
     /**
-     * World zoom for the rover viewport: 1x on a phone (393 pt tall in landscape), scaling up to 2x on tablets
+     * Zoom of the world in the viewport. It is 1x on a phone (393 pt tall in landscape) and up to 2x on tablets.
      */
-    static double worldZoom(double width, double height) {
+    static double computeWorldZoom(double width, double height) {
         return Math.clamp(Math.min(width, height) / 393.0, 1.0, 2.0);
     }
 
     /**
-     * Canvas with north up and the rover at the center turning with its heading, the compass and the preview
+     * Canvas that shows the rover at the center with north up. The compass is at the top, and a preview shows the path
+     * of the rover.
      */
     private final class RoverViewport extends Pane {
 
@@ -557,7 +561,7 @@ public final class TeleopPage extends Page {
 
             double cx = w * 0.5;
             double cy = h * 0.55;
-            double zoom = worldZoom(w, h);
+            double zoom = computeWorldZoom(w, h);
 
             g.save();
             zoomAround(g, cx, cy, zoom);
@@ -572,7 +576,7 @@ public final class TeleopPage extends Page {
             drawRover(g, cx, cy);
             g.restore();
 
-            drawCompassStrip(g, cx, belowTopRow() + 26, Math.min(260, w * 0.42));
+            drawCompassStrip(g, cx, getTopRowBottom() + 26, Math.min(260, w * 0.42));
         }
 
         private void zoomAround(GraphicsContext g, double cx, double cy, double zoom) {
@@ -581,7 +585,7 @@ public final class TeleopPage extends Page {
             g.translate(-cx, -cy);
         }
 
-        private double belowTopRow() {
+        private double getTopRowBottom() {
             return sceneToLocal(topRow.localToScene(0, topRow.getHeight())).getY();
         }
 
@@ -601,14 +605,14 @@ public final class TeleopPage extends Page {
         }
 
         private void drawGridFade(GraphicsContext g, double w, double h, double cx, double cy) {
-            // fade over the grid's edges
+            // fades out the edges of the grid
             g.setFill(new RadialGradient(0, 0, cx, cy, Math.max(w, h) * 0.52, false, CycleMethod.NO_CYCLE,
                     new Stop(0.45, Color.TRANSPARENT),
                     new Stop(1.0, Color.web("#090C12", 0.92))));
             g.fillRect(0, 0, w, h);
         }
 
-        // world lines around the rover, x east and y up the screen for north
+        // grid lines of the world around the rover, with x to the east and y to the north, which is up on the screen
         private void strokeGridLines(GraphicsContext g, double reach, double cell, double ox, double oy, boolean major) {
             long first = (long) Math.floor((ox - reach) / cell);
             long last = (long) Math.ceil((ox + reach) / cell);
@@ -703,7 +707,7 @@ public final class TeleopPage extends Page {
 
         private void drawTrajectoryAndVector(GraphicsContext g, double cx, double cy) {
             g.save();
-            // drawn with the rover's nose up, turned with it around its center
+            // everything is drawn with the nose up, and rotated around the center of the rover
             g.translate(cx, cy);
             g.rotate(getRoverRotation());
             g.translate(-cx, -cy);
@@ -726,14 +730,14 @@ public final class TeleopPage extends Page {
             g.setLineCap(StrokeLineCap.ROUND);
             // from the nose when driving forward, from the tail in reverse
             double startY = v < 0 ? ROVER_NOSE : -ROVER_NOSE;
-            tracePreview(previewX, previewY);
+            computePreviewPath(previewX, previewY);
             g.translate(cx, cy + startY);
             g.strokePolyline(previewX, previewY, previewX.length);
             g.translate(-cx, -cy - startY);
             g.setLineDashes(null);
 
             // velocity arrow
-            double vecLen = Math.clamp(v / getSpeedMode().maxLinear(), -1, 1) * 76;
+            double vecLen = Math.clamp(v / getSpeedMode().getMaxLinearVelocity(), -1, 1) * 76;
             if (Math.abs(vecLen) > 4) {
                 double ex = cx;
                 double ey = cy - vecLen;
@@ -827,15 +831,15 @@ public final class TeleopPage extends Page {
     private static final double TRAIL_SECONDS = 4.0;
     private static final double TRAIL_INTERVAL = 0.04;
     private static final int TRAIL_CAPACITY = 128;
-    private static final Color[] TRAIL_SHADES = trailShades(12);
+    private static final Color[] TRAIL_SHADES = createTrailShades(12);
 
     private final StackPane content = new StackPane();
     private final RoverViewport viewport = new RoverViewport();
     private final BorderPane overlay = new BorderPane();
     private final HBox topRow = new HBox(8);
     private final IconButton close = new IconButton(Icons.CLOSE, button -> MobileRoot.of(button).back());
-    private final IconButton look = LookMenu.create();
-    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final IconButton look = AppearanceButton.create();
+    private final IconButton info = new IconButton(Icons.INFO, DemoButtons::showInfo);
     private final SegmentedControl viewMode = new SegmentedControl("Sim", "Camera");
     private final SegmentedControl speedMode = new SegmentedControl("Slow", "Normal");
     private final Joystick driveStick = new Joystick();

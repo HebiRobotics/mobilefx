@@ -21,11 +21,11 @@ public class MobileNotificationsTest {
 
     @Test
     public void builderNeedsIdAndTime() {
-        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().time(Instant.EPOCH).build());
-        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().id("").time(Instant.EPOCH).build());
-        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().id("a").build());
+        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().setTime(Instant.EPOCH).build());
+        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().setId("").setTime(Instant.EPOCH).build());
+        assertThrows(IllegalArgumentException.class, () -> LocalNotification.builder().setId("a").build());
 
-        LocalNotification plain = LocalNotification.builder().id("a").time(Instant.ofEpochSecond(10, 123_456_789)).build();
+        LocalNotification plain = LocalNotification.builder().setId("a").setTime(Instant.ofEpochSecond(10, 123_456_789)).build();
         assertEquals("", plain.getTitle());
         assertEquals("", plain.getBody());
         assertNull(plain.getPayload());
@@ -36,14 +36,14 @@ public class MobileNotificationsTest {
 
     @Test
     public void notificationsAreValues() {
-        LocalNotification.Builder builder = LocalNotification.builder().id("a").title("Title").body("Body")
-                .time(Instant.ofEpochMilli(1000)).payload("p").channel("c").exact(true);
+        LocalNotification.Builder builder = LocalNotification.builder().setId("a").setTitle("Title").setBody("Body")
+                .setTime(Instant.ofEpochMilli(1000)).setPayload("p").setChannel("c").setExact(true);
         LocalNotification first = builder.build();
         LocalNotification second = builder.build();
         assertEquals(first, second);
         assertEquals(first.hashCode(), second.hashCode());
-        assertNotEquals(first, builder.exact(false).build());
-        assertNotEquals(first, builder.exact(true).payload(null).build());
+        assertNotEquals(first, builder.setExact(false).build());
+        assertNotEquals(first, builder.setExact(true).setPayload(null).build());
         assertTrue(first.toString().contains("id=a"));
         assertEquals("p", first.getPayload());
         assertEquals("c", first.getChannel());
@@ -52,14 +52,14 @@ public class MobileNotificationsTest {
 
     @Test
     public void recordsRoundTrip() {
-        LocalNotification full = LocalNotification.builder().id("later").title("Ti:tle -1:").body("Bö😀dy").time(Instant.ofEpochMilli(2000))
-                .payload("").channel("alerts").exact(true).build();
-        LocalNotification sooner = LocalNotification.builder().id("sooner").time(Instant.ofEpochMilli(1000)).build();
+        LocalNotification full = LocalNotification.builder().setId("later").setTitle("Ti:tle -1:").setBody("Bö😀dy").setTime(Instant.ofEpochMilli(2000))
+                .setPayload("").setChannel("alerts").setExact(true).build();
+        LocalNotification sooner = LocalNotification.builder().setId("sooner").setTime(Instant.ofEpochMilli(1000)).build();
         String records = MobileNotifications.encode(List.of(full, sooner));
         assertEquals(List.of(sooner, full), MobileNotifications.decode(records));
         assertEquals(List.of(), MobileNotifications.decode(""));
         assertEquals("1:a0:0:1:5-1:-1:1:0", MobileNotifications.encode(List.of(
-                LocalNotification.builder().id("a").time(Instant.ofEpochMilli(5)).build())));
+                LocalNotification.builder().setId("a").setTime(Instant.ofEpochMilli(5)).build())));
         assertThrows(IllegalArgumentException.class, () -> MobileNotifications.decode("1:a0"));
     }
 
@@ -68,33 +68,33 @@ public class MobileNotificationsTest {
         List<String> taps = new ArrayList<>();
         TapListener listener = (id, payload) -> taps.add(id + "=" + payload);
         try {
-            assertNull(MobileNotifications.getLaunchTap());
-            MobileNotifications.tapped("first", "one");
-            MobileNotifications.tapped("second", "two");
-            assertEquals(new NotificationTap("second", "two"), MobileNotifications.getLaunchTap());
-            assertNull(MobileNotifications.getLaunchTap());
+            assertNull(MobileNotifications.getAndClearLaunchTap());
+            MobileNotifications.deliverTap("first", "one");
+            MobileNotifications.deliverTap("second", "two");
+            assertEquals(new NotificationTap("second", "two"), MobileNotifications.getAndClearLaunchTap());
+            assertNull(MobileNotifications.getAndClearLaunchTap());
 
-            MobileNotifications.tapped("third", "three");
+            MobileNotifications.deliverTap("third", "three");
             MobileNotifications.addTapListener(listener, Runnable::run);
             assertEquals(List.of("third=three"), taps);
-            MobileNotifications.tapped("fourth", null);
+            MobileNotifications.deliverTap("fourth", null);
             assertEquals(List.of("third=three", "fourth=null"), taps);
-            assertNull(MobileNotifications.getLaunchTap());
+            assertNull(MobileNotifications.getAndClearLaunchTap());
         } finally {
             MobileNotifications.removeTapListener(listener);
         }
 
-        MobileNotifications.tapped("fifth", "five");
+        MobileNotifications.deliverTap("fifth", "five");
         assertEquals(2, taps.size());
-        assertEquals(new NotificationTap("fifth", "five"), MobileNotifications.getLaunchTap());
-        assertNull(MobileNotifications.getLaunchTap());
+        assertEquals(new NotificationTap("fifth", "five"), MobileNotifications.getAndClearLaunchTap());
+        assertNull(MobileNotifications.getAndClearLaunchTap());
     }
 
     @Test
     public void launchTapWithoutPayload() {
-        MobileNotifications.tapped("plain", null);
-        assertEquals(new NotificationTap("plain", null), MobileNotifications.getLaunchTap());
-        assertNull(MobileNotifications.getLaunchTap());
+        MobileNotifications.deliverTap("plain", null);
+        assertEquals(new NotificationTap("plain", null), MobileNotifications.getAndClearLaunchTap());
+        assertNull(MobileNotifications.getAndClearLaunchTap());
     }
 
     @Test
@@ -105,7 +105,7 @@ public class MobileNotificationsTest {
         assertEquals(PermissionStatus.DENIED, MobileNotifications.checkPermission());
         assertEquals(PermissionStatus.DENIED, MobileNotifications.requestPermission().get());
 
-        CompletableFuture<Void> scheduled = MobileNotifications.schedule(LocalNotification.builder().id("a").time(Instant.now()).build());
+        CompletableFuture<Void> scheduled = MobileNotifications.schedule(LocalNotification.builder().setId("a").setTime(Instant.now()).build());
         ExecutionException error = assertThrows(ExecutionException.class, scheduled::get);
         MobileServiceException failure = assertInstanceOf(MobileServiceException.class, error.getCause());
         assertEquals(MobileServiceException.Reason.UNAVAILABLE, failure.getReason());

@@ -1,9 +1,10 @@
-"""Converts an .obj with its .mtl into the viewer's .mesh: per material its colors and triangles.
+"""Converts an .obj file and its .mtl file into the .mesh format of the viewer, which
+stores the colors and triangles of each material.
 
-Layout, little-endian: b"MESH", u32 version (1), u32 material count, then per material a u8 name length and
+Layout, little-endian: b"MESH", u32 version (1), u32 material count. Each material then has a u8 name length and
 the UTF-8 name, f32 diffuse rgb, f32 specular rgb, f32 specular power, u32 point count, u32 triangle count,
-f32 xyz per point, f32 xyz normal per point and u16 point indices per triangle. Points are in the .obj's
-frame and units (z up, metres).
+f32 xyz per point, f32 xyz normal per point, and u16 point indices per triangle. Points keep the frame and the
+units of the .obj file (z up, meters).
 """
 import pathlib
 import struct

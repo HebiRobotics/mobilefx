@@ -7,7 +7,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * Listeners of a service's callbacks, each run by its own executor
+ * The listeners for a callback of a service. Each one runs on the executor that it was added with.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -15,13 +15,13 @@ import java.util.function.Consumer;
 public final class Listeners<T> {
 
     /**
-     * @param executor runs the listener. Runnable::run runs it on the delivering thread
+     * @param executor runs the listener. Runnable::run calls it on the delivering thread.
      */
     public void add(T listener, Executor executor) {
         registrations.add(new Registration<>(Objects.requireNonNull(listener, "listener"), Objects.requireNonNull(executor, "executor")));
     }
 
-    /** Removes the first one that equals the listener */
+    /** Removes the first listener that equals the given one */
     public void remove(T listener) {
         for (Registration<T> registration : registrations) {
             if (registration.listener.equals(listener)) {
@@ -36,10 +36,9 @@ public final class Listeners<T> {
     }
 
     /**
-     * Hands each listener to the call through its executor. An exception of a listener is logged,
-     * since the natives deliver on the host's threads, which have no Java frame below to catch it.
-     * Only the direct calls and the hand-over are caught. What a listener throws on its executor is
-     * left to the executor
+     * Calls each listener on its executor. An exception of a listener is logged, since the natives deliver on threads
+     * of the host that have no Java frame below to catch it. This only covers direct calls and the handover to the
+     * executor. Later exceptions are left to the executor.
      */
     public void deliver(Consumer<? super T> call) {
         for (Registration<T> registration : registrations) {

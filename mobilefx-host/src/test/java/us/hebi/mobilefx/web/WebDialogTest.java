@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,14 +23,14 @@ public class WebDialogTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             view = new WebView(1000);
-            engine = view.engine();
+            engine = view.getEngine();
         });
     }
 
@@ -69,11 +69,11 @@ public class WebDialogTest {
     @Test
     public void answerGivenLater() {
         var events = new ArrayList<WebDialogEvent>();
-        var answers = FxTester.runAndWait(() -> {
+        var answers = FxTestToolkit.runAndWait(() -> {
             view.setOnDialog(events::add);
             return request(PROMPT, "name?", "def");
         });
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(List.of(), answers);
             events.get(0).confirm("later");
             assertEquals(List.of("ok later"), answers);
@@ -99,13 +99,13 @@ public class WebDialogTest {
     @FxTest
     public void missingHandlerOrClosedEngineCancels() {
         assertEquals(List.of("cancel null"), request(PROMPT, "name?", ""));
-        engine.dialogRequested(1, 2, "name?", "");
+        engine.handleDialogRequested(1, 2, "name?", "");
         var events = new ArrayList<WebDialogEvent>();
         view.setOnDialog(events::add);
-        engine.dialogRequested(2, 1, "sure?", null);
+        engine.handleDialogRequested(2, 1, "sure?", null);
         view.close();
         events.get(0).confirm();
-        engine.dialogRequested(3, 1, "sure?", null);
+        engine.handleDialogRequested(3, 1, "sure?", null);
         assertEquals(1, events.size());
     }
 
@@ -121,7 +121,7 @@ public class WebDialogTest {
                 throw failure;
             });
             assertEquals(List.of("cancel null"), request(CONFIRM, "sure?", null));
-            engine.dialogRequested(1, 1, "sure?", null);
+            engine.handleDialogRequested(1, 1, "sure?", null);
             assertEquals(List.of(failure, failure), reported);
         } finally {
             thread.setUncaughtExceptionHandler(previous);

@@ -17,8 +17,8 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,9 +26,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Lines of text and images under fills while loading and the content as it was after, the shimmer only on Android's
- * theme, not under reduced motion, a skeleton at rest once it is hidden, removed or loaded, and taps that go through
- * to the content
+ * Skeleton: fills cover the text lines and images while loading, and the content comes back unchanged. Only the Android
+ * theme shimmers, and not with reduced motion. A hidden, removed, or loaded skeleton stops its animation, and taps go
+ * through to the content.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -37,16 +37,16 @@ public class SkeletonTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void fillsStandInForTextAndImages() throws Exception {
         var content = new Content();
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(content.box));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(content.box));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
         show(MobileOs.IOS, false, skeleton);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var lines = placeholders(skeleton, "line");
             var images = placeholders(skeleton, "image");
             var title = bounds(skeleton, text(content.title));
@@ -78,13 +78,13 @@ public class SkeletonTest {
     @FxTest
     public void loadedRestoresTheContent() throws Exception {
         var content = new Content();
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(content.box));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(content.box));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
         show(MobileOs.ANDROID, false, skeleton);
-        FxTester.runAndWait(() -> assertEquals(5, placeholders(skeleton, null).size()));
-        FxTester.runAndWait(() -> skeleton.setLoading(false));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> assertEquals(5, placeholders(skeleton, null).size()));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(false));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(canvas(skeleton).isVisible());
             assertEquals(List.of(), placeholders(skeleton, null));
             for (Node node : List.of(text(content.title), text(content.body), content.image, content.icon)) {
@@ -93,24 +93,25 @@ public class SkeletonTest {
             }
         });
         // and back, also for text that changed while loaded
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             content.title.setText("A much longer title");
             skeleton.setLoading(true);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(bounds(skeleton, text(content.title)).getWidth(),
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(bounds(skeleton, text(content.title)).getWidth(),
                 placeholders(skeleton, "line").get(0).getWidth(), 0.5));
     }
 
-    // the text a label's skin creates in the CSS pass of the frame its label arrives in
+    // a label creates its text in the first CSS pass after it was added, and that text has to be hidden in the same
+    // frame
     @FxTest
     public void lateTextHiddenInItsFirstFrame() throws Exception {
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(new Content().box));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
         show(MobileOs.IOS, true, skeleton);
         var label = new Label("Arm");
         skeleton.setContent(label);
-        FxTester.advance(Duration.millis(1));
+        FxTestToolkit.advance(Duration.millis(1));
         assertTrue(text(label).getPseudoClassStates().contains(REDACTED));
         assertEquals(0, text(label).getOpacity(), "hidden in the first frame");
     }
@@ -118,90 +119,90 @@ public class SkeletonTest {
     @FxTest
     public void shimmerOnAndroidOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
-            FxTester.runAndWait(() -> skeleton.setLoading(true));
+            var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(new Content().box));
+            FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
             var scene = show(platform, false, skeleton);
-            boolean android = platform == MobileOs.ANDROID;
-            FxTester.runAndWait(() -> assertEquals(android, skeleton.isShimmer(), platform.name()));
+            boolean android = platform.isAndroid();
+            FxTestToolkit.runAndWait(() -> assertEquals(android, skeleton.isShimmer(), platform.name()));
             if (android) {
                 assertTrue(Pulses.countPulses(scene, Duration.millis(300)) > 0, "shimmers");
             } else {
-                // past what the scene's first frames start
-                Pulses.waitForRest(scene);
+                // waits until the activity from the first frames of the scene is over
+                Pulses.waitUntilNoPulses(scene);
             }
-            FxTester.runAndWait(() -> assertEquals(android, skeleton.isSweeping(), platform.name()));
+            FxTestToolkit.runAndWait(() -> assertEquals(android, skeleton.isSweeping(), platform.name()));
         }
     }
 
     // one animation, which stops for a hidden, removed or loaded skeleton and starts again when it shows
     @FxTest
-    public void shimmerRestsWhenNotShown() throws Exception {
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
+    public void shimmerStopsWhenNotShown() throws Exception {
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(new Content().box));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
         var scene = show(MobileOs.ANDROID, false, skeleton);
-        var holder = FxTester.runAndWait(() -> (StackPane) skeleton.getParent());
+        var holder = FxTestToolkit.runAndWait(() -> (StackPane) skeleton.getParent());
         assertTrue(Pulses.countPulses(scene, Duration.millis(300)) > 0, "shimmers");
 
-        FxTester.runAndWait(() -> holder.setVisible(false));
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> holder.setVisible(true));
+        FxTestToolkit.runAndWait(() -> holder.setVisible(false));
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> holder.setVisible(true));
         assertTrue(Pulses.countPulses(scene, Duration.millis(300)) > 0, "again when shown");
 
-        FxTester.runAndWait(() -> holder.getChildren().clear());
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> holder.getChildren().add(skeleton));
+        FxTestToolkit.runAndWait(() -> holder.getChildren().clear());
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> holder.getChildren().add(skeleton));
         assertTrue(Pulses.countPulses(scene, Duration.millis(300)) > 0, "again when back in the scene");
 
-        FxTester.runAndWait(() -> skeleton.setLoading(false));
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> assertFalse(skeleton.isSweeping()));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(false));
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> assertFalse(skeleton.isSweeping()));
     }
 
     @FxTest
-    public void reducedMotionStill() throws Exception {
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(new Content().box));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
+    public void reducedMotionDoesNotSweep() throws Exception {
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(new Content().box));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
         var scene = show(MobileOs.ANDROID, true, skeleton);
-        Pulses.waitForRest(scene);
-        FxTester.runAndWait(() -> {
+        Pulses.waitUntilNoPulses(scene);
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(skeleton.isShimmer());
             assertFalse(skeleton.isSweeping());
             assertEquals(5, placeholders(skeleton, null).size(), "the fills stay");
         });
-        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL));
+        FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL));
         assertTrue(Pulses.countPulses(scene, Duration.millis(300)) > 0, "with motion again");
     }
 
     @FxTest
     public void tapsReachTheContent() throws Exception {
         var content = new Content();
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(content.box));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(content.box));
         var pressed = new ArrayList<Object>();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             content.title.setOnMousePressed(event -> pressed.add(event.getSource()));
             skeleton.setLoading(true);
         });
         var scene = show(MobileOs.ANDROID, true, skeleton);
         for (boolean loading : new boolean[]{true, false}) {
-            FxTester.runAndWait(() -> skeleton.setLoading(loading));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> skeleton.setLoading(loading));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 pressed.clear();
-                var title = Nodes.sceneBounds(content.title);
-                Touch.tap(scene, title.getCenterX(), title.getCenterY());
+                var title = Nodes.getSceneBounds(content.title);
+                FakeTouch.tap(scene, title.getCenterX(), title.getCenterY());
                 assertEquals(List.of(content.title), pressed, loading ? "through the fills" : "loaded");
             });
         }
     }
 
-    // a canvas over the viewport and not the whole list, which keeps its size while it scrolls
+    // the canvas covers only the viewport of a long list, and its size does not change during scrolling
     @FxTest
     public void canvasCoversTheViewportOnly() throws Exception {
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(rows(40)));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
-        var scroll = FxTester.runAndWait(() -> scroll(skeleton));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(rows(40)));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
+        var scroll = FxTestToolkit.runAndWait(() -> scroll(skeleton));
         show(MobileOs.IOS, true, scroll);
-        var size = FxTester.runAndWait(() -> {
+        var size = FxTestToolkit.runAndWait(() -> {
             var viewport = viewport(scroll, skeleton);
             assertTrue(skeleton.getHeight() > 5 * viewport.getHeight(), "a long list");
             assertCovers(skeleton, viewport);
@@ -211,36 +212,36 @@ public class SkeletonTest {
             return new double[]{canvas.getWidth(), canvas.getHeight()};
         });
         for (double value : new double[]{0.13, 0.4, 0.41, 0.77, 1}) {
-            FxTester.runAndWait(() -> scroll.setVvalue(value));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> scroll.setVvalue(value));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertCovers(skeleton, viewport(scroll, skeleton));
                 assertEquals(size[0], canvas(skeleton).getWidth(), "same width at " + value);
                 assertEquals(size[1], canvas(skeleton).getHeight(), "same height at " + value);
             });
         }
-        FxTester.runAndWait(() -> skeleton.setLoading(false));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(0, canvas(skeleton).getWidth() * canvas(skeleton).getHeight(), "released"));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(false));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(0, canvas(skeleton).getWidth() * canvas(skeleton).getHeight(), "released"));
     }
 
-    // what the canvas shows after a scroll, which moves the skeleton without laying it out
+    // scrolling moves the skeleton without a layout, so the canvas has to draw the new area
     @FxTest
     public void fillsFollowAScroll() throws Exception {
-        var skeleton = FxTester.runAndWait(() -> new Skeleton(rows(40)));
-        FxTester.runAndWait(() -> skeleton.setLoading(true));
-        var scroll = FxTester.runAndWait(() -> scroll(skeleton));
+        var skeleton = FxTestToolkit.runAndWait(() -> new Skeleton(rows(40)));
+        FxTestToolkit.runAndWait(() -> skeleton.setLoading(true));
+        var scroll = FxTestToolkit.runAndWait(() -> scroll(skeleton));
         show(MobileOs.IOS, true, scroll);
-        FxTester.runAndWait(() -> scroll.setVvalue(0.5));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> scroll.setVvalue(0.5));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var viewport = viewport(scroll, skeleton);
             var canvas = canvas(skeleton);
             var params = new SnapshotParameters();
             params.setFill(Color.TRANSPARENT);
             var pixels = canvas.snapshot(params, null).getPixelReader();
             int checked = 0;
-            for (Bounds box : skeleton.placeholders()) {
+            for (Bounds box : skeleton.getPlaceholders()) {
                 if (!viewport.contains(box)) {
                     continue;
                 }
@@ -249,7 +250,7 @@ public class SkeletonTest {
                 assertTrue(pixels.getColor((int) x, (int) y).getOpacity() > 0, "filled at " + box + " on " + canvas.getBoundsInParent());
                 // past the end of a line, at its height
                 x = box.getMaxX() + 8 - canvas.getLayoutX();
-                if (x < canvas.getWidth() && skeleton.placeholders().stream().noneMatch(other -> other.contains(box.getMaxX() + 8, box.getCenterY()))) {
+                if (x < canvas.getWidth() && skeleton.getPlaceholders().stream().noneMatch(other -> other.contains(box.getMaxX() + 8, box.getCenterY()))) {
                     assertEquals(0, pixels.getColor((int) x, (int) y).getOpacity(), "clear beside " + box);
                 }
                 checked++;
@@ -265,10 +266,10 @@ public class SkeletonTest {
                 canvas + " covers " + viewport);
     }
 
-    // the scroll pane's viewport in the skeleton's coordinates
+    // the viewport of the scroll pane in the coordinates of the skeleton
     private static Bounds viewport(ScrollPane scroll, Skeleton skeleton) {
         var viewport = scroll.lookup(".viewport");
-        return skeleton.sceneToLocal(Nodes.sceneBounds(viewport));
+        return skeleton.sceneToLocal(Nodes.getSceneBounds(viewport));
     }
 
     private static ScrollPane scroll(Skeleton skeleton) {
@@ -286,21 +287,21 @@ public class SkeletonTest {
     }
 
     private static Scene show(MobileOs platform, boolean reducedMotion, Node content) throws Exception {
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var themed = new Scene(new MobileRoot(new StackPane(content)));
             themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return themed;
         }, 393, 600);
-        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, reducedMotion ? MobileTheme.Animations.REDUCED
+        FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, reducedMotion ? MobileTheme.Animations.REDUCED
                 : MobileTheme.Animations.FULL));
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return scene;
     }
 
     // the drawn fills of lines or images, all for null
     private static List<Bounds> placeholders(Skeleton skeleton, String kind) {
-        var all = skeleton.placeholders();
-        int lines = skeleton.lineCount();
+        var all = skeleton.getPlaceholders();
+        int lines = skeleton.getLineCount();
         return kind == null ? all : "line".equals(kind) ? all.subList(0, lines) : all.subList(lines, all.size());
     }
 
@@ -313,10 +314,10 @@ public class SkeletonTest {
     }
 
     private static Bounds bounds(Skeleton skeleton, Node node) {
-        return skeleton.sceneToLocal(Nodes.sceneBounds(node));
+        return skeleton.sceneToLocal(Nodes.getSceneBounds(node));
     }
 
-    // a row of a list as an app fills it with placeholder data while it loads
+    // a typical row with placeholder data
     private static final class Content {
 
         Content() {

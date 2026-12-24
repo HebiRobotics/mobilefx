@@ -1,6 +1,6 @@
-// Android natives of MobileCamera, linked into the image. The camera, its recorder, and the preview
-// view are handled in Dalvik (DalvikCamera in the dalvik directory). DalvikCamera's camera thread calls back into
-// the image per frame sent to the recorder.
+// Android natives of MobileCamera, linked into the image. The camera, the recorder, and the preview view are handled in
+// Dalvik (DalvikCamera.java). The camera thread of DalvikCamera calls back into the image for every frame that was sent
+// to the recorder.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -22,7 +22,7 @@ static OnStill onStill;
 
 static jclass dalvikCameraClass; // a global ref in Dalvik
 
-// Dalvik's JNIEnv for a call of DalvikCamera.<method>, NULL if there is none
+// The JNIEnv of Dalvik for a call of DalvikCamera.<method>, or NULL if there is none
 static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
     return mobile_platform_find_dalvik(CAMERA_CLASS, &dalvikCameraClass, method, signature, id, attached);
 }
@@ -33,8 +33,8 @@ int mobile_camera_is_available(void) {
             "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
-// Called by MobileCamera.startPreview. The camera runs in the activity in front.
-// 0 without one makes startPreview return false, which a missing Dalvik does not
+// Called by MobileCamera.startPreview. The camera runs in the activity in front. Returns 0 without an activity, which
+// makes startPreview return false. A missing Dalvik returns 1
 int mobile_camera_start(OnStarted startedUpcall, OnFrame frameUpcall, OnFailed failedUpcall, OnStill stillUpcall) {
     onStarted = startedUpcall;
     onFrame = frameUpcall;
@@ -58,8 +58,8 @@ void mobile_camera_stop(void) {
 
 // Called by MobileCamera.getPreview: the id of a new preview view, 0 without
 // Dalvik
-int mobile_camera_preview(void) {
-    return mobile_platform_call_dalvik_int(CAMERA_CLASS, &dalvikCameraClass, "preview", "()I");
+int mobile_camera_create_preview(void) {
+    return mobile_platform_call_dalvik_int(CAMERA_CLASS, &dalvikCameraClass, "createPreview", "()I");
 }
 
 // Called by MobileCamera.setPreviewFill
@@ -67,8 +67,8 @@ void mobile_camera_set_preview_fill(int fill) {
     mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "setPreviewFill", "(Z)V", (jboolean) fill);
 }
 
-// Called by MobileCamera.startRecording. 0 without a running camera makes
-// the image report INTERNAL, which a missing Dalvik does not
+// Called by MobileCamera.startRecording. Returns 0 without a running camera. The image reports this as INTERNAL.
+// A missing Dalvik returns 1, so it is not reported
 int mobile_camera_start_recording(char *path, int fps, int audio) {
     int attached;
     jmethodID id;
@@ -90,14 +90,14 @@ void mobile_camera_stop_recording(void) {
     mobile_platform_call_dalvik(CAMERA_CLASS, &dalvikCameraClass, "stopRecording", "()V");
 }
 
-// Called by MobileCamera.takeStill. 0 without Dalvik or without a running
-// camera makes the image report it, otherwise nativeStill answers
+// Called by MobileCamera.takePicture. Returns 0 without Dalvik or without a running camera, which makes the future fail.
+// Otherwise nativeStill answers
 int mobile_camera_take_still(char *path, long long request) {
     return mobile_platform_call_dalvik_boolean(CAMERA_CLASS, &dalvikCameraClass, "takeStill", "(Ljava/lang/String;J)Z",
             path, (jlong) request);
 }
 
-// Called by Dalvik on its camera thread, so env is Dalvik's
+// Called by Dalvik on its camera thread, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeStarted(
         JNIEnv *env, jclass type, jint width, jint height, jint fps, jint rotation, jboolean audio) {
     void *thread = mobile_platform_thread();

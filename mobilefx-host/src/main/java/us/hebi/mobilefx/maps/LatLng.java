@@ -3,9 +3,10 @@ package us.hebi.mobilefx.maps;
 import java.util.Objects;
 
 /**
- * A point on the map in degrees, Google's LatLng and MapKit's CLLocationCoordinate2D. North and east are positive.
- * The latitude is clamped to -90 to 90 and the longitude wrapped to -180 to 180, as in Google's. NaN and infinity
- * are refused.
+ * A point on the map with a latitude and a longitude in degrees. North and east are positive. The latitude is clamped
+ * to -90 to 90, and the longitude is wrapped to -180 to 180. NaN and infinity throw an IllegalArgumentException.
+ * <p>
+ * Similar to LatLng in Google Maps and CLLocationCoordinate2D in MapKit.
  *
  * @author Florian Enner
  * @since 22 Nov 2026

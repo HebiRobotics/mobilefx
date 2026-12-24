@@ -9,10 +9,10 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 
 /**
- * Pulses JavaFX once per frame of the display, from the Choreographer of FxActivity. Monocle has no vsync
- * timer, so quantum would pulse from a 60 Hz timer and again after each frame it renders. On a 120 Hz display
- * those pulses alternate 4 and 12 ms apart and move animations in uneven steps. With a refresh period, quantum
- * takes the system's vsync, starts its timer without a period, and sends no pulses of its own.
+ * Pulses JavaFX once per frame of the display, using the Choreographer of Android through DalvikVsync. Monocle has no
+ * vsync timer, so quantum would pulse from a 60 Hz timer and again after each frame that it renders. On a 120 Hz
+ * display these pulses alternate between 4 and 12 ms apart and move animations in uneven steps. If there is a refresh
+ * period, quantum uses the vsync of the system, starts its timer without a period, and sends no additional pulses.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -20,7 +20,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 @Platforms(Platform.ANDROID.class)
 final class AndroidVsync {
 
-    // From quantum's timer, under its lock
+    // Called by the timer of quantum, under its lock
     static void start(Runnable pulse) {
         AndroidVsync.pulse = pulse;
         resume();
@@ -29,14 +29,14 @@ final class AndroidVsync {
     static void pause() {
         if (running) {
             running = false;
-            frames(0);
+            setPulsesEnabled(0);
         }
     }
 
     static void resume() {
         if (!running && pulse != null) {
             running = true;
-            frames(1);
+            setPulsesEnabled(1);
         }
     }
 
@@ -45,9 +45,9 @@ final class AndroidVsync {
         pulse = null;
     }
 
-    // From FxActivity's Choreographer, on the main thread
+    // Called by DalvikVsync on the main thread, once per frame of the display
     @CEntryPoint(name = "mobilefx_host_vsync")
-    static void vsync(IsolateThread thread) {
+    static void onVsync(IsolateThread thread) {
         Runnable next = pulse;
         if (next != null) {
             next.run();
@@ -55,8 +55,8 @@ final class AndroidVsync {
     }
 
     // mobilefx_host.c
-    @CFunction("mobilefx_host_frames")
-    private static native void frames(int on);
+    @CFunction("mobilefx_host_set_pulses_enabled")
+    private static native void setPulsesEnabled(int on);
 
     private AndroidVsync() {
     }
@@ -70,7 +70,7 @@ final class AndroidVsync {
 @TargetClass(className = "com.sun.glass.ui.monocle.MonocleApplication")
 final class Target_com_sun_glass_ui_monocle_MonocleApplication {
 
-    // Quantum only asks whether it is 0, as with the fixed period of iOS glass
+    // Quantum only checks whether it is 0. Glass on iOS returns a fixed period as well
     @Substitute
     double staticScreen_getVideoRefreshPeriod() {
         return 1000.0 / 60;

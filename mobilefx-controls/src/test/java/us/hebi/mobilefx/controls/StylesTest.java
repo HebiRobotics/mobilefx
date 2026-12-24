@@ -13,9 +13,9 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Every {@link Styles} class has a rule in both compiled themes, read as text, but grouped, which only iOS draws
- * and the library reads on both (Page.isGrouped), and vibrant, which only Android draws, and toggleStyleClass adds and
- * removes
+ * Every {@link Styles} class has a rule in both compiled themes, which are read as text. The exceptions are grouped and
+ * vibrant. Only iOS draws grouped, but the library reads it on both platforms (Page.isGrouped). Only Android draws
+ * vibrant. Also checks that toggleStyleClass adds and removes a class.
  *
  * @author Florian Enner
  * @since 13 Nov 2026

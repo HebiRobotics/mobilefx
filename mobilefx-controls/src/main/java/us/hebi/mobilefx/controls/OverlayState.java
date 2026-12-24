@@ -7,8 +7,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import java.util.function.BooleanSupplier;
 
 /**
- * The showing property and the onShown, onDismissed, and onHidden handlers of an overlay. The overlay's public
- * accessors delegate here
+ * Holds the showing property and the onShown, onDismissed, and onHidden handlers of an overlay. The public accessors of
+ * the overlay use this class.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -35,8 +35,8 @@ final class OverlayState {
         }
     }
 
-    // the user closed it, reported by onDismissed once it has gone
-    void dismissed() {
+    // the user has closed the overlay, so onDismissed runs once it is gone
+    void markDismissed() {
         dismissed = true;
     }
 
@@ -53,7 +53,8 @@ final class OverlayState {
         runAfterHidden();
     }
 
-    // the action of hideThen, also when a new sheet took over the content, which is not a hide for the app
+    // Runs the action of hideThen. This is also called directly if a new sheet takes over the content. This does not
+    // count as hidden for the app.
     void runAfterHidden() {
         var then = afterHidden;
         afterHidden = null;
@@ -63,10 +64,10 @@ final class OverlayState {
     }
 
     /**
-     * Closes the overlay and runs the action once it has gone, as a tapped row of a native sheet does. Runs it at once
-     * without motion, and when the overlay stays, such as a docked sheet.
+     * Closes the overlay and runs the action once it is gone, like a tapped row in a native sheet. The action runs
+     * immediately if animations are off, or if the overlay stays open, such as a docked sheet.
      */
-    void hideThen(LayerEntry overlay, Runnable action) {
+    void hideThen(BackClosable overlay, Runnable action) {
         if (overlay == null || !overlay.isShowing()) {
             action.run();
             return;

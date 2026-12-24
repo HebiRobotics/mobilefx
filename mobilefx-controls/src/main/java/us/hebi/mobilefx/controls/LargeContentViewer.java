@@ -9,10 +9,14 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 /**
- * UIKit's Large Content Viewer of a tab bar item, from {@link LargeContentPress}. It shows the tab's icon at a fixed
- * size above its name in Title 1, on a fixed square in the middle of the root. It sits on the root's tooltip layer,
- * which takes no touch. It fades in from a little smaller and out to smaller still. Under Reduce Motion it only
- * fades, and without motion it appears and disappears at once.
+ * Shows the icon and the name of a tab in a large square in the middle of the root, for {@link LargeContentPress}. The
+ * icon and the square have a fixed size, and the name uses the text style Title 1. The viewer is on the tooltip layer
+ * of the root and does not take any touches.
+ * <p>
+ * It fades in while it grows a little, and fades out while it shrinks. With Reduce Motion it only fades, and without
+ * motion it appears and disappears immediately.
+ * <p>
+ * Similar to the Large Content Viewer of a tab bar item in UIKit.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -27,7 +31,7 @@ final class LargeContentViewer extends Region {
         getChildren().add(card);
         motion.setOnFinished(event -> {
             if (leaving) {
-                leave();
+                remove();
             }
         });
     }
@@ -47,7 +51,7 @@ final class LargeContentViewer extends Region {
         play(1, 1, Motion.LARGE_CONTENT_IN);
     }
 
-    // the tab under the finger, in place without motion
+    // changes the tab in place, without an animation
     void setTab(Shell.Tab tab) {
         if (tab == this.tab) {
             return;
@@ -80,12 +84,12 @@ final class LargeContentViewer extends Region {
 
     private void play(double opacity, double scale, Duration duration) {
         motion.stop();
-        if (!Motion.isOn(this)) {
+        if (!Motion.isAnimated(this)) {
             card.setOpacity(opacity);
             card.setScaleX(scale);
             card.setScaleY(scale);
             if (leaving) {
-                leave();
+                remove();
             }
             return;
         }
@@ -96,7 +100,7 @@ final class LargeContentViewer extends Region {
         motion.playFromStart();
     }
 
-    private void leave() {
+    private void remove() {
         leaving = false;
         tab = null;
         MobileRoot.of(this).hide(MobileRoot.Layer.TOOLTIP, this);
@@ -115,7 +119,7 @@ final class LargeContentViewer extends Region {
     private Shell.Tab tab;
     private boolean leaving;
 
-    // 214 pt of 220 as it starts to fade in, 209 pt as it has faded out
+    // the size is 214 pt of 220 pt as it starts to fade in, and 209 pt once it has faded out
     private static final double IN_FROM = 0.97;
     private static final double OUT_TO = 0.95;
 

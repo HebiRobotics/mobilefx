@@ -1,10 +1,12 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * A finger as the system sampled it: when and where it went down and moved, and when it lifted. JavaFX's mouse events
- * have no time, have whole pixels on Android, and have one place where the system took several. An app on the phones
- * passes the platform's samples to {@link MobileTheme.Host#setSystemTouch}. The controls take the speed a finger lifts
- * with from them.
+ * The samples of a finger as recorded by the system: when and where it went down, when and where it moved, and when it
+ * lifted. The controls use them to compute the speed of the finger at the release.
+ * <p>
+ * The mouse events of JavaFX are not enough for this. They have no timestamps, only whole pixels on Android, and only
+ * one position if the system recorded several. An app on a phone passes the samples of the system to
+ * {@link SystemServices#setSystemTouchSamples}.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -12,8 +14,8 @@ package us.hebi.mobilefx.controls;
 public final class TouchSamples {
 
     /**
-     * Keeps the arrays. The times are on the system's clock for touches, which is not System.nanoTime's, so only their
-     * differences count.
+     * Creates the samples of a touch without copying the arrays. The times use the clock that the system has for
+     * touches. This is a different clock than System.nanoTime, so only the differences are meaningful.
      *
      * @param liftNanos when the finger lifted, 0 while it is down
      * @param nanos     when each sample was taken, oldest first, at least the last tenth of a second
@@ -25,11 +27,11 @@ public final class TouchSamples {
     }
 
     /**
-     * Samples of a touch, possibly one taken away by the system. When the system takes a resting finger away, a stock
-     * ListView still selects the pressed row.
+     * Creates the samples of a touch that may have been taken away by the system. If the system takes away a finger
+     * that is at rest, a stock ListView still selects the pressed row.
      *
      * @param canceled whether the system took the finger away, such as for a home swipe or a call. JavaFX reports
-     *                 that as a release. The release then fires {@link Gestures#CANCELED} at the pressed node first
+     *                 this as a release. The release then fires {@link Gestures#CANCELED} at the pressed node first.
      */
     public TouchSamples(long liftNanos, boolean canceled, long[] nanos, double[] x, double[] y) {
         if (x.length != nanos.length || y.length != nanos.length) {

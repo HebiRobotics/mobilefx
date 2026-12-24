@@ -20,7 +20,7 @@ import java.util.function.DoubleConsumer;
 import static us.hebi.mobilefx.controls.Nodes.setShown;
 
 /**
- * The Live Charts' PID mode: the position loop's response with its gains, target, and plant
+ * The PID mode of the Live Charts, which shows how the position loop responds to the gains, the target, and the plant
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -36,12 +36,12 @@ final class PidMode extends ChartMode {
         chart.getRenderers().setAll(renderer);
         chart.getPlotArea().setTriggerDistance(0);
         response.setContent(chart);
-        // the chart alone, without the line of an empty title above it
+        // only the chart, without the empty title line above it
         response.getTitleLabel().setManaged(false);
         card = new ListGroup(null, header, response);
 
         chart.getStyleClass().add("pid-chart");
-        // in landscape the chart takes the height beside the controls, which scroll on their own
+        // in landscape the chart takes the full height beside the controls, which scroll separately
         VBox.setVgrow(chart, Priority.ALWAYS);
         VBox.setVgrow(response, Priority.ALWAYS);
         VBox.setVgrow(response.getParent(), Priority.ALWAYS);
@@ -61,17 +61,17 @@ final class PidMode extends ChartMode {
             loadPreview();
         });
         var target = new ListGroup("Target",
-                ListItem.slider("Setpoint", setpoint, PidMode::oneDecimal),
+                ListItem.slider("Setpoint", setpoint, PidMode::formatOneDecimal),
                 ListItem.toggle("Auto flip", autoFlip));
         var gains = new ListGroup("PID gains",
-                slider("Kp", 0, 100, 5, simulation::setKp),
-                slider("Ki", 0, 50, 0, simulation::setKi),
-                slider("Kd", 0, 10, 0, simulation::setKd),
+                createSliderRow("Kp", 0, 100, 5, simulation::setKp),
+                createSliderRow("Ki", 0, 50, 0, simulation::setKi),
+                createSliderRow("Kd", 0, 10, 0, simulation::setKd),
                 ListItem.toggle("i Clamp", iClamp));
         var system = new ListGroup("System",
-                slider("Mass", 0.01, 1, 0.5, simulation::setMass),
-                slider("Damping", 0, 5, 1, simulation::setDamping),
-                slider("Stiffness", 0, 20, 0, simulation::setStiffness));
+                createSliderRow("Mass", 0.01, 1, 0.5, simulation::setMass),
+                createSliderRow("Damping", 0, 5, 1, simulation::setDamping),
+                createSliderRow("Stiffness", 0, 20, 0, simulation::setStiffness));
         groups = new ListGroup[]{gains, target, system};
         segments.setMaxWidth(Double.MAX_VALUE);
         segments.setSelectedIndex(0);
@@ -79,7 +79,7 @@ final class PidMode extends ChartMode {
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
             setControls(groups[index.intValue()]);
         });
-        // a finished run in the chart from the start, which Start replaces
+        // Opens with a finished run in the chart. Start replaces it
         loadPreview();
     }
 
@@ -118,7 +118,7 @@ final class PidMode extends ChartMode {
                 if (start < 0) {
                     start = now;
                 }
-                data.sample((now - start) / 1e9);
+                data.advanceTo((now - start) / 1e9);
                 setpoint.setValue(data.getSimulation().getTarget());
             }
 
@@ -148,7 +148,7 @@ final class PidMode extends ChartMode {
         return setpoint;
     }
 
-    // a finished run of the settings in the chart while stopped
+    // shows a finished run of the current settings while the simulation is stopped
     private void loadPreview() {
         if (timer != null) {
             return;
@@ -156,22 +156,23 @@ final class PidMode extends ChartMode {
         data.loadPreview();
     }
 
-    // a settings row whose slider sets the simulation's value, from the start, and redraws its run while stopped
-    private ListItem slider(String title, double min, double max, double value, DoubleConsumer setter) {
+    // A row with a slider for a value of the simulation, which also sets the initial value. While the simulation is
+    // stopped, a change redraws the finished run.
+    private ListItem createSliderRow(String title, double min, double max, double value, DoubleConsumer setter) {
         var slider = new Slider(min, max, value);
         setter.accept(value);
         slider.valueProperty().addListener((obs, old, now) -> {
             setter.accept(now.doubleValue());
             loadPreview();
         });
-        return ListItem.slider(title, slider, max <= 1 ? PidMode::twoDecimals : PidMode::oneDecimal);
+        return ListItem.slider(title, slider, max <= 1 ? PidMode::formatTwoDecimals : PidMode::formatOneDecimal);
     }
 
-    private static String oneDecimal(double value) {
+    private static String formatOneDecimal(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
 
-    private static String twoDecimals(double value) {
+    private static String formatTwoDecimals(double value) {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 

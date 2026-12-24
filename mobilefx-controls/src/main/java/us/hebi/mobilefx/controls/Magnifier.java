@@ -14,12 +14,15 @@ import javafx.scene.transform.Translate;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The lens over the text under a finger, on the magnifier layer of the control's {@link MobileRoot}, while
- * {@link TextTouch} shows it. On iOS it is UIKit's loupe, which rises out of the line. On Android it is the platform's
- * Magnifier. The lens has the style class "text-magnifier", the pseudo-class "handle" over a dragged handle, and the
- * parts "highlight" and "caret". It draws the text again, larger, with its selection and caret, so a move of the finger
- * moves that text and nothing is rendered twice. It takes no touch, and there is none without a root. A root has one
- * lens ({@link Lens}), drawn and placed by the control under the finger.
+ * The lens above the text under a finger, which {@link TextTouch} shows. On iOS it is the loupe of UIKit, which rises
+ * out of the line. On Android it is the Magnifier of the platform.
+ * <p>
+ * The lens draws the text again in a larger size, together with the selection and the caret. When the finger moves,
+ * only this copy moves, so nothing is rendered twice.
+ * <p>
+ * Each {@link MobileRoot} has a single {@link Lens} on the magnifier layer. The control under the finger draws and
+ * places it. Without a root there is no lens. The lens has the style class "text-magnifier", the pseudo-class "handle"
+ * while the finger drags a handle, and the parts "highlight" and "caret". It ignores touches.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -27,7 +30,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 final class Magnifier {
 
     /**
-     * @param text the skin's, which has the control's text as shown, such as a password's dots
+     * @param text the text node of the skin, which has the text as it is shown, such as the dots of a password
      */
     Magnifier(TextInputControl control, Text text) {
         this.control = control;
@@ -35,18 +38,18 @@ final class Magnifier {
     }
 
     /**
-     * @param line   [control px] the point of the text in the lens's middle, on the middle of its line
-     * @param at     [control px] the lens's middle sideways and its lower edge, above which the theme lifts it. That is
-     *               the top of the line for UIKit's, and its middle for Android's
-     * @param handle over a dragged handle
-     * @param grows  out of the line point as UIKit's, where the scene allows motion ({@link Motion#isOn})
+     * @param line   [control px] the point of the text that is in the middle of the lens, on the middle of the line
+     * @param at     [control px] the horizontal middle and the lower edge of the lens, before the theme moves it up.
+     *               This is the top of the line for UIKit, and the middle of the line for Android
+     * @param handle whether the finger drags a handle
+     * @param grows  whether it grows out of the line as in UIKit, if the scene allows motion ({@link Motion#isAnimated})
      */
     void show(Point2D line, Point2D at, boolean handle, boolean grows) {
         var root = MobileRoot.of(control);
         if (root == null) {
             return;
         }
-        var shared = root.magnifier();
+        var shared = root.getMagnifier();
         boolean appears = lens != shared;
         if (appears) {
             hide();
@@ -68,21 +71,21 @@ final class Magnifier {
         if (!appears) {
             return;
         }
-        if (grows && Motion.isOn(control)) {
-            rise.set(0);
-            growth.set(START);
-            rise.animateTo(Motion.IOS_MAGNIFIER_RISE, 1);
-            growth.animateTo(Motion.IOS_MAGNIFIER, 1, START_VELOCITY);
+        if (grows && Motion.isAnimated(control)) {
+            rise.setValue(0);
+            growth.setValue(START);
+            rise.animateTo(1, Motion.IOS_MAGNIFIER_RISE);
+            growth.animateTo(1, Motion.IOS_MAGNIFIER, START_VELOCITY);
             rise.play();
             growth.play();
         } else {
-            rise.set(1);
-            growth.set(1);
+            rise.setValue(1);
+            growth.setValue(1);
         }
     }
 
-    // the line under the lens and its place, from the text as it was laid out in this pulse
-    private void afterLayout() {
+    // places the lens and the line in it, for the text as it was laid out in this pulse
+    private void onAfterLayout() {
         if (!placing || lens == null) {
             return;
         }
@@ -97,7 +100,7 @@ final class Magnifier {
         lens.shown.setY(-inText.getY());
         Point2D onLayer = layer.sceneToLocal(control.localToScene(at));
         x = Math.max(0, Math.min(onLayer.getX() - width / 2, layer.getWidth() - width));
-        // below the status bar, as Android's Magnifier stays inside the window's insets
+        // below the status bar, similar to Magnifier in Android, which stays inside the window insets
         double top = layer.sceneToLocal(0, MobileTheme.getSafeArea(control).getTop()).getY() - pane.getTranslateY();
         y = Math.max(top, onLayer.getY() - height);
         start = layer.sceneToLocal(lineInScene);
@@ -114,13 +117,13 @@ final class Magnifier {
         }
     }
 
-    // the skin's current text, in the same coordinates
+    // the current text of the skin, in the same coordinates
     private void draw() {
         var copy = lens.copy;
         copy.setText(text.getText());
         copy.setFont(text.getFont());
         copy.setFill(text.getFill());
-        // TextFieldSkin places its text by them
+        // TextFieldSkin places the text with x and y
         copy.setX(text.getX());
         copy.setY(text.getY());
         copy.setTextOrigin(text.getTextOrigin());
@@ -128,8 +131,8 @@ final class Magnifier {
         copy.setWrappingWidth(text.getWrappingWidth());
         copy.setTextAlignment(text.getTextAlignment());
         copy.setLineSpacing(text.getLineSpacing());
-        // a collapsed selection's range in the text is an inline prediction (PredictionPaint), which the lens leaves
-        // out
+        // if nothing is selected, the selection range of the text is an inline prediction (PredictionPainter). The lens
+        // leaves it out
         boolean selected = control.getSelection().getLength() > 0;
         copy.setSelectionStart(selected ? text.getSelectionStart() : -1);
         copy.setSelectionEnd(selected ? text.getSelectionEnd() : -1);
@@ -142,7 +145,7 @@ final class Magnifier {
         lens.caret.getElements().setAll(ranged || copy.getCaretShape() == null ? NONE : copy.getCaretShape());
     }
 
-    // from its middle on the line point up to its place, wider than its width for a while
+    // moves the lens from the point of the line up to its place, for a while wider than the final width
     private void place() {
         if (lens == null) {
             return;
@@ -158,8 +161,9 @@ final class Magnifier {
     }
 
     /**
-     * The nodes of the lens on the magnifier layer of a {@link MobileRoot}, one for all its text controls. The control
-     * under the finger draws and places it. It stays on the layer and is hidden while no control shows it.
+     * The nodes of the lens on the magnifier layer of a {@link MobileRoot}, shared by all text controls. The control
+     * under the finger draws and places the lens. The nodes stay on the layer, and are hidden while no control uses
+     * them.
      */
     static final class Lens {
 
@@ -176,15 +180,15 @@ final class Magnifier {
             content.setClip(clip);
             pane.getChildren().add(content);
             pane.setVisible(false);
-            layer.children().add(pane);
+            layer.getNodes().add(pane);
             LayoutHooks.install(pane, null, () -> {
                 if (owner != null) {
-                    owner.afterLayout();
+                    owner.onAfterLayout();
                 }
             });
         }
 
-        // the text's window at the lens's size, which the layer gives it
+        // the layer sets the size of the lens, and the visible part of the text gets the same size
         private void sizeContent() {
             double width = pane.getWidth();
             double height = pane.getHeight();
@@ -212,7 +216,7 @@ final class Magnifier {
         final Path highlight = new Path();
         final Text copy = new Text();
         final Path caret = new Path();
-        // the lens's middle, and the point of the text on it
+        // the middle of the lens, and the point of the text that is shown there
         private final Translate middle = new Translate();
         final Translate shown = new Translate();
         // the control that shows it, else null
@@ -222,23 +226,24 @@ final class Magnifier {
 
     private final TextInputControl control;
     private final Text text;
-    // the way up and the height, and the width, also for the tests
+    // rise moves the lens up and grows the height, growth grows the width. Package-private for the tests.
     final SpringTransition rise = new SpringTransition(0.001, value -> place());
     final SpringTransition growth = new SpringTransition(0.001, value -> place());
-    // the root's while this control shows it, else null
+    // the lens of the root while this control uses it, or null
     private Lens lens;
-    // [control px] the line point in the lens's middle and the lens's place, see show
+    // [control px] the point of the line in the middle of the lens, and the place of the lens, see show
     private Point2D line = Point2D.ZERO;
     private Point2D at = Point2D.ZERO;
     private boolean placing;
-    // [layer px] the lens at its full size, before the theme's gap, and the line point it rises from
+    // [layer px] the place and the full size of the lens before the gap of the theme, and the point of the line where
+    // it starts
     private double x, y, width, height;
     private Point2D start = Point2D.ZERO;
 
     private static final PseudoClass HANDLE = PseudoClass.getPseudoClass("handle");
     private static final PathElement[] NONE = {};
-    // UIKit's loupe of iOS 27 first shows on the line at about a quarter of its size, its width growing by 3.5 sizes
-    // a second. It is opaque after about 100 ms, where Motion.IOS_MAGNIFIER_RISE has it at 0.55
+    // The loupe of iOS 27 starts on the line at about a quarter of the full size, and the width grows by 3.5 sizes a
+    // second. It is opaque after about 100 ms, where Motion.IOS_MAGNIFIER_RISE is at 0.55.
     private static final double START = 0.25;
     private static final double START_VELOCITY = 3.5;
     private static final double OPAQUE = 0.45;

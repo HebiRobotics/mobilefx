@@ -8,9 +8,12 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * ProgressIndicator as UIActivityIndicatorView: eight spokes (style class "spoke") whose brightness
- * steps round once a second. UIKit has no determinate one, so a known progress fills a ring (an arc
- * "indicator" over a full "track") clockwise from the top, as the App Store's download button.
+ * Shows an indeterminate ProgressIndicator as eight spokes ("spoke"). The brightest spoke moves around once per second.
+ * A known progress is an arc ("indicator") that fills a ring ("track") clockwise from the top.
+ * <p>
+ * Similar to UIActivityIndicatorView in UIKit. UIKit has no determinate indicator, so the ring looks like the download
+ * button of the App Store.
+ * <p>
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -27,7 +30,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
+        // When the skin changes, Control keeps the parts of the old skin. This replaces them.
         getChildren().setAll(track, indicator);
         for (int i = 0; i < spokes.length; i++) {
             spokes[i] = new Region();
@@ -59,15 +62,15 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
     }
 
     /**
-     * The spoke that is brightest, 0 at the top, clockwise
+     * The index of the brightest spoke, starting with 0 at the top and going clockwise
      */
     int getHead() {
-        return loop.isRunning() && shown == spokes.length ? (int) (loop.fraction() * spokes.length) % spokes.length : 0;
+        return loop.isRunning() && shown == spokes.length ? (int) (loop.getFraction() * spokes.length) % spokes.length : 0;
     }
 
     /**
-     * Shows only the first spokes from the top, which then stand still, as UIRefreshControl's appear one by one
-     * with the pull
+     * Shows only the first spokes from the top, which then stand still. UIRefreshControl also shows the spokes one by
+     * one while pulling.
      *
      * @param fraction of the spokes, 1 for all of them
      */
@@ -75,12 +78,12 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
         int count = (int) (Math.clamp(fraction, 0, 1) * spokes.length);
         if (count != shown) {
             shown = count;
-            place();
+            placeParts();
         }
     }
 
     @Override
-    void place() {
+    void placeParts() {
         var control = getSkinnable();
         double x = control.snappedLeftInset();
         double y = control.snappedTopInset();
@@ -106,12 +109,12 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
         }
     }
 
-    // each from the edge toward the middle, the head opaque and the ones behind it fading
+    // each spoke points from the edge toward the middle. The head is opaque, and the spokes behind it fade out.
     private void placeSpokes(double centerX, double centerY, double radius, int head) {
         for (int i = 0; i < spokes.length; i++) {
             var spoke = spokes[i];
-            double spokeWidth = Skins.width(spoke);
-            double spokeLength = Skins.height(spoke);
+            double spokeWidth = Skins.computeWidth(spoke);
+            double spokeLength = Skins.computeHeight(spoke);
             double angle = 360.0 * i / spokes.length;
             double distance = radius - spokeLength / 2;
             double middleX = centerX + distance * Math.sin(Math.toRadians(angle));
@@ -138,7 +141,7 @@ public class CupertinoProgressIndicatorSkin extends ProgressSkin<ProgressIndicat
     private final Region[] spokes = new Region[8];
     private int shown = spokes.length;
 
-    // of the spoke the head reaches next, with the ones behind the head in between. Not measured
+    // the opacity of the spoke that the head reaches next, which is the last one behind the head. Not measured.
     private static final double MIN_OPACITY = 0.3;
 
 }

@@ -15,9 +15,11 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 
 /**
- * MobileAudio's microphone on the desktop, a TargetDataLine of javax.sound. Called with MobileAudio's lock.
- * While a recording runs, only its reads read the line, and they keep a copy of their frames. read drains
- * that copy instead of the line, as the phones' audio thread fills two rings.
+ * The microphone of MobileAudio on the desktop, a TargetDataLine of javax.sound. All calls except isAvailable
+ * need the lock of MobileAudio.
+ * <p>
+ * While a recording runs, only recordRead reads from the line. It also keeps a copy of the frames, and read returns the
+ * frames of that copy. This matches the phones, where the audio thread fills two rings.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -33,7 +35,7 @@ final class DesktopAudioLine {
     }
 
     /**
-     * @return [Hz] the line's sample rate, 0 when none opened
+     * @return [Hz] the sample rate of the line, 0 if no line could be opened
      */
     static int start(int sampleRate, int channels) {
         stop();
@@ -78,7 +80,7 @@ final class DesktopAudioLine {
         if (recording) {
             return 0;
         }
-        long nanos = queuedNanos(channels);
+        long nanos = getQueuedNanos(channels);
         int read = read(line, bytes, into, frames, channels);
         if (read > 0) {
             readNanos = nanos;
@@ -86,7 +88,7 @@ final class DesktopAudioLine {
         return read;
     }
 
-    // The recording's: from now on only recordRead reads the line
+    // Starts a recording. From now on only recordRead reads the line
     static void recordBegin() {
         recording = true;
         if (teed == null) {
@@ -94,17 +96,17 @@ final class DesktopAudioLine {
         }
     }
 
-    // read reads the line again once it drained the copy
+    // read uses the line again once it returned all frames of the copy
     static void recordEnd() {
         recording = false;
     }
 
-    // The recording's read of the line. read gets its frames as well, as far as the copy has room
+    // Reads the line for the recording and copies the frames for read, as far as the copy has room
     static int recordRead(ShortBuffer into, int frames, int channels) {
         if (line == null) {
             return 0;
         }
-        long nanos = queuedNanos(channels);
+        long nanos = getQueuedNanos(channels);
         int read = read(line, bytes, into, frames, channels);
         if (read > 0) {
             if (teed.position() == 0) {
@@ -116,18 +118,18 @@ final class DesktopAudioLine {
         return read;
     }
 
-    // The capture time of the line's oldest queued frame
-    private static long queuedNanos(int channels) {
+    // The capture time of the oldest frame that is queued in the line
+    private static long getQueuedNanos(int channels) {
         int queued = line.available() / (channels * Short.BYTES);
         return MobilePlatform.clockNanos() - Math.round(queued * 1E9 / line.getFormat().getSampleRate());
     }
 
     // The capture time of the first frame of the last read that returned frames, as far as the queue shows
-    static long readNanos() {
+    static long getReadNanos() {
         return readNanos;
     }
 
-    // The whole frames the line has, up to frames, at the buffer's position without moving it
+    // Reads the available whole frames of the line, up to this number, without moving the position of the buffer
     static int read(TargetDataLine line, byte[] bytes, ShortBuffer into, int frames, int channels) {
         int frameBytes = channels * Short.BYTES;
         int count = Math.min(frames, Math.min(line.available(), bytes.length) / frameBytes);
@@ -142,19 +144,19 @@ final class DesktopAudioLine {
     private DesktopAudioLine() {
     }
 
-    // AudioSystem's lines, a fake's in tests
-    interface Lines {
+    // The lines of AudioSystem. Tests use a fake
+    interface LineFactory {
 
         TargetDataLine get(javax.sound.sampled.AudioFormat format) throws LineUnavailableException;
 
     }
 
-    static Lines lines = AudioSystem::getTargetDataLine;
+    static LineFactory lines = AudioSystem::getTargetDataLine;
 
-    // Never set by the desktop's line, which does not report when it ends. Set by a test's restart until the next start
+    // Never set by the line of the desktop, which does not report when it ends. Tests set it to trigger a restart
     static volatile boolean interrupted;
 
-    // Samples, as in the phones' rings
+    // Number of samples, the same as in the rings of the phones
     private static final int TEED_SAMPLES = 65536;
     private static TargetDataLine line;
     private static byte[] bytes;

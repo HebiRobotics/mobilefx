@@ -13,14 +13,15 @@ import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 
 /**
- * The smallest MobileFX app: a counter on a page of a shell with a reset in its app bar's menu, in the theme of the phone it runs on.
+ * The smallest MobileFX app. It shows a page with a counter in a shell, and a menu in the app bar resets the counter.
+ * The theme matches the phone that the app runs on.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
  */
 public class HelloFx implements MobileApplication {
 
-    // the native image's main class, the host launches it by name
+    // the main class of the native image, which the host launches by name
     public static void main(String[] args) {
         MobileFxLauncher.launch(new HelloFx(), args);
     }

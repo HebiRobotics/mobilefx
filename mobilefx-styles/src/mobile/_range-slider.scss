@@ -1,7 +1,8 @@
-// RangeSlider: Material 3's range slider on Android, 4 x 44 dp handles that narrow while pressed with a
-// gap to the tracks, stop dots at both ends, and the value over a pressed handle of a snapping slider. Two
-// UISlider thumbs over one track on iOS, as the stock slider. The colors are -color-range-slider-track,
-// -active, -thumb, -thumb-border and -stop.
+// RangeSlider. On Android it is the range slider of Material 3. It has 4 x 44 dp handles that get narrower while
+// pressed, a gap between the handles and the tracks, stop dots at both ends, and the value above a pressed handle if
+// the slider snaps. On iOS it has two thumbs of UISlider on one track, like the stock slider. The colors are
+// -color-range-slider-track, -color-range-slider-active, -color-range-slider-thumb, -color-range-slider-thumb-border,
+// and -color-range-slider-stop.
 @use "type" as *;
 @use "shape";
 
@@ -10,7 +11,7 @@
 $ios: platform.$ios;
 $target: platform.$min-target;
 $track-size: 8px !default;
-// the outer ends of the inactive tracks, and the ends at the thumbs
+// the outer ends of the inactive tracks, and the ends next to the thumbs
 $track-radius: shape.$radius-full !default;
 $track-radius-inner: 0 !default;
 $thumb-width: 26px !default;
@@ -19,13 +20,13 @@ $thumb-width-pressed: $thumb-width !default;
 $thumb-radius: shape.$radius-full !default;
 $thumb-border-width: 0 !default;
 $thumb-effect: none !default;
-// between a thumb's edge and the tracks, negative runs the tracks under the thumb
+// between the edge of a thumb and the tracks. With a negative value the tracks go below the thumb.
 $track-gap: 0 !default;
 $stop-size: 0 !default;
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
-// UISlider's white thumb with a border by default, Material's handle is in the primary color
+// the default is the white thumb of UISlider with a border, the handle in Material has the primary color
 $color-track: -color-slider-track !default;
 $color-thumb: #ffffff !default;
 $color-thumb-border: -color-outline-variant !default;
@@ -82,7 +83,7 @@ $color-thumb-border: -color-outline-variant !default;
     }
   }
 
-  // the value indicator of a discrete slider, in inverse colors
+  // the value indicator of a discrete slider in inverse colors
   > .value-indicator {
     visibility: hidden;
     -fx-min-width: $value-indicator-width;
@@ -97,7 +98,7 @@ $color-thumb-border: -color-outline-variant !default;
     }
   }
 
-  // as UISlider, faded to 0.5
+  // faded to 0.5 like UISlider
   @if $ios {
     &:disabled {
       -fx-opacity: 0.5;
@@ -106,7 +107,7 @@ $color-thumb-border: -color-outline-variant !default;
 }
 
 @if $ios {
-  // UISlider: only a thumb moves the value
+  // like UISlider, only dragging a thumb changes the value
   .range-slider {
     -mobile-tap-to-value: false;
   }
@@ -115,9 +116,10 @@ $color-thumb-border: -color-outline-variant !default;
     visibility: visible;
   }
 
-  // Compose's disabled slider (androidx 0fdef378, Slider.kt:1723-1749 with SliderTokens.kt:55-71): the active track and
-  // the stops on the inactive ones in onSurface at 0.38, the inactive tracks at 0.12, the handles at 0.38 composited
-  // over the surface, and the tracks too, as their uneven corners draw as bands only when opaque (docs/performance.md)
+  // A disabled slider in Compose (androidx 0fdef378, Slider.kt:1723-1749 with SliderTokens.kt:55-71). The active track
+  // and the stops on the inactive tracks are onSurface at 0.38, the inactive tracks are at 0.12, and the handles are
+  // at 0.38 composited over the surface. The tracks are composited as well, because their uneven corners can only be
+  // drawn as bands if they are opaque (docs/performance.md).
   .range-slider:disabled {
     -color-range-slider-track: -color-container-disabled-opaque;
     -color-range-slider-active: -color-content-disabled-opaque;

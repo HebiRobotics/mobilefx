@@ -12,8 +12,9 @@ import us.hebi.mobile.location.MobileLocation.LocationListener;
 import java.util.Locale;
 
 /**
- * MobileLocation: asks for the permission, starts and stops the fixes, and shows the last one with the thread it came
- * on and the count. The fixes stop when the page leaves the scene.
+ * Shows the calls of {@code MobileLocation}. It asks for the permission, and starts and stops the location updates. The
+ * label shows the last fix, the number of fixes, and the thread of the callback. The updates stop when the page leaves
+ * the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -24,25 +25,25 @@ class LocationPage extends VBox {
         super(24);
         Button ask = new Button("Ask for location");
         ask.setOnAction(event -> MobileLocation.requestPermission().thenAcceptAsync(
-                status -> say("location " + status), Platform::runLater));
+                status -> showResult("location " + status), Platform::runLater));
         Button start = new Button("Start location");
         start.setOnAction(event -> {
             count = 0;
-            MobileLocation.removeListener(shown);
-            MobileLocation.addListener(shown, Platform::runLater);
-            say(MobileLocation.start() ? "location started" : "location not started, enabled " + MobileLocation.isEnabled()
+            MobileLocation.removeLocationListener(shown);
+            MobileLocation.addLocationListener(shown, Platform::runLater);
+            showResult(MobileLocation.start() ? "location started" : "location not started, enabled " + MobileLocation.isEnabled()
                     + ", permission " + MobileLocation.checkPermission());
         });
         Button stop = new Button("Stop location");
         stop.setOnAction(event -> {
             stop();
-            say("location stopped after " + count + " fixes");
+            showResult("location stopped after " + count + " fixes");
         });
         Button fail = new Button("Throwing listener");
         fail.setOnAction(event -> {
-            MobileLocation.removeListener(throwing);
-            MobileLocation.addListener(throwing, Runnable::run);
-            say(MobileLocation.start() ? "location started with a listener that throws" : "location not started");
+            MobileLocation.removeLocationListener(throwing);
+            MobileLocation.addLocationListener(throwing, Runnable::run);
+            showResult(MobileLocation.start() ? "location started with a listener that throws" : "location not started");
         });
 
         said.setWrapText(true);
@@ -58,11 +59,11 @@ class LocationPage extends VBox {
 
     private void stop() {
         MobileLocation.stop();
-        MobileLocation.removeListener(shown);
-        MobileLocation.removeListener(throwing);
+        MobileLocation.removeLocationListener(shown);
+        MobileLocation.removeLocationListener(throwing);
     }
 
-    // The FX thread
+    // runs on the FX thread
     private void onLocation(Location fix) {
         String text = String.format(Locale.ROOT, "fix %.5f %.5f, altitude %.1f m, ellipsoidal %.1f m, accuracy %.1f m "
                         + "and %.1f m, %.2f m/s course %.0f deg, %.1f s old, utc %tT, thread %s",
@@ -71,10 +72,10 @@ class LocationPage extends VBox {
                 (System.currentTimeMillis() - fix.getUtcMillis()) * 1E-3, fix.getUtcMillis(), Thread.currentThread().getName());
         long gapMillis = lastNanos == 0 ? 0 : (fix.getClockNanos() - lastNanos) / 1_000_000;
         lastNanos = fix.getClockNanos();
-        say(++count + " " + text + ", " + gapMillis + " ms after the one before");
+        showResult(++count + " " + text + ", " + gapMillis + " ms after the one before");
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

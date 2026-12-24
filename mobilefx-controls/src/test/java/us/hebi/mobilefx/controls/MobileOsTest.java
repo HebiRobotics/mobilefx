@@ -6,7 +6,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop plays Android unless told otherwise, a phone is always itself
+ * The desktop simulates Android unless told otherwise, and a phone always reports itself
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -14,13 +14,13 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MobileOsTest {
 
     @FxTest
-    public void desktopPlaysAPhone() {
+    public void desktopSimulatesAPhone() {
         withProperties(null, null, () -> {
             assertEquals(MobileOs.DESKTOP, MobileOs.current());
-            assertEquals(MobileOs.ANDROID, MobileOs.family());
+            assertEquals(MobileOs.ANDROID, MobileOs.getDefaultPlatform());
         });
-        withProperties(null, "ios", () -> assertEquals(MobileOs.IOS, MobileOs.family()));
-        withProperties("android", "ios", () -> assertEquals(MobileOs.ANDROID, MobileOs.family(), "only the desktop is overridable"));
+        withProperties(null, "ios", () -> assertEquals(MobileOs.IOS, MobileOs.getDefaultPlatform()));
+        withProperties("android", "ios", () -> assertEquals(MobileOs.ANDROID, MobileOs.getDefaultPlatform(), "only the desktop is overridable"));
         withProperties("ios", null, () -> assertEquals(MobileOs.IOS, MobileOs.current()));
     }
 

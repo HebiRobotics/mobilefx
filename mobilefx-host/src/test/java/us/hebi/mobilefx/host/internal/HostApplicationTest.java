@@ -32,11 +32,11 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Escape is the system back on the desktop. It runs the app's back instead of the Escape handling of the root and the
- * shell, but not for a press that a focused control took. On the desktop mobilefx.safeArea takes a preset or four edges.
- * The Android stage covers the screen from its first layout and is never laid out at the scene's preferred size. A
- * phone's scene keeps the screen size after a snapshot. Kiosk mode stays full screen without a cursor. The app gets
- * state changes only after it was active, or from the start when it starts active.
+ * Escape is the system back on the desktop. It runs the back of the app instead of the Escape handling of the root and
+ * the shell, but not for a press that a focused control handled. On the desktop mobilefx.safeArea takes a preset or
+ * four edges. The Android stage covers the screen from its first layout and is never laid out at the preferred size of
+ * the scene. On a phone the scene keeps the screen size after a snapshot. Kiosk mode stays full screen without a
+ * cursor. The app gets state changes only after it was active, or from the start when it starts active.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -57,7 +57,7 @@ public class HostApplicationTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         HostApplication.app = null;
         HostApplication.wasActive = false;
         onFx(() -> {
@@ -94,7 +94,7 @@ public class HostApplicationTest {
             };
             var reached = new ArrayList<String>();
             root.getScene().addEventFilter(KeyEvent.KEY_RELEASED, event -> reached.add(event.getCode().getName()));
-            new HostApplication().escapeGoesBack(stage, root);
+            new HostApplication().goBackOnEscape(stage, root);
 
             press(field, KeyCode.ESCAPE);
             assertEquals(List.of("back"), backs, "from a field that leaves Escape alone");
@@ -113,21 +113,21 @@ public class HostApplicationTest {
 
     @Test
     public void parsesTheSafeArea() {
-        assertEquals(new Insets(59, 0, 34, 0), HostApplication.safeArea("iphone"));
-        assertEquals(new Insets(124 / 3.25, 0, 137 / 3.25, 0), HostApplication.safeArea("android-tall"));
-        assertEquals(new Insets(24, 0, 48.5, 0), HostApplication.safeArea("24, 0,48.5,0"));
-        assertNull(HostApplication.safeArea(null));
-        assertNull(HostApplication.safeArea(""));
-        var unknown = assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("pixel"));
+        assertEquals(new Insets(59, 0, 34, 0), HostApplication.parseSafeArea("iphone"));
+        assertEquals(new Insets(124 / 3.25, 0, 137 / 3.25, 0), HostApplication.parseSafeArea("android-tall"));
+        assertEquals(new Insets(24, 0, 48.5, 0), HostApplication.parseSafeArea("24, 0,48.5,0"));
+        assertNull(HostApplication.parseSafeArea(null));
+        assertNull(HostApplication.parseSafeArea(""));
+        var unknown = assertThrows(IllegalArgumentException.class, () -> HostApplication.parseSafeArea("pixel"));
         assertTrue(unknown.getMessage().contains("iphone, android-tall or top,right,bottom,left"), unknown.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34"));
-        assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34,a"));
+        assertThrows(IllegalArgumentException.class, () -> HostApplication.parseSafeArea("59,0,34"));
+        assertThrows(IllegalArgumentException.class, () -> HostApplication.parseSafeArea("59,0,34,a"));
     }
 
     @Test
     public void androidStageCoversTheScreenBeforeItShows() {
         List<Double> widths = onFx(() -> {
-            // the sampler's preferred size on the S20
+            // the preferred size of the sampler on the S20
             var content = new Region();
             content.setPrefSize(660, 2762);
             var root = new MobileRoot(content);
@@ -148,7 +148,7 @@ public class HostApplicationTest {
         onFx(() -> {
             var screen = new Rectangle2D(0, 0, 393, 852);
             assertEquals(new Dimension2D(1280, 901), sizeAfterSnapshot(new Scene(new MobileRoot()), screen), "a scene without a size does not");
-            assertEquals(new Dimension2D(393, 852), sizeAfterSnapshot(HostApplication.screenScene(new MobileRoot(), screen), screen));
+            assertEquals(new Dimension2D(393, 852), sizeAfterSnapshot(HostApplication.createScreenScene(new MobileRoot(), screen), screen));
             return null;
         });
     }
@@ -174,10 +174,10 @@ public class HostApplicationTest {
 
     @Test
     public void kioskStaysFullScreenWithoutACursor() {
-        assertFalse(HostApplication.kiosk(), "off without the property");
+        assertFalse(HostApplication.isKiosk(), "off without the property");
         onFx(() -> {
             show(new VBox());
-            HostApplication.kiosk(stage);
+            HostApplication.enterKiosk(stage);
             assertTrue(stage.isFullScreen());
             assertEquals(KeyCombination.NO_MATCH, stage.getFullScreenExitKeyCombination(), "no exit key");
             assertEquals("", stage.getFullScreenExitHint());
@@ -195,38 +195,38 @@ public class HostApplicationTest {
             }
 
             @Override
-            public void foreground() {
-                calls.add("foreground");
+            public void onForeground() {
+                calls.add("onForeground");
             }
 
             @Override
-            public void active() {
-                calls.add("active");
+            public void onActive() {
+                calls.add("onActive");
             }
 
             @Override
-            public void inactive() {
-                calls.add("inactive");
+            public void onInactive() {
+                calls.add("onInactive");
             }
 
             @Override
-            public void background() {
-                calls.add("background");
+            public void onBackground() {
+                calls.add("onBackground");
             }
         };
         // iOS starts in the background and launches JavaFX once the scene comes to the foreground
-        HostApplication.changed(AppState.BACKGROUND, AppState.INACTIVE);
-        HostApplication.changed(AppState.INACTIVE, AppState.ACTIVE);
+        HostApplication.notifyApp(AppState.BACKGROUND, AppState.INACTIVE);
+        HostApplication.notifyApp(AppState.INACTIVE, AppState.ACTIVE);
         assertEquals(List.of(), calls, "the start");
 
-        HostApplication.changed(AppState.ACTIVE, AppState.INACTIVE);
-        HostApplication.changed(AppState.INACTIVE, AppState.BACKGROUND);
-        HostApplication.changed(AppState.BACKGROUND, AppState.ACTIVE);
-        assertEquals(List.of("inactive", "background", "foreground", "active"), calls);
+        HostApplication.notifyApp(AppState.ACTIVE, AppState.INACTIVE);
+        HostApplication.notifyApp(AppState.INACTIVE, AppState.BACKGROUND);
+        HostApplication.notifyApp(AppState.BACKGROUND, AppState.ACTIVE);
+        assertEquals(List.of("onInactive", "onBackground", "onForeground", "onActive"), calls);
     }
 
     @Test
-    public void appThatStartsActiveHearsTheFirstChange() {
+    public void appThatStartsActiveGetsTheFirstChange() {
         var calls = new ArrayList<String>();
         HostApplication.app = new MobileApplication() {
             @Override
@@ -234,18 +234,18 @@ public class HostApplicationTest {
             }
 
             @Override
-            public void inactive() {
-                calls.add("inactive");
+            public void onInactive() {
+                calls.add("onInactive");
             }
         };
         // the desktop starts active, without a change to it
         try {
             onFx(() -> {
-                HostApplication.forward(new MobileRoot());
+                HostApplication.addHostListeners(new MobileRoot());
                 return null;
             });
-            HostApplication.changed(AppState.ACTIVE, AppState.INACTIVE);
-            assertEquals(List.of("inactive"), calls);
+            HostApplication.notifyApp(AppState.ACTIVE, AppState.INACTIVE);
+            assertEquals(List.of("onInactive"), calls);
         } finally {
             onFx(() -> {
                 MobileFx.setBackHandler(null);
@@ -254,10 +254,11 @@ public class HostApplicationTest {
         }
     }
 
-    // the app's Escape on the stage for tests of the host's package, HostApplication.app goes back to null after
+    // Sets up Escape as the back of the app, for tests outside of this package. They set HostApplication.app back to
+    // null afterwards
     public static void escapeGoesBack(MobileApplication app, Stage stage, MobileRoot root) {
         HostApplication.app = app;
-        new HostApplication().escapeGoesBack(stage, root);
+        new HostApplication().goBackOnEscape(stage, root);
     }
 
     public static void press(Node target, KeyCode key) {

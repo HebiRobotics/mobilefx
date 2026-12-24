@@ -11,7 +11,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,9 +19,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The list beside its detail at the expanded width, each pane with its own bar, and the detail pushed onto the stack
- * narrower: the bars that stay in their panes, the moves of the detail across the width, the order of back, the
- * detail's own stack in its pane, the safe area and the drawer button of both bars, and the large title that collapses per pane
+ * The list is beside its detail at the expanded width, and each pane has a separate bar. On narrower screens the detail
+ * is pushed onto the stack. The tests cover the bars in their panes, how the detail moves when the width changes, the
+ * order of back, the stack in the detail pane, the safe area and the drawer button of both bars, and the large title
+ * that collapses per pane.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -30,13 +31,13 @@ public class ListDetailPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
-    // Android's search field and actions, and the contextual color, end at the list's pane
+    // on Android the search field, the actions, and the contextual color end at the list pane
     @FxTest
     public void androidListBarStaysInItsPane() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var bar = list.getTopAppBar();
             bar.setSearch(new SearchBar());
@@ -52,29 +53,29 @@ public class ListDetailPageTest {
             split.showDetail(detail);
             layOut(shell, 1000);
 
-            var pane = Nodes.sceneBounds(paneOf(list));
+            var pane = Nodes.getSceneBounds(paneOf(list));
             assertEquals(ListDetailPage.LIST_WIDTH, pane.getWidth());
-            assertEquals(Nodes.sceneBounds(shell.lookup(".rail")).getMaxX(), pane.getMinX(), "beside the rail");
-            assertTrue(Nodes.sceneBounds(bar.getSearch()).getMaxX() <= pane.getMaxX(), "search field " + Nodes.sceneBounds(bar.getSearch()));
-            assertTrue(Nodes.sceneBounds(bar.lookup(".actions")).getMaxX() <= pane.getMaxX(), "actions");
-            assertEquals(pane.getMaxX(), Nodes.sceneBounds(bar).getMaxX());
+            assertEquals(Nodes.getSceneBounds(shell.lookup(".rail")).getMaxX(), pane.getMinX(), "beside the rail");
+            assertTrue(Nodes.getSceneBounds(bar.getSearch()).getMaxX() <= pane.getMaxX(), "search field " + Nodes.getSceneBounds(bar.getSearch()));
+            assertTrue(Nodes.getSceneBounds(bar.lookup(".actions")).getMaxX() <= pane.getMaxX(), "actions");
+            assertEquals(pane.getMaxX(), Nodes.getSceneBounds(bar).getMaxX());
             assertNotNull(shell.lookup(".rail").lookup(".fab"), "the list's FAB on the rail");
-            var divider = Nodes.sceneBounds(shell.lookup(".list-detail-divider"));
+            var divider = Nodes.getSceneBounds(shell.lookup(".list-detail-divider"));
             assertEquals(1, divider.getWidth());
-            assertEquals(divider.getMaxX(), Nodes.sceneBounds(paneOf(detail)).getMinX());
+            assertEquals(divider.getMaxX(), Nodes.getSceneBounds(paneOf(detail)).getMinX());
 
             bar.setContextual(true);
             layOut(shell, 1000);
-            assertTrue(Nodes.sceneBounds(bar).getMaxX() <= pane.getMaxX(), "contextual color");
+            assertTrue(Nodes.getSceneBounds(bar).getMaxX() <= pane.getMaxX(), "contextual color");
             assertFalse(detail.getTopAppBar().getPseudoClassStates().contains(PseudoClass.getPseudoClass("contextual")));
-            assertTrue(Nodes.sceneBounds(detail.getTopAppBar()).getMinX() > pane.getMaxX());
+            assertTrue(Nodes.getSceneBounds(detail.getTopAppBar()).getMinX() > pane.getMaxX());
         });
     }
 
-    // the list's two-row large title and the detail's small one, each in its own pane
+    // the two-row large title of the list and the small title of the detail, each in the matching pane
     @FxTest
     public void iosTitlesInTheirPanes() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
             var detail = new ScrollPage("Module", TopAppBar.TitleSize.SMALL);
             var split = new ListDetailPage(list, new CountingPage(""));
@@ -82,30 +83,31 @@ public class ListDetailPageTest {
             split.showDetail(detail);
             layOut(shell, 1000);
 
-            var listPane = Nodes.sceneBounds(paneOf(list));
-            var detailPane = Nodes.sceneBounds(paneOf(detail));
-            var large = Nodes.sceneBounds(list.getTopAppBar().getLargeTitle());
+            var listPane = Nodes.getSceneBounds(paneOf(list));
+            var detailPane = Nodes.getSceneBounds(paneOf(detail));
+            var large = Nodes.getSceneBounds(list.getTopAppBar().getLargeTitle());
             assertTrue(large.getMinX() >= listPane.getMinX() && large.getMaxX() <= listPane.getMaxX(), "large title " + large);
-            var title = Nodes.sceneBounds(detail.getTopAppBar().lookup(".title"));
+            var title = Nodes.getSceneBounds(detail.getTopAppBar().lookup(".title"));
             assertTrue(title.getMinX() >= detailPane.getMinX(), "detail title " + title);
             assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centered in its pane");
-            // the detail's small title in a row below the iPad's tab bar at the top, the list's large one below its bar
-            var row = Nodes.sceneBounds(list.getTopAppBar()).getHeight();
-            assertEquals(2 * row, Nodes.sceneBounds(detail.getTopAppBar()).getHeight(), "the title's row");
-            assertEquals(Nodes.sceneBounds(detail.getTopAppBar()).getMinY() + row, title.getMinY(), "the title in it");
-            assertTrue(large.getMinY() >= Nodes.sceneBounds(list.getTopAppBar()).getMaxY(), "below the list's bar");
+            // The small title of the detail is in a row below the tab bar at the top of the iPad. The large title of
+            // the list is below the bar of the list.
+            var row = Nodes.getSceneBounds(list.getTopAppBar()).getHeight();
+            assertEquals(2 * row, Nodes.getSceneBounds(detail.getTopAppBar()).getHeight(), "the title's row");
+            assertEquals(Nodes.getSceneBounds(detail.getTopAppBar()).getMinY() + row, title.getMinY(), "the title in it");
+            assertTrue(large.getMinY() >= Nodes.getSceneBounds(list.getTopAppBar()).getMaxY(), "below the list's bar");
 
             // no tab bar at the bottom for the scrollers to run on under
-            assertEquals(0, split.getContentInset());
-            assertEquals(0, Page.contentInset(list.scroll));
-            assertEquals(0, Page.contentInset(detail.scroll));
+            assertEquals(0, split.getBottomContentInset());
+            assertEquals(0, Page.getScrollerInset(list.scroll));
+            assertEquals(0, Page.getScrollerInset(detail.scroll));
         });
     }
 
     @FxTest
     public void compactPushesTheDetail() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var list = new CountingPage("Devices");
                 var split = new ListDetailPage(list, new CountingPage(""));
                 var shell = shell(platform, split, 393);
@@ -113,10 +115,10 @@ public class ListDetailPageTest {
                 split.showDetail(detail);
                 assertSame(detail, shell.getCurrentPage(), platform.name());
                 assertSame(detail, split.getDetail());
-                assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+                assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
                 assertEquals(1, list.hides, "the list under it");
 
-                // a second detail takes the first one's place
+                // a second detail replaces the first one
                 var other = new CountingPage("Other");
                 split.showDetail(other);
                 assertSame(other, shell.getCurrentPage());
@@ -140,7 +142,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void listAndPlaceholderHaveTheShell() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(list, placeholder);
@@ -160,27 +162,28 @@ public class ListDetailPageTest {
         });
     }
 
-    // a pushed detail that swaps for its sibling, e.g. the next module, stays the page's detail and moves into the pane
+    // a detail that is replaced by a sibling, e.g. the next module, is still the detail of the page and moves into the
+    // pane
     @FxTest
     public void siblingStaysTheDetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 393);
             split.showDetail(new CountingPage("First"));
             var second = new CountingPage("Second");
-            shell.replace(second, true);
+            shell.replace(second, Shell.SlideDirection.NEXT);
             assertSame(second, split.getDetail(), "by the shell's replace");
             var third = new CountingPage("Third");
-            split.showDetail(third, true);
+            split.showDetail(third, Shell.SlideDirection.NEXT);
             assertSame(third, shell.getCurrentPage(), "by showDetail as a replace");
             assertSame(third, split.getDetail());
-            assertTrue(third.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(third.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
 
             layOut(shell, 1000);
             assertSame(split, shell.getCurrentPage());
             assertSame(third, split.getDetail());
             var fourth = new CountingPage("Fourth");
-            split.showDetail(fourth, false);
+            split.showDetail(fourth, Shell.SlideDirection.PREVIOUS);
             assertSame(split, shell.getCurrentPage(), "in its pane");
             assertNotNull(fourth.getTopAppBar().getScene());
             assertNull(third.getTopAppBar().getScene());
@@ -189,7 +192,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void widthMovesTheDetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(list, placeholder);
@@ -201,17 +204,17 @@ public class ListDetailPageTest {
             layOut(shell, 1000);
             assertSame(split, shell.getCurrentPage());
             assertSame(detail, split.getDetail());
-            assertNull(detail.getTopAppBar().getNavigation(), "no back button beside the list");
+            assertNull(detail.getTopAppBar().getNavigationIcon(), "no back button beside the list");
             assertNotNull(detail.getTopAppBar().getScene());
             assertNotNull(list.getTopAppBar().getScene());
             assertEquals(2, detail.shows, "shown once in its pane");
             assertEquals(2, list.shows, "beside it");
             assertEquals(0, placeholder.shows);
 
-            // MEDIUM is narrow as COMPACT
+            // MEDIUM shows one pane like COMPACT
             layOut(shell, 700);
             assertSame(detail, shell.getCurrentPage());
-            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
             assertNull(list.getTopAppBar().getScene());
             assertEquals(3, detail.shows);
             assertEquals(2, list.hides);
@@ -224,7 +227,7 @@ public class ListDetailPageTest {
     // a phone in landscape
     @FxTest
     public void tiledFromMedium() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             split.setTiledFrom(Shell.WidthClass.MEDIUM);
             var shell = shell(MobileOs.ANDROID, split, 700);
@@ -232,7 +235,7 @@ public class ListDetailPageTest {
             split.showDetail(detail);
             assertSame(split, shell.getCurrentPage(), "in its pane");
             assertNotNull(detail.getTopAppBar().getScene());
-            assertNull(detail.getTopAppBar().getNavigation());
+            assertNull(detail.getTopAppBar().getNavigationIcon());
 
             layOut(shell, 393);
             assertSame(detail, shell.getCurrentPage(), "pushed at COMPACT");
@@ -247,7 +250,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void tiledFollowsTheWidth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 852);
             var seen = new ArrayList<Boolean>();
@@ -263,7 +266,7 @@ public class ListDetailPageTest {
     // the iPad splits from 770 pt, so an upright iPad mini at 744 pt shows one pane. Android splits from EXPANDED
     @FxTest
     public void iosTilesFromTheSplitWidth() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 744);
             var detail = new CountingPage("Module");
@@ -296,7 +299,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void placeholderWithoutContent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new Page(null));
             shell(MobileOs.IOS, split, 852);
@@ -307,7 +310,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void placeholderWithoutContentTakesChromeChanges() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var errors = new ArrayList<Throwable>();
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
@@ -317,7 +320,7 @@ public class ListDetailPageTest {
                 var split = new ListDetailPage(new CountingPage("Devices"), placeholder);
                 var shell = shell(MobileOs.IOS, split, 852);
                 assertTrue(split.isTiled());
-                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 34, 0)));
+                SystemServices.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 34, 0)));
                 layOut(shell, 852);
                 placeholder.setTopAppBarTransparent(true);
                 layOut(shell, 852);
@@ -326,7 +329,7 @@ public class ListDetailPageTest {
                 layOut(shell, 852);
                 assertNotNull(placeholder.getFab().getParent(), "the FAB shows over the empty pane");
             } finally {
-                MobileTheme.Host.setSystemSafeArea(null);
+                SystemServices.setSystemSafeArea(null);
                 thread.setUncaughtExceptionHandler(previous);
             }
             assertEquals(List.of(), errors, "no exception on the FX thread");
@@ -336,7 +339,7 @@ public class ListDetailPageTest {
     // a large phone in landscape is EXPANDED
     @FxTest
     public void neverTiledWithoutTiledFrom() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 852);
             var detail = new CountingPage("Module");
@@ -345,13 +348,13 @@ public class ListDetailPageTest {
 
             split.setTiledFrom(null);
             assertSame(detail, shell.getCurrentPage(), "pushed");
-            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
         });
     }
 
     @FxTest
     public void tiledFromMovesTheDetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 700);
@@ -362,13 +365,13 @@ public class ListDetailPageTest {
             split.setTiledFrom(Shell.WidthClass.MEDIUM);
             assertSame(split, shell.getCurrentPage(), "into the pane");
             assertSame(detail, split.getDetail());
-            assertNull(detail.getTopAppBar().getNavigation(), "no back button beside the list");
+            assertNull(detail.getTopAppBar().getNavigationIcon(), "no back button beside the list");
             assertNotNull(list.getTopAppBar().getScene());
             assertEquals(2, detail.shows, "shown once in its pane");
 
             split.setTiledFrom(Shell.WidthClass.EXPANDED);
             assertSame(detail, shell.getCurrentPage(), "pushed again");
-            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
             assertNull(list.getTopAppBar().getScene());
             assertEquals(3, detail.shows);
             assertTrue(shell.back());
@@ -379,7 +382,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void tiledReplacedDetailIsRemoved() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             shell(MobileOs.ANDROID, split, 1000);
             var first = new CountingPage("First");
@@ -396,7 +399,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void panesAreRemovedWithTheShell() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
@@ -411,7 +414,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void stackedDetailIsRemovedOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 393);
             var detail = new CountingPage("Module");
@@ -419,14 +422,14 @@ public class ListDetailPageTest {
             assertSame(detail, shell.getCurrentPage());
             assertEquals(0, detail.removed);
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(1, detail.removed);
         });
     }
 
     @FxTest
     public void placeholderWithoutADetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(new CountingPage("Devices"), placeholder);
             var shell = shell(MobileOs.IOS, split, 1000);
@@ -451,7 +454,7 @@ public class ListDetailPageTest {
     // the detail, the list, the detail beside the list, then the shell
     @FxTest
     public void wideBackOrder() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var root = new CountingPage("Root");
             var shell = new Shell();
@@ -478,11 +481,11 @@ public class ListDetailPageTest {
         });
     }
 
-    // a step of a flow in the detail's pane stays in that pane, as in UISplitViewController's secondary navigation
-    // controller
+    // a step of a flow in the detail pane stays in that pane, same as in the secondary navigation controller of a
+    // UISplitViewController
     @FxTest
     public void tiledPushAndReplaceStayInThePane() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 1000);
@@ -497,19 +500,19 @@ public class ListDetailPageTest {
             assertNull(detail.getTopAppBar().getScene());
             assertNotNull(list.getTopAppBar().getScene(), "beside the list");
             assertSame(shell, code.getShell());
-            assertTrue(code.getTopAppBar().getNavigation().getStyleClass().contains("back-button"), "the pane's back");
-            assertNull(detail.getTopAppBar().getNavigation());
+            assertTrue(code.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"), "the pane's back");
+            assertNull(detail.getTopAppBar().getNavigationIcon());
             assertEquals(1, code.shows);
             assertEquals(1, detail.hides);
 
             var done = new CountingPage("Done");
-            shell.replace(done, true);
+            shell.replace(done, Shell.SlideDirection.NEXT);
             assertSame(split, shell.getCurrentPage());
             assertNotNull(done.getTopAppBar().getScene());
             assertNull(code.getTopAppBar().getScene());
             assertNull(code.getShell(), "swapped out");
             assertEquals(1, code.hides);
-            assertTrue(done.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(done.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
 
             assertTrue(shell.back());
             assertSame(split, shell.getCurrentPage());
@@ -523,16 +526,16 @@ public class ListDetailPageTest {
             // with nothing pushed in the pane a replace swaps the detail itself
             split.showDetail(detail);
             var other = new CountingPage("Other");
-            shell.replace(other, true);
+            shell.replace(other, Shell.SlideDirection.NEXT);
             assertSame(other, split.getDetail());
-            assertNull(other.getTopAppBar().getNavigation());
+            assertNull(other.getTopAppBar().getNavigationIcon());
         });
     }
 
     // pop removes what push added on the pane, first its top page, then the detail, and only then the list-detail page
     @FxTest
     public void tiledPopLeavesThePaneWithoutAsking() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = new CountingPage("Root");
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, root);
@@ -561,10 +564,10 @@ public class ListDetailPageTest {
         });
     }
 
-    // as on the stack, a page that comes into the detail's pane shows once its content is in the scene
+    // a page that comes into the detail pane shows once its content is in the scene, same as on the stack
     @FxTest
     public void paneShowsItsPageInTheScene() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 1000);
             var detail = new CountingPage("Module");
@@ -583,7 +586,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void showDetailAndPopToRootClearThePane() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             var detail = new CountingPage("Module");
@@ -612,7 +615,7 @@ public class ListDetailPageTest {
     // a tap on the selected row again goes back to its detail
     @FxTest
     public void showDetailOfTheDetailPopsThePane() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             var detail = new CountingPage("Module");
@@ -632,14 +635,14 @@ public class ListDetailPageTest {
 
     @FxTest
     public void replaceWithThePanesTopKeepsItsShell() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 1000);
             split.showDetail(new CountingPage("Email"));
             var code = new CountingPage("Code");
             shell.push(code);
 
-            shell.replace(code, true);
+            shell.replace(code, Shell.SlideDirection.NEXT);
             assertSame(shell, code.getShell());
             assertNotNull(code.getTopAppBar().getScene());
         });
@@ -648,7 +651,7 @@ public class ListDetailPageTest {
     // a list-detail page that leaves the stack takes the pages pushed in its pane with it, its detail stays
     @FxTest
     public void poppedSplitLeavesItsPaneEmpty() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = new CountingPage("Root");
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, root);
@@ -670,10 +673,11 @@ public class ListDetailPageTest {
         });
     }
 
-    // the pages pushed in the pane are removed once, in the pane or from the tab's stack, never when a width change moves them
+    // Pages pushed in the pane are removed exactly once, no matter if they leave the pane or the stack of the tab. A
+    // width change only moves them and does not remove them.
     @FxTest
     public void panePagesAreRemovedOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             var detail = new CountingPage("Module");
@@ -691,7 +695,7 @@ public class ListDetailPageTest {
             layOut(shell, 393);
             assertSame(second, shell.getCurrentPage());
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(1, second.removed, "from the tab's stack");
             assertEquals(0, detail.removed);
 
@@ -700,7 +704,7 @@ public class ListDetailPageTest {
             shell.push(third);
             layOut(shell, 393);
             shell.popToRoot();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(1, third.removed);
             assertEquals(1, detail.removed, "moved under the page and popped without a view");
         });
@@ -709,7 +713,7 @@ public class ListDetailPageTest {
     // a page that leaves the pane is removed once its view left the scene, as one that leaves the stack
     @FxTest
     public void panePagesAreRemovedOutOfTheScene() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             var detail = new CountingPage("Module");
@@ -727,26 +731,27 @@ public class ListDetailPageTest {
         });
     }
 
-    // a swap for the page the pane already shows keeps it, as a push of it does
+    // replacing the page that the pane already shows with itself keeps the page, like pushing it again
     @FxTest
     public void replaceWithThePaneTopKeepsIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             split.showDetail(new CountingPage("Module"));
             var pushed = new CountingPage("Pushed");
             shell.push(pushed);
-            shell.replace(pushed, true);
+            shell.replace(pushed, Shell.SlideDirection.NEXT);
             assertEquals(0, pushed.removed);
             assertNotNull(pushed.getShell());
             assertNotNull(pushed.getContent().getScene());
         });
     }
 
-    // a detail the width moved under a pushed page is removed with the shell, though it never got a view on the stack
+    // A detail that a width change moved below a pushed page never got a view on the stack. It still has to be removed
+    // together with the shell.
     @FxTest
     public void movedDetailIsRemovedWithTheShell() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
             var detail = new CountingPage("Module");
@@ -762,7 +767,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void widthMovesThePaneStack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 1000);
@@ -773,13 +778,13 @@ public class ListDetailPageTest {
 
             layOut(shell, 393);
             assertSame(pushed, shell.getCurrentPage(), "onto the tab's stack");
-            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
             assertNull(list.getTopAppBar().getScene());
             assertEquals(2, pushed.shows);
             assertTrue(shell.back());
             assertSame(detail, shell.getCurrentPage(), "in order");
 
-            // a push above the detail goes onto the tab's stack as before, and into the pane once tiled
+            // a push above the detail goes onto the stack of the tab as before, and into the pane once tiled
             shell.push(pushed);
             assertSame(pushed, shell.getCurrentPage());
             layOut(shell, 1000);
@@ -787,8 +792,8 @@ public class ListDetailPageTest {
             assertSame(detail, split.getDetail());
             assertNotNull(pushed.getTopAppBar().getScene());
             assertNull(detail.getTopAppBar().getScene());
-            assertNull(detail.getTopAppBar().getNavigation(), "the detail's pane has no back for it");
-            assertTrue(pushed.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertNull(detail.getTopAppBar().getNavigationIcon(), "the detail's pane has no back for it");
+            assertTrue(pushed.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"));
             assertTrue(shell.back());
             assertNotNull(detail.getTopAppBar().getScene());
             assertTrue(shell.back());
@@ -800,7 +805,7 @@ public class ListDetailPageTest {
     @FxTest
     public void bothBarsGetTheSafeArea() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var list = new CountingPage("Devices");
                 var split = new ListDetailPage(list, new CountingPage(""));
                 var shell = new Shell();
@@ -823,7 +828,7 @@ public class ListDetailPageTest {
 
     @FxTest
     public void drawerButtonOnTheListBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = new Shell();
@@ -833,16 +838,16 @@ public class ListDetailPageTest {
             });
             shell.setDrawer(drawer);
             // modal beside the tiled list
-            shell.setTileDrawer(false);
+            shell.setDrawerTileable(false);
             show(shell, MobileOs.ANDROID, 1000, null);
-            assertNotNull(list.getTopAppBar().getNavigation());
-            assertTrue(isIn(list.getTopAppBar().getNavigation(), paneOf(list)));
+            assertNotNull(list.getTopAppBar().getNavigationIcon());
+            assertTrue(isIn(list.getTopAppBar().getNavigationIcon(), paneOf(list)));
         });
     }
 
     @FxTest
     public void largeTitleCollapsesPerPane() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
             var detail = new ScrollPage("Module", TopAppBar.TitleSize.LARGE);
             var split = new ListDetailPage(list, new CountingPage(""));
@@ -862,11 +867,11 @@ public class ListDetailPageTest {
         });
     }
 
-    // UIKit's edge effect is each scroll view's: the fade over a grouped list whose rows run on under the tab bar
-    // keeps its state beside a detail that ends above it
+    // The fade under the tab bar is separate for each pane, like the edge effect of each scroll view in UIKit. The rows
+    // of the grouped list extend under the tab bar, so the list keeps its fade beside a detail that ends above the bar.
     @FxTest
     public void iosListFadeBesideAShortDetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.SMALL);
             list.scroll.getStyleClass().add(Styles.GROUPED);
             var split = new ListDetailPage(list, new CountingPage(""));
@@ -876,29 +881,29 @@ public class ListDetailPageTest {
             layOut(shell, 1000);
             layOut(shell, 1000);
 
-            var fade = fadeOver(shell, Nodes.sceneBounds(paneOf(list)).getCenterX());
+            var fade = fadeOver(shell, Nodes.getSceneBounds(paneOf(list)).getCenterX());
             assertTrue(fade.getPseudoClassStates().contains(CONTENT_UNDER), "the list's rows under the bar");
             assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED), "the list's background");
-            var detailFade = fadeOver(shell, Nodes.sceneBounds(paneOf(detail)).getCenterX());
+            var detailFade = fadeOver(shell, Nodes.getSceneBounds(paneOf(detail)).getCenterX());
             assertFalse(detailFade.getPseudoClassStates().contains(CONTENT_UNDER), "the detail ends above it");
             assertFalse(detailFade.getPseudoClassStates().contains(Shell.GROUPED));
         });
     }
 
-    // no frame shows the list's rows unfaded under the bar as a detail comes in beside it
+    // the rows of the list never show unfaded under the bar while a detail comes in beside it
     @FxTest
     public void iosListFadeHoldsThroughShowDetail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.SMALL);
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 1000);
             layOut(shell, 1000);
-            double x = Nodes.sceneBounds(paneOf(list)).getCenterX();
+            double x = Nodes.getSceneBounds(paneOf(list)).getCenterX();
             assertTrue(fadeOver(shell, x).getOpacity() > 0, "the list's rows under the bar");
 
             split.showDetail(new ScrollPage("Module", TopAppBar.TitleSize.SMALL));
             for (int pulse = 0; pulse < 3; pulse++) {
-                // each pulse's CSS pass and layout, then its frame
+                // each pulse runs the CSS pass and the layout, and then the frame
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
                 assertTrue(fadeOver(shell, x).getOpacity() > 0, "pulse " + pulse);
@@ -936,15 +941,15 @@ public class ListDetailPageTest {
         MobileRoot.of(shell).layout();
     }
 
-    // the view of the pane that holds the page's bar
+    // the view of the pane that holds the bar of the page
     private static Region paneOf(Page page) {
         return (Region) page.getTopAppBar().getParent();
     }
 
-    // the shell's fade under the tab bar over x
+    // the fade of the shell under the tab bar at x
     private static Region fadeOver(Shell shell, double x) {
         return (Region) shell.lookupAll(".edge-fade").stream()
-                .filter(fade -> fade.isVisible() && Nodes.sceneBounds(fade).getMinX() <= x && x < Nodes.sceneBounds(fade).getMaxX())
+                .filter(fade -> fade.isVisible() && Nodes.getSceneBounds(fade).getMinX() <= x && x < Nodes.getSceneBounds(fade).getMaxX())
                 .findFirst().orElseThrow();
     }
 

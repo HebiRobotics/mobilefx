@@ -28,17 +28,24 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
- * The back camera with a preview in a native view above the app's, and recordings of it into
- * H.264 mp4 files (1920x1080, 8 Mbit/s), with an AAC track from the microphone if requested. For
- * one picture from the system's camera app, use MobilePictures. Every frame in a file reports its
- * capture time. The module adds Android's CAMERA and RECORD_AUDIO permissions and the camera
- * and microphone usage descriptions of iOS.
+ * Shows a live preview of the back camera, records videos, and takes still pictures. The preview is a native view
+ * below the scene of the app. Videos are H.264 mp4 files (1920x1080, 8 Mbit/s) with an optional AAC track from the
+ * microphone, and the listener receives the capture time of every frame in the file. MobilePictures is the simpler
+ * choice for a single picture from the camera app of the system.
  * <p>
- * Each method says which thread it calls back on. MobilePlatform's class doc explains how to move a
- * future to another thread. In the background iOS interrupts the camera, which is reported to the
- * failure listener, and a stopRecording() then keeps the app alive until the file is complete. On
- * Android the camera stops with the activity it started in, and an interrupted camera opens again
- * the next time that activity resumes.
+ * The module adds the CAMERA permission on Android and the camera usage description on iOS. RECORD_AUDIO and the
+ * microphone usage description are only added if the app uses {@link #startRecording} or
+ * {@link #requestMicrophonePermission()}.
+ * <p>
+ * In the background the camera stops:
+ * <ul>
+ * <li>iOS: the system interrupts the camera, which is reported to the failure listeners. A call to stopRecording()
+ * keeps the app alive until the file is complete.</li>
+ * <li>Android: an interrupted camera opens again when the activity it started in resumes. The camera stops for good
+ * when that activity is destroyed.</li>
+ * </ul>
+ * Each method says which thread it calls back on. The Javadoc of MobilePlatform explains how to move a future to
+ * another thread.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -46,77 +53,80 @@ import java.util.function.Consumer;
 public final class MobileCamera {
 
     /**
-     * Called on the OS's thread for the camera, the capture queue of iOS and the camera thread
-     * of Android, so neither call may block or call stopRecording
+     * Receives the frames of a recording. The methods are called on the camera thread of the system (the capture queue
+     * on iOS), so they must not block or call stopRecording.
      */
     public interface RecordingListener {
 
         /**
-         * Called once when the first frame is in the file, before its onFrame
+         * Called once when the first frame is in the file, before the first call of onFrame
          *
-         * @param rotationDegrees clockwise, as stored in the mp4 for the players
-         * @param audio           the file has a track from the microphone. False when it was
+         * @param rotationDegrees clockwise rotation that is stored in the mp4 for the players
+         * @param audio           whether the file has an audio track from the microphone. This is false if audio was
          *                        requested without the permission
          */
         void onStarted(int width, int height, int fps, int rotationDegrees, boolean audio);
 
         /**
-         * @param frame a frame that is in the file. The same object every time, valid until the
-         *              next call
+         * @param frame a frame that is in the file. The same object is reused for every call, so it is only valid until
+         *              the next call
          */
         void onFrame(Frame frame);
 
     }
 
     /**
-     * Why the camera stopped delivering, or why a start or a recording failed. The system's log has
-     * the system's code
+     * The reason why the camera stopped delivering frames, or why a start or a recording failed. The error code of the
+     * system is in the system log.
      */
     public enum Failure {
 
         /**
-         * The camera is not permitted. On iOS also when the user revokes it while running
+         * iOS only: the app may not use the camera, e.g., because the user revoked the permission while the camera was
+         * running. Android reports {@link #INTERNAL}.
          */
         PERMISSION_MISSING,
 
         /**
-         * Another app or a phone call has the camera, on iOS until the session gets it back, and on
-         * Android until the activity resumes next
+         * Another app or a phone call is using the camera. The camera continues once the session gets it back on iOS,
+         * and when the activity resumes on Android.
          */
         IN_USE,
 
         /**
-         * The camera is gone, on iOS AVErrorDeviceWasDisconnected or AVErrorDeviceNotConnected
+         * iOS only: the camera is gone (AVErrorDeviceWasDisconnected or AVErrorDeviceNotConnected)
          */
         DISCONNECTED,
 
         /**
-         * The system paused the camera because the app is in the background or the system is under
-         * pressure. On Android also because the activity is gone or a client of higher priority took
-         * it. Both platforms resume on their own. Android resumes when the activity resumes next, so
-         * not while it stays in front (split screen). A gone activity needs another startPreview()
+         * The system paused the camera because the app is in the background or the system is under pressure. On Android
+         * this can also mean that a client with a higher priority took the camera, or that the activity was destroyed.
+         * <p>
+         * The camera resumes automatically. On Android this happens when the activity resumes, so not while the
+         * activity stays in front (split screen). After the activity was destroyed, the app has to call startPreview()
+         * again.
          */
         INTERRUPTED,
 
         /**
-         * Any other error of the system or the module, e.g. a recording without a running camera
+         * Any other error of the system or the module, e.g., a recording without a running camera
          */
         INTERNAL
 
     }
 
     /**
-     * Time source of a frame's timestamp
+     * The clock of a frame timestamp
      */
     public enum TimestampSource {
 
         /**
-         * Same clock as MobilePlatform.clockNanos()
+         * The same clock as MobilePlatform.clockNanos()
          */
         CLOCK,
 
         /**
-         * Unknown time source. Only comparable with frames within the same recording
+         * An unknown clock. The timestamps can only be compared within the same recording.
          */
         UNKNOWN
 
@@ -128,15 +138,15 @@ public final class MobileCamera {
     public static final class Frame {
 
         /**
-         * @return [ns] start of exposure as reported by the system (Android SENSOR_TIMESTAMP, iOS
-         * presentation time)
+         * @return [ns] start of the exposure as reported by the system (SENSOR_TIMESTAMP on Android, presentation time
+         * on iOS)
          */
         public long getTimestampNanos() {
             return timestampNanos;
         }
 
         /**
-         * @return time source of getTimestampNanos(), the same for all frames of a recording
+         * @return the clock of getTimestampNanos(). All frames of a recording have the same one
          */
         public TimestampSource getTimestampSource() {
             return source;
@@ -158,61 +168,64 @@ public final class MobileCamera {
     }
 
     /**
-     * Whether the camera may be started, from any thread. BLOCKED on iOS once the user denied it,
-     * since iOS asks only once. DENIED on the desktop
+     * Whether the app may start the camera. Can be called from any thread. On iOS the result is BLOCKED as soon as the
+     * user has denied the permission, because iOS asks only once. On the desktop it is DENIED.
      */
     public static PermissionStatus checkPermission() {
         return (MobilePlatform.isAndroid() ? ANDROID_CAMERA : IOS_CAMERA).check();
     }
 
     /**
-     * Asks the user for the camera. The system shows its question only the first time.
+     * Asks the user for the camera permission. The system no longer asks once the permission is granted or blocked.
      *
-     * @return GRANTED, otherwise what checkPermission() returns after the question. Already
-     * completed when the user is not asked and on the desktop (DENIED), otherwise completed on
-     * the host's main thread
+     * @return GRANTED, or the result of checkPermission() after the user answered. The future may already be completed,
+     *         e.g., if the permission is granted or on the desktop (DENIED). Otherwise it completes on the platform
+     *         thread, see MobilePlatform
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return (MobilePlatform.isAndroid() ? ANDROID_CAMERA : IOS_CAMERA).request();
     }
 
     /**
-     * Whether recordings may have audio, like checkPermission()
+     * Whether recordings can have audio. The results are the same as for {@link #checkPermission()}.
      */
     public static PermissionStatus checkMicrophonePermission() {
         return (MobilePlatform.isAndroid() ? ANDROID_MICROPHONE : IOS_MICROPHONE).check();
     }
 
     /**
-     * Asks the user for the microphone like requestPermission(), for recordings with audio
+     * Asks the user for the microphone permission, which is needed for recordings with audio. Works like
+     * {@link #requestPermission()}.
      */
     public static CompletableFuture<PermissionStatus> requestMicrophonePermission() {
         return (MobilePlatform.isAndroid() ? ANDROID_MICROPHONE : IOS_MICROPHONE).request();
     }
 
     /**
-     * Runs the back camera and its preview until stopPreview(). The preview shows where its handle
-     * from getPreview() places it. A start that fails later is reported to the failure listener. Call
-     * on the FX thread, as stopPreview().
+     * Starts the back camera and the preview, which run until stopPreview(). The preview is visible wherever the handle
+     * from getPreview() is placed. Has to be called on the FX thread.
      *
-     * @return false without a back camera or the permission, and on Android without an activity
-     * in front. In that case nothing starts
+     * @return false if nothing was started because there is no back camera, no permission, or (on Android) no activity
+     * in front. A start that fails later is reported to the failure listeners
      */
     public static boolean startPreview() {
-        return isAvailable() && checkPermission() == PermissionStatus.GRANTED && start0() != 0;
+        return isAvailable() && checkPermission().isGranted() && start0() != 0;
     }
 
     /**
-     * Does nothing while not running. A recording has to be stopped first. Call on the FX thread
+     * Stops the camera and the preview. Does nothing if the camera is not running. Call stopRecording() first if a
+     * recording is running. Has to be called on the FX thread.
      */
     public static void stopPreview() {
         stop0();
     }
 
     /**
-     * The preview, the whole frame letterboxed unless setPreviewFill(true). setFrame places it in
-     * scene px. The same view for the app's life until its close(), then a new one. The caller closes it
-     * once the preview is no longer shown. On the desktop a handle that does nothing
+     * Returns the native view that shows the preview. NativeViewHandle.setFrame places it in scene px. By default the
+     * whole frame is visible, with empty bars if the view has a different shape, see {@link #setPreviewFill(boolean)}.
+     * <p>
+     * Every call returns the same handle until it is closed, and the next call then creates a new view. The caller has
+     * to close the handle once the preview is no longer shown. On the desktop the handle does nothing.
      */
     public static synchronized NativeViewHandle getPreview() {
         if (preview == null || preview.isClosed()) {
@@ -222,39 +235,41 @@ public final class MobileCamera {
     }
 
     /**
-     * Aspect fill instead of fit: the preview is covered edge to edge and the frame cropped at the
-     * center, for the current preview and every later one. From any thread. Does nothing on the desktop
+     * Sets whether the preview fills the whole view. The frame is then cropped at the center instead of getting empty
+     * bars. This applies to the current preview and to all later ones. Can be called from any thread. Does nothing on
+     * the desktop.
      */
     public static void setPreviewFill(boolean fill) {
         setPreviewFill0(fill ? 1 : 0);
     }
 
     /**
-     * @param listener called when the camera stopped delivering or a start or a recording
-     *                 failed. A running recording still needs stopRecording() to finish its
-     *                 file
+     * @param listener called when the camera stopped delivering frames, or when a start or a recording failed. A
+     *                 running recording still needs stopRecording() to finish the file
      * @param executor runs the listener, Platform::runLater for the JavaFX thread or Runnable::run for the
-     *                 reporting thread. That is a thread of the OS or the caller of startRecording, so
-     *                 the listener must not block
+     *                 reporting thread. The reporting thread is a thread of the system or the caller of
+     *                 startRecording, so the listener must not block
      */
     public static void addFailureListener(Consumer<Failure> listener, Executor executor) {
         failureListeners.add(listener, Objects.requireNonNull(executor, "executor"));
     }
 
-    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated */
+    /** Needs the same object that was added. A method reference usually creates a new one each time it is evaluated. */
     public static void removeFailureListener(Consumer<Failure> listener) {
         failureListeners.remove(listener);
     }
 
     /**
-     * Records the running camera into an H.264 mp4 until stopRecording(), one file at a time. The
-     * rotation of the display at this call is stored in the file. A recording that cannot start
-     * is reported to the failure listener, as INTERNAL on the desktop where isAvailable() is false.
+     * Records the running camera into an H.264 mp4 file until stopRecording() is called. Only one file can be recorded
+     * at a time. The file stores the display rotation at the time of the call.
+     * <p>
+     * A recording that cannot start is reported to the failure listeners. On the desktop this is always INTERNAL.
      *
      * @param file  replaced if it exists
-     * @param fps   the camera's frame rate from here on, 30 before the first recording
-     * @param audio adds an AAC track from the microphone, which is in use only during the
-     *              recording. Without the permission the file has none, and onStarted says so
+     * @param fps   frame rate of the camera, which also stays after the recording. The camera runs at 30 fps before
+     *              the first recording
+     * @param audio adds an AAC track from the microphone, which is only in use during the recording. Without the
+     *              permission the file has no audio track, and onStarted reports that
      */
     public static void startRecording(Path file, int fps, boolean audio, RecordingListener listener) {
         recordingListener = Objects.requireNonNull(listener, "listener");
@@ -265,13 +280,13 @@ public final class MobileCamera {
             }
         }
         if (running == 0) {
-            failed(Failure.INTERNAL);
+            notifyFailureListeners(Failure.INTERNAL);
         }
     }
 
     /**
-     * Finishes the file and returns once it is complete, which takes up to a few 100 ms and at
-     * most 5 s. Does nothing while not recording. Do not call it from a listener
+     * Finishes the file and returns once it is complete. This takes up to a few 100 ms, and at most 5 s. Does nothing
+     * if there is no recording. Must not be called from a listener.
      */
     public static void stopRecording() {
         stopRecording0();
@@ -279,15 +294,15 @@ public final class MobileCamera {
     }
 
     /**
-     * A JPEG of the running camera at this call, upright for the rotation of the display at this
-     * call in its pixels, with no EXIF rotation. Several may be in flight.
+     * Takes a JPEG picture with the running camera. The pixels are upright for the display rotation at the time of the
+     * call, so the file has no EXIF rotation. The method can be called again before the previous picture is complete.
      *
      * @param file replaced if it exists
-     * @return file once it is complete, on the OS's thread for the camera. Fails with an
-     * IllegalStateException while the preview is not running and on the desktop, where
-     * isAvailable() is false, and with a MobileServiceException of reason FAILED when the capture failed
+     * @return the file once it is complete. Completes on the camera thread of the system. Fails with an
+     * IllegalStateException if the preview is not running, which includes the desktop. Fails with a
+     * MobileServiceException of reason FAILED if the capture failed
      */
-    public static CompletableFuture<Path> takeStill(Path file) {
+    public static CompletableFuture<Path> takePicture(Path file) {
         if (!isAvailable()) {
             return CompletableFuture.failedFuture(new IllegalStateException(NOT_RUNNING));
         }
@@ -305,7 +320,7 @@ public final class MobileCamera {
         return still.future;
     }
 
-    // Upcall on the OS's thread for the camera, which the natives attach to the isolate
+    // Upcall on the camera thread of the natives, which they attach to the isolate
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onStarted(IsolateThread thread, int width, int height, int fps, int rotationDegrees, int audio) {
@@ -316,12 +331,12 @@ public final class MobileCamera {
         try {
             current.onStarted(width, height, fps, rotationDegrees, audio != 0);
         } catch (Throwable t) {
-            // the OS's thread has no Java frame below to catch it
+            // there is no Java frame below that could catch it, since the natives call this directly
             System.getLogger("mobile-camera").log(System.Logger.Level.ERROR, "the recording listener threw", t);
         }
     }
 
-    // Upcall on the OS's thread for the camera, once per frame in the file
+    // Upcall on the camera thread of the natives, once per frame in the file
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onFrame(IsolateThread thread, long timestampNanos, int source) {
@@ -342,10 +357,10 @@ public final class MobileCamera {
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onFailed(IsolateThread thread, CCharPointer reason) {
-        failed(toFailure(CTypeConversion.toJavaString(reason)));
+        notifyFailureListeners(toFailure(CTypeConversion.toJavaString(reason)));
     }
 
-    // Upcall on the OS's thread that wrote the file, errorOrNull "not running" when the camera stopped first
+    // Upcall on the native thread that wrote the file. errorOrNull is "not running" if the camera stopped first
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
     static void onStill(IsolateThread thread, long request, CCharPointer errorOrNull) {
@@ -401,7 +416,7 @@ public final class MobileCamera {
         }
     }
 
-    private static void failed(Failure failure) {
+    private static void notifyFailureListeners(Failure failure) {
         failureListeners.deliver(listener -> listener.accept(failure));
     }
 
@@ -421,13 +436,13 @@ public final class MobileCamera {
 
     private static final String CAMERA = "android.permission.CAMERA";
     private static final String RECORD_AUDIO = "android.permission.RECORD_AUDIO";
-    private static final MobilePermission ANDROID_CAMERA = MobilePermission.android(CAMERA);
-    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.android(RECORD_AUDIO);
+    private static final MobilePermission ANDROID_CAMERA = MobilePermission.ofAndroid(CAMERA);
+    private static final MobilePermission ANDROID_MICROPHONE = MobilePermission.ofAndroid(RECORD_AUDIO);
     private static final MobilePermission IOS_CAMERA = MobilePermission.of(() -> permission0(0), request -> request0(0, request));
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(1), request -> request0(1, request));
     private static volatile RecordingListener recordingListener;
     private static NativeViewHandle preview; // getPreview()
-    private static final Frame frame = new Frame(); // the camera's thread
+    private static final Frame frame = new Frame(); // only used on the camera thread
     private static final TimestampSource[] SOURCES = TimestampSource.values();
     private static final Listeners<Consumer<Failure>> failureListeners = new Listeners<>();
     private static final String NOT_RUNNING = "not running";
@@ -437,58 +452,58 @@ public final class MobileCamera {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // 0 without an activity to show the preview in
     private static int start0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
-    // Answers with onStarted once the first frame is written, then onFrame per frame. Returns 0 without
-    // a running camera, which the caller reports
+    // Answers with onStarted once the first frame is written, then onFrame per frame. Returns 0 without a running
+    // camera. The caller reports this
     private static int startRecording0(CCharPointer path, int fps, int audio) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0(int microphone) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows later
     private static int request0(int microphone, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
-    // Answers with onStill. Returns 0 without a running camera, which the caller reports
+    // Answers with onStill. Returns 0 without a running camera. The caller reports this
     private static int takeStill0(CCharPointer path, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void stop0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The id of a new view for NativeViewHandle
     private static int preview0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Blocks until the file is complete
     private static void stopRecording0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void setPreviewFill0(int fill) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }
@@ -512,7 +527,7 @@ final class MobileCameraSubstitutions {
     private static native void stop0();
 
     @Substitute
-    @CFunction("mobile_camera_preview")
+    @CFunction("mobile_camera_create_preview")
     private static native int preview0();
 
     @Substitute
@@ -543,7 +558,7 @@ final class MobileCameraIos {
     private static native int permission0(int microphone);
 
     @Substitute
-    @CFunction("mobile_camera_request")
+    @CFunction("mobile_camera_request_permission")
     private static native int request0(int microphone, long request);
 
 }

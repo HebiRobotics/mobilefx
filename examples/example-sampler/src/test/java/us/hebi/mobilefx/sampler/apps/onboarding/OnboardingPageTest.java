@@ -4,13 +4,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerTests;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Onboarding pattern: multi-slide Pager + PageIndicator synchronization, Continue -> Get Started
- * transition, Skip visibility on the last slide, and completion snackbar.
+ * The Onboarding pattern. The PageIndicator follows the Pager. On the last slide Continue turns into Get Started, and
+ * Skip is hidden. Get Started and Skip both complete the onboarding.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -22,7 +22,7 @@ public class OnboardingPageTest {
     public void continueAdvancesThroughAllSlidesToGetStarted() throws Exception {
         var shell = show();
         var page = page(shell);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(4, page.getPager().getPageCount());
             assertEquals(0, page.getPager().getSelectedIndex());
             assertEquals(0, page.getIndicator().getSelectedIndex());
@@ -49,7 +49,7 @@ public class OnboardingPageTest {
     public void skipCompletesOnboarding() throws Exception {
         var shell = show();
         var page = page(shell);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertFalse(page.isCompleted());
             page.getSkipButton().fire();
             assertTrue(page.isCompleted());
@@ -61,7 +61,7 @@ public class OnboardingPageTest {
     }
 
     private static OnboardingPage page(Shell shell) {
-        return FxTester.runAndWait(() -> (OnboardingPage) shell.getCurrentPage());
+        return FxTestToolkit.runAndWait(() -> (OnboardingPage) shell.getCurrentPage());
     }
 
 }

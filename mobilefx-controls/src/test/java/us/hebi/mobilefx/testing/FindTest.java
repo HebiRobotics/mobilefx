@@ -19,7 +19,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Only what shows counts, exactly once
+ * Find returns only nodes that are showing and fails if several match.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -28,13 +28,13 @@ public class FindTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
-    // the Delete of a hidden swipe action is visible itself, its row's actions are not
+    // the Delete label of a hidden swipe action is visible itself, but the actions of the row are not
     @FxTest
     public void skipsALabelUnderAHiddenParent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var actions = new StackPane(new Label("Delete"));
             actions.setVisible(false);
             var delete = new Button("Delete");
@@ -46,7 +46,7 @@ public class FindTest {
 
     @FxTest
     public void skipsWhatHasNoSize() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var collapsed = new Label("Delete");
             collapsed.setManaged(false);
             var scene = scene(new VBox(collapsed));
@@ -59,7 +59,7 @@ public class FindTest {
 
     @FxTest
     public void severalShowingAreAnError() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Label("Delete");
             var second = new Label("Delete");
             var scene = scene(new VBox(first, second));
@@ -71,7 +71,7 @@ public class FindTest {
 
     @FxTest
     public void textNodesButNotALabelsOwn() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var text = new Text("Note");
             var label = new Label("Title");
             var scene = scene(new VBox(text, label));
@@ -83,7 +83,7 @@ public class FindTest {
 
     @FxTest
     public void byStyleAndAccessibleText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var hidden = new Button("Delete");
             hidden.getStyleClass().add("destructive");
             hidden.setVisible(false);
@@ -102,7 +102,7 @@ public class FindTest {
 
     @FxTest
     public void anIconButtonByItsIconsText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var back = new IconButton(Icons.BACK, () -> {
             });
             back.setPrefSize(48, 48);
@@ -113,7 +113,7 @@ public class FindTest {
 
     @FxTest
     public void aFieldNotByItsContent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var field = new TextField("Name");
             var name = new IconButton(Icons.PERSON, () -> {
             });
@@ -128,7 +128,7 @@ public class FindTest {
 
     @FxTest
     public void byTypeSkipsOthersWithTheSameText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var label = new Label("Reset");
             var button = new Button("Reset");
             label.getStyleClass().add("reset");
@@ -147,7 +147,7 @@ public class FindTest {
     // as a pulse would lay it out before a touch
     @FxTest
     public void findsANodeAddedSinceTheLastLayout() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new VBox();
             var scene = scene(content);
             var added = new Button("Added");
@@ -159,7 +159,7 @@ public class FindTest {
 
     @FxTest
     public void saysWhyAMatchIsHidden() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var actions = new StackPane(new Label("Delete"));
             actions.setVisible(false);
             var unlaid = new Label("Delete");

@@ -1,2 +1,2 @@
-/** The platform's map in the scene: MapView over MapKit's MKMapView and Google's MapView. */
+/** Native maps in the scene. MapView shows MKMapView from MapKit on iOS and MapView from Google Maps on Android. */
 package us.hebi.mobilefx.maps;

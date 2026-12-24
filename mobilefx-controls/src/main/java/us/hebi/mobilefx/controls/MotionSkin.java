@@ -18,11 +18,18 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 /**
- * Base of the skins whose parts move like the platform's. They use a spring for -mobile-motion ios. For android they
- * use the spring of -mobile-motion-scheme, or a duration and curve with the Views scheme. Without motion nothing
- * moves, and with reduced motion nothing stretches or overshoots ({@link #isReduced}). CSS creates a skin set in
- * -fx-skin by reflection, so each subclass carries {@code @Reachable(condition = <its control>.class)}. On the skin
- * itself the default condition, the skin, is never reached. Public for the stylesheets' skins, not API.
+ * Base class of skins with parts that move like on the platform of the theme. -mobile-motion selects how the parts
+ * move:
+ * <ul>
+ * <li>ios: with a spring</li>
+ * <li>android: along a curve with a fixed duration, or with a spring of -mobile-motion-scheme if there is one for the
+ * part</li>
+ * </ul>
+ * Without animations the parts jump, and with reduced motion they don't stretch or overshoot ({@link #isReduced}).
+ * <p>
+ * CSS creates a skin set in -fx-skin by reflection, so each subclass needs
+ * {@code @Reachable(condition = <its control>.class)}. The default condition is the skin itself, which is never
+ * reached. This class is only public for the skins in the stylesheets and is not an API for apps.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -43,21 +50,21 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * -mobile-motion, from the theme
+     * The value of -mobile-motion, which the theme sets
      */
-    protected Motion.Scheme getMotion() {
+    protected Motion.Style getMotion() {
         return motion.get();
     }
 
     /**
-     * -mobile-motion as a property, for example for a part that follows the platform's
+     * -mobile-motion as a property, for example for a part that depends on the platform of the theme
      */
-    protected ObservableValue<Motion.Scheme> motionProperty() {
+    protected ObservableValue<Motion.Style> motionProperty() {
         return motion;
     }
 
     /**
-     * -mobile-motion-scheme, from the theme, for android's motion
+     * The value of -mobile-motion-scheme, which the theme sets. Only the android motion uses it.
      */
     protected MobileTheme.AndroidMotion getMotionScheme() {
         return scheme.get();
@@ -71,57 +78,57 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * False without motion, when values jump ({@link Motion#isOn})
+     * Whether animations are on. Without animations the values jump ({@link Motion#isAnimated}).
      */
     protected boolean isAnimated() {
-        return Motion.isOn(getSkinnable());
+        return Motion.isAnimated(getSkinnable());
     }
 
     /**
-     * True with reduced motion, where a skin leaves out a stretch or overshoot ({@link Motion#isReduced})
+     * Whether reduced motion is on. The skin then leaves out stretching and overshoots ({@link Motion#isReduced}).
      */
     protected boolean isReduced() {
         return Motion.isReduced(getSkinnable());
     }
 
     /**
-     * A value that moves on a spring for -mobile-motion ios and follows the curve for android. Stopped when the skin
-     * is disposed
+     * Creates a value that moves with a spring for -mobile-motion ios and along the curve for android. The value stops
+     * when the skin is disposed.
      *
-     * @param duration  of the curve, zero jumps
+     * @param duration  of the curve, zero to jump
      * @param precision distance to the target that counts as reaching it, in the units of the value
      * @param onValue   receives the value in every pulse
      */
-    protected Value value(Spring spring, Duration duration, Interpolator curve, double precision, DoubleConsumer onValue) {
-        return value(spring, duration, curve, null, precision, onValue);
+    protected AnimatedValue createAnimatedValue(Spring spring, Duration duration, Interpolator curve, double precision, DoubleConsumer onValue) {
+        return createAnimatedValue(spring, duration, curve, null, precision, onValue);
     }
 
     /**
-     * Also with Material's springs. On android it uses the token's spring of -mobile-motion-scheme, and the curve only
-     * with the Views scheme
+     * Same, but with the springs of Material. On android this uses the spring for the token in -mobile-motion-scheme,
+     * and the curve only with the Views scheme.
      *
-     * @param token null for the curve in every scheme
+     * @param token null to use the curve in every scheme
      */
-    Value value(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
-        var value = new Value(spring, duration, curve, token, precision, onValue);
+    AnimatedValue createAnimatedValue(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
+        var value = new AnimatedValue(spring, duration, curve, token, precision, onValue);
         values.add(value);
         return value;
     }
 
     @Override
     public void dispose() {
-        values.forEach(Value::stop);
+        values.forEach(AnimatedValue::stop);
         super.dispose();
     }
 
-    protected class Value {
+    protected class AnimatedValue {
 
-        private Value(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
+        private AnimatedValue(Spring spring, Duration duration, Interpolator curve, Motion.Token token, double precision, DoubleConsumer onValue) {
             this.spring = spring;
             this.token = token;
             this.onValue = onValue;
             springing = new SpringTransition(precision, this::show);
-            easing = Motion.transition(duration, curve, fraction -> show(from + (to - from) * fraction));
+            easing = Motion.createTransition(duration, curve, fraction -> show(from + (to - from) * fraction));
         }
 
         public void animateTo(double target) {
@@ -129,12 +136,12 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
         }
 
         /**
-         * With a spring other than the value's, such as a softer one after a tap
+         * Uses a different spring than the default of the value, such as a softer one after a tap
          */
         public void animateTo(double target, Spring spring) {
-            boolean android = getMotion() == Motion.Scheme.ANDROID;
+            boolean android = getMotion().isAndroid();
             // Material's spring, null with the Views scheme
-            Spring material = android && token != null ? token.spring(getMotionScheme(), isReduced()) : null;
+            Spring material = android && token != null ? token.getSpring(getMotionScheme(), isReduced()) : null;
             boolean eased = android && material == null;
             if (!isAnimated() || eased && easing.getCycleDuration().lessThanOrEqualTo(Duration.ZERO)) {
                 set(target);
@@ -144,21 +151,21 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
                 to = target;
                 easing.playFromStart();
             } else {
-                // from where the curve left it, such as after a switch of the theme
+                // starts where the curve stopped, such as after a switch of the theme
                 easing.stop();
                 if (springing.getValue() != value) {
-                    springing.set(value);
+                    springing.setValue(value);
                 }
-                springing.animateTo(material != null ? material : spring, target);
+                springing.animateTo(target, material != null ? material : spring);
             }
         }
 
         /**
-         * Places the value without motion, such as while a finger holds it
+         * Sets the value without an animation, for example while a finger holds the part
          */
         public void set(double value) {
             easing.stop();
-            springing.set(value);
+            springing.setValue(value);
         }
 
         public double get() {
@@ -190,14 +197,14 @@ public abstract class MotionSkin<C extends Control> extends SkinBase<C> {
 
     }
 
-    private final List<Value> values = new ArrayList<>();
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
-    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final List<AnimatedValue> values = new ArrayList<>();
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.createSchemeProperty(this, SCHEME);
 
     // the property belongs to the skin, and only the current skin of a control has it
-    private static final CssMetaData<Control, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<Control, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+    private static final CssMetaData<Control, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(
             control -> control.getSkin() instanceof MotionSkin<?> skin ? skin.scheme : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
             MOTION, SCHEME);

@@ -15,7 +15,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -23,8 +23,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An image that covers its region and is cut around the middle or fits inside it, without a size of its own, with the
- * corners of the background's radius, and the background until the image has a size
+ * An image covers the region and is cropped around the middle, or it fits inside. It does not give the region a size.
+ * The corners follow the radius of the background, which shows until the image has a size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -33,12 +33,12 @@ public class ImageRegionTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void coversAndCropsAroundTheMiddle() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // landscape in portrait: as high as the region, wider and centered
             var portrait = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var pattern = pattern(portrait);
@@ -46,8 +46,8 @@ public class ImageRegionTest {
             assertEquals(300, pattern.getWidth(), 1e-9);
             assertEquals(-100, pattern.getX(), 1e-9);
             assertEquals(0, pattern.getY(), 1e-9);
-            assertEquals(100, portrait.fill().getWidth());
-            assertEquals(200, portrait.fill().getHeight());
+            assertEquals(100, portrait.getFillRectangle().getWidth());
+            assertEquals(200, portrait.getFillRectangle().getHeight());
 
             // portrait in landscape: as wide as the region, higher and centered
             var landscape = sized(new ImageRegion(new WritableImage(100, 400)), 200, 100);
@@ -62,12 +62,12 @@ public class ImageRegionTest {
 
     @FxTest
     public void fitsInsideAroundTheMiddle() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             // landscape in portrait: as wide as the region, in the middle of its height
             var portrait = new ImageRegion(new WritableImage(300, 200));
-            portrait.setContentScale(ImageRegion.ContentScale.FIT);
+            portrait.setContentMode(ImageRegion.ContentMode.FIT);
             sized(portrait, 100, 200);
-            var fill = portrait.fill();
+            var fill = portrait.getFillRectangle();
             assertEquals(0, fill.getLayoutX(), 1e-9);
             assertEquals(67, fill.getLayoutY(), 1e-9);
             assertEquals(100, fill.getWidth(), 1e-9);
@@ -81,49 +81,49 @@ public class ImageRegionTest {
             // portrait in landscape within the padding: as high as the inside, in the middle of its width
             var landscape = new ImageRegion(new WritableImage(100, 400));
             landscape.setPadding(new Insets(10));
-            landscape.setContentScale(ImageRegion.ContentScale.FIT);
+            landscape.setContentMode(ImageRegion.ContentMode.FIT);
             sized(landscape, 220, 120);
-            fill = landscape.fill();
+            fill = landscape.getFillRectangle();
             assertEquals(10 + 88, fill.getLayoutX(), 1e-9);
             assertEquals(10, fill.getLayoutY(), 1e-9);
             assertEquals(25, fill.getWidth(), 1e-9);
             assertEquals(100, fill.getHeight(), 1e-9);
 
-            // the corners are the image's own
+            // the corners round the image, not the region
             landscape.setBackground(new Background(new BackgroundFill(Color.GRAY, new CornerRadii(100), Insets.EMPTY)));
             landscape.requestLayout();
             landscape.layout();
-            assertEquals(25, landscape.fill().getArcWidth(), 1e-9);
+            assertEquals(25, landscape.getFillRectangle().getArcWidth(), 1e-9);
         });
     }
 
     @FxTest
     public void fitsOnWholeDevicePixels() throws Exception {
         var region = new ImageRegion(resource("picture-300x200.png"));
-        region.setContentScale(ImageRegion.ContentScale.FIT);
+        region.setContentMode(ImageRegion.ContentMode.FIT);
         region.setPrefSize(100, 101);
         var root = new Pane(region);
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(3);
                 stage.setRenderScaleY(3);
                 root.layout();
                 // 17.17 pt above and below, 51.5 px if not snapped
-                assertEquals(51, region.fill().getLayoutY() * 3, 1e-9, "at 3x");
-                assertEquals(200, region.fill().getHeight() * 3, 1e-9, "at 3x");
+                assertEquals(51, region.getFillRectangle().getLayoutY() * 3, 1e-9, "at 3x");
+                assertEquals(200, region.getFillRectangle().getHeight() * 3, 1e-9, "at 3x");
                 stage.setRenderScaleX(2);
                 stage.setRenderScaleY(2);
                 root.layout();
                 // 66.67 pt high, 133.3 px if not snapped
-                assertEquals(34, region.fill().getLayoutY() * 2, 1e-9, "at 2x");
-                assertEquals(134, region.fill().getHeight() * 2, 1e-9, "at 2x");
+                assertEquals(34, region.getFillRectangle().getLayoutY() * 2, 1e-9, "at 2x");
+                assertEquals(134, region.getFillRectangle().getHeight() * 2, 1e-9, "at 2x");
                 assertEquals(200, pattern(region).getImage().getWidth(), 1e-9, "at 2x");
                 assertEquals(134, pattern(region).getImage().getHeight(), 1e-9, "at 2x");
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
@@ -133,23 +133,23 @@ public class ImageRegionTest {
 
     @FxTest
     public void switchesBetweenCropAndFit() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var region = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var cropped = pattern(region);
-            region.setContentScale(ImageRegion.ContentScale.FIT);
+            region.setContentMode(ImageRegion.ContentMode.FIT);
             region.layout();
-            assertNotSame(cropped, region.fill().getFill());
+            assertNotSame(cropped, region.getFillRectangle().getFill());
             assertEquals(100, pattern(region).getWidth(), 1e-9);
-            region.setContentScale(ImageRegion.ContentScale.CROP);
+            region.setContentMode(ImageRegion.ContentMode.CROP);
             region.layout();
             assertEquals(300, pattern(region).getWidth(), 1e-9);
-            assertEquals(ImageRegion.ContentScale.CROP, new ImageRegion().getContentScale(), "by default");
+            assertEquals(ImageRegion.ContentMode.CROP, new ImageRegion().getContentMode(), "by default");
         });
     }
 
     @FxTest
     public void hasNoSizeOfItsOwn() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var region = new ImageRegion(new WritableImage(1200, 800));
             var root = new StackPane(region);
             new Scene(root, 186, 160).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -167,7 +167,7 @@ public class ImageRegionTest {
     @FxTest
     public void cornersFromTheBackgroundRadius() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var square = new ImageRegion(new WritableImage(40, 40));
                 var rounded = new ImageRegion(new WritableImage(40, 40));
                 rounded.setStyle("-fx-background-radius: 12;");
@@ -180,57 +180,57 @@ public class ImageRegionTest {
                 new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 root.applyCss();
                 root.layout();
-                assertEquals(0, square.fill().getArcWidth(), platform.name());
-                assertEquals(24, rounded.fill().getArcWidth(), platform.name());
-                assertEquals(24, rounded.fill().getArcHeight(), platform.name());
-                assertEquals(60, pill.fill().getArcWidth(), "half the shorter side, " + platform.name());
+                assertEquals(0, square.getFillRectangle().getArcWidth(), platform.name());
+                assertEquals(24, rounded.getFillRectangle().getArcWidth(), platform.name());
+                assertEquals(24, rounded.getFillRectangle().getArcHeight(), platform.name());
+                assertEquals(60, pill.getFillRectangle().getArcWidth(), "half the shorter side, " + platform.name());
             });
         }
     }
 
     @FxTest
     public void showsTheBackgroundUntilTheImageHasASize() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var region = sized(new ImageRegion(), 100, 100);
-            assertFalse(region.fill().isVisible(), "no image");
+            assertFalse(region.getFillRectangle().isVisible(), "no image");
 
-            // one that failed to load, which has no size as one that is still loading
+            // an image that failed to load has no size, like one that is still loading
             region.setImage(new Image("file:/no/such/picture.png"));
             assertEquals(0, region.getImage().getWidth());
             region.layout();
-            assertFalse(region.fill().isVisible(), "an image without a size");
+            assertFalse(region.getFillRectangle().isVisible(), "an image without a size");
 
             region.setImage(new WritableImage(50, 50));
             region.layout();
-            assertTrue(region.fill().isVisible(), "a loaded image");
+            assertTrue(region.getFillRectangle().isVisible(), "a loaded image");
 
             region.setImage(null);
             region.layout();
-            assertFalse(region.fill().isVisible(), "none again");
+            assertFalse(region.getFillRectangle().isVisible(), "none again");
         });
     }
 
     @FxTest
     public void keepsThePatternAtRest() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var region = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var pattern = pattern(region);
             region.requestLayout();
             region.layout();
-            assertSame(pattern, region.fill().getFill(), "same size, same image");
+            assertSame(pattern, region.getFillRectangle().getFill(), "same size, same image");
             region.resize(120, 200);
             region.layout();
-            assertNotSame(pattern, region.fill().getFill(), "a new size");
+            assertNotSame(pattern, region.getFillRectangle().getFill(), "a new size");
         });
     }
 
-    // a picture that outlives its pages, e.g. a static placeholder, of which a shown region draws a copy
+    // A picture that outlives its pages, e.g. a static placeholder. A shown region draws a copy of it.
     @FxTest
-    public void aSharedImageKeepsNoRegion() throws Exception {
+    public void sharedImageDoesNotKeepTheRegionAlive() throws Exception {
         var shared = resource("picture-300x200.png");
         var root = new Pane();
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
-        var region = FxTester.runAndWait(() -> {
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
+        var region = FxTestToolkit.runAndWait(() -> {
             var stage = (Stage) scene.getWindow();
             stage.setRenderScaleX(1);
             stage.setRenderScaleY(1);
@@ -243,8 +243,8 @@ public class ImageRegionTest {
             return new WeakReference<>(shown);
         });
         // the pulse that lets go of the removed node
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             for (int i = 0; i < 20 && region.get() != null; i++) {
                 System.gc();
             }
@@ -259,8 +259,8 @@ public class ImageRegionTest {
         var region = new ImageRegion(resource("picture-300x200.png"));
         region.setPrefSize(50, 50);
         var root = new Pane(region);
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
-        FxTester.runAndWait(() -> {
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
+        FxTestToolkit.runAndWait(() -> {
             var stage = (Stage) scene.getWindow();
             stage.setRenderScaleX(1);
             stage.setRenderScaleY(1);
@@ -286,14 +286,14 @@ public class ImageRegionTest {
             region.setPrefSize(50, 50);
         }
         var root = new Pane(first, second, small, writable);
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
                 root.layout();
-                // the visible 200 x 200 of the picture at the fill's pixels
+                // the visible 200 x 200 px of the picture, scaled to the pixels of the fill
                 assertEquals(50, pattern(first).getImage().getWidth(), 1e-9, "at 1x");
                 assertEquals(50, pattern(first).getImage().getHeight(), 1e-9, "at 1x");
                 stage.setRenderScaleX(2);
@@ -325,7 +325,7 @@ public class ImageRegionTest {
                 assertSame(picture, pattern(first).getImage(), "without a window");
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
@@ -335,7 +335,7 @@ public class ImageRegionTest {
 
     @FxTest
     public void drawsEachSizeFromItsOwnCopy() throws Exception {
-        // a large avatar laid out before a medium one and one in a group, of the same image
+        // a large avatar that is laid out before a medium one and one in a group, all with the same image
         var picture = resource("picture-300x200.png");
         var large = new ImageRegion(picture);
         large.setPrefSize(64, 64);
@@ -344,9 +344,9 @@ public class ImageRegionTest {
         var grouped = new ImageRegion(picture);
         grouped.setPrefSize(36, 36);
         var root = new Pane();
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(3);
                 stage.setRenderScaleY(3);
@@ -357,7 +357,7 @@ public class ImageRegionTest {
                 assertEquals(108, pattern(grouped).getImage().getWidth(), 1e-9, "36 pt");
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
@@ -382,9 +382,9 @@ public class ImageRegionTest {
         var half = new ImageRegion(resource("half-transparent-2x2.png"));
         half.setPrefSize(1, 1);
         var root = new Pane(checker, columns, rows, wide, half);
-        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        var scene = FxTestToolkit.showScene(() -> new Scene(root), 200, 200);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
@@ -418,7 +418,7 @@ public class ImageRegionTest {
                 assertEquals(0x80FFFFFF, pattern(half).getImage().getPixelReader().getArgb(0, 0));
             });
         } finally {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var stage = (Stage) scene.getWindow();
                 stage.setRenderScaleX(1);
                 stage.setRenderScaleY(1);
@@ -439,7 +439,7 @@ public class ImageRegionTest {
     }
 
     private static ImagePattern pattern(ImageRegion region) {
-        Rectangle fill = region.fill();
+        Rectangle fill = region.getFillRectangle();
         assertTrue(fill.isVisible());
         return (ImagePattern) fill.getFill();
     }

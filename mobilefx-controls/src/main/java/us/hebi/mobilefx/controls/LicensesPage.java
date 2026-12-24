@@ -21,9 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * The app's open source licenses, as Flutter's LicensePage, Android's oss-licenses screen and the Acknowledgements of
- * iOS apps. It shows the app's name, version, and legalese above a row per license, which opens its full text. It
- * starts with the library's own, and the app adds its own to {@link #getLicenses()}.
+ * Shows the open source licenses of an app. The name, the version, and the legalese of the app are at the top, followed
+ * by a row for each license that opens the full text. The page already contains the licenses of the library, and apps
+ * can add more to {@link #getLicenses()}.
+ * <p>
+ * Similar to LicensePage in Flutter, the oss-licenses screen on Android, and the Acknowledgements of iOS apps.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -32,20 +34,21 @@ import java.util.regex.Pattern;
 public class LicensesPage extends ListDetailPage {
 
     /**
-     * After Flutter's showLicensePage. The version and legalese may be null
+     * Creates a page with the licenses of the library. The version and the legalese can be null. Similar to
+     * showLicensePage in Flutter.
      */
     public LicensesPage(String appName, String version, String legalese) {
-        super(new Page(Strings.get("licenses.title")), new Page(null));
-        var header = new VBox(centered(TextRole.TITLE_LARGE.label(appName)));
-        for (String line : new String[]{version, legalese, Strings.format("licenses.powered-by", "MobileFX")}) {
+        super(new Page(Messages.get("licenses.title")), new Page(null));
+        var header = new VBox(centerText(TextRole.TITLE_LARGE.createLabel(appName)));
+        for (String line : new String[]{version, legalese, Messages.format("licenses.powered-by", "MobileFX")}) {
             if (line != null) {
-                header.getChildren().add(centered(TextRole.SUBHEADLINE.label(line)));
+                header.getChildren().add(centerText(TextRole.SUBHEADLINE.createLabel(line)));
             }
         }
         header.setAlignment(Pos.TOP_CENTER);
         header.setPadding(new Insets(16));
-        getList().setContent(Page.groupedScrollPane(new VBox(header, group)));
-        licenses.addListener((Observable observable) -> showRows());
+        getList().setContent(Page.createGroupedScrollPane(new VBox(header, group)));
+        licenses.addListener((Observable observable) -> updateRows());
         licenses.setAll(
                 License.fromResource("MobileFX", "Apache License 2.0", "Copyright 2026 HEBI Robotics", LicensesPage.class, "licenses/apache-2.0.txt"),
                 License.fromResource("OpenJFX", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
@@ -53,14 +56,15 @@ public class LicensesPage extends ListDetailPage {
                 License.fromResource("AtlantaFX", "MIT License", "Copyright (c) 2022 mkpaz", LicensesPage.class, "licenses/mit-atlantafx.txt"),
                 License.fromResource("Roboto", "SIL Open Font License 1.1", null, LicensesPage.class, "theme/fonts/OFL.txt"),
                 License.fromResource("Material Color Utilities", "Apache License 2.0", "Copyright 2021 Google LLC", LicensesPage.class, "licenses/apache-2.0.txt"));
-        License graalVm = graalVm(System.getProperty("java.vendor.version", ""));
+        License graalVm = createGraalVmLicense(System.getProperty("java.vendor.version", ""));
         if (graalVm != null) {
             licenses.add(3, graalVm);
         }
     }
 
-    // the GraalVM that built the image, which keeps its java.vendor.version: Oracle GraalVM or the Community Edition
-    static License graalVm(String vendorVersion) {
+    // Creates the license of the GraalVM that built the native image, which is Oracle GraalVM or the Community Edition.
+    // The image still has the java.vendor.version of that GraalVM. Returns null for any other JDK.
+    static License createGraalVmLicense(String vendorVersion) {
         if (vendorVersion.startsWith("Oracle GraalVM")) {
             return License.fromResource("Oracle GraalVM", "GraalVM Free Terms and Conditions", ORACLE, LicensesPage.class, "licenses/graalvm-free-terms.txt");
         } else if (vendorVersion.contains("GraalVM")) {
@@ -70,7 +74,7 @@ public class LicensesPage extends ListDetailPage {
     }
 
     /**
-     * The licenses in the order of their rows, the library's first
+     * The licenses in the order of the rows, starting with those of the library
      */
     public final ObservableList<License> getLicenses() {
         return licenses;
@@ -84,27 +88,27 @@ public class LicensesPage extends ListDetailPage {
         }
     }
 
-    private void showRows() {
+    private void updateRows() {
         group.getRows().clear();
         for (License license : licenses) {
             group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), () -> {
                 if (!isShown(license)) {
-                    showDetail(detail(license));
+                    showDetail(createDetailPage(license));
                 }
             }));
         }
     }
 
-    private static Page detail(License license) {
+    private static Page createDetailPage(License license) {
         var column = new VBox(16);
         if (license.getNotice() != null) {
-            column.getChildren().add(wrapped(TextRole.BODY.label(license.getNotice())));
+            column.getChildren().add(wrapText(TextRole.BODY.createLabel(license.getNotice())));
         }
         if (license.getText() != null) {
-            column.getChildren().add(wrapped(TextRole.SUBHEADLINE.label(reflow(license.getText()))));
+            column.getChildren().add(wrapText(TextRole.SUBHEADLINE.createLabel(reflow(license.getText()))));
         }
         column.setPadding(new Insets(16));
-        var scroller = Page.scrollPane(column);
+        var scroller = Page.createScrollPane(column);
         scroller.getProperties().put(License.class, license);
         return new Page(license.getName(), scroller);
     }
@@ -114,9 +118,9 @@ public class LicensesPage extends ListDetailPage {
         return getDetail() != null && getDetail().getContent().getProperties().get(License.class) == license;
     }
 
-    // license files break their lines at about 80 columns, but the label wraps them at the page's width instead. Rules
-    // of dashes end a paragraph, and a short first line in capitals is a heading. A paragraph whose lines all stop well
-    // short of the usual width, such as a title block or an address, keeps its lines
+    // License files break their lines at about 80 columns, but the label wraps them at the width of the page instead.
+    // Rules of dashes end a paragraph, and a short first line in capitals is a heading. If all lines of a paragraph
+    // stop well short of the usual width, such as in a title block or an address, the paragraph keeps its lines.
     static String reflow(String text) {
         if (text.isBlank()) {
             return "";
@@ -144,18 +148,19 @@ public class LicensesPage extends ListDetailPage {
         return String.join("\n\n", paragraphs);
     }
 
-    private static Label centered(Label label) {
+    private static Label centerText(Label label) {
         label.setTextAlignment(TextAlignment.CENTER);
-        return wrapped(label);
+        return wrapText(label);
     }
 
-    private static Label wrapped(Label label) {
+    private static Label wrapText(Label label) {
         label.setWrapText(true);
         return label;
     }
 
     /**
-     * A row of the page: what it covers, the license's short name, its copyright lines, and its full text
+     * A row of the page with the name of the licensed component, the short name of the license, the copyright lines,
+     * and the full text
      */
     public static final class License {
 
@@ -172,7 +177,8 @@ public class LicensesPage extends ListDetailPage {
         }
 
         /**
-         * A license whose full text is a UTF-8 file next to the anchor class, read once when a row first opens it
+         * Creates a license with a UTF-8 file next to the given class as the full text. The file is read once when a
+         * row first opens it. A missing file throws an UncheckedIOException.
          */
         public static License fromResource(String name, String licenseName, String notice, Class<?> anchor, String resource) {
             URL url = anchor.getResource(resource);
@@ -187,7 +193,7 @@ public class LicensesPage extends ListDetailPage {
         }
 
         /**
-         * The license's short name, such as Apache License 2.0, shown by the row under the name
+         * The short name of the license, such as Apache License 2.0. The row shows it below the name.
          */
         public String getLicenseName() {
             return licenseName;
@@ -201,7 +207,7 @@ public class LicensesPage extends ListDetailPage {
         }
 
         /**
-         * The license's full text, or null
+         * The full text of the license, or null
          */
         public String getText() {
             return resource == null ? text : TEXTS.computeIfAbsent(resource.toExternalForm(), key -> read(resource));

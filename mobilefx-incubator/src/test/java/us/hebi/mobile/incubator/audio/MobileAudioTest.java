@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The checks of a read and the desktop line's drain, without a microphone
+ * The checks of a read and the draining of the desktop line, without a microphone
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -72,9 +72,9 @@ public class MobileAudioTest {
     }
 
     @Test
-    public void aRecordingIsTheLinesOnlyReaderAndReadGetsItsFrames() {
+    public void aRecordingTakesTheFramesOfTheLineAndReadGetsACopy() {
         FakeLine fake = new FakeLine(48_000);
-        DesktopAudioLine.Lines lines = DesktopAudioLine.lines;
+        DesktopAudioLine.LineFactory lines = DesktopAudioLine.lines;
         DesktopAudioLine.lines = fake.lines();
         try {
             assertEquals(48_000, DesktopAudioLine.start(48_000, 1));

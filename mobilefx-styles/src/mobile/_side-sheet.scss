@@ -1,22 +1,24 @@
-// SideSheet and NavigationDrawer: Material 3's modal side sheet from the end edge, 256 to 400 dp with a
-// title and a close button, and the drawer from the start edge, on Android as Compose's ModalWideNavigationRail with
-// hideOnCollapse. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
-// neither, the items are the rows of the iPad's sidebar. The panel's color is -color-side-sheet-bg,
-// Shell pads the panel for its safe area (:safe-area), the iOS default of controls stands in for one without it.
-// From the iPad's sidebar width, Shell tiles the drawer beside the pages as the iPad's tab sidebar (:tiled). At that
-// width Android shows the items on the rail.
+// SideSheet and NavigationDrawer. The side sheet is the modal side sheet of Material 3. It opens from the end edge, is
+// 256 to 400 dp wide, and has a title and a close button. The drawer opens from the start edge, on Android like
+// ModalWideNavigationRail with hideOnCollapse in Compose. Both are a panel above the scrim with rounded corners on the
+// side away from the edge. iOS has neither of them, so the items of the drawer look like the rows of the sidebar on the
+// iPad. -color-side-sheet-bg is the color of the panel.
+// Shell pads the panel for the safe area (:safe-area). Without a safe area the panel uses the iOS default from
+// controls.
+// If the window is wide enough for the sidebar of the iPad, Shell tiles the drawer beside the pages like the tab
+// sidebar of the iPad (:tiled). At that width Android shows the items on the rail.
 @use "type" as *;
 @use "shape";
 @use "controls";
 @use "utils";
 
 $radius: shape.$radius-large !default;
-// the strip of scrim that stays beside the panel on a narrow screen
+// the strip of the scrim that stays visible beside the panel on a narrow screen
 $scrim-width: 56px !default;
 $min-width: 256px !default;
 $pref-width: 360px !default;
 $max-width: 400px !default;
-// the body's padding holds its sides
+// only above and below, because the body already has the padding at the sides
 $header-padding: 12px 0 !default;
 $padding: 0 24px 24px 24px !default;
 $drawer-width: 360px !default;
@@ -27,29 +29,31 @@ $item-height: 56px !default;
 $item-padding: 0 24px 0 16px !default;
 $item-spacing: 12px !default;
 $item-radius: shape.$radius-full !default;
-// the selected item's pill and its label and icon
+// the pill, the label, and the icon of the selected item
 $color-item-bg-selected: -color-primary-container !default;
 $color-item-fg-selected: -color-primary !default;
-// the drawer on iOS, tiled beside the pages (:tiled) or over the scrim, square and flat on -color-sidebar
+// the drawer on iOS, tiled beside the pages (:tiled) or above the scrim. It is square and flat, with the color
+// -color-sidebar.
 $tiled-min-width: 240px !default;
 $tiled-width: 360px !default;
 $tiled-padding: $drawer-padding !default;
 $tiled-item-radius: $item-radius !default;
 $tiled-item-padding: $item-padding !default;
 $tiled-item-spacing: $item-spacing !default;
-// the iPad sidebar's pressed row, measured: a black label shows #9b9da0 over #e0e4e7
+// the pressed row in the sidebar of the iPad, measured: a black label shows as #9b9da0 on #e0e4e7
 $tiled-item-pressed-opacity: 0.3 !default;
-// Shell's rail as the iPad's tab sidebar on iOS: its button that hides it in the top bar's band, the rows below it,
-// each tab's pill as the row's selection with the icon at its start
+// The rail of Shell as the tab sidebar of the iPad on iOS. The button that hides the rail is in the band of the top
+// bar, with the rows below it. The pill of each tab is the selection of the row and has the icon at the start.
 $sidebar-header-padding: 0 !default;
 $sidebar-items-padding: $tiled-padding !default;
 $sidebar-pill-padding: $tiled-item-padding !default;
 $sidebar-toggle-size: 44px !default;
 $sidebar-toggle-rim: 0.5px !default;
 $sidebar-toggle-icon-size: 24px !default;
-// Android's drawer as the modal expanded rail: as wide as its rows within NavigationRailExpandedTokens' 220 and 360 dp,
-// the rows below the rail's top space and 20 dp from the start, each indicator 16 dp around the icon, the 8 dp gap and
-// the label (WideNavigationRail.kt WNRTopPadding, WNRItemHorizontalPadding, NavigationRailHorizontalItemTokens)
+// The drawer on Android is the modal expanded rail. It is as wide as the rows, between the 220 and 360 dp of
+// NavigationRailExpandedTokens. The rows start below the top space of the rail and 20 dp from the start. Each indicator
+// contains 16 dp of padding, the icon, a gap of 8 dp, and the label (WideNavigationRail.kt WNRTopPadding,
+// WNRItemHorizontalPadding, NavigationRailHorizontalItemTokens).
 $rail-min-width: 220px !default;
 $rail-max-width: 360px !default;
 $rail-padding: 44px 0 0 20px !default;
@@ -123,7 +127,7 @@ $rail-item-gap: 8px !default;
         -fx-border-color: -color-on-surface-variant;
       }
 
-      // at the trailing end in the row, not at an icon's corner as on Android
+      // at the trailing end of the row, and not at a corner of the icon like on Android
       @if controls.$ios {
         > .badge-dot {
           -fx-translate-x: 0;
@@ -151,7 +155,7 @@ $rail-item-gap: 8px !default;
 }
 
 @if not controls.$ios {
-  // ModalWideNavigationRail's SurfaceContainer and its large corners on all four sides
+  // SurfaceContainer and the large corners of ModalWideNavigationRail on all four sides
   .navigation-drawer > .panel {
     -fx-min-width: $rail-min-width;
     -fx-pref-width: -1;
@@ -171,9 +175,10 @@ $rail-item-gap: 8px !default;
 }
 
 @if controls.$ios {
-  // the iPad's tab sidebar, no line to the pages, the drawer and Shell's rail with the tabs alike: tiled, and over the
-  // scrim where the window is too narrow, as iPadOS shows it in portrait. Measured: the icons in the tint also when
-  // selected, the labels in the label color, the selected one's in Medium.
+  // The tab sidebar of the iPad without a line to the pages. The drawer and the rail of Shell with the tabs look the
+  // same. The drawer is tiled, or above the scrim if the window is too narrow, like iPadOS shows the sidebar in
+  // portrait. Measured: the icons have the tint even if they are selected, the labels have the label color, and the
+  // selected label is Medium.
   .navigation-drawer:tiled {
     -fx-padding: 0;
   }
@@ -227,13 +232,14 @@ $rail-item-gap: 8px !default;
     -fx-background-color: -color-sidebar-selected;
   }
 
-  // pressed, measured: no fill, the row's icon and label fade to about a third and a selected one's capsule nearly away
+  // a pressed row, measured: it has no fill, the icon and the label fade to about a third, and the capsule of a
+  // selected row almost disappears
   .navigation-drawer > .panel > .body > .item:active {
     -fx-background-color: transparent;
     -fx-opacity: $tiled-item-pressed-opacity;
   }
 
-  // Shell lays out each tab's row with its pill as the selection, the icon at the pill's start
+  // Shell sets the layout of the row of each tab. The pill is the selection, with the icon at the start of the pill.
   .shell .rail {
     > .header {
       -fx-alignment: top-right;
@@ -254,7 +260,7 @@ $rail-item-gap: 8px !default;
         -fx-background-radius: $tiled-item-radius;
       }
 
-      // as in the tab bar, not measured in the sidebar
+      // same as in the tab bar, not measured in the sidebar
       &:disabled, &:selected:disabled {
         .icon {
           -fx-border-color: -color-content-disabled;
@@ -267,7 +273,7 @@ $rail-item-gap: 8px !default;
     }
   }
 
-  // UITabBarController's button that hides the sidebar, a disc with a rim in the band of the top bar
+  // the button of UITabBarController that hides the sidebar, a disc with a rim in the band of the top bar
   .shell .rail > .header > .sidebar-toggle {
     @include utils.icon-size($sidebar-toggle-size);
     -fx-padding: 0;

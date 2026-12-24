@@ -6,13 +6,13 @@ import javafx.scene.control.Pagination;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * iOS's Pagination shows 8 px page dots only, which depends on PaginationSkin sizing its buttons
- * from the arrow's font
+ * On iOS the Pagination only shows page dots of 8 px. This depends on PaginationSkin, which sizes the buttons from the
+ * font of the arrow.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -21,8 +21,8 @@ public class PageDotsTest {
 
     @FxTest
     public void dotsWithoutArrowsOrNumbers() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.ensureStarted();
+        FxTestToolkit.runAndWait(() -> {
             var pagination = new Pagination(5, 1);
             pagination.setPageFactory(index -> new Label("Page " + index));
             var root = new StackPane(pagination);

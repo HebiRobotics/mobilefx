@@ -1,16 +1,16 @@
-// iOS natives of MobileAudio, linked into the image: AVAudioEngine's input into a sink node, which gets each IO
-// buffer (10 ms requested, where a tap got 4800 frames whatever its bufferSize). Its block converts the floats to
-// 16-bit PCM and writes them into the ring, without touching the image. The session belongs to the app. Its category,
-// mode, options, preferred rate, and buffer change only while a stream is open. An engine configuration change or an
-// interruption marks the ring interrupted, so the next read opens the stream again. The functions run on the app's
-// reading thread, which has no autorelease pool.
+// iOS natives of MobileAudio, linked into the image: AVAudioEngine sends the input to a sink node. The sink node gets
+// each IO buffer (10 ms requested), while a tap always got 4800 frames regardless of its bufferSize. The block of the
+// sink node converts the floats to 16-bit PCM and writes them into the ring, without touching the image.
+// The session belongs to the app. Its category, mode, options, preferred rate, and buffer change only while a stream is
+// open. An engine configuration change or an interruption marks the ring interrupted, so the next read opens the stream
+// again. The functions run on threads of the app, which have no autorelease pool.
 @import AVFoundation;
 #include <mach/mach_time.h>
 #include <math.h>
 #include "mobile_platform.h"
 #include "mobile_audio_ring.h"
 
-// An entry point of the image, declared here since the image's header is generated after this file compiles
+// An entry point of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Frames converted per ring write, on the audio thread only
@@ -28,7 +28,7 @@ static AVAudioSessionMode savedMode = nil;
 static AVAudioSessionCategoryOptions savedOptions = 0;
 static double savedSampleRate = 0;
 static NSTimeInterval savedBufferDuration = 0;
-static BOOL sessionActivated = NO; // by the stream, which then deactivates it when it stops
+static BOOL sessionActivated = NO; // the stream activated the session, and deactivates it when it stops
 
 static int16_t to_pcm16(float sample) {
     float scaled = sample * 32768.0f;
@@ -57,7 +57,7 @@ static void stop_stream(void) {
     }
     AVAudioSession *session = [AVAudioSession sharedInstance];
     if (sessionActivated) {
-        // lets another app's audio resume after the capture interrupted it
+        // lets the audio of another app resume after the capture interrupted it
         [session setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
         sessionActivated = NO;
     }
@@ -127,7 +127,7 @@ static int start_stream(int sample_rate, int channels, int processing) {
     }
     int rate = (int) hwFormat.sampleRate;
     mobile_audio_ring_reset(channels, rate);
-    host_nanos(0); // the timebase before the audio thread needs it
+    host_nanos(0); // reads the timebase before the audio thread needs it
 
     // deinterleaved floats, one buffer per channel
     int wanted = channels;
@@ -203,7 +203,7 @@ int mobile_audio_permission(void) {
 }
 
 // The earlier answer, otherwise -1 and mobile_platform_permission_result follows on the main thread
-int mobile_audio_request(long long request) {
+int mobile_audio_request_permission(long long request) {
     @autoreleasepool {
         AVAudioSessionRecordPermission permission = [AVAudioSession sharedInstance].recordPermission;
         if (permission == AVAudioSessionRecordPermissionGranted) {

@@ -1,3 +1,3 @@
-/* The bundled pages check's style, which app.js looks for */
+/* The style of the bundled pages check. app.js checks whether it was applied. */
 body { font-family: system-ui, sans-serif; margin: 16px; }
 #styled { font-weight: bold; }

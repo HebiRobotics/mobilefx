@@ -27,12 +27,12 @@ public class FakeHostTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void recordsUntilClosed() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var before = MobileTheme.getPlatform();
             MobileTheme.setPlatform(MobileOs.IOS);
             var field = new TextField();
@@ -43,31 +43,31 @@ public class FakeHostTest {
                 host.setKeyboardOwner(null);
                 scene = new Scene(new MobileRoot(new VBox(field, other)), 400, 800);
                 assertEquals(List.of(MobileTheme.getAppliedOrientationLock()), host.getOrientationLocks(), "the lock at install");
-                assertEquals(List.of(MobileTheme.isAppliedKeepScreenOn()), host.getKeepScreenOnStates());
+                assertEquals(List.of(MobileTheme.isKeepingScreenOn()), host.getKeepScreenOnStates());
                 assertEquals(List.of(MobileTheme.getAppearance()), host.getSystemAppearances());
                 assertEquals(List.of(false), host.getStatusBarHiddenStates());
 
                 InputTraits.showKeyboard(field);
-                assertEquals(List.of(field), host.getShownKeyboards());
+                assertEquals(List.of(field), host.getShowKeyboardRequests());
                 assertSame(field, scene.getFocusOwner(), "focused as on the phones");
                 host.setKeyboardOwner(field);
                 InputTraits.hideKeyboard(field);
-                assertEquals(List.of(field), host.getHiddenKeyboards());
+                assertEquals(List.of(field), host.getHideKeyboardRequests());
             } finally {
                 host.close();
                 MobileTheme.setPlatform(before);
             }
             InputTraits.showKeyboard(other);
             assertSame(other, scene.getFocusOwner(), "the desktop's requestFocus again");
-            assertEquals(List.of(field), host.getShownKeyboards(), "no more after close");
+            assertEquals(List.of(field), host.getShowKeyboardRequests(), "no more after close");
         });
     }
 
     @FxTest
-    public void snapshotShowsThroughTheHoleAndCut() throws Exception {
+    public void snapshotShowsThroughTheHoleAndTheOuterHole() throws Exception {
         var host = FakeHost.install();
         try {
-            var view = new NativeView(new NativeView.Handle() {
+            var view = new NativeView(new NativeView.Peer() {
                 @Override
                 public void setFrame(double x, double y, double width, double height) {
                 }
@@ -92,10 +92,10 @@ public class FakeHostTest {
             var page = new StackPane(view);
             page.setBackground(Background.fill(Color.RED));
             var root = new MobileRoot(page);
-            var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
-            FxTester.layoutPulse(scene);
+            var scene = FxTestToolkit.showScene(() -> new Scene(root, 300, 400), 300, 400);
+            FxTestToolkit.runLayoutPulse(scene);
             assertEquals(1, host.getHoles().size());
-            assertEquals(1, host.getCuts().size());
+            assertEquals(1, host.getOuterHoles().size());
             var image = root.snapshot(null, null);
             assertEquals(Color.RED, image.getPixelReader().getColor(150, 200), "the page below the view");
         } finally {

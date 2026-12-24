@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * The condition of the controls' reflection metadata for FXML in a native image, so an app without FXML
- * carries none of it
+ * Enables the use of the controls in FXML files in a native image. An app that does not call
+ * {@link #enableReflection()} does not contain the reflection metadata of the controls.
  *
  * @author Florian Enner
  * @since 14 Oct 2026
@@ -10,8 +10,8 @@ package us.hebi.mobilefx.controls;
 public final class MobileFxml {
 
     /**
-     * An app that loads the controls from FXML in a native image calls this once, for example in main or start. On
-     * the JVM it does nothing.
+     * Has to be called once by apps that load the controls from FXML in a native image, for example in main or start.
+     * It has no effect on the JVM.
      */
     public static void enableReflection() {
         enabled = true;

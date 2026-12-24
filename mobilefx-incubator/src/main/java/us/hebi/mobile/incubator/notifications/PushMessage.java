@@ -11,27 +11,30 @@ import java.util.Objects;
  */
 public final class PushMessage {
 
-    /** The message's key value pairs, on iOS the top level keys of the payload except aps, as strings */
+    /**
+     * The key value pairs of the message. On iOS these are the top level keys of the payload except for aps, with all
+     * values converted to strings.
+     */
     public Map<String, String> getData() {
         return data;
     }
 
-    /** The title of the notification the message showed or carried, null for none */
+    /** The title of the notification in the message, null if there is none */
     public String getTitle() {
         return title;
     }
 
-    /** The text of the notification the message showed or carried, null for none */
+    /** The text of the notification in the message, null if there is none */
     public String getBody() {
         return body;
     }
 
-    /** Whether it arrived while the app was visible, never for one that was tapped */
+    /** Whether the message arrived while the app was visible. Always false for a tapped message. */
     public boolean isForeground() {
         return foreground;
     }
 
-    /** Whether the user opened the app with a tap on the notification the system showed for it */
+    /** Whether the user opened the app by tapping on the notification that the system showed for the message */
     public boolean isTapped() {
         return tapped;
     }

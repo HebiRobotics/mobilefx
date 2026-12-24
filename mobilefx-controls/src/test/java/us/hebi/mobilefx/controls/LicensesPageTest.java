@@ -7,7 +7,7 @@ import javafx.scene.control.ScrollPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The library's licenses and the app's in rows that open their text, and the texts the library carries
+ * The licenses of the library and the app in rows that open the license text, and the texts that the library includes
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -25,18 +25,18 @@ public class LicensesPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void rowsFollowTheLicenses() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new LicensesPage("Sampler", "1.0", null);
             page.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", "Google", null));
             shell(page, 400);
 
             var rows = new ArrayList<>(rows(page));
-            if (LicensesPage.graalVm(System.getProperty("java.vendor.version", "")) != null) {
+            if (LicensesPage.createGraalVmLicense(System.getProperty("java.vendor.version", "")) != null) {
                 assertTrue(rows.remove(3).getTitle().contains("GraalVM"), "the GraalVM that runs the tests after OpenJDK");
             }
             assertEquals(List.of("MobileFX", "OpenJFX", "OpenJDK", "AtlantaFX", "Roboto", "Material Color Utilities", "Android robot"),
@@ -53,7 +53,7 @@ public class LicensesPageTest {
 
     @FxTest
     public void rowOpensItsText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new LicensesPage("Sampler", null, null);
             shell(page, 400);
             rows(page).getFirst().getOnAction().handle(new ActionEvent());
@@ -72,7 +72,7 @@ public class LicensesPageTest {
 
     @FxTest
     public void reTapKeepsTheShownText() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = new LicensesPage("Sampler", null, null);
             shell(page, 1000);
             assertTrue(page.isTiled());
@@ -92,7 +92,7 @@ public class LicensesPageTest {
 
     @FxTest
     public void libraryTextsLoad() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (LicensesPage.License license : new LicensesPage("Sampler", null, null).getLicenses()) {
                 assertFalse(license.getText().isBlank(), license.getName());
             }
@@ -101,12 +101,12 @@ public class LicensesPageTest {
 
     @Test
     public void graalVmRowFollowsTheBuilder() {
-        var oracle = LicensesPage.graalVm("Oracle GraalVM 25.5.5.0.3+1.1");
+        var oracle = LicensesPage.createGraalVmLicense("Oracle GraalVM 25.5.5.0.3+1.1");
         assertEquals("GraalVM Free Terms and Conditions", oracle.getLicenseName());
         assertTrue(oracle.getText().contains("GraalVM Free Terms and Conditions (GFTC)"));
-        assertEquals("GPLv2 with Classpath Exception", LicensesPage.graalVm("GraalVM CE 25.0.1+8.1").getLicenseName());
-        assertNull(LicensesPage.graalVm("Temurin-25.0.1+8"));
-        assertNull(LicensesPage.graalVm(""));
+        assertEquals("GPLv2 with Classpath Exception", LicensesPage.createGraalVmLicense("GraalVM CE 25.0.1+8.1").getLicenseName());
+        assertNull(LicensesPage.createGraalVmLicense("Temurin-25.0.1+8"));
+        assertNull(LicensesPage.createGraalVmLicense(""));
     }
 
     @Test

@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The reader maps JSON to executeScript's plain values, and quote and write give JSON it reads back
+ * The reader maps JSON to the plain values of executeScript. quote and write produce JSON that the reader can read back
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class WebJsonTest {
 
     @Test
-    public void values() {
+    public void parsesEveryJsonValueType() {
         assertNull(WebJson.parse("null"));
         assertEquals(true, WebJson.parse("true"));
         assertEquals(false, WebJson.parse(" false "));

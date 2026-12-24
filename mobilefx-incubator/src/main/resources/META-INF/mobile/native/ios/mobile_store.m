@@ -1,5 +1,5 @@
-// iOS natives of MobileStore, linked into the image: the review prompt (SKStoreReviewController) over the
-// window scene in front, requested on the main thread. The store page goes through mobile_platform's openUrl.
+// iOS natives of MobileStore, linked into the image. They show the review prompt (SKStoreReviewController) over the
+// window scene in front. The store page is opened with openUrl of MobilePlatform.
 
 #import <UIKit/UIKit.h>
 #import <StoreKit/StoreKit.h>
@@ -28,7 +28,7 @@ static UIWindowScene *activeScene(void) {
     return nil;
 }
 
-// The prompt needs iOS 14, below the deployment target of the apps
+// The prompt needs iOS 14, which is older than the deployment target of the apps
 int mobile_store_is_available(void) {
     return 1;
 }
@@ -42,7 +42,8 @@ int mobile_store_request_review(long long request, OnReviewed reviewedUpcall) {
             answer(request, "the review prompt is unavailable, the app has no scene in front");
             return;
         }
-        // Deprecated since iOS 18 for StoreKit 2's AppStore.requestReview(in:), which is Swift only
+        // Deprecated since iOS 18. The replacement in StoreKit 2, AppStore.requestReview(in:), is only available in
+        // Swift
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         [SKStoreReviewController requestReviewInScene:scene];

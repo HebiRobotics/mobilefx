@@ -18,11 +18,18 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The header of a section of rows, as UITableView's section header, with the style class list-header. Compose's lists
- * have the same header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an item of
- * a ListView its cell has the pseudo-class header and is not a list item, so a tap on it selects nothing. After other
- * nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows. As the first node of
- * its pane it has the pseudo-class first, which iOS spaces as the first header under the bar.
+ * The header of a section of rows (style class "list-header"). A sticky header stays pinned at the top of a scrolling
+ * pane until the next header pushes it up.
+ * <p>
+ * A header can also be an item of a ListView. The cell then has the pseudo-class header, and a tap on it selects
+ * nothing.
+ * <p>
+ * The pseudo-classes depend on the position in the parent pane, and iOS uses them for the spacing:
+ * <ul>
+ * <li>first: the header is the first node, such as right below the bar</li>
+ * <li>following: there are other nodes before the header, such as rows</li>
+ * </ul>
+ * Similar to the section header of UITableView in UIKit and to the list headers in Compose.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -44,7 +51,7 @@ public class ListSection extends Label {
                 getStyleClass().remove("sticky");
             }
         });
-        // as the cell takes it as its graphic, before the flow styles the cell
+        // set when the cell gets the header as its graphic, before the flow styles the cell
         parentProperty().addListener((obs, old, parent) -> {
             if (old instanceof ListCell<?>) {
                 old.pseudoClassStateChanged(HEADER, false);
@@ -60,12 +67,13 @@ public class ListSection extends Label {
             if (parent instanceof Pane) {
                 parent.getChildrenUnmodifiable().addListener(placed);
             }
-            place();
+            updatePositionStates();
         });
     }
 
     /**
-     * Pinned at the top of a scrolling pane while its rows scroll under it. Also sets the style class sticky
+     * Whether the header stays pinned at the top of a scrolling pane while its rows scroll under it. This also sets the
+     * style class sticky. The default is false.
      */
     public final BooleanProperty stickyProperty() {
         return sticky;
@@ -82,8 +90,8 @@ public class ListSection extends Label {
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
 
     /**
-     * The node at the end of the header on the title's baseline, such as a tag, null for none. The title wraps or
-     * truncates before it
+     * The node at the end of the header, such as a tag. It is aligned with the baseline of the title. A long title
+     * wraps or gets truncated before the node. The default is null.
      */
     public final ObjectProperty<Node> trailingProperty() {
         return trailing;
@@ -104,7 +112,7 @@ public class ListSection extends Label {
         return new TrailingSkin(this);
     }
 
-    // Label's own skin with the trailing node after the title. It lays the title out in the width the node leaves
+    // The stock skin of Label with the trailing node after the title. The title gets the remaining width.
     private static class TrailingSkin extends LabelSkin {
 
         TrailingSkin(ListSection control) {
@@ -119,39 +127,39 @@ public class ListSection extends Label {
         @Override
         protected void updateChildren() {
             super.updateChildren();
-            if (trailing() != null) {
-                getChildren().add(trailing());
+            if (getTrailing() != null) {
+                getChildren().add(getTrailing());
             }
         }
 
         @Override
         protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
             double width = super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
-            return trailing() == null ? width : width + gap() + snapSizeX(trailing().prefWidth(-1));
+            return getTrailing() == null ? width : width + getGap() + snapSizeX(getTrailing().prefWidth(-1));
         }
 
-        // a header with a trailing node spans its row, so the node sits at the row's end
+        // a header with a trailing node fills the width, so the node is at the end of the row
         @Override
         protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-            return trailing() == null ? super.computeMaxWidth(height, topInset, rightInset, bottomInset, leftInset) : Double.MAX_VALUE;
+            return getTrailing() == null ? super.computeMaxWidth(height, topInset, rightInset, bottomInset, leftInset) : Double.MAX_VALUE;
         }
 
-        // a title that wraps does so in the width left of the trailing node
+        // a title wraps at the width that the trailing node leaves
         @Override
         protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-            double left = trailing() == null || width == -1 ? width : width - gap() - snapSizeX(trailing().prefWidth(-1));
+            double left = getTrailing() == null || width == -1 ? width : width - getGap() - snapSizeX(getTrailing().prefWidth(-1));
             return super.computePrefHeight(left, topInset, rightInset, bottomInset, leftInset);
         }
 
         @Override
         protected void layoutChildren(double x, double y, double w, double h) {
-            Node node = trailing();
+            Node node = getTrailing();
             if (node == null) {
                 super.layoutChildren(x, y, w, h);
                 return;
             }
             double width = snapSizeX(node.prefWidth(-1));
-            layoutLabelInArea(x, y, w - width - gap(), h);
+            layoutLabelInArea(x, y, w - width - getGap(), h);
             node.resize(width, snapSizeY(node.prefHeight(width)));
             double baseline = y + h;
             for (Node child : getChildren()) {
@@ -162,23 +170,23 @@ public class ListSection extends Label {
             node.relocate(x + w - width, snapPositionY(baseline - node.getBaselineOffset()));
         }
 
-        private Node trailing() {
+        private Node getTrailing() {
             return ((ListSection) getSkinnable()).getTrailing();
         }
 
-        private double gap() {
+        private double getGap() {
             return snapSpaceX(getSkinnable().getGraphicTextGap());
         }
 
     }
 
-    private void place() {
+    private void updatePositionStates() {
         int index = getParent() instanceof Pane pane ? pane.getChildren().indexOf(this) : -1;
         pseudoClassStateChanged(FIRST, index == 0);
         pseudoClassStateChanged(FOLLOWING, index > 0);
     }
 
-    private final InvalidationListener placed = obs -> place();
+    private final InvalidationListener placed = obs -> updatePositionStates();
 
     private static final PseudoClass HEADER = PseudoClass.getPseudoClass("header");
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");

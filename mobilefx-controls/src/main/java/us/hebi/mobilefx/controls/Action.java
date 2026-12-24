@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * An action of an {@link ActionSheet} or behind a {@link SwipeRow}, as UIAlertAction and UIContextualAction: what it
- * shows and what it runs
+ * An action with a text and an optional icon, for an {@link ActionSheet} or behind a {@link SwipeRow}. Similar to
+ * UIAlertAction and UIContextualAction in UIKit.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -22,7 +22,7 @@ public final class Action {
 
     /**
      * @param icon null for none
-     * @param hint null for none, a line that says more, such as why it is disabled
+     * @param hint a line with more information, such as why the action is disabled, null for none
      */
     public Action(Icon icon, String text, String hint, Runnable onAction, ActionStyle... styles) {
         this.icon = icon;

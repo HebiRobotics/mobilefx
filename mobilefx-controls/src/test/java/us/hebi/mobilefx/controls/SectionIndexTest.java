@@ -9,8 +9,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,13 +28,13 @@ public class SectionIndexTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void tapAndDragPickTheSection() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        MobileTheme.Host.setSystemHaptics(haptics::add);
+        SystemServices.setOnPlayHaptic(haptics::add);
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 haptics.clear();
@@ -52,43 +52,43 @@ public class SectionIndexTest {
                 var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
                 var picked = new ArrayList<Integer>();
                 index.selectedIndexProperty().addListener((obs, old, value) -> picked.add(value.intValue()));
-                var scene = FxTester.showScene(() -> {
+                var scene = FxTestToolkit.showScene(() -> {
                     var created = new Scene(new StackPane(scroll, index), 300, 400);
                     created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     return created;
                 }, 300, 400);
-                FxTester.waitForEvents();
+                FxTestToolkit.waitForEvents();
                 assertTrue(index.getWidth() < 40, platform + " a narrow strip, " + index.getWidth() + " px");
 
                 // a tap on D
                 var d = center(title(index, 3));
-                Touch.tap(scene, d.getX(), d.getY());
-                FxTester.waitForEvents();
+                FakeTouch.tap(scene, d.getX(), d.getY());
+                FxTestToolkit.waitForEvents();
                 assertEquals(List.of(3), picked, platform.name());
                 assertEquals(List.of(MobileTheme.Haptic.SELECTION), haptics, platform.name());
-                assertEquals(sections.get(3).getLayoutY(), Scrolling.getOffset(scroll), 0.5, platform + " D at the top");
+                assertEquals(sections.get(3).getLayoutY(), Scrolling.getVerticalOffset(scroll), 0.5, platform + " D at the top");
 
                 // a drag from A down past C, each new title once
                 var a = center(title(index, 0));
                 var c = center(title(index, 2));
-                Touch.press(scene, a.getX(), a.getY());
+                FakeTouch.press(scene, a.getX(), a.getY());
                 for (int step = 1; step <= 8; step++) {
-                    Touch.drag(scene, a.getX(), a.getY() + (c.getY() - a.getY()) * step / 8);
+                    FakeTouch.moveTo(scene, a.getX(), a.getY() + (c.getY() - a.getY()) * step / 8);
                 }
-                Touch.release(scene, c.getX(), c.getY());
-                FxTester.waitForEvents();
+                FakeTouch.release(scene, c.getX(), c.getY());
+                FxTestToolkit.waitForEvents();
                 assertEquals(List.of(3, 0, 1, 2), picked, platform.name());
                 assertEquals(4, haptics.size(), platform.name());
-                assertEquals(sections.get(2).getLayoutY(), Scrolling.getOffset(scroll), 0.5, platform + " C at the top");
+                assertEquals(sections.get(2).getLayoutY(), Scrolling.getVerticalOffset(scroll), 0.5, platform + " C at the top");
 
                 // below the strip, the last
-                Touch.press(scene, c.getX(), c.getY());
-                Touch.drag(scene, c.getX(), c.getY() + 300);
-                Touch.release(scene, c.getX(), c.getY() + 300);
+                FakeTouch.press(scene, c.getX(), c.getY());
+                FakeTouch.moveTo(scene, c.getX(), c.getY() + 300);
+                FakeTouch.release(scene, c.getX(), c.getY() + 300);
                 assertEquals(5, index.getSelectedIndex(), platform.name());
             }
         } finally {
-            MobileTheme.Host.setSystemHaptics(null);
+            SystemServices.setOnPlayHaptic(null);
         }
     }
 

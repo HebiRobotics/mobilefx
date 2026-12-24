@@ -41,7 +41,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Finds each rule's slow path on a node made for it, and none on the nodes that the phones draw directly
+ * Finds the slow path of each rule on a node made for it, and none on the nodes that the phones draw directly
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -51,40 +51,40 @@ public class SlowPathsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.resetTheme();
+        FxTestToolkit.resetTheme();
     }
 
-    // one node per rule, each firing its own rule only, beside nodes that the phones draw directly
+    // one node per rule that only fires this rule, beside nodes that the phones draw directly
     @Test
     public void everyRuleFires() throws Exception {
-        var scene = FxTester.showScene(() -> new Scene(fixture()), 393, 852);
-        FxTester.waitForEvents();
-        var hits = FxTester.runAndWait(() -> SlowPaths.find(scene.getRoot()));
-        FxTester.runAndWait(() -> scene.getWindow().hide());
+        var scene = FxTestToolkit.showScene(() -> new Scene(fixture()), 393, 852);
+        FxTestToolkit.waitForEvents();
+        var hits = FxTestToolkit.runAndWait(() -> SlowPaths.find(scene.getRoot()));
+        FxTestToolkit.runAndWait(() -> scene.getWindow().hide());
         var fired = new TreeSet<String>();
         for (var hit : hits) {
             assertTrue(hit.toString().endsWith("#" + hit.rule()), "only the node named after it fires a rule: " + hit);
             fired.add(hit.rule());
         }
-        assertEquals(new TreeSet<>(SlowPaths.rules().keySet()), fired);
+        assertEquals(new TreeSet<>(SlowPaths.getRules().keySet()), fired);
     }
 
     @Test
     public void assertNoneListsEachSlowPath() throws Exception {
-        var plain = FxTester.showScene(() -> new Scene(new VBox(8, new Label("Label"), new Button("Button"))), 393, 852);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> SlowPaths.assertNone(plain.getRoot()));
-        FxTester.runAndWait(() -> plain.getWindow().hide());
+        var plain = FxTestToolkit.showScene(() -> new Scene(new VBox(8, new Label("Label"), new Button("Button"))), 393, 852);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> SlowPaths.assertNone(plain.getRoot()));
+        FxTestToolkit.runAndWait(() -> plain.getWindow().hide());
 
-        var slow = FxTester.showScene(() -> new Scene(fixture()), 393, 852);
-        FxTester.waitForEvents();
-        var error = FxTester.runAndWait(() -> assertThrows(AssertionError.class, () -> SlowPaths.assertNone(slow.getRoot())));
-        FxTester.runAndWait(() -> slow.getWindow().hide());
+        var slow = FxTestToolkit.showScene(() -> new Scene(fixture()), 393, 852);
+        FxTestToolkit.waitForEvents();
+        var error = FxTestToolkit.runAndWait(() -> assertThrows(AssertionError.class, () -> SlowPaths.assertNone(slow.getRoot())));
+        FxTestToolkit.runAndWait(() -> slow.getWindow().hide());
         assertTrue(error.getMessage().contains("\nclip | #fixture Region#clip  (clips that are not plain rectangles)"), error.getMessage());
     }
 

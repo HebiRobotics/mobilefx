@@ -8,7 +8,7 @@ import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 
 /**
- * Android's shaper through FxShaper in Dalvik, one call per run, two when a run has more glyphs than room for them.
+ * Calls the shaper of Android through DalvikShaper. A run needs one call, or two if it has more glyphs than expected.
  * There is no JVM test of this bridge, only the device check.
  *
  * @author Florian Enner
@@ -29,7 +29,7 @@ final class AndroidShaper implements Shaper {
                  PinnedObject pinnedFile = file == null ? null : PinnedObject.create(file);
                  PinnedObject pinnedInts = PinnedObject.create(ints);
                  PinnedObject pinnedFloats = PinnedObject.create(floats)) {
-                count = shape0(pinnedText.addressOfArrayElement(start), length, rtl ? 1 : 0, address(pinnedFile),
+                count = shape0(pinnedText.addressOfArrayElement(start), length, rtl ? 1 : 0, getAddress(pinnedFile),
                         file == null ? 0 : file.length, size, style, pinnedInts.addressOfArrayElement(0), ints.length,
                         pinnedFloats.addressOfArrayElement(0), floats.length);
             }
@@ -54,7 +54,7 @@ final class AndroidShaper implements Shaper {
         }
     }
 
-    private static PointerBase address(PinnedObject array) {
+    private static PointerBase getAddress(PinnedObject array) {
         return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
     }
 

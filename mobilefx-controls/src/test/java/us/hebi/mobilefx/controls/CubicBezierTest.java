@@ -8,7 +8,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -17,8 +17,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Curves that overshoot, as in the iOS springs: y outside 0..1 works in SPLINE and in CSS
- * cubic-bezier(), x outside 0..1 is rejected as the CSS easing spec asks
+ * Curves that overshoot, like the iOS springs. A y outside of 0..1 works in SPLINE and in CSS cubic-bezier(). An x
+ * outside of 0..1 is rejected, as the CSS easing spec asks.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -27,7 +27,7 @@ public class CubicBezierTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -50,7 +50,8 @@ public class CubicBezierTest {
 
     @FxTest
     public void cssRejectsXOutsideTheUnitRange() {
-        // reported twice, by the argument and by the declaration, which is dropped with a warning in the log
+        // Reported twice, once for the argument and once for the declaration. The declaration is dropped with a warning
+        // in the log.
         var errors = parseErrors(".a { transition: -fx-translate-x 300ms cubic-bezier(1.2, 0, 0.6, 1); }");
         assertEquals(2, errors.size(), errors.toString());
         assertTrue(errors.get(0).startsWith("Expected '<number [0,1]>'"), errors.get(0));
@@ -66,7 +67,7 @@ public class CubicBezierTest {
         var rejected = new Region();
         rejected.getStyleClass().addAll("box", "rejected");
         // CSS transitions run only on a showing node
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new HBox(overshoot, rejected));
             scene.getStylesheets().add(stylesheet("""
                     .box { -fx-translate-x: 0; -fx-pref-width: 10; -fx-pref-height: 10; }
@@ -76,10 +77,10 @@ public class CubicBezierTest {
                     """));
             return scene;
         }, 200, 100);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
 
         double[] max = new double[1];
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             new AnimationTimer() {
                 @Override
                 public void handle(long now) {
@@ -97,13 +98,13 @@ public class CubicBezierTest {
             assertEquals(100, rejected.getTranslateX());
             assertTrue(overshoot.getTranslateX() < 100, "starts a transition");
         });
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> overshoot.getTranslateX() == 100));
-        // the curve peaks at 1.053, which a pulse every 16 ms nearly hits in the flat top
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> overshoot.getTranslateX() == 100));
+        // The curve peaks at 1.053. The top is flat, so a pulse every 16 ms nearly hits it.
         assertEquals(105.3, max[0], 0.5);
     }
 
     private static List<String> parseErrors(String css) {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var errors = CssParser.errorsProperty();
             errors.clear();
             new CssParser().parse(css);

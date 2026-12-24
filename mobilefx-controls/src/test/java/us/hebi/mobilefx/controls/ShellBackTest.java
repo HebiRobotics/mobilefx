@@ -29,7 +29,7 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -39,10 +39,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Back and Escape hide an open popup of a stock control before they pop the page, the innermost
- * first, leave a ComboBox or DatePicker that opens on the next tap, close an action sheet before the page, and leave a snackbar alone.
- * A page whose onHide throws still leaves.
- * iOS's swipe from the left edge goes back by the speed of the finger's samples, with the shell's clock the test's.
+ * Back and Escape first hide an open popup of a stock control, the innermost one first, and only then pop the page. A
+ * ComboBox or DatePicker opens again on the next tap. An action sheet also closes before the page, and a snackbar is
+ * left alone. A page still leaves if its onHide throws. The swipe from the left edge on iOS goes back depending on the
+ * speed of the finger samples, with a test clock in the shell.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -51,21 +51,22 @@ public class ShellBackTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
-    // a throw from onHide left the stack popped under the page that still showed, and the next back left the app
+    // An exception in onHide must not leave the stack popped while the page still shows. The next back would then leave
+    // the app.
     @FxTest
     public void pageThatThrowsStillLeaves() throws Exception {
-        var first = FxTester.runAndWait(() -> page(new StackPane()));
-        var throwing = FxTester.runAndWait(() -> new Page("Throwing", new StackPane()) {
+        var first = FxTestToolkit.runAndWait(() -> page(new StackPane()));
+        var throwing = FxTestToolkit.runAndWait(() -> new Page("Throwing", new StackPane()) {
             @Override
             public void onHide() {
                 throw new IllegalStateException("onHide of the test");
             }
         });
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             var root = shell.getCurrentPage();
             shell.push(first);
             shell.push(throwing);
@@ -78,15 +79,15 @@ public class ShellBackTest {
 
     @FxTest
     public void popupsBeforeThePage() throws Exception {
-        var combo = FxTester.runAndWait(() -> new ComboBox<String>());
-        var choice = FxTester.runAndWait(() -> new ChoiceBox<String>());
-        var menuButton = FxTester.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
-        var date = FxTester.runAndWait(() -> new DatePicker());
-        var target = FxTester.runAndWait(() -> new StackPane());
-        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
-        var page = FxTester.runAndWait(() -> page(new VBox(combo, choice, menuButton, date, target)));
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var combo = FxTestToolkit.runAndWait(() -> new ComboBox<String>());
+        var choice = FxTestToolkit.runAndWait(() -> new ChoiceBox<String>());
+        var menuButton = FxTestToolkit.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
+        var date = FxTestToolkit.runAndWait(() -> new DatePicker());
+        var target = FxTestToolkit.runAndWait(() -> new StackPane());
+        var menu = FxTestToolkit.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var page = FxTestToolkit.runAndWait(() -> page(new VBox(combo, choice, menuButton, date, target)));
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             combo.getItems().addAll("One", "Two");
             choice.getItems().addAll("One", "Two");
         });
@@ -101,20 +102,20 @@ public class ShellBackTest {
 
     @FxTest
     public void firstTapAfterBackOpens() throws Exception {
-        var combo = FxTester.runAndWait(() -> new ComboBox<String>());
-        var date = FxTester.runAndWait(() -> new DatePicker());
-        var page = FxTester.runAndWait(() -> page(new VBox(combo, date)));
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var combo = FxTestToolkit.runAndWait(() -> new ComboBox<String>());
+        var date = FxTestToolkit.runAndWait(() -> new DatePicker());
+        var page = FxTestToolkit.runAndWait(() -> page(new VBox(combo, date)));
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             combo.getItems().addAll("One", "Two");
             shell.push(page);
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         for (ComboBoxBase<?> box : List.of(combo, date)) {
             String name = box.getClass().getSimpleName();
-            FxTester.runAndWait(() -> tap(box));
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> tap(box));
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertTrue(box.isShowing(), name + " a tap opens it");
                 assertTrue(shell.back());
                 assertFalse(box.isShowing(), name);
@@ -122,26 +123,26 @@ public class ShellBackTest {
                 assertTrue(box.isShowing(), name + " the first tap after back");
                 box.hide();
             });
-            FxTester.waitForEvents();
+            FxTestToolkit.waitForEvents();
         }
     }
 
     @FxTest
     public void innermostPopupFirst() throws Exception {
-        var target = FxTester.runAndWait(() -> new StackPane());
-        var page = FxTester.runAndWait(() -> page(target));
-        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
-        var inner = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("Two")));
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var target = FxTestToolkit.runAndWait(() -> new StackPane());
+        var page = FxTestToolkit.runAndWait(() -> page(target));
+        var menu = FxTestToolkit.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var inner = FxTestToolkit.runAndWait(() -> new ContextMenu(new MenuItem("Two")));
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             shell.push(page);
             menu.show(target, 10, 10);
         });
-        FxTester.waitForEvents();
-        // owned by the menu's popup, as a submenu is
-        FxTester.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        // owned by the popup of the menu, like a submenu
+        FxTestToolkit.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(2, showingPopups(shell));
             escape(shell.getScene());
             assertFalse(inner.isShowing());
@@ -154,15 +155,15 @@ public class ShellBackTest {
 
     @FxTest
     public void shellOutOfTheSceneLeavesPopupsAlone() throws Exception {
-        var page = FxTester.runAndWait(() -> page(new StackPane()));
-        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var page = FxTestToolkit.runAndWait(() -> page(new StackPane()));
+        var menu = FxTestToolkit.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             shell.push(page);
             menu.show(shell.getScene().getWindow(), 10, 10);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             shell.getScene().setRoot(new StackPane());
             assertTrue(menu.isShowing(), "owned by the window");
             Event.fireEvent(menu.getScene(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
@@ -171,12 +172,12 @@ public class ShellBackTest {
         });
     }
 
-    // the app's windows kept the shell of every scene the stage let go, with all its pages
+    // the windows of the app must not keep the shell of a replaced scene, because the shell holds all of its pages
     @FxTest
     public void shellOfAReplacedSceneIsCollectable() throws Exception {
-        var shell = new WeakReference<>(show());
-        FxTester.showScene(() -> new Scene(new StackPane()), 393, 700);
-        FxTester.waitForEvents();
+        var shell = new WeakReference<>(createShell());
+        FxTestToolkit.showScene(() -> new Scene(new StackPane()), 393, 700);
+        FxTestToolkit.waitForEvents();
         for (int i = 0; i < 20 && shell.get() != null; i++) {
             System.gc();
         }
@@ -186,10 +187,10 @@ public class ShellBackTest {
     // e.g. an app that adds its tabs once it loaded
     @FxTest
     public void shellWithoutATab() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        var scene = FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             shell.setDrawer(new NavigationDrawer());
             assertFalse(shell.back());
             back(shell, true);
@@ -204,13 +205,13 @@ public class ShellBackTest {
 
     @FxTest
     public void actionSheetBeforeThePageSnackbarStays() throws Exception {
-        var page = FxTester.runAndWait(() -> page(new StackPane()));
-        var shell = show();
-        FxTester.runAndWait(() -> {
+        var page = FxTestToolkit.runAndWait(() -> page(new StackPane()));
+        var shell = createShell();
+        FxTestToolkit.runAndWait(() -> {
             shell.push(page);
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
-            var actions = new ActionSheet(null, null).action("Share", () -> {
+            var actions = new ActionSheet(null, null).addAction("Share", () -> {
             });
             actions.setCentered(true);
             actions.show(shell);
@@ -225,22 +226,23 @@ public class ShellBackTest {
         });
     }
 
-    // UIKit's edge swipe goes back when the page would coast past half: where it is plus 0.15 s at the finger's speed
+    // The edge swipe in UIKit goes back if the page would coast past half of the width. This is its position plus 0.15
+    // s at the speed of the finger.
     @FxTest
     public void edgeSwipeDecidesByTheSpeedOfTheRelease() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 assertEquals(release[2] == 1, swipesBack(release, 1, 0), release[0] + " px/s");
             }
         });
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
     public void queuedDragsSwipeBackAsOneAFrame() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 for (long gapNanos : new long[]{0, 20_000}) {
                     assertEquals(release[2] == 1, swipesBack(release, 3, gapNanos),
@@ -250,11 +252,11 @@ public class ShellBackTest {
         });
     }
 
-    // without motion the page still follows the finger, as a scroller does, and lands at once where it goes
+    // without motion the page still follows the finger, like a scroller, and jumps to its end position at the release
     @FxTest
     public void edgeSwipeWithoutMotion() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 assertEquals(release[2] == 1, swipesBack(release, 1, 0, true), release[0] + " px/s");
             }
@@ -264,7 +266,7 @@ public class ShellBackTest {
     @FxTest
     public void edgeSwipeGoesAtTheSpeedOfTheSystemsSamples() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             double[] slow = EDGE_RELEASES[0];
             double[] fast = EDGE_RELEASES[1];
             // a quick release whose drags are all handled with the last one tells the handlers no speed
@@ -272,7 +274,7 @@ public class ShellBackTest {
 
             var touch = new TouchSamples[1];
             try {
-                MobileTheme.Host.setSystemTouch(() -> touch[0]);
+                SystemServices.setSystemTouchSamples(() -> touch[0]);
                 touch[0] = sampled(fast, 0);
                 assertTrue(swipesBack(fast, (int) fast[1], 0), "by the system's samples");
 
@@ -284,21 +286,22 @@ public class ShellBackTest {
                 touch[0] = sampled(fast, 50_000_000);
                 assertFalse(swipesBack(fast, 1, 0), "after a rest");
 
-                // a finger that went down since is not the one of this release, which leaves the handlers' times
+                // the only sample is from a new touch, so the speed comes from the times of the handlers
                 touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                 assertTrue(swipesBack(fast, 1, 0), "with another finger down");
             } finally {
-                MobileTheme.Host.setSystemTouch(null);
+                SystemServices.setSystemTouchSamples(null);
             }
         });
     }
 
-    // A row of chips with the bar policies a ScrollPane comes with, as tall as its chips: the desktop's horizontal bar
-    // takes its height from the viewport, the row still scrolls sideways and both bars show only while it moves
+    // A row of chips in a ScrollPane with the default bar policies, as tall as its chips. The horizontal bar of the
+    // desktop takes its height from the viewport. The row still scrolls sideways, and both bars show only while it
+    // moves.
     @FxTest
     public void edgeSwipeOverAChipRowLeavesItsBarsHidden() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (boolean explicit : new boolean[]{false, true})
             for (boolean scrolledFirst : new boolean[]{false, true}) {
                 for (double[] release : EDGE_RELEASES) {
@@ -309,10 +312,10 @@ public class ShellBackTest {
                     }
                     var row = new ScrollPane(chips);
                     if (explicit) {
-                        // without bars and installed before its skin, as an app's row of chips does
+                        // without bars, and installed before the skin exists, like a row of chips in an app
                         row.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
                         row.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-                        Scrolling.installHorizontal(row);
+                        FingerScroller.installHorizontal(row);
                     }
                     var shell = new Shell();
                     shell.addTab("Root", Icons.CHECK, page(new StackPane()));
@@ -321,7 +324,7 @@ public class ShellBackTest {
                     layOut(shell);
                     var pushed = page(new VBox(row));
                     shell.push(pushed);
-                    FxTester.finishTransitions();
+                    FxTestToolkit.waitForIdle();
                     layOut(shell);
                     assertBarsHidden(row, what + ", pushed");
 
@@ -329,7 +332,7 @@ public class ShellBackTest {
                     double y = chip.localToScene(0, 10).getY();
                     long[] nanos = {0};
                     shell.nanoTime = () -> nanos[0];
-                    ((Scrolling) row.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+                    ((FingerScroller) row.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
                     if (scrolledFirst) {
                         // a slow drag to the left that rests before the lift, whose bar is still shown
                         fire(chip, MouseEvent.MOUSE_PRESSED, 200, y);
@@ -340,7 +343,7 @@ public class ShellBackTest {
                         nanos[0] += 100_000_000;
                         fire(chip, MouseEvent.MOUSE_DRAGGED, 150, y);
                         fire(chip, MouseEvent.MOUSE_RELEASED, 150, y);
-                        FxTester.advance(Duration.millis(300));
+                        FxTestToolkit.advance(Duration.millis(300));
                         assertTrue(row.getHvalue() > 0, what + ", the row went with the finger");
                         assertEquals(1, horizontalBar(row).getOpacity(), what + ", the bar shows");
                     }
@@ -352,8 +355,8 @@ public class ShellBackTest {
                         fire(chip, MouseEvent.MOUSE_DRAGGED, finger(release, i), y);
                     }
                     fire(chip, MouseEvent.MOUSE_RELEASED, finger(release, drags), y);
-                    FxTester.finishTransitions();
-                    FxTester.advance(Duration.seconds(2));
+                    FxTestToolkit.waitForIdle();
+                    FxTestToolkit.advance(Duration.seconds(2));
                     assertEquals(release[2] == 1, shell.getCurrentPage() != pushed, what);
                     assertBarsHidden(row, what);
                 }
@@ -376,17 +379,17 @@ public class ShellBackTest {
         throw new AssertionError("no horizontal bar in " + scroll);
     }
 
-    // the shell takes the release, which ends the stock ScrollPane skin's bar animation with touch input
+    // the shell consumes the release, which would end the bar animation of the stock ScrollPane skin with touch input
     @FxTest
     public void pageRestsAfterASwipeBackThatStays() throws Exception {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        var shell = show();
+        var shell = createShell();
         var content = new Region();
         content.setMinHeight(2000);
         var pushed = page(new ScrollPane(content));
         shell.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
         shell.push(pushed);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         long[] nanos = {0};
         shell.nanoTime = () -> nanos[0];
         fire(content, MouseEvent.MOUSE_PRESSED, 5);
@@ -396,15 +399,15 @@ public class ShellBackTest {
         }
         nanos[0] += 150_000_000;
         fire(content, MouseEvent.MOUSE_RELEASED, 105);
-        FxTester.settle(shell.getScene());
+        FxTestToolkit.waitForIdle(shell.getScene());
         assertSame(pushed, shell.getCurrentPage(), "stays");
     }
 
-    // the host's finger on a native view, whose swipe arrives as the mouse's
+    // a swipe that starts on a native view, which the host sends on as mouse events
     @FxTest
     public void nativeViewStartsTheSwipeBackAtTheEdge() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = nativeView();
             var shell = new Shell();
             var rootView = nativeView();
@@ -412,41 +415,41 @@ public class ShellBackTest {
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             layOut(shell);
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(rootView, 5, EDGE_Y), "at the root page");
+            assertFalse(SystemServices.canStartSwipe(rootView, 5, EDGE_Y), "at the root page");
 
             shell.push(page(view));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell);
-            assertTrue(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y));
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 60, EDGE_Y), "away from the edge");
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(nativeView(), 5, EDGE_Y), "outside of a shell");
+            assertTrue(SystemServices.canStartSwipe(view, 5, EDGE_Y));
+            assertFalse(SystemServices.canStartSwipe(view, 60, EDGE_Y), "away from the edge");
+            assertFalse(SystemServices.canStartSwipe(nativeView(), 5, EDGE_Y), "outside of a shell");
 
-            // on Android the Views scheme's alone has the drawer's
+            // on Android only the Views scheme opens the drawer by a swipe
             for (var scheme : MobileTheme.AndroidMotion.values()) {
                 var androidView = nativeView();
                 var android = drawerShell(androidView, MobileOs.ANDROID);
                 MotionScenes.setAndroidMotion(android.getScene(), scheme);
                 layOut(android);
                 assertEquals(scheme == MobileTheme.AndroidMotion.VIEWS,
-                        MobileTheme.Host.startsEdgeSwipe(androidView, 5, EDGE_Y), scheme.name());
+                        SystemServices.canStartSwipe(androidView, 5, EDGE_Y), scheme.name());
             }
         });
     }
 
     @FxTest
     public void edgeSwipeOverANativeViewShowsTheDrawer() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = nativeView();
             var shell = drawerShell(view, MobileOs.IOS);
             layOut(shell);
 
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 60, EDGE_Y), "away from the edge");
+            assertFalse(SystemServices.canStartSwipe(view, 60, EDGE_Y), "away from the edge");
 
             shell.showSheet(new StackPane());
-            FxTester.finishTransitions();
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y), "under a sheet");
+            FxTestToolkit.waitForIdle();
+            assertFalse(SystemServices.canStartSwipe(view, 5, EDGE_Y), "under a sheet");
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
 
             // before its first layout
             shell = drawerShell(view, MobileOs.IOS);
@@ -460,19 +463,19 @@ public class ShellBackTest {
             }
             fire(view, MouseEvent.MOUSE_RELEASED, 100);
             layOut(shell);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(shell.isDrawerShowing(), "flung before the layout");
             closeDrawer(shell);
 
             shell.setDrawer(null);
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 5, EDGE_Y), "without a drawer");
+            assertFalse(SystemServices.canStartSwipe(view, 5, EDGE_Y), "without a drawer");
         });
     }
 
     @FxTest
     public void edgeSwipeOverANativeViewGoesBackBeforeAnInnerDrawer() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = nativeView();
             var inner = new Shell();
             inner.addTab("Inner", Icons.CHECK, page(view));
@@ -484,7 +487,7 @@ public class ShellBackTest {
             layOut(outer);
             var pushed = page(inner);
             outer.push(pushed);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(outer);
             long[] nanos = {0};
             outer.nanoTime = () -> nanos[0];
@@ -496,16 +499,17 @@ public class ShellBackTest {
             }
             nanos[0] += 1_000_000_000L;
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNotSame(pushed, outer.getCurrentPage());
             assertFalse(inner.isDrawerShowing());
         });
     }
 
-    // each takes the drawer from a swipe over a native view, whose other drags and release do nothing
+    // Each of these cases ends a drawer swipe over a native view. The remaining drags and the release of that swipe
+    // then do nothing.
     @FxTest
     public void edgeSwipeOverANativeViewLosesTheDrawer() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = nativeView();
             var shell = drawerShell(view, MobileOs.IOS);
             var drawer = shell.getDrawer();
@@ -513,12 +517,12 @@ public class ShellBackTest {
             drawer.nanoTime = () -> nanos[0];
             layOut(shell);
 
-            // a press, whose release never came
+            // a new press, because the release never arrived
             swipeDrawer(shell, view, 0.6);
             nanos[0] += 1_000_000_000L;
             fire(view, MouseEvent.MOUSE_PRESSED, 100);
             fire(view, MouseEvent.MOUSE_RELEASED, 100);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, drawer.getPanel().getTranslateX(), 0.01, "pressed meanwhile");
             closeDrawer(shell);
 
@@ -527,15 +531,15 @@ public class ShellBackTest {
             shell.hideDrawer();
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(drawer.getParent(), "hidden");
             swipeDrawer(shell, view, 0.4);
             shell.hideDrawer();
             shell.showDrawer();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             fire(view, MouseEvent.MOUSE_DRAGGED, 20);
             fire(view, MouseEvent.MOUSE_RELEASED, 20);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertTrue(shell.isDrawerShowing(), "shown again");
             assertEquals(0, drawer.getPanel().getTranslateX(), 0.01, "shown again");
             closeDrawer(shell);
@@ -545,10 +549,10 @@ public class ShellBackTest {
             shell.push(page(new StackPane()));
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertFalse(shell.isDrawerShowing(), "pushed");
             assertTrue(shell.back());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell);
 
             // tiled
@@ -558,7 +562,7 @@ public class ShellBackTest {
             assertTrue(shell.isDrawerTiled());
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
-            assertFalse(MobileTheme.Host.startsEdgeSwipe(view, 285, EDGE_Y), "tiled");
+            assertFalse(SystemServices.canStartSwipe(view, 285, EDGE_Y), "tiled");
             fire(view, MouseEvent.MOUSE_PRESSED, 5);
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
@@ -574,13 +578,13 @@ public class ShellBackTest {
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
             assertNull(other.getParent(), "replaced");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(drawer.getParent(), "replaced");
             swipeDrawer(shell, view, 0.4);
             shell.setDrawer(null);
             fire(view, MouseEvent.MOUSE_DRAGGED, 300);
             fire(view, MouseEvent.MOUSE_RELEASED, 300);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(other.getParent(), "removed");
             shell.setDrawer(other);
             fire(view, MouseEvent.MOUSE_PRESSED, 5);
@@ -601,7 +605,7 @@ public class ShellBackTest {
         return shell;
     }
 
-    // the mouse's, part of the drawer's width
+    // drags the drawer open with mouse events, to a part of its width
     private static void swipeDrawer(Shell shell, Node view, double part) {
         fire(view, MouseEvent.MOUSE_PRESSED, 5);
         fire(view, MouseEvent.MOUSE_DRAGGED, 30);
@@ -613,11 +617,11 @@ public class ShellBackTest {
 
     private static void closeDrawer(Shell shell) {
         shell.hideDrawer();
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
     }
 
     private static NativeView nativeView() {
-        return new NativeView(new NativeView.Handle() {
+        return new NativeView(new NativeView.Peer() {
             @Override
             public void setFrame(double x, double y, double width, double height) {
             }
@@ -654,7 +658,7 @@ public class ShellBackTest {
         return swipesBack(release, batch, gapNanos, false);
     }
 
-    // without motion: a reduced motion that the scene has without MobileTheme's level, as under its OFF
+    // without motion: only the scene has reduced motion and MobileTheme sets no level, which counts as Animations.OFF
     private static boolean swipesBack(double[] release, int batch, long gapNanos, boolean withoutMotion) {
         var shell = new Shell();
         shell.addTab("Root", Icons.CHECK, page(new StackPane()));
@@ -665,7 +669,7 @@ public class ShellBackTest {
         var content = new StackPane();
         var pushed = page(content);
         shell.push(pushed);
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         layOut(shell);
         long[] nanos = {0};
         shell.nanoTime = () -> nanos[0];
@@ -682,7 +686,7 @@ public class ShellBackTest {
         if (withoutMotion) {
             assertEquals(back, content.getScene() == null, "landed at the release");
         }
-        FxTester.finishTransitions();
+        FxTestToolkit.waitForIdle();
         return back;
     }
 
@@ -698,7 +702,7 @@ public class ShellBackTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #swipesBack}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #swipesBack}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -728,11 +732,11 @@ public class ShellBackTest {
     // back hides the popup and keeps the page, the next back pops it
     private static void check(Shell shell, Page page, String name, Runnable show, BooleanSupplier showing, boolean escape) {
         String what = name + (escape ? " escape" : " back");
-        FxTester.runAndWait(() -> shell.push(page));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(show);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> shell.push(page));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(show);
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertTrue(showing.getAsBoolean(), what);
             assertEquals(1, showingPopups(shell), what);
             back(shell, escape);
@@ -742,19 +746,19 @@ public class ShellBackTest {
             back(shell, escape);
             assertNotSame(page, shell.getCurrentPage(), what + " pops the page");
         });
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
-    private static Shell show() throws Exception {
-        var shell = FxTester.runAndWait(() -> new Shell());
-        FxTester.showScene(() -> {
+    private static Shell createShell() throws Exception {
+        var shell = FxTestToolkit.runAndWait(() -> new Shell());
+        FxTestToolkit.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 393, 700);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 
@@ -785,8 +789,8 @@ public class ShellBackTest {
     // the stock popups' windows and the menus in the scene
     private static long showingPopups(Shell shell) {
         return Window.getWindows().stream().filter(window -> window instanceof PopupWindow).count()
-                + MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU).children().stream()
-                .filter(overlay -> overlay instanceof LayerEntry menu && menu.isShowing()).count();
+                + MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU).getNodes().stream()
+                .filter(overlay -> overlay instanceof BackClosable menu && menu.isShowing()).count();
     }
 
     // as the keyboard sends it, to the focus owner or the scene
@@ -798,12 +802,12 @@ public class ShellBackTest {
 
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
-    // the system's clock for touches when the finger went down, which is not the shell's
+    // the time on the touch clock of the system when the finger went down, which is not the clock of the shell
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [scene px] of an edge swipe
     private static final double EDGE_Y = 300;
-    // [px/s, drags of 8 ms, 1 when it goes back] of fingers that lift 98 and 116 px, a quarter and 0.3 of the 393 px,
-    // from where they left the touch slop: 0.15 s on take them 45 and 156 px farther
+    // [px/s, drags of 8 ms, 1 when it goes back] of fingers that lift 98 and 116 px from where they left the touch
+    // slop, which is a quarter and 0.3 of the 393 px. In 0.15 s they would move another 45 and 156 px.
     private static final double[][] EDGE_RELEASES = {{300, 45, 0}, {1040, 15, 1}};
 
 }

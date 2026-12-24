@@ -9,7 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to the upcalls of MobileNotifications for its natives, so only an image that uses notifications has them
+ * Function pointers to the upcalls of MobileNotifications for the native code. They are in a separate class, so only an
+ * image that uses notifications includes them.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -21,7 +22,7 @@ final class MobileNotificationsUpcalls {
         schedule0(request, record, ON_SCHEDULED.getFunctionPointer());
     }
 
-    static void pending(long request) {
+    static void requestPending(long request) {
         pending0(request, ON_PENDING.getFunctionPointer());
     }
 

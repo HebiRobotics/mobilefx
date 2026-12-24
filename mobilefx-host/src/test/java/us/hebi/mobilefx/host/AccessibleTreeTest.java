@@ -37,7 +37,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 import us.hebi.mobilefx.host.AccessibleTree.Element;
 import us.hebi.mobilefx.host.AccessibleTree.Kind;
 
@@ -60,8 +60,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * What a screen reader gets of a scene: one element per control in the scene graph's order with JavaFX's own
- * role, text and state, nothing of the skins, nothing hidden or scrolled out of a list, and what a double tap does
+ * What a screen reader gets from a scene: one element per control in the order of the scene graph, with the role, the
+ * text, and the state from JavaFX. The parts of a skin are left out, and so is everything that is hidden or scrolled
+ * out of a list. Also tests what a double tap does.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -84,7 +85,7 @@ public class AccessibleTreeTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         onFx(() -> {
             if (stage != null) {
                 stage.hide();
@@ -150,7 +151,7 @@ public class AccessibleTreeTest {
         assertTrue(elements.stream().noneMatch(element -> element.kind() == Kind.TEXT), "an empty label says nothing");
     }
 
-    // the pages under a pushed one stay in the scene, hidden, and a reader swipes through the shown page only
+    // the pages below the pushed one stay in the scene but are hidden, so a reader only swipes through the shown page
     @Test
     public void nothingOfThePagesUnderThePushedOne() {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -164,7 +165,7 @@ public class AccessibleTreeTest {
                 root.layout();
                 assertTrue(new AccessibleTree().build().stream().anyMatch(element -> element.label().equals("Under")), platform + " read before the push");
                 shell.push(new Page("Pushed", new VBox(new Button("Over"))));
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 root.applyCss();
                 root.layout();
                 return new AccessibleTree().build().stream().map(Element::label).toList();
@@ -178,7 +179,7 @@ public class AccessibleTreeTest {
     @Test
     public void nativeViewAsOneElementInOrder() {
         List<List<Element>> trees = onFx(() -> {
-            var camera = MobileFx.nativeView(NativeViewHandle.of(7));
+            var camera = MobileFx.createNativeView(NativeViewHandle.of(7));
             camera.setAccessibleText("Camera");
             camera.setPrefSize(100, 80);
             var shell = new Shell(new Page("Root", new VBox(new Button("Before"), camera, new Button("After"))));
@@ -190,7 +191,7 @@ public class AccessibleTreeTest {
             root.layout();
             var before = new AccessibleTree().build();
             shell.push(new Page("Pushed", new VBox(new Button("Over"))));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             root.applyCss();
             root.layout();
             return List.of(before, new AccessibleTree().build());
@@ -203,11 +204,11 @@ public class AccessibleTreeTest {
         assertTrue(trees.getLast().stream().noneMatch(element -> element.kind() == Kind.NATIVE), "not under the pushed page");
     }
 
-    // as the Maps demo: buttons floating over a map read before the map's own content
+    // buttons that float over a map come before the content of the map, like in the Maps demo
     @Test
     public void nativeViewAfterWhatLiesOverIt() {
         List<Element> elements = onFx(() -> {
-            var map = MobileFx.nativeView(NativeViewHandle.of(7));
+            var map = MobileFx.createNativeView(NativeViewHandle.of(7));
             map.setAccessibleText("Map");
             map.setNativeAccessibility(true);
             map.setPrefSize(200, 300);
@@ -324,10 +325,10 @@ public class AccessibleTreeTest {
             list.setPrefHeight(240);
             show(new VBox(list));
             var first = tree.build();
-            AccessibleTree.scroll(first.getFirst(), true);
+            AccessibleTree.scrollForward(first.getFirst());
             list.layout();
             var second = tree.build();
-            AccessibleTree.scroll(second.getFirst(), false);
+            AccessibleTree.scrollBackward(second.getFirst());
             list.layout();
             return List.of(first, second, tree.build());
         });
@@ -370,7 +371,7 @@ public class AccessibleTreeTest {
             scroll.setPrefHeight(300);
             show(new VBox(scroll));
             var first = tree.build();
-            AccessibleTree.scroll(first.getFirst(), true);
+            AccessibleTree.scrollForward(first.getFirst());
             scroll.layout();
             return List.of(first, tree.build());
         });
@@ -414,11 +415,11 @@ public class AccessibleTreeTest {
             var tree = new AccessibleTree();
             var first = tree.build();
             var control = first.getLast();
-            AccessibleTree.adjust(control.node(), true);
-            AccessibleTree.adjust(control.node(), true);
-            AccessibleTree.adjust(control.node(), true);
+            AccessibleTree.increment(control.node());
+            AccessibleTree.increment(control.node());
+            AccessibleTree.increment(control.node());
             var last = tree.build();
-            AccessibleTree.adjust(control.node(), false);
+            AccessibleTree.decrement(control.node());
             return List.of(first, last, tree.build());
         });
         var first = builds.getFirst();
@@ -431,11 +432,11 @@ public class AccessibleTreeTest {
 
     @Test
     public void everyLanguageHasEveryWord() throws Exception {
-        Path dir = Path.of(AccessibleTree.class.getResource("Strings.properties").toURI()).getParent();
-        var english = words(dir.resolve("Strings.properties"));
+        Path dir = Path.of(AccessibleTree.class.getResource("Messages.properties").toURI()).getParent();
+        var english = words(dir.resolve("Messages.properties"));
         List<Path> languages;
         try (Stream<Path> files = Files.list(dir)) {
-            languages = files.filter(file -> file.getFileName().toString().matches("Strings_\\w+\\.properties")).toList();
+            languages = files.filter(file -> file.getFileName().toString().matches("Messages_\\w+\\.properties")).toList();
         }
         assertTrue(languages.size() >= 30, languages.toString());
         for (Path language : languages) {
@@ -558,7 +559,7 @@ public class AccessibleTreeTest {
             show(box);
             for (Element element : new AccessibleTree().build()) {
                 AccessibleTree.activate(element.node(), element.kind());
-                AccessibleTree.adjust(element.node(), true);
+                AccessibleTree.increment(element.node());
             }
             return volume.getValue();
         });
@@ -626,7 +627,7 @@ public class AccessibleTreeTest {
             show(new VBox(count, wheel));
             var tree = new AccessibleTree();
             var before = tree.build();
-            before.forEach(element -> AccessibleTree.adjust(element.node(), true));
+            before.forEach(element -> AccessibleTree.increment(element.node()));
             return List.of(before, tree.build());
         });
         var before = results.get(0);
@@ -680,7 +681,7 @@ public class AccessibleTreeTest {
     }
 
     @Test
-    public void paneLineOnceForANewPane() {
+    public void describesThePaneOnceForANewPane() {
         var lines = onFx(() -> {
             var volume = new Slider(0, 100, 50);
             var page = new VBox(new Label("Robots"), volume);
@@ -689,24 +690,24 @@ public class AccessibleTreeTest {
             var root = new StackPane(page);
             show(root);
             var tree = new AccessibleTree();
-            var opened = ScreenReader.paneLine(tree.build());
+            var opened = ScreenReader.describePane(tree.build());
             volume.setValue(70);
-            var changed = ScreenReader.paneLine(tree.build());
+            var changed = ScreenReader.describePane(tree.build());
             var sheet = new VBox(new Button("Reboot"));
             sheet.setAccessibleRoleDescription("pane");
             sheet.setAccessibleText("Bottom Sheet");
             root.getChildren().setAll(sheet);
             root.applyCss();
             root.layout();
-            var sheetOpened = ScreenReader.paneLine(tree.build());
+            var sheetOpened = ScreenReader.describePane(tree.build());
             root.getChildren().setAll(new Button("Elsewhere"));
             root.applyCss();
             root.layout();
-            var none = ScreenReader.paneLine(tree.build());
+            var none = ScreenReader.describePane(tree.build());
             root.getChildren().setAll(page);
             root.applyCss();
             root.layout();
-            return List.of(opened, changed, sheetOpened, none, ScreenReader.paneLine(tree.build()));
+            return List.of(opened, changed, sheetOpened, none, ScreenReader.describePane(tree.build()));
         });
         assertEquals(List.of("pane\tRobots\n", "", "pane\tBottom Sheet\n", "", "pane\tRobots\n"), lines,
                 "a new pane once, not a value that changed, nothing outside a pane");

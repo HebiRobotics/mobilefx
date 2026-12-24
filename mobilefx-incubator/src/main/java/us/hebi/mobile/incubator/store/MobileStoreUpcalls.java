@@ -9,7 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointer to MobileStore.reviewed for mobile_store_request_review, so only an image that asks for reviews has it
+ * Function pointer to MobileStore.onReviewed for mobile_store_request_review. It is in a separate class, so only an image
+ * that asks for reviews includes it.
  *
  * @author Florian Enner
  * @since 02 Dec 2026
@@ -29,6 +30,6 @@ final class MobileStoreUpcalls {
     }
 
     private static final CEntryPointLiteral<CFunctionPointer> ON_REVIEWED = CEntryPointLiteral.create(
-            MobileStore.class, "reviewed", IsolateThread.class, long.class, CCharPointer.class);
+            MobileStore.class, "onReviewed", IsolateThread.class, long.class, CCharPointer.class);
 
 }

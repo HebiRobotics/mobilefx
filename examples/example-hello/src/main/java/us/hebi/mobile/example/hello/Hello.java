@@ -11,31 +11,33 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A shared library that says what MobilePlatform knows about the phone. Hosts start the platform first
- * (mobile_platform_start on iOS, MobileHost.start on Android). Then Swift, dart:ffi, or any C host calls the hello_*
- * functions of the generated Hello.h, and an Android app calls its own JNI glue in META-INF/mobile/native/android.
- * Every thread passes its own handle from mobile_platform_thread(). It uses no JavaFX on purpose. It shows the path for
- * a host with a UI of its own, instead of {@code MobileApplication}.
+ * A shared library that returns what MobilePlatform knows about the phone. It is an example for hosts with a separate
+ * UI that do not use {@code MobileApplication}, so it does not use JavaFX on purpose.
+ * <p>
+ * The host starts the platform first, with mobile_platform_start on iOS or MobileHost.start on Android. After that,
+ * Swift, dart:ffi, or any C host can call the hello_* functions of the generated Hello.h. Android apps call the JNI
+ * glue in META-INF/mobile/native/android instead. Every thread has to pass the handle that mobile_platform_thread()
+ * returns on that thread.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
  */
 public final class Hello {
 
-    static String hello() {
+    static String describePlatform() {
         return "Hello from " + System.getProperty("java.vm.name") + ' ' + System.getProperty("java.vm.version")
                 + "\ndevice " + MobilePlatform.getDeviceKind().orElse(null) + ' ' + MobilePlatform.getDeviceModel().orElse(null)
                 + "\nos " + MobilePlatform.getOsName().orElse(null) + ' ' + MobilePlatform.getOsVersion().orElse(null)
                 + "\nscreen " + MobilePlatform.getScreenWidth() + "x" + MobilePlatform.getScreenHeight() + " px at " + MobilePlatform.getScreenDensity()
-                + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isDark() ? ", dark" : ", light")
+                + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isSystemDark() ? ", dark" : ", light")
                 + "\nhost " + System.getProperty("hello.host");
     }
 
-    // The caller releases the string with hello_free
+    // the caller has to release the string with hello_free
 
     @CEntryPoint(name = "hello_string")
     static CCharPointer helloString(IsolateThread thread) {
-        byte[] bytes = hello().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = describePlatform().getBytes(StandardCharsets.UTF_8);
         CCharPointer result = UnmanagedMemory.malloc(bytes.length + 1);
         for (int i = 0; i < bytes.length; i++) {
             result.write(i, bytes[i]);
@@ -50,10 +52,10 @@ public final class Hello {
     }
 
     /**
-     * @return how many threads of the host called this so far, the calling one included
+     * @return the number of host threads that have called this so far, including the calling one
      */
-    @CEntryPoint(name = "hello_callers")
-    static int callers(IsolateThread thread) {
+    @CEntryPoint(name = "hello_count_callers")
+    static int countCallers(IsolateThread thread) {
         callers.add(Thread.currentThread());
         return callers.size();
     }

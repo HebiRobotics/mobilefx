@@ -1,5 +1,5 @@
-// The mobile layer over AtlantaFX: touch sizes and shapes of the stock controls, the controls of
-// mobilefx-controls and their transitions
+// The mobile layer on top of AtlantaFX. It contains the touch sizes and shapes of the stock controls, and the controls
+// of mobilefx-controls with their transitions.
 @use "sass:list";
 @use "sass:math";
 @use "config" as cfg;
@@ -13,31 +13,34 @@
 
 $ios: platform.$ios;
 $min-target: platform.$min-target;
-// the top app bar's row and the space around its title
+// the row of the top app bar and the space around the title
 $bar-height: 44px !default;
 $bar-title-padding: 0 8px !default;
-// TopAppBar's subtitle and its title meanwhile: both fill the row, the paddings leave each the line it is centered in
+// A top app bar with a subtitle. The title and the subtitle both fill the row, and their paddings center each of them
+// on a separate line.
 $bar-subtitled-height: $bar-height !default;
 $bar-subtitled-title-padding: 0 8px 16px 8px !default;
 $bar-subtitled-title-role: null !default;
 $bar-subtitle-padding: 28px 8px 0 8px !default;
 $bar-subtitle-alignment: center !default;
-// a stock button's capsule inside the minimum target, its corners and the space beside its text
+// the capsule of a stock button inside the minimum target: the height, the corners, and the space beside the text
 $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
 $button-padding-x: 14px !default;
 $button-inset: math.div($min-target - $button-height, 2);
-// the style classes small and large, SwiftUI's controlSize where the platforms have one: small = UIButton small (28 pt)
-// / Compose ExtraSmall (32 dp), default = UIButton medium (34 pt) / Compose Small (40 dp), large = UIButton large
-// (50 pt) / Compose Medium (56 dp) (Button.kt, ButtonXSmallTokens, ButtonMediumTokens), no mini, medium or extra large
+// The style classes small and large, like controlSize in SwiftUI. There is no mini, medium, or extra large. The sizes
+// that both platforms have (Button.kt, ButtonXSmallTokens, ButtonMediumTokens):
+// - small: UIButton small (28 pt), Compose ExtraSmall (32 dp)
+// - default: UIButton medium (34 pt), Compose Small (40 dp)
+// - large: UIButton large (50 pt), Compose Medium (56 dp)
 $button-height-small: 28px !default;
 $button-padding-x-small: 10px !default;
 $button-type-small: label-large !default;
 $button-height-large: 50px !default;
 $button-padding-x-large: 20px !default;
 $button-type-large: button !default;
-// the buttons of the style classes tonal and elevated, iOS's tinted and gray buttons by default: the tint lightened
-// under the tint, the gray fill under the label, without a shadow
+// Buttons with the style classes tonal and elevated. The defaults are the tinted and gray buttons of iOS without a
+// shadow. The tinted one has a label in the tint on a lighter tint, and the gray one has the gray fill.
 $button-tonal-bg: -color-primary-container !default;
 $button-tonal-fg: -color-on-primary-container !default;
 $button-elevated-bg: -color-secondary-container !default;
@@ -47,54 +50,57 @@ $button-bg: -color-secondary-container !default;
 $button-fg: -color-on-secondary-container !default;
 $button-outlined-bg: -color-surface !default;
 $button-outlined-fg: -color-primary !default;
-// behind a selected icon button of the standard look, which Compose leaves without a container
+// the fill behind a selected icon button of the standard look, none in Compose
 $icon-button-selected-bg: transparent !default;
-// a selected icon toggle of the tonal look, a neutral fill by default
+// the colors of a selected icon toggle of the tonal look, by default a neutral fill
 $icon-button-tonal-selected-bg: -color-on-surface-variant !default;
 $icon-button-tonal-selected-fg: -color-inverse-on-surface !default;
-// the durations of Motion.java
+// Motion.MEDIUM
 $motion-medium: 200ms;
-// UIButton's highlight back after the release, Motion.BUTTON_RELEASE: a CABasicAnimation on backgroundColor and a fade
-// of the label, both 250 ms easeInEaseOut, read off the layers on iOS 27
+// The highlight of a UIButton fades back after the release, Motion.BUTTON_RELEASE. On iOS 27 the layers show a
+// CABasicAnimation on backgroundColor and a fade of the label, both with 250 ms easeInEaseOut.
 $button-release: 250ms cubic-bezier(0.42, 0, 0.58, 1) !default;
-// UIAlertController's action capsule in and out of its pressed alpha, a CABasicAnimation on opacity of 100 ms
-// easeInEaseOut both ways, read off the layers on iOS 27
+// The action capsule of UIAlertController fades in and out of the pressed alpha. On iOS 27 the layers show a
+// CABasicAnimation on opacity with 100 ms easeInEaseOut in both directions.
 $alert-action-press: 100ms cubic-bezier(0.42, 0, 0.58, 1) !default;
-// the switch's track and its round thumb
+// the track of the switch and the round thumb
 $switch-track-width: 51px !default;
 $switch-track-height: 31px !default;
 $switch-thumb-size: 27px !default;
 $switch-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 3, 0, 0, 1) !default;
-// UISwitch's knob while held
+// the knob of UISwitch while it is held
 $switch-thumb-held-width: 34px !default;
-// MaterialSwitch's thumb across the track and its handle to the pressed size, Motion.SWITCH_SLIDE and
-// Motion.SWITCH_HANDLE_GROW
+// MaterialSwitch: the thumb slides across the track (Motion.SWITCH_SLIDE), and the handle grows to the pressed size
+// (Motion.SWITCH_HANDLE_GROW)
 $switch-slide: 250ms !default;
 $switch-handle-grow: 70ms !default;
-// Material's CheckBox: its fill and its check mark, Motion.CHECK_BOX_FILL and Motion.CHECK_MARK
+// the fill and the check mark of CheckBox in Material, Motion.CHECK_BOX_FILL and Motion.CHECK_MARK
 $check-box-fill: 50ms !default;
 $check-mark: 65ms !default;
-// Material's RadioButton: the ring's inside fills up, then the dot shrinks from it, Motion.RADIO_FILL,
-// Motion.RADIO_GAP and Motion.RADIO_GAP_DELAY. The 18 px inside over the 11.6 px dot.
+// RadioButton in Material. The inside of the ring fills up (Motion.RADIO_FILL), and then the dot shrinks away from the
+// ring (Motion.RADIO_GAP after Motion.RADIO_GAP_DELAY). The grown dot is as large as the 18 px inside of the ring, and
+// the normal one is 11.6 px.
 $radio-fill: 110ms !default;
 $radio-gap: 125ms !default;
 $radio-gap-delay: 205ms !default;
 $radio-dot-grown: math.div(18, 11.6) !default;
-// Compose's springs (Motion.Token) as transitions, which have only a duration and a curve:
-// - FastEffects and DefaultEffects are critically damped, from rest to within 0.4 % of the way, rms 0.009 of the way.
+// The springs of Compose (Motion.Token) as transitions, which only have a duration and a curve. The rms is the
+// difference from the spring as a fraction of the way:
+// - FastEffects and DefaultEffects are critically damped. The curve goes from rest to within 0.4 % of the way, rms
+//   0.009.
 // - FastSpatial of MotionScheme.standard(): rms 0.007.
-// - FastSpatial of expressive(): rms 0.023, one overshoot of 9 % (the spring's 10 % and a smaller second swing).
+// - FastSpatial of expressive(): rms 0.023, with one overshoot of 9 %. The spring has 10 % and a smaller second swing.
 $effects-fast: 130ms cubic-bezier(0.3, 0.45, 0.12, 1);
 $effects-default: 200ms cubic-bezier(0.3, 0.45, 0.12, 1);
 $spatial-fast-standard: 165ms cubic-bezier(0.3, 0.3, 0.19, 1);
 $spatial-fast-expressive: 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
-// Material's state layer around a pressed check box, radio button or switch handle, which are 20, 22 and 28 px,
-// and around the glyph of a spinner's button
+// the state layer of Material around a pressed check box (20 px), radio button (22 px), or switch handle (28 px), and
+// around the glyph of a spinner button
 $state-layer-size: 40px !default;
-// the slider's track, UISlider's as thick as AtlantaFX draws the stock slider's
+// the track of the slider, for UISlider as thick as the stock slider in AtlantaFX
 $slider-track-size: 8px !default;
-// Material's slider: the tracks' outer ends and their ends at the handle, the handle across the track and along
-// it, narrower while pressed, and the stop dot
+// the slider of Material: the radius of the track at the outer ends and at the handle, the size and radius of the
+// handle, which gets narrower while pressed, and the stop dot
 $slider-track-radius: 8px !default;
 $slider-track-radius-inner: 2px !default;
 $slider-thumb-width: 4px !default;
@@ -102,22 +108,23 @@ $slider-thumb-height: 44px !default;
 $slider-thumb-width-pressed: 2px !default;
 $slider-thumb-radius: 2px !default;
 $slider-stop-size: 4px !default;
-// the value indicator of Views' discrete Slider, which only the Views scheme shows
+// the value indicator of the discrete Slider in Android Views, which only shows with the Views scheme
 $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
-// a text selection: the highlight in the tint and a handle at each end, a stem over the line and a knob on it
+// The selection of a text is a highlight in the tint with a handle at each end. A handle has a stem over the line and a
+// knob on the stem.
 $selection-opacity: 0.2 !default;
 $handle-stem-width: 2px !default;
 $handle-knob-size: 10px !default;
-// the knob's corner on the end of the selection, square for Material's teardrop
+// the radius of the corner of the knob that points to the end of the selection, square for the teardrop of Material
 $handle-point-radius: 5px !default;
-// Material's insertion handle is smaller than the selection's
+// the insertion handle, which is smaller in Material than the handles of a selection
 $handle-insertion-knob-size: $handle-knob-size !default;
-// what a knob grows to under the finger that drags it, none for 0
+// the size of the knob while a finger drags it, 0 keeps the normal size
 $handle-knob-dragged-size: 0 !default;
 $handle-insertion-knob-dragged-size: 0 !default;
-// where a finger can grab a handle: a box around the knob, moved along the stem
+// the area where a finger can grab a handle, which is a box around the knob with an offset along the stem
 $handle-target-width: $min-target !default;
 $handle-target-height: $min-target !default;
 $handle-start-target-offset-y: 0 !default;
@@ -125,118 +132,123 @@ $handle-end-target-offset-y: 0 !default;
 $handle-insertion-target-width: $handle-target-width !default;
 $handle-insertion-target-height: $handle-target-height !default;
 $handle-insertion-target-offset-y: 0 !default;
-// UITextField's rounded rect, lower than the minimum target that the field keeps around it: its height, corner
-// radius, outline and the text's inset
+// The rounded rect of UITextField: the height, the corner radius, the outline, and the inset of the text. The rect is
+// lower than the minimum target, so the field keeps some space around it.
 $field-box-height: 34px !default;
 $field-box-radius: 5px !default;
 $field-box-border-width: math.div(1px, 3) !default;
 $field-box-padding-x: 7px !default;
-// the outline of a FormField's field with a problem, which UIKit has no look for
+// the outline of a FormField with a problem, which has no counterpart in UIKit
 $field-box-invalid-border-width: 0.5px !default;
 $field-box-inset: math.div($min-target - $field-box-height, 2);
-// TextFieldSkin keeps half its caret's width, 1 px, between the padding and the text
+// TextFieldSkin keeps half of the caret width, 1 px, between the padding and the text
 $field-box-text-padding: $field-box-padding-x - 1px;
-// a FormField's slots inside the outline: the text's distance from an icon's minimum target and from a prefix or
-// suffix, and from the outline as without slots. UITextField's text starts 8 after its leftView, its clear button
-// ends 5.3 from the right edge (iOS 27 simulator).
+// The slots of a FormField inside the outline: the distance of the text from the minimum target of an icon, from a
+// prefix or suffix, and from the outline if there is no slot on that side. In UITextField the text starts 8 pt after
+// the leftView, and the clear button ends 5.3 pt from the right edge (iOS 27 simulator).
 $slot-icon-gap: 0 !default;
 $slot-affix-gap: 0 !default;
 $slot-outline-gap: if($ios, $field-box-text-padding, cfg.$padding-x);
-// the line under a FormField with its problem or supporting text and its counter, from both ends of the field
+// the padding at both ends of the line under a FormField, which has the problem or the supporting text and the counter
 $footer-padding-x: 0 !default;
-// a FormField's name, field and that line apart
+// the gap between the name of a FormField, the field, and the line under the field
 $form-field-spacing: 6px !default;
-// UITextView's rounded rect
+// the rounded rect of UITextView
 $text-area-radius: 6px !default;
-// UIDatePicker's compact date inside the minimum target: its height, corner radius and the space beside its text
+// the date of the compact UIDatePicker inside the minimum target: the height, the corner radius, and the space beside
+// the text
 $date-picker-height: 36px !default;
 $date-picker-radius: shape.$radius-medium !default;
 $date-picker-padding-x: 11px !default;
-// Material's outlined text field, and with a label the half of it above the outline inside the field
+// the outlined text field of Material
 $outlined-field-height: 56px !default;
-// the text of Material's multi-line text field from the outline's top and bottom
+// the distance of the text in the multi-line text field of Material from the top and the bottom of the outline
 $outlined-field-padding: 16px !default;
-// the DatePicker's field at least TextFieldDefaults.MinWidth, as the TimePicker's ($field-min-width of _time-dial)
+// The min width of the DatePicker field is TextFieldDefaults.MinWidth, same as for the TimePicker ($field-min-width of
+// _time-dial). $label-overhang is the upper half of the floating label, which is above the outline and inside the
+// field.
 $date-field-min-width: 280px !default;
 $label-overhang: 0 !default;
-// Material's filled text field (the style class filled): its container's top corners, the indicator line under it
-// unfocused and focused, and where the floated label's middle lies below the top
+// the filled text field of Material (the style class filled): the radius of the top corners, the indicator line at the
+// bottom without and with the focus, and the distance of the middle of the floated label from the top
 $filled-field-radius: 4px !default;
 $filled-field-indicator: 1px !default;
 $filled-field-indicator-focused: 2px !default;
 $filled-field-label-y: 16px !default;
-// its label's and outline's color and the outline's width as the focus comes or goes, where no motion scheme sets them
+// the fade of the label color, the outline color, and the outline width when the focus changes, for the Views scheme
+// and without a scheme
 $outlined-field-fade: 150ms !default;
-// an arrow button of a spinner, whose touch target is the minimum target's height around it
+// an arrow button of a spinner, the touch target around it is as high as the minimum target
 $spinner-button-width: 47px !default;
 $spinner-button-height: 32px !default;
 $spinner-target-padding: math.div($min-target - $spinner-button-height, 2);
-// UIStepper's outer corners and how far its separator stays from the top and the bottom
+// UIStepper: the radius of the outer corners, and the distance of the separator from the top and the bottom
 $spinner-radius: 8px !default;
 $spinner-separator-inset: 8px !default;
-// an action of UIAlertController and the gap to the next one, beside or below it
+// the height of an action of UIAlertController, and the gap between two actions beside or below each other
 $alert-button-height: 48px !default;
 $alert-button-spacing: 8px !default;
-// UIRefreshControl's spinner and one of its spokes
+// the spinner of UIRefreshControl and the size of a spoke
 $refresh-size: 30px !default;
 $refresh-spoke-width: 3.67px !default;
 $refresh-spoke-length: 10px !default;
-// Material's disc under the pull, which has the arrow
+// the shadow of the Material disc that shows the arrow while pulling
 $refresh-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1) !default;
-// ListView: its frame, none as on both platforms, the height of a row, and a line under each filled row
-// that ends this far from both edges, 0 for none
+// ListView: the frame, which neither platform has, the height of a row, and the line under each filled row. The inset
+// is the distance of the line from both edges. A line width of 0 shows no line.
 $list-border-width: 0 !default;
 $list-cell-height: $min-target !default;
 $list-separator-width: 0 !default;
 $list-separator-inset: 16px !default;
-// ListReorder's grip: the column's width, UITableView's three lines of 1.5 px or Material's drag handle of two 2 dp
-// bars in its 24 dp glyph, and the lifted row's shadow
+// ListReorder: the width of the grip column, the lines of the grip, and the shadow of the lifted row. UITableView has
+// three lines of 1.5 px, and the drag handle of Material has two bars of 2 dp in a 24 dp glyph.
 $list-grip-width: 44px !default;
 $list-grip-lines-width: if($ios, 17px, 16px) !default;
 $list-grip-lines-height: if($ios, 11px, 6px) !default;
 $list-grip-lines-insets: if($ios, (0 0 9.5px 0, 4.75px 0 4.75px 0, 9.5px 0 0 0), (0 0 4px 0, 4px 0 0 0)) !default;
 $list-grip-color: if($ios, (-color-outline, -color-outline, -color-outline), (-color-on-surface-variant, -color-on-surface-variant)) !default;
 $list-lifted-shadow: dropshadow(gaussian, -color-shadow, if($ios, 16, 12), 0, 0, if($ios, 2, 4)) !default;
-// the bar of a scroller: its thumb's breadth, the thumb's distance from the scroller's edge and from its two
-// ends, and the fill of the gutter behind it
+// the scroll bar of a scroller: the width of the thumb, the distance of the thumb from the edge of the scroller and
+// from both ends, and the fill of the gutter behind the thumb
 $scroll-bar-width: 8px !default;
 $scroll-bar-margin: 0 !default;
 $scroll-bar-end-margin: 0 !default;
 $scroll-bar-track: cfg.$scrollbar-color-track !default;
-// the edge-to-edge tab bar's fill and a hairline over it
+// the edge-to-edge tab bar: the fill, and whether there is a hairline above it
 $tab-bar-bg: -color-list-cell !default;
 $tab-bar-hairline: true !default;
-// the edge-to-edge tab bar: its padding, an item's least size, padding and gap between icon and label, and the
-// pill around the icon
+// the edge-to-edge tab bar: the padding, the min size and the padding of an item, the gap between icon and label, and
+// the pill around the icon
 $tab-bar-padding: 4px 0 8px 0 !default;
 $tab-item-min-width: 64px !default;
 $tab-item-height: 60px !default;
 $tab-item-padding: 6px 0 2px 0 !default;
 $tab-item-spacing: 2px !default;
-// the edge-to-edge bar's items where they differ from the rail's: least height, padding, gap and the label's line,
-// null to share them
+// The items of the edge-to-edge bar if they differ from the items of the rail: the min height, the padding, the gap,
+// and the height of the label line. Null uses the same values for both.
 $tab-bar-item-height: null !default;
 $tab-bar-item-padding: null !default;
 $tab-bar-item-spacing: null !default;
 $tab-bar-label-height: null !default;
 $tab-pill-padding: 4px 18px !default;
 $tab-pill-width: 64px !default;
-// the selected tab's pill, icon and label
+// the pill, the icon, and the label of the selected tab
 $tab-pill-bg-selected: -color-primary-container !default;
 $tab-icon-selected: -color-primary !default;
 $tab-label-selected: -color-primary !default;
-// a disabled tab's icon and label, also the selected one's
+// the icon and the label of a disabled tab, also if it is selected
 $tab-content-disabled: -color-content-disabled !default;
-// over the page underneath an iOS slide
+// the dim over the page underneath while an iOS page slides
 $page-dim: rgba(0, 0, 0, 0.1) !default;
-// a tab's label and the selected tab's, the rail's too: Medium, also selected, as Material 3 Expressive's
-// navigation bar and rail
+// The font of the tab labels in the bar and in the rail. The label is Medium, also for the selected tab, as in the
+// navigation bar and the rail of Material 3 Expressive.
 $tab-label-font-family: $medium-font-family !default;
 $tab-label-font-weight: $medium-font-weight !default;
 $tab-selected-label-font-weight: $medium-font-weight !default;
-// Compose's WideNavigationRail, which Shell shows on Android from the medium width on: 96 dp collapsed, 44 dp above
-// its header and 40 dp below it, items of at least 64 dp 4 dp apart and 20 dp beside their 56 dp indicator
-// (NavigationRailCollapsedTokens, WideNavigationRail.kt ContentPadding and HeaderSpaceMinimum, androidx-main 0fdef378)
+// WideNavigationRail of Compose, which Shell shows on Android from the medium width on. The collapsed rail is 96 dp
+// wide, with 44 dp above the header and 40 dp below it. The items are at least 64 dp high and 4 dp apart, with 20 dp
+// beside the 56 dp indicator (NavigationRailCollapsedTokens, WideNavigationRail.kt ContentPadding and
+// HeaderSpaceMinimum, androidx-main 0fdef378).
 $rail-width: 96px !default;
 $rail-top-space: 44px !default;
 $rail-header-gap: 40px !default;
@@ -244,17 +256,20 @@ $rail-item-height: 64px !default;
 $rail-item-spacing: 4px !default;
 $rail-item-padding-x: 20px !default;
 $rail-pill-width: 56px !default;
-// between a rail item's pill and its label
+// the gap between the pill and the label of an item in the rail
 $rail-item-gap: 4px !default;
-// the selected label of the expanded rail's row (NavigationRailColorTokens' selectedTextColorStartIconPosition)
+// the color of the selected label in a row of the expanded rail (selectedTextColorStartIconPosition in
+// NavigationRailColorTokens)
 $rail-row-label-selected: $tab-icon-selected !default;
-// the expanded rail over the pages: SurfaceContainer with CornerLarge on all corners (NavigationRailExpandedTokens,
-// ShapeTokens.CornerLarge)
+// the expanded rail on top of the pages is SurfaceContainer with CornerLarge on all corners
+// (NavigationRailExpandedTokens, ShapeTokens.CornerLarge)
 $rail-modal-bg: -color-surface-container !default;
 $rail-modal-radius: 16px !default;
-// UITabBar's capsule: how far it floats from the sides and the bottom of the shell, its outline, the gap to the
-// selected item's capsule inside it, that capsule's height and how far it reaches into the items beside it, the
-// icon's box, its distance from the capsule's top and the gap between icon and label
+// The capsule of UITabBar, in the order of the variables:
+// - the distance from the sides and the bottom of the shell, and the width of the outline
+// - the gap between the capsule and the capsule of the selected item inside it
+// - the height of the selected capsule, and how far it reaches into the items beside it
+// - the size of the icon, the distance of the icon from the top, and the gap between icon and label
 $tab-capsule-margin: 21px !default;
 $tab-capsule-outline-width: math.div(2px, 3) !default;
 $tab-capsule-inset: 4px !default;
@@ -265,18 +280,18 @@ $tab-capsule-icon-top: 5px !default;
 $tab-capsule-label-gap: 0 !default;
 $tab-capsule-outline-margin: $tab-capsule-margin - $tab-capsule-outline-width;
 $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-item-overlap;
-// the iPad's tab bar at the top (UITabBarController, iPadOS 27, measured): the capsule's gap to its items, the items'
-// pills of 36 pt with 15.5 pt beside the label, the button that shows the sidebar 56 x 36, the chevrons that page
-// the tabs 26.5 x 36 and how far the shadow reaches below the capsule
+// The tab bar at the top of the iPad (UITabBarController, measured on iPadOS 27). The items are pills of 36 pt with
+// 15.5 pt beside the label. The button that shows the sidebar is 56 x 36, and the chevrons that page the tabs are
+// 26.5 x 36. The inset is the gap between the capsule and the items, and the shadow reaches 8 pt below the capsule.
 $tab-top-inset: 4px !default;
 $tab-top-item-height: 36px !default;
 $tab-top-item-padding-x: 15.5px !default;
 $tab-top-toggle-width: 56px !default;
 $tab-top-pager-width: 26.5px !default;
 $tab-top-shadow-reach: 8px !default;
-// the badge on a tab's or an icon button's icon: the dot, the capsule of a count, its least width, and the space
-// beside its text, the count's font, and where the dot and the count lie from their bottom leading corner on the
-// icon's top trailing corner
+// The badge on the icon of a tab or an icon button: the size of the dot, the height and the min width of the capsule of
+// a count, the space beside the count, and the font. The offsets are the distance from the top trailing corner of the
+// icon to the bottom leading corner of the badge.
 $badge-dot-size: 10px !default;
 $badge-height: 18px !default;
 $badge-padding-x: 5px !default;
@@ -286,25 +301,25 @@ $badge-dot-offset-x: -5px !default;
 $badge-dot-offset-y: 5px !default;
 $badge-offset-x: -9px !default;
 $badge-offset-y: 9px !default;
-// the same in the tab bar where the platform measured its own, null for the offsets above
+// the offsets in the tab bar if they differ on the platform, null for the ones above
 $tab-badge-offset-x: null !default;
 $tab-badge-offset-y: null !default;
 
-// the outline and the fill of UITextField's rect, $inset from the top and the bottom of the node that draws them
+// the outline and the fill of the rect of UITextField, $inset is the distance from the top and the bottom of the node
 @mixin field-box($inset: $field-box-inset, $border-width: $field-box-border-width) {
   -fx-background-insets: $inset 0, ($inset + $border-width) $border-width;
   -fx-background-radius: $field-box-radius, $field-box-radius - $border-width;
 }
 
-// How the skins and the shell move, UIKit's springs or Material's curves. On every node, since JavaFX inherits only
-// from the nearest styled ancestor, and every control is one. A value on .root therefore never reaches the skins inside
-// a scroll pane, a tab pane, or the shell.
+// How the skins and the shell move, with the springs of UIKit or the curves of Material. The property is set on every
+// node, because JavaFX only inherits it from the nearest styled ancestor, and every control counts as one. A value on
+// .root would not reach the skins inside of a scroll pane, a tab pane, or the shell.
 * {
   -mobile-motion: platform.$platform;
 }
 
-// Android's motion scheme for the skins, from MobileTheme's :motion-standard, :motion-expressive or :motion-views
-// on the root, also on every node. Without one the skins take standard.
+// The motion scheme of Android for the skins, also set on every node. MobileTheme sets :motion-standard,
+// :motion-expressive, or :motion-views on the root. Without one of them the skins use standard.
 @each $scheme in standard, expressive, views {
   .root:motion-#{$scheme}, .root:motion-#{$scheme} * {
     -mobile-motion-scheme: $scheme;
@@ -330,13 +345,13 @@ $tab-badge-offset-y: null !default;
   @include type(button);
 }
 
-// a title wraps at the word when the button gets less than its one-line width, as UIButton.Configuration's and
-// Compose's, instead of ending in an ellipsis
+// if a button is narrower than the title, the title wraps at a word instead of ending in an ellipsis, as in
+// UIButton.Configuration and Compose
 .button {
   -fx-wrap-text: true;
 }
 
-// a touch leaves :hover on the split button, where AtlantaFX fills the arrow's half in a dark block
+// a touch leaves :hover on the split button, and AtlantaFX would fill the half with the arrow as a dark block
 .split-menu-button {
   &:hover, &:focused:hover, &:default:hover, &.accent:hover, &.success:hover, &.destructive:hover {
     > .arrow-button {
@@ -350,9 +365,9 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// An icon-only MenuButton (AtlantaFX's style class button-icon) is the icon button's target around its icon
-// and has no arrow: UIKit's image-only pull-down button as a round capsule of 34 pt, Material's standard icon
-// button without a container. Neither is measured.
+// A MenuButton that only has an icon (the style class button-icon of AtlantaFX) is as large as the target of an icon
+// button and has no arrow. On iOS it is a pull-down button with only an image, a round capsule of 34 pt. On Android it
+// is the standard icon button of Material without a container. Neither is measured.
 .menu-button.button-icon {
   -fx-min-width: $min-target;
   -fx-max-width: $min-target;
@@ -382,8 +397,8 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// a bar, floating toolbar or search field item on iOS draws no fill, the menu button looks and presses as the icon
-// buttons beside it
+// On iOS an item in a bar, a floating toolbar, or a search field has no fill. The menu button looks the same as the
+// icon buttons beside it, also while pressed.
 @if $ios {
   .top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon,
   .floating-toolbar .menu-button.button-icon, .search-row > .field > .trailing > .menu-button.button-icon {
@@ -396,31 +411,32 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// AtlantaFX's desktop header band on the pane of a Dialog or an Alert, which neither platform's alert has
+// removes the desktop header band that AtlantaFX draws on the pane of a Dialog or an Alert, because neither platform
+// has one
 .dialog-pane:header, .dialog-pane.information, .dialog-pane.warning, .dialog-pane.error {
   > .header-panel {
     -fx-background-color: transparent;
   }
 }
 
-// a DialogPane outside a Dialog, e.g. in a page, is neither :header nor :no-header: its title over the content's
-// text, which AtlantaFX pads by 1em of the content's font
+// A DialogPane outside of a Dialog, e.g. in a page, is neither :header nor :no-header. The title lines up with the text
+// of the content, which AtlantaFX pads by 1em of the content font.
 .dialog-pane > .header-panel {
   -fx-padding: 0 if($ios, size(subheadline), size(body));
 }
 
-// a tap on the calendar or list button opens it without the keyboard, a tap on the text still types
+// a tap on the calendar or list button opens the popup without the keyboard, and a tap on the text still allows typing
 .date-picker, .combo-box:editable {
   -fx-focus-traversable: false;
 }
 
-// UIKit's and Compose's buttons take no focus from a touch, so a field keeps it, and a button that hides passes none
-// on. Set back per control for the desktop's tab navigation.
+// Buttons in UIKit and Compose do not take the focus on a touch, so a text field keeps it, and a button that hides does
+// not pass it on. For navigation with the tab key on the desktop, the property has to be set back for each control.
 .button, .toggle-button, .icon-button, .chip, .check-box, .radio-button, .segmented-control, .tab-pane {
   -fx-focus-traversable: false;
 }
 
-// ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
+// ComboBox and DatePicker draw the text field around the editor, so the editor has no fill or outline
 .combo-box-base > .text-field {
   -fx-background-color: #{"null"};
 }
@@ -432,8 +448,8 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// Spinner through StepperSkin: the value, then both arrow buttons side by side, a minus and a plus of 14 px
-// with 2 px strokes as UIStepper's and as Material's remove and add
+// StepperSkin shows the value of a Spinner and then both arrow buttons side by side. The minus and the plus are 14 px
+// with 2 px strokes, like the ones of UIStepper and like remove and add in Material.
 .spinner {
   -fx-skin: "us.hebi.mobilefx.controls.StepperSkin";
 
@@ -443,7 +459,7 @@ $tab-badge-offset-y: null !default;
     -fx-min-height: $spinner-button-height;
     -fx-max-height: $spinner-button-height;
     -fx-padding: 0;
-    // the target above and below the button
+    // the space above and below the button that belongs to the touch target
     -fx-border-color: transparent;
     -fx-border-width: $spinner-target-padding 0;
     -fx-border-insets: -$spinner-target-padding 0;
@@ -462,9 +478,8 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// UIButton's capsule 34 pt tall inside the 44 pt target, Material's pill 40 dp tall
-// inside the 48 dp target. The padding keeps content taller than the capsule, such as an icon above the text,
-// inside it.
+// The capsule of UIButton is 34 pt tall inside the 44 pt target, and the pill of Material is 40 dp tall inside the
+// 48 dp target. The padding keeps content that is taller than the capsule inside of it, such as an icon above the text.
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
   -fx-background-insets: $button-inset 0;
@@ -472,7 +487,7 @@ $tab-badge-offset-y: null !default;
   -fx-padding: $button-inset $button-padding-x;
 }
 
-// a smaller capsule inside the same target, a larger one that is its own target
+// small is a smaller capsule inside the same target, and large is a larger capsule that fills the whole target
 .button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused {
   -fx-background-insets: math.div($min-target - $button-height-small, 2) 0;
   -fx-background-radius: shape.$radius-full;
@@ -491,29 +506,31 @@ $tab-badge-offset-y: null !default;
   @include type($button-type-large);
 }
 
-// a button or any other region as wide as its parent lets it, which the sizes leave alone, Compose's fillMaxWidth
+// Makes a button or any other region as wide as the parent allows. The style classes for sizes do not change the width.
+// Similar to fillMaxWidth in Compose.
 .fill-width {
   -fx-max-width: infinity;
 }
 
-// a menu button's label and arrow carry AtlantaFX's padding inside the target
+// the label and the arrow of a menu button have the padding of AtlantaFX inside the target
 .menu-button, .split-menu-button {
   -fx-padding: 0 $button-padding-x;
 }
 
-// AtlantaFX underlines a flat button under the pointer, a touch leaves :hover on it
+// AtlantaFX underlines a flat button under the pointer, but a touch leaves :hover on the button
 .button.flat:hover {
   -fx-underline: false;
 }
 
-// the plain buttons, UIButton.Configuration's gray on iOS
+// the plain buttons, the gray style of UIButton.Configuration on iOS
 .button, .toggle-button, .menu-button, .split-menu-button {
   -color-button-bg: $button-bg;
   -color-button-fg: $button-fg;
 }
 
-// Compose's FilledTonalButton and ElevatedButton as the style classes tonal and elevated beside accent (filled),
-// outlined and flat, UIButton.Configuration's tinted and gray on iOS, whose outlined is .bordered()
+// The style classes tonal and elevated are FilledTonalButton and ElevatedButton in Compose, and the tinted and gray
+// styles of UIButton.Configuration on iOS. The other style classes are accent (filled), outlined (.bordered() on iOS),
+// and flat.
 .button.tonal {
   -color-button-bg: $button-tonal-bg;
   -color-button-fg: $button-tonal-fg;
@@ -541,13 +558,13 @@ $tab-badge-offset-y: null !default;
 }
 
 @if $ios {
-  // UIButton.Configuration's highlighted colors in place of a dimmed button, measured on the iPhone, iOS 27: gray for
-  // the plain, outlined and elevated buttons, the menu buttons and toggles
+  // The highlighted colors of UIButton.Configuration instead of a dimmed button (measured on the iPhone, iOS 27). They
+  // are gray for the plain, outlined, and elevated buttons, for the menu buttons, and for the toggles.
   .button, .toggle-button, .menu-button, .split-menu-button {
     -color-button-bg-pressed: -color-button-gray-fill-pressed;
     -color-button-fg-pressed: -color-button-gray-fg-pressed;
 
-    // filled, success and destructive by the same rule in their color, not measured
+    // filled, success, and destructive follow the same rule with their colors, not measured
     &:default, &.accent {
       -color-button-bg-pressed: -color-button-primary-pressed;
       -color-button-fg-pressed: -color-button-on-primary-pressed;
@@ -563,7 +580,7 @@ $tab-badge-offset-y: null !default;
       -color-button-fg-pressed: -color-button-on-error-pressed;
     }
 
-    // gray under a colored label, which takes the plain label's rule, not measured
+    // a gray fill below a colored label, the label follows the rule of a plain button, not measured
     &.accent.outlined, &.success.outlined, &.destructive.outlined {
       -color-button-bg-pressed: -color-button-gray-fill-pressed;
     }
@@ -580,7 +597,7 @@ $tab-badge-offset-y: null !default;
       -color-button-fg-pressed: -color-button-error-pressed;
     }
 
-    // plain, without a fill
+    // flat, without a fill
     &.flat, &.accent.flat {
       -color-button-bg-pressed: transparent;
       -color-button-fg-pressed: -color-button-primary-pressed;
@@ -595,7 +612,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // tinted, and the FAB on the tinted fill, not measured
+  // the tinted fill, also for the FAB, not measured
   .button.tonal, .button.fab {
     -color-button-bg-pressed: -color-button-primary-container-pressed;
     -color-button-fg-pressed: -color-button-on-primary-container-pressed;
@@ -612,7 +629,7 @@ $tab-badge-offset-y: null !default;
     -color-button-fg-pressed: -color-button-on-primary-pressed;
   }
 
-  // a pop-up chip draws its own press under its own label
+  // a pop-up chip draws the press itself below the label, so the label keeps its color
   .menu-button.chip {
     -color-button-fg-pressed: -color-button-fg;
   }
@@ -630,7 +647,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the split button's line and chevron in the pressed label's color, also under the :hover that a touch leaves
+  // The line and the chevron of the split button have the color of the pressed label. The selectors also win over the
+  // :hover that a touch leaves.
   .split-menu-button {
     &:armed, &:showing, &:default:armed, &.accent:armed, &.success:armed, &.destructive:armed,
     &:default:showing, &.accent:showing, &.success:showing, &.destructive:showing {
@@ -645,7 +663,7 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// a disabled button's colors in every state, which beat a style class's own
+// sets the colors of a disabled button for every state, so they win over the colors of a style class
 @mixin button-disabled($bg, $fg) {
   -color-button-bg: $bg;
   -color-button-bg-hover: -color-button-bg;
@@ -668,10 +686,12 @@ $tab-badge-offset-y: null !default;
 }
 
 @if not $ios {
-  // Compose's disabled colors in place of AtlantaFX's faded button (androidx-main b24aac3, Button.kt:1238-1428):
-  // the tonal button's (FilledTonalButtonTokens.kt:36-46), the filled and elevated ones' (FilledButtonTokens.kt:28-42,
-  // ElevatedButtonTokens.kt:28-42), the label alone on the outlined and text ones (OutlinedButtonTokens.kt:27-30,
-  // TextButtonTokens.kt:28-31)
+  // The disabled colors of Compose instead of the faded button of AtlantaFX (androidx-main b24aac3,
+  // Button.kt:1238-1428):
+  // - tonal: the fill and the label of the tonal button (FilledTonalButtonTokens.kt:36-46)
+  // - filled and elevated: the fill and the label of the filled button (FilledButtonTokens.kt:28-42,
+  //   ElevatedButtonTokens.kt:28-42)
+  // - outlined and text: only the label (OutlinedButtonTokens.kt:27-30, TextButtonTokens.kt:28-31)
   .button, .toggle-button, .menu-button, .split-menu-button {
     &:disabled, &.tonal:disabled {
       @include button-disabled(-color-button-tonal-disabled, -color-button-tonal-fg-disabled);
@@ -688,7 +708,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the outlined button's 1 dp outlineVariant outline around the capsule, at 0.1 when disabled (Button.kt:1538-1549)
+  // the 1 dp outline of the outlined button around the capsule is outlineVariant, at 0.1 when disabled
+  // (Button.kt:1538-1549)
   .button, .toggle-button, .menu-button, .split-menu-button {
     &.outlined, &.accent.outlined, &.success.outlined, &.destructive.outlined {
       -fx-border-color: -color-outline-variant;
@@ -704,7 +725,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a menu button's label and arrow are as tall as the target, the outline's insets come off the padding
+  // the label and the arrow of a menu button are as tall as the target, so the padding is reduced by the insets of the
+  // outline
   .menu-button, .split-menu-button {
     &.outlined, &.accent.outlined, &.success.outlined, &.destructive.outlined {
       -fx-padding: (-$button-inset - 1px) ($button-padding-x - 1px);
@@ -723,7 +745,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a selected toggle as a filled button
+  // a disabled toggle that is selected looks like a disabled filled button
   .toggle-button:selected:disabled {
     -fx-background-color: -color-button-bg;
     @include button-disabled(-color-button-disabled, -color-button-fg-disabled);
@@ -731,8 +753,8 @@ $tab-badge-offset-y: null !default;
 }
 
 @if $ios {
-  // the stock skins in place of Android's ripple. JavaFX never resets a skin from CSS to the default, so where one
-  // theme sets a skin the other sets one too, or a switch of the platform keeps it.
+  // The stock skins, without the ripple of Android. JavaFX never resets a skin from CSS to the default. If only one
+  // theme set a skin, it would stay after a switch of the platform, so both themes set one.
   .button {
     -fx-skin: "javafx.scene.control.skin.ButtonSkin";
   }
@@ -741,10 +763,10 @@ $tab-badge-offset-y: null !default;
     -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
   }
 
-  // UIButton.Configuration.filled disabled, gray in place of a faded tint: tertiarySystemFill under tertiaryLabel, the
-  // label alone on a flat button, measured on the iPhone, iOS 27, and the other styles alike, whose disabled look is
-  // not measured. JavaFX weighs a pseudo-class below a style class, so each style is in the selector to beat its own
-  // colors.
+  // A disabled UIButton.Configuration.filled is gray instead of a faded tint, tertiaryLabel on tertiarySystemFill. A
+  // flat button only has the label (measured on the iPhone, iOS 27). The other styles look the same here, but their
+  // disabled look is not measured. In JavaFX a pseudo-class has a lower specificity than a style class, so the selector
+  // contains each style to win over the colors of the style.
   .button, .toggle-button, .menu-button, .split-menu-button {
     &:disabled, &.accent:disabled, &.tonal:disabled, &.success:disabled, &.destructive:disabled,
     &.outlined:disabled, &.elevated:disabled, &.accent.outlined:disabled,
@@ -779,8 +801,9 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-button-bg;
   }
 
-  // UIAlertController of iOS 27: the title in Headline over the message in Subheadline, the actions as capsules
-  // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
+  // UIAlertController of iOS 27. The title is Headline above the message in Subheadline. The actions are capsules that
+  // fill their whole height. Two of them are side by side with Cancel first, and more are stacked
+  // (CupertinoButtonBarSkin).
   .dialog-pane {
     > .header-panel > .label {
       -fx-font-weight: bold;
@@ -799,36 +822,37 @@ $tab-badge-offset-y: null !default;
         -fx-hgap: $alert-button-spacing;
         -fx-vgap: $alert-button-spacing;
 
-        // every action but the preferred one on the same gray capsule as the alert's fields, told apart by the label
-        // (measured on the iPhone, iOS 27)
+        // every action except for the preferred one has the same gray capsule as the text fields of the alert, and only
+        // the label is different (measured on the iPhone, iOS 27)
         > .button {
           -fx-min-height: $alert-button-height;
           -fx-background-insets: 0;
           -color-button-bg: -color-alert-field-bg;
         }
 
-        // a pressed action keeps its label, the capsule goes lighter
+        // a pressed action keeps the label, and only the color of the capsule changes
         > .button, > .button.cancel:default {
           -color-button-bg-pressed: -color-alert-field-bg-pressed;
           -color-button-fg-pressed: -color-button-fg;
         }
 
-        // the preferred action, a default button by its ButtonData, in bold white on the alert's blue, which is not
-        // the tint (measured on the iPhone, iOS 27)
+        // The preferred action is the default button by its ButtonData. It is bold white on the blue of the alert,
+        // which is not the tint (measured on the iPhone, iOS 27).
         > .button:default {
           -color-button-bg: -color-alert-preferred-bg;
           -color-button-fg: -color-on-primary;
           -fx-font-weight: bold;
         }
 
-        // the cancel button a destructive confirm makes default, which UIKit leaves plain (iPhone, iOS 27)
+        // a destructive confirmation makes the cancel button the default, but UIKit shows it as a plain button (iPhone,
+        // iOS 27)
         > .button.cancel:default {
           -color-button-bg: -color-alert-field-bg;
           -color-button-fg: $button-fg;
           -fx-font-weight: normal;
         }
 
-        // hover and focus keep the capsule's colors, in place of the tint's and the error color's
+        // hover and focus keep the colors of the capsule, and do not use the ones of the tint or the error color
         > .button:default, > .button.destructive {
           -color-button-border: button.$color-border;
           -color-button-bg-hover: button.$color-bg-hover;
@@ -840,21 +864,21 @@ $tab-badge-offset-y: null !default;
           -color-button-border-pressed: button.$color-border-pressed;
         }
 
-        // the preferred action held: its capsule at alpha 0.4 over the card, the white label kept (measured on the
-        // iPhone, iOS 27)
+        // the preferred action while held, the capsule at alpha 0.4 over the card with an unchanged white label
+        // (measured on the iPhone, iOS 27)
         > .button:default {
           -color-button-bg-pressed: -color-alert-preferred-bg-pressed;
           -color-button-fg-pressed: -color-button-fg;
         }
 
-        // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27)
+        // the destructive style of UIAlertAction, a red label on the plain capsule (measured on the iPhone, iOS 27)
         > .button.destructive {
           -color-button-fg: $button-fg;
           -fx-text-fill: -color-alert-destructive-fg;
         }
 
-        // a disabled action keeps the plain capsule under a gray label, a preferred one too (measured on the iPhone,
-        // iOS 27)
+        // a disabled action has a gray label on the plain capsule, also if it is the preferred one (measured on the
+        // iPhone, iOS 27)
         > .button:disabled, > .button:default:disabled {
           -color-button-bg: -color-alert-field-bg;
           -color-button-fg: -color-alert-action-fg-disabled;
@@ -864,8 +888,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // UIKit's pull-down button is a plain capsule as with AtlantaFX's style class no-arrow, the style class
-  // arrow marks its menu with chevron.down, which a split button always has
+  // The pull-down button in UIKit is a plain capsule without an arrow, like the style class no-arrow in AtlantaFX. The
+  // style class arrow shows a chevron.down for the menu. A split button always has the arrow.
   .menu-button > .arrow-button {
     visibility: hidden;
     -fx-pref-width: 0;
@@ -882,14 +906,14 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a link is text in the tint without an underline, pressed as a plain button's label
+  // a link is text in the tint without an underline, and a pressed link looks like the label of a pressed plain button
   .hyperlink {
     -fx-underline: false;
     -color-link-fg-armed: -color-hyperlink-text-pressed;
   }
 
-  // UIKit has no check box, a multi-select list's circle stands in: an empty gray ring, filled with the
-  // tint and a white mark when selected
+  // UIKit has no check box, so this looks like the circle in a list with multiple selection. It is an empty gray ring,
+  // which is filled with the tint and has a white mark when selected.
   .check-box {
     -fx-label-padding: 0 0 0 10px;
   }
@@ -904,8 +928,8 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-primary;
   }
 
-  // nor a radio button, a single choice is a checkmark in the tint at the trailing edge of the selected row
-  // (CheckmarkRadioButtonSkin), which is as wide as its parent lets it
+  // UIKit has no radio button either. A single choice is a checkmark in the tint at the trailing edge of the selected
+  // row (CheckmarkRadioButtonSkin), so the button is as wide as the parent allows.
   .radio-button {
     -fx-skin: "us.hebi.mobilefx.controls.CheckmarkRadioButtonSkin";
     -fx-background-color: -color-surface;
@@ -933,7 +957,7 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-primary;
   }
 
-  // a pull-down button like the gray buttons, an editable one is a text field
+  // a pop-up button that looks like the gray buttons, or a text field if it is editable
   .combo-box, .choice-box {
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-secondary-container;
@@ -953,10 +977,10 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // UIDatePicker's compact style: the date in a gray rounded rect as wide as its text, without an arrow and
-  // without text entry (CalendarDatePickerSkin), the text in the tint while the calendar shows.
+  // The compact style of UIDatePicker. The date is in a gray rounded rect that is as wide as the text, without an arrow
+  // and without text entry (CalendarDatePickerSkin). The text is in the tint while the calendar shows.
   .combo-box-base.date-picker {
-    -mobile-width: selected;
+    -mobile-sizing-strategy: selected;
 
     &, &:focused, &:hover, &:showing {
       -fx-background-color: -color-secondary-container;
@@ -984,8 +1008,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code moves it with a spring,
-  // and the track is in the tint from its minimum up to the thumb
+  // With CupertinoSliderSkin it looks like UISlider. Only a drag on the thumb changes the value, and a value set by
+  // code moves the thumb with a spring. The track is in the tint from the minimum up to the thumb.
   .slider {
     -fx-skin: "us.hebi.mobilefx.controls.CupertinoSliderSkin";
 
@@ -995,13 +1019,14 @@ $tab-badge-offset-y: null !default;
       -fx-min-height: $slider-track-size;
       -fx-max-height: $slider-track-size;
       -fx-background-color: -color-slider-track-progress;
-      // the track's radius all round, the end under the thumb never shows and one radius skips the path fill
+      // The radius is the same on all corners. The end under the thumb never shows, and a single radius avoids the slow
+      // path fill.
       -fx-background-radius: cfg.$border-radius;
     }
   }
 
-  // UIStepper: minus and plus in the label color on the gray fill, 94 x 32 pt with a separator, the value as
-  // plain text before it unless it can be typed, dimmed at a bound, without a focus ring
+  // UIStepper: minus and plus in the label color on a gray fill, 94 x 32 pt with a separator. The value is plain text
+  // before the buttons, unless it is editable. A button is dimmed at the min or max, and there is no focus ring.
   .spinner {
     // the stepper 8 pt after the value, measured on the iPhone
     -mobile-value-gap: 8px;
@@ -1018,7 +1043,7 @@ $tab-badge-offset-y: null !default;
       }
     }
 
-    // the gray fill under both buttons in one, StepperSkin's arrow-buttons
+    // a single gray fill under both buttons ("arrow-buttons" in StepperSkin)
     > .arrow-buttons {
       -fx-background-color: -color-secondary-container;
       -fx-background-radius: $spinner-radius;
@@ -1030,13 +1055,13 @@ $tab-badge-offset-y: null !default;
         -fx-background-insets: 0;
       }
 
-      // the fill a second time over it, darker while pressed
+      // a pressed button draws the translucent fill a second time, so it is stronger there
       &:pressed {
         -fx-background-color: -color-secondary-container;
       }
 
-      // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %, also in a disabled stepper,
-      // which UIStepper draws as an enabled one
+      // StepperSkin disables a button at the min or max, and the glyph is at the 30 % of tertiaryLabel. In a disabled
+      // stepper only this button is dimmed as well, because UIStepper draws a disabled stepper like an enabled one.
       &:at-bound {
         -fx-background-color: #{"null"};
 
@@ -1054,7 +1079,7 @@ $tab-badge-offset-y: null !default;
       }
     }
 
-    // the separator after the target's border
+    // the first border is the touch target, and the second one is the separator
     > .increment-arrow-button {
       -fx-background-radius: 0 $spinner-radius $spinner-radius 0;
       -fx-border-color: transparent, -color-outline-variant;
@@ -1067,7 +1092,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the spinner's own outline, which is not drawn, is around the field
+  // the insets are reduced by the outline of the spinner, which is around the field but not drawn
   .spinner:editable > .text-field {
     &, &:focused {
       -fx-background-color: -color-text-field-border, -color-surface;
@@ -1076,8 +1101,8 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // UIPageControl: a row of 8 pt dots in the label color, the current one solid, the others at
-  // tertiaryLabel's 30 %, without arrows or page numbers
+  // UIPageControl: a row of 8 pt dots in the label color, without arrows or page numbers. The current dot is solid, and
+  // the other ones are at the 30 % of tertiaryLabel.
   .pagination {
     -fx-arrows-visible: false;
     -fx-page-information-visible: false;
@@ -1086,7 +1111,8 @@ $tab-badge-offset-y: null !default;
       -fx-spacing: 8px;
       -fx-padding: 8px 0;
 
-      // PaginationSkin sets every button's min size to twice the left arrow's font size, so 8 px dots
+      // PaginationSkin sets the min size of every button to twice the font size of the left arrow, so 4 px result in
+      // dots of 8 px
       > .left-arrow-button, > .right-arrow-button {
         -fx-font-size: 4px;
       }
@@ -1112,15 +1138,15 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // UITextField's rounded rect without a focus ring, the placeholder stays until the first character
+  // the rounded rect of UITextField without a focus ring, the placeholder stays until the first character
   .text-input {
     -color-input-border: -color-text-field-border;
     -color-input-border-focused: -color-text-field-border;
     -fx-background-radius: $text-area-radius, $text-area-radius - cfg.$border-width;
   }
 
-  // a field's rect inside its target, a TextArea is its own box. The field is filled as the page, measured on the
-  // iPhone, iOS 27
+  // The rect of a field is inside the target, but a TextArea draws the box over its whole area. The fill of a field is
+  // the color of the page (measured on the iPhone, iOS 27).
   .text-field {
     -color-input-bg: -color-surface;
     -color-input-bg-focused: -color-surface;
@@ -1128,8 +1154,8 @@ $tab-badge-offset-y: null !default;
     -fx-padding: cfg.$padding-y $field-box-text-padding;
   }
 } @else {
-  // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
-  // 10 % in the label's color
+  // RippleButtonSkin and RippleToggleButtonSkin show a ripple on touch, which is the pressed state layer of Material 3
+  // at 10 % in the label color
   .button {
     -fx-skin: "us.hebi.mobilefx.controls.RippleButtonSkin";
   }
@@ -1138,7 +1164,7 @@ $tab-badge-offset-y: null !default;
     -fx-skin: "us.hebi.mobilefx.controls.RippleToggleButtonSkin";
   }
 
-  // the stock skin in place of iOS's checkmark
+  // the stock skin, without the checkmark of iOS
   .radio-button {
     -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
     -fx-background-color: transparent;
@@ -1162,17 +1188,17 @@ $tab-badge-offset-y: null !default;
     -fx-fill: -color-button-fg-selected;
   }
 
-  // chips, segments and page numbers keep their own press look
+  // chips, segments, and page numbers show a press in a different way
   .toggle-button.chip, .button.chip, .segmented-control > .segment, .pagination .toggle-button {
     > .ripple {
       visibility: hidden;
     }
   }
 
-  // Material 3's slider through MaterialSliderSkin: a 16 dp track in the primary up to a 4 x 44 dp handle
-  // that narrows to 2 dp while pressed, secondaryContainer after it with a 4 dp stop dot, the ends rounded
-  // 8 dp and 2 dp at the handle. Slider's own track is the touch area, without a radius, which SliderSkin
-  // would add to its length.
+  // The slider of Material 3 through MaterialSliderSkin. The track is 16 dp thick, in the primary up to the handle and
+  // in secondaryContainer after it, with a 4 dp stop dot at the end. The handle is 4 x 44 dp and narrows to 2 dp while
+  // pressed. The radius of the track is 8 dp at the ends and 2 dp at the handle. The stock track of Slider is the touch
+  // area. It has no radius, because SliderSkin would add the radius to the length.
   .slider {
     -fx-skin: "us.hebi.mobilefx.controls.MaterialSliderSkin";
 
@@ -1276,10 +1302,10 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // Compose's disabled slider in place of the faded control (androidx 0fdef378, Slider.kt:1723-1749 with
-  // SliderTokens.kt:55-71): the active track and the stop on the inactive one in onSurface at 0.38, the inactive track
-  // at 0.12, the handle at 0.38 composited over the surface, and the tracks too, as their uneven corners draw as bands
-  // only when opaque (docs/performance.md)
+  // The disabled slider of Compose, instead of a faded control (androidx 0fdef378, Slider.kt:1723-1749 with
+  // SliderTokens.kt:55-71). The active track and the stop on the inactive track are onSurface at 0.38, and the inactive
+  // track is at 0.12. The handle is at 0.38, composited over the surface. The tracks are composited as well, because
+  // their uneven corners are only drawn as bands (the fast path) if they are opaque (docs/performance.md).
   .slider:disabled {
     -color-slider-tick: -color-content-disabled;
 
@@ -1300,9 +1326,9 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // over a video or a camera view, where the surface is not behind it, the handle, the active track and the stop in
-  // white at 0.38 as the joystick's. The inactive track stays opaque, since its corners pair up as bands only when it
-  // is opaque.
+  // Over a video or a camera view there is no surface behind the slider. The handle, the active track, and the stop are
+  // white at 0.38, similar to the joystick. The inactive track stays opaque, because its uneven corners are only drawn
+  // as bands (the fast path) if it is opaque.
   .on-media .slider:disabled {
     -color-slider-tick: rgba(255, 255, 255, 0.38);
 
@@ -1311,7 +1337,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a state layer while the menu is open or the button is pressed, until the menu buttons get the ripple
+  // A state layer while the menu is open or the button is pressed. This can go once the menu buttons have the ripple.
   .menu-button:showing, .menu-button:armed, .menu-button:focused:armed, .split-menu-button:showing,
   .split-menu-button:armed, .split-menu-button:focused:armed {
     -fx-background-color: -color-button-bg, -color-pressed;
@@ -1321,7 +1347,7 @@ $tab-badge-offset-y: null !default;
     -fx-padding: 0 12px;
   }
 
-  // Material 3's dialogs end in text buttons, the confirming one last (MaterialButtonBarSkin)
+  // dialogs in Material 3 end with text buttons, and the confirming button is last (MaterialButtonBarSkin)
   .dialog-pane > .button-bar {
     -fx-skin: "us.hebi.mobilefx.controls.MaterialButtonBarSkin";
 
@@ -1330,20 +1356,21 @@ $tab-badge-offset-y: null !default;
       -fx-padding: 0 12px;
     }
 
-    // a disabled one as a disabled TextButton, onSurfaceVariant at 0.38 (androidx-main 0fdef378, Button.kt:1427-1428,
-    // TextButtonTokens.kt:28-31)
+    // a disabled button looks like a disabled TextButton, onSurfaceVariant at 0.38 (androidx-main 0fdef378,
+    // Button.kt:1427-1428, TextButtonTokens.kt:28-31)
     > .container > .button:disabled {
       @include button-disabled(transparent, -color-button-fg-disabled);
     }
   }
 
-  // Material 3 has no link, an underlined text in the accent that keeps its underline while pressed
+  // Material 3 has no link, so this is an underlined text in the accent that keeps the underline while pressed
   .hyperlink:armed {
     -fx-underline: true;
   }
 
-  // the outlined text field, 56 dp tall with a 2 dp primary outline while focused, which a ComboBox, DatePicker
-  // or Spinner has around its editor and buttons. The exposed dropdown is the same field, its height not measured.
+  // The outlined text field, 56 dp tall with a 2 dp outline in the primary while focused. A ComboBox, DatePicker, or
+  // Spinner has the same outline around the editor and the buttons. The exposed dropdown is the same field, but the
+  // height is not measured.
   .text-field, .password-field, .combo-box-base, .choice-box, .spinner {
     -fx-min-height: $outlined-field-height;
   }
@@ -1356,8 +1383,8 @@ $tab-badge-offset-y: null !default;
     -fx-background-insets: 0, 2px;
   }
 
-  // MaterialTextFieldSkin's field with a label keeps the label's upper half inside it, the outline below that, as
-  // MaterialTextAreaSkin's area of a form field
+  // A field with a label (MaterialTextFieldSkin) keeps the upper half of the label inside the field and has the outline
+  // below it. This also applies to a labeled area in a form field (MaterialTextAreaSkin).
   .text-field:labeled, .password-field:labeled, .form-field .text-area:labeled {
     -mobile-label-overhang: $label-overhang;
     -fx-background-insets: $label-overhang 0 0 0, ($label-overhang + cfg.$border-width) cfg.$border-width cfg.$border-width;
@@ -1372,9 +1399,9 @@ $tab-badge-offset-y: null !default;
     -fx-padding: (cfg.$padding-y + $label-overhang) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
   }
 
-  // Compose's multi-line field: the text at the top, its padding below the outline and above the bottom, at least
-  // the field's height (TextFieldImpl.kt:1867-1876, TextFieldDefaults.kt:78 at androidx 0fdef378). The area's own
-  // 2 px is part of that padding.
+  // The multi-line field of Compose (TextFieldImpl.kt:1867-1876, TextFieldDefaults.kt:78 at androidx 0fdef378). The
+  // text is at the top, with a padding below the outline and above the bottom. The min height is the height of a field.
+  // The 2 px padding of the area is part of the padding.
   .form-field .text-area {
     -fx-min-height: $outlined-field-height;
 
@@ -1383,16 +1410,17 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the area's scroll pane under the overhang, its text in the scroll pane's and the content's padding
+  // the scroll pane of the area is below the overhang, and the paddings of the scroll pane and of the content are
+  // around the text
   .form-field .text-area:labeled {
     -fx-min-height: $outlined-field-height + $label-overhang;
     -fx-padding: (2px + $label-overhang) 2px 2px;
   }
 
-  // Compose's TextField as the style class filled (FilledTextFieldTokens): surfaceContainerHighest over an
-  // onSurfaceVariant indicator line at the bottom, the line in the primary and wider while focused, the label inside
-  // without a background of its own and the text under the floated label. iOS's UITextField has one form and ignores
-  // the class.
+  // The style class filled is the TextField of Compose (FilledTextFieldTokens). It is surfaceContainerHighest with an
+  // indicator line at the bottom. The line is onSurfaceVariant, and while focused it is wider and in the primary. The
+  // floated label is inside the container without a background, and the text is below the label. On iOS the style class
+  // has no effect, because UITextField has no filled form.
   .text-field.filled, .password-field.filled {
     &, &:labeled {
       -fx-background-color: -color-on-surface-variant, -color-surface-container-highest;
@@ -1412,11 +1440,11 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // Material 3 has no stepper: both arrow buttons as minimum targets at the end of the outlined field, on its
-  // surface like a trailing icon
+  // Material 3 has no stepper. Both arrow buttons are minimum targets at the end of the outlined field, without a fill
+  // like a trailing icon.
   .spinner {
-    // fillMaxWidth like a form's OutlinedTextField. Its standalone MinWidth 280 is not used, as it would not fit
-    // a ListItem's trailing slot
+    // Same as fillMaxWidth on the OutlinedTextField of a form. The standalone MinWidth of 280 is not used, because it
+    // would not fit the trailing slot of a ListItem.
     -fx-max-width: infinity;
     -mobile-value-gap: 0;
 
@@ -1445,13 +1473,15 @@ $tab-badge-offset-y: null !default;
       }
     }
 
-    // StepperSkin disables the button at its bound, the glyph at Material's 38 % of disabled content
+    // StepperSkin disables a button at the min or max, and the glyph is at the 38 % that Material uses for disabled
+    // content
     > .increment-arrow-button:disabled > .increment-arrow, > .decrement-arrow-button:disabled > .decrement-arrow {
       -fx-background-color: -color-stepper-fg-disabled;
     }
   }
 
-  // the inside of a box or ring, in the color behind it: opaque, the outline is a fill under it
+  // The inside of a box or a ring has the color of the background behind the control. It has to be opaque, because the
+  // outline is a fill below it.
   .root {
     -color-selection-control-inside: -color-surface;
   }
@@ -1460,8 +1490,8 @@ $tab-badge-offset-y: null !default;
     -color-selection-control-inside: -color-scene-dialog-bg;
   }
 
-  // an 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the state layer,
-  // the outline and the fill, which a transition fades one by one as on the switch
+  // An 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the three fills for the
+  // state layer, the outline, and the inside, because a transition fades them one by one, as for the switch.
   .check-box > .box, .check-box > .box:hover {
     -fx-background-color: transparent, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: 0, 0, 2px;
@@ -1473,8 +1503,8 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: transparent, -color-primary, -color-primary;
   }
 
-  // the state layer around a pressed box, behind its fills: the primary at 0.1 when checked, black at 0.1 unchecked
-  // (Compose's fixed styling)
+  // the state layer around a pressed box is behind the other fills, the primary at 0.1 when checked and black at 0.1
+  // when unchecked (fixed in Compose)
   .check-box:armed > .box, .check-box:armed > .box:hover {
     -fx-background-color: -color-pressed-black, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
@@ -1485,8 +1515,8 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-pressed-primary, -color-primary, -color-primary;
   }
 
-  // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
-  // inside, where it shows first when selected and then shrinks to its size.
+  // A 20 dp ring, in the primary with a 10 dp dot when selected. While not selected, the dot is invisible and as large
+  // as the inside of the ring. When selected, it first shows at this size and then shrinks to the final size.
   .radio-button > .radio, .radio-button > .radio:hover {
     -fx-background-color: -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: 0, 2px;
@@ -1523,10 +1553,10 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-pressed, -color-primary, -color-selection-control-inside;
   }
 
-  // Compose's disabled colors in place of the faded control (androidx 0fdef378, Checkbox.kt:383-412 with
-  // CheckboxTokens.kt:39-47,112-114, RadioButton.kt:203-208 with RadioButtonTokens.kt:24-31): the outline, the checked
-  // box and the ring with its dot in onSurface at 0.38, the mark in the surface. Compose's controls have no label, it
-  // takes M3's disabled text, onSurface at 0.38
+  // The disabled colors of Compose, instead of a faded control (androidx 0fdef378, Checkbox.kt:383-412 with
+  // CheckboxTokens.kt:39-47,112-114, RadioButton.kt:203-208 with RadioButtonTokens.kt:24-31). The outline, the checked
+  // box, and the ring with the dot are onSurface at 0.38, and the mark has the color of the surface. The controls in
+  // Compose have no label, so the label is the disabled text of Material 3, onSurface at 0.38.
   .check-box:disabled, .radio-button:disabled {
     -fx-text-fill: -color-content-disabled;
   }
@@ -1552,12 +1582,12 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// UIKit keeps the placeholder until the first character, Material's hint without a label too
+// the placeholder stays until the first character as in UIKit, and so does the hint of Material without a label
 .text-input, .text-input:focused {
   -fx-prompt-text-fill: -color-text-field-placeholder;
 }
 
-// the caret in the tint, on iOS with UIKit's blink, through the skins of Caret
+// the skins of Caret show the caret in the tint, and on iOS it blinks like in UIKit
 .text-field, .password-field {
   -fx-skin: if($ios, "us.hebi.mobilefx.controls.CaretTextFieldSkin", "us.hebi.mobilefx.controls.MaterialTextFieldSkin");
 }
@@ -1566,7 +1596,8 @@ $tab-badge-offset-y: null !default;
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
 }
 
-// Compose's TextObfuscationMode.System and UIKit's secure text entry, which reveals nothing typed over a selection
+// Shows the last typed character for a moment, like TextObfuscationMode.System in Compose and the secure text entry in
+// UIKit. UIKit shows nothing if the text was typed over a selection.
 .password-field {
   -mobile-reveal-last-typed: true;
   -mobile-reveal-over-selection: if($ios, false, true);
@@ -1581,8 +1612,8 @@ $tab-badge-offset-y: null !default;
   -fx-skin: if($ios, "us.hebi.mobilefx.controls.CaretTextAreaSkin", "us.hebi.mobilefx.controls.MaterialTextAreaSkin");
 }
 
-// EditText clips its scrolled text flat at the padding (S20), so the top and bottom padding is the viewport's, not the
-// content's that scrolls with the text
+// EditText clips scrolled text with a straight edge at the padding. For this the top and bottom padding is on the
+// viewport, because the padding of the content would scroll with the text.
 @if not $ios {
   .text-area {
     > .scroll-pane {
@@ -1600,8 +1631,8 @@ $tab-badge-offset-y: null !default;
   -fx-stroke: -color-primary;
 }
 
-// the selected text keeps its color over the translucent tint, with the handles of SelectionHandles in the tint
-// instead of the caret: UIKit's lollipops, Material's teardrops
+// The selected text keeps its color, because the translucent tint is behind it. Instead of the caret, SelectionHandles
+// shows handles in the tint, which are the lollipops of UIKit or the teardrops of Material.
 .text-input {
   -color-text-selection: -color-primary;
   -fx-highlight-fill: -color-text-selection;
@@ -1611,7 +1642,7 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// on the root's layer while they show, so not below their .text-input
+// the handles are on the layer of the root while they show, so a selector below .text-input would not match them
 .text-handle {
   -color-text-handle: -color-primary;
 
@@ -1626,7 +1657,7 @@ $tab-badge-offset-y: null !default;
     -fx-pref-height: $handle-knob-size;
   }
 
-  // SelectionHandles scales the knob up to it, the insertion handle's has its own
+  // SelectionHandles scales the knob up to the max size, the insertion handle has a separate one below
   @if $handle-knob-dragged-size != 0 {
     &.start > .knob,
     &.end > .knob {
@@ -1643,7 +1674,7 @@ $tab-badge-offset-y: null !default;
     -fx-background-radius: $handle-point-radius $handle-knob-size * 0.5 $handle-knob-size * 0.5 $handle-knob-size * 0.5;
   }
 
-  // Material's insertion handle, the end's drop turned to point up at the caret
+  // the insertion handle of Material is the drop of the end handle, turned so that it points up at the caret
   &.insertion > .knob {
     @if $handle-insertion-knob-size != $handle-knob-size {
       -fx-pref-width: $handle-insertion-knob-size;
@@ -1659,7 +1690,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // where a finger can grab the handle, around the knob
+  // the area around the knob where a finger can grab the handle
   > .target {
     -fx-pref-width: $handle-target-width;
     -fx-pref-height: $handle-target-height;
@@ -1692,14 +1723,15 @@ $tab-badge-offset-y: null !default;
 }
 
 @if not $ios {
-  // MaterialTextFieldSkin shows the prompt as the floating label, on the outline in the primary while focused, as
-  // MaterialTextAreaSkin in a form field
+  // MaterialTextFieldSkin shows the prompt as the floating label on the outline, which is in the primary while focused.
+  // MaterialTextAreaSkin does the same in a form field.
   .text-field, .password-field, .form-field .text-area {
     &, &:focused {
       -fx-prompt-text-fill: transparent;
     }
 
-    // a prompt that is not the label is Compose's placeholder, under the floated label or without a label
+    // if the label is not the prompt, the prompt is the placeholder of Compose, which shows below the floated label or
+    // without a label
     &:placeholder, &:placeholder:focused, &:placeholder:labeled:focused {
       -fx-prompt-text-fill: -color-text-field-placeholder;
     }
@@ -1732,10 +1764,11 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // Compose's disabled text field in place of AtlantaFX's faded one (androidx-main 0fdef378, TextFieldDefaults.kt:
-  // 1535-1612 outlined, 660-735 filled): text, placeholder, label and icons in onSurface at 0.38, the outline in
-  // onSurface at 0.12 (OutlinedTextFieldTokens.kt:33-59), the filled container kept with its indicator in onSurface
-  // at 0.38 over it, opaque (FilledTextFieldTokens.kt:39-69). ComboBox, DatePicker and Spinner are the same field.
+  // The disabled text field of Compose, instead of the faded one of AtlantaFX (androidx-main 0fdef378,
+  // TextFieldDefaults.kt: 1535-1612 outlined, 660-735 filled). The text, placeholder, label, and icons are onSurface
+  // at 0.38, and the outline is onSurface at 0.12 (OutlinedTextFieldTokens.kt:33-59). The filled container keeps its
+  // color, and the indicator is onSurface at 0.38 composited over it (FilledTextFieldTokens.kt:39-69). ComboBox,
+  // DatePicker, and Spinner are the same field.
   .text-input:disabled {
     -color-input-border: -color-container-disabled;
     -fx-text-fill: -color-content-disabled;
@@ -1782,13 +1815,13 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the calendar icon, over its own rule's two classes
+  // the calendar icon has a rule with two classes, so this selector has to be more specific
   .combo-box-base.date-picker:disabled > .arrow-button > .arrow {
     -fx-background-color: -color-content-disabled;
   }
 
-  // a form field's prefix, suffix and supporting text as the disabled field's, error text too (TextFieldDefaults.kt:
-  // 1535-1612)
+  // the prefix, the suffix, and the supporting text of a form field have the color of a disabled field, and so does an
+  // error text (TextFieldDefaults.kt:1535-1612)
   .form-field:disabled {
     > .box > .prefix, > .box > .suffix, .supporting, .counter, .problem {
       -fx-text-fill: -color-content-disabled;
@@ -1803,17 +1836,16 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // the selected row's container in onSurface at 0.12 composited over the surface as the other disabled selected
-  // containers
+  // the selected row is onSurface at 0.12 composited over the surface, like the other disabled selected containers
   .list-view:disabled {
     -color-cell-bg-selected: -color-container-disabled-opaque;
     -color-cell-bg-selected-focused: -color-container-disabled-opaque;
   }
 }
 
-// a label, a link and a list's cell in the disabled content color: UIKit's tertiaryLabel of a label with isEnabled
-// false, a link and a cell's text, measured on the iPhone, iOS 27,
-// and Material's onSurface at DisabledAlpha 0.38 (ColorScheme.kt:1544), where Compose has no counterpart
+// The disabled content color for a label, a link, and the cell of a list. On iOS this is the tertiaryLabel of a UILabel
+// with isEnabled false, of a link, and of the text in a cell (measured on the iPhone, iOS 27). On Android it is
+// onSurface at DisabledAlpha 0.38 (ColorScheme.kt:1544), because Compose has no counterpart.
 .label:disabled, .hyperlink:disabled, .list-cell:disabled {
   -fx-text-fill: -color-content-disabled;
 
@@ -1822,13 +1854,14 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// a tooltip shown as a label keeps its color over the one above, neither UIKit nor Compose's PlainTooltip has a
-// disabled state
+// a tooltip is a label, but it keeps its color, because neither UIKit nor the PlainTooltip of Compose has a disabled
+// state
 .tooltip:disabled {
   -fx-text-fill: -color-tooltip-fg;
 }
 
-// the rows' text, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled in JavaFX
+// the text of the rows, because .list-view .list-cell of AtlantaFX has a higher specificity than .list-cell:disabled in
+// JavaFX
 .list-view:disabled {
   -color-cell-fg: -color-content-disabled;
   -color-cell-fg-selected: -color-content-disabled;
@@ -1836,7 +1869,7 @@ $tab-badge-offset-y: null !default;
 }
 
 @if $ios {
-  // not measured: the bar's title in its own color, as its skin keeps it opaque
+  // the title of a disabled top app bar keeps its color, not measured
   .top-app-bar > .title:disabled {
     -fx-text-fill: -color-on-surface;
   }
@@ -1845,9 +1878,9 @@ $tab-badge-offset-y: null !default;
     -fx-text-fill: -color-on-primary;
   }
 
-  // UITextField's disabled rounded rect, the fill and the border a shade off the enabled ones. The text and the
-  // placeholder are dimmed to tertiaryLabel, a deliberate departure from UIKit, which keeps them. ComboBox, DatePicker
-  // and Spinner show their text in the same field.
+  // The disabled rounded rect of UITextField, with a slightly different fill and border. The text and the placeholder
+  // are dimmed to tertiaryLabel. This is a deliberate difference from UIKit, which does not dim them. ComboBox,
+  // DatePicker, and Spinner show their text in the same field.
   .text-input:disabled {
     -color-input-border: -color-text-field-border-disabled;
     -color-input-bg: -color-text-field-disabled;
@@ -1859,12 +1892,12 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-text-field-border-disabled, -color-text-field-disabled;
   }
 
-  // the compact UIDatePicker drops its pill, the date as it is
+  // the compact UIDatePicker loses the gray pill, and the date does not change
   .combo-box-base.date-picker:disabled {
     -fx-background-color: transparent;
   }
 
-  // a pop-up button's title and chevron in tertiaryLabel, its fill as the gray button's
+  // the title and the chevron of a pop-up button are tertiaryLabel, and the fill is the one of the gray button
   .combo-box-base:disabled, .choice-box:disabled {
     > .list-cell, > .label {
       -fx-text-fill: -color-content-disabled;
@@ -1875,7 +1908,7 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // no UIKit counterpart, the glyphs and the labels in tertiaryLabel as UIKit's other disabled content
+  // UIKit has no counterpart, so the glyphs and the labels are tertiaryLabel, like other disabled content in UIKit
   .check-box:disabled, .radio-button:disabled {
     -fx-text-fill: -color-content-disabled;
   }
@@ -1892,7 +1925,8 @@ $tab-badge-offset-y: null !default;
     -fx-background-color: -color-content-disabled;
   }
 
-  // a form field's name as a disabled UILabel, in tertiaryLabel, its supporting text and counter as they are
+  // the name of a form field is tertiaryLabel like a disabled UILabel, and the supporting text and the counter do not
+  // change
   .form-field:disabled .name {
     -fx-text-fill: -color-content-disabled;
   }
@@ -1900,7 +1934,7 @@ $tab-badge-offset-y: null !default;
 
 /* Icons */
 
-// the glyph is the region's shape, stroked as its border
+// the glyph is the shape of the region, drawn as a border
 .icon {
   @include utils.icon-size(24px);
   -fx-border-color: -color-on-surface;
@@ -1919,7 +1953,7 @@ $tab-badge-offset-y: null !default;
   -fx-background-color: -color-surface;
 }
 
-// between the list and the detail of a ListDetailPage
+// the line between the list and the detail of a ListDetailPage
 .list-detail-divider {
   -fx-min-width: 1px;
   -fx-pref-width: 1px;
@@ -1930,20 +1964,20 @@ $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
 $bottom-sheet-radius: shape.$radius-large !default;
 $bottom-sheet-card-radius: $bottom-sheet-radius !default;
-// UIKit's form and page sheet, and its page sheet as wide as the window below large(), at its top and bottom (measured on
-// the iPad)
+// The form sheet and the page sheet of UIKit (measured on the iPad). A page sheet that is as wide as the window below
+// large() has a different radius at the top and at the bottom.
 $bottom-sheet-form-radius: 32px !default;
 $bottom-sheet-wide-radius: 37px !default;
 $bottom-sheet-wide-bottom-radius: 22px !default;
-// iOS's dark colors of a page in a sheet, by token
+// the dark colors of a page in a sheet on iOS, by token
 $elevated-dark: () !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
 
 @if $ios {
-  // The :ios rules hold the iPhone 14 Pro's safe area. In the platform's (:safe-area) the bar and the sheet
-  // take their own padding, which Java adds the platform's insets to.
+  // The :ios rules contain the safe area of the iPhone 14 Pro. If the platform reports a safe area (:safe-area), the
+  // bar and the sheet use the normal padding, and Java adds the insets of the platform.
   .mobile-root:ios .shell .top-app-bar, .shell:ios .top-app-bar {
     -fx-padding: $ios-safe-area-top 4px 0 4px;
   }
@@ -1952,7 +1986,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: $top-app-bar-padding;
   }
 
-  // the sheet shows on the root's layer, and in a shell without a root
+  // the sheet is on the layer of the root, or in the shell if there is no root
   .mobile-root:ios .bottom-sheet, .shell:ios .bottom-sheet {
     -fx-padding: 8px 0 $ios-safe-area-bottom 0;
   }
@@ -2011,9 +2045,9 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: -color-pressed;
   }
 
-  // a disabled UITabBarItem's title and image in tertiaryLabel, also the selected one's, not faded, measured on
-  // the iPhone, iOS 27. Compose's in its unselected
-  // colors at DisabledAlpha over the selected indicator (NavigationItem.kt:235-271, androidx-main 0fdef378)
+  // The title and the image of a disabled UITabBarItem are tertiaryLabel and not faded, also if the tab is selected
+  // (measured on the iPhone, iOS 27). In Compose they have the unselected colors at DisabledAlpha, over the indicator
+  // if the tab is selected (NavigationItem.kt:235-271, androidx-main 0fdef378).
   &:disabled, &:selected:disabled, &:icon-start:selected:disabled {
     .icon {
       -fx-border-color: $tab-content-disabled;
@@ -2039,7 +2073,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-min-height: $tab-bar-label-height;
     }
 
-    // ShortNavigationBarItem with its icon at the start, Shell lays the row out
+    // ShortNavigationBarItem with the icon at the start, Shell does the layout of the row
     &:icon-start .pill {
       -fx-alignment: center-left;
     }
@@ -2051,9 +2085,9 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UITabBar of iOS 27 in place of the bar over a hairline: a capsule that floats over the end of the page,
-  // its outline under the fill, and the selected item in a capsule around icon and label in place of the pill.
-  // The home indicator lies under it, so Shell leaves this padding as it is.
+  // UITabBar of iOS 27 instead of a bar with a hairline. It is a capsule that floats over the end of the page, with the
+  // outline below the fill. The selected item is a capsule around the icon and the label instead of a pill. The capsule
+  // extends into the area of the home indicator, so Shell does not add the safe area to this padding.
   .tab-bar {
     -fx-background-color: -color-outline-variant, -color-surface-container;
     -fx-background-insets: (-$tab-capsule-outline-width) $tab-capsule-outline-margin $tab-capsule-outline-margin $tab-capsule-outline-margin,
@@ -2086,7 +2120,8 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // selected capsule: neutral fill (systemFill family), tint only on glyph and label, not measured
+    // the selected capsule has a neutral fill (systemFill family), and only the glyph and the label have the tint, not
+    // measured
     &:selected {
       -fx-background-color: -color-secondary-container;
     }
@@ -2101,11 +2136,13 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the sidebar is hidden (Shell's
-// :top-tabs), measured on iPadOS 27: a capsule of 44 pt as wide as its items at the top of the safe area, the items'
-// labels without icons in pills, in pages of up to 436 pt behind chevrons where they take more. Opaque in place of the
-// glass, its shadow below as fills that reach further down each. Shell puts it at the platform's safe area
-// (:safe-area), the :ios rule holds the iPhone's above it as the top bar's.
+// The floating tab bar of UITabBarController since iPadOS 18, which is at the top for a regular width while the sidebar
+// is hidden (:top-tabs on Shell). Measured on iPadOS 27. It is a capsule of 44 pt at the top of the safe area and as
+// wide as the items. The items are labels in pills without icons. If they need more than 436 pt, they are split into
+// pages behind chevrons.
+// The fill is opaque instead of glass. The shadow is made of three fills that reach down to different depths. $top is
+// the safe area above the bar. It is 0 if Shell places the bar at the safe area of the platform (:safe-area), and the
+// one of the iPhone for the :ios rule, as for the top bar.
 @mixin top-tab-bar($top) {
   -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow,
       -color-tab-top-bar-rim, -color-tab-top-bar;
@@ -2148,8 +2185,8 @@ $ios-safe-area-bottom: 34px !default;
       @include type(body);
     }
 
-    // the badge at the label's top trailing corner, beside the label with its middle on the label's top, which
-    // Shell.Tab moves out of the hidden pill. UIKit's place for UITab.badgeValue in this bar is not measured.
+    // The badge is at the top trailing corner of the label, with the middle at the top of the label. Shell.Tab moves it
+    // out of the hidden pill. The place of UITab.badgeValue in this bar is not measured.
     .badge-dot {
       -fx-translate-x: 0;
       -fx-translate-y: $badge-dot-size * 0.5;
@@ -2168,7 +2205,7 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // as in the iPhone's tab bar, not measured in this bar
+    // same as in the tab bar of the iPhone, not measured for this bar
     &:disabled .label, &:selected:disabled .label {
       -fx-text-fill: -color-content-disabled;
     }
@@ -2178,7 +2215,7 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the sidebar's symbol, its size here not measured
+  // the symbol of the sidebar, the size is not measured here
   .shell:top-tabs .tab-bar > .sidebar-toggle {
     -fx-min-width: $tab-top-toggle-width;
     -fx-pref-width: $tab-top-toggle-width;
@@ -2194,7 +2231,7 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the chevrons where the tabs take more than a page (Chrome.TabBar), their symbol's size not measured
+  // the chevrons that show if the tabs need more than a page (Chrome.TabBar), the size of the symbol is not measured
   .shell:top-tabs .tab-bar > .tab-page {
     -fx-min-width: $tab-top-pager-width;
     -fx-pref-width: $tab-top-pager-width;
@@ -2209,7 +2246,7 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the title in a row below the tab bar's, as high as the bar's (TopAppBar.setTitleBelow)
+  // the title is in a separate row below the row of the tab bar, with the same height (TopAppBar.setTabBarInRow)
   .top-app-bar:title-below {
     -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
   }
@@ -2222,7 +2259,8 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
   }
 
-  // a subtitled title's row as high as its title, which would otherwise reach up to the tab bar
+  // the row of a title with a subtitle is as high as this title, because the title would reach up to the tab bar
+  // otherwise
   .top-app-bar:title-below:subtitled {
     -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-subtitled-height list.nth($top-app-bar-padding, 2);
   }
@@ -2237,9 +2275,10 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UIKit's Large Content Viewer of a tab bar item (iOS 27 simulator, LargeContentViewer): a 220 pt square with
-  // continuous corners of about 19 pt, flat white at about 0.7 without shadow or border, the item's icon at a fixed
-  // size above its name. Measured in light mode, where the icon and text are a darkened tint, here the selected tab's.
+  // The Large Content Viewer of UIKit for a tab bar item (iOS 27 simulator, LargeContentViewer). It is a 220 pt square
+  // with continuous corners of about 19 pt, in flat white at about 0.7 without a shadow or border. The icon of the item
+  // has a fixed size above the name. It was measured in light mode, where the icon and the text are a darker tint. Here
+  // they have the colors of the selected tab.
   .large-content-viewer .card {
     -fx-alignment: center;
     -fx-min-width: 220px;
@@ -2251,7 +2290,8 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: rgba(255, 255, 255, 0.7);
     -fx-background-radius: 19px;
 
-    // the measured house symbol's width as the box, which the 24 px box of Icons draws a little inside
+    // the box has the measured width of the house symbol, but the glyphs of Icons do not fill the whole width of their
+    // 24 px box
     .icon {
       @include utils.icon-size(62.7px);
       -fx-border-color: $tab-icon-selected;
@@ -2264,8 +2304,9 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UIKit's scroll edge effect of iOS 26 behind a bar that floats over the end of the page, without its blur: the
-  // page's background from clear to nearly opaque at the bottom, while the content runs on under the bar
+  // The scroll edge effect of UIKit since iOS 26, without the blur. It is behind a bar that floats over the end of the
+  // page, and shows while the content continues below the bar. The background of the page fades from clear to nearly
+  // opaque at the bottom.
   .shell .edge-fade {
     -fx-background-color: linear-gradient(to bottom, -color-edge-fade, -color-surface);
     -fx-opacity: 0;
@@ -2275,12 +2316,12 @@ $ios-safe-area-bottom: 34px !default;
     -fx-opacity: 0.9;
   }
 
-  // over a grouped page, as the bar above it
+  // over a grouped page, with the background of that page
   .shell .edge-fade:grouped {
     -fx-background-color: linear-gradient(to bottom, -color-edge-fade-grouped, -color-list-grouped-background);
   }
 
-  // the same below the top bar, from the bar's background at its edge to clear, while the content runs on above the
+  // the same effect below the top bar, from the background of the bar to clear, while the content continues above the
   // viewport
   .shell .top-edge-fade {
     -fx-background-color: linear-gradient(to bottom, -color-surface, -color-edge-fade);
@@ -2297,8 +2338,9 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 // short screens (phones in landscape) give the list more room
-.shell:compact {
-  // Compose's short navigation bar keeps its 64 dp at a compact height (ShortNavigationBar.kt)
+.shell:compact-height {
+  // only on iOS, because the short navigation bar of Compose stays 64 dp high at a compact height
+  // (ShortNavigationBar.kt)
   @if $ios {
     .tab-bar .tab {
       -fx-min-height: $min-target;
@@ -2316,7 +2358,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   @if $ios {
-    // from edge to edge with the pill as before, UITabBar's capsule of a phone in landscape is not measured
+    // A bar from edge to edge, with a pill around the icon of the selected tab. The capsule of UITabBar on a phone in
+    // landscape is not measured.
     .tab-bar {
       -fx-background-color: -color-list-cell;
       -fx-background-insets: 0;
@@ -2351,10 +2394,10 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// the tab bar's items stacked at the left below a header with the FAB. Shell pads the rail for the status bar. As
-// wide as its widest label where that is wider, as Compose's at a large font scale. An item's indicator and label
-// from its top as NavigationItem.kt's placeAnimatedLabelAndIcon, the header at the start as WideNavigationRail.kt
-// places it.
+// The items of the tab bar, stacked at the left below a header with the FAB. Shell adds the padding for the status bar.
+// If the widest label is wider than the rail, the rail grows to the label, as in Compose at a large font scale. The
+// indicator and the label of an item start at the top as in placeAnimatedLabelAndIcon of NavigationItem.kt, and the
+// header is at the start as in WideNavigationRail.kt.
 .rail {
   -fx-min-width: $rail-width;
   -fx-background-color: -color-list-cell;
@@ -2393,12 +2436,12 @@ $ios-safe-area-bottom: 34px !default;
       -fx-alignment: center-left;
     }
 
-    // the expanded rail's row, Shell lays it out
+    // the label in a row of the expanded rail, Shell does the layout of the row
     &:icon-start .label {
       @include type(label-large);
     }
 
-    // the row's label that Shell measures the row with, also while the label is still the column's
+    // Shell measures the width of the row with this label, also while the visible label is still the one of the column
     @if not $ios {
       .row-label {
         @include type(label-large);
@@ -2419,7 +2462,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-scrim;
 }
 
-// over the page underneath an iOS slide, Shell fades it with the slide
+// the dim over the page underneath while an iOS page slides, Shell fades it with the slide
 .pages .page-dim {
   -fx-background-color: $page-dim;
 }
@@ -2431,19 +2474,18 @@ $ios-safe-area-bottom: 34px !default;
   -fx-padding: $top-app-bar-padding;
   -fx-background-color: -color-surface;
 
-  // a min height on the bar itself would replace its padding, which carries the safe area
+  // the min height is on the title, because on the bar it would replace the padding with the safe area
   > .title {
     -fx-min-height: $bar-height;
     -fx-padding: $bar-title-padding;
     @if $ios {
-      // UINavigationBar's title is semibold, JavaFX knows only regular and bold (PrismFontLoader), and its
-      // bold System font is the emphasized one, SF Semibold on an iPhone.
-      // The center alignment makes TopAppBar center it on the bar.
+      // The title of UINavigationBar is semibold. JavaFX only supports regular and bold (PrismFontLoader), and the bold
+      // System font is SF Semibold on an iPhone. The center alignment makes TopAppBar center the title on the bar.
       -fx-font-weight: bold;
       -fx-alignment: center;
     } @else {
-      // Material's top app bar, the title at the start, on as many lines as it takes as Compose's at a large font
-      // scale, two at most here (TopAppBar), in its own color, as the bar has no disabled one
+      // The title is at the start as in the top app bar of Material. It wraps like in Compose at a large font scale,
+      // but to two lines at most (TopAppBar). The color is set here because the bar has no disabled title color.
       -fx-text-fill: -color-on-surface;
       -fx-font-weight: normal;
       -fx-alignment: center-left;
@@ -2452,8 +2494,8 @@ $ios-safe-area-bottom: 34px !default;
     @include type(bar-title);
   }
 
-  // UINavigationItem's subtitle and the subtitle of Compose's top app bar in the secondary color, over the title's
-  // place, below the title's line
+  // The subtitle has the secondary color, as in UINavigationItem and in the top app bar of Compose. It is in the same
+  // row as the title, below the line of the title.
   > .subtitle {
     -fx-padding: $bar-subtitle-padding;
     -fx-alignment: $bar-subtitle-alignment;
@@ -2464,13 +2506,14 @@ $ios-safe-area-bottom: 34px !default;
     @include type(bar-subtitle);
   }
 
-  // the bar's text and menu buttons, which UINavigationBar caps as its title
+  // the text and menu buttons of the bar, UINavigationBar limits their text size like the one of the title
   > .navigation > .button, > .navigation > .toggle-button, > .actions > .button, > .actions > .toggle-button,
   > .navigation > .menu-button, > .actions > .menu-button {
     @include type(bar-button);
   }
 
-  // the back chevron and the bar buttons' symbols, which UINavigationBar caps as its title, measured on iOS 27
+  // the back chevron and the symbols of the bar buttons, UINavigationBar limits their size like the one of the title
+  // (measured on iOS 27)
   @if $ios {
     > .navigation .icon, > .actions .icon {
       @include symbol(bar-button);
@@ -2487,16 +2530,16 @@ $ios-safe-area-bottom: 34px !default;
       @include type($bar-subtitled-title-role);
     }
     @if not $ios {
-      // one line above the subtitle, the row keeps its height
+      // a single line above the subtitle, so the height of the row does not change
       -fx-wrap-text: false;
     }
   }
 
-  // Compose's CenterAlignedTopAppBar: the style class center-aligned centers the title on the bar as on iOS, where
-  // it changes nothing
+  // The style class center-aligned centers the title on the bar, like CenterAlignedTopAppBar in Compose. It changes
+  // nothing on iOS, where the title is always centered.
   &.center-aligned > .title {
     -fx-alignment: center;
-    // the start inset on both sides, Material's sits only before a title at the start
+    // the start inset on both sides, because the title padding of Material only has an inset at the start
     -fx-padding: 0 list.nth($bar-title-padding, -1);
   }
 
@@ -2512,19 +2555,20 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   @if $ios {
-    // UINavigationBar takes a grouped page's background, as in Settings, also while the page scrolls under it
+    // on a grouped page UINavigationBar has the background of the page, as in Settings, also while the page scrolls
+    // below it
     &:grouped {
       -fx-background-color: -color-list-grouped-background;
     }
   }
 
   @if not $ios {
-    // Material's container color while the page is scrolled under the bar, surfaceContainer
+    // the container color of Material while the page is scrolled below the bar, surfaceContainer
     &:scrolled {
       -fx-background-color: -color-surface-container;
     }
 
-    // the same over the medium and large bars, which TopAppBar fades in as their title collapses
+    // the same color for the medium and large bars, where TopAppBar fades it in while the title collapses
     > .scrolled-container {
       -fx-background-color: -color-surface-container;
     }
@@ -2534,7 +2578,8 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // Page.topAppBarTransparent: the content shows through, also scrolled, the contextual bar keeps its color
+  // Page.topAppBarTransparent shows the content behind the bar, also while scrolled. The contextual bar keeps its
+  // color.
   &:transparent {
     -fx-background-color: #{"null"};
 
@@ -2543,7 +2588,8 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the title graphic alone over a medium or large title, UIKit's titleView, the text shows in the large title
+  // With a medium or large title the bar only shows the title graphic, like titleView in UIKit. The text shows in the
+  // large title.
   &:title-view > .title {
     -fx-content-display: graphic-only;
   }
@@ -2551,7 +2597,7 @@ $ios-safe-area-bottom: 34px !default;
   &:contextual {
     -fx-background-color: -color-primary;
 
-    // the count without the title graphic, as the Files app's select mode
+    // only the count without the title graphic, like the select mode of the Files app
     > .title {
       -fx-text-fill: -color-on-primary;
       -fx-content-display: text-only;
@@ -2565,7 +2611,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// Shell's back button and Icons.backArrow() have UIKit's chevron and Material's arrow
+// the back button of Shell and Icons.createBackArrow() contain both icons, the chevron of UIKit and the arrow of Material,
+// and the theme hides one
 .back-button .icon-#{if($ios, "arrow_back", "back")}, .back-arrow .icon-#{if($ios, "arrow_back", "back")} {
   visibility: hidden;
 }
@@ -2586,9 +2633,9 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// A toggle's selected state and Compose's variants of IconButtonTokens, FilledIconButtonTokens,
-// FilledTonalIconButtonTokens (v14_1_0) and OutlinedIconButtonTokens on the button's capsule in the target, 40 dp on
-// Android, UIButton's 34 pt on iOS. A press lies over the container.
+// The selected state of a toggle, and the variants of Compose from IconButtonTokens, FilledIconButtonTokens,
+// FilledTonalIconButtonTokens (v14_1_0), and OutlinedIconButtonTokens. The container is as large as the capsule of a
+// button inside the target, 40 dp on Android and the 34 pt of UIButton on iOS. A press is drawn over the container.
 .icon-button {
   -color-icon-button-bg: transparent;
   -color-icon-button-fg: -color-on-surface-variant;
@@ -2618,7 +2665,7 @@ $ios-safe-area-bottom: 34px !default;
     -color-icon-button-fg: -color-on-primary;
   }
 
-  // FilledIconToggleButton's unselected container, surfaceContainer
+  // the unselected container of FilledIconToggleButton, surfaceContainer
   &.filled:toggle {
     -color-icon-button-bg: -color-surface-container;
     -color-icon-button-fg: -color-on-surface-variant;
@@ -2650,10 +2697,10 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if not $ios {
-  // Compose's disabled colors in place of the faded button (androidx 0fdef378, IconButtonDefaults.kt:150-163,
+  // The disabled colors of Compose, instead of a faded button (androidx 0fdef378, IconButtonDefaults.kt:150-163,
   // 337-347, 445-455, 852-858, 569-579 with IconButtonTokens.kt:22-25, FilledIconButtonTokens.kt:25-32,
-  // FilledTonalIconButtonTokens.kt:25-32, OutlinedIconButtonTokens.kt:21-50): the icon in onSurface at 0.38, the
-  // filled and tonal containers and a selected outlined one in onSurface at 0.1, the outline in outlineVariant at 0.38
+  // FilledTonalIconButtonTokens.kt:25-32, OutlinedIconButtonTokens.kt:21-50). The icon is onSurface at 0.38. The filled
+  // and tonal containers and a selected outlined one are onSurface at 0.1, and the outline is outlineVariant at 0.38.
   .icon-button:disabled {
     -color-icon-button-fg: -color-content-disabled;
 
@@ -2661,7 +2708,8 @@ $ios-safe-area-bottom: 34px !default;
       -fx-border-color: -color-content-disabled;
     }
 
-    // with the variants' two classes, which JavaFX ranks above a class and a pseudo-class
+    // JavaFX ranks two classes above a class with a pseudo-class. The variants have two classes, so they are repeated
+    // here
     &.filled, &.filled:selected, &.tonal, &.outlined:selected {
       -color-icon-button-bg: -color-button-disabled;
     }
@@ -2679,8 +2727,8 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 } @else {
-  // a disabled UIButton's image as its label, tertiaryLabel, a filled or tinted one on the one gray fill of every
-  // disabled style, measured on the iPhone, iOS 27
+  // The image of a disabled UIButton is tertiaryLabel like the label. A filled or tinted button has the same gray fill
+  // as every other disabled style (measured on the iPhone, iOS 27).
   .icon-button:disabled {
     -color-icon-button-fg: -color-content-disabled;
 
@@ -2688,7 +2736,8 @@ $ios-safe-area-bottom: 34px !default;
       -fx-border-color: -color-content-disabled;
     }
 
-    // with the variants' two classes, which JavaFX ranks above a class and a pseudo-class
+    // JavaFX ranks two classes above a class with a pseudo-class. The variants have two classes, so they are repeated
+    // here
     &:selected, &.filled, &.filled:selected, &.tonal, &.tonal:selected, &.outlined, &.outlined:selected {
       -color-icon-button-bg: -color-button-disabled;
       -color-icon-button-fg: -color-content-disabled;
@@ -2697,8 +2746,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// The FAB's action in a bar on iOS with the FAB's text as its title, a capsule around the icon and the text, not
-// measured
+// The action of the FAB in a bar on iOS. The text of the FAB is the title, and a capsule is around the icon and the
+// text. Not measured.
 @if $ios {
   .icon-button.fab-action:titled {
     -fx-max-width: -1;
@@ -2709,14 +2758,14 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the icon alone in the top bar, as Apple's apps carry "+", the text stays the accessible text
+  // in the top bar only the icon shows, like the "+" in Apple's apps, and the text is only the accessible text
   .top-app-bar .icon-button.fab-action > .title {
     -fx-content-display: graphic-only;
   }
 }
 
-// IconButton and Shell lay a badge out at the icon's corner, the translate moves it from there and mirrors with the
-// layout under RTL
+// IconButton and Shell place the badge at the corner of the icon. The translate moves it from there, and is mirrored
+// with the layout in RTL.
 .badge-dot, .badge-count {
   -fx-background-color: -color-error;
   -fx-background-radius: shape.$radius-full;
@@ -2743,7 +2792,7 @@ $ios-safe-area-bottom: 34px !default;
 
 /* Lists */
 
-// a finger scrolls them like a Shell page, see Scrolling
+// a finger scrolls these like a page of the Shell, see FingerScroller
 .scroll-pane {
   -fx-skin: "us.hebi.mobilefx.controls.ScrollingScrollPaneSkin";
 }
@@ -2757,8 +2806,8 @@ $ios-safe-area-bottom: 34px !default;
     -fx-cell-size: $list-cell-height;
   }
 
-  // The rows only, a ComboBox measures its closed box with a cell outside the sheet and styles its open list
-  // in _menu.scss. The line's insets hold the text as well, so the row has no padding of its own.
+  // This only applies to the rows. A ComboBox measures the closed box with a cell outside of the sheet, and the open
+  // list is styled in _menu.scss. The insets of the line also apply to the text, so the row has no padding.
   @if $list-separator-width > 0 {
     > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, > .list-cell.lifted {
       -fx-padding: 0;
@@ -2771,14 +2820,14 @@ $ios-safe-area-bottom: 34px !default;
       -fx-border-color: transparent;
     }
   } @else {
-    // without the line the text still starts at the rows' margin, in place of AtlantaFX's half em
+    // without a line the text still starts at the margin of the rows, instead of the half em of AtlantaFX
     > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, > .list-cell.lifted {
       -fx-padding: 0 $list-separator-inset;
     }
   }
 
-  // ListReorder: the grip at the trailing edge, UITableView's three lines and Material's drag handle, and the
-  // lifted row's shadow over the others
+  // ListReorder shows a grip at the trailing edge, which is the three lines of UITableView or the drag handle of
+  // Material. The lifted row has a shadow over the other rows.
   &:reorderable .list-cell {
     -fx-skin: "us.hebi.mobilefx.controls.ReorderListCellSkin";
   }
@@ -2807,8 +2856,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// The stock bar of a scroller, which Scrolling shows while the content moves. The padding keeps the thumb off
-// the edge and the ends, AtlantaFX's radius rounds its ends.
+// The stock scroll bar, which FingerScroller shows while the content moves. The padding keeps the thumb away from the
+// edge and the ends, and the radius of AtlantaFX makes the thumb round.
 .scroll-bar {
   -fx-background-color: $scroll-bar-track;
 
@@ -2826,7 +2875,7 @@ $ios-safe-area-bottom: 34px !default;
 // a thin position indicator as on the phones, not a desktop scroll bar
 .sheet-scroll, .sheet-list, .popover-scroll {
   .scroll-bar:vertical {
-    // on iOS as every other bar
+    // on iOS the same as all other scroll bars
     -fx-pref-width: if($ios, null, 4px);
     -fx-background-color: transparent;
     -fx-padding: if($ios, null, 0);
@@ -2855,7 +2904,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-pref-width: 40px;
   -fx-pref-height: 40px;
 
-  // UIRefreshControl is the spokes of UIActivityIndicatorView alone, Material's a disc with an arrow
+  // UIRefreshControl only has the spokes of UIActivityIndicatorView, and Material has a disc with an arrow
   @if $ios {
     > .icon {
       visibility: hidden;
@@ -2892,7 +2941,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .tag {
-  // the platform's text font as a label: Material's Label Small in Roboto Medium, the bold of System on iOS
+  // the text font of the platform for labels, Roboto Medium for Label Small in Material and bold System on iOS
   @include medium;
   -fx-padding: 2px 6px;
   -fx-background-radius: 4px;
@@ -2919,7 +2968,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// behind a row that a finger drags aside, e.g. Share and Delete at the trailing edge
+// the background behind a row that a finger drags aside, e.g. with Share and Delete at the trailing edge
 .swipe-actions {
   -fx-background-color: -color-surface-container-highest;
 }
@@ -2989,14 +3038,15 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the area is its own box, the field's rect sits inside its target
+  // the rect of a field is inside the target, but the box of an area fills the whole area
   @if $ios {
     .text-field:invalid {
       @include field-box($border-width: $field-box-invalid-border-width);
     }
   }
 
-  // the area without slots in the field's rounded rect and with its text inset, as with slots, not UITextView's
+  // an area without slots has the rounded rect and the text inset of a field, same as with slots, and not the ones of
+  // UITextView
   @if $ios {
     .text-area {
       @include field-box($inset: 0);
@@ -3027,17 +3077,18 @@ $ios-safe-area-bottom: 34px !default;
     @include type(footnote);
   }
 
-  // With a slot the box draws the field's outline around the slots and the text, UITextField's leftView and rightView
-  // inside its border too. The paddings are physical, so start and end are the left and the right.
+  // With a slot, the box draws the outline of the field around the slots and the text, like UITextField, which has the
+  // leftView and rightView inside the border. The paddings are physical, so start is left and end is right.
   > .box {
     > .leading {
       -fx-min-width: $min-target;
       -fx-pref-width: $min-target;
     }
 
-    // the clear button grows with the text as UITextField's, its leftView stays its size (iOS 27 simulator)
+    // the clear button grows with the text as in UITextField, but the leading icon keeps its size like the leftView
+    // (iOS 27 simulator)
     @if $ios {
-      // the target as large as the symbol once that outgrows it
+      // the target grows with the symbol if the symbol gets larger than the target
       > .trailing > .icon-button {
         -fx-max-width: -1;
         -fx-max-height: -1;
@@ -3085,7 +3136,8 @@ $ios-safe-area-bottom: 34px !default;
         }
       }
 
-      // the area's text from the slots in its content's padding, as the field's in its own
+      // the distance of the text from the slots is in the padding of the content for an area, and in the padding of the
+      // field for a field
       > .text-area {
         -fx-padding: 2px 0;
       }
@@ -3097,8 +3149,8 @@ $ios-safe-area-bottom: 34px !default;
         -fx-background-insets: 0, 2px;
       }
 
-      // the box keeps the label's overhang, the field's top is the outline, and the label floats to the outline's
-      // start past an icon or a prefix
+      // The box reserves the space for the upper half of the label, so the outline is at the top of the field. The
+      // label floats to the start of the outline, past an icon or a prefix.
       &:slots > .text-field:labeled, &:slots > .text-area:labeled {
         -mobile-label-overhang: 0;
         -mobile-label-float-x: $slot-outline-gap;
@@ -3122,7 +3174,8 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // Compose's disabled field over its error, with the leading icon (TextFieldDefaults.kt:1535-1612)
+    // a disabled field in Compose does not show the error color, and the leading icon is disabled as well
+    // (TextFieldDefaults.kt:1535-1612)
     @if not $ios {
       &:slots:disabled, &:slots:invalid:disabled {
         -fx-background-color: -color-container-disabled, -color-surface;
@@ -3133,9 +3186,9 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // the text's distance from what is before and after it, the most specific rule is the one of all its slots. The
-    // area's text starts at its content's padding, the field's 1 px further in, where TextFieldSkin keeps half its
-    // caret.
+    // The distance of the text from what is before and after it. The rule that matches all slots of the field is the
+    // most specific one and wins. The text of an area starts exactly at the padding of the content. In a field it
+    // starts 1 px further in, because TextFieldSkin keeps half of the caret width.
     @each $leading in (false, true) {
       @each $prefix in (false, true) {
         @each $suffix in (false, true) {
@@ -3157,7 +3210,8 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // the box with the outline keeps the half of the field's label above it, as the field without slots does
+  // the box with the outline reserves the space for the upper half of the label above the outline, same as a field
+  // without slots
   @if not $ios {
     &:named > .box:slots {
       -fx-padding: $label-overhang 0 0 0;
@@ -3170,9 +3224,9 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// A ToggleButton with the class switch, SwitchSkin draws the track in the middle of the touch target and
-// moves the thumb across the track's content width. UISwitch's classic 51 x 31 pt with a 27 pt knob, a
-// 52 x 32 dp MaterialSwitch.
+// A switch is a ToggleButton with the class switch. SwitchSkin draws the track in the middle of the touch target and
+// moves the thumb across the content width of the track. The sizes are the classic 51 x 31 pt of UISwitch with a 27 pt
+// knob, and the 52 x 32 dp of MaterialSwitch.
 .toggle-button.switch {
   -fx-skin: "us.hebi.mobilefx.controls.SwitchSkin";
 
@@ -3182,7 +3236,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: 0;
   }
 
-  // UISwitch fades its visual element to 0.5, colors unchanged, measured on the iPhone, iOS 27
+  // a disabled UISwitch fades to 0.5 without a change of the colors (measured on the iPhone, iOS 27)
   @if $ios {
     &:disabled {
       -fx-opacity: 0.5;
@@ -3207,7 +3261,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-radius: shape.$radius-full;
       -fx-effect: $switch-thumb-shadow;
       @if $ios {
-        // else a switch from Android resets its scale with its transition
+        // without this, the scale of the Android theme would be reset with a transition after the platform changes
         -fx-scale-x: 1;
         -fx-scale-y: 1;
       }
@@ -3220,17 +3274,18 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UISwitch's knob stretches while held, SwitchSkin keeps it at its end of the track so it grows
-  // towards the other one
+  // The knob of UISwitch stretches while it is held. SwitchSkin keeps the knob at the same end of the track, so it
+  // grows toward the middle.
   .toggle-button.switch:armed > .track > .thumb {
     -fx-min-width: $switch-thumb-held-width;
     -fx-max-width: $switch-thumb-held-width;
   }
 } @else {
-  // MaterialSwitch: an outlined track with a 16 dp thumb in the outline color, filled with the primary
-  // and a 24 dp thumb when on, both scaled from the 28 px thumb around the same center. Every state has the
-  // track's outline and fill and the thumb's state layer and handle: a transition fades fill by fill, and a
-  // track with one fill when on started the way there in its outline's color all over
+  // MaterialSwitch. When off, it has an outlined track with a 16 dp thumb in the outline color. When on, the track is
+  // filled with the primary, and the thumb is 24 dp. Both thumbs are scaled from the 28 px thumb around the same
+  // center. A transition fades fill by fill, so every state needs the same fills, which are the outline and the fill of
+  // the track, and the state layer and the handle of the thumb. With a single fill for on, the whole track would start
+  // in the outline color.
   .toggle-button.switch {
     > .track {
       -fx-background-color: -color-outline, -color-switch-track;
@@ -3254,7 +3309,7 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // a pressed thumb grows to its 28 dp inside the state layer
+    // a pressed thumb grows to the full 28 dp inside the state layer
     &:armed > .track > .thumb, &:selected:armed > .track > .thumb {
       -fx-background-color: -color-pressed, -color-outline;
       -fx-background-insets: math.div($switch-thumb-size - $state-layer-size, 2), 0;
@@ -3266,9 +3321,10 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: -color-pressed, -color-on-primary;
     }
 
-    // Compose's disabled colors, opaque over the surface (androidx 0fdef378, Switch.kt:512-540 with
-    // SwitchTokens.kt:24-48): the off track's outline in onSurface and its fill in surfaceContainerHighest at 0.12, its
-    // thumb in onSurface at 0.38. The on track in onSurface at 0.12 under a thumb in the surface.
+    // The disabled colors of Compose, composited over the surface (androidx 0fdef378, Switch.kt:512-540 with
+    // SwitchTokens.kt:24-48). When off, the outline of the track is onSurface at 0.12, the fill is
+    // surfaceContainerHighest at 0.12, and the thumb is onSurface at 0.38. When on, the track is onSurface at 0.12, and
+    // the thumb has the color of the surface.
     &:disabled > .track {
       -fx-background-color: -color-container-disabled-opaque, -color-switch-track-disabled;
 
@@ -3290,25 +3346,27 @@ $ios-safe-area-bottom: 34px !default;
 /* Bottom sheet */
 
 .bottom-sheet {
-  // Material's surfaceContainerLow, on iOS the grouped cell's white and #1c1c1e as before, UIKit's sheet is not
-  // measured
+  // surfaceContainerLow in Material, and on iOS the white and #1c1c1e of a grouped cell. The sheet of UIKit is not
+  // measured.
   -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
   -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
-  // like the bar's title
+  // same as the title of the top app bar
   > .title, > .header > .title {
     -fx-font-weight: if($ios, bold, normal);
     -fx-padding: 8px 20px 4px 20px;
     @include type(title-large);
   }
 
-  // the title with closeAction's button at its trailing end, on iOS UIKit's X on tertiarySystemFill, not measured
+  // The title with the button of setCloseAction at the trailing end. On iOS the button is the X of UIKit on
+  // tertiarySystemFill, not measured.
   > .header {
     -fx-alignment: center-left;
     -fx-padding: 0 8px 0 0;
 
-    // closeAction's button leading beside headerAction's, the title after it at the bar's inset
+    // If there is also an action from setHeaderAction, the button of setCloseAction is at the leading end. The title is
+    // after the button with the inset of the title in the bar.
     &.leading-close {
       -fx-padding: 0 8px;
 
@@ -3371,7 +3429,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: -color-pressed;
     }
 
-    // one of the values of a setting, the check marks the current one
+    // an action for one value of a setting, the check marks the current value
     &.choice .icon {
       visibility: hidden;
     }
@@ -3391,11 +3449,13 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // grayed out, on iOS the hint stays readable as it says why. On Android in onSurface at Compose's DisabledAlpha
-    // 0.38 (androidx-main 0fdef378, ColorScheme.kt:1544), as its sheet rows have no Compose counterpart.
+    // A disabled action. On iOS the hint stays readable, because it says why the action is disabled. On Android the
+    // colors are onSurface at DisabledAlpha 0.38 of Compose (androidx-main 0fdef378, ColorScheme.kt:1544), because the
+    // rows of the sheet have no counterpart there.
     &:disabled {
       @if $ios {
-        // a disabled UIMenu row's colors, destructive too, the subtitle unchanged (measured on the iPhone, iOS 27)
+        // the colors of a disabled UIMenu row, also for a destructive one, with an unchanged subtitle (measured on the
+        // iPhone, iOS 27)
         .icon, &.destructive .icon, &.choice:selected .icon {
           -fx-border-color: -color-content-disabled;
         }
@@ -3408,7 +3468,8 @@ $ios-safe-area-bottom: 34px !default;
           -fx-border-color: -color-content-disabled;
         }
 
-        // the hint too, as a disabled ListItem's trailing text (ListItemDefaults.kt:222-230, ListTokens.kt:76-83)
+        // the hint is disabled like the trailing text of a disabled ListItem (ListItemDefaults.kt:222-230,
+        // ListTokens.kt:76-83)
         .hint {
           -fx-text-fill: -color-content-disabled;
         }
@@ -3425,7 +3486,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// a BottomSheet's pane has the sheet's style classes too, whose fill shows on its surface
+// The scroll pane of a BottomSheet also has the style classes of the sheet. It stays transparent, because the background
+// of the sheet is on the surface.
 .sheet-scroll, .sheet-list, .scroll-pane.sheet-scroll.bottom-sheet-scroll {
   -fx-background-color: transparent;
   -fx-background: transparent;
@@ -3437,7 +3499,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// The handle and the footer in the sheet's scroll pane, and in a sheet that nothing shows, such as one in a page
+// The handle and the footer, in the scroll pane of the sheet or in a sheet that is not shown, such as one in a page
 .bottom-sheet-scroll, .bottom-sheet > .pinned-row {
   > .handle > .grab {
     -fx-min-width: if($ios, 36px, 32px);
@@ -3448,8 +3510,9 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-radius: 2px;
   }
 
-  // on the sheet's own background that the content passes under, not measured. On iOS the content fades
-  // out in its top padding as UIKit's scroll edge effect without the blur, while there is content under it.
+  // Not measured. The footer has the background of the sheet, and the content scrolls behind it. On iOS the content
+  // fades out in the top padding while there is content behind the footer, like the scroll edge effect of UIKit without
+  // the blur.
   > .footer {
     -fx-spacing: 10px;
     -fx-padding: 16px 20px 8px 20px;
@@ -3467,27 +3530,30 @@ $ios-safe-area-bottom: 34px !default;
   -fx-padding: $top if($ios, $scroll-bar-margin, 0) $bottom 0;
 }
 
-// What stays while the content scrolls or is pulled past the end (SheetFrame), as in UIKit and Compose
+// The parts of a sheet that stay in place while the content scrolls or is pulled past the end, as in UIKit and Compose
+// (SheetChrome)
 .bottom-sheet-scroll {
   > .surface {
     -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   }
 
-  // its ends clear of the round corners of the surface
+  // the ends of the scroll bar stay clear of the round corners of the surface
   > .scroll-bar:vertical {
     @include sheet-scroll-bar($bottom-sheet-radius, $scroll-bar-end-margin);
   }
 
-  // a Popover's sheet, a sheet inside this one, and an app's own content with the style class have no such surface
+  // Only the sheet of this pane is transparent. The sheet of a Popover, a sheet inside of this one, and app content with
+  // the style class have no such surface behind them.
   > .viewport > * > .bottom-sheet {
     -fx-background-color: transparent;
   }
 
-  // Compose's content ends below the handle, UIKit's passes under it. The strip keeps out of the sheet's corners, which
-  // are taller than the handle, so a row's fill still shows beside it. Its fills with small round corners touch the
-  // sheet's from inside, from where the text starts 20 px from the side to the straight top. A single fill with
-  // elliptical corners would draw as a path in every frame.
+  // In Compose the content ends below the handle, and in UIKit it scrolls behind the handle. The round corners of the
+  // sheet are taller than the handle, so this strip stays inside of them, and the fill of a row still shows beside it.
+  // The strip has three fills with small round corners that touch the corners of the sheet from the inside. They cover
+  // the range from the start of the text, 20 px from the side, to where the top edge becomes straight. A single fill
+  // with elliptical corners would be drawn as a path in every frame.
   @if not $ios {
     $radius: 6px;
     $text: 20px;
@@ -3507,16 +3573,16 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   @if $ios {
-    // UIKit's grabber, 60 x 4 at 6 below the sheet's top (measured on the iPhone and the iPad). The content keeps its
-    // place.
+    // The grabber of UIKit is 60 x 4 and 6 below the top of the sheet (measured on the iPhone and the iPad). Moving it
+    // does not move the content.
     > .handle > .grab {
       -fx-min-width: 60px;
       -fx-max-width: 60px;
       -fx-translate-y: 6px - list.nth($bottom-sheet-padding, 1);
     }
 
-    // The pinned header's fill, with the surface's round corners. One radius, whose bottom corners reach below the
-    // header, where a clip cuts them off (SheetFrame).
+    // The background of the pinned header, with the round corners of the surface. It has a single radius, so the bottom
+    // corners reach below the header, where a clip cuts them off (SheetChrome).
     > .header-surface {
       -fx-background-color: -color-list-cell;
       -fx-background-insets: 0 0 (-2 * $bottom-sheet-radius) 0;
@@ -3543,8 +3609,8 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade-grouped, -color-list-grouped-background);
     }
 
-    // The footer's surface rounds at the bottom of an iPhone's card too, with one radius whose top corners reach above
-    // the footer, where its clip cuts them off
+    // On an iPhone a sheet below large() is a card, and the footer has the round bottom corners of the card as well. It
+    // has a single radius, so the top corners reach above the footer, where the clip of the footer cuts them off.
     &:card > .footer {
       -fx-background-insets: (-$bottom-sheet-card-radius) 0 0 0;
       -fx-background-radius: $bottom-sheet-card-radius;
@@ -3558,15 +3624,16 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-radius: $bottom-sheet-wide-bottom-radius;
     }
 
-    // UIKit's sheet in the middle has no grabber. A screen reader still finds the handle.
+    // A centered sheet in UIKit has no grabber. Screen readers still find the handle.
     &:card:centered > .handle > .grab {
       -fx-background-color: transparent;
     }
   }
 }
 
-// A plain row shows the sheet's color, which is lighter than a page's in ios dark, in a color at alpha 0 for a press's fade.
-// One in a SwipeRow has the sheet's color, since its actions are behind it.
+// A plain row shows the color of the sheet, which is lighter than the color of a page in ios dark. The row has a color
+// with an alpha of 0 instead of none, so that a press can fade. A row in a SwipeRow is filled with the color of the
+// sheet, because the actions are behind the row.
 .bottom-sheet-scroll .list-item {
   -color-list-item-bg: -color-edge-fade;
 }
@@ -3578,7 +3645,7 @@ $ios-safe-area-bottom: 34px !default;
 .bottom-sheet-scroll .list-view {
   -color-cell-bg: -color-edge-fade;
 
-  // it hides the rows under it, a grouped one with its row's own color
+  // a lifted row hides the rows under it, and in a grouped list the color of the row inside does that
   > .list-cell.lifted {
     -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
   }
@@ -3594,12 +3661,13 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .bottom-sheet-scroll .table-view {
-  // the headers and the filler have lines of their own
+  // the headers and the filler have separate lines
   > .column-header-background {
     -fx-background-color: transparent;
   }
 
-  // a border, since a clear row would show all of the fill that is its line elsewhere. The padding keeps its height.
+  // The line is a border here. In other tables the line is a fill behind the row, and a transparent row would show all of
+  // that fill. The padding keeps the height of the row.
   .table-row-cell:filled {
     -fx-background-color: -color-cell-bg;
     -fx-border-color: transparent transparent -color-cell-border transparent;
@@ -3617,7 +3685,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UIKit's sheet in compact height
+  // a UIKit sheet at a compact height
   .bottom-sheet-scroll:full-screen > .surface, .bottom-sheet-scroll:full-screen > .header-surface {
     -fx-background-radius: 0;
   }
@@ -3630,8 +3698,9 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: transparent;
   }
 
-  // UIKit's on an iPhone, at large() with its end above the display's round corner (measured, iOS 27)
-  .bottom-sheet-scroll:compact > .scroll-bar:vertical {
+  // The scroll bar of a UIKit sheet at large() on an iPhone (measured, iOS 27). With a home indicator the display has
+  // round corners, and the bar ends above them.
+  .bottom-sheet-scroll:compact-width > .scroll-bar:vertical {
     @include sheet-scroll-bar(41px, $scroll-bar-end-margin);
   }
 
@@ -3639,7 +3708,8 @@ $ios-safe-area-bottom: 34px !default;
     @include sheet-scroll-bar(41px, 58px);
   }
 
-  // UIKit's sheet below large() on an iPhone, a card that floats in the scroll pane's padding (ModalSheet.fitCard)
+  // On an iPhone a UIKit sheet below large() is a card that floats above the bottom of the screen, see
+  // ModalSheet.fitCard. The surface draws the card.
   .bottom-sheet-scroll:card > .surface {
     -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius $bottom-sheet-card-radius $bottom-sheet-card-radius;
   }
@@ -3648,7 +3718,8 @@ $ios-safe-area-bottom: 34px !default;
     @include sheet-scroll-bar(39.33px, 48px);
   }
 
-  // a list ends above the sheet's bottom padding, which clears the smaller corners of a form sheet
+  // A list in the sheet ends above the bottom padding of the sheet, so the bar needs less space. On a form sheet the
+  // corners are smaller, and the padding alone is enough.
   .bottom-sheet-scroll:card .sheet-list > .scroll-bar:vertical {
     @include sheet-scroll-bar($scroll-bar-end-margin, $bottom-sheet-card-radius - list.nth($bottom-sheet-padding, 3));
   }
@@ -3657,7 +3728,7 @@ $ios-safe-area-bottom: 34px !default;
     @include sheet-scroll-bar($scroll-bar-end-margin, $scroll-bar-end-margin);
   }
 
-  // UIKit's form sheet above the bottom and in the middle
+  // a form sheet of UIKit, above the bottom or in the middle
   .bottom-sheet-scroll:card:form > .surface, .bottom-sheet-scroll:card:form > .header-surface {
     -fx-background-radius: $bottom-sheet-form-radius;
   }
@@ -3666,7 +3737,7 @@ $ios-safe-area-bottom: 34px !default;
     @include sheet-scroll-bar($bottom-sheet-form-radius, $bottom-sheet-form-radius);
   }
 
-  // UIKit's page sheet as wide as the window
+  // a page sheet of UIKit that is as wide as the window
   .bottom-sheet-scroll:card:form:wide > .surface {
     -fx-background-radius: $bottom-sheet-wide-radius $bottom-sheet-wide-radius $bottom-sheet-wide-bottom-radius $bottom-sheet-wide-bottom-radius;
   }
@@ -3682,26 +3753,27 @@ $ios-safe-area-bottom: 34px !default;
 
 /* Page sheet */
 
-// The page's shell covers the card, whose radius also cuts the pages in the middle (PageSheet)
+// The shell of the page covers the card. The radius of the card is also the radius of the clip that cuts off the corners
+// of the pages (PageSheet).
 .page-sheet {
   > .sheet-card {
     -fx-background-color: -color-surface;
   }
 
-  // iOS's only, Android's covers the window
+  // only on iOS, because the sheet covers the window on Android
   @if $ios {
-    &:bottom > .sheet-card {
+    &:full-width > .sheet-card {
       -fx-background-radius: $bottom-sheet-radius;
     }
 
-    // Only the page and its top app bar draw the corners. What is under them starts below as a plain rectangle, since each
-    // round surface of this size costs an iPhone fill rate.
-    &:bottom:resting > .sheet-card, &:bottom:resting > .sheet-card > .shell > .frame {
+    // At rest only the page and the top app bar draw the corners. The surfaces behind them are plain rectangles that
+    // start below the corners, because each round surface of this size costs fill rate on an iPhone.
+    &:full-width:resting > .sheet-card, &:full-width:resting > .sheet-card > .shell > .frame {
       -fx-background-radius: 0;
       -fx-background-insets: $bottom-sheet-radius 0 0 0;
     }
 
-    &:bottom:resting > .sheet-card > .shell > .frame > * > .pages > .page {
+    &:full-width:resting > .sheet-card > .shell > .frame > * > .pages > .page {
       &, > .top-app-bar {
         -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
       }
@@ -3710,18 +3782,19 @@ $ios-safe-area-bottom: 34px !default;
 
   &:centered > .sheet-card {
     -fx-background-radius: if($ios, $bottom-sheet-form-radius, $bottom-sheet-radius);
-    // the surface of Compose's basic dialog
+    // the surface of the basic dialog in Compose
     @if not $ios {
       -color-surface: -color-surface-container-high;
     }
   }
 }
 
-// UIKit's sheets are one level up (userInterfaceLevel elevated), which has lighter backgrounds in dark. On the sheet and
-// not on its card, since JavaFX 27 asks only a simple selector for its @media (SimpleSelector.applies).
+// The sheets of UIKit are one level up (userInterfaceLevel elevated), which has lighter backgrounds in dark mode. The
+// colors are set on the sheet and not on the card, because JavaFX 27 only evaluates an @media for a rule with a simple
+// selector (SimpleSelector.applies).
 @if $ios {
   @media (prefers-color-scheme: dark) {
-    .page-sheet:bottom, .page-sheet:centered {
+    .page-sheet:full-width, .page-sheet:centered {
       @each $name, $value in $elevated-dark {
         -color-#{$name}: $value;
       }
@@ -3759,35 +3832,36 @@ $ios-safe-area-bottom: 34px !default;
 
 /* Motion */
 
-// A press shows at once and fades after the release, so a quick tap stays visible. MobileTheme puts
-// :motion-reduced (also with :motion-cross-fade) or :motion-off on the root of each scene by its animations: with
-// reduced motion what stretches does not, as under iOS's Reduce Motion, with none every transition is taken
-// back, as under Android's Remove animations. JavaFX 27 asks only a simple selector for an @media around its rule
-// (SimpleSelector.applies), a rule with a child or descendant selector would apply whatever prefers-reduced-motion
-// says.
+// A press shows immediately and fades out after the release, so a quick tap is still visible. MobileTheme sets a
+// pseudo-class on the root of each scene for the animations setting:
+// - :motion-reduced (also with :motion-cross-fade) turns off everything that stretches, like Reduce Motion on iOS.
+// - :motion-off turns off every transition, like Remove animations on Android.
+// The rules can't use @media (prefers-reduced-motion), because JavaFX 27 only evaluates an @media for a rule with a
+// simple selector (SimpleSelector.applies). A rule with a child or descendant selector would always apply.
 .icon-button, .tab-bar .tab .pill, .rail .tab .pill, .bottom-sheet .action {
   transition: -fx-background-color $motion-medium ease-out;
 }
 
-// A page sheet changes its radius alone. JavaFX 27 drops a background whose changed part has no transition when another part
-// has one (StyleableObjectProperty.applyComponents).
+// A page sheet changes only the radius of the bar, so the radius needs a transition as well. JavaFX 27 drops a background
+// if the changed part has no transition while another part has one (StyleableObjectProperty.applyComponents).
 .top-app-bar {
   transition: -fx-background-color $motion-medium ease-out, -fx-background-radius 0ms;
 }
 
 .toggle-button.switch > .track {
-  // UIKit fades the track in about 190 ms, MaterialSwitch with its thumb
+  // UIKit fades the track in about 190 ms, and MaterialSwitch fades it while the thumb slides
   transition: -fx-background-color if($ios, 190ms ease-out, $switch-slide ease-in-out);
 }
 
 @if $ios {
-  // the knob's stretch, not measured
+  // the stretch of the knob, not measured
   .toggle-button.switch > .track > .thumb {
     transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  // UIButton takes its highlighted colors in one frame and fades back after the release (:released, LiftBand), at
-  // once for a long press that lifts it. Colors set by code, a selection or isEnabled, change at once.
+  // UIButton changes to the highlighted colors in a single frame and fades back after the release (:released, see
+  // ButtonTouch). If a long press takes over, it changes back immediately. Colors that are set by code, a selection, or
+  // isEnabled also change immediately.
   .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
     &:released {
       transition: -fx-background-color $button-release, -fx-text-fill $button-release;
@@ -3798,7 +3872,8 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // an alert's action fades its capsule in and out of the pressed color, also on a long press, and its label stays
+  // the capsule of an alert action fades in and out of the pressed color, also for a long press, and the label does not
+  // change
   .dialog-pane > .button-bar > .container > .button {
     transition: -fx-background-color $alert-action-press;
 
@@ -3819,41 +3894,42 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
-  // chips show and drop their state layer at once
+  // the state layer of a chip shows and hides immediately
   .chip, .chip:released {
     transition: all 0ms;
   }
 
-  // the page dots change at once
+  // the page dots change immediately
   .pagination .toggle-button {
     transition: all 0ms;
   }
 
-  // a tab's pill shows in landscape only, and a fade from there would show in the item's capsule
+  // The pill of a tab only shows in landscape. After a rotation to portrait, a fade of the pill would be visible inside
+  // the capsule of the item.
   .tab-bar .tab .pill {
     transition: all 0ms;
   }
 
-  .shell:compact .tab-bar .tab .pill {
+  .shell:compact-height .tab-bar .tab .pill {
     transition: -fx-background-color $motion-medium ease-out;
   }
 
-  .shell:compact .tab-bar .tab:active .pill {
+  .shell:compact-height .tab-bar .tab:active .pill {
     transition: all 0ms;
   }
 } @else {
-  // MaterialSwitch's handle grows to its pressed size where it is and turns white on its way across
+  // the handle of MaterialSwitch grows to the pressed size in place, and turns white while it slides across
   .toggle-button.switch > .track > .thumb {
     transition: -fx-background-color $switch-slide ease-in-out, -fx-scale-x $switch-handle-grow linear,
         -fx-scale-y $switch-handle-grow linear;
   }
 
-  // the state layer shows at once
+  // the state layer shows immediately
   .toggle-button.switch:armed > .track > .thumb {
     transition: -fx-scale-x $switch-handle-grow linear, -fx-scale-y $switch-handle-grow linear;
   }
 
-  // CheckBox's fill, and its mark, which is hidden in the fill's color. A press shows at once.
+  // The fill and the mark of CheckBox. While unchecked, the mark is hidden. A press shows immediately.
   .check-box > .box, .check-box > .box > .mark {
     transition: -fx-background-color $check-box-fill linear;
   }
@@ -3866,13 +3942,15 @@ $ios-safe-area-bottom: 34px !default;
     transition: all 0ms;
   }
 
-  // RadioButton's ring fills up, here by a fade, holds, and the gap between ring and dot opens
+  // The ring of RadioButton fills up, which is a fade here. After a short hold, the gap between the ring and the dot
+  // opens.
   .radio-button:selected > .radio > .dot {
     transition: -fx-opacity $radio-fill linear, -fx-scale-x $radio-gap linear $radio-gap-delay,
         -fx-scale-y $radio-gap linear $radio-gap-delay;
   }
 
-  // the outlined text field's label and outline turn to the primary as the focus comes, the outline widening with them
+  // the label and the outline of the outlined text field change to the primary with the focus, and the outline gets
+  // wider at the same time
   .text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
     transition: -fx-text-fill $outlined-field-fade linear;
   }
@@ -3881,23 +3959,24 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-background-color $outlined-field-fade linear, -fx-background-insets $outlined-field-fade linear;
   }
 
-  // the navigation bar's indicator whole at once with the Views scheme, also where Compose's growth was still on its
-  // way, which a rule without the property's transition would leave running (seen with JavaFX 27)
+  // With the Views scheme the indicator of the navigation bar shows immediately in full size. The insets need a
+  // transition of 0 ms, because without one a running growth from a Compose scheme would continue after the scheme
+  // changes (seen with JavaFX 27).
   .tab-bar .tab .pill {
     transition: -fx-background-color $motion-medium ease-out, -fx-background-insets 0ms;
   }
 
-  // The same on Compose's springs, and the rules above stay for :motion-views. The order of the rules matters, since
-  // they are equally specific.
+  // The same transitions with the springs of Compose. The rules above are for :motion-views. These rules have to come
+  // after them, because the specificity is the same.
   @each $scheme, $spatial-fast in (standard: $spatial-fast-standard, expressive: $spatial-fast-expressive) {
     .root:motion-#{$scheme} {
-      // NavigationBar's indicator and TopAppBar's container color
+      // the indicator of the navigation rail and the container color of TopAppBar
       .rail .tab .pill, .top-app-bar {
         transition: -fx-background-color $effects-default;
       }
 
-      // Compose's NavigationBar grows the selected item's indicator from its middle on FastSpatial while it fades in,
-      // and shrinks it back. A press shows the whole indicator at once.
+      // In the NavigationBar of Compose the indicator of the selected item grows from the middle on FastSpatial while
+      // it fades in, and it shrinks back the same way. A press shows the whole indicator immediately.
       .tab-bar .tab .pill {
         -fx-background-insets: 0 $tab-pill-width * 0.5;
         transition: -fx-background-color $effects-default, -fx-background-insets $spatial-fast;
@@ -3911,7 +3990,8 @@ $ios-safe-area-bottom: 34px !default;
         transition: all 0ms;
       }
 
-      // Compose's Switch changes its colors at once and its handle's size on FastSpatial, snapped while pressed
+      // The Switch of Compose changes its colors immediately. The size of the handle changes on FastSpatial, but a
+      // press snaps to it.
       .toggle-button.switch > .track {
         transition: all 0ms;
       }
@@ -3924,8 +4004,8 @@ $ios-safe-area-bottom: 34px !default;
         transition: all 0ms;
       }
 
-      // Checkbox's box out on FastEffects and in on DefaultEffects, the mark, which Compose draws on
-      // DefaultSpatial, fades in with the box
+      // The box of Checkbox fades out on FastEffects and in on DefaultEffects. The mark fades in with the box, although
+      // Compose draws it on DefaultSpatial.
       .check-box > .box, .check-box > .box > .mark {
         transition: -fx-background-color $effects-fast;
       }
@@ -3939,13 +4019,14 @@ $ios-safe-area-bottom: 34px !default;
         transition: all 0ms;
       }
 
-      // RadioButton's color on DefaultEffects and its dot's size on FastSpatial, after the fill as above
+      // The color of RadioButton changes on DefaultEffects. The size of the dot changes on FastSpatial after the fill,
+      // with the same delay as in the Views scheme.
       .radio-button:selected > .radio > .dot {
         transition: -fx-opacity $effects-default, -fx-scale-x $spatial-fast $radio-gap-delay,
             -fx-scale-y $spatial-fast $radio-gap-delay;
       }
 
-      // OutlinedTextField's colors on FastEffects and its outline's width on FastSpatial
+      // the colors of OutlinedTextField change on FastEffects, and the width of the outline on FastSpatial
       .text-field > .floating-label, .password-field > .floating-label, .form-field .text-area > .floating-label {
         transition: -fx-text-fill $effects-fast;
       }
@@ -3954,7 +4035,7 @@ $ios-safe-area-bottom: 34px !default;
         transition: -fx-background-color $effects-fast, -fx-background-insets $spatial-fast;
       }
 
-      // Compose's Slider and RangeSlider show no value over the handle by default
+      // Slider and RangeSlider in Compose do not show the value above the handle by default
       .slider > .value-indicator:showing, .range-slider > .value-indicator:showing {
         visibility: hidden;
       }
@@ -3968,7 +4049,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
-  // UISwitch's knob does not stretch under Reduce Motion and still slides, measured on iOS 27
+  // with Reduce Motion the knob of UISwitch still slides but does not stretch (measured on iOS 27)
   .root:motion-reduced .toggle-button.switch:armed > .track > .thumb {
     -fx-min-width: $switch-thumb-size;
     -fx-max-width: $switch-thumb-size;

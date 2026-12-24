@@ -4,8 +4,8 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebErrorEvent: an error of a WebView, LOAD_FAILED, HTTP_ERROR or PROCESS_TERMINATED, with the platform's message,
- * the url, the status code, and for LOAD_FAILED the platform's error code and its reason.
+ * An error of a WebView: LOAD_FAILED, HTTP_ERROR, or PROCESS_TERMINATED. It has a message, the url, and the HTTP
+ * status. For LOAD_FAILED it also has the error code of the platform and the reason.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -15,22 +15,25 @@ public final class WebErrorEvent extends Event {
     /** The supertype of all web error events */
     public static final EventType<WebErrorEvent> ANY = new EventType<>(Event.ANY, "WEB_ERROR");
 
-    /** The main frame's load failed, the message is the platform's */
+    /** The main frame failed to load. The message comes from the platform. */
     public static final EventType<WebErrorEvent> LOAD_FAILED = new EventType<>(ANY, "LOAD_FAILED");
 
-    /** The main frame's document came with an HTTP status of 400 or more */
+    /** The document in the main frame has an HTTP status of 400 or more */
     public static final EventType<WebErrorEvent> HTTP_ERROR = new EventType<>(ANY, "HTTP_ERROR");
 
-    /** The web content process went away and took the page with it */
+    /** The web content process is gone together with the page */
     public static final EventType<WebErrorEvent> PROCESS_TERMINATED = new EventType<>(ANY, "PROCESS_TERMINATED");
 
-    /** Why a load failed, as far as the platform's code tells */
+    /** Why a load failed, as far as the code of the platform tells */
     public enum Reason {
 
-        /** The host's name did not resolve: Android ERROR_HOST_LOOKUP, iOS CannotFindHost and DNSLookupFailed */
+        /** The host name was not found: Android ERROR_HOST_LOOKUP, iOS CannotFindHost and DNSLookupFailed */
         HOST_LOOKUP,
 
-        /** Android ERROR_CONNECT, ERROR_IO, iOS CannotConnectToHost, NetworkConnectionLost, NotConnectedToInternet */
+        /**
+         * Android ERROR_CONNECT and ERROR_IO, iOS CannotConnectToHost, NetworkConnectionLost, and
+         * NotConnectedToInternet
+         */
         CONNECT,
 
         /** Android ERROR_TIMEOUT, iOS TimedOut */
@@ -65,33 +68,36 @@ public final class WebErrorEvent extends Event {
         return message;
     }
 
-    /** The document's url, the view's url for PROCESS_TERMINATED */
+    /** The url of the document. For PROCESS_TERMINATED it is the url of the view. */
     public String getUrl() {
         return url;
     }
 
-    /** The HTTP status, 0 unless HTTP_ERROR */
+    /** The HTTP status for HTTP_ERROR, otherwise 0 */
     public int getStatusCode() {
         return statusCode;
     }
 
-    /** The platform's code of a LOAD_FAILED, Android WebViewClient.ERROR_* or SslError.SSL_* or iOS NSError, else 0 */
+    /**
+     * The error code of the platform for LOAD_FAILED, otherwise 0. On Android this is WebViewClient.ERROR_* or
+     * SslError.SSL_*, and on iOS the code of the NSError.
+     */
     public int getErrorCode() {
         return errorCode;
     }
 
-    /** OTHER unless LOAD_FAILED */
+    /** The reason for LOAD_FAILED, otherwise OTHER */
     public Reason getReason() {
         return reason;
     }
 
-    // The domains of the natives' codes: Android WebResourceError and SslError, iOS NSURLErrorDomain and any other
+    // the domains of the codes: WebResourceError and SslError on Android, NSURLErrorDomain and any other on iOS
     static final int ANDROID = 0;
     static final int ANDROID_SSL = 1;
     static final int IOS_URL = 2;
     static final int IOS_OTHER = 3;
 
-    static Reason reasonOf(int domain, int code) {
+    static Reason toReason(int domain, int code) {
         switch (domain) {
             case ANDROID:
                 switch (code) {

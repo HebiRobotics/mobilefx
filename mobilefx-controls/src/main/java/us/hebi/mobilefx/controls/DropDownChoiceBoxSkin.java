@@ -25,13 +25,17 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * ChoiceBox's own skin whose menu shows in the scene with a {@link MobileRoot} above the box ({@link SceneMenu}). The
- * menu drops below the box like a ComboBox's and a pull-down button's, or opens above it without room below. For
- * -mobile-motion ios it lies over the box as UIMenu does over its button, like {@link ScrollingComboBoxSkin}'s list.
- * Without a root the stock skin shows its menu in a window over the box with the selected item on it, as a desktop's
- * popup button does. The closed box is as wide as set by -mobile-width ({@link BoxWidth}). With -mobile-group-titles
- * false the menu leaves out the groups' titles (a SeparatorMenuItem whose content has the style class title), as in
- * Material's menu, where only a divider separates the groups. Public for the stylesheet, not API.
+ * Skin for a ChoiceBox that shows the menu in the scene if there is a {@link MobileRoot} above the box
+ * ({@link SceneMenu}). The menu opens below the box like for a ComboBox or a pull-down button, or above it if there is
+ * no room below. With -mobile-motion ios the menu lies over the box, like UIMenu in UIKit and the list of
+ * {@link ScrollingComboBoxSkin}. Without a root the stock skin shows the menu in a window, with the selected item over
+ * the box like a popup button on a desktop.
+ * <p>
+ * -mobile-sizing-strategy sets the width of the closed box ({@link SizingStrategy}). With -mobile-group-titles false the menu leaves
+ * out the titles of the groups, because Material only separates groups with a divider. A title is a SeparatorMenuItem
+ * with content that has the style class title.
+ * <p>
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -41,8 +45,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     public DropDownChoiceBoxSkin(ChoiceBox<T> control) {
         super(control);
-        label = (Label) Skins.part(this, "label");
-        openButton = Skins.part(this, "open-button");
+        label = (Label) Skins.findPart(this, "label");
+        openButton = Skins.findPart(this, "open-button");
         // The stock skin shows its menu in a window over the box. With a MobileRoot above the box the menu shows
         // in the scene instead.
         var stock = unregisterChangeListeners(control.showingProperty());
@@ -53,7 +57,7 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
                 return;
             }
             if (sceneMenu != null) {
-                sceneMenu.dismiss();
+                sceneMenu.close();
             }
             stock.accept(observable);
         });
@@ -79,14 +83,14 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         widest.dispose();
         if (sceneMenu != null) {
-            sceneMenu.dismiss();
+            sceneMenu.close();
         }
         super.dispose();
     }
 
-    // The stock behavior opens the menu at any release that finds it closed. That includes the release of a touch that
-    // went down on the box of the open menu, when something has closed the menu since (JDK-8118434 for ComboBox)
-    private void released(MouseEvent event) {
+    // The stock behavior opens the menu at any release while the menu is closed. This includes a touch that went down
+    // on the box while the menu was open, if something closed the menu in the meantime (JDK-8118434 for ComboBox).
+    private void onMouseReleased(MouseEvent event) {
         if (openAtPress) {
             openAtPress = false;
             getSkinnable().hide();
@@ -94,7 +98,8 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         }
     }
 
-    // The stock skin takes the menu's min width, which made the box of a short item as wide as UIMenu and its shadow
+    // the stock skin uses the min width of the menu, which made the box of a short item as wide as UIMenu with its
+    // shadow
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (getSkinnable().getItems().isEmpty()) {
@@ -103,9 +108,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         return leftInset + label.minWidth(-1) + openButton.minWidth(-1) + rightInset;
     }
 
-    // As wide as its label and arrow, with the label sized for the selected item or for the widest one. The stock
-    // skin takes the menu window's width, shadow included, once the menu has a skin. So the box grew the first time it
-    // opened, which a menu that drops below it does not need.
+    // As wide as the label and the arrow, with the label sized for the selected item or for the widest one. The stock
+    // skin uses the width of the menu window including the shadow once the menu has a skin, so the box grew the first
+    // time it opened. The box does not have to be that wide for a menu that opens below it.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (getSkinnable().getItems().isEmpty()) {
@@ -113,9 +118,9 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         }
         double width = 0;
         for (Node child : getChildren()) {
-            width += child == label && this.width.get() == BoxWidth.WIDEST
+            width += child == label && this.width.get() == SizingStrategy.WIDEST
                     ? Math.max(label.prefWidth(-1), label.snappedLeftInset()
-                    + widest.textWidth(label.getFont(), getSkinnable().getConverter()) + label.snappedRightInset())
+                    + widest.getWidestTextWidth(label.getFont(), getSkinnable().getConverter()) + label.snappedRightInset())
                     : child.prefWidth(-1);
         }
         return leftInset + width + rightInset;
@@ -133,15 +138,15 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
         if (sceneMenu == null) {
             sceneMenu = new SceneMenu(control, true, control::hide);
         }
-        var items = items();
-        // the selected item's row. The rows count neither the separators nor the titles among the box's items
+        var items = createMenuItems();
+        // the row of the selected item, without counting the separators and the titles among the items of the box
         var choices = items.stream().filter(RadioMenuItem.class::isInstance).map(RadioMenuItem.class::cast).toList();
         int selected = IntStream.range(0, choices.size()).filter(i -> choices.get(i).isSelected()).findFirst().orElse(-1);
-        sceneMenu.show(root, items, selected, motion.get() == Motion.Scheme.IOS);
+        sceneMenu.show(root, items, selected, motion.get().isIos());
     }
 
-    // The box's items as the rows of the stock skin's menu, which keeps its own rows private
-    private List<MenuItem> items() {
+    // the items of the box as menu items, because the stock skin keeps the rows of its menu private
+    private List<MenuItem> createMenuItems() {
         var control = getSkinnable();
         var selection = control.getSelectionModel();
         var group = new ToggleGroup();
@@ -179,22 +184,22 @@ public class DropDownChoiceBoxSkin<T> extends ChoiceBoxSkin<T> {
 
     private final Label label;
     private final Region openButton;
-    private final WidestItem<T> widest = new WidestItem<>(() -> getSkinnable().requestLayout());
-    private final StyleableObjectProperty<BoxWidth> width = BoxWidth.property(this, getSkinnable(), WIDTH);
-    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
+    private final WidestItemWidth<T> widest = new WidestItemWidth<>(() -> getSkinnable().requestLayout());
+    private final StyleableObjectProperty<SizingStrategy> width = SizingStrategy.createProperty(this, getSkinnable(), WIDTH);
+    private final StyleableObjectProperty<Motion.Style> motion = Motion.createStyleProperty(this, MOTION);
     private final StyleableBooleanProperty groupTitles = new SimpleStyleableBooleanProperty(GROUP_TITLES, this, "groupTitles", true);
     private final EventHandler<MouseEvent> onPressed = event -> openAtPress = getSkinnable().isShowing();
-    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onReleased = this::onMouseReleased;
     private boolean openAtPress;
     // the menu in the scene, once it showed there
     private SceneMenu sceneMenu;
 
     // the property belongs to the skin, and only the current skin of a control has it
-    private static final CssMetaData<ChoiceBox<?>, BoxWidth> WIDTH = BoxWidth.metaData(
+    private static final CssMetaData<ChoiceBox<?>, SizingStrategy> WIDTH = SizingStrategy.createMetaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.width : null);
-    private static final CssMetaData<ChoiceBox<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
+    private static final CssMetaData<ChoiceBox<?>, Motion.Style> MOTION = Motion.createStyleMetaData(
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.motion : null);
-    private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = Css.bool("-mobile-group-titles", true,
+    private static final CssMetaData<ChoiceBox<?>, Boolean> GROUP_TITLES = Css.createBoolean("-mobile-group-titles", true,
             control -> control.getSkin() instanceof DropDownChoiceBoxSkin<?> skin ? skin.groupTitles : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(ChoiceBoxSkin.getClassCssMetaData(),
             WIDTH, MOTION, GROUP_TITLES);

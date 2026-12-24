@@ -6,7 +6,7 @@ import javafx.scene.image.WritableImage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +14,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image and scale, are
- * on one map at a time, and their taps and drags reach the handlers after the drag's coordinate until the close. The
- * selected marker is one on the map, which the platform's taps select and its deselections clear
+ * Markers start with the defaults of the platforms and get an id per map until they are removed. Markers with the same
+ * image and scale share one icon. A marker is on one map at a time. The handlers get taps and drags until the map is
+ * closed, and a drag updates the coordinate first. The selected marker has to be on the map. A tap from the platform
+ * selects a marker, and a deselection from the platform clears the selection.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -25,7 +26,7 @@ public class MapMarkerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @Test
@@ -157,19 +158,19 @@ public class MapMarkerTest {
         map.setOnMarkerDrag(event -> properties.add("drag"));
         map.setOnMarkerDragEnded(event -> properties.add("ended"));
 
-        map.markerEvent(0, marker.id, 0, 0);
-        map.markerEvent(1, marker.id, 40.45, -79.95);
-        map.markerEvent(2, marker.id, 40.44, -79.95);
-        map.markerEvent(3, marker.id, 40.43, -79.95);
-        map.markerEvent(0, 99, 0, 0);
+        map.handleMarkerEvent(0, marker.id, 0, 0);
+        map.handleMarkerEvent(1, marker.id, 40.45, -79.95);
+        map.handleMarkerEvent(2, marker.id, 40.44, -79.95);
+        map.handleMarkerEvent(3, marker.id, 40.43, -79.95);
+        map.handleMarkerEvent(0, 99, 0, 0);
         assertEquals(List.of("MARKER_CLICKED 40.4589", "MARKER_DRAG_STARTED 40.45", "MARKER_DRAG 40.44",
                 "MARKER_DRAG_ENDED 40.43"), handled);
         assertEquals(List.of("clicked", "started", "drag", "ended"), properties);
         assertEquals(new LatLng(40.43, -79.95), marker.getCoordinate());
 
         map.close();
-        map.markerEvent(0, marker.id, 0, 0);
-        map.markerEvent(2, marker.id, 0, 0);
+        map.handleMarkerEvent(0, marker.id, 0, 0);
+        map.handleMarkerEvent(2, marker.id, 0, 0);
         assertEquals(4, handled.size(), "nothing once closed");
         assertEquals(new LatLng(40.43, -79.95), marker.getCoordinate());
         assertEquals(List.of(marker), map.getMarkers(), "the list stays");
@@ -201,7 +202,7 @@ public class MapMarkerTest {
         map.setSelectedMarker(office);
         var source = new SimpleObjectProperty<MapMarker>(office);
         map.selectedMarkerProperty().bind(source);
-        source.set(elsewhere); // the binding's exception goes to the uncaught handler
+        source.set(elsewhere); // the exception of the binding goes to the uncaught handler
         assertFalse(map.selectedMarkerProperty().isBound(), "bound to another map's");
         assertSame(office, map.getSelectedMarker());
 
@@ -222,11 +223,11 @@ public class MapMarkerTest {
         map.addEventHandler(MapMarkerEvent.ANY, event -> handled.add(event.getEventType() + " "
                 + (map.getSelectedMarker() == event.getMarker())));
 
-        map.markerEvent(0, office.id, 0, 0);
+        map.handleMarkerEvent(0, office.id, 0, 0);
         assertSame(office, map.getSelectedMarker());
-        map.markerEvent(4, stadium.id, 0, 0);
+        map.handleMarkerEvent(4, stadium.id, 0, 0);
         assertSame(office, map.getSelectedMarker(), "another marker's deselection");
-        map.markerEvent(4, office.id, 0, 0);
+        map.handleMarkerEvent(4, office.id, 0, 0);
         assertNull(map.getSelectedMarker());
         assertEquals(List.of("MARKER_CLICKED true"), handled, "selected before the click, no deselection event");
         assertEquals(OFFICE, office.getCoordinate());

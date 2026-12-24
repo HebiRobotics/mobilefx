@@ -4,8 +4,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A characteristic of a device's service, as found by BleConnection.discoverServices, with the
- * operations it allows
+ * A characteristic of a Bluetooth LE service and the operations that it supports. The list of characteristics comes
+ * from BleConnection.discoverServices.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -20,7 +20,7 @@ public final class BleCharacteristic {
         return (properties & READ) != 0;
     }
 
-    /** A write with response */
+    /** Whether the characteristic supports a write with response */
     public boolean canWrite() {
         return (properties & WRITE) != 0;
     }
@@ -33,7 +33,10 @@ public final class BleCharacteristic {
         return (properties & NOTIFY) != 0;
     }
 
-    /** A notification that the phone confirms, slower than one without */
+    /**
+     * Whether the characteristic supports indications. The phone confirms each one, so they are slower than
+     * notifications.
+     */
     public boolean canIndicate() {
         return (properties & INDICATE) != 0;
     }
@@ -70,7 +73,7 @@ public final class BleCharacteristic {
     private final UUID uuid;
     private final int properties;
 
-    // The natives' bits
+    // The bits used by the native code
     static final int READ = 1, WRITE = 2, WRITE_WITHOUT_RESPONSE = 4, NOTIFY = 8, INDICATE = 16;
 
 }

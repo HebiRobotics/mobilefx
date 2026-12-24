@@ -1,6 +1,6 @@
-// SegmentedControl: UISegmentedControl's gray track with a raised indicator on iOS, Material 3's
-// outlined segmented buttons with a tonal indicator on Android. The colors are AtlantaFX's
-// -color-segment-* (set up in _atlantafx.scss) and -color-segment-separator.
+// SegmentedControl: the gray track of UISegmentedControl with a raised indicator on iOS, and the outlined segmented
+// buttons of Material 3 with a tonal indicator on Android. The colors are -color-segment-* of AtlantaFX (set up in
+// _atlantafx.scss) and -color-segment-separator.
 @use "type" as *;
 @use "shape";
 @use "controls";
@@ -10,7 +10,7 @@
 
 $ios: platform.$ios;
 $height: 32px !default;
-// between the track's edge and the indicator, the outline on Android
+// between the edge of the track and the indicator, on Android the width of the outline
 $inset: 2px !default;
 $border-width: 0 !default;
 $radius: shape.$radius-medium !default;
@@ -19,14 +19,14 @@ $separator-width: 1px !default;
 $padding-x: 12px !default;
 $selected-font-weight: bold !default;
 $color-separator: -color-outline-variant !default;
-// UISegmentedControl's label fading as a finger holds the segment, iOS 27, below
+// the fade of the label of UISegmentedControl while a finger holds the segment, iOS 27, see below
 $press: 450ms cubic-bezier(0.25, 0.1, 0.25, 1) !default;
-// Android's check before the selected label and the space between them
+// the check before the selected label on Android, and the space between them
 $check-size: 18px !default;
 $check-gap: 8px !default;
-// a segment's icon, Compose's SegmentedButtonDefaults.IconSize, UISegmentedControl's not measured
+// the icon of a segment, SegmentedButtonDefaults.IconSize in Compose, not measured for UISegmentedControl
 $icon-size: 18px !default;
-// Android's disabled segment: the outline, and the label and the check
+// a disabled segment on Android: the color of the outline, and the color of the label and the check
 $color-border-disabled: -color-segment-border !default;
 $color-fg-disabled: -color-segment-fg !default;
 
@@ -72,7 +72,7 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-text-fill: -color-segment-fg-selected;
     }
 
-    // an icon in the label's color
+    // an icon has the color of the label
     .icon {
       @include utils.icon-size($icon-size);
       -fx-border-color: -color-segment-fg;
@@ -87,14 +87,15 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-background-color: -color-pressed;
     }
 
-    // a disabled one shows no press
+    // a disabled segment shows no press
     &:disabled:armed {
       -fx-background-color: transparent;
     }
   }
 }
 
-// with several selected (SelectionMode.MULTIPLE) each one has the indicator's fill, there is no indicator
+// with multiple selection (SelectionMode.MULTIPLE) each selected segment has the fill of the indicator, and there is no
+// indicator
 .segmented-control.multiple > .segment {
   &:selected, &:selected:focused, &:selected:armed {
     -fx-background-color: -color-segment-bg-selected;
@@ -102,7 +103,7 @@ $color-fg-disabled: -color-segment-fg !default;
 }
 
 @if $ios {
-  // a white indicator with a soft shadow, the separators fade beside it
+  // a white indicator with a soft shadow, the separators beside it fade out
   .segmented-control {
     > .indicator {
       -fx-effect: dropshadow(gaussian, -color-shadow, 8, 0, 0, 3);
@@ -116,9 +117,9 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // UIKit dims the label of a pressed segment and of one that a finger dragged onto, without a fill, and only the
-    // others: to 20 % in light and 40 % in dark over 450 ms ease, fitted to a 30 fps recording of UISegmentedControl on
-    // iOS 27
+    // UIKit dims the label of a pressed segment and of a segment that a finger was dragged onto, without a fill. The
+    // selected segment does not dim. The label goes to 20 % in light and 40 % in dark over 450 ms ease, fitted to a
+    // 30 fps recording of UISegmentedControl on iOS 27.
     > .segment:armed {
       -fx-background-color: transparent;
       -color-segment-fg: -color-segment-fg-pressed;
@@ -134,15 +135,16 @@ $color-fg-disabled: -color-segment-fg !default;
     }
   }
 
-  // a thumb of its own, as NSSegmentedControl's selectAny, with the track between two of them
+  // each selected segment has a separate thumb, like with selectAny of NSSegmentedControl, and the track shows between
+  // two of them
   .segmented-control.multiple > .segment {
     &:selected, &:selected:focused, &:selected:armed {
       -fx-background-insets: 0 1px;
     }
   }
 
-  // UISegmentedControl's disabled segment in an enabled control, the label in its own gray, the track and the
-  // indicator as they are, measured on the iPhone, iOS 27
+  // A disabled segment of UISegmentedControl in an enabled control. The label has a separate gray, and the track and
+  // the indicator do not change. Measured on the iPhone, iOS 27.
   .segmented-control > .segment:dimmed {
     -color-segment-fg: -color-segment-fg-disabled;
     -color-segment-fg-selected: -color-segment-fg-disabled;
@@ -152,7 +154,7 @@ $color-fg-disabled: -color-segment-fg !default;
     transition: -fx-opacity controls.$motion-medium ease-out;
   }
 
-  // slower than a button, which changes in one frame
+  // slower than a button, which changes within one frame
   .segmented-control > .segment:armed {
     transition: -fx-text-fill 400ms ease-out;
   }
@@ -161,8 +163,8 @@ $color-fg-disabled: -color-segment-fg !default;
     transition: -fx-border-color 400ms ease-out;
   }
 } @else {
-  // the outline's corners on the end segments, square between them, also for Material's state layer over a
-  // pressed segment
+  // The end segments have the corners of the outline, and the segments between them are square. This is also for the
+  // state layer of Material over a pressed segment.
   .segmented-control {
     > .indicator, > .segment:armed, > .segment:selected:armed, &.multiple > .segment:selected {
       -fx-background-radius: 0;
@@ -176,7 +178,7 @@ $color-fg-disabled: -color-segment-fg !default;
       }
     }
 
-    // else a switch from iOS fades it in with its transition
+    // otherwise the separators fade in with the iOS transition after switching the platform
     > .separator {
       -fx-opacity: 1;
     }
@@ -195,8 +197,9 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-border-color: -color-segment-fg-selected;
     }
 
-    // one outline for the control, one per segment only while a segment is dimmed, for Compose's 12 % outline:
-    // rounded ends stroked per segment cost a path per frame (docs/performance.md)
+    // The control has a single outline. Only while a segment is dimmed, each segment has a separate one for the 12 %
+    // outline of Compose, because rounded ends with a stroke for each segment cost a path per frame
+    // (docs/performance.md).
     > .segment {
       -fx-border-width: 0;
     }
@@ -233,10 +236,10 @@ $color-fg-disabled: -color-segment-fg !default;
       }
     }
 
-    // Compose's SegmentedButtonDefaults.colors (SegmentedButton.kt of androidx-main 080d2b3, 2026-07-23): a disabled
-    // segment's outline in outline at 12 %, its label and check in onSurface at 38 %, the selected container as it is.
-    // A disabled control, or one with every segment dimmed, keeps its one outline at 12 % (SegmentedButton.kt:548-569
-    // of 0fdef378)
+    // SegmentedButtonDefaults.colors in Compose (SegmentedButton.kt of androidx-main 080d2b3, 2026-07-23). A disabled
+    // segment has the outline color at 12 %, the label and the check in onSurface at 38 %, and an unchanged selected
+    // container. A disabled control, or one with only dimmed segments, keeps the single outline at 12 %
+    // (SegmentedButton.kt:548-569 of 0fdef378).
     &:disabled, &:dimmed {
       -color-segment-separator: $color-border-disabled;
       -fx-border-color: $color-border-disabled;

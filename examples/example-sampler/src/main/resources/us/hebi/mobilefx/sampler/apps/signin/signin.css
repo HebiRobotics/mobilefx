@@ -1,11 +1,11 @@
-/* The Sign in demo (SignInApp): a column of the step, a headline, the field and its buttons on the page's own
-   background, the code's problem in the theme's error color. */
+/* The Sign-in Flow pattern (SignInSteps). Each step is a column with the progress, a headline, the field, and the buttons. The
+   problem below the code uses the error color of the theme. */
 .sign-in {
   -fx-spacing: 16px;
   -fx-padding: 16px 16px 24px 16px;
 }
 
-/* iOS labels the field with the heading and the placeholder, and Android keeps M3's label */
+/* on iOS the heading and the placeholder already label the field. Android keeps the label like in Material 3. */
 .root:ios .sign-in .form-field > .name {
   -fx-min-height: 0;
   -fx-pref-height: 0;

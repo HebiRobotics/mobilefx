@@ -1,7 +1,7 @@
-// The edit menu of the text controls (TextMenu): UIKit's edit menu on iOS, a dark bar with hairlines between
-// its items in both appearances, Material's floating text selection toolbar on Android, a raised surface.
-// -color-text-menu-bg is the bar, -color-text-menu-fg the items, -color-text-menu-pressed an item under the
-// finger, -color-text-menu-hairline the lines.
+// The edit menu of the text controls (TextMenu). On iOS it is the edit menu of UIKit, a dark bar in light and dark mode
+// with hairlines between the items. On Android it is the floating text selection toolbar of Material, a raised surface.
+// -color-text-menu-bg is the bar, -color-text-menu-fg is the color of the items, -color-text-menu-pressed is the fill
+// of the item under the finger, and -color-text-menu-hairline is the color of the lines.
 @use "type" as *;
 @use "shape";
 
@@ -13,12 +13,12 @@ $radius: shape.$radius-medium !default;
 $padding-x: 14px !default;
 // between two items, 0 for none
 $hairline: 0.5px !default;
-// its height, centered in the bar
+// the height of the hairline, which is centered in the bar
 $hairline-height: $height !default;
 $role: subheadline !default;
 $shadow-radius: 16px !default;
 $shadow-offset-y: 4px !default;
-// UIKit's white items by default
+// the default is the white of the items in UIKit
 $color-fg: #ffffff !default;
 
 @mixin item($alignment: center) {
@@ -28,7 +28,7 @@ $color-fg: #ffffff !default;
   -fx-alignment: $alignment;
   @include type($role);
 
-  // rounded like the bar, whose corners the first and the last fill
+  // rounded like the bar, because the first and the last item fill the corners of the bar
   &:active {
     -fx-background-color: -color-text-menu-pressed;
     -fx-background-radius: $radius;
@@ -47,8 +47,8 @@ $color-fg: #ffffff !default;
     @include item;
   }
 
-  // UIKit's chevrons to the next page of items and back (TextMenu), the one back turned, which a right-to-left
-  // bar mirrors
+  // The chevrons of UIKit that switch to the next and previous page of items (TextMenu). The previous one is rotated,
+  // and a right-to-left bar mirrors both.
   > .pager {
     .icon {
       -fx-border-color: -color-text-menu-fg;
@@ -71,8 +71,8 @@ $color-fg: #ffffff !default;
   }
 }
 
-// FloatingToolbar's overflow button and the column it opens in place of the row (TextMenu), its items as wide as
-// the column and from the start, the arrow back at the start as AOSP's
+// The overflow button of FloatingToolbar in AOSP, and the column that replaces the row when it opens (TextMenu). The
+// items are as wide as the column and aligned to the start. The back arrow is at the start as well, like in AOSP.
 @if not $ios {
   .text-menu {
     > .more .icon, > .overflow > .back .icon {

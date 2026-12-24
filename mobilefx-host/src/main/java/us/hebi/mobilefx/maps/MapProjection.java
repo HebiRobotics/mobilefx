@@ -4,14 +4,16 @@ import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 
 /**
- * MapProjection maps coordinates to a view's points [local px] and back, Web Mercator on a flat map.
+ * Converts coordinates to the points of a view [local px] and back, using Web Mercator on a flat map.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
  */
 final class MapProjection {
 
-    /** Untilted: the camera's target at the center of the area inside the padding, turned by the bearing */
+    /**
+     * Without a tilt: the target is at the center of the area inside the padding, and the map is turned by the bearing
+     */
     static MapProjection of(MapCamera camera, double width, double height, Insets padding) {
         double centerX = padding.getLeft() + (width - padding.getLeft() - padding.getRight()) / 2;
         double centerY = padding.getTop() + (height - padding.getTop() - padding.getBottom()) / 2;
@@ -21,13 +23,13 @@ final class MapProjection {
         double[] forward = {cos, sin, centerX, -sin, cos, centerY, 0, 0, 1};
         LatLng target = camera.getTarget();
         return new MapProjection(target.getLongitude(),
-                mercatorX(target.getLongitude()), mercatorY(target.getLatitude()),
+                computeMercatorX(target.getLongitude()), computeMercatorY(target.getLatitude()),
                 256 * Math.pow(2, camera.getZoom()), forward, invert(forward));
     }
 
     /**
-     * Any tilt on a flat map: the homography through four corners, each x [local px], y [local px], latitude and
-     * longitude, null when the four do not span an area
+     * For any tilt on a flat map: uses the homography through four corners. Each corner has x [local px], y [local px],
+     * latitude, and longitude. Returns null if the corners do not span an area.
      */
     static MapProjection ofCorners(double[] corners) {
         double referenceLongitude = corners[3];
@@ -35,8 +37,8 @@ final class MapProjection {
         double[] my = new double[4];
         double centroidX = 0, centroidY = 0;
         for (int i = 0; i < 4; i++) {
-            mx[i] = mercatorX(unwrap(corners[4 * i + 3], referenceLongitude));
-            my[i] = mercatorY(corners[4 * i + 2]);
+            mx[i] = computeMercatorX(unwrap(corners[4 * i + 3], referenceLongitude));
+            my[i] = computeMercatorY(corners[4 * i + 2]);
             centroidX += mx[i] / 4;
             centroidY += my[i] / 4;
         }
@@ -71,10 +73,10 @@ final class MapProjection {
                 : new MapProjection(referenceLongitude, centroidX, centroidY, scale, forward, inverse);
     }
 
-    /** null where the coordinate is behind the camera */
+    /** Returns null if the coordinate is behind the camera */
     Point2D toLocal(double latitude, double longitude) {
-        double u = (mercatorX(unwrap(longitude, referenceLongitude)) - referenceX) * scale;
-        double v = (mercatorY(latitude) - referenceY) * scale;
+        double u = (computeMercatorX(unwrap(longitude, referenceLongitude)) - referenceX) * scale;
+        double v = (computeMercatorY(latitude) - referenceY) * scale;
         double w = forward[6] * u + forward[7] * v + forward[8];
         if (!(w > 0)) {
             return null;
@@ -83,7 +85,7 @@ final class MapProjection {
                 (forward[3] * u + forward[4] * v + forward[5]) / w);
     }
 
-    /** null where the point shows no map: beyond the horizon or the world's top and bottom edges */
+    /** Returns null if the point is beyond the horizon or beyond the top and bottom edges of the world */
     LatLng fromLocal(double x, double y) {
         double w = inverse[6] * x + inverse[7] * y + inverse[8];
         if (!(w > 0)) {
@@ -109,11 +111,11 @@ final class MapProjection {
         this.inverse = inverse;
     }
 
-    private static double mercatorX(double longitude) {
+    private static double computeMercatorX(double longitude) {
         return (longitude + 180) / 360;
     }
 
-    private static double mercatorY(double latitude) {
+    private static double computeMercatorY(double latitude) {
         double clamped = Math.toRadians(Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude)));
         return 0.5 - Math.log(Math.tan(Math.PI / 4 + clamped / 2)) / (2 * Math.PI);
     }
@@ -123,7 +125,7 @@ final class MapProjection {
         return longitude + 360 * Math.rint((reference - longitude) / 360);
     }
 
-    /** Gaussian elimination with partial pivoting on an augmented n x (n + 1) system. Null when singular */
+    /** Gaussian elimination with partial pivoting on an augmented n x (n + 1) system. Null when singular. */
     private static double[] solve(double[][] system) {
         int n = system.length;
         double largest = 0;
@@ -163,7 +165,7 @@ final class MapProjection {
         return solution;
     }
 
-    /** The inverse of a row-major 3x3 matrix. Null when singular */
+    /** The inverse of a row-major 3x3 matrix. Null when singular. */
     private static double[] invert(double[] m) {
         double[] adjugate = {
                 m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],

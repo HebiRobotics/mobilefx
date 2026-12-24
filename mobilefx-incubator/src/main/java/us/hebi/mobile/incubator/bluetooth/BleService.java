@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A service of a device with its characteristics, as found by BleConnection.discoverServices
+ * A service of a Bluetooth LE device with its characteristics, found by BleConnection.discoverServices
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -19,7 +19,7 @@ public final class BleService {
     }
 
     /**
-     * @return the characteristics in the device's order, 16 and 32 bit ones as their full UUID
+     * @return the characteristics in the order of the device. 16 and 32 bit UUIDs are expanded to the full UUID.
      */
     public List<BleCharacteristic> getCharacteristics() {
         return characteristics;
@@ -52,20 +52,20 @@ public final class BleService {
         this.characteristics = List.copyOf(characteristics);
     }
 
-    // The natives' UTF-8 "service:characteristic/bits,characteristic/bits;service:...", the bits BleCharacteristic's.
-    // Leaves out empty and invalid entries
-    static List<BleService> services(byte[] utf8) {
+    // The UTF-8 text from the native code: "service:characteristic/bits,characteristic/bits;service:...", with the bits
+    // of BleCharacteristic. Skips empty and invalid entries
+    static List<BleService> parseServices(byte[] utf8) {
         List<BleService> services = new ArrayList<>();
         for (String service : new String(utf8, StandardCharsets.UTF_8).split(";")) {
             int colon = service.indexOf(':');
-            UUID uuid = colon < 0 ? null : ScanResult.uuid(service.substring(0, colon));
+            UUID uuid = colon < 0 ? null : ScanResult.parseUuid(service.substring(0, colon));
             if (uuid == null) {
                 continue;
             }
             List<BleCharacteristic> characteristics = new ArrayList<>();
             for (String characteristic : service.substring(colon + 1).split(",")) {
                 int slash = characteristic.indexOf('/');
-                UUID characteristicUuid = slash < 0 ? null : ScanResult.uuid(characteristic.substring(0, slash));
+                UUID characteristicUuid = slash < 0 ? null : ScanResult.parseUuid(characteristic.substring(0, slash));
                 if (characteristicUuid == null) {
                     continue;
                 }

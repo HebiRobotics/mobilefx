@@ -18,10 +18,10 @@ import us.hebi.mobilefx.controls.RangeSlider;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.group;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createGroupHeader;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
  * Sliders and joysticks
@@ -32,11 +32,11 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class SlidersPage {
 
     static Region create() {
-        return joined(group("Sliders"), sliders(), group("Joystick"), joysticks());
+        return createPage(createGroupHeader("Sliders"), createSliders(), createGroupHeader("Joystick"), createJoysticks());
     }
 
-    // each slider under its value
-    private static Region sliders() {
+    // each slider is below the value
+    private static Region createSliders() {
         var force = new Slider(0, 100, 75);
         force.setShowTickMarks(true);
         force.setMajorTickUnit(25);
@@ -45,15 +45,15 @@ final class SlidersPage {
         var range = new ListItem("Range slider");
         range.setContent(limits);
         range.valueProperty().bind(Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty()));
-        return column(
-                section("Continuous and discrete", "Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::percent),
-                ListItem.slider("Slider with ticks", force, SlidersPage::percent),
-                section("Range slider", "RangeSlider"), range,
-                section("Vertical sliders", "Slider"), verticalSliders());
+        return createColumn(
+                createSectionTitle("Continuous and discrete", "Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SlidersPage::formatPercent),
+                ListItem.slider("Slider with ticks", force, SlidersPage::formatPercent),
+                createSectionTitle("Range slider", "RangeSlider"), range,
+                createSectionTitle("Vertical sliders", "Slider"), createVerticalSliders());
     }
 
-    // three levels side by side, each above its value
-    private static Region verticalSliders() {
+    // three vertical sliders side by side, each one above the value
+    private static Region createVerticalSliders() {
         var levels = new HBox(32);
         levels.setPadding(new Insets(8, 16, 8, 16));
         for (var value : new double[]{30, 60, 85}) {
@@ -61,7 +61,7 @@ final class SlidersPage {
             slider.setOrientation(Orientation.VERTICAL);
             slider.setPrefHeight(180);
             var label = new Label();
-            label.textProperty().bind(slider.valueProperty().map(v -> percent(v.doubleValue())));
+            label.textProperty().bind(slider.valueProperty().map(v -> formatPercent(v.doubleValue())));
             var level = new VBox(8, slider, label);
             level.setAlignment(Pos.CENTER);
             levels.getChildren().add(level);
@@ -69,19 +69,19 @@ final class SlidersPage {
         return levels;
     }
 
-    private static String percent(double value) {
+    private static String formatPercent(double value) {
         return String.format("%.0f %%", value);
     }
 
-    // two thumbs at once, as a robot is driven, and a stick that comes up under the thumb anywhere in a card
-    private static Region joysticks() {
+    // two joysticks for driving a robot with both thumbs, and one that appears under the thumb anywhere in a card
+    private static Region createJoysticks() {
         var drive = new Joystick();
         var steer = new Joystick();
         steer.setAxis(Joystick.Axis.HORIZONTAL);
         var large = new Joystick();
         large.getStyleClass().add(Styles.LARGE);
-        // the large one wraps below on a phone
-        var sticks = new FlowPane(24, 16, withValues(drive), withValues(steer), withValues(large));
+        // the large one wraps to the next line on a phone
+        var sticks = new FlowPane(24, 16, addValues(drive), addValues(steer), addValues(large));
         sticks.setAlignment(Pos.CENTER);
         var anywhere = new Joystick();
         anywhere.setDynamic(true);
@@ -90,14 +90,14 @@ final class SlidersPage {
         hint.getStyleClass().add(Styles.TEXT_MUTED);
         var area = new StackPane(hint, anywhere);
         area.getStyleClass().add("card");
-        return column(
-                section("Both axes, horizontal and large", "Joystick"), sticks,
-                section("Dynamic in the card", "Joystick"), area, values(anywhere),
-                section("Two joysticks over a view", "Joystick"), teleop());
+        return createColumn(
+                createSectionTitle("Both axes, horizontal, and large", "Joystick"), sticks,
+                createSectionTitle("Dynamic in the card", "Joystick"), area, createValuesLabel(anywhere),
+                createSectionTitle("Two joysticks over a view", "Joystick"), createTeleop());
     }
 
-    // two thumbs over a view, held as a robot's deadman
-    private static Region teleop() {
+    // two joysticks above a view. The label shows whether one is held, like a deadman switch for a robot.
+    private static Region createTeleop() {
         var throttle = new Joystick();
         throttle.setAxis(Joystick.Axis.VERTICAL);
         var steer = new Joystick();
@@ -113,7 +113,7 @@ final class SlidersPage {
         view.setPrefHeight(220);
         view.setMinHeight(220);
         view.getStyleClass().add("joystick-area");
-        view.getStylesheets().add(SamplerPages.STYLESHEET);
+        view.getStylesheets().add(SampleLayouts.STYLESHEET);
         var speed = new Label();
         speed.textProperty().bind(Bindings.format("Throttle %.2f", throttle.yProperty()));
         var turn = new Label();
@@ -126,13 +126,13 @@ final class SlidersPage {
         return new VBox(8, view, readout);
     }
 
-    private static Node withValues(Joystick stick) {
-        var column = new VBox(8, stick, values(stick));
+    private static Node addValues(Joystick stick) {
+        var column = new VBox(8, stick, createValuesLabel(stick));
         column.setAlignment(Pos.CENTER);
         return column;
     }
 
-    private static Label values(Joystick stick) {
+    private static Label createValuesLabel(Joystick stick) {
         var values = new Label();
         values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
         values.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);

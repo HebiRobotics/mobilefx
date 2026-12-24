@@ -11,20 +11,19 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Switch;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Buttons, a switch, a text field and a list for a screen reader's walk
+ * Buttons, a switch, a text field, and a list for checks with a screen reader
  *
  * @author Florian Enner
  * @since 19 Nov 2026
  */
 final class ScreenReaderPage {
 
-    // A screen reader's walk over buttons, a switch in a row, a text field, and a list. Each tap and change goes to the
-    // log.
+    // logs each tap and each change, so a check can follow what the screen reader did
     static Region create() {
         var count = new Label("Tapped 0 times");
         var taps = new int[1];
@@ -45,8 +44,8 @@ final class ScreenReaderPage {
         var list = new ListView<>(FXCollections.observableArrayList("Arm", "Gripper", "Module", "Base"));
         list.setPrefHeight(176);
         list.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> Sampler.log("sampler: reader row " + item));
-        return column(section("Buttons", "Button · IconButton"), flow(tap, refresh), count, section("Switch in a row", "ListItem · Switch"), wifi,
-                section("Text field", "TextField"), name, section("List", "ListView"), list);
+        return createColumn(createSectionTitle("Buttons", "Button · IconButton"), createFlow(tap, refresh), count, createSectionTitle("Switch in a row", "ListItem · Switch"), wifi,
+                createSectionTitle("Text field", "TextField"), name, createSectionTitle("List", "ListView"), list);
     }
 
     private ScreenReaderPage() {

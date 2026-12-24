@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
  * Carousels in each layout, a pager, and page indicators. Each one starts at a different robot.
@@ -30,63 +30,63 @@ final class CarouselsPage {
 
     static Region create() {
         // last, so the carousels above stay where the phone scripts find them
-        var paged = carousel(Carousel.Layout.HERO, robotsFrom("Inchworm"), 200);
-        var pager = new Pager(robotPages(robotsFrom("Daisy"), 200));
+        var paged = createCarousel(Carousel.Layout.HERO, getRobotsFrom("Inchworm"), 200);
+        var pager = new Pager(createRobotPages(getRobotsFrom("Daisy"), 200));
         pager.getStylesheets().add(PAGER_PICTURES);
-        return column(
-                section("Multi-browse", "Carousel"), carousel(Carousel.Layout.MULTI_BROWSE, rendersFrom("Tready"), 160),
-                section("Hero", "Carousel"), carousel(Carousel.Layout.HERO, robotsFrom("Treadward"), 200),
-                section("Uncontained", "Carousel"), carousel(Carousel.Layout.UNCONTAINED, rendersFrom("Rosie"), 120),
-                section("Hero with page dots", "Carousel · PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
-                section("Pager with page dots", "Pager · PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
+        return createColumn(
+                createSectionTitle("Multi-browse", "Carousel"), createCarousel(Carousel.Layout.MULTI_BROWSE, getRendersFrom("Tready"), 160),
+                createSectionTitle("Hero", "Carousel"), createCarousel(Carousel.Layout.HERO, getRobotsFrom("Treadward"), 200),
+                createSectionTitle("Uncontained", "Carousel"), createCarousel(Carousel.Layout.UNCONTAINED, getRendersFrom("Rosie"), 120),
+                createSectionTitle("Hero with page dots", "Carousel · PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
+                createSectionTitle("Pager with page dots", "Pager · PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
     }
 
-    private static Carousel carousel(Carousel.Layout layout, List<String> robots, double height) {
-        var carousel = new Carousel(robots.stream().map(robot -> (Node) picture(robot, height)).toList());
+    private static Carousel createCarousel(Carousel.Layout layout, List<String> robots, double height) {
+        var carousel = new Carousel(robots.stream().map(robot -> (Node) createPicture(robot, height)).toList());
         carousel.setLayout(layout);
         return carousel;
     }
 
     // all robots in order, starting with the given one
-    private static List<String> robotsFrom(String first) {
-        var robots = new ArrayList<>(SamplePhotos.captions());
+    private static List<String> getRobotsFrom(String first) {
+        var robots = new ArrayList<>(SamplePhotos.getCaptions());
         Collections.rotate(robots, -robots.indexOf(first));
         return robots;
     }
 
     // without the photographs, because the narrow items would crop them
-    private static List<String> rendersFrom(String first) {
-        var robots = robotsFrom(first);
+    private static List<String> getRendersFrom(String first) {
+        var robots = getRobotsFrom(first);
         robots.removeAll(SamplePhotos.PHOTOGRAPHED);
         return robots;
     }
 
-    private static Region picture(String robot, double height) {
-        var picture = new ImageRegion(SamplePhotos.thumbnails().get(SamplePhotos.captions().indexOf(robot)));
+    private static Region createPicture(String robot, double height) {
+        var picture = new ImageRegion(SamplePhotos.getThumbnails().get(SamplePhotos.getCaptions().indexOf(robot)));
         picture.setPrefHeight(height);
-        // the CAD renders whole with a margin, the photographs cut to the item
+        // CAD renders are shown completely with a margin, photographs are cropped to the item
         if (!SamplePhotos.PHOTOGRAPHED.contains(robot)) {
-            picture.setContentScale(ImageRegion.ContentScale.FIT);
+            picture.setContentMode(ImageRegion.ContentMode.FIT);
             picture.setPadding(new Insets(Math.round(height * RENDER_MARGIN)));
         }
         picture.setAccessibleText(robot);
         return picture;
     }
 
-    // a robot's picture with its name and the page's number below
-    private static List<Node> robotPages(List<String> robots, double height) {
+    // the picture of a robot with the name and the page number below
+    private static List<Node> createRobotPages(List<String> robots, double height) {
         var pages = new ArrayList<Node>();
         for (String robot : robots) {
-            var picture = picture(robot, height);
+            var picture = createPicture(robot, height);
             picture.getStyleClass().add("robot-picture");
-            pages.add(new VBox(4, picture, TextRole.HEADLINE.label(robot), TextRole.SUBHEADLINE.label("Page " + (pages.size() + 1))));
+            pages.add(new VBox(4, picture, TextRole.HEADLINE.createLabel(robot), TextRole.SUBHEADLINE.createLabel("Page " + (pages.size() + 1))));
         }
         return pages;
     }
 
-    // of a picture's height around a CAD render that fits inside it
+    // the margin around a CAD render, relative to the height of the picture
     private static final double RENDER_MARGIN = 0.08;
-    // the pager's pictures rounded as the carousel's items, shape's radius-large of each platform
+    // rounds the pictures of the pager like the items of a carousel, with shape.$radius-large of each platform
     private static final String PAGER_PICTURES = CarouselsPage.class.getResource("carousels.css").toExternalForm();
 
     private CarouselsPage() {

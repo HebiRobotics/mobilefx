@@ -16,7 +16,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -24,9 +24,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Initials from a name or a short text of the app's own that fits the circle, a picture cut to a circle in their
- * place, the theme's sizes, a tone by the name when asked
- * for, the name for a screen reader, and a group that overlaps its avatars and counts the rest
+ * Avatar: initials from a name or a short text set by the app, a picture instead of the initials, the sizes of the
+ * theme, a color by name, the text for screen readers, and a group that overlaps its avatars and counts the rest
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -35,36 +34,36 @@ public class AvatarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void initialsOfTheFirstAndLastWord() {
-        assertEquals("AL", Avatar.initials("Ada Lovelace"));
-        assertEquals("AL", Avatar.initials("  ada  King   lovelace "));
-        assertEquals("A", Avatar.initials("Ada"));
-        assertEquals("ÉZ", Avatar.initials("Émile Zola"));
-        assertEquals("GH", Avatar.initials("Grace (Navy) Hopper"), "a word without a letter in front is left out");
-        assertEquals("", Avatar.initials(""));
-        assertEquals("", Avatar.initials(null));
+        assertEquals("AL", Avatar.getInitials("Ada Lovelace"));
+        assertEquals("AL", Avatar.getInitials("  ada  King   lovelace "));
+        assertEquals("A", Avatar.getInitials("Ada"));
+        assertEquals("ÉZ", Avatar.getInitials("Émile Zola"));
+        assertEquals("GH", Avatar.getInitials("Grace (Navy) Hopper"), "a word without a letter in front is left out");
+        assertEquals("", Avatar.getInitials(""));
+        assertEquals("", Avatar.getInitials(null));
     }
 
     @FxTest
     public void sizesFromTheTheme() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var small = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
-            var medium = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
-            var large = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
-            FxTester.runAndWait(() -> {
+            var small = FxTestToolkit.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var medium = FxTestToolkit.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var large = FxTestToolkit.runAndWait(() -> new Avatar("Ada Lovelace"));
+            FxTestToolkit.runAndWait(() -> {
                 small.setSize(Avatar.Size.SMALL);
                 large.setSize(Avatar.Size.LARGE);
             });
             show(platform, new VBox(small, medium, large));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 assertEquals(24, small.getWidth(), platform.toString());
                 assertEquals(24, small.getHeight(), platform.toString());
                 assertEquals(40, medium.getWidth(), platform.toString());
-                assertEquals(platform == MobileOs.IOS ? 64 : 56, large.getWidth(), platform.toString());
+                assertEquals(platform.isIos() ? 64 : 56, large.getWidth(), platform.toString());
                 assertTrue(large.getStyleClass().contains("large"));
                 assertFalse(large.getStyleClass().contains("medium"), "one size at a time");
                 assertTrue(initials(small).getFont().getSize() < initials(medium).getFont().getSize());
@@ -75,19 +74,19 @@ public class AvatarTest {
         }
     }
 
-    // an app's model of a device ("X8", "T25") under the module's name
+    // an app can show the model of a device ("X8", "T25") in place of the initials of the module name
     @FxTest
-    public void textOfTheAppsOwnFitsTheCircle() throws Exception {
+    public void appTextFitsTheCircle() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             for (String text : List.of("T25", "MMM", "+12")) {
-                var avatars = FxTester.runAndWait(() -> List.of(new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint")));
-                FxTester.runAndWait(() -> {
+                var avatars = FxTestToolkit.runAndWait(() -> List.of(new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint")));
+                FxTestToolkit.runAndWait(() -> {
                     avatars.get(0).setSize(Avatar.Size.SMALL);
                     avatars.get(2).setSize(Avatar.Size.LARGE);
                     avatars.forEach(avatar -> avatar.setInitials(text));
                 });
                 show(platform, new VBox(avatars.toArray(Node[]::new)));
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     for (Avatar avatar : avatars) {
                         String on = platform + " " + avatar.getSize() + " " + text;
                         var label = initials(avatar);
@@ -117,15 +116,15 @@ public class AvatarTest {
     @FxTest
     public void toneByNameOnlyWhenAsked() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var avatars = FxTester.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+            var avatars = FxTestToolkit.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
                     byName("Ada Lovelace"), byName("Ada Lovelace"), byName("Grace Hopper"), byName("Ada Lovelace"),
                     new Avatar("Grace Hopper")));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 avatars.get(5).setStyle("-color-avatar-bg: #123456;");
                 avatars.get(6).setStyle("-mobile-color-by-name: true;");
             });
             show(platform, new VBox(avatars.toArray(Node[]::new)));
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 String on = platform.toString();
                 assertEquals(fill(avatars.get(0)), fill(avatars.get(1)), on + " one tint without colorByName");
                 assertEquals(fill(avatars.get(2)), fill(avatars.get(3)), on + " the same name, the same tone");
@@ -144,20 +143,20 @@ public class AvatarTest {
                 assertEquals(fill(avatars.get(0)), fill(avatars.get(2)), on + " back to the tint");
             });
         }
-        assertEquals(2, Avatar.tone("Ada Lovelace"));
-        assertEquals(6, Avatar.tone("Grace Hopper"));
-        assertEquals(1, Avatar.tone(null));
+        assertEquals(2, Avatar.getTone("Ada Lovelace"));
+        assertEquals(6, Avatar.getTone("Grace Hopper"));
+        assertEquals(1, Avatar.getTone(null));
     }
 
     @FxTest
     public void pictureInsteadOfTheInitials() throws Exception {
-        var avatar = FxTester.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
+        var avatar = FxTestToolkit.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
         show(MobileOs.IOS, new StackPane(avatar));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var view = (ImageRegion) avatar.lookup(".image");
             assertTrue(view.isVisible());
             assertFalse(initials(avatar).isVisible());
-            var fill = view.fill();
+            var fill = view.getFillRectangle();
             assertEquals(40, fill.getWidth());
             assertEquals(40, fill.getArcWidth(), "a circle");
             var pattern = (ImagePattern) fill.getFill();
@@ -173,9 +172,9 @@ public class AvatarTest {
 
     // a picture that outlives its pages, e.g. a static placeholder
     @FxTest
-    public void aSharedPictureKeepsNoAvatar() throws Exception {
+    public void sharedPictureDoesNotKeepTheAvatarAlive() throws Exception {
         var shared = new WritableImage(80, 40);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var avatar = new WeakReference<>(new Avatar("Ada Lovelace", shared));
             for (int i = 0; i < 20 && avatar.get() != null; i++) {
                 System.gc();
@@ -186,8 +185,8 @@ public class AvatarTest {
     }
 
     @FxTest
-    public void readsTheName() {
-        FxTester.runAndWait(() -> {
+    public void accessibleTextIsTheName() {
+        FxTestToolkit.runAndWait(() -> {
             var avatar = new Avatar("Ada Lovelace");
             assertEquals("Ada Lovelace", avatar.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             avatar.setAccessibleText("Ada, online");
@@ -197,10 +196,10 @@ public class AvatarTest {
 
     @FxTest
     public void groupOverlapsAndCountsTheRest() throws Exception {
-        var group = FxTester.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+        var group = FxTestToolkit.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
                 new Avatar("Alan Turing"), new Avatar("Edsger Dijkstra"), new Avatar("Barbara Liskov"), new Avatar("Donald Knuth")));
         show(MobileOs.ANDROID, new StackPane(group));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shown = group.getChildren();
             assertEquals(4, shown.size(), "three and the count");
             assertSame(group.getAvatars().get(2), shown.get(2));
@@ -234,12 +233,12 @@ public class AvatarTest {
     }
 
     private static void show(MobileOs platform, Parent content) throws Exception {
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var themed = new Scene(new MobileRoot(content));
             themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return themed;
         }, 393, 600);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
 }

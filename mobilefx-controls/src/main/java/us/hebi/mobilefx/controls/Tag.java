@@ -7,8 +7,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Tag, an invented control that neither platform ships: a short status label in a tinted box, such as a temperature
- * warning in a device row. Material 3's badge is the dot or count on an icon instead.
+ * Short status label in a tinted box, such as a temperature warning in a device row.
+ * <p>
+ * Neither UIKit nor Compose has a control for this. The badge in Material 3 is something else, which is a dot or a
+ * count on an icon.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -38,7 +40,7 @@ public class Tag extends Label {
     }
 
     /**
-     * The tint, also set as a style class, null for none
+     * The kind sets the tint and is also added as a style class. Null for no tint.
      */
     public final ObjectProperty<Kind> kindProperty() {
         return kind;

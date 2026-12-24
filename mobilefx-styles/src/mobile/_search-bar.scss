@@ -1,9 +1,11 @@
-// SearchBar and its search view: on iOS UISearchBar's capsule of iOS 27 with its round cancel button beside it
-// while the search is active and UISearchController's header over the status bar, on Android Compose Material 3's
-// SearchBar input field and its ExpandedFullScreenSearchBar with the HorizontalDivider under the field. The bar's
-// row moves into the view while the search is active, so its rules hold in both. -color-search-bar-bg is the
-// field's fill, -color-search-view-bg the view's container. The style class floating gives the field in the bar an
-// opaque fill and the elevated card's shadow, for a bar over a map, a video or a picture.
+// SearchBar and the search view. On iOS it is the capsule of UISearchBar in iOS 27, with a round cancel button beside
+// it while the search is active, and the header of UISearchController over the status bar. On Android it is the input
+// field of SearchBar and the ExpandedFullScreenSearchBar of Compose Material 3, with the HorizontalDivider below the
+// field.
+// While the search is active, the row of the bar moves into the search view, so the rules of the row apply to both. On
+// iOS it only moves for the search of a TopAppBar. -color-search-bar-bg is the fill of the field, and
+// -color-search-view-bg is the container of the view. The style class floating adds an opaque fill and the shadow of
+// the elevated card to the field in the bar, for a bar over a map, a video, or a picture.
 @use "type" as *;
 @use "controls";
 @use "utils";
@@ -18,35 +20,36 @@ $padding-x: 8px !default;
 $spacing: 6px !default;
 $icon-size: 24px !default;
 $clear-size: 28px !default;
-// the clear button's target reaches this far into the field's end padding
+// how far the target of the clear button reaches into the end padding of the field
 $clear-overlap: 0 !default;
-// between the app's trailing buttons, whose targets touch, and how far the last one reaches into the end padding
+// the space between the trailing buttons of the app, and how far the last one reaches into the end padding. The targets
+// touch.
 $trailing-spacing: 0 !default;
 $trailing-overlap: 0 !default;
-// UISearchTextField's filled circle in the clear button
+// the filled circle in the clear button of UISearchTextField
 $clear-circle: 17px !default;
-// the field's text and placeholder in the medium weight (_type's medium)
+// whether the text and the placeholder of the field have the medium weight (medium in _type)
 $text-medium: false !default;
 // between the field and the cancel button
 $cancel-gap: 12px !default;
 $cancel-size: 44px !default;
-// above and below the field in the expanded view, below the status bar
+// above and below the field in the expanded view, which starts below the status bar
 $view-padding: 8px 0 8px 0 !default;
 $view-bg: -color-surface-container-highest !default;
 $bar-bg: -color-surface-container-highest !default;
-// UIKit's results controller covers the page, Compose's content lies on the container
+// the results controller of UIKit covers the page, while the content in Compose is on the container
 $results-bg: transparent !default;
 $divider-width: 1px !default;
-// around the bar in the top app bar's row (Android), beside a navigation icon or actions, and below the large
+// around the bar in the row of the top app bar (Android), next to a navigation icon or actions, and below the large
 // title (iOS)
 $bar-padding-y: 0 !default;
 $bar-padding-x: 0 !default;
 $bar-gap: 0 !default;
 $slot-padding: 0 !default;
-// the scopes, UISearchBar's scope bar on iOS and filter chips on Android, neither measured
+// the scopes, the scope bar of UISearchBar on iOS and filter chips on Android, both not measured
 $scopes-padding: 0 !default;
 $scopes-spacing: 8px !default;
-// the floating bar's fill, rim and shadow, null for the field's own fill
+// the fill, rim, and shadow of the floating bar, null for the default fill of the field
 $floating-bg: null !default;
 $floating-outline-width: 0 !default;
 $floating-elevation: none !default;
@@ -58,7 +61,8 @@ $floating-elevation: none !default;
 
 .search-row {
   > .field {
-    // UISearchBar's capsule grows with the text from AX1 (79 pt at AX5, iOS 27 simulator), Compose's field stays
+    // the capsule of UISearchBar grows with the text from AX1 (79 pt at AX5, iOS 27 simulator), and the field in
+    // Compose does not
     @if $ios {
       -fx-min-height: $height;
     } @else {
@@ -70,7 +74,7 @@ $floating-elevation: none !default;
     -fx-background-color: -color-search-bar-bg;
     -fx-background-radius: $radius;
 
-    // the back button's target reaches past the icon's size
+    // the target of the back button is larger than the icon
     > .leading {
       -fx-min-width: $icon-size;
       -fx-pref-width: $icon-size;
@@ -123,7 +127,7 @@ $floating-elevation: none !default;
     }
   }
 
-  // closed until the search is active, on Android always
+  // hidden until the search is active, and always hidden on Android
   > .cancel {
     -fx-min-height: $cancel-size;
     -fx-pref-height: $cancel-size;
@@ -186,7 +190,7 @@ $floating-elevation: none !default;
 }
 
 @if $ios {
-  // the magnifier grows with the text, less than it from AX1, measured on the iOS 27 simulator
+  // the magnifier grows with the text, but less than the text from AX1, measured on the iOS 27 simulator
   .search-row > .field > .leading {
     @include symbol(search);
     @include utils.icon-size($icon-size);
@@ -198,8 +202,8 @@ $floating-elevation: none !default;
     }
   }
 
-  // UISearchTextField's clear button: an x cut out of a filled 17 pt circle in its 20 pt button, measured on the
-  // iPhone 14 Pro, iOS 27. The button grows as the magnifier, measured on the iOS 27 simulator
+  // The clear button of UISearchTextField, an x cut out of a filled 17 pt circle in a 20 pt button, measured on the
+  // iPhone 14 Pro, iOS 27. The button grows like the magnifier, measured on the iOS 27 simulator.
   .search-row > .field > .clear {
     @include symbol(search-clear);
     -fx-min-width: $clear-size;
@@ -225,13 +229,13 @@ $floating-elevation: none !default;
     -fx-opacity: 1;
   }
 
-  // the field narrows with the move, about 200 ms, and the button fades in within about 130 ms, measured on the
-  // iPhone 14 Pro, iOS 27
+  // The field gets narrower within about 200 ms, and the button fades in within about 130 ms, measured on the iPhone 14
+  // Pro, iOS 27.
   .search-row > .cancel {
     transition: -fx-max-width 200ms ease-out, -fx-opacity 130ms ease-out;
   }
 } @else {
-  // Compose's back arrow in place of the magnifying glass while expanded
+  // the back arrow of Compose instead of the magnifier while expanded
   .search-row:expanded > .field > .leading {
     > * {
       visibility: hidden;
@@ -243,7 +247,7 @@ $floating-elevation: none !default;
   }
 }
 
-// only while the row is in the bar, not in the search view
+// only while the row is in the bar and not in the search view
 .search-bar.floating {
   @if $floating-bg {
     -color-search-bar-bg: $floating-bg;

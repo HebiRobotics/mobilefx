@@ -25,14 +25,14 @@ public class MobileBluetoothTest {
     @Test
     public void resultsFromTheNatives() {
         assertEquals(List.of(HEART_RATE, UUID.fromString("12345678-0000-1000-8000-00805f9b34fb"), CUSTOM),
-                ScanResult.uuids("180D,12345678," + CUSTOM.toString().toUpperCase() + ",nonsense,"));
-        assertEquals(List.of(), ScanResult.uuids(""));
+                ScanResult.parseUuids("180D,12345678," + CUSTOM.toString().toUpperCase() + ",nonsense,"));
+        assertEquals(List.of(), ScanResult.parseUuids(""));
 
-        Map<Integer, byte[]> data = ScanResult.manufacturerData(new byte[]{0x4C, 0x00, 2, 0, 7, 8, (byte) 0xFF, (byte) 0xFF, 0, 0, 9});
+        Map<Integer, byte[]> data = ScanResult.parseManufacturerData(new byte[]{0x4C, 0x00, 2, 0, 7, 8, (byte) 0xFF, (byte) 0xFF, 0, 0, 9});
         assertEquals(Set.of(0x004C, 0xFFFF), data.keySet());
         assertArrayEquals(new byte[]{7, 8}, data.get(0x004C));
         assertArrayEquals(new byte[0], data.get(0xFFFF));
-        assertEquals(Map.of(), ScanResult.manufacturerData(new byte[]{0x4C, 0x00, 5, 0, 1}));
+        assertEquals(Map.of(), ScanResult.parseManufacturerData(new byte[]{0x4C, 0x00, 5, 0, 1}));
     }
 
     @Test
@@ -81,7 +81,7 @@ public class MobileBluetoothTest {
         Recorder recorder = new Recorder();
         try (ScanSession session = MobileBluetooth.scan(ScanFilter.ALL, recorder, Runnable::run)) {
             assertFalse(session.isOpen());
-            assertNull(MobileBluetooth.scannedServices());
+            assertNull(MobileBluetooth.getScannedServices());
             MobileBluetooth.deliver(result("a", null));
             assertEquals(List.of(), recorder.results);
             assertEquals(List.of(Reason.UNAVAILABLE), recorder.failures);
@@ -107,16 +107,16 @@ public class MobileBluetoothTest {
 
     @Test
     public void theNativesCodesBecomeReasons() {
-        assertEquals(Reason.UNAVAILABLE, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNSUPPORTED, null).getReason());
-        assertEquals(Reason.NOT_PERMITTED, MobileBluetooth.failure(MobileBluetooth.FAILURE_UNAUTHORIZED, null).getReason());
-        assertEquals(Reason.DISABLED, MobileBluetooth.failure(MobileBluetooth.FAILURE_BLUETOOTH_OFF, null).getReason());
-        MobileServiceException location = MobileBluetooth.failure(MobileBluetooth.FAILURE_LOCATION_OFF, null);
+        assertEquals(Reason.UNAVAILABLE, MobileBluetooth.createException(MobileBluetooth.FAILURE_UNSUPPORTED, null).getReason());
+        assertEquals(Reason.NOT_PERMITTED, MobileBluetooth.createException(MobileBluetooth.FAILURE_UNAUTHORIZED, null).getReason());
+        assertEquals(Reason.DISABLED, MobileBluetooth.createException(MobileBluetooth.FAILURE_BLUETOOTH_OFF, null).getReason());
+        MobileServiceException location = MobileBluetooth.createException(MobileBluetooth.FAILURE_LOCATION_OFF, null);
         assertEquals(Reason.DISABLED, location.getReason());
         assertEquals("the location is switched off", location.getMessage());
-        MobileServiceException failed = MobileBluetooth.failure(MobileBluetooth.FAILURE_FAILED, "GATT status 3");
+        MobileServiceException failed = MobileBluetooth.createException(MobileBluetooth.FAILURE_FAILED, "GATT status 3");
         assertEquals(Reason.FAILED, failed.getReason());
         assertEquals("GATT status 3", failed.getMessage());
-        assertEquals(Reason.FAILED, MobileBluetooth.failure(99, null).getReason());
+        assertEquals(Reason.FAILED, MobileBluetooth.createException(99, null).getReason());
     }
 
     @Test
@@ -143,7 +143,7 @@ public class MobileBluetoothTest {
             first.close();
             second.close();
         }
-        assertNull(MobileBluetooth.scannedServices());
+        assertNull(MobileBluetooth.getScannedServices());
         MobileBluetooth.deliver(result("c", null));
         assertEquals(3, all.results.size());
         assertEquals(List.of(), all.failures);
@@ -152,19 +152,19 @@ public class MobileBluetoothTest {
     @Test
     public void theSystemScanRestartsOnlyForMoreServices() {
         ScanSession heartRate = open(ScanFilter.ALL.withServices(HEART_RATE), new Recorder());
-        assertEquals(Set.of(HEART_RATE), MobileBluetooth.scannedServices());
+        assertEquals(Set.of(HEART_RATE), MobileBluetooth.getScannedServices());
         ScanSession both = open(ScanFilter.ALL.withServices(HEART_RATE, CUSTOM), new Recorder());
-        assertEquals(Set.of(HEART_RATE, CUSTOM), MobileBluetooth.scannedServices());
+        assertEquals(Set.of(HEART_RATE, CUSTOM), MobileBluetooth.getScannedServices());
         both.close();
         ScanSession custom = open(ScanFilter.ALL.withServices(CUSTOM), new Recorder());
-        assertEquals(Set.of(HEART_RATE, CUSTOM), MobileBluetooth.scannedServices());
+        assertEquals(Set.of(HEART_RATE, CUSTOM), MobileBluetooth.getScannedServices());
         ScanSession all = open(ScanFilter.ALL.withNamePrefix("HEBI"), new Recorder());
-        assertEquals(Set.of(), MobileBluetooth.scannedServices());
+        assertEquals(Set.of(), MobileBluetooth.getScannedServices());
         heartRate.close();
         custom.close();
-        assertEquals(Set.of(), MobileBluetooth.scannedServices());
+        assertEquals(Set.of(), MobileBluetooth.getScannedServices());
         all.close();
-        assertNull(MobileBluetooth.scannedServices());
+        assertNull(MobileBluetooth.getScannedServices());
     }
 
     @Test
@@ -179,7 +179,7 @@ public class MobileBluetoothTest {
         MobileBluetooth.fail(MobileBluetooth.FAILURE_LOCATION_OFF, null);
         assertFalse(first.isOpen());
         assertFalse(second.isOpen());
-        assertNull(MobileBluetooth.scannedServices());
+        assertNull(MobileBluetooth.getScannedServices());
         assertEquals(List.of(Reason.DISABLED), one.failures);
         queued.forEach(Runnable::run);
         assertEquals(List.of(Reason.DISABLED), two.failures);
@@ -207,17 +207,17 @@ public class MobileBluetoothTest {
     public void bluetoothSwitchedOffEndsTheScan() {
         Recorder recorder = new Recorder();
         ScanSession session = open(ScanFilter.ALL, recorder);
-        MobileBluetooth.update(AdapterState.UNKNOWN);
-        MobileBluetooth.update(AdapterState.ON);
+        MobileBluetooth.deliverAdapterState(AdapterState.UNKNOWN);
+        MobileBluetooth.deliverAdapterState(AdapterState.ON);
         assertTrue(session.isOpen());
-        MobileBluetooth.update(AdapterState.OFF);
+        MobileBluetooth.deliverAdapterState(AdapterState.OFF);
         assertFalse(session.isOpen());
         assertEquals(List.of(Reason.DISABLED), recorder.failures);
-        assertNull(MobileBluetooth.scannedServices());
+        assertNull(MobileBluetooth.getScannedServices());
 
         Recorder unauthorized = new Recorder();
         open(ScanFilter.ALL, unauthorized);
-        MobileBluetooth.update(AdapterState.UNAUTHORIZED);
+        MobileBluetooth.deliverAdapterState(AdapterState.UNAUTHORIZED);
         assertEquals(List.of(Reason.NOT_PERMITTED), unauthorized.failures);
     }
 
@@ -225,15 +225,15 @@ public class MobileBluetoothTest {
     public void adapterListenersGetTheFirstStateThenEachNewOne() {
         List<AdapterState> states = new ArrayList<>();
         AdapterStateListener listener = states::add;
-        MobileBluetooth.update(AdapterState.ON);
+        MobileBluetooth.deliverAdapterState(AdapterState.ON);
         MobileBluetooth.addAdapterStateListener(listener, Runnable::run);
         try {
             assertEquals(List.of(), states);
-            MobileBluetooth.update(AdapterState.UNKNOWN);
-            MobileBluetooth.update(AdapterState.UNKNOWN);
-            MobileBluetooth.update(AdapterState.ON);
-            MobileBluetooth.update(AdapterState.ON);
-            MobileBluetooth.update(AdapterState.OFF);
+            MobileBluetooth.deliverAdapterState(AdapterState.UNKNOWN);
+            MobileBluetooth.deliverAdapterState(AdapterState.UNKNOWN);
+            MobileBluetooth.deliverAdapterState(AdapterState.ON);
+            MobileBluetooth.deliverAdapterState(AdapterState.ON);
+            MobileBluetooth.deliverAdapterState(AdapterState.OFF);
             assertEquals(List.of(AdapterState.UNKNOWN, AdapterState.ON, AdapterState.OFF), states);
 
             List<AdapterState> later = new ArrayList<>();
@@ -247,12 +247,12 @@ public class MobileBluetoothTest {
         } finally {
             MobileBluetooth.removeAdapterStateListener(listener);
         }
-        MobileBluetooth.update(AdapterState.ON);
+        MobileBluetooth.deliverAdapterState(AdapterState.ON);
         assertEquals(List.of(AdapterState.UNKNOWN, AdapterState.ON, AdapterState.OFF), states);
 
         MobileBluetooth.addAdapterStateListener(listener, Runnable::run);
         try {
-            MobileBluetooth.update(AdapterState.OFF);
+            MobileBluetooth.deliverAdapterState(AdapterState.OFF);
             assertEquals(List.of(AdapterState.UNKNOWN, AdapterState.ON, AdapterState.OFF, AdapterState.OFF), states);
         } finally {
             MobileBluetooth.removeAdapterStateListener(listener);

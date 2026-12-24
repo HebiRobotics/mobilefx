@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * A TargetDataLine of javax.sound whose frames a test queues, for DesktopAudioLine.lines
+ * A TargetDataLine of javax.sound for DesktopAudioLine.lines, which returns the frames that a test queued
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -23,7 +23,7 @@ final class FakeLine {
     }
 
     /**
-     * Queues samples of interleaved frames for the line's reads
+     * Queues samples of interleaved frames for the reads of the line
      */
     synchronized void queue(short... samples) {
         ByteBuffer bytes = ByteBuffer.allocate(samples.length * Short.BYTES).order(ByteOrder.nativeOrder());
@@ -38,16 +38,16 @@ final class FakeLine {
     }
 
     /**
-     * Runs the action once after the line's next read, on the reading thread
+     * Runs the action once after the next read of the line, on the reading thread
      */
     synchronized void afterNextRead(Runnable action) {
         afterRead = action;
     }
 
     /**
-     * @return DesktopAudioLine's opener, which gives this line
+     * @return the opener for DesktopAudioLine, which returns this line
      */
-    DesktopAudioLine.Lines lines() {
+    DesktopAudioLine.LineFactory lines() {
         return format -> (TargetDataLine) Proxy.newProxyInstance(FakeLine.class.getClassLoader(), new Class<?>[]{TargetDataLine.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "open", "start", "close" -> null;

@@ -1,12 +1,13 @@
-# Builds the JVM modules and runs their tests, and checks what the tests do not: the committed CSS, the JavaFX code
-# under the substitutions and the example pom, and it compiles the Dalvik sources of the Android projects that
-# AndroidCheckProjectTest writes. The tests run JavaFX on its Headless platform.
+# Builds the JVM modules and runs their tests, with JavaFX on its Headless platform. It also checks what the tests do
+# not cover: the committed CSS, the JavaFX members that the substitutions replace or alias, the example pom, and the
+# GraalVM version of docker/android. At the end it compiles the Dalvik sources of the Android projects that
+# AndroidCheckProjectTest writes.
 name: verify
 
 on:
   push:
   pull_request:
-  # the tests on macOS and Windows too, only when asked for in a manual run
+  # a manual run can also run the tests on macOS and Windows
   workflow_dispatch:
     inputs:
       macos:
@@ -42,7 +43,8 @@ jobs:
           version: '25.6' # graalvm.version of the root pom
           cache: maven
 
-      # A commit that changes the scss commits the css that mobilefx-styles and the sampler compile from it, new sheets too
+      # A commit that changes scss also has to contain the css that mobilefx-styles and the sampler compile from it,
+      # including new sheets
       - name: CSS
         run: |
           mvn -B -q -pl mobilefx-styles,examples/example-sampler -am generate-resources
@@ -66,7 +68,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: mvn -B -pl mobilefx-styles,examples/example-sampler,examples/example-services -am verify
 
-      # Against the newest platform of the runner image's Android SDK, as in an app's Android image build
+      # Compiles against the newest platform in the Android SDK of the runner, like the Android image build of an app
       - name: Dalvik sources of an app with every metadata entry
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: mobilefx-host/target/android-check/every/android
@@ -87,7 +89,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The tests again on macOS, where the system font and the text engine differ from Linux's
+  # The tests again on macOS, where the system font and the text engine differ from Linux
   test-macos:
     if: ${{ inputs.macos }}
     runs-on: macos-15
@@ -118,7 +120,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The tests again on Windows, with its own system font and text engine
+  # The tests again on Windows, where the system font and the text engine differ from Linux
   test-windows:
     if: ${{ inputs.windows }}
     runs-on: windows-2025

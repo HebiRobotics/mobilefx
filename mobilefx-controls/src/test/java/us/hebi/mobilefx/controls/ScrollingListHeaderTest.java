@@ -8,7 +8,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.controls.ScrollingSkinsTest.cell;
@@ -26,12 +26,12 @@ public class ScrollingListHeaderTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void rowsStartBelowTheHeader() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -44,7 +44,7 @@ public class ScrollingListHeaderTest {
 
     @FxTest
     public void headerCollapsesBeforeTheRows() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -54,28 +54,28 @@ public class ScrollingListHeaderTest {
                 drag(cell(list, 0), 300, 260, root);
                 assertEquals(30, skin(list).getCollapse(), 0.5, platform.toString());
                 assertEquals(before - 30, top(cell(list, 0)), 0.5, platform + " row 0 moved with the header only");
-                assertEquals(0, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(0, flow(list).getScrollOffset(), 0.5, platform.toString());
             }
         });
     }
 
     @FxTest
     public void rowsScrollOnceTheHeaderIsGone() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
                 withHeader(list, root);
                 drag(cell(list, 0), 300, 190, root);
                 assertEquals(52, skin(list).getCollapse(), 0.5, platform.toString());
-                assertEquals(48, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(48, flow(list).getScrollOffset(), 0.5, platform.toString());
             }
         });
     }
 
     @FxTest
     public void rowsGoBackToTheirTopBeforeTheHeaderExpands() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -83,17 +83,17 @@ public class ScrollingListHeaderTest {
                 drag(cell(list, 1), 300, 190, root);
                 drag(cell(list, 1), 300, 340, root);
                 assertEquals(52, skin(list).getCollapse(), 0.5, platform.toString());
-                assertEquals(18, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(18, flow(list).getScrollOffset(), 0.5, platform.toString());
                 drag(cell(list, 1), 300, 340, root);
                 assertEquals(40, skin(list).getCollapse(), 0.5, platform.toString());
-                assertEquals(0, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(0, flow(list).getScrollOffset(), 0.5, platform.toString());
             }
         });
     }
 
     @FxTest
     public void dragOnTheHeaderScrolls() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -106,7 +106,7 @@ public class ScrollingListHeaderTest {
 
     @FxTest
     public void shortListCollapsesItsHeader() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(3);
                 var root = layOut(platform, list);
@@ -119,7 +119,7 @@ public class ScrollingListHeaderTest {
 
     @FxTest
     public void headerFollowsAJumpToARow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -146,7 +146,7 @@ public class ScrollingListHeaderTest {
 
     @FxTest
     public void lastJumpBeforeALayoutCounts() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -171,7 +171,7 @@ public class ScrollingListHeaderTest {
 
     @FxTest
     public void headerReopensOverFewerRows() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 var root = layOut(platform, list);
@@ -200,7 +200,7 @@ public class ScrollingListHeaderTest {
     // rows that overflow by less than the header collapse it only so far
     @FxTest
     public void headerStaysPartlyOpenOverRowsThatNearlyFit() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(50);
                 list.setFixedCellSize(53);
@@ -212,7 +212,7 @@ public class ScrollingListHeaderTest {
                 double most = 52 + 7 * 53 - (list.getHeight() - list.snappedTopInset() - list.snappedBottomInset());
                 assertTrue(most > 0 && most < 52, "room " + most);
                 assertEquals(most, skin(list).getCollapse(), 0.5, platform.toString());
-                assertEquals(0, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(0, flow(list).getScrollOffset(), 0.5, platform.toString());
 
                 list.scrollTo(0);
                 root.layout();
@@ -220,7 +220,7 @@ public class ScrollingListHeaderTest {
                 list.scrollTo(6);
                 root.layout();
                 assertEquals(most, skin(list).getCollapse(), 0.5, platform + " last row");
-                assertEquals(0, flow(list).getScrolled(), 0.5, platform.toString());
+                assertEquals(0, flow(list).getScrollOffset(), 0.5, platform.toString());
             }
         });
     }
@@ -228,7 +228,7 @@ public class ScrollingListHeaderTest {
     // the rubber band moves the header with the rows
     @FxTest
     public void headerFollowsAPullPastTheTopOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var list = list(50);
             var root = layOut(MobileOs.IOS, list);
             var header = withHeader(list, root);
@@ -274,7 +274,7 @@ public class ScrollingListHeaderTest {
     }
 
     private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
-        return skin(list).flow();
+        return skin(list).getFlow();
     }
 
     private static double top(Node node) {

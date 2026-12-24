@@ -3,7 +3,7 @@ package us.hebi.mobilefx.host.internal;
 import javafx.application.Platform;
 
 /**
- * The FX thread check of the native views and the delivery of their native callbacks onto that thread.
+ * Checks that native views are used on the FX thread, and runs their native callbacks on that thread.
  *
  * @author Florian Enner
  * @since 28 Nov 2026
@@ -16,8 +16,11 @@ public final class FxThread {
         }
     }
 
-    /** Runs inline on the FX thread, reporting a throw to its uncaught handler, else posts with runLater */
-    public static void onFx(Runnable deliver) {
+    /**
+     * Runs the callback immediately on the FX thread, otherwise with runLater. An exception goes to the uncaught
+     * exception handler of the thread.
+     */
+    public static void runOnFx(Runnable deliver) {
         if (Platform.isFxApplicationThread()) {
             try {
                 deliver.run();
@@ -29,7 +32,7 @@ public final class FxThread {
         }
     }
 
-    /** Hands the throwable to the current thread's uncaught handler */
+    /** Passes the throwable to the uncaught handler of the current thread */
     public static void reportUncaught(Throwable e) {
         Thread thread = Thread.currentThread();
         thread.getUncaughtExceptionHandler().uncaughtException(thread, e);

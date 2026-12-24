@@ -8,7 +8,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * A future completed on the FX thread, whose get and join throw there before completion instead of waiting forever.
+ * A future that completes on the FX thread. Calling get or join on that thread throws until the future has completed,
+ * because the call would wait forever.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

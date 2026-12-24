@@ -5,7 +5,7 @@
 #import <Foundation/Foundation.h>
 #include "mobile_platform.h"
 
-// An entry point of the image, declared here since the image's header is generated after this file compiles
+// An entry point of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 // Entry point of the image, passed by mobile_location_start
@@ -52,14 +52,14 @@ static void answerRequests(CLAuthorizationStatus status) {
     }
 }
 
-// Negative accuracies, speeds and courses mean unknown
+// Negative accuracies, speeds, and courses mean unknown
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
     CLLocation *fix = locations.lastObject;
     void *thread = fix == nil || fix.horizontalAccuracy < 0 ? NULL : mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    // the wall clock time of the fix on the uptime clock used by CoreMotion's samples
+    // the wall clock time of the fix, converted to the uptime clock that the samples of CoreMotion use
     long long nanos = (long long) ((NSProcessInfo.processInfo.systemUptime + fix.timestamp.timeIntervalSinceNow) * 1e9);
     long long utcMillis = (long long) (fix.timestamp.timeIntervalSince1970 * 1e3);
     BOOL vertical = fix.verticalAccuracy > 0;
@@ -102,7 +102,7 @@ int mobile_location_permission(void) {
 
 // The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on
 // the main thread
-int mobile_location_request(long long request) {
+int mobile_location_request_permission(long long request) {
     CLAuthorizationStatus status = authorizationStatus();
     if (status != kCLAuthorizationStatusNotDetermined) {
         return isGranted(status);

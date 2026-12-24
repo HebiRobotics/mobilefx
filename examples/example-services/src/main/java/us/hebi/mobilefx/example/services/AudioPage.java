@@ -24,14 +24,14 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MobileAudio: asks for the microphone and starts 48 kHz mono on a reader thread. It shows the frames, the peak level,
- * the dropped frames, and the format, and meanwhile records the capture into a WAV or an AAC file. The capture stops
- * when the page leaves the scene.
+ * Shows the calls of {@code MobileAudio} and {@code SoundClip}. Everything stops when the page leaves the scene.
  * <p>
- * SoundClip: loads a WAV and an MP3 from the class path and shows the load times. Each sound can be played once.
- * The WAV can also be played on the left or the right, or eight times at once at rising rates. The MP3 can be
- * played in a loop. The page shows the time taken by the play calls. It also shows 2 s later whether the clips are
- * still playing.
+ * {@code MobileAudio} asks for the microphone and captures 48 kHz mono. A reader thread shows the number of frames, the
+ * peak level, the dropped frames, and the format. The capture can also be recorded into a WAV or an AAC file.
+ * <p>
+ * {@code SoundClip} loads a WAV and an MP3 from the class path and shows the load times. Each sound can be played once.
+ * The WAV can also be played on the left or the right, or eight times at once at rising rates. The MP3 can be played in
+ * a loop. The page shows the time taken by the play calls, and 2 s later whether the clips are still playing.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
@@ -43,7 +43,7 @@ class AudioPage extends VBox {
         super(24);
         Button ask = new Button("Ask for microphone");
         ask.setOnAction(event -> MobileAudio.requestPermission().thenAcceptAsync(
-                status -> say("microphone " + status), Platform::runLater));
+                status -> showResult("microphone " + status), Platform::runLater));
         Button start = new Button("Start 48 kHz");
         start.setOnAction(event -> start());
         Button stop = new Button("Stop");
@@ -56,19 +56,19 @@ class AudioPage extends VBox {
         pause.setOnAction(event -> {
             AudioRecording current = recording;
             if (current == null) {
-                say("not recording");
+                showResult("not recording");
             } else if (current.isPaused()) {
                 current.resume();
                 pause.setText("Pause recording");
-                say("resumed");
+                showResult("resumed");
             } else {
                 current.pause();
                 pause.setText("Resume recording");
-                say("paused");
+                showResult("paused");
             }
         });
 
-        showCapture();
+        updateRecordButtons();
         said.setWrapText(true);
         said.setText((MobileAudio.isAvailable() ? "microphone available" : "microphone not available")
                 + ", permission " + MobileAudio.checkPermission());
@@ -88,7 +88,7 @@ class AudioPage extends VBox {
         loop.setOnAction(event -> loop());
         Button stopSounds = new Button("Stop sounds");
         stopSounds.setOnAction(event -> stopSounds());
-        played.setOnFinished(event -> say("2 s later: wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip)));
+        played.setOnFinished(event -> showResult("2 s later: wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip)));
 
         getChildren().addAll(new FlowPane(12, 12, ask, start, stop, wav, aac, pause, end),
                 new FlowPane(12, 12, load, playWav, playMp3, left, right, overlap, loop, stopSounds), said);
@@ -107,16 +107,16 @@ class AudioPage extends VBox {
             wavClip = SoundClip.load(AudioPage.class.getResource("tone.wav"));
             long loadedWav = System.nanoTime();
             mp3Clip = SoundClip.load(AudioPage.class.getResource("tone.mp3"));
-            say("sounds loaded, wav in " + (loadedWav - start) / 1_000_000 + " ms, mp3 in " + (System.nanoTime() - loadedWav) / 1_000_000 + " ms");
+            showResult("sounds loaded, wav in " + (loadedWav - start) / 1_000_000 + " ms, mp3 in " + (System.nanoTime() - loadedWav) / 1_000_000 + " ms");
         } catch (IOException | MobileServiceException e) {
-            say("sounds not loaded: " + e.getMessage());
+            showResult("sounds not loaded: " + e.getMessage());
         }
     }
 
-    // Each play is a little faster than the one before, to tell overlapping voices apart
+    // each play is a little faster than the one before, so overlapping sounds can be told apart
     private void play(String name, SoundClip clip, int times) {
         if (clip == null) {
-            say("sounds not loaded");
+            showResult("sounds not loaded");
             return;
         }
         long start = System.nanoTime();
@@ -124,28 +124,28 @@ class AudioPage extends VBox {
             clip.play(clip.getVolume(), 0, 1 + 0.1 * i, 0, 0);
         }
         long micros = (System.nanoTime() - start) / 1000;
-        say(times + " " + name + " plays in " + micros + " us, playing " + clip.isPlaying());
+        showResult(times + " " + name + " plays in " + micros + " us, playing " + clip.isPlaying());
         played.playFromStart();
     }
 
     private void playPanned(double pan) {
         if (wavClip == null) {
-            say("sounds not loaded");
+            showResult("sounds not loaded");
             return;
         }
         wavClip.play(wavClip.getVolume(), 0, 1, pan, 0);
-        say("wav with pan " + pan + ", playing " + wavClip.isPlaying());
+        showResult("wav with pan " + pan + ", playing " + wavClip.isPlaying());
     }
 
     private void loop() {
         if (mp3Clip == null) {
-            say("sounds not loaded");
+            showResult("sounds not loaded");
             return;
         }
         mp3Clip.setCycleCount(SoundClip.INDEFINITE);
         mp3Clip.play();
         mp3Clip.setCycleCount(1);
-        say("looping mp3, playing " + mp3Clip.isPlaying());
+        showResult("looping mp3, playing " + mp3Clip.isPlaying());
         played.playFromStart();
     }
 
@@ -156,7 +156,7 @@ class AudioPage extends VBox {
         if (mp3Clip != null) {
             mp3Clip.stop();
         }
-        say("stopped, wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip));
+        showResult("stopped, wav playing " + isPlaying(wavClip) + ", mp3 playing " + isPlaying(mp3Clip));
     }
 
     private void closeSounds() {
@@ -179,12 +179,12 @@ class AudioPage extends VBox {
         stop();
         AudioFormat format = MobileAudio.start(new AudioFormat(48_000, 1));
         if (format == null) {
-            say("microphone not started, permission " + MobileAudio.checkPermission());
+            showResult("microphone not started, permission " + MobileAudio.checkPermission());
             return;
         }
-        say("started " + format);
-        showCapture();
-        MobileAudio.addListener(changed, Platform::runLater);
+        showResult("started " + format);
+        updateRecordButtons();
+        MobileAudio.addFormatListener(changed, Platform::runLater);
         reader = new Thread(this::read, "services-audio");
         reader.setDaemon(true);
         reader.start();
@@ -196,19 +196,19 @@ class AudioPage extends VBox {
             reader.interrupt();
             reader = null;
         }
-        MobileAudio.removeListener(changed);
+        MobileAudio.removeFormatListener(changed);
         MobileAudio.stop();
-        showCapture();
+        updateRecordButtons();
     }
 
-    // Record needs a running capture
-    private void showCapture() {
+    // recording needs a running capture
+    private void updateRecordButtons() {
         boolean stopped = MobileAudio.getFormat() == null;
         wav.setDisable(stopped);
         aac.setDisable(stopped);
     }
 
-    // The reader thread, which shows about every second what came, until the capture stops
+    // Runs on the reader thread until the capture stops. It shows the received samples about once a second.
     private void read() {
         ShortBuffer samples = ShortBuffer.allocate(4800);
         long frames = 0;
@@ -229,7 +229,7 @@ class AudioPage extends VBox {
                 String text = frames + " frames, peak " + peak + ", dropped " + MobileAudio.getDroppedFrames()
                         + ", " + MobileAudio.getFormat() + (recorded == null ? "" : ", " + recorded.getFile().getFileName()
                         + (recorded.isRecording() ? " " : " ended at ") + recorded.getDurationNanos() / 1_000_000 + " ms");
-                Platform.runLater(() -> say(text));
+                Platform.runLater(() -> showResult(text));
                 shown = System.nanoTime();
                 peak = 0;
             }
@@ -240,9 +240,9 @@ class AudioPage extends VBox {
         endRecording();
         try {
             recording = MobileAudio.record(MobilePlatform.getTempDirectory().resolve(name), encoding);
-            say("recording " + recording.getFile());
+            showResult("recording " + recording.getFile());
         } catch (IllegalStateException | MobileServiceException e) {
-            say("not recording: " + e.getMessage());
+            showResult("not recording: " + e.getMessage());
         }
     }
 
@@ -254,14 +254,14 @@ class AudioPage extends VBox {
         recording = null;
         try {
             ended.close();
-            say("recorded " + ended.getDurationNanos() / 1_000_000 + " ms, " + size(ended.getFile()) + " bytes, dropped "
+            showResult("recorded " + ended.getDurationNanos() / 1_000_000 + " ms, " + getSize(ended.getFile()) + " bytes, dropped "
                     + ended.getDroppedFrames() + ", " + ended.getFile());
         } catch (MobileServiceException e) {
-            say("recording failed: " + e.getMessage());
+            showResult("recording failed: " + e.getMessage());
         }
     }
 
-    private static long size(Path file) {
+    private static long getSize(Path file) {
         try {
             return Files.size(file);
         } catch (IOException e) {
@@ -269,7 +269,7 @@ class AudioPage extends VBox {
         }
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }
@@ -278,8 +278,8 @@ class AudioPage extends VBox {
     private final Button wav = new Button("Record WAV");
     private final Button aac = new Button("Record AAC");
     private final FormatListener changed = format -> {
-        say("the system changed the capture to " + format);
-        showCapture();
+        showResult("the system changed the capture to " + format);
+        updateRecordButtons();
     };
     private final PauseTransition played = new PauseTransition(Duration.seconds(2));
     private SoundClip wavClip;

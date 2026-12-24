@@ -7,7 +7,8 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The 24-hour clock from the format locale's hour cycle, which the hosts set, else from its short time
+ * The 24-hour clock follows the hour cycle in the format locale, which the hosts set. Without an hour cycle it follows
+ * the short time format of the locale.
  *
  * @author Florian Enner
  * @since 26 Oct 2026

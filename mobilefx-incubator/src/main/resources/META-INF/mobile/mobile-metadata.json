@@ -77,7 +77,7 @@
       "name": "notifications-exact",
       "condition": {
         "methodReached": [
-          "us.hebi.mobile.incubator.notifications.LocalNotification$Builder#exact",
+          "us.hebi.mobile.incubator.notifications.LocalNotification$Builder#setExact",
           "us.hebi.mobile.incubator.notifications.MobileNotifications#canScheduleExact",
           "us.hebi.mobile.incubator.notifications.MobileNotifications#openExactAlarmSettings"
         ]

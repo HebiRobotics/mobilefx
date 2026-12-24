@@ -18,7 +18,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -27,8 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The overflow menu of a top app bar: a button after the actions and before the FAB's action on iOS while it has
- * items, Material's vertical dots on Android and SF Symbols' ellipsis on iOS, with each platform's words
+ * The overflow menu of a top app bar. Its button shows while there are items, after the actions and on iOS before the
+ * action of the FAB. Android has Material's vertical dots and iOS the ellipsis of SF Symbols, each with the words of
+ * the platform.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -37,12 +38,12 @@ public class TopAppBarOverflowTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void noButtonWithoutItems() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = page();
             var search = new IconButton(Icons.SEARCH, () -> {
             });
@@ -54,7 +55,7 @@ public class TopAppBarOverflowTest {
 
     @FxTest
     public void lastBeforeTheFabActionOnIos() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = page();
             page.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
@@ -64,7 +65,7 @@ public class TopAppBarOverflowTest {
             bar.getActions().setAll(search);
             shell(page, MobileOs.IOS);
             var actions = actions(page);
-            var fab = page.getFab().toolbarButton();
+            var fab = page.getFab().getToolbarButton();
             assertEquals(List.of(search, fab), shown(actions));
 
             bar.getOverflowItems().addAll(new MenuItem("Export"), new CheckMenuItem("Camera"));
@@ -73,7 +74,7 @@ public class TopAppBarOverflowTest {
             assertTrue(overflow.getStyleClass().contains("button-icon"));
             assertEquals(List.of(search, overflow, fab), shown(actions));
 
-            // the page's own actions keep it in its place
+            // when the page sets new actions, the overflow button keeps its place
             var refresh = new IconButton(Icons.REFRESH, () -> {
             });
             bar.getActions().setAll(search, refresh);
@@ -86,9 +87,9 @@ public class TopAppBarOverflowTest {
 
     @FxTest
     public void iconAndWordsFollowThePlatform() {
-        var platform = FxTester.runAndWait(MobileTheme::getPlatform);
+        var platform = FxTestToolkit.runAndWait(MobileTheme::getPlatform);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 var page = page();
                 page.getTopAppBar().getOverflowItems().add(new MenuItem("Export"));
@@ -102,13 +103,13 @@ public class TopAppBarOverflowTest {
                 assertEquals("More", overflow.getAccessibleText());
             });
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
         }
     }
 
     @FxTest
     public void itemsReachTheMenu() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = page();
             var bar = page.getTopAppBar();
             var export = new MenuItem("Export");
@@ -130,7 +131,7 @@ public class TopAppBarOverflowTest {
     // the title keeps 96 px, the overflow button takes the place of a 48 px action
     @FxTest
     public void narrowBarOverflowsTheLastActions() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -164,7 +165,8 @@ public class TopAppBarOverflowTest {
             resize(bar, fits);
             assertEquals(List.of(search, refresh, edit, calendar), shown(actions), "back when wide");
 
-            // with a button for the items already, only the last action goes, ahead of the items
+            // The items already need the overflow button here, so only the last action has to go. It is listed before
+            // the items.
             var export = new MenuItem("Export");
             bar.getOverflowItems().add(export);
             resize(bar, fits);
@@ -175,10 +177,10 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // the FAB's iOS twin takes room only where it shows
+    // on iOS the FAB is an action in the bar, which takes room only where it shows
     @FxTest
     public void hiddenFabActionTakesNoRoom() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -201,7 +203,7 @@ public class TopAppBarOverflowTest {
 
     @FxTest
     public void maxActions() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -224,7 +226,7 @@ public class TopAppBarOverflowTest {
 
     @FxTest
     public void togglesFollowTheirCheckItems() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var taps = new AtomicInteger();
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
             favorite.setToggleable(true);
@@ -255,10 +257,11 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // a bound toggle stays the model's, its check item shows it and fires the action, as a tap on the button does
+    // A bound toggle is controlled by the model. Its check item shows the value and fires the action, like a tap on the
+    // button does.
     @FxTest
     public void boundToggleFiresFromItsCheckItem() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var taps = new AtomicInteger();
             var model = new SimpleBooleanProperty(true);
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
@@ -283,7 +286,7 @@ public class TopAppBarOverflowTest {
 
     @FxTest
     public void nodesWithoutAMenuItemStay() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var clock = new Label("12:00");
             var search = new IconButton(Icons.SEARCH, () -> {
             });
@@ -304,7 +307,7 @@ public class TopAppBarOverflowTest {
     // a pinned action keeps its place, the overflow takes the ones before it
     @FxTest
     public void pinnedActionsStay() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -334,11 +337,11 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    // A bar that narrows overflows in the frame of the resize, with its styled overflow button. The bar holds its
-    // buttons from the change of its actions on, and the layout only shows and hides them.
+    // A bar that gets narrower overflows in the frame of the resize, with a styled overflow button. The bar adds its
+    // buttons when the actions change, and the layout only shows and hides them.
     @FxTest
     public void overflowsInTheFrameOfAResize() throws Exception {
-        var page = FxTester.runAndWait(() -> {
+        var page = FxTestToolkit.runAndWait(() -> {
             var created = page();
             created.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
@@ -347,17 +350,17 @@ public class TopAppBarOverflowTest {
             }));
             return created;
         });
-        var scene = FxTester.showScene(() -> {
+        var scene = FxTestToolkit.showScene(() -> {
             var shell = new Shell();
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell), 393, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 700);
-        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
-        FxTester.waitForEvents();
-        var actions = FxTester.runAndWait(() -> actions(page));
-        assertNull(FxTester.runAndWait(() -> shown(actions).stream().filter(node -> node instanceof MenuButton).findFirst().orElse(null)));
+        FxTestToolkit.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxTestToolkit.waitForEvents();
+        var actions = FxTestToolkit.runAndWait(() -> actions(page));
+        assertNull(FxTestToolkit.runAndWait(() -> shown(actions).stream().filter(node -> node instanceof MenuButton).findFirst().orElse(null)));
         var frames = new CopyOnWriteArrayList<String>();
         var changes = new CopyOnWriteArrayList<String>();
         boolean[] pulsing = {false};
@@ -371,19 +374,19 @@ public class TopAppBarOverflowTest {
                 changes.add(change.toString());
             }
         };
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             scene.addPreLayoutPulseListener(before);
             scene.addPostLayoutPulseListener(after);
             actions.getChildrenUnmodifiable().addListener(changed);
             scene.getWindow().setWidth(280);
         });
-        FxTester.waitOut(Duration.millis(500));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(Duration.millis(500));
+        FxTestToolkit.runAndWait(() -> {
             scene.removePreLayoutPulseListener(before);
             scene.removePostLayoutPulseListener(after);
             actions.getChildrenUnmodifiable().removeListener(changed);
         });
-        var settled = FxTester.runAndWait(() -> drawn(actions));
+        var settled = FxTestToolkit.runAndWait(() -> drawn(actions));
         assertTrue(settled.contains("overflow"), settled);
         assertEquals(settled, frames.getFirst(), "first frame");
         assertEquals(List.of(), changes, "no child added or removed in the CSS or layout pass");
@@ -395,7 +398,7 @@ public class TopAppBarOverflowTest {
         for (Node node : shown(actions)) {
             var button = (Region) node;
             drawn.append(button.getStyleClass()).append(' ').append(button.getPadding()).append(' ')
-                    .append(Nodes.sceneBounds(button)).append('\n');
+                    .append(Nodes.getSceneBounds(button)).append('\n');
         }
         return drawn.toString();
     }

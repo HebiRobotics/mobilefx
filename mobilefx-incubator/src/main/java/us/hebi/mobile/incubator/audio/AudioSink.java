@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.ShortBuffer;
 
 /**
- * The file a recording's thread writes its frames into, opened on the thread that called record
+ * The file that the thread of a recording writes the frames into. It is opened on the thread that called record.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -12,7 +12,7 @@ import java.nio.ShortBuffer;
 interface AudioSink {
 
     /**
-     * Writes the frames between the buffer's position and limit and moves the position past them
+     * Writes the frames between the position and the limit of the buffer, and moves the position past them
      */
     void write(ShortBuffer frames) throws IOException;
 

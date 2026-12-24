@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hands MobilePush the messages and new tokens of Firebase Cloud Messaging, which starts the app's process for it.
-     Firebase gets no token on its own until the first register, which turns the refresh on -->
+<!-- The service passes the messages and new tokens of Firebase Cloud Messaging to MobilePush. Firebase starts the
+     process of the app for this if needed. The automatic token refresh is off until the first register turns it on -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <service android:name="us.hebi.mobile.notifications.android.DalvikPushService"

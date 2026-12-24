@@ -17,8 +17,9 @@
 
     <properties>
         <app.name>Services</app.name>
-        <!-- The Push page's Firebase project on Android, from the project's google-services.json: mobilesdk_app_id,
-             current_key, project_id and project_number. Without them the page's Register fails -->
+        <!-- The Firebase project for the Push page on Android. The values are in the google-services.json of the
+             project: mobilesdk_app_id, current_key, project_id, and project_number. Without them, Register on the page
+             fails. -->
         <push.firebase.applicationId/>
         <push.firebase.apiKey/>
         <push.firebase.projectId/>
@@ -47,7 +48,7 @@
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-media</artifactId>
         </dependency>
-        <!-- source retention, generates the resource metadata for the sounds of the Audio page at compile time -->
+        <!-- Only needed at compile time, when it generates the resource metadata for the sounds of the Audio page -->
         <dependency>
             <groupId>us.hebi.graalvm</groupId>
             <artifactId>reachability-annotations</artifactId>
@@ -62,7 +63,7 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <mainClass>us.hebi.mobilefx.example.services.ServicesApp</mainClass>
-                    <!-- the Browser page's sign-in on Android browsers without an Auth Tab -->
+                    <!-- for the sign-in on the Browser page, with Android browsers that have no Auth Tab -->
                     <buildArgs combine.children="append">
                         <buildArg>-Dmobile.browser.callbackScheme=us.hebi.services.signin</buildArg>
                         <buildArg>-Dmobile.push.firebase.applicationId=${push.firebase.applicationId}</buildArg>

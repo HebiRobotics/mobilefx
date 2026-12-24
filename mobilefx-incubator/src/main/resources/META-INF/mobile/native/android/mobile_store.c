@@ -1,5 +1,5 @@
-// Android natives of MobileStore, linked into the image. The store page is handled in Dalvik (DalvikStore in the dalvik
-// directory). The review prompt is Play In-App Review (DalvikStoreReview), which reports on Android's main thread.
+// Android natives of MobileStore, linked into the image. The store page is handled in Dalvik (DalvikStore.java). The
+// review prompt uses Play In-App Review (DalvikStoreReview.java), which reports on the main thread.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -29,7 +29,7 @@ void mobile_store_open_listing(void) {
             mobile_platform_context());
 }
 
-// Called by MobileStore.requestReview. 0 without Dalvik, otherwise the upcall follows
+// Called by MobileStore.requestReview. Returns 0 if the system was not asked. Otherwise the upcall follows
 int mobile_store_request_review(long long request, OnReviewed reviewedUpcall) {
     onReviewed = reviewedUpcall;
     int attached;
@@ -44,7 +44,7 @@ int mobile_store_request_review(long long request, OnReviewed reviewedUpcall) {
     return asked;
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. A NULL error means the request was handled
+// Called by Dalvik on the main thread, so env belongs to Dalvik. A NULL error means that the request was handled
 JNIEXPORT void JNICALL Java_us_hebi_mobile_store_android_DalvikStoreReview_nativeReviewed(
         JNIEnv *env, jclass type, jlong request, jstring error) {
     void *thread = mobile_platform_thread();

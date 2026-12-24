@@ -15,15 +15,15 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * CSS metadata for the styleable properties of controls and skins. A skin's property is null once the control
- * has another skin.
+ * Creates the CSS metadata for the styleable properties of controls and skins. The property of a skin is null once the
+ * control has a different skin.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
  */
 final class Css {
 
-    static <S extends Styleable> CssMetaData<S, Number> size(String name, double initial,
+    static <S extends Styleable> CssMetaData<S, Number> createSize(String name, double initial,
             Function<S, StyleableDoubleProperty> property) {
         return new CssMetaData<>(name, StyleConverter.getSizeConverter(), initial) {
             @Override
@@ -35,12 +35,12 @@ final class Css {
             @Override
             public StyleableProperty<Number> getStyleableProperty(S styleable) {
                 var value = property.apply(styleable);
-                return value != null ? value : Skins.detached(this);
+                return value != null ? value : Skins.createDetachedProperty(this);
             }
         };
     }
 
-    static <S extends Styleable> CssMetaData<S, Boolean> bool(String name, boolean initial,
+    static <S extends Styleable> CssMetaData<S, Boolean> createBoolean(String name, boolean initial,
             Function<S, StyleableBooleanProperty> property) {
         return new CssMetaData<>(name, StyleConverter.getBooleanConverter(), initial) {
             @Override
@@ -52,12 +52,12 @@ final class Css {
             @Override
             public StyleableProperty<Boolean> getStyleableProperty(S styleable) {
                 var value = property.apply(styleable);
-                return value != null ? value : Skins.detached(this);
+                return value != null ? value : Skins.createDetachedProperty(this);
             }
         };
     }
 
-    static <S extends Styleable, E extends Enum<E>> CssMetaData<S, E> enumeration(String name, Class<E> type, E initial,
+    static <S extends Styleable, E extends Enum<E>> CssMetaData<S, E> createEnum(String name, Class<E> type, E initial,
             boolean inherits, Function<S, StyleableObjectProperty<E>> property) {
         return new CssMetaData<>(name, StyleConverter.getEnumConverter(type), initial, inherits) {
             @Override
@@ -69,13 +69,13 @@ final class Css {
             @Override
             public StyleableProperty<E> getStyleableProperty(S styleable) {
                 var value = property.apply(styleable);
-                return value != null ? value : Skins.detached(this);
+                return value != null ? value : Skins.createDetachedProperty(this);
             }
         };
     }
 
     /**
-     * @return the base's metadata followed by its own, unmodifiable
+     * @return an unmodifiable list with the metadata of the base class followed by the additional metadata
      */
     @SafeVarargs
     static List<CssMetaData<? extends Styleable, ?>> merge(List<CssMetaData<? extends Styleable, ?>> base,

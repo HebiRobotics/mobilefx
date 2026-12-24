@@ -8,7 +8,7 @@ import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
@@ -26,7 +26,7 @@ public class PngWriterTest {
 
     @FxTest
     public void pixelsReadBack() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             int width = 7, height = 5;
             var image = new WritableImage(width, height);
             var writer = image.getPixelWriter();
@@ -57,7 +57,7 @@ public class PngWriterTest {
 
     @FxTest
     public void opaquePixelsReadBackAsRgb() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var image = new WritableImage(3, 2);
             for (int i = 0; i < 6; i++) {
                 image.getPixelWriter().setArgb(i % 3, i / 3, 0xFF000000 | 0x2A0000 * i | 0x0033 * i);
@@ -74,7 +74,7 @@ public class PngWriterTest {
 
     @FxTest
     public void transparentPixelReadsBackAsRgba() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var image = new WritableImage(3, 2);
             for (int i = 0; i < 6; i++) {
                 image.getPixelWriter().setArgb(i % 3, i / 3, 0xFF000000 | 0x2A0000 * i | 0x0033 * i);
@@ -98,7 +98,7 @@ public class PngWriterTest {
     private static void assertSnapshotSaves(int width, int height) throws Exception {
         var file = Path.of("target", "png-writer", width + "x" + height + ".png");
         Files.deleteIfExists(file);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var region = new Region();
             region.setPrefSize(width, height);
             region.setBackground(Background.fill(Color.web("#E96E38")));

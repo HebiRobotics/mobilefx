@@ -19,7 +19,7 @@ final class PercentileAxis extends DefaultNumericAxis {
         setForceZeroInRange(false);
         setAutoUnitScaling(false);
         setOverlapPolicy(AxisLabelOverlapPolicy.SKIP_ALT);
-        setTickLabelFormatter(ChartsPage.labels(x -> formatPercentile(fromAxisX(x))));
+        setTickLabelFormatter(ChartsPage.createLabelFormatter(x -> formatPercentile(fromAxisX(x))));
     }
 
     static double toAxisX(double percentile) {

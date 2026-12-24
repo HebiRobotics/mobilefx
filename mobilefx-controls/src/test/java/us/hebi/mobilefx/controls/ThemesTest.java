@@ -23,7 +23,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -39,9 +39,9 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The compiled themes as JavaFX reads them: no parse errors, the dark tokens under a top level
- * prefers-color-scheme that a live change of the scene's color scheme applies from the
- * user-agent stylesheet, every looked-up color resolves, and both name a skin for the same selectors
+ * The compiled themes as JavaFX reads them. There are no parse errors, every looked-up color resolves, and both themes
+ * set a skin for the same selectors. The dark tokens are under a top level prefers-color-scheme in the user-agent
+ * stylesheet, which also applies when the color scheme of the scene changes live.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -50,13 +50,13 @@ public class ThemesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void parsesWithoutErrors() throws Exception {
         for (String name : THEMES) {
-            var errors = FxTester.runAndWait(() -> {
+            var errors = FxTestToolkit.runAndWait(() -> {
                 CssParser.errorsProperty().clear();
                 var url = Objects.requireNonNull(ThemesTest.class.getResource(PATH + name), name);
                 var stylesheet = new CssParser().parse(url);
@@ -74,7 +74,8 @@ public class ThemesTest {
         }
     }
 
-    // CSS never resets a control's skin, so a switch of the platform keeps a skin that only the other theme names
+    // CSS never resets the skin of a control, so a skin that only one theme sets would stay after a switch of the
+    // platform
     @FxTest
     public void bothThemesNameTheSkins() throws Exception {
         var skinned = new ArrayList<Set<String>>();
@@ -90,8 +91,8 @@ public class ThemesTest {
         assertEquals(skinned.get(0), skinned.get(1));
     }
 
-    // an app's stylesheet reads the same tokens on both platforms, a token of one theme only is a lookup warning on the
-    // other, and only the root's reach every node
+    // The stylesheet of an app reads the same tokens on both platforms, and a token of only one theme is a lookup
+    // warning on the other. Only the tokens of the root reach every node.
     @FxTest
     public void bothThemesDeclareTheSameTokens() throws Exception {
         var declared = new ArrayList<Set<String>>();
@@ -110,9 +111,9 @@ public class ThemesTest {
         iosOnly.removeAll(declared.get(1));
         var androidOnly = new TreeSet<>(declared.get(1));
         androidOnly.removeAll(declared.get(0));
-        // UIKit's disabled colors that Material has no role for, a disabled cell's secondary text and text field, and its
-        // highlighted colors, where Material lays its state layer over the control's own. Also the ring of the selection
-        // mark in a list row, which Material draws as a check box
+        // Disabled colors of UIKit without a role in Material (the secondary text and the text field of a disabled
+        // cell), and highlighted colors where Material draws a state layer over the color of the control. Also the ring
+        // of the selection mark in a list row, which Material draws as a check box.
         assertEquals(Set.of("-color-content-disabled-variant", "-color-text-field-disabled", "-color-text-field-border-disabled",
                 "-color-button-gray-fill-pressed", "-color-button-gray-fg-pressed", "-color-button-primary-pressed",
                 "-color-button-on-primary-pressed", "-color-button-primary-container-pressed",
@@ -121,8 +122,9 @@ public class ThemesTest {
                 "-color-alert-field-bg-pressed", "-color-segment-fg-pressed", "-color-list-item-mark",
                 "-color-calendar-today", "-color-calendar-day-pressed"),
                 iosOnly, "only in ios.css");
-        // the navigation bar's label and the selected tonal icon toggle in M3's secondary, the chat composer's tertiary roles
-        // and Compose's disabled colors that UIKit has no twin for, which iOS does not read
+        // The secondary colors of M3 for the label of the navigation bar and the selected tonal icon toggle, the
+        // tertiary roles of the chat composer, and disabled colors of Compose without a counterpart in UIKit. iOS does
+        // not read them.
         assertEquals(Set.of("-color-on-secondary", "-color-secondary", "-color-selection-control-inside", "-color-tab-label-selected",
                 "-color-tertiary", "-color-on-tertiary", "-color-tertiary-container", "-color-on-tertiary-container",
                 "-color-container-disabled", "-color-content-disabled-opaque",
@@ -138,21 +140,21 @@ public class ThemesTest {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var label = new Label("plain");
-            var scene = FxTester.showScene(() -> {
+            var scene = FxTestToolkit.showScene(() -> {
                 var root = new VBox(label);
                 var created = new Scene(root);
                 created.setUserAgentStylesheet(url);
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 200);
-            FxTester.waitForEvents();
-            var light = FxTester.runAndWait(() -> textFill(label));
-            var lightRoot = FxTester.runAndWait(() -> rootFill(scene));
+            FxTestToolkit.waitForEvents();
+            var light = FxTestToolkit.runAndWait(() -> textFill(label));
+            var lightRoot = FxTestToolkit.runAndWait(() -> rootFill(scene));
 
-            FxTester.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
-            FxTester.waitForEvents();
-            var dark = FxTester.runAndWait(() -> textFill(label));
-            var darkRoot = FxTester.runAndWait(() -> rootFill(scene));
+            FxTestToolkit.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
+            FxTestToolkit.waitForEvents();
+            var dark = FxTestToolkit.runAndWait(() -> textFill(label));
+            var darkRoot = FxTestToolkit.runAndWait(() -> rootFill(scene));
 
             assertTrue(brightness(light) < 0.5, name + " light text " + light);
             assertTrue(brightness(dark) > 0.5, name + " dark text " + dark);
@@ -185,7 +187,7 @@ public class ThemesTest {
             for (String name : THEMES) {
                 for (var scheme : ColorScheme.values()) {
                     var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
-                    FxTester.showScene(() -> {
+                    FxTestToolkit.showScene(() -> {
                         var combo = new ComboBox<String>();
                         combo.getItems().addAll("a", "b");
                         var list = new ListView<String>();
@@ -196,7 +198,7 @@ public class ThemesTest {
                         scene.getPreferences().setColorScheme(scheme);
                         return scene;
                     }, 400, 600);
-                    FxTester.waitForEvents();
+                    FxTestToolkit.waitForEvents();
                 }
             }
         } finally {
@@ -211,22 +213,22 @@ public class ThemesTest {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var toggle = new ToggleButton("switch");
             toggle.getStyleClass().add("switch");
-            FxTester.showScene(() -> {
+            FxTestToolkit.showScene(() -> {
                 var created = new Scene(new VBox(new ScrollPane(new VBox(toggle))));
                 created.setUserAgentStylesheet(url);
                 return created;
             }, 300, 200);
-            FxTester.waitForEvents();
-            var expected = name.equals("ios.css") ? Motion.Scheme.IOS : Motion.Scheme.ANDROID;
-            assertEquals(expected, FxTester.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+            FxTestToolkit.waitForEvents();
+            var expected = name.equals("ios.css") ? Motion.Style.IOS : Motion.Style.ANDROID;
+            assertEquals(expected, FxTestToolkit.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
         }
     }
 
-    // an icon above the text stays inside the button's capsule, a plain button keeps the target's height
+    // an icon above the text stays inside the capsule of the button, and a plain button keeps the height of the target
     @FxTest
     public void buttonCapsuleHoldsContentDisplayTop() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var icon = new Region();
                 icon.setPrefSize(24, 24);
                 var stacked = new Button("Scan", icon);
@@ -253,7 +255,7 @@ public class ThemesTest {
     @FxTest
     public void onPrimaryReachesPrimaryFillsOnly() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var accent = new Button("Save");
                 accent.setDefaultButton(true);
                 var destructive = new Button("Delete");
@@ -268,11 +270,12 @@ public class ThemesTest {
         }
     }
 
-    // a destructive button is filled in the error color, a dialog's destructive action keeps the dialog's button
+    // a destructive button is filled in the error color, but a destructive action in a dialog keeps the look of the
+    // dialog buttons
     @FxTest
     public void destructiveFillsButtonsOutsideDialogs() {
         for (String name : THEMES) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var destructive = new Button("Delete");
                 destructive.getStyleClass().add(Styles.DESTRUCTIVE);
                 var dialog = new DialogPane();

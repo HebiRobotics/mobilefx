@@ -1,8 +1,10 @@
-// TimePickerDialog, Compose Material 3's TimePickerDialog with its TimePicker and TimeInput on a phone, one set of
-// rules for both platforms on the SceneDialog's card, from TimePickerTokens and TimeInputTokens (v0_210) and the
-// sizes in TimePicker.kt and TimePickerDialog.kt (androidx-main of 2026-10-16), not measured. The AM/PM toggle is
-// the updated one of isUpdatedTimepickerToggleEnabled: two buttons 4 dp apart, the selected one bold in a 12 dp corner.
-// $skin is the TimePicker's own (Android's field that opens the dialog), $field-* that field's outlined box.
+// TimePickerDialog looks like the TimePickerDialog of Compose Material 3 on a phone, with TimePicker and TimeInput.
+// Both platforms use the same rules on the card of the SceneDialog. The values are from TimePickerTokens and
+// TimeInputTokens (v0_210), and from the sizes in TimePicker.kt and TimePickerDialog.kt (androidx-main of 2026-10-16),
+// not measured. The AM/PM toggle is the updated one of isUpdatedTimepickerToggleEnabled: two buttons 4 dp apart, and
+// the selected one is bold with 12 dp corners.
+// $skin is the skin of the TimePicker control. On Android that is a field that opens the dialog, and $field-* is the
+// outlined box of this field.
 @use "sass:math";
 @use "type" as *;
 @use "platform";
@@ -13,10 +15,11 @@ $field-height: 56px !default;
 $field-radius: 4px !default;
 $field-padding: 0 12px 0 16px !default;
 $field-icon-gap: 16px !default;
-// the title 24 dp from the card's top and start, 20 dp above the content, the buttons' row 24 dp from the bottom
+// the title is 24 dp from the top and the start of the card and 20 dp above the content, the button row is 24 dp from
+// the bottom
 $padding: 24px !default;
 $title-gap: 20px !default;
-// the IconButton of the mode and the actions' spacedBy(8.dp)
+// the IconButton that switches the mode, and the spacedBy(8.dp) of the actions
 $mode-size: 48px !default;
 $mode-gap: 8px !default;
 $selector-width: 96px !default;
@@ -27,9 +30,9 @@ $period-width: 52px !default;
 $period-gap: 4px !default;
 $period-padding: 4px !default;
 $period-radius: 12px !default;
-// PeriodTogglePaddingSmall either side of the label, which shrinks to fit
+// PeriodTogglePaddingSmall on both sides of the label, which shrinks to fit
 $period-label-padding: 4px !default;
-// the selected hour, minute and period
+// the selected hour, minute, or period
 $selected-bg: -color-primary-container !default;
 $on-selected: -color-on-primary-container !default;
 // the unselected period
@@ -48,10 +51,10 @@ $time-field-focus-width: 2px !default;
 // SupportLabelTop above two lines of Body Small
 $support-padding: 7px 0 0 0 !default;
 $support-height: 39px !default;
-// TimePickerLayoutType.Horizontal (TimePickerCustomLayout's landscape): the content 16 dp from the top, 4 dp above the
-// buttons' row and that 8 dp from the bottom, the title at 24 dp, ClockDisplayBottomMargin between the column and
-// the dial, the horizontal toggle 16 dp under the selectors (VibrantPeriodToggleLargePadding, also in the standard
-// layout), and the dial's ClockDialMidContainerSize and ClockDialMinContainerSize on a lower screen
+// TimePickerLayoutType.Horizontal (TimePickerCustomLayout in landscape). The content is 16 dp from the top and 4 dp
+// above the button row, which is 8 dp from the bottom. The title is at 24 dp. ClockDisplayBottomMargin is between the
+// column and the dial. The horizontal toggle is 16 dp below the selectors (VibrantPeriodToggleLargePadding, also in the
+// standard layout). On a lower screen the dial uses ClockDialMidContainerSize and ClockDialMinContainerSize.
 $horizontal-padding: 16px 0 8px 0 !default;
 $horizontal-actions-gap: 4px !default;
 $horizontal-title-top: 8px !default;
@@ -68,7 +71,8 @@ $dial-min-size: 200px !default;
   }
 }
 
-// Compose's read-only OutlinedTextField with the schedule icon at its end, at least TextFieldDefaults.MinWidth
+// the read-only OutlinedTextField of Compose with the schedule icon at the end, at least TextFieldDefaults.MinWidth
+// wide
 .time-picker > .field {
   -fx-min-width: $field-min-width;
   -fx-min-height: $field-height;
@@ -89,8 +93,8 @@ $dial-min-size: 200px !default;
   }
 }
 
-// Compose's disabled OutlinedTextField (androidx-main 0fdef378, TextFieldDefaults.kt:1535-1612): the outline in
-// onSurface at 0.12, the text and the icon at 0.38
+// A disabled OutlinedTextField in Compose (androidx-main 0fdef378, TextFieldDefaults.kt:1535-1612): the outline is
+// onSurface at 0.12, and the text and the icon are at 0.38.
 @if not platform.$ios {
   .time-picker:disabled > .field {
     -fx-background-color: -color-container-disabled, -color-list-cell;
@@ -113,7 +117,7 @@ $dial-min-size: 200px !default;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
   -color-time-period-bg: $period-bg;
-  // as wide as its content, which differs between the clocks and the modes
+  // as wide as the content, which has a different width for each clock and mode
   -fx-min-width: -1;
   -fx-pref-width: -1;
   -fx-max-width: -1;
@@ -301,7 +305,7 @@ $dial-min-size: 200px !default;
     }
   }
 
-  // the mode's button lies at the row's start (TimePickerDialog), the buttons begin 8 dp after it
+  // the button for the mode is at the start of the row (TimePickerDialog), and the other buttons begin 8 dp after it
   > .button-bar {
     -fx-padding: 0 0 0 $padding;
 
@@ -311,7 +315,8 @@ $dial-min-size: 200px !default;
   }
 }
 
-// the title and the selectors over the AM/PM toggle in a column beside the dial, on a screen wider than tall
+// on a screen that is wider than tall, the title and the selectors are above the AM/PM toggle in a column beside the
+// dial
 .scene-dialog.time-picker-dialog:horizontal > .dialog-pane {
   -fx-padding: $horizontal-padding;
 
@@ -366,8 +371,8 @@ $dial-min-size: 200px !default;
   -fx-pref-height: $dial-min-size;
 }
 
-// a pressed hour, minute or period on iOS as a pressed gray button, a selected one as a pressed tinted button, which
-// it sits on. Not measured, since iOS has no such dialog
+// On iOS a pressed hour, minute, or period looks like a pressed gray button, and a selected one looks like a pressed
+// tinted button. Not measured, because iOS has no such dialog.
 @if platform.$ios {
   .scene-dialog.time-picker-dialog > .dialog-pane {
     .selector:armed, .period > .half:armed {

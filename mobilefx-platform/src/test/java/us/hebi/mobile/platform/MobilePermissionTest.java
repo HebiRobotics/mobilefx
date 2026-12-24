@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requests through a service's callbacks, and Android's permissions off Android
+ * Requests through the callbacks of a service, and Android permissions on other platforms
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -36,18 +36,18 @@ public class MobilePermissionTest {
 
         CompletableFuture<PermissionStatus> granted = permission.request();
         assertFalse(granted.isDone());
-        MobilePlatform.permissionResult(null, asked.get(), 1);
+        MobilePlatform.onPermissionResult(null, asked.get(), 1);
         assertEquals(PermissionStatus.GRANTED, granted.join());
-        MobilePlatform.permissionResult(null, asked.get(), 0);
+        MobilePlatform.onPermissionResult(null, asked.get(), 0);
         assertEquals(PermissionStatus.GRANTED, granted.join());
 
         CompletableFuture<PermissionStatus> refused = permission.request();
-        MobilePlatform.permissionResult(null, asked.get(), 0);
+        MobilePlatform.onPermissionResult(null, asked.get(), 0);
         assertEquals(PermissionStatus.DENIED, refused.join());
     }
 
     @Test
-    public void anAskThatThrowsForgetsTheRequest() {
+    public void aRequestThatThrowsIsRemoved() {
         AtomicLong asked = new AtomicLong();
         MobilePermission permission = MobilePermission.of(() -> PermissionStatus.DENIED.ordinal(), request -> {
             asked.set(request);
@@ -59,7 +59,7 @@ public class MobilePermissionTest {
 
     @Test
     public void androidPermissionsAreGrantedOffAndroid() {
-        MobilePermission camera = MobilePermission.android("android.permission.CAMERA");
+        MobilePermission camera = MobilePermission.ofAndroid("android.permission.CAMERA");
         assertEquals(PermissionStatus.GRANTED, camera.check());
         CompletableFuture<PermissionStatus> request = camera.request();
         assertTrue(request.isDone());

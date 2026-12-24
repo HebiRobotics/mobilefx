@@ -1,6 +1,6 @@
-// iOS natives of MobileBrowser, linked into the image: SFSafariViewController, presented on the main
-// thread from the view controller in front, and ASWebAuthenticationSession for the sign-in. Their
-// delegate and handler call back into the image.
+// iOS natives of MobileBrowser, linked into the image. Pages are shown in an SFSafariViewController, which is presented
+// on the main thread from the view controller in front, and the sign-in in an ASWebAuthenticationSession. The delegate
+// and the completion handler call back into the image.
 
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
@@ -17,8 +17,8 @@ static OnAuthenticated onAuthenticated;
 
 static __weak SFSafariViewController *shownBrowser; // main thread
 
-// Main thread, once per shown browser. Done dismisses it with didFinish, and close without
-static void browserClosed(SFSafariViewController *browser) {
+// Main thread, once per shown browser. The Done button reports didFinish, but a dismissal by close does not
+static void reportClosed(SFSafariViewController *browser) {
     if (browser == nil || browser != shownBrowser) {
         return;
     }
@@ -59,7 +59,7 @@ static UIViewController *frontViewController(void) {
 @implementation MobileBrowserDelegate
 
 - (void)safariViewControllerDidFinish:(SFSafariViewController *)controller {
-    browserClosed(controller);
+    reportClosed(controller);
 }
 
 @end
@@ -80,7 +80,7 @@ static UIColor *opaqueColor(int argb) {
 }
 
 // Main thread
-static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL readerMode, BOOL barCollapsing,
+static void presentBrowser(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL readerMode, BOOL barCollapsing,
         BOOL hasControlsColor, int controlsArgb, int dismissButton) {
     UIViewController *front = frontViewController();
     if (front == nil) {
@@ -126,11 +126,11 @@ void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, 
             if (previous.presentingViewController != nil) {
                 shownBrowser = nil;
                 [previous.presentingViewController dismissViewControllerAnimated:NO completion:^{
-                    present(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
+                    presentBrowser(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
                 }];
                 return;
             }
-            present(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
+            presentBrowser(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
         });
     }
 }
@@ -143,7 +143,7 @@ void mobile_browser_close(void) {
             return;
         }
         [browser.presentingViewController dismissViewControllerAnimated:YES completion:^{
-            browserClosed(browser);
+            reportClosed(browser);
         }];
     });
 }
@@ -166,9 +166,9 @@ static long long shownSignInRequest; // main thread, the request of shownSignIn
 static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps a weak reference
 
 // Main thread, once per request
-static void signedIn(long long request, NSURL *redirect, NSError *error) {
+static void reportSignInResult(long long request, NSURL *redirect, NSError *error) {
     if (request == shownSignInRequest) {
-        shownSignIn = nil; // the late handler of a cancelled session keeps the next one
+        shownSignIn = nil; // but not for the late handler of a canceled session, which must keep the next one
     }
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
@@ -182,7 +182,7 @@ static void signedIn(long long request, NSURL *redirect, NSError *error) {
     onAuthenticated(thread, request, error == nil ? redirect.absoluteString.UTF8String : NULL, NULL);
 }
 
-static NSError *failure(NSString *message) {
+static NSError *createError(NSString *message) {
     return [NSError errorWithDomain:@"mobile-browser" code:0 userInfo:@{NSLocalizedDescriptionKey: message}];
 }
 
@@ -196,14 +196,14 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
         dispatch_async(dispatch_get_main_queue(), ^{
             NSURL *nsUrl = [NSURL URLWithString:urlString];
             if (nsUrl == nil) {
-                signedIn(request, nil, failure([NSString stringWithFormat:@"not a URL: %@", urlString]));
+                reportSignInResult(request, nil, createError([NSString stringWithFormat:@"not a URL: %@", urlString]));
                 return;
             }
             // the handler may run on another queue
             ASWebAuthenticationSession *session = [[ASWebAuthenticationSession alloc] initWithURL:nsUrl callbackURLScheme:scheme
                     completionHandler:^(NSURL *redirect, NSError *error) {
                         dispatch_async(dispatch_get_main_queue(), ^{
-                            signedIn(request, redirect, error);
+                            reportSignInResult(request, redirect, error);
                         });
                     }];
             if (signInPresenter == nil) {
@@ -213,21 +213,21 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
             shownSignIn = session;
             shownSignInRequest = request;
             if (![session start]) {
-                signedIn(request, nil, failure(@"the sign-in could not start"));
+                reportSignInResult(request, nil, createError(@"the sign-in could not start"));
             }
         });
     }
     return 1;
 }
 
-// Called by the cancelled future of MobileBrowser.authenticate, from any thread. A cancelled session calls no
-// handler (seen on the iPhone), so the close is reported here. A late handler finds no request
+// Called from any thread when the future of MobileBrowser.authenticate is canceled. A canceled session calls no handler
+// (seen on the iPhone), so the close is reported here. A late handler finds no request
 void mobile_browser_cancel_authentication(long long request) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (shownSignIn == nil || shownSignInRequest != request) {
             return;
         }
         [shownSignIn cancel];
-        signedIn(request, nil, nil);
+        reportSignInResult(request, nil, nil);
     });
 }

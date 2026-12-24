@@ -6,7 +6,8 @@ import io.fair_acc.dataset.DataSet;
 import javafx.scene.canvas.Canvas;
 
 /**
- * A dot in the series' color in the legend, which chart-fx.css sizes, where chart-fx draws a line
+ * Draws a dot in the color of the series in the legend, instead of the line that chart-fx draws. The size of the dot is
+ * set in chart-fx.css.
  *
  * @author Florian Enner
  * @since 27 Nov 2026

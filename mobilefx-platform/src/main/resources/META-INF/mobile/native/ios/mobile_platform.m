@@ -8,7 +8,7 @@
 #include <sys/sysctl.h>
 #include "mobile_platform_isolate.h"
 
-// Entry points of the image, declared here since the image's header is generated after this file compiles
+// Entry points of the image, declared here since the image header is generated after this file compiles
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_opened(void *thread, char **paths, int count);
 void mobile_platform_opened_url(void *thread, char *url);
@@ -25,8 +25,8 @@ static void addProperty(NSString *name, NSString *value) {
     }
 }
 
-// One part of the locale, with its .format property where the formats differ. A part set by the app
-// applies to both, as a -D does on the JDK
+// Adds one part of the locale, and a .format property if the formats use another value. If the app sets the part, the
+// value applies to both, like a -D option of the JDK
 static void addLocalePart(NSString *part, NSString *display, NSString *format) {
     NSString *name = [@"user." stringByAppendingString:part];
     if (mobile_platform_has_start_param([NSString stringWithFormat:@"-D%@=", name].UTF8String)) {
@@ -38,21 +38,23 @@ static void addLocalePart(NSString *part, NSString *display, NSString *format) {
     }
 }
 
-// The image's JDK finds neither on iOS and starts in GMT and English. The first preferred language is
-// the default locale, and the current locale with the region's formats is Locale.Category.FORMAT
+// The JDK in the image does not find the time zone and the languages on iOS, and would start in GMT and English. The
+// first preferred language is the default locale, and the current locale with the formats of the region is
+// Locale.Category.FORMAT.
 static void addLocaleParams(void) {
     addProperty(@"user.timezone", NSTimeZone.localTimeZone.name);
     NSLocale *format = NSLocale.currentLocale;
     NSString *language = NSLocale.preferredLanguages.firstObject;
     NSLocale *display = language == nil ? format : [NSLocale localeWithLocaleIdentifier:language];
     addLocalePart(@"language", display.languageCode ?: @"", format.languageCode ?: @"");
-    // "en" alone gets the region of the current locale, as in the JDK's java_props_macosx.c
+    // "en" alone gets the region of the current locale, as in java_props_macosx.c of the JDK
     addLocalePart(@"country", display.countryCode ?: format.countryCode ?: @"", format.countryCode ?: @"");
     addLocalePart(@"script", display.scriptCode ?: @"", format.scriptCode ?: @"");
     // All preferred languages in order, for AppLanguages
     addProperty(@"mobile.user.languages", [NSLocale.preferredLanguages componentsJoinedByString:@","]);
-    // 24-Hour Time is not part of the locale's names. Its "j" pattern follows the setting, "HH 'Uhr'" or "h a",
-    // and becomes the hour cycle of the format locale. An app's user.extensions also applies to the format locale
+    // The names of the locale do not contain the 24-Hour Time setting. The "j" pattern of the locale follows the
+    // setting, "HH 'Uhr'" or "h a", and becomes the hour cycle of the format locale. If the app passes
+    // user.extensions, it also applies to the format locale, so nothing is added
     if (!mobile_platform_has_start_param("-Duser.extensions=")) {
         NSString *hours = [NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:format] ?: @"";
         hours = [hours stringByReplacingOccurrencesOfString:@"'[^']*'" withString:@"" options:NSRegularExpressionSearch
@@ -64,7 +66,7 @@ static void addLocaleParams(void) {
 
 graal_isolatethread_t *mobile_platform_start(void) {
     @autoreleasepool {
-        // A later call finds the isolate already created, which accepts no more parameters
+        // If an earlier call has already created the isolate, it accepts no more parameters
         static dispatch_once_t localeParams;
         dispatch_once(&localeParams, ^{
             addLocaleParams();
@@ -78,12 +80,12 @@ graal_isolatethread_t *mobile_platform_start(void) {
     }
 }
 
-// The first window scene, of which a phone has one. Kept for good, since it is observed
+// The first window scene, since a phone only has one. Never released, since it is observed.
 static UIWindowScene *windowScene;
 
-// The degrees of MobilePlatform.getDisplayRotation, counted the way the phone turned. The interface's landscape right
-// is the phone turned to the left
-static int rotationOf(UIInterfaceOrientation orientation) {
+// The degrees of MobilePlatform.getDisplayRotation, counted the way the phone turned. If the phone is turned to the
+// left, the interface is in landscape right
+static int displayRotationOf(UIInterfaceOrientation orientation) {
     switch (orientation) {
         case UIInterfaceOrientationLandscapeRight: return 90;
         case UIInterfaceOrientationPortraitUpsideDown: return 180;
@@ -92,7 +94,7 @@ static int rotationOf(UIInterfaceOrientation orientation) {
     }
 }
 
-// From iOS 16 the orientation of the geometry the observer watches
+// The orientation of the window scene. On iOS 16 and later it comes from the geometry that the observer listens to
 static UIInterfaceOrientation sceneOrientation(void) {
     if (@available(iOS 16.0, *)) {
         return windowScene.effectiveGeometry.interfaceOrientation;
@@ -112,7 +114,7 @@ static void sendDisplay(void) {
     double fontScale = [UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17;
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, fontScale, landscape, windowScene != nil ? rotationOf(sceneOrientation()) : 0,
+            screen.nativeScale, fontScale, landscape, windowScene != nil ? displayRotationOf(sceneOrientation()) : 0,
             traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions(), 1);
 }
@@ -130,7 +132,8 @@ static void sendDisplay(void) {
 
 static MobilePlatformGeometryObserver *geometryObserver;
 
-// Following a rotation and the appearance as they happen needs the scene, which a host may connect after the start
+// Observes the rotation and the appearance of the window scene. A host may connect the scene after the start, so this
+// is called again until there is one
 static void observeWindowScene(void) {
     if (windowScene != nil) {
         return;
@@ -163,7 +166,7 @@ static void observeAppState(NSNotificationName name, int state) {
     }];
 }
 
-// MobilePlatform.BatteryState's ordinals
+// The ordinals of MobilePlatform.BatteryState
 enum { BATTERY_UNKNOWN, BATTERY_CHARGING, BATTERY_DISCHARGING, BATTERY_FULL };
 
 static int batteryState(UIDeviceBatteryState state) {
@@ -175,7 +178,7 @@ static int batteryState(UIDeviceBatteryState state) {
     }
 }
 
-// iOS does not report the battery's temperature. The thermal state uses MobilePlatform's scale
+// iOS does not report the temperature of the battery. The thermal state has the same scale as in MobilePlatform
 static void sendPower(void) {
     UIDevice *device = UIDevice.currentDevice;
     float level = device.batteryLevel; // -1 while unknown
@@ -190,18 +193,18 @@ static void observePower(NSNotificationName name) {
     }];
 }
 
-// MobilePlatform.Haptic's ordinals
+// The ordinals of MobilePlatform.Haptic
 enum { HAPTIC_TAP, HAPTIC_SELECTION, HAPTIC_LONG_PRESS, HAPTIC_THRESHOLD, HAPTIC_TOGGLE_ON, HAPTIC_TOGGLE_OFF, HAPTIC_SUCCESS,
     HAPTIC_ERROR, HAPTIC_VIBRATE };
 
-// Main thread only, kept prepared so the next feedback plays without the engine's wake up delay
+// Main thread only. They are kept prepared, so the next feedback does not have to wait for the engine to wake up
 static UIImpactFeedbackGenerator *lightGenerator;
 static UIImpactFeedbackGenerator *mediumGenerator;
 static UISelectionFeedbackGenerator *selectionGenerator;
 static UINotificationFeedbackGenerator *notificationGenerator;
 
-// Called by MobilePlatform.haptic
-void mobile_platform_haptic(int kind) {
+// Called by MobilePlatform.playHaptic
+void mobile_platform_play_haptic(int kind) {
     if (kind == HAPTIC_VIBRATE) {
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
         return;
@@ -260,8 +263,8 @@ void mobile_platform_open_app_settings(void) {
     });
 }
 
-// Called by MobilePlatform.getDateTimePattern from any thread. The styles are NSDateFormatterStyle's, and the pattern
-// is the one UIDatePicker writes with. 0 for none or a pattern that does not fit
+// Called by MobilePlatform.getDateTimePattern from any thread. The styles are the values of NSDateFormatterStyle, and
+// UIDatePicker writes with the same pattern. Returns 0 if there is no pattern or if it does not fit
 int mobile_platform_date_time_pattern(int dateStyle, int timeStyle, char *chars, int capacity) {
     @autoreleasepool {
         NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
@@ -295,7 +298,7 @@ void mobile_platform_launch_url(char *url) {
     });
 }
 
-/* The app's window */
+/* The app window */
 
 // The key window of the first window scene, or its first window
 UIWindow *mobile_platform_app_window(void) {
@@ -315,7 +318,7 @@ UIWindow *mobile_platform_app_window(void) {
     return nil;
 }
 
-// The root view controller's own orientations apply while unlocked
+// The orientations of the root view controller apply while unlocked
 static Class lockableClass;
 static IMP rootOrientations;
 static UIInterfaceOrientationMask lockedOrientations; // 0 while unlocked
@@ -340,7 +343,7 @@ static void makeLockable(UIViewController *root) {
     lockableClass = rootClass;
 }
 
-// The device's landscape sides are named after the home button and the interface's after the top edge, so they swap
+// Landscape left and right swap, because the interface has to turn right when the device is turned to the left
 static UIInterfaceOrientation interfaceOrientationOf(UIDeviceOrientation device) {
     switch (device) {
         case UIDeviceOrientationPortrait: return UIInterfaceOrientationPortrait;
@@ -364,7 +367,8 @@ static UIInterfaceOrientationMask unlockedOrientation(UIViewController *root) {
     return UIInterfaceOrientationMaskPortrait;
 }
 
-// The ordinal of an OrientationLock, 0 for none. The phone turned to the left is the interface's landscape right
+// The ordinal of an OrientationLock, 0 for none. If the phone is turned to the left, the interface is in
+// landscape right
 static UIInterfaceOrientationMask maskOf(int lock) {
     switch (lock) {
         case 1: return UIInterfaceOrientationMaskPortrait;
@@ -390,14 +394,14 @@ void mobile_platform_set_orientation_lock(int lock) {
         makeLockable(root);
         if (locked && !lockedOrientations) {
             orientationBeforeLock = window.windowScene.interfaceOrientation;
-            // unlockedOrientation reads UIDevice's orientation, which stays unknown without this. A count, and the
-            // unlock ends it
+            // unlockedOrientation reads the orientation of UIDevice, which stays unknown without this call. UIKit
+            // counts the calls, and the unlock ends this one.
             [UIDevice.currentDevice beginGeneratingDeviceOrientationNotifications];
         }
         lockedOrientations = locked;
         if (@available(iOS 16.0, *)) {
             [root setNeedsUpdateOfSupportedInterfaceOrientations];
-            // allowing the device's orientation does not turn the app there by itself
+            // the app does not turn by itself when the orientation of the device is allowed again
             UIInterfaceOrientationMask orientations = locked ? locked : unlockedOrientation(root);
             UIWindowSceneGeometryPreferencesIOS *preferences =
                     [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:orientations];
@@ -414,23 +418,23 @@ void mobile_platform_set_orientation_lock(int lock) {
 }
 
 // Called by MobilePlatform.setKeepScreenOn
-void mobile_platform_keep_screen_on(int on) {
+void mobile_platform_set_keep_screen_on(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIApplication.sharedApplication.idleTimerDisabled = on != 0;
     });
 }
 
-// The app's own light or dark from mobile_platform_app_dark. Unspecified follows the phone. Main thread only
+// The light or dark appearance from mobile_platform_set_appearance. Unspecified follows the phone. Main thread only.
 static UIUserInterfaceStyle appStyle = UIUserInterfaceStyleUnspecified;
 
-// The status bar, the keyboard, and the system's sheets follow the window's style
+// The status bar, the keyboard, and the system sheets follow the style of the window
 static void applyAppStyle(UIWindow *window) {
     window.overrideUserInterfaceStyle = appStyle;
     [window.rootViewController setNeedsStatusBarAppearanceUpdate];
 }
 
 // Called by MobilePlatform.setAppearance: 1 dark, 0 light, -1 follows the system
-void mobile_platform_app_dark(int dark) {
+void mobile_platform_set_appearance(int dark) {
     dispatch_async(dispatch_get_main_queue(), ^{
         appStyle = dark < 0 ? UIUserInterfaceStyleUnspecified : dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
         for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -443,7 +447,7 @@ void mobile_platform_app_dark(int dark) {
     });
 }
 
-// Staged in tmp, so "opened" only ever has whole files, then moved over a file of the same name
+// Written into tmp first, so "opened" only ever has whole files. Then moved over a file with the same name.
 static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
     NSFileManager *files = NSFileManager.defaultManager;
     NSString *opened = [NSTemporaryDirectory() stringByAppendingPathComponent:@"opened"];
@@ -490,7 +494,7 @@ static NSString *copyOpened(NSURL *url, NSString *name, bool inPlace) {
 // side, and two files with the same name that arrive together are both kept, the second as name-1.pdf
 static NSMutableSet<NSString *> *arriving;
 
-static NSString *arrivingName(NSURL *url) {
+static NSString *reserveName(NSURL *url) {
     if (arriving == nil) {
         arriving = [NSMutableSet set];
     }
@@ -518,7 +522,7 @@ static void openFiles(NSArray<NSURL *> *urls, NSArray<NSNumber *> *inPlace) {
     }
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSURL *url in urls) {
-        [names addObject:arrivingName(url)];
+        [names addObject:reserveName(url)];
     }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSMutableArray<NSString *> *copies = [NSMutableArray array];
@@ -543,7 +547,7 @@ static void openFiles(NSArray<NSURL *> *urls, NSArray<NSNumber *> *inPlace) {
     });
 }
 
-void mobile_platform_open_url(NSURL *url, bool inPlace) {
+void mobile_platform_handle_open_url(NSURL *url, bool inPlace) {
     if (url.isFileURL) {
         openFiles(@[url], @[@(inPlace)]);
     } else {
@@ -551,7 +555,7 @@ void mobile_platform_open_url(NSURL *url, bool inPlace) {
     }
 }
 
-void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
+void mobile_platform_handle_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
     NSMutableArray<NSURL *> *files = [NSMutableArray array];
     NSMutableArray<NSNumber *> *inPlace = [NSMutableArray array];
     for (UIOpenURLContext *context in contexts) {
@@ -566,12 +570,13 @@ void mobile_platform_open_url_contexts(NSSet<UIOpenURLContext *> *contexts) {
 }
 
 // Replaced by mobile_notification_center.m in an image that uses MobileNotifications or MobilePush. It sets the
-// notification center's delegate, which gets the tap that started the app only when it is set before the launch ends
+// delegate of the notification center. The delegate has to be set before the launch ends to get the tap that started
+// the app
 __attribute__((weak)) void mobile_platform_observe_notifications(void) {
 }
 
-// Set by mobile_notification_center.m from its mobile_platform_observe_notifications on, NULL in an image without it.
-// Main thread
+// Set by mobile_platform_observe_notifications in mobile_notification_center.m, and NULL in an image without it. Main
+// thread only.
 static void (*remoteRegistered)(NSData *deviceToken);
 static void (*remoteFailed)(NSError *error);
 static void (*remoteReceived)(NSDictionary *userInfo);
@@ -584,7 +589,8 @@ void mobile_platform_set_remote_notification_handlers(void (*registered)(NSData 
     remoteReceived = received;
 }
 
-// Replaced by mobile_push.m in an image that uses MobilePush, which takes the app delegate's remote notifications
+// Replaced by mobile_push.m in an image that uses MobilePush, which handles the remote notifications of the app
+// delegate
 __attribute__((weak)) bool mobile_platform_handles_remote_notifications(void) {
     return false;
 }
@@ -619,16 +625,16 @@ void mobile_platform_observe(void) {
     @autoreleasepool {
         mobile_platform_observe_notifications();
 
-        // The ints of MobilePlatform in the image
+        // The ordinals of MobilePlatform.AppState
         observeAppState(UIApplicationDidBecomeActiveNotification, 0);
         observeAppState(UIApplicationWillResignActiveNotification, 1);
         observeAppState(UIApplicationDidEnterBackgroundNotification, 2);
-        // MobilePlatform assumes ACTIVE until told otherwise, which a start in a launch to the background is not
+        // MobilePlatform starts with ACTIVE, which is wrong if iOS launched the app into the background
         UIApplicationState state = UIApplication.sharedApplication.applicationState;
         mobile_platform_app_state(mobile_platform_thread(),
                 state == UIApplicationStateActive ? 0 : state == UIApplicationStateInactive ? 1 : 2);
 
-        // "iPhone", "iPhone15,2", "iOS", "26.0", "1.2.0", "42". The simulator's machine is the Mac's, "arm64"
+        // "iPhone", "iPhone15,2", "iOS", "26.0", "1.2.0", "42". On the simulator, the machine is "arm64" from the Mac
         char machine[64] = {0};
         size_t size = sizeof(machine) - 1;
         if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0) {
@@ -651,15 +657,15 @@ void mobile_platform_observe(void) {
         observePower(NSProcessInfoThermalStateDidChangeNotification);
         sendPower();
 
-        // Before iOS 16 and 17 this is the only moment that reports it: a changed setting is seen when the app comes
-        // back
+        // There is no observer for a rotation before iOS 16 and for the appearance before iOS 17. On those versions
+        // a change is only noticed when the app comes back.
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             observeWindowScene();
             sendDisplay();
         }];
-        // A start in didFinishLaunching comes before the scene, so the display gets the scene's orientation at its
-        // connect
+        // A start in didFinishLaunching runs before the scene exists, so the display is sent again with the orientation
+        // of the scene once it connects
         [NSNotificationCenter.defaultCenter addObserverForName:UISceneWillConnectNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             observeWindowScene();
@@ -678,7 +684,7 @@ void mobile_platform_observe(void) {
             sendDisplay();
         }];
 
-        // A window that shows later gets the app's style as well
+        // A window that is shown later gets the style of the app as well
         for (NSNotificationName shown in @[UIWindowDidBecomeVisibleNotification, UIWindowDidBecomeKeyNotification]) {
             [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
                                                              queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {

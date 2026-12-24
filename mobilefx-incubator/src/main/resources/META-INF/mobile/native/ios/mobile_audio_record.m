@@ -1,6 +1,7 @@
-// iOS natives of AacSink, linked into the image: an ExtAudioFile of AAC-LC in an MPEG-4 file. Its converter takes
-// the ring's interleaved 16-bit PCM, written from the recording's thread. The file's index is written at the
-// dispose, so a killed app leaves no playable file. The recording's thread has no autorelease pool.
+// iOS natives of AacSink, linked into the image. An ExtAudioFile writes AAC-LC into an MPEG-4 file. The thread of the
+// recording passes the interleaved 16-bit PCM from the ring to the converter of the file. This thread has no
+// autorelease pool. The index of the file is written when the ExtAudioFile is disposed, so a killed app leaves no
+// playable file.
 @import AudioToolbox;
 @import Foundation;
 #include <stdio.h>
@@ -15,8 +16,8 @@ static void put_error(char *error, int error_size, const char *what, OSStatus st
     snprintf(error, (size_t) error_size, "%s: %d", what, (int) status);
 }
 
-// An encoder into a new or replaced file at path, NULL with the system's text in error when it did not open. The
-// bit rate goes to the file's converter. A converter that refuses the rate keeps its own
+// Opens an encoder into a new or replaced file at path. Returns NULL with the error text in error if it did not open.
+// The bit rate is set on the converter of the file. A converter that refuses the rate uses its default
 void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int bit_rate, char *error, int error_size) {
     @autoreleasepool {
         NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
@@ -70,7 +71,7 @@ void *mobile_audio_aac_open(const char *path, int sample_rate, int channels, int
     }
 }
 
-// Encodes interleaved frames: 0, or -1 with the system's text in error
+// Encodes interleaved frames. Returns 0, or -1 with the error text in error
 int mobile_audio_aac_write(void *encoder, const int16_t *samples, int frames, char *error, int error_size) {
     @autoreleasepool {
         aac_encoder *aac = (aac_encoder *) encoder;
@@ -88,7 +89,7 @@ int mobile_audio_aac_write(void *encoder, const int16_t *samples, int frames, ch
     }
 }
 
-// Completes the file and frees the encoder, also after a failed write: 0, or -1 with the system's text in error
+// Completes the file and frees the encoder, also after a failed write. Returns 0, or -1 with the error text in error
 int mobile_audio_aac_finish(void *encoder, char *error, int error_size) {
     @autoreleasepool {
         aac_encoder *aac = (aac_encoder *) encoder;

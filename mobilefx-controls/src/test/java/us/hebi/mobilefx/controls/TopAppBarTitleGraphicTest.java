@@ -11,15 +11,15 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The title graphic in the title's place while the title is empty, centered on iOS as UIKit's titleView, and before
- * the title's text otherwise, alone in the bar over a medium or large title
+ * The title graphic replaces an empty title, centered on iOS like the titleView in UIKit. If there is a title, the
+ * graphic goes before the text. Over a medium or large title it is alone in the bar.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -28,21 +28,21 @@ public class TopAppBarTitleGraphicTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void graphicInPlaceOfAnEmptyTitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = new TopAppBar();
             var graphic = new Rectangle(60, 20);
             bar.setTitleGraphic(graphic);
-            bar.setNavigation(new IconButton(Icons.CHECK, () -> {
+            bar.setNavigationIcon(new IconButton(Icons.CHECK, () -> {
             }));
             bar.getActions().setAll(new IconButton(Icons.SEARCH, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
             }));
-            layout(bar, MobileOs.IOS);
+            layOut(bar, MobileOs.IOS);
             assertSame(graphic, bar.getTitleGraphic());
             assertEquals(393 / 2.0, boundsInBar(bar, graphic).getCenterX(), 0.5, "on the bar's center");
             assertTrue(graphic.isVisible() && bar.lookup(".title").isVisible(), "shown");
@@ -51,12 +51,12 @@ public class TopAppBarTitleGraphicTest {
 
     @FxTest
     public void graphicBeforeTheTitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var graphic = new Rectangle(20, 20);
                 bar.setTitleGraphic(graphic);
-                layout(bar, platform);
+                layOut(bar, platform);
                 var title = (Region) bar.lookup(".title");
                 var text = title.lookup(".text");
                 var graphicBounds = boundsInBar(bar, graphic);
@@ -69,35 +69,36 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
-    // the Files app's select mode shows the close, the count and the actions only
+    // the select mode of the Files app only shows the close button, the count, and the actions
     @FxTest
     public void hiddenWhileContextual() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var graphic = new Rectangle(20, 20);
                 bar.setTitleGraphic(graphic);
-                layout(bar, platform);
+                layOut(bar, platform);
                 assertTrue(isShown(graphic, bar), platform.toString());
 
                 bar.setContextual(true);
                 bar.setTitle("3 selected");
-                layout(bar, platform);
+                layOut(bar, platform);
                 assertFalse(isShown(graphic, bar), platform + " contextual");
 
                 bar.setContextual(false);
                 bar.setTitle("Modules");
-                layout(bar, platform);
+                layOut(bar, platform);
                 assertTrue(isShown(graphic, bar), platform + " back with the title");
                 assertSame(graphic, bar.getTitleGraphic(), platform.toString());
             }
         });
     }
 
-    // UIKit's titleView stays alone in the bar at every offset, the large title below shows the text or a blank band
+    // As with the titleView in UIKit, the graphic is alone in the bar at every offset. The large title below shows the
+    // text or a blank band.
     @FxTest
     public void aloneInTheBarOverALargeTitle() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (var text : List.of("", "Modules")) {
                     var page = new ScrollPage(text);
@@ -108,7 +109,7 @@ public class TopAppBarTitleGraphicTest {
                     var title = (Label) bar.lookup(".title");
                     var large = bar.getLargeTitle();
                     String of = platform + " \"" + text + "\"";
-                    assertEquals(platform == MobileOs.IOS ? 52 : 56, large.getHeight(), of + " band kept");
+                    assertEquals(platform.isIos() ? 52 : 56, large.getHeight(), of + " band kept");
                     assertEquals(text, ((Label) large.lookup(".label")).getText(), of);
                     for (double pixels : new double[]{0, large.getHeight() / 2, large.getHeight() + 1}) {
                         page.scroll.setVvalue(pixels / (page.scroll.getContent().getLayoutBounds().getHeight()
@@ -134,7 +135,7 @@ public class TopAppBarTitleGraphicTest {
         return true;
     }
 
-    private static void layout(TopAppBar bar, MobileOs platform) {
+    private static void layOut(TopAppBar bar, MobileOs platform) {
         var root = new VBox(bar);
         new Scene(root, 393, 700).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         root.applyCss();

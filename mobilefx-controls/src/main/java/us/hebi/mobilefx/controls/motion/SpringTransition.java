@@ -7,9 +7,9 @@ import javafx.util.Duration;
 import java.util.function.DoubleConsumer;
 
 /**
- * Moves a value with a {@link Spring}, solved in every pulse. A new target starts from the current
- * position and velocity, so a finger or the next tap can redirect a running motion without a jump
- * or a stop. The cycle lasts until the spring comes to rest, so the shell can still jump it to its end.
+ * Moves a value with a {@link Spring}, which is solved on every pulse. A new target starts from the current position
+ * and velocity, so a finger or another tap can redirect a running motion without a jump or a stop. The cycle lasts
+ * until the spring comes to rest, so {@code jumpTo("end")} works like in any other transition.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -26,14 +26,14 @@ public class SpringTransition extends Transition {
         setInterpolator(Interpolator.LINEAR);
     }
 
-    public void animateTo(Spring spring, double target) {
-        animateTo(spring, target, velocity);
+    public void animateTo(double target, Spring spring) {
+        animateTo(target, spring, velocity);
     }
 
     /**
-     * @param velocity [units/s] replaces the current one, such as the finger's at the release
+     * @param velocity [units/s] replaces the current velocity, for example with the one of the finger at the release
      */
-    public void animateTo(Spring spring, double target, double velocity) {
+    public void animateTo(double target, Spring spring, double velocity) {
         stop();
         this.spring = spring;
         curve = null;
@@ -41,9 +41,9 @@ public class SpringTransition extends Transition {
         startDisplacement = value - target;
         startVelocity = velocity;
         startSeconds = 0;
-        double settle = spring.settleTime(startDisplacement, startVelocity, precision);
+        double settle = spring.computeSettleTime(startDisplacement, startVelocity, precision);
         if (settle <= 0) {
-            set(target);
+            setValue(target);
             return;
         }
         setCycleDuration(Duration.seconds(settle));
@@ -51,7 +51,7 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Moves from here to the target along a curve in a fixed time instead, as a Views animator does
+     * Moves from the current value to the target along a curve in a fixed time, similar to animators in Views
      */
     public void animateTo(double target, Duration duration, Interpolator curve) {
         stop();
@@ -59,7 +59,7 @@ public class SpringTransition extends Transition {
         this.target = target;
         from = value;
         if (from == target || duration.lessThanOrEqualTo(Duration.ZERO)) {
-            set(target);
+            setValue(target);
             return;
         }
         setCycleDuration(duration);
@@ -67,9 +67,9 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Goes on from here with the same spring and target, called from onValue. For example for a stop the
-     * value may not pass. The transition keeps running and its cycle keeps its end, so the motion
-     * from here has to come to rest no later than the old one would have.
+     * Continues from the given value and velocity with the same spring and target. This is meant to be called from
+     * onValue, for example at a limit that the value may not pass. The transition keeps running and the end of the
+     * cycle does not change, so the new motion has to come to rest no later than the old one would have.
      */
     public void continueFrom(double value, double velocity) {
         startDisplacement = value - target;
@@ -80,9 +80,9 @@ public class SpringTransition extends Transition {
     }
 
     /**
-     * Places the value without motion and stops a running one, such as while a finger holds it
+     * Sets the value without an animation and stops a running one, for example while a finger holds the part
      */
-    public void set(double value) {
+    public void setValue(double value) {
         stop();
         this.value = value;
         this.target = value;
@@ -113,8 +113,8 @@ public class SpringTransition extends Transition {
                     / ((next - fraction) * getCycleDuration().toSeconds());
         } else {
             seconds = fraction * getCycleDuration().toSeconds();
-            value = target + spring.displacement(startDisplacement, startVelocity, seconds - startSeconds);
-            velocity = spring.velocity(startDisplacement, startVelocity, seconds - startSeconds);
+            value = target + spring.computeDisplacement(startDisplacement, startVelocity, seconds - startSeconds);
+            velocity = spring.computeVelocity(startDisplacement, startVelocity, seconds - startSeconds);
         }
         onValue.accept(value);
     }
@@ -127,14 +127,14 @@ public class SpringTransition extends Transition {
     private double velocity;
     private double startDisplacement;
     private double startVelocity;
-    // into the cycle, and where the current motion started in it
+    // time in the cycle, and the time at which the current motion started
     private double seconds;
     private double startSeconds;
-    // along instead of the spring, from where it started
+    // used instead of the spring, and the value at which the motion along the curve started
     private Interpolator curve;
     private double from;
 
-    // of the cycle, for the velocity along a curve
+    // fraction of the cycle for computing the velocity along a curve
     private static final double CURVE_STEP = 1e-3;
 
 }

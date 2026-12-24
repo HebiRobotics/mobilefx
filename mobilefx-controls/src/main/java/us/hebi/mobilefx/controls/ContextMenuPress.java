@@ -10,13 +10,17 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.transform.Scale;
 
 /**
- * The touch trigger for the ContextMenu of a control below a {@link MobileRoot}. A finger that rests on the control for
- * a long press opens the menu in the scene at the finger, as a UIContextMenuInteraction does. Android's long click does
- * the same. On iOS the control shrinks a little while the finger rests, then lifts out of the page as a preview with
- * the menu at it ({@link ContextMenuLift}). Compose has no lift, so on Android the menu opens at the finger over the
- * page as it is. Android's glass sends no request for a held touch. iOS's glass sends one with a right press, which
- * {@link TouchHold} drops. The control then releases the press as for a scroll, so the finger's lift fires nothing. A
- * mouse opens the menu with its right button as before, without a lift.
+ * Opens the ContextMenu of a control below a {@link MobileRoot} with a long press. The menu opens in the scene at the
+ * finger, similar to UIContextMenuInteraction in UIKit and a long click on Android. A mouse still opens the menu with
+ * the right button and without a lift.
+ * <p>
+ * On iOS the control shrinks a little while the finger rests on it. It then lifts out of the page as a preview with the
+ * menu next to it ({@link ContextMenuLift}). Compose has no lift, so on Android the menu opens at the finger over the
+ * unchanged page.
+ * <p>
+ * On Android glass does not request a context menu for a held touch. On iOS it sends a request with a right press,
+ * which {@link LongPressRepair} drops. The control releases the press the same way as for a scroll, so lifting the
+ * finger does not fire anything.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -24,13 +28,13 @@ import javafx.scene.transform.Scale;
 final class ContextMenuPress {
 
     /**
-     * Once per root
+     * Installs the gesture. This is called once per root.
      */
-    static ContextMenuPress follow(MobileRoot root) {
+    static ContextMenuPress install(MobileRoot root) {
         var press = new ContextMenuPress(root);
-        root.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
-        root.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
-        root.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.released());
+        root.addEventFilter(MouseEvent.MOUSE_PRESSED, press::onMousePressed);
+        root.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::onMouseDragged);
+        root.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> press.onMouseReleased());
         // another gesture took over the touch, such as a scroll
         root.addEventFilter(Gestures.CANCELED, event -> press.cancel());
         return press;
@@ -42,22 +46,22 @@ final class ContextMenuPress {
     }
 
     /**
-     * Whether the current touch has opened its menu, for example so that the glass's own request opens no second one
+     * Whether the current touch has already opened a menu, so a request from glass does not open a second one
      */
-    boolean isShown() {
+    boolean hasOpenedMenu() {
         return shown;
     }
 
-    private void pressed(MouseEvent event) {
-        released();
+    private void onMousePressed(MouseEvent event) {
+        onMouseReleased();
         if (!event.isSynthesized() || event.getButton() != MouseButton.PRIMARY || !(event.getTarget() instanceof Node node)) {
             return;
         }
-        owner = root.contextMenuOwner(node);
+        owner = root.findContextMenuOwner(node);
         if (owner != null) {
             target = node;
             start = new Point2D(event.getSceneX(), event.getSceneY());
-            if (MobileTheme.getPlatform() == MobileOs.IOS && Motion.isOn(owner) && !Motion.isReduced(owner)) {
+            if (MobileTheme.getPlatform().isIos() && Motion.isAnimated(owner) && !Motion.isReduced(owner)) {
                 var bounds = owner.getLayoutBounds();
                 shrink = new Scale(1, 1, bounds.getCenterX(), bounds.getCenterY());
                 owner.getTransforms().add(shrink);
@@ -66,14 +70,14 @@ final class ContextMenuPress {
         }
     }
 
-    private void dragged(MouseEvent event) {
+    private void onMouseDragged(MouseEvent event) {
         // a finger that moves is scrolling, not pressing
         if (owner != null && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
             cancel();
         }
     }
 
-    private void released() {
+    private void onMouseReleased() {
         cancel();
         shown = false;
     }
@@ -96,31 +100,31 @@ final class ContextMenuPress {
             return;
         }
         Gestures.cancelPress(this, pressed, root);
-        // without the release's fade, which would show in the picture and change the blurred page under the lift. The
-        // picture's own CSS pass and the next pulse's apply it
-        Gestures.endFades(control);
+        // Skip the fade of the release, because it would show in the picture and change the blurred page under the
+        // lift. This covers the CSS pass of the picture and the one in the next pulse.
+        Gestures.skipNextFades(control);
         shown = true;
-        MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
-        SceneMenu.lift(control.getContextMenu(), control, start.getX(), start.getY());
+        MobileTheme.playHaptic(MobileTheme.Haptic.LONG_PRESS);
+        SceneMenu.showLifted(control.getContextMenu(), control, start.getX(), start.getY());
     }
 
     private final MobileRoot root;
-    private final Transition longPress = Motion.transition(Gestures.LONG_PRESS, Interpolator.EASE_IN, fraction -> {
+    private final Transition longPress = Motion.createTransition(Gestures.LONG_PRESS, Interpolator.EASE_IN, fraction -> {
         if (this.shrink != null) {
             this.shrink.setX(1 - (1 - PRESS_SCALE) * fraction);
             this.shrink.setY(1 - (1 - PRESS_SCALE) * fraction);
         }
     });
-    // the control whose menu the finger asks for while it rests, and the node it went down on
+    // the control with the menu while the finger rests on it, and the node where the finger went down
     private Control owner;
     private Node target;
     // [scene px]
     private Point2D start;
     private boolean shown;
-    // the control's scale while the finger rests on it on iOS
+    // scales the control while the finger rests on it, only on iOS
     private Scale shrink;
 
-    // the control at the end of the press, not measured
+    // the scale of the control at the end of the press, not measured
     static final double PRESS_SCALE = 0.97;
 
 }

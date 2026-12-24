@@ -1,12 +1,12 @@
-// System.Logger of the image in logcat, see MobileLogger. The logger's name is the tag
+// Writes the System.Logger messages of the image to logcat, see MobileLogger. The name of the logger is the tag
 
-// __android_log_is_loggable needs Android 11, and the image's API level is lower
+// __android_log_is_loggable needs Android 11, and the API level of the image is lower
 #define __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__
 #include <stdlib.h>
 #include <string.h>
 #include <android/log.h>
 
-// System.Logger.Level's ordinals: ALL, TRACE, DEBUG, INFO, WARNING, ERROR
+// The ordinals of System.Logger.Level: ALL, TRACE, DEBUG, INFO, WARNING, ERROR
 static int priorityOf(int level) {
     switch (level) {
         case 0:

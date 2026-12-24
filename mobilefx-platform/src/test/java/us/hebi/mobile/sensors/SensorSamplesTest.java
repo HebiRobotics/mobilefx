@@ -26,20 +26,20 @@ class SensorSamplesTest {
 
         assertEquals(4, samples.capacity());
         assertEquals(3, samples.size());
-        assertEquals(Sensor.GYROSCOPE, samples.sensor(0));
-        assertEquals(1_000L, samples.nanos(0));
-        assertEquals(0.1, samples.value(0, 0));
-        assertEquals(0.2, samples.value(0, 1));
-        assertEquals(0.3, samples.value(0, 2));
-        assertEquals(Sensor.ORIENTATION, samples.sensor(1));
-        assertEquals(2_000L, samples.nanos(1));
-        assertEquals(1.0, samples.value(1, 0));
-        assertEquals(0.0, samples.value(1, 1));
-        assertEquals(0.5, samples.value(1, 2));
-        assertEquals(-0.5, samples.value(1, 3));
-        assertEquals(Sensor.PRESSURE, samples.sensor(2));
-        assertEquals(3_000L, samples.nanos(2));
-        assertEquals(101.3, samples.value(2, 0));
+        assertEquals(Sensor.GYROSCOPE, samples.getSensor(0));
+        assertEquals(1_000L, samples.getTimestampNanos(0));
+        assertEquals(0.1, samples.getValue(0, 0));
+        assertEquals(0.2, samples.getValue(0, 1));
+        assertEquals(0.3, samples.getValue(0, 2));
+        assertEquals(Sensor.ORIENTATION, samples.getSensor(1));
+        assertEquals(2_000L, samples.getTimestampNanos(1));
+        assertEquals(1.0, samples.getValue(1, 0));
+        assertEquals(0.0, samples.getValue(1, 1));
+        assertEquals(0.5, samples.getValue(1, 2));
+        assertEquals(-0.5, samples.getValue(1, 3));
+        assertEquals(Sensor.PRESSURE, samples.getSensor(2));
+        assertEquals(3_000L, samples.getTimestampNanos(2));
+        assertEquals(101.3, samples.getValue(2, 0));
     }
 
     @Test
@@ -48,9 +48,9 @@ class SensorSamplesTest {
         put(samples.buffer, 0, 1_000L, Sensor.GYROSCOPE.ordinal(), 0.1, 0.2, 0.3, 0);
         samples.size = 1;
 
-        assertThrows(IndexOutOfBoundsException.class, () -> samples.nanos(1));
-        assertThrows(IndexOutOfBoundsException.class, () -> samples.value(0, 4));
-        assertThrows(IndexOutOfBoundsException.class, () -> samples.value(0, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> samples.getTimestampNanos(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> samples.getValue(0, 4));
+        assertThrows(IndexOutOfBoundsException.class, () -> samples.getValue(0, -1));
         assertThrows(IllegalArgumentException.class, () -> new SensorSamples(0));
     }
 

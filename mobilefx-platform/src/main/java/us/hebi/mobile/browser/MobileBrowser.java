@@ -22,9 +22,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
- * The in-app browser, which shows a web page over the app and returns to it: SFSafariViewController
- * on iOS, and a Chrome Custom Tab on Android. MobilePlatform.openUrl passes a URL to another app instead.
- * Neither system lets the app read or change the page.
+ * Shows a web page on top of the app, with a button to return to the app. The app cannot read or change the page.
+ * MobilePlatform.openUrl opens a URL in another app instead.
+ * <p>
+ * This uses SFSafariViewController on iOS and a Chrome Custom Tab on Android.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -32,26 +33,26 @@ import java.util.regex.Pattern;
 public final class MobileBrowser {
 
     /**
-     * @return whether open shows the in-app browser. False on Android without a browser that
-     * offers Custom Tabs, where open shows the default browser, and on the desktop
+     * @return whether open shows the page inside the app. False on the desktop, and on Android if no browser supports
+     * Custom Tabs. In that case open shows the page in the default browser
      */
     public static boolean isAvailable() {
         return isAvailable0() != 0;
     }
 
     /**
-     * Opens the URL with the default options, like open(url, Options.DEFAULT)
+     * Opens the URL with {@link Options#DEFAULT}
      */
     public static void open(String url) {
         open(url, Options.DEFAULT);
     }
 
     /**
-     * Shows the page over the app, from any thread. Returns at once. On Android without a browser
-     * that offers Custom Tabs, the default browser opens it. Does nothing on the desktop, where a
-     * desktop build of the app uses MobilePlatform.openUrl
+     * Shows the page on top of the app and returns immediately. Can be called from any thread. If no browser on an
+     * Android phone supports Custom Tabs, the page opens in the default browser. Does nothing on the desktop, where
+     * apps can use MobilePlatform.openUrl instead.
      *
-     * @param url an http or https URL, the only ones both systems show
+     * @param url an http or https URL. Other schemes are not supported by both systems
      * @throws IllegalArgumentException for any other scheme and for a malformed URL
      */
     public static void open(String url, Options options) {
@@ -72,18 +73,18 @@ public final class MobileBrowser {
     }
 
     /**
-     * Dismisses the browser shown by open, from any thread. On Android it brings the app's activity
-     * back over the Custom Tab, and does nothing for the default browser used by open without Custom
-     * Tabs. Does nothing when no browser is up and on the desktop
+     * Closes the browser that was opened by {@link #open}. Can be called from any thread. Does nothing on the desktop
+     * or if no browser is open. On Android this brings the activity of the app back on top of the Custom Tab. A page in
+     * the default browser cannot be closed.
      */
     public static void close() {
         close0();
     }
 
     /**
-     * @param listener called once the browser is gone and the app is in front again, null for none.
-     *                 On iOS after the user tapped Done or close dismissed it, and on Android when the
-     *                 app's activity comes back after open
+     * @param listener called once the browser is gone and the app is in front again, or null for none. On iOS this is
+     *                 after the user tapped Done or after close, and on Android when the activity of the app comes
+     *                 back
      * @param executor runs the listener
      */
     public static void setOnClosed(Runnable listener, Executor executor) {
@@ -92,23 +93,31 @@ public final class MobileBrowser {
     }
 
     /**
-     * Signs the user in on the system's sheet, ASWebAuthenticationSession on iOS and Chrome's Auth
-     * Tab on Android, from any thread. The sheet shares the browser's cookies and closes itself
-     * once the page redirects to the callback scheme. On Android without an Auth Tab a Custom Tab
-     * shows the page, and the app declares the scheme with the build property mobile.browser.callbackScheme
+     * Shows a sign-in page in a sheet of the system, which is ASWebAuthenticationSession on iOS and the Auth Tab of
+     * Chrome on Android. The sheet shares the cookies of the browser and closes once the page redirects to the callback
+     * scheme. Only one sign-in can be shown at a time. Can be called from any thread.
+     * <p>
+     * If a browser on Android has no Auth Tab, a Custom Tab shows the page instead. This only works if the app declares
+     * the scheme with the build property mobile.browser.callbackScheme.
+     * <p>
+     * Canceling the future closes the sheet, and the next sign-in can start once the sheet is gone. On Android this
+     * brings the activity of the app back like {@link #close()}, but only while the app is in front.
+     * <p>
+     * The future fails immediately with
+     * <ul>
+     * <li>an IllegalStateException if another sign-in is showing</li>
+     * <li>a MobileServiceException of reason UNAVAILABLE if the phone cannot show a sign-in</li>
+     * </ul>
+     * It fails later with a MobileServiceException of reason FAILED if the sheet reports an error.
      *
-     * @param url            an http or https URL, the sign-in page
-     * @param callbackScheme the bare scheme of the redirect, "com.example.app" for com.example.app://callback
-     * @return the full redirect URL as the system gave it, completed on the host's main thread. Null when the
-     * user closed the sheet, and already completed on the desktop. Fails at once with an IllegalStateException
-     * while another sign-in is showing, and with a MobileServiceException of reason UNAVAILABLE when the phone
-     * cannot show one. Fails later with reason FAILED and the system's message when the sheet fails.
-     * Cancelling the future closes the sheet. On iOS that is ASWebAuthenticationSession.cancel. On Android
-     * the app's activity is brought back as close does, but only while the app is in front. The future
-     * stays cancelled, and the next sign-in can start once the sheet is gone
-     * @throws IllegalArgumentException for a URL other than http or https, for a malformed one, and for a callback scheme
-     *                                  that is not a bare lower-case scheme or is http or https. Android
-     *                                  matches the scheme by case, and browsers send it in lower case
+     * @param url            the sign-in page, an http or https URL
+     * @param callbackScheme the scheme of the redirect without the rest, e.g., "com.example.app" for
+     *                       com.example.app://callback
+     * @return the full redirect URL as reported by the system, or null if the user closed the sheet. Completes on the
+     *         platform thread, see MobilePlatform. On the desktop it is already completed with null
+     * @throws IllegalArgumentException if the URL is malformed or not http or https, or if the callback scheme is http,
+     *                                  https, or not a plain scheme in lower case. The case matters because Android
+     *                                  compares it, and browsers send the scheme in lower case
      */
     public static CompletableFuture<String> authenticate(String url, String callbackScheme) {
         Objects.requireNonNull(url, "url");
@@ -136,7 +145,7 @@ public final class MobileBrowser {
             throw t;
         }
         if (shown == 0) {
-            authenticationDone(request, null, MobilePlatform.isMobile()
+            completeAuthentication(request, null, MobilePlatform.isMobile()
                     ? new MobileServiceException(MobileServiceException.Reason.UNAVAILABLE, "the sign-in is not available") : null);
         } else {
             result.whenComplete((redirect, error) -> {
@@ -149,34 +158,35 @@ public final class MobileBrowser {
     }
 
     /**
-     * What the browser looks like. Immutable, so each with method returns a copy.
+     * The look of the browser. Options are immutable, so each with method returns a copy.
      */
     public static final class Options {
 
-        /** The system's colors, no title and no reader mode, collapsing bars, Done, and a share button */
+        /** The colors of the system, no title, no reader mode, collapsing bars, a Done button, and a share button */
         public static final Options DEFAULT = new Options(null, false, false, true, null, DismissButton.DONE, true);
 
-        /** The label of the iOS button that dismisses the browser, in the order of SFSafariViewControllerDismissButtonStyle */
+        /** The label of the dismiss button on iOS, in the order of SFSafariViewControllerDismissButtonStyle */
         public enum DismissButton {
             DONE, CLOSE, CANCEL
         }
 
         /**
-         * @return the toolbar's color as 0xAARRGGBB, null for the system's. iOS 27 ignores it and keeps its glass bar
+         * @return the color of the toolbar as 0xAARRGGBB, or null for the color of the system. iOS 27 ignores the color
+         * and keeps the glass bar
          */
         public Integer getToolbarColor() {
             return toolbarColor;
         }
 
         /**
-         * @param argb 0xAARRGGBB, null for the system's
+         * @param argb 0xAARRGGBB, or null for the color of the system
          */
         public Options withToolbarColor(Integer argb) {
             return new Options(argb, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
         }
 
         /**
-         * @return whether Android shows the page's title above its URL. iOS always shows the host only
+         * @return whether Android shows the title of the page above the URL. iOS always shows only the host
          */
         public boolean isShowTitle() {
             return showTitle;
@@ -187,7 +197,7 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return whether iOS opens the page in Safari's reader mode where it has one. Ignored on Android
+         * @return whether iOS opens the page in the reader mode of Safari if the page supports it. Ignored on Android
          */
         public boolean isReaderMode() {
             return readerMode;
@@ -198,7 +208,7 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return whether the bars collapse as the user scrolls down the page
+         * @return whether the bars collapse when the user scrolls down
          */
         public boolean isBarCollapsing() {
             return barCollapsing;
@@ -209,22 +219,22 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return the color of the iOS buttons as 0xAARRGGBB, null for the system's. Ignored on Android and
-         * on iOS 27
+         * @return the color of the buttons on iOS as 0xAARRGGBB, or null for the color of the system. Ignored on
+         * Android and on iOS 27
          */
         public Integer getControlsColor() {
             return controlsColor;
         }
 
         /**
-         * @param argb 0xAARRGGBB, null for the system's
+         * @param argb 0xAARRGGBB, or null for the color of the system
          */
         public Options withControlsColor(Integer argb) {
             return new Options(toolbarColor, showTitle, readerMode, barCollapsing, argb, dismissButton, showShareButton);
         }
 
         /**
-         * @return the label of the button that dismisses the browser on iOS. Ignored on Android
+         * @return the label of the button that closes the browser on iOS. Ignored on Android
          */
         public DismissButton getDismissButton() {
             return dismissButton;
@@ -236,7 +246,7 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return whether Android offers to share the page. iOS always does
+         * @return whether Android shows a share button. iOS always has one
          */
         public boolean isShowShareButton() {
             return showShareButton;
@@ -267,10 +277,10 @@ public final class MobileBrowser {
 
     }
 
-    // Upcall on the host's main thread. An exception of the listener is logged, since there is no Java frame below
+    // Upcall on the main thread of the host. An exception of the listener is logged, since there is no Java frame below
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void closed(IsolateThread thread) {
+    static void onClosed(IsolateThread thread) {
         Runnable listener = onClosed;
         if (listener == null) {
             return;
@@ -282,7 +292,7 @@ public final class MobileBrowser {
         }
     }
 
-    private static void authenticationDone(long request, String redirect, MobileServiceException error) {
+    private static void completeAuthentication(long request, String redirect, MobileServiceException error) {
         CompletableFuture<String> result = requests.remove(request);
         if (result == null) {
             return;
@@ -295,17 +305,17 @@ public final class MobileBrowser {
         result.complete(redirect);
     }
 
-    // Upcall on the host's main thread, once per authenticate0 that returned 1. Null for both means the sheet was
-    // closed
+    // Upcall on the main thread of the host, once per authenticate0 that returned 1. Both strings are null if the sheet
+    // was closed
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(include = CEntryPoint.NotIncludedAutomatically.class)
-    static void authenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
-        authenticated(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
+    static void onAuthenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
+        onAuthenticated(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
                 error.isNull() ? null : CTypeConversion.toJavaString(error));
     }
 
-    static void authenticated(long request, String redirect, String error) {
-        authenticationDone(request, redirect, error == null ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, error));
+    static void onAuthenticated(long request, String redirect, String error) {
+        completeAuthentication(request, redirect, error == null ? null : new MobileServiceException(MobileServiceException.Reason.FAILED, error));
     }
 
     private MobileBrowser() {
@@ -319,28 +329,28 @@ public final class MobileBrowser {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
                               int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void close0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // 0 when no sheet is shown. In that case authenticated is not called
     private static int authenticate0(CCharPointer url, CCharPointer callbackScheme, long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     // Closes the sheet of that request. authenticated then reports it closed
     private static void cancelAuthentication0(long request) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
 }

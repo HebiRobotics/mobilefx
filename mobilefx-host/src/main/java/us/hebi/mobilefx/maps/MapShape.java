@@ -23,10 +23,14 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * An outline on the map, Google's shapes and MapKit's overlays, drawn in the order of the shapes of one MapView at a
- * time. Its changes reach the platform's shape together, one runLater after the first change. CSS styles it as a child
- * of its map with -map-stroke, -map-stroke-width, and the polygon's and circle's -map-fill. By default it uses the
- * theme's primary color, with a translucent fill.
+ * Base class for the lines and areas on a map. They are drawn in the order of {@link MapView#getShapes()}, and a shape
+ * can only be on one MapView at a time. Changes are sent to the native shape together, in a runLater after the first
+ * change.
+ * <p>
+ * In CSS, a shape is a child of the map with the properties -map-stroke and -map-stroke-width. Polygons and circles
+ * also have -map-fill. The default style uses the primary color of the theme with a translucent fill.
+ * <p>
+ * Similar to the shapes in Google Maps and the overlays in MapKit.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -49,7 +53,7 @@ public abstract class MapShape implements Styleable {
         stroke.set(value);
     }
 
-    /** The color of the outline, -map-stroke, black without a stylesheet, null for none */
+    /** The color of the outline (-map-stroke), or null for no outline. The default without a stylesheet is black. */
     public final ObjectProperty<Color> strokeProperty() {
         return stroke;
     }
@@ -63,7 +67,8 @@ public abstract class MapShape implements Styleable {
     }
 
     /**
-     * The width of the outline [scene px], -map-stroke-width, 4 by default, a negative or non-finite value draws as 0
+     * The width of the outline [scene px] (-map-stroke-width), 4 by default. Negative and non-finite values are drawn
+     * as 0.
      */
     public final DoubleProperty strokeWidthProperty() {
         return strokeWidth;
@@ -78,7 +83,7 @@ public abstract class MapShape implements Styleable {
         cssId.set(value);
     }
 
-    /** The id of the shape for CSS, as Node's */
+    /** The CSS id of the shape, same as for a Node */
     public final StringProperty idProperty() {
         return cssId;
     }
@@ -92,12 +97,12 @@ public abstract class MapShape implements Styleable {
         style.set(value);
     }
 
-    /** The inline CSS style of the shape, as Node's */
+    /** The inline CSS style of the shape, same as for a Node */
     public final StringProperty styleProperty() {
         return style;
     }
 
-    /** The style classes of the shape, map-polyline, map-polygon or map-circle and the app's own */
+    /** The style classes of the shape, by default map-polyline, map-polygon, or map-circle */
     @Override
     public final ObservableList<String> getStyleClass() {
         return styleClass;
@@ -123,15 +128,22 @@ public abstract class MapShape implements Styleable {
         return List.of(STROKE, STROKE_WIDTH);
     }
 
-    // the map's change of the points or the style while the shape is on it
-    void changed(boolean geometry) {
+    // tells the map about changed points while the shape is on a map
+    void notifyGeometryChanged() {
         if (map != null) {
-            map.shapeChanged(this, geometry);
+            map.handleShapeChanged(this, true);
         }
     }
 
-    // the CSS property of the shape's styleable property, for the shape and its style node
-    static <V> CssMetaData<Styleable, V> cssMetaData(String property, StyleConverter<?, V> converter, V initialValue,
+    // tells the map about a changed style while the shape is on a map
+    void notifyStyleChanged() {
+        if (map != null) {
+            map.handleShapeChanged(this, false);
+        }
+    }
+
+    // the CSS metadata of a styleable property, which works for the shape and for its style node
+    static <V> CssMetaData<Styleable, V> createCssMetaData(String property, StyleConverter<?, V> converter, V initialValue,
                                                       Function<MapShape, StyleableProperty<V>> styleableProperty) {
         return new CssMetaData<>(property, converter, initialValue) {
             @Override
@@ -146,12 +158,12 @@ public abstract class MapShape implements Styleable {
         };
     }
 
-    // a color that CSS sets unless the app did, sent to the platform's shape when it changes
-    final StyleableObjectProperty<Color> colorProperty(String name, CssMetaData<Styleable, Color> cssMetaData) {
+    // A color that CSS can set unless the app did. Changes are sent to the native shape.
+    final StyleableObjectProperty<Color> createColorProperty(String name, CssMetaData<Styleable, Color> cssMetaData) {
         return new StyleableObjectProperty<>(cssMetaData.getInitialValue(this)) {
             @Override
             protected void invalidated() {
-                changed(false);
+                notifyStyleChanged();
             }
 
             @Override
@@ -171,7 +183,7 @@ public abstract class MapShape implements Styleable {
         };
     }
 
-    // the invisible node that CSS styles in the map's children in place of the shape, as TableColumn's and MenuItem's
+    // the invisible child of the map that CSS styles in place of the shape, similar to TableColumn and MenuItem
     private static final class StyleNode extends Region {
 
         StyleNode(MapShape shape) {
@@ -195,16 +207,16 @@ public abstract class MapShape implements Styleable {
 
     }
 
-    static final CssMetaData<Styleable, Color> STROKE = cssMetaData("-map-stroke",
+    static final CssMetaData<Styleable, Color> STROKE = createCssMetaData("-map-stroke",
             StyleConverter.getColorConverter(), Color.BLACK, shape -> shape.stroke);
-    static final CssMetaData<Styleable, Number> STROKE_WIDTH = cssMetaData("-map-stroke-width",
+    static final CssMetaData<Styleable, Number> STROKE_WIDTH = createCssMetaData("-map-stroke-width",
             StyleConverter.getSizeConverter(), 4, shape -> shape.strokeWidth);
 
-    private final StyleableObjectProperty<Color> stroke = colorProperty("stroke", STROKE);
+    private final StyleableObjectProperty<Color> stroke = createColorProperty("stroke", STROKE);
     private final StyleableDoubleProperty strokeWidth = new StyleableDoubleProperty(4) {
         @Override
         protected void invalidated() {
-            changed(false);
+            notifyStyleChanged();
         }
 
         @Override
@@ -226,12 +238,12 @@ public abstract class MapShape implements Styleable {
     private final StringProperty style = new SimpleStringProperty(this, "style", "");
     private final ObservableList<String> styleClass = FXCollections.observableArrayList();
 
-    final int kind; // MapView's SHAPE_POLYLINE to SHAPE_CIRCLE
+    final int kind; // SHAPE_POLYLINE to SHAPE_CIRCLE of MapView
     final Region styleNode = new StyleNode(this);
 
     // set by the map the shape is on, null and 0 off a map
     MapView map;
     int id;
-    int unsent; // UnsentWrites' GEOMETRY and STYLE
+    int unsent; // GEOMETRY and STYLE of UnsentWrites
 
 }

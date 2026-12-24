@@ -6,7 +6,7 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ public class WebViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -38,10 +38,10 @@ public class WebViewTest {
 
     @Test
     public void closeOnce() throws Exception {
-        var view = FxTester.runAndWait(() -> new WebView());
-        var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
-        FxTester.runAndWait(() -> {
-            FxTester.layoutPulse(scene);
+        var view = FxTestToolkit.runAndWait(() -> new WebView());
+        var scene = FxTestToolkit.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
+        FxTestToolkit.runAndWait(() -> {
+            FxTestToolkit.runLayoutPulse(scene);
             assertFalse(view.isClosed());
             view.close();
             assertTrue(view.isClosed());
@@ -69,38 +69,38 @@ public class WebViewTest {
         var view = new WebView();
         var scene = new Scene(new StackPane(view), 300, 400);
         scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(Color.web("#fef7ff"), view.getPageFill());
 
         scene.setUserAgentStylesheet(surfaceCss("#141218"));
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(Color.web("#141218"), view.getPageFill(), "follows the surface");
 
         view.setPageFill(Color.BLACK);
         scene.setUserAgentStylesheet(surfaceCss("#fef7ff"));
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(Color.BLACK, view.getPageFill(), "the app's own wins");
         view.close();
     }
 
     @Test
     public void scalesAboveZeroAreSent() {
-        assertTrue(WebEngine.sendsScale(1.0));
-        assertTrue(WebEngine.sendsScale(1.5));
-        assertFalse(WebEngine.sendsScale(Double.NaN));
-        assertFalse(WebEngine.sendsScale(0));
-        assertFalse(WebEngine.sendsScale(-1));
+        assertTrue(WebEngine.isValidScale(1.0));
+        assertTrue(WebEngine.isValidScale(1.5));
+        assertFalse(WebEngine.isValidScale(Double.NaN));
+        assertFalse(WebEngine.isValidScale(0));
+        assertFalse(WebEngine.isValidScale(-1));
     }
 
     @Test
     public void pageFillAsArgb() {
-        assertEquals(0xFFFFFFFF, WebEngine.argb(null), "the default");
-        assertEquals(0xFFFFFFFF, WebEngine.argb(Color.WHITE));
-        assertEquals(0, WebEngine.argb(Color.TRANSPARENT));
-        assertEquals(0x80FF4000, WebEngine.argb(Color.color(1, 0.25, 0, 0.5)), "rounded");
+        assertEquals(0xFFFFFFFF, WebEngine.toArgb(null), "the default");
+        assertEquals(0xFFFFFFFF, WebEngine.toArgb(Color.WHITE));
+        assertEquals(0, WebEngine.toArgb(Color.TRANSPARENT));
+        assertEquals(0x80FF4000, WebEngine.toArgb(Color.color(1, 0.25, 0, 0.5)), "rounded");
     }
 
-    // the theme's rule, which comes as a user agent stylesheet
+    // the rule of the theme, which comes as a user agent stylesheet
     private static String surfaceCss(String surface) {
         String css = ".root { -color-surface: " + surface + "; } .web-view { -mobile-page-fill: -color-surface; }";
         return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));

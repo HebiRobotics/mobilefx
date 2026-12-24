@@ -7,11 +7,13 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * FilterChip as Material 3's filter chip. iOS has no chips, so on iOS it is a capsule token. It is a compact on/off
- * filter, such as one of several categories in a row above a list. A ToggleButton with the style class "chip", on
- * Android with the check ("check") in front while selected. A chip without the check is setGraphic(null), as
- * Compose's FilterChip without a leading icon. {@link AssistChip} and {@link InputChip} are the chips that are
- * buttons.
+ * A compact on/off filter, such as one of several categories in a row above a list. It is a ToggleButton with the style
+ * class "chip". On Android a selected chip shows a check mark ("check") in front of the text, and setGraphic(null)
+ * removes it.
+ * <p>
+ * {@link AssistChip} and {@link InputChip} are the chips that work as buttons.
+ * <p>
+ * Similar to the filter chip of Material 3. iOS has no chips, so there it looks like a capsule token.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -24,7 +26,8 @@ public class FilterChip extends ToggleButton {
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
-        // cached while the theme gives it a shadow (elevated), as the card. A chip cached by the app stays cached.
+        // Cached while the theme gives it a shadow (elevated), the same as a card. A chip that the app caches stays
+        // cached.
         effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 
@@ -34,7 +37,8 @@ public class FilterChip extends ToggleButton {
     }
 
     /**
-     * Fires the action alone while selectedProperty is bound, as Compose's FilterChip(selected, onClick)
+     * Toggles the chip and fires the action. If selectedProperty is bound, only the action fires. Similar to
+     * FilterChip(selected, onClick) in Compose.
      */
     @Override
     public void fire() {

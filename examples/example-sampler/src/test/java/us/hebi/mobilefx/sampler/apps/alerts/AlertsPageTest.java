@@ -17,7 +17,7 @@ import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage.Filter;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -25,8 +25,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Alerts demo: its filters and search, Done with an Undo that brings the row back with motion, an opened alert
- * read, and pictures of the list in the four themes in target/snapshots/apps
+ * The Alerts demo with its filters, the search, Done with an Undo that animates the row back in, and an opened alert
+ * that turns read. The test also writes pictures of the list in the four themes to target/snapshots/apps.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -34,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SamplerTests.IosLightNoAnimations.class)
 public class AlertsPageTest {
 
-    // the snackbars still waiting go with the shell, their timers had shown them in a later class's theme
+    // hides the waiting snackbars, since their timers would show them in the theme of a later test class
     @AfterEach
-    public void leave() {
-        FxTester.runAndWait(() -> {
+    public void hideWaitingSnackbars() {
+        FxTestToolkit.runAndWait(() -> {
             var root = MobileRoot.of(shell);
             root.setContent(null);
             root.lookupAll(".snackbar").forEach(snackbar -> ((Snackbar) snackbar).hide());
@@ -47,7 +47,7 @@ public class AlertsPageTest {
     @Test
     public void unreadFiltersTheList() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(8, page.getShown().size());
             page.getFilters().setSelectedIndex(Filter.UNREAD.ordinal());
             assertEquals(List.of("Tready", "Rosie", "Daisy", "Treadward"), robots(page));
@@ -60,7 +60,7 @@ public class AlertsPageTest {
     @Test
     public void theLeadingActionTogglesRead() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var row = page.getShown().getFirst();
             assertFalse(row.isRead());
             assertEquals("Read", row.getLeadingActions().getFirst().getText());
@@ -77,7 +77,7 @@ public class AlertsPageTest {
     @Test
     public void aRowReadUnderUnreadLeavesTheList() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tready = page.getShown().getFirst();
             tready.getLeadingActions().getFirst().getOnAction().run();
             assertSame(tready, page.getShown().getFirst(), "under All");
@@ -88,11 +88,11 @@ public class AlertsPageTest {
         });
     }
 
-    // the action behind a row that is still on its way back keeps its word until the row is at rest
+    // the text of the action only changes once the row has moved all the way back
     @Test
     public void theLeadingActionTurnsOverAtRest() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var row = page.getShown().getFirst();
             row.getRow().setTranslateX(120);
             row.getLeadingActions().getFirst().getOnAction().run();
@@ -108,7 +108,7 @@ public class AlertsPageTest {
     @Test
     public void searchNarrowsAndAnUnmatchedQueryShowsTheEmptyState() throws Exception {
         var page = page(show());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             page.getSearch().setText("maggie");
             assertEquals(List.of("Maggie", "Maggie"), robots(page));
             page.getSearch().setText("firmware");
@@ -126,15 +126,15 @@ public class AlertsPageTest {
     public void doneRemovesARowUntilUndo() throws Exception {
         var shell = show();
         var page = page(shell);
-        var daisy = FxTester.runAndWait(() -> {
+        var daisy = FxTestToolkit.runAndWait(() -> {
             var row = page.getShown().get(2);
             row.getActions().getFirst().getOnAction().run();
             assertEquals(7, page.getShown().size());
             assertFalse(page.getShown().contains(row));
             return row;
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var undo = shell.getScene().getRoot().lookup(".snackbar .action");
             assertNotNull(undo, "the snackbar with its undo");
             undo.executeAccessibleAction(AccessibleAction.FIRE);
@@ -147,38 +147,38 @@ public class AlertsPageTest {
     public void undoBringsTheRowBackWithMotion() throws Exception {
         try {
             for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
                 MobileTheme.animationsProperty().set(Animations.FULL);
                 var shell = show();
                 var page = page(shell);
                 var daisy = page.getShown().get(2);
                 double height = daisy.getHeight();
                 daisy.getActions().getFirst().getOnAction().run();
-                FxTester.settle(shell.getScene());
+                FxTestToolkit.waitForIdle(shell.getScene());
                 assertFalse(page.getShown().contains(daisy), platform + " done");
 
                 var undo = shell.getScene().getRoot().lookup(".snackbar .action");
                 assertNotNull(undo, platform + " the snackbar with its undo");
                 undo.executeAccessibleAction(AccessibleAction.FIRE);
                 assertSame(daisy, page.getShown().get(2), platform + " back in its place");
-                FxTester.advance(Duration.millis(150));
+                FxTestToolkit.advance(Duration.millis(150));
                 assertTrue(daisy.getHeight() > 0 && daisy.getHeight() < height, platform + " opening at " + daisy.getHeight() + " px");
                 assertTrue(daisy.getOpacity() < 1, platform + " fading in at " + daisy.getOpacity());
-                FxTester.advance(Duration.millis(300));
+                FxTestToolkit.advance(Duration.millis(300));
                 assertEquals(height, daisy.getHeight(), platform + " open");
                 assertEquals(1, daisy.getOpacity(), platform + " shown");
 
                 MobileTheme.animationsProperty().set(Animations.OFF);
                 daisy.getActions().getFirst().getOnAction().run();
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 shell.getScene().getRoot().lookup(".snackbar .action").executeAccessibleAction(AccessibleAction.FIRE);
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 assertEquals(height, daisy.getHeight(), platform + " back at once without animations");
                 assertEquals(1, daisy.getOpacity(), platform.name());
             }
         } finally {
             MobileTheme.animationsProperty().set(Animations.OFF);
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -186,7 +186,7 @@ public class AlertsPageTest {
     public void openingAnAlertMarksItRead() throws Exception {
         var shell = show();
         var page = page(shell);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tready = page.getShown().getFirst();
             assertFalse(tready.isRead());
             tready.getItem().getOnAction().handle(new ActionEvent());
@@ -204,14 +204,14 @@ public class AlertsPageTest {
             snapshots.setScale(1);
             for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (ColorScheme scheme : List.of(ColorScheme.LIGHT, ColorScheme.DARK)) {
-                    FxTester.useTheme(platform, scheme);
+                    FxTestToolkit.useTheme(platform, scheme);
                     var shell = show();
                     String name = "alerts-" + platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
-                    FxTester.runAndWait(() -> snapshots.write(name, shell.getScene().getRoot()));
+                    FxTestToolkit.runAndWait(() -> snapshots.write(name, shell.getScene().getRoot()));
                 }
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -222,7 +222,7 @@ public class AlertsPageTest {
     private static Shell shell;
 
     private static AlertsPage page(Shell shell) {
-        return FxTester.runAndWait(() -> (AlertsPage) shell.getCurrentPage());
+        return FxTestToolkit.runAndWait(() -> (AlertsPage) shell.getCurrentPage());
     }
 
     private static List<String> robots(AlertsPage page) {

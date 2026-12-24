@@ -1,5 +1,5 @@
-// Android natives of MobilePush, linked into the image. Firebase Cloud Messaging is handled in Dalvik (DalvikPush in
-// the dalvik directory), which only an app that registers has, and MobileHost passes on the taps.
+// Android natives of MobilePush, linked into the image. Firebase Cloud Messaging is handled in Dalvik
+// (DalvikPush.java), which is only included in apps that register. MobileHost passes on the taps.
 
 #include <jni.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ int mobile_push_is_available(void) {
             "(Landroid/content/Context;)Z", mobile_platform_context());
 }
 
-// The token follows through the upcall of mobile_push_listen, which MobilePush called earlier
+// The token arrives in the upcall of mobile_push_listen, which MobilePush calls before this
 void mobile_push_register_firebase(const char *applicationId, const char *apiKey, const char *projectId,
         const char *senderId) {
     mobile_platform_call_dalvik(PUSH_CLASS, &dalvikPushClass, "register",
@@ -36,7 +36,7 @@ void mobile_push_unregister(void) {
             mobile_platform_context());
 }
 
-// The messages kept by DalvikPush and the taps kept by MobileHost go to the upcall before this returns
+// The messages kept by DalvikPush and the taps kept by MobileHost are passed to the upcall before this returns
 void mobile_push_listen(OnToken tokenUpcall, OnMessage messageUpcall) {
     onToken = tokenUpcall;
     onMessage = messageUpcall;
@@ -44,7 +44,7 @@ void mobile_push_listen(OnToken tokenUpcall, OnMessage messageUpcall) {
             mobile_platform_context());
 }
 
-// Called by Dalvik on a thread of Firebase, or on the image's thread inside register, so env is Dalvik's
+// Called by Dalvik on a thread of Firebase, or on the thread of the image inside register, so env belongs to Dalvik
 JNIEXPORT void JNICALL Java_us_hebi_mobile_notifications_android_DalvikPush_nativeToken(JNIEnv *env, jclass type,
         jstring token, jstring error) {
     void *thread = mobile_platform_thread();
@@ -58,7 +58,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_notifications_android_DalvikPush_nati
     free(errorChars);
 }
 
-// Called by Dalvik on a thread of Firebase, on the main thread for a tap, or on the image's thread inside listen
+// Called by Dalvik on a thread of Firebase, on the main thread for a tap, or on the thread of the image inside listen
 JNIEXPORT void JNICALL Java_us_hebi_mobile_notifications_android_DalvikPush_nativeMessage(JNIEnv *env, jclass type,
         jstring record, jboolean tapped, jboolean foreground) {
     void *thread = mobile_platform_thread();

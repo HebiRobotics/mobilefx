@@ -18,8 +18,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 /**
- * One screen: its own app bar plus content. The shell shows one page per tab at a time and keeps
- * the pushed ones in a stack, so a page is built once and shown many times.
+ * A screen of the app, with a top app bar and the content below it. The {@link Shell} has a stack of pages for each tab
+ * and shows the top page of the selected tab. The other pages stay in their stacks, so a page is only built once and
+ * can be shown many times.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -27,14 +28,14 @@ import javafx.scene.layout.StackPane;
 public class Page {
 
     /**
-     * The title can change later through {@code getTopAppBar().setTitle(...)}
+     * Creates a page without content. The title can be changed later with {@code getTopAppBar().setTitle(...)}.
      */
     public Page(String title) {
         this(title, null);
     }
 
     /**
-     * The title can change later through {@code getTopAppBar().setTitle(...)}
+     * Creates a page. The title can be changed later with {@code getTopAppBar().setTitle(...)}.
      */
     public Page(String title, Node content) {
         topAppBar = new TopAppBar(title);
@@ -43,14 +44,15 @@ public class Page {
     }
 
     /**
-     * The page's own top app bar, which starts with the page's title
+     * The top app bar of the page. It starts with the title of the page.
      */
     public TopAppBar getTopAppBar() {
         return topAppBar;
     }
 
     /**
-     * The shell whose stack the page is on, or beside whose list it shows. Null before it is in one and after it left.
+     * The shell that contains the page, either in a stack or in a pane of a {@link ListDetailPage}. Null before the
+     * page was added and after it was removed.
      */
     public final Shell getShell() {
         return shell;
@@ -61,7 +63,7 @@ public class Page {
     }
 
     /**
-     * What the page shows below its top app bar, as Tab's content. A change while the page shows swaps it in place.
+     * The node below the top app bar. If the content changes while the page shows, it is swapped in place.
      */
     public final ObjectProperty<Node> contentProperty() {
         return content;
@@ -77,11 +79,17 @@ public class Page {
     }
 
     /**
-     * What scrolls the page, as UIKit's contentScrollView. A medium or large title collapses with the scroller, and the
-     * scroller scrolls its end clear of the shell's floating bar. A ScrollPane, a ListView, or a PullToRefresh, by
-     * default the content. A page that wraps the scroller, such as under an empty state, sets the scroller here. A
-     * change swaps the view, and a collapsing title moves along. A FAB or a bottom bar that exits keeps following the
-     * first scroller. A page with one of those sets the scroller before it shows.
+     * The node that scrolls the page: a ScrollPane, a ListView, or a {@link PullToRefresh}. The default is the content.
+     * If the scroller is only a part of the content, e.g., because it sits under an empty state, it has to be set here.
+     * <p>
+     * A medium or large title collapses as the scroller scrolls, and the end of the scroller stays clear of the
+     * floating bars of the shell.
+     * <p>
+     * The scroller can change while the page shows, and a collapsing title then follows the new one. However, a FAB
+     * that collapses, or a top or bottom bar that hides on scroll, keeps following the first scroller. A page with one
+     * of those has to set the scroller before it shows.
+     * <p>
+     * Similar to contentScrollView in UIKit.
      */
     public final ObjectProperty<Node> scrollerProperty() {
         return scroller;
@@ -96,8 +104,12 @@ public class Page {
     }
 
     /**
-     * The page's main action. On Android the shell shows it over the bottom right of the content, above a bottom bar.
-     * On iOS it shows in the top bar or the bottom bar. Null for none.
+     * The button for the main action of the page. Null for none. The position depends on the platform:
+     * <ul>
+     * <li>Android: over the bottom right of the content and above a bottom bar, or in the navigation rail on wide
+     * screens</li>
+     * <li>iOS: a button in the bottom bar, or in the top app bar if the page has no bottom bar</li>
+     * </ul>
      */
     public final ObjectProperty<FloatingActionButton> fabProperty() {
         return fab;
@@ -112,10 +124,12 @@ public class Page {
     }
 
     /**
-     * False hides the tab bar or bottom bar, the page's app bar, and its FAB while the page shows, such as for a full
-     * screen plot. The FAB stays when it is {@link #fabVisibleWithoutChromeProperty() visible without the chrome}. A
-     * page without {@link #tabBarVisibleProperty() the tab bar} never shows it. True by default. In a
-     * {@link ListDetailPage} the split page's value counts, not its panes'.
+     * Whether the bars and the FAB show together with the page. False hides the tab bar or bottom bar, the top app bar,
+     * the floating toolbar, and the FAB, e.g., for a full-screen plot. The FAB can stay visible with
+     * {@link #fabVisibleWithoutChromeProperty()}. True by default.
+     * <p>
+     * True does not show a tab bar that was hidden with {@link #tabBarVisibleProperty()}. For a {@link ListDetailPage}
+     * only the value of the ListDetailPage counts, and the values of the pages in the panes are ignored.
      */
     public final BooleanProperty chromeVisibleProperty() {
         return chromeVisible;
@@ -130,9 +144,9 @@ public class Page {
     }
 
     /**
-     * True keeps the FAB over the content while the page {@link #chromeVisibleProperty() hides the chrome}, also on
-     * iOS. For example a camera's shutter over a full screen view. On iOS a FAB whose action is in a bottom bar goes
-     * with the bar. False by default.
+     * Whether the FAB stays over the content while {@link #chromeVisibleProperty()} hides the bars, e.g., for the
+     * shutter button of a camera. This also works on iOS, where the FAB is normally a button in a bar. However, if the
+     * page has a bottom bar on iOS, the FAB is hidden together with the bar. False by default.
      */
     public final BooleanProperty fabVisibleWithoutChromeProperty() {
         return fabVisibleWithoutChrome;
@@ -147,24 +161,26 @@ public class Page {
     }
 
     /**
-     * A bar of actions in place of the tab bar while the page shows. Null for none.
+     * A bar with actions that replaces the tab bar while the page shows. Null for none.
      */
-    public final ObjectProperty<BottomAppBar> bottomBarProperty() {
-        return bottomBar;
+    public final ObjectProperty<BottomAppBar> bottomAppBarProperty() {
+        return bottomAppBar;
     }
 
-    public final BottomAppBar getBottomBar() {
-        return bottomBar.get();
+    public final BottomAppBar getBottomAppBar() {
+        return bottomAppBar.get();
     }
 
-    public final void setBottomBar(BottomAppBar bottomBar) {
-        this.bottomBar.set(bottomBar);
+    public final void setBottomAppBar(BottomAppBar bottomBar) {
+        this.bottomAppBar.set(bottomBar);
     }
 
     /**
-     * A few actions in a pill. The shell shows it over the bottom center of the content, 16 dp above its bottom as
-     * Compose's ScreenOffset (FloatingToolbar.kt:690, androidx-main 0fdef378). It sits above the safe area and above a
-     * bottom bar, with a snackbar above it, and hides with the chrome. Null for none.
+     * A toolbar with a few actions over the bottom center of the content. Null for none.
+     * <p>
+     * The toolbar sits 16 dp above the bottom of the content, like ScreenOffset in Compose, and stays clear of a bottom
+     * bar and the safe area. On iOS it reaches 6 pt into the safe area, like the toolbar in UIKit. A snackbar shows
+     * above the toolbar. The toolbar is hidden if {@link #chromeVisibleProperty()} is false.
      */
     public final ObjectProperty<FloatingToolbar> floatingToolbarProperty() {
         return floatingToolbar;
@@ -179,12 +195,17 @@ public class Page {
     }
 
     /**
-     * A standard bottom sheet docked on the page, as Compose's BottomSheetScaffold. On iOS it is UIKit's sheet with
-     * largestUndimmedDetentIdentifier. It shows with the page without a scrim. It rests at its smallest detent as a
-     * peek, such as a {@link BottomSheet.Detent#height}. A drag moves it between its detents but never away. On an
-     * iPhone it is a floating card below LARGE, like the modal sheet, and at LARGE it covers the top app bar. The
-     * content behind it takes taps. The card sits at the screen's bottom only on a page that extends under the system
-     * bars. Null for none, which removes one.
+     * A sheet that is docked at the bottom of the page. Null for none, which also removes a docked sheet.
+     * <p>
+     * The sheet shows together with the page. It has no scrim, so the content behind it still takes taps. It rests
+     * at the smallest detent by default, such as a {@link BottomSheet.Detent#height}. Users can drag it to the other
+     * detents but can't close it.
+     * <p>
+     * On an iPhone the sheet is a floating card, like a modal sheet. At LARGE it covers the top app bar. The card only
+     * reaches the bottom of the screen if the page {@link #extendsUnderSystemBarsProperty() extends under the system
+     * bars}.
+     * <p>
+     * Similar to BottomSheetScaffold in Compose and to a sheet with largestUndimmedDetentIdentifier in UIKit.
      */
     public final ObjectProperty<BottomSheet> bottomSheetProperty() {
         return bottomSheet;
@@ -199,8 +220,10 @@ public class Page {
     }
 
     /**
-     * False hides the page's top app bar while it shows, as UINavigationController's isNavigationBarHidden, such as
-     * for a map. The content then starts below the status bar. True by default.
+     * Whether the top app bar shows together with the page. Without the bar the content starts below the status bar,
+     * e.g., for a map. True by default.
+     * <p>
+     * Similar to isNavigationBarHidden of UINavigationController in UIKit.
      */
     public final BooleanProperty topAppBarVisibleProperty() {
         return topAppBarVisible;
@@ -215,8 +238,11 @@ public class Page {
     }
 
     /**
-     * False hides the tab bar while the page shows, such as for a camera view, as hidesBottomBarWhenPushed. On iOS it
-     * fades out in place after a push and shows at once on the way back. True by default.
+     * Whether the tab bar shows together with the page. False hides the tab bar, e.g., for a camera view. For a
+     * {@link ListDetailPage} only the value of the ListDetailPage counts. On iOS the tab bar fades out after a push and
+     * shows immediately on the way back. True by default.
+     * <p>
+     * Similar to hidesBottomBarWhenPushed in UIKit.
      */
     public final BooleanProperty tabBarVisibleProperty() {
         return tabBarVisible;
@@ -231,10 +257,12 @@ public class Page {
     }
 
     /**
-     * True runs the content up under the page's top app bar, which draws no background, as UIKit's
-     * configureWithTransparentBackground. Flutter has extendBodyBehindAppBar for it. For example a map or a camera's
-     * picture to the top edge with the bar's buttons over it. A medium or large title shows as the small one meanwhile.
-     * A FAB or a docked sheet stays where it was. False by default.
+     * Whether the content extends under the top app bar. The bar then has no background, so only the title and the
+     * buttons are drawn over the content, e.g., over a map or a camera picture. False by default.
+     * <p>
+     * A medium or large title shows as a small one while the bar is transparent. A FAB or a docked sheet does not move.
+     * <p>
+     * Similar to configureWithTransparentBackground in UIKit and to extendBodyBehindAppBar in Flutter.
      */
     public final BooleanProperty topAppBarTransparentProperty() {
         return topAppBarTransparent;
@@ -249,13 +277,21 @@ public class Page {
     }
 
     /**
-     * True gives the content the whole window, under the status bar, a cutout, and the home indicator or navigation
-     * bar, as SwiftUI's ignoresSafeArea(). Compose calls it edge-to-edge. For example a camera's picture. The content
-     * then keeps its controls out of {@link #safeAreaProperty()} itself, as with Compose's WindowInsets. The page's
-     * bars, the tab bar, and a FAB keep out of the system bars. The page's {@link #scrollerProperty() scroller} starts
-     * and ends clear of the system bars and scrolls on under them, as UIScrollView's contentInsetAdjustmentBehavior
-     * does. Compose has a LazyColumn's contentPadding for it. In a {@link ListDetailPage} the split page's value
-     * counts. False by default.
+     * Whether the content covers the whole window, including the areas under the status bar, a cutout, and the home
+     * indicator or navigation bar. This is useful for a camera picture, for example. False by default.
+     * <p>
+     * The app has to keep the controls in the content clear of {@link #safeAreaProperty()}. The following parts stay
+     * clear automatically:
+     * <ul>
+     * <li>The bars of the page, the tab bar, and a FAB</li>
+     * <li>The start and the end of the {@link #scrollerProperty() scroller}. In between, the scroller scrolls under the
+     * system bars.</li>
+     * </ul>
+     * For a {@link ListDetailPage} only the value of the ListDetailPage counts, and the values of the pages in the
+     * panes are ignored.
+     * <p>
+     * Similar to ignoresSafeArea() in SwiftUI and to edge-to-edge in Compose. The scroller behaves like
+     * contentInsetAdjustmentBehavior of UIScrollView, or like the contentPadding of a LazyColumn.
      */
     public final BooleanProperty extendsUnderSystemBarsProperty() {
         return extendsUnderSystemBars;
@@ -270,13 +306,18 @@ public class Page {
     }
 
     /**
-     * [px] the edges of the content covered by the status bar, a cutout, and the home indicator or navigation bar
-     * while the page {@link #extendsUnderSystemBarsProperty() extends under them}, as Compose's WindowInsets. On iOS
-     * also the home indicator's edge of a page without the tab bar whose content is its scroller, which scrolls on
-     * under it as a UIScrollView. Empty otherwise. Unlike SwiftUI's safeAreaInsets it leaves out the page's own bars.
-     * The inset is 0 at an edge where one of the page's bars shows, since that bar keeps out of the system bars. See
-     * {@link #topContentInsetProperty()} under a transparent top app bar and {@link #getContentInset()} over a bar that
-     * floats. Follows a rotation. From the shell's chrome.
+     * [px] The edges of the content that are covered by the system bars, a display cutout, and the home indicator. The
+     * shell updates the value, e.g., after a rotation. It is empty, except for:
+     * <ul>
+     * <li>A page that {@link #extendsUnderSystemBarsProperty() extends under the system bars}</li>
+     * <li>iOS: the edge of the home indicator on a page without a tab bar, if the content is also the scroller. The
+     * content then scrolls under the home indicator, like a UIScrollView.</li>
+     * </ul>
+     * The value is 0 at an edge where a bar of the page shows, because the bar already stays clear of the system bars.
+     * The bars of the page are not included. {@link #topContentInsetProperty()} covers a transparent top app bar, and
+     * {@link #getBottomContentInset()} covers a floating bar at the bottom.
+     * <p>
+     * Similar to WindowInsets in Compose. In contrast to safeAreaInsets in SwiftUI, the bars of the page don't count.
      */
     public final ReadOnlyObjectProperty<Insets> safeAreaProperty() {
         return safeArea.getReadOnlyProperty();
@@ -291,10 +332,14 @@ public class Page {
     }
 
     /**
-     * The appearance of the system bars while the page shows, as UIViewController's preferredStatusBarStyle and
-     * Compose's enableEdgeToEdge(SystemBarStyle.dark(...)). DARK gives light icons over a dark picture under them, also
-     * in light mode. On iOS it is the window's style, which the keyboard and the system's sheets follow too. Null, the
-     * default, follows the app's {@link MobileTheme#appearanceProperty() appearance}.
+     * The appearance of the system bars while the page shows. DARK shows light icons, e.g., for a dark picture under
+     * the bars while the app is in light mode. Null follows the {@link MobileTheme#appearanceProperty() appearance} of
+     * the app. The default is null.
+     * <p>
+     * On iOS this changes the style of the window, so the keyboard and the sheets of the system follow it too.
+     * <p>
+     * Similar to preferredStatusBarStyle of UIViewController in UIKit and to enableEdgeToEdge(SystemBarStyle.dark(...))
+     * in Compose.
      */
     public final ObjectProperty<MobileTheme.Appearance> systemBarsAppearanceProperty() {
         return systemBarsAppearance;
@@ -309,39 +354,42 @@ public class Page {
     }
 
     /**
-     * The orientations the phone keeps to while the page shows, as a view controller's supportedInterfaceOrientations.
-     * The shell sets the next page's as a navigation starts, so landscape to landscape does not rotate through
-     * portrait.
-     * Null, the default, keeps to the shell's {@link Shell#orientationLockProperty()}.
+     * The orientations that the phone can rotate to while the page shows. Null uses the value of
+     * {@link Shell#orientationLockProperty()}. The default is null.
+     * <p>
+     * The shell applies the value of the next page as soon as a navigation starts. Going from one landscape page to
+     * another therefore does not rotate through portrait.
+     * <p>
+     * Similar to supportedInterfaceOrientations of a view controller in UIKit.
      */
-    public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
+    public final ObjectProperty<OrientationLock> orientationLockProperty() {
         return orientationLock;
     }
 
-    public final ScreenOrientation getOrientationLock() {
+    public final OrientationLock getOrientationLock() {
         return orientationLock.get();
     }
 
-    public final void setOrientationLock(ScreenOrientation value) {
+    public final void setOrientationLock(OrientationLock value) {
         orientationLock.set(value);
     }
 
-    // the page's own lock, otherwise its shell's, see MobileTheme.followPage
-    ScreenOrientation orientationLock() {
+    // the lock of the page, otherwise the one of the shell, see MobileTheme.setShownPage
+    OrientationLock getEffectiveOrientationLock() {
         if (getOrientationLock() != null) {
             return getOrientationLock();
         }
-        return shell != null ? shell.getOrientationLock() : ScreenOrientation.ANY;
+        return shell != null ? shell.getOrientationLock() : OrientationLock.ANY;
     }
 
-    // the page's own screen-on or its shell's, see MobileTheme.followPage
-    boolean keepScreenOn() {
+    // whether the page or the shell keeps the screen on, see MobileTheme.setShownPage
+    boolean isScreenKeptOn() {
         return isKeepScreenOn() || (shell != null && shell.isKeepScreenOn());
     }
 
     /**
-     * True keeps the screen from dimming and locking while the page shows, such as for a live plot. The shell has the
-     * same {@link Shell#keepScreenOnProperty()}. False by default.
+     * Whether the screen is kept from dimming and locking while the page shows, e.g., for a live plot. False by
+     * default. {@link Shell#keepScreenOnProperty()} does the same for all pages of the shell.
      */
     public final BooleanProperty keepScreenOnProperty() {
         return keepScreenOn;
@@ -356,9 +404,12 @@ public class Page {
     }
 
     /**
-     * [px] how far the transparent top app bar and the status bar under it cover the top of the content, as UIKit's
-     * safeAreaInsets.top. The app keeps its own controls below that. 0 while the bar has its background or is hidden.
-     * From the shell's layout.
+     * [px] How much of the top of the content is covered by the status bar and a
+     * {@link #topAppBarTransparentProperty() transparent} top app bar. The app has to keep the controls in the content
+     * below this height. The value is 0 while the bar has a background or is hidden. The shell updates the value during
+     * layout.
+     * <p>
+     * Similar to safeAreaInsets.top in UIKit.
      */
     public final ReadOnlyDoubleProperty topContentInsetProperty() {
         return topContentInset.getReadOnlyProperty();
@@ -373,68 +424,76 @@ public class Page {
     }
 
     /**
-     * {@link Shell#pop()} leaves the page without asking it, for example after the user chose to discard changes
+     * Called when the user navigates back, before the page is removed. A page can override this to handle back itself,
+     * e.g., to leave a selection mode. {@link Shell#pop()} removes the page without calling this method, e.g., after
+     * the user chose to discard changes.
      *
-     * @return true if the page consumed back itself, such as to leave selection mode
+     * @return true if the page has handled back and should stay
      */
     public boolean onBack() {
         return false;
     }
 
     /**
-     * Runs on every return to the page, such as back from a pushed page or when a window takes its shell's scene back.
-     * So one-time work needs the app's own guard.
+     * Called every time the page shows. This includes a return from a pushed page, or if the scene of the shell is set
+     * on a window again. Work that should only run once needs a separate check.
      */
     public void onShow() {
     }
 
     /**
-     * Runs whenever the page stops showing, before the next page's onShow. For example under a pushed page, for
-     * another tab, when its shell's scene leaves its window, or when the shell leaves its scene.
+     * Called every time the page stops showing, before onShow of the next page. The page may still be in use, for
+     * example under a pushed page or in another tab. It is also called if the scene of the shell leaves the window, or
+     * if the shell leaves the scene.
      */
     public void onHide() {
     }
 
     /**
-     * Runs once after the page left its stack and its view left the scene, or when its shell left the scene. A page
-     * leaves its stack on back, replace, popToRoot, or as a list-detail page's removed detail. Here the page closes
-     * what it owns, such as a native view. A page under another page or in another tab is not removed.
+     * Called once after the page was removed from the stack and is no longer in the scene, or after the shell has left
+     * the scene. This is the place to close resources of the page, such as a native view.
+     * <p>
+     * A page is removed by going back, by replace or popToRoot, or if it was the detail of a {@link ListDetailPage} and
+     * the detail changes. A page under another page or in another tab is not removed.
      */
     public void onRemoved() {
     }
 
     /**
-     * [px] how far the shell's bar floats over the bottom of the content, as UIKit's adjustedContentInset. The page's
-     * scroller shows under the bar and scrolls its end clear of the bar and of a FAB over the bar, as the bottom
-     * content padding of Material's lists does. Other content ends above the bar.
+     * [px] How much of the bottom of the content is covered by a floating bar of the shell. The scroller of the page
+     * shows under the bar. The end of the scroller stays clear of the bar, and also of a FAB above the bar. Other
+     * content ends above the bar.
+     * <p>
+     * Similar to adjustedContentInset in UIKit and to the bottom content padding of lists in Material.
      */
-    public double getContentInset() {
-        return contentInset;
+    public double getBottomContentInset() {
+        return bottomContentInset;
     }
 
-    void setContentInset(double contentInset) {
-        this.contentInset = contentInset;
+    void setBottomContentInset(double contentInset) {
+        this.bottomContentInset = contentInset;
     }
 
-    // The content, or the scroll pane a PullToRefresh holds, has the style class grouped. On iOS the bar and the edge
-    // fade take its background.
+    // Whether the content, or the scroll pane of a PullToRefresh, has the style class grouped. On iOS the top app bar
+    // and the edge fade then use the grouped background.
     boolean isGrouped() {
         var content = getContent() instanceof PullToRefresh pull ? pull.getScroll() : getContent();
         return content != null && content.getStyleClass().contains(Styles.GROUPED);
     }
 
-    // of the page whose scroller it is, 0 for any other
-    static double contentInset(Node scroller) {
+    // the scroller inset of the page that the scroller belongs to, 0 without a page
+    static double getScrollerInset(Node scroller) {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.scrollerInset : 0;
     }
 
-    // [px] the safe area's top for the page whose scroller it is, 0 for any other. The scroller starts below it and
-    // scrolls on under it.
-    static double safeTop(Node scroller) {
+    // [px] the top safe area of the page that the scroller belongs to, 0 without a page. The scroller starts below the
+    // safe area and scrolls under it.
+    static double getTopSafeArea(Node scroller) {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.getSafeArea().getTop() : 0;
     }
 
-    // the content inset and a FAB over the scroller, from the shell's layout
+    // [px] the bottom that the end of the scroller stays clear of: the bottom content inset, the safe area, and a FAB.
+    // Set by the shell during layout.
     double getScrollerInset() {
         return scrollerInset;
     }
@@ -444,7 +503,7 @@ public class Page {
     }
 
     /**
-     * [px] the readable width of {@link #column}, 720 by default
+     * [px] The maximum width of the content in {@link #createColumn}, 720 by default
      */
     public final DoubleProperty columnWidthProperty() {
         return columnWidth;
@@ -459,10 +518,11 @@ public class Page {
     }
 
     /**
-     * The content of a single column page, centered at a readable width on tablets, where full width rows put the name
-     * and its value far apart. Goes into the page's ScrollPane.
+     * Creates a column for the content of the page. The column is centered and not wider than
+     * {@link #columnWidthProperty()}. Otherwise the name and the value of a row would be far apart on a tablet. The
+     * result is meant to go into the ScrollPane of the page.
      */
-    protected Region column(Region content) {
+    protected Region createColumn(Region content) {
         content.maxWidthProperty().bind(columnWidth);
         var column = new StackPane(content);
         column.setAlignment(Pos.TOP_CENTER);
@@ -470,22 +530,26 @@ public class Page {
     }
 
     /**
-     * A page's content in a ScrollPane at the page's width that scrolls only up and down, as a table view's rows. These
-     * also scroll on a phone in landscape. A page of ListGroups uses {@link #groupedScrollPane}. The content may be
-     * null and set later.
+     * Creates a ScrollPane for the content of a page. The content is as wide as the page and only scrolls up and down.
+     * Without a ScrollPane, a page that is too tall for a phone in landscape can't scroll. A page with ListGroups
+     * should use {@link #createGroupedScrollPane}. The content may be null and set later.
      */
-    public static ScrollPane scrollPane(Node content) {
+    public static ScrollPane createScrollPane(Node content) {
         var scroll = new ScrollPane(content);
-        Skins.verticalOnly(scroll);
+        Skins.setVerticalOnly(scroll);
         return scroll;
     }
 
     /**
-     * A page of ListGroups in a {@link #scrollPane} with the style class grouped, for the grouped background. The
-     * content may be null and set later.
+     * Creates a ScrollPane like {@link #createScrollPane} for a page with ListGroups. It has the style class grouped, which
+     * sets the grouped background. The content may be null and set later.
+     * <p>
+     * The ScrollPane does not add any padding. Each {@link ListGroup} already has padding at the sides, so a box around
+     * the groups should not add more. Other nodes start at the edge of the page and need padding, such as a button
+     * below a group.
      */
-    public static ScrollPane groupedScrollPane(Node content) {
-        var scroll = scrollPane(content);
+    public static ScrollPane createGroupedScrollPane(Node content) {
+        var scroll = createScrollPane(content);
         scroll.getStyleClass().add(Styles.GROUPED);
         return scroll;
     }
@@ -496,7 +560,7 @@ public class Page {
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
     private final BooleanProperty chromeVisible = new SimpleBooleanProperty(this, "chromeVisible", true);
     private final BooleanProperty fabVisibleWithoutChrome = new SimpleBooleanProperty(this, "fabVisibleWithoutChrome");
-    private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
+    private final ObjectProperty<BottomAppBar> bottomAppBar = new SimpleObjectProperty<>(this, "bottomAppBar");
     private final ObjectProperty<FloatingToolbar> floatingToolbar = new SimpleObjectProperty<>(this, "floatingToolbar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
@@ -505,11 +569,11 @@ public class Page {
     private final BooleanProperty extendsUnderSystemBars = new SimpleBooleanProperty(this, "extendsUnderSystemBars");
     private final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(this, "safeArea", Insets.EMPTY);
     private final ObjectProperty<MobileTheme.Appearance> systemBarsAppearance = new SimpleObjectProperty<>(this, "systemBarsAppearance");
-    private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
+    private final ObjectProperty<OrientationLock> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
     private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
     private Shell shell;
-    private double contentInset;
+    private double bottomContentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);
 

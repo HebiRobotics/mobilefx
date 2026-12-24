@@ -29,13 +29,22 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
- * DatePickerDialog as Compose Material 3's DatePickerDialog around its DatePicker on a phone: a {@link SceneDialog}
- * with a header ("header") that holds the supporting title ("title"), the date as the headline ("headline"), and the
- * button that switches the display mode ("mode"). A divider ("divider") follows, and under it a {@link CalendarView}
- * or, in input mode, a {@link FormField} ("input"). The field takes the date in the locale's numeric pattern with four
- * digits of the year, as Compose's DateInputFormat. A tap on a day only selects it. OK closes the dialog with the date
- * as {@link #getValue}, and stays disabled until there is one. Cancel, back, and a tap on the scrim close it without a
- * date. The Android theme's DatePicker opens this dialog instead of its calendar ({@link CalendarDatePickerSkin}).
+ * A {@link SceneDialog} that picks a date from a calendar or from a text field, see {@link DisplayMode}. A tap on a day
+ * only selects the day. OK closes the dialog, and {@link #getValue} returns the date. OK is disabled as long as there
+ * is no date.
+ * <p>
+ * Cancel, back, and a tap on the scrim (Android) also close the dialog. The value keeps the last selection in this
+ * case, so the date should only be used if the result is OK.
+ * <p>
+ * The text field takes the date in the numeric format of the locale with four digits for the year, like DateInputFormat
+ * in Compose. The DatePicker of the Android theme opens this dialog instead of a calendar popup
+ * ({@link CalendarDatePickerSkin}).
+ * <p>
+ * The header ("header") contains the title ("title"), the date as the headline ("headline"), and the button that
+ * switches the display mode ("mode"). A divider ("divider") separates the header from the {@link CalendarView} or the
+ * {@link FormField} ("input").
+ * <p>
+ * Similar to DatePickerDialog with a DatePicker in Compose Material 3.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -46,7 +55,7 @@ public class DatePickerDialog extends SceneDialog {
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum DisplayMode {
         /**
-         * The month of days, Compose's default
+         * A calendar that shows one month, the default as in Compose
          */
         PICKER,
         /**
@@ -56,7 +65,7 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * Today's month without a date
+     * Creates a dialog without a date, which shows the current month
      */
     public DatePickerDialog() {
         this(null);
@@ -67,7 +76,7 @@ public class DatePickerDialog extends SceneDialog {
         getStyleClass().add("date-picker-dialog");
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         headlineFormat = DateTimeFormatter.ofLocalizedPattern("yMMMd").withLocale(locale);
-        inputPattern = inputPattern(TimePicker.localizedPattern(FormatStyle.SHORT, null));
+        inputPattern = toInputPattern(TimePicker.getPatternWithoutQuotes(FormatStyle.SHORT, null));
         inputFormat = DateTimeFormatter.ofPattern(inputPattern, locale);
         // one or two digits of the day and month as typed, and four of the year
         inputParser = DateTimeFormatter.ofPattern(inputPattern.replace("dd", "d").replace("MM", "M").replace("yyyy", "uuuu"), locale)
@@ -75,7 +84,7 @@ public class DatePickerDialog extends SceneDialog {
         var delimiter = DELIMITER.matcher(inputPattern);
         var allowed = Pattern.compile("[0-9" + (delimiter.find() ? Pattern.quote(delimiter.group()) : "") + "]*");
 
-        title.setText(Strings.get("date.title"));
+        title.setText(Messages.get("date.title"));
         title.getStyleClass().addAll("title", TextRole.LABEL_LARGE.getStyleClass());
         headline.getStyleClass().addAll("headline", TextRole.TITLE_1.getStyleClass());
         headline.setMaxWidth(Double.MAX_VALUE);
@@ -84,7 +93,7 @@ public class DatePickerDialog extends SceneDialog {
         var headlineRow = new HBox(headline, mode);
         headlineRow.getStyleClass().add("headline-row");
         headlineRow.setAlignment(Pos.CENTER_LEFT);
-        // the title at the header's top, the headline at its bottom
+        // the title at the top of the header, the headline at the bottom
         var between = new Region();
         VBox.setVgrow(between, Priority.ALWAYS);
         var header = new VBox(title, between, headlineRow);
@@ -95,22 +104,22 @@ public class DatePickerDialog extends SceneDialog {
         top.getStyleClass().add("date-header");
 
         calendar.valueProperty().bindBidirectional(this.value);
-        input.setLabel(Strings.get("date.input-label"));
+        input.setLabel(Messages.get("date.input-label"));
         input.setSupportingText(inputPattern.toUpperCase(Locale.ROOT));
         input.getStyleClass().add("input");
-        var field = input.getField();
-        InputTraits.setKeyboard(field, InputTraits.Keys.DATE);
+        var field = input.getEditor();
+        InputTraits.setKeyboardType(field, InputTraits.KeyboardType.DATE);
         field.setTextFormatter(new TextFormatter<String>(change -> change.getControlNewText().length() <= inputPattern.length()
                 && allowed.matcher(change.getControlNewText()).matches() ? change : null));
-        field.textProperty().addListener((obs, old, text) -> parse(text));
+        field.textProperty().addListener((obs, old, text) -> updateValue(text));
         body.getStyleClass().add("date-body");
 
         var pane = getDialogPane();
         pane.setHeader(top);
-        // the pane's title for a screen reader, while the header node shows in its place
+        // the title of the pane for a screen reader, while the header node shows in its place
         pane.setHeaderText(title.getText());
         pane.setContent(body);
-        pane.getButtonTypes().addAll(new ButtonType(Strings.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
+        pane.getButtonTypes().addAll(new ButtonType(Messages.get("action.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE), ButtonType.OK);
         pane.lookupButton(ButtonType.OK).disableProperty().bind(this.value.isNull());
         this.value.addListener(obs -> updateHeadline());
         setValue(value);
@@ -118,7 +127,7 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * The selected or entered date, null for none, which keeps OK disabled
+     * The selected or entered date. OK is disabled while the value is null.
      */
     public final ObjectProperty<LocalDate> valueProperty() {
         return value;
@@ -133,7 +142,8 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * The first day that can be picked or entered, null for none
+     * The first day that can be picked or entered. If this is null, the text field accepts dates from 1 Jan 1900, and
+     * the calendar has no limit.
      */
     public final ObjectProperty<LocalDate> minProperty() {
         return calendar.minProperty();
@@ -148,7 +158,8 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * The last day that can be picked or entered, null for none
+     * The last day that can be picked or entered. If this is null, the text field accepts dates up to 31 Dec 2100, and
+     * the calendar has no limit.
      */
     public final ObjectProperty<LocalDate> maxProperty() {
         return calendar.maxProperty();
@@ -163,7 +174,7 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * The calendar or the text field, switched by the button in the header
+     * Whether the dialog shows the calendar or the text field. The button in the header switches between them.
      */
     public final ObjectProperty<DisplayMode> displayModeProperty() {
         return displayMode;
@@ -178,30 +189,30 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * Shows the dialog on the month of the date, or today's month without one. In input mode it shows the text field
-     * with the keyboard
+     * Shows the dialog with the month of the date, or with the current month if there is no date. In input mode the
+     * text field gets the focus and opens the software keyboard.
      *
-     * @param onResult receives OK or the cancel button's type, null when another dialog replaced it
-     *                 or it was shown from a page that has left
+     * @param onResult receives OK or the type of the cancel button, or null if another dialog replaced this one or
+     *                 the node was removed before the dialog could be shown
      */
     @Override
     public void show(Node from, Consumer<ButtonType> onResult) {
         calendar.setDisplayedMonth(getValue() == null ? YearMonth.now() : YearMonth.from(getValue()));
         super.show(from, onResult);
         if (getDisplayMode() == DisplayMode.INPUT) {
-            MobileTheme.showKeyboard(input.getField());
+            MobileTheme.showKeyboard(input.getEditor());
         }
     }
 
-    // A text field in the scene only in input mode, since the dialog's show looks for one to focus
+    // The text field is only in the scene in input mode, because show() of the dialog looks for a text field to focus
     private void updateMode() {
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
         mode.setIcon(picker ? Icons.EDIT : Icons.CALENDAR);
-        mode.setAccessibleText(Strings.get(picker ? "date.to-input" : "date.to-calendar"));
+        mode.setAccessibleText(Messages.get(picker ? "date.to-input" : "date.to-calendar"));
         if (picker) {
-            boolean typing = input.getField().isFocused();
+            boolean typing = input.getEditor().isFocused();
             body.getChildren().setAll(calendar);
-            // the keyboard goes with the field
+            // the text field is gone, so the keyboard has to close too
             if (typing) {
                 getDialogPane().requestFocus();
             }
@@ -213,7 +224,7 @@ public class DatePickerDialog extends SceneDialog {
             input.setText(date == null ? "" : inputFormat.format(date));
             body.getChildren().setAll(input);
             if (getParent() != null) {
-                MobileTheme.showKeyboard(input.getField());
+                MobileTheme.showKeyboard(input.getEditor());
             }
         }
         updateHeadline();
@@ -222,11 +233,11 @@ public class DatePickerDialog extends SceneDialog {
     private void updateHeadline() {
         var date = getValue();
         boolean picker = getDisplayMode() != DisplayMode.INPUT;
-        headline.setText(date != null ? headlineFormat.format(date) : Strings.get(picker ? "date.headline" : "date.input-headline"));
+        headline.setText(date != null ? headlineFormat.format(date) : Messages.get(picker ? "date.headline" : "date.input-headline"));
     }
 
     // Compose's DateInputValidator: a date that does not parse is wrong once it is as long as the pattern
-    private void parse(String text) {
+    private void updateValue(String text) {
         LocalDate date = null;
         String problem = null;
         if (text != null && !text.isEmpty()) {
@@ -234,11 +245,11 @@ public class DatePickerDialog extends SceneDialog {
                 date = LocalDate.parse(text, inputParser);
             } catch (DateTimeParseException e) {
                 if (text.length() >= inputPattern.length()) {
-                    problem = Strings.format("date.invalid-pattern", inputPattern.toUpperCase(Locale.ROOT));
+                    problem = Messages.format("date.invalid-pattern", inputPattern.toUpperCase(Locale.ROOT));
                 }
             }
             if (date != null && !isAllowed(date)) {
-                problem = Strings.format("date.not-allowed", headlineFormat.format(date));
+                problem = Messages.format("date.not-allowed", headlineFormat.format(date));
                 date = null;
             }
         }
@@ -246,7 +257,7 @@ public class DatePickerDialog extends SceneDialog {
         setValue(date);
     }
 
-    // inside min and max, or without them the calendar's years
+    // between min and max, which default to the years of the calendar
     private boolean isAllowed(LocalDate date) {
         var min = getMin() != null ? getMin() : WheelDatePicker.DEFAULT_MIN;
         var max = getMax() != null ? getMax() : WheelDatePicker.DEFAULT_MAX;
@@ -254,10 +265,10 @@ public class DatePickerDialog extends SceneDialog {
     }
 
     /**
-     * Compose's datePatternAsInputFormat: the numeric letters of the locale's short date with two digits of the
-     * day and month and four of the year, such as "MM/dd/yyyy" or "dd.MM.yyyy"
+     * Converts the short date pattern of the locale to two digits for the day and the month, and four digits for the
+     * year, e.g., "MM/dd/yyyy" or "dd.MM.yyyy". Same as datePatternAsInputFormat in Compose.
      */
-    static String inputPattern(String shortDate) {
+    static String toInputPattern(String shortDate) {
         var pattern = shortDate.replaceAll("[^dMy/\\-.]", "")
                 .replaceAll("d{1,2}", "dd")
                 .replaceAll("M{1,2}", "MM")

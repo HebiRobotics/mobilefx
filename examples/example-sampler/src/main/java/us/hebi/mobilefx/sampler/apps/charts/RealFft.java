@@ -1,9 +1,11 @@
 package us.hebi.mobilefx.sampler.apps.charts;
 
 /**
- * Power spectrum of a real signal: an in-place iterative radix-2 FFT of half the length on the even and odd samples,
- * split into the real spectrum. Tables and scratch come with the instance. A transform allocates nothing. One thread
- * at a time.
+ * Computes the power spectrum of a real signal. The even and odd samples go through an in-place iterative radix-2 FFT
+ * of half the length, and the result is split into the real spectrum.
+ * <p>
+ * Tables and scratch buffers are created once per instance, so a transform does not allocate. An instance can only be
+ * used by one thread at a time.
  */
 final class RealFft {
 
@@ -16,7 +18,7 @@ final class RealFft {
         re = new float[half];
         im = new float[half];
 
-        // e^(-2 pi i k / len) of each complex stage one after the other, at span - 1 + k, and e^(-2 pi i k / size) for
+        // e^(-2 pi i k / len) for all complex stages in one table, at index span - 1 + k, and e^(-2 pi i k / size) for
         // the split
         stageCos = new float[half];
         stageSin = new float[half];
@@ -42,8 +44,11 @@ final class RealFft {
         }
     }
 
-    /** Writes |X[k]|^2 of the {@code size} samples to {@code power[0..size/2]}, unnormalized as the plain DFT sum. */
-    void powerSpectrum(float[] samples, float[] power) {
+    /**
+     * Writes |X[k]|^2 of the {@code size} samples to {@code power[0..size/2]}, without normalization like the plain DFT
+     * sum.
+     */
+    void computePowerSpectrum(float[] samples, float[] power) {
         int half = size / 2;
 
         // the even samples as real, the odd ones as imaginary parts, in bit-reversed order

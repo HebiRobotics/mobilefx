@@ -23,9 +23,11 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * IconButton as Material 3's icon button and UIButton with an image: a 48x48 touch target around a 24x24 icon, such
- * as back, the bulb in a row, or the app bar actions. A screen reader reads the icon's text unless the app sets the
- * accessible text.
+ * A button that only shows a 24x24 icon inside of a larger touch target, such as the back button or the actions of an
+ * app bar. The touch target is 48x48 on Android and 44x44 on iOS. Screen readers read the text of the icon unless the
+ * app sets the accessible text.
+ * <p>
+ * Similar to the icon button of Material 3 and to a UIButton with an image.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -45,12 +47,12 @@ public class IconButton extends StackPane {
         });
         badge.addListener((obs, old, value) -> {
             getChildren().remove(badgeLabel);
-            badgeLabel = value == null ? null : badge(value);
+            badgeLabel = value == null ? null : createBadge(value);
             if (badgeLabel != null) {
                 getChildren().add(badgeLabel);
             }
         });
-        Gestures.target(this).onTap(this::fire);
+        Gestures.install(this).onTap(this::fire);
     }
 
     public IconButton(Icon icon, Runnable action) {
@@ -61,7 +63,8 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * An action that gets the button, for example as the source of an {@link ActionSheet} or a {@link BottomSheet}
+     * Creates a button whose action gets the button as a parameter, for example as the source of an {@link ActionSheet}
+     * or a {@link BottomSheet}
      */
     public IconButton(Icon icon, Consumer<IconButton> action) {
         this();
@@ -83,8 +86,8 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Shown at the icon's top trailing corner as Compose's BadgedBox: null for none, "" for a dot, else the text,
-     * such as a count formatted by the app
+     * The badge at the top trailing corner of the icon. It shows the text, such as a count that was formatted by the
+     * app. An empty text shows a dot, and null removes the badge. Similar to BadgedBox in Compose.
      */
     public final StringProperty badgeProperty() {
         return badge;
@@ -99,8 +102,9 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Whether a tap flips {@link #selectedProperty()} before the action, as Compose's IconToggleButton. Also sets the
-     * pseudo-class :toggle, under which the style class filled has Compose's unselected container.
+     * Whether a tap toggles {@link #selectedProperty()} before the action runs. This also sets the pseudo-class
+     * :toggle, so a button with the style class filled gets the unselected container of Compose while it is not
+     * selected. Similar to IconToggleButton in Compose.
      */
     public final BooleanProperty toggleableProperty() {
         return toggleable;
@@ -115,8 +119,8 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * The pseudo-class :selected, with the icon in the tint. The style classes filled, tonal, and outlined are
-     * Compose's variants.
+     * Whether the button is selected. This sets the pseudo-class :selected, which shows the icon in the tint color. The
+     * style classes filled, tonal, and outlined select the other variants from Compose.
      */
     public final BooleanProperty selectedProperty() {
         return selected;
@@ -131,7 +135,7 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Called by a tap
+     * Called on a tap
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -146,8 +150,9 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire. A bound selectedProperty belongs to the
-     * model and stays, and only the action fires, as with Compose's IconToggleButton(checked, onCheckedChange).
+     * Does the same as a tap: a toggle changes the selection, and then the action fires. If selectedProperty is bound,
+     * it belongs to the model and only the action fires. Similar to ButtonBase.fire in JavaFX and to
+     * IconToggleButton(checked, onCheckedChange) in Compose.
      */
     public void fire() {
         if (isToggleable() && !selected.isBound()) {
@@ -164,8 +169,8 @@ public class IconButton extends StackPane {
         }
     }
 
-    // A badge of a tab or an icon button, laid out by its parent with layoutBadge
-    static Label badge(String value) {
+    // creates the badge for a tab or an icon button. The parent places it with layoutBadge.
+    static Label createBadge(String value) {
         var label = new Label(value);
         if (value.isEmpty()) {
             label.getStyleClass().setAll("badge-dot");
@@ -177,20 +182,21 @@ public class IconButton extends StackPane {
         return label;
     }
 
-    // The badge's bottom leading corner on the icon's top trailing corner, then moved by its translate from the
-    // stylesheet, as BadgedBox's offsets. Laid out from the left, which mirrors with the parent under RTL.
+    // Places the bottom leading corner of the badge on the top trailing corner of the icon. The translate from the
+    // stylesheet then moves it, like the offsets of BadgedBox. The layout starts from the left and is mirrored with the
+    // parent under RTL.
     static void layoutBadge(Label badge, Node icon) {
         badge.autosize();
         var box = icon.getLayoutBounds();
         badge.relocate(icon.getLayoutX() + box.getMaxX(), icon.getLayoutY() + box.getMinY() - badge.getHeight());
     }
 
-    // What a screen reader reads for a text with a badge
-    static String withBadge(String text, String badge) {
+    // the text that a screen reader reads for an item with a badge
+    static String getTextWithBadge(String text, String badge) {
         if (badge == null) {
             return text;
         }
-        return text + ", " + (badge.isEmpty() ? Strings.get("badge.dot", MobileTheme.getPlatform() == MobileOs.IOS) : badge);
+        return text + ", " + (badge.isEmpty() ? Messages.get("badge.dot", MobileTheme.getPlatform().isIos()) : badge);
     }
 
     @Override
@@ -198,7 +204,7 @@ public class IconButton extends StackPane {
         if (attribute == AccessibleAttribute.TEXT) {
             String text = getAccessibleText() != null ? getAccessibleText() : getIcon() != null ? getIcon().getText() : null;
             if (text != null) {
-                return withBadge(text, getBadge());
+                return getTextWithBadge(text, getBadge());
             }
         }
         if (attribute == AccessibleAttribute.SELECTED && isToggleable()) {

@@ -4,7 +4,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * MapEvent: a tap or a long press on a MapView, with the point of the map under the finger.
+ * A tap or a long press on a MapView. The event contains the point of the map under the finger.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -17,7 +17,7 @@ public final class MapEvent extends Event {
     /** The user tapped the map */
     public static final EventType<MapEvent> MAP_CLICKED = new EventType<>(ANY, "MAP_CLICKED");
 
-    /** The user pressed the map for long, once as the press is recognized */
+    /** The user long-pressed the map. This is fired once when the press is recognized. */
     public static final EventType<MapEvent> MAP_LONG_PRESSED = new EventType<>(ANY, "MAP_LONG_PRESSED");
 
     MapEvent(Object source, EventType<MapEvent> type, LatLng coordinate) {

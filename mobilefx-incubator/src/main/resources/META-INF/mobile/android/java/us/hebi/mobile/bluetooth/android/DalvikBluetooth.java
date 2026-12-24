@@ -29,65 +29,67 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c): the adapter's state
- * and its broadcast, which DalvikBleConnection's connections receive as well, and BluetoothLeScanner. The image's calls
- * return at once and run on the Bluetooth thread, where the callbacks of the scan and the broadcast arrive as well, so
- * the state below belongs to the Bluetooth thread.
+ * The Android API calls of MobileBluetooth, called by the image through JNI (mobile_bluetooth.c). This class runs the
+ * scan with BluetoothLeScanner and gets the state of the adapter from a broadcast, which also ends the connections of
+ * DalvikBleConnection.
+ * <p>
+ * The calls of the image return immediately and continue on the Bluetooth thread. The broadcast and the results of the
+ * scan are handled there as well, so the state below belongs to this thread.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
  */
 public final class DalvikBluetooth {
 
-    static boolean available(Context context) {
-        return adapter(context) != null;
+    static boolean isAvailable(Context context) {
+        return getAdapter(context) != null;
     }
 
-    // The ordinal of MobileBluetooth.AdapterState, from any thread. Android reports it without the permission
-    static int state(Context context) {
-        BluetoothAdapter adapter = adapter(context);
+    // The ordinal of MobileBluetooth.AdapterState, from any thread. Android does not need the permission for this
+    static int getAdapterState(Context context) {
+        BluetoothAdapter adapter = getAdapter(context);
         if (adapter == null) {
             return UNSUPPORTED;
         }
         return adapter.getState() == BluetoothAdapter.STATE_ON ? ON : OFF;
     }
 
-    static int sdk() {
+    static int getSdkVersion() {
         return Build.VERSION.SDK_INT;
     }
 
-    // Reports the current state once registered
+    // Reports the current state as soon as the receiver is registered
     static void watch(Context context) {
         handler.post(() -> {
             watching = true;
-            updateReceiver(context);
-            nativeState(state(context));
+            registerReceiverIfNeeded(context);
+            nativeState(getAdapterState(context));
         });
     }
 
     static void unwatch(Context context) {
         handler.post(() -> {
             watching = false;
-            updateReceiver(context);
+            unregisterReceiverIfUnused(context);
         });
     }
 
-    // The comma separated service UUIDs, "" for all. Restarts a running scan
+    // Takes the service UUIDs separated by commas, or "" for all. Restarts a running scan
     static void startScan(Context context, String services) {
         handler.post(() -> {
             stopScan(context, false);
-            BluetoothAdapter adapter = adapter(context);
+            BluetoothAdapter adapter = getAdapter(context);
             if (adapter == null) {
                 fail(UNSUPPORTED_SCAN, "no Bluetooth LE");
                 return;
             }
-            // before Android 12 a scan without the location permission throws nothing, but finds nothing
-            if (!permitted(context)) {
+            // before Android 12 a scan without the location permission does not throw, but finds nothing
+            if (!hasScanPermission(context)) {
                 fail(UNAUTHORIZED_SCAN, "not permitted");
                 return;
             }
-            // before Android 12 a scan finds nothing without the location
-            if (Build.VERSION.SDK_INT < 31 && !locationOn(context)) {
+            // before Android 12 a scan finds nothing while the location is switched off
+            if (Build.VERSION.SDK_INT < 31 && !isLocationEnabled(context)) {
                 fail(LOCATION_OFF, "the location is off");
                 return;
             }
@@ -115,7 +117,7 @@ public final class DalvikBluetooth {
             }
             scanner = started;
             callback = scan;
-            updateReceiver(context);
+            registerReceiverIfNeeded(context);
         });
     }
 
@@ -130,46 +132,50 @@ public final class DalvikBluetooth {
             try {
                 scanner.stopScan(callback);
             } catch (RuntimeException e) {
-                // the adapter is off, and the scan with it
+                // the adapter is off, so the scan has already stopped
             }
             scanner = null;
             callback = null;
         }
         seen.clear();
         if (receiver) {
-            updateReceiver(context);
+            unregisterReceiverIfUnused(context);
         }
     }
 
-    // The scan ended. The image is told after its earlier calls
+    // Reports the end of the scan to the image, after the calls that the image posted earlier
     private static void fail(int failure, String reason) {
         Log.w(TAG, "scan failed: " + reason);
         nativeFailed(failure, reason);
     }
 
-    // The state's broadcast while watching, scanning, or connected, and before Android 12 the location's as well
-    static void updateReceiver(Context context) {
-        boolean wanted = watching || scanner != null || DalvikBleConnection.any();
-        if (wanted == registered) {
+    // Listens for the state of the adapter while watching, scanning, or connected. Before Android 12 also for the
+    // location being switched on or off
+    static void registerReceiverIfNeeded(Context context) {
+        if (registered) {
             return;
         }
-        if (wanted) {
-            IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
-            if (Build.VERSION.SDK_INT < 31) {
-                filter.addAction(LocationManager.MODE_CHANGED_ACTION);
-            }
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                context.registerReceiver(receiver, filter, null, handler);
-            }
-        } else {
-            context.unregisterReceiver(receiver);
+        IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+        if (Build.VERSION.SDK_INT < 31) {
+            filter.addAction(LocationManager.MODE_CHANGED_ACTION);
         }
-        registered = wanted;
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            context.registerReceiver(receiver, filter, null, handler);
+        }
+        registered = true;
     }
 
-    private static BluetoothAdapter adapter(Context context) {
+    static void unregisterReceiverIfUnused(Context context) {
+        if (!registered || watching || scanner != null || DalvikBleConnection.hasConnections()) {
+            return;
+        }
+        context.unregisterReceiver(receiver);
+        registered = false;
+    }
+
+    private static BluetoothAdapter getAdapter(Context context) {
         if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
             return null;
         }
@@ -177,32 +183,32 @@ public final class DalvikBluetooth {
         return manager == null ? null : manager.getAdapter();
     }
 
-    // As MobileBluetooth.checkPermission
-    private static boolean permitted(Context context) {
+    // Same as MobileBluetooth.checkPermission
+    private static boolean hasScanPermission(Context context) {
         if (Build.VERSION.SDK_INT >= 31) {
-            return granted(context, Manifest.permission.BLUETOOTH_SCAN) && granted(context, Manifest.permission.BLUETOOTH_CONNECT);
+            return isGranted(context, Manifest.permission.BLUETOOTH_SCAN) && isGranted(context, Manifest.permission.BLUETOOTH_CONNECT);
         }
-        return granted(context, Manifest.permission.ACCESS_FINE_LOCATION);
+        return isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION);
     }
 
-    private static boolean granted(Context context, String permission) {
+    private static boolean isGranted(Context context, String permission) {
         return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    private static boolean locationOn(Context context) {
+    private static boolean isLocationEnabled(Context context) {
         LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
         return manager != null && manager.isLocationEnabled();
     }
 
-    // At most one result per device in MIN_GAP_NS, by the result's own time
-    private static void heard(ScanResult result) {
+    // Reports at most one result per device in MIN_GAP_NS, based on the time of the result
+    private static void reportResult(ScanResult result) {
         String id = result.getDevice().getAddress();
         long nanos = result.getTimestampNanos();
         Long before = seen.get(id);
         if (result.getRssi() == 127 || before != null && nanos - before < MIN_GAP_NS) { // 127: not available
             return;
         }
-        // addresses nearby change every few minutes, so an open scan keeps finding new ones
+        // nearby devices change their address every few minutes, so an open scan keeps finding new ones
         if (seen.size() >= MAX_SEEN) {
             seen.values().removeIf(time -> nanos - time >= MIN_GAP_NS);
         }
@@ -240,7 +246,7 @@ public final class DalvikBluetooth {
         nativeResult(id, name, result.getRssi(), services.toString(), data.toByteArray(), nanos);
     }
 
-    // Bluetooth thread shared by both classes. Started on first use, never quits
+    // The Bluetooth thread, shared by both classes. It starts on first use and never quits
     static final Handler handler = startThread();
 
     private static Handler startThread() {
@@ -257,7 +263,7 @@ public final class DalvikBluetooth {
         public void onScanResult(int callbackType, ScanResult result) {
             handler.post(() -> {
                 if (this == callback) {
-                    heard(result);
+                    reportResult(result);
                 }
             });
         }
@@ -269,7 +275,8 @@ public final class DalvikBluetooth {
             }
         }
 
-        // SCAN_FAILED_SCANNING_TOO_FREQUENTLY is not reported. When scans start too often, Android just delivers no results
+        // Android does not report SCAN_FAILED_SCANNING_TOO_FREQUENTLY. If scans start too often, there are just no
+        // results
         @Override
         public void onScanFailed(int errorCode) {
             handler.post(() -> {
@@ -284,14 +291,14 @@ public final class DalvikBluetooth {
 
     }
 
-    // The Bluetooth thread, only while registered. A scan stops with the adapter, and before Android 12 with the
-    // location too. The connections end as the adapter turns off
+    // Runs on the Bluetooth thread. A scan ends when the adapter turns off, and before Android 12 also when the
+    // location is switched off. The connections already end while the adapter is turning off
     private static final BroadcastReceiver receiver = new BroadcastReceiver() {
 
         @Override
         public void onReceive(Context context, Intent intent) {
             if (LocationManager.MODE_CHANGED_ACTION.equals(intent.getAction())) {
-                if (scanner != null && !locationOn(context)) {
+                if (scanner != null && !isLocationEnabled(context)) {
                     stopScan(context, false);
                     fail(LOCATION_OFF, "the location was switched off");
                 }
@@ -299,9 +306,9 @@ public final class DalvikBluetooth {
             }
             int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
             if (state == BluetoothAdapter.STATE_TURNING_OFF || state == BluetoothAdapter.STATE_OFF) {
-                DalvikBleConnection.adapterOff();
+                DalvikBleConnection.endAllConnections();
             }
-            nativeState(state(context));
+            nativeState(getAdapterState(context));
         }
 
     };
@@ -316,11 +323,11 @@ public final class DalvikBluetooth {
     private DalvikBluetooth() {
     }
 
-    private static boolean watching; // a listener of the adapter's state
+    private static boolean watching; // a listener for the adapter state is set
     private static boolean registered; // the receiver
-    private static BluetoothLeScanner scanner; // the running scan's, null for none
+    private static BluetoothLeScanner scanner; // of the running scan, or null
     private static ScanCallback callback; // of the running scan, or null
-    private static final Map<String, Long> seen = new HashMap<>(); // address to the last result's time, see heard
+    private static final Map<String, Long> seen = new HashMap<>(); // address to last result time, see reportResult
 
     private static final String TAG = "mobile-bluetooth";
     private static final long MIN_GAP_NS = 100_000_000L;
@@ -329,7 +336,7 @@ public final class DalvikBluetooth {
     // MobileBluetooth.AdapterState
     private static final int UNSUPPORTED = 0, OFF = 2, ON = 3;
 
-    // MobileBluetooth's codes of a failed scan
+    // The codes of MobileBluetooth for a failed scan
     private static final int UNSUPPORTED_SCAN = 0, UNAUTHORIZED_SCAN = 1, BLUETOOTH_OFF = 2, LOCATION_OFF = 3, FAILED = 4;
 
 }

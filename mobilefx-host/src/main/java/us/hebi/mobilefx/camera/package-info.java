@@ -1,2 +1,2 @@
-/** The camera in the scene: CameraView over the live preview of MobileCamera. */
+/** The camera in the scene. CameraView shows the live preview of MobileCamera. */
 package us.hebi.mobilefx.camera;

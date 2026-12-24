@@ -5,8 +5,8 @@
 @use "sass:math";
 @use "sass:map";
 
-// UISlider's white knob with a shadow over a thin track, Material's knob in the primary color
-// the colors and sizes that differ by platform, iOS's by default
+// The colors and sizes that differ by platform, by default those of iOS. iOS has the white knob of UISlider with a
+// shadow over a thin track, and Android has the knob of Material in the primary color.
 $thumb: #ffffff !default;
 $thumb-outline: -color-outline-variant !default;
 $thumb-sizes: ("medium-h": 13px, "medium-w": 13px) !default;

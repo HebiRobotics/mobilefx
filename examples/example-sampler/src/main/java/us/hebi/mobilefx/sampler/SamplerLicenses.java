@@ -7,10 +7,13 @@ import us.hebi.mobilefx.controls.LicensesPage.License;
 import java.util.List;
 
 /**
- * The licenses the sampler adds to the library's, with the copyright lines, notices, and texts shipped in their jars
- * and sources. They cover ChartFX, used by the Module app's chart, and what it brings along, and lottie4j, Jackson,
- * and the animations of the Lottie page. On Android they also cover androidx.webkit of the web view demo and AndroidX
- * Media3 of the video demo.
+ * The licenses that the sampler adds to the ones of the library. The copyright lines, notices, and texts come from the
+ * jars and sources:
+ * <ul>
+ * <li>ChartFX and its dependencies for the Live Charts demo, and HdrHistogram for the latency check
+ * <li>lottie4j, Jackson, and the animations of the Lottie page
+ * <li>androidx.webkit for the web view demo and AndroidX Media3 for the video demo, which are only used on Android
+ * </ul>
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -18,7 +21,7 @@ import java.util.List;
 @Reachable(resources = "licenses/*.txt")
 final class SamplerLicenses {
 
-    static List<License> chartFx() {
+    static List<License> getAll() {
         return List.of(
                 new License("ChartFX", "LGPL 3.0 or later with the LGPL 3.0 linking exception", CHART_FX,
                         read("licenses/lgpl-3.0-linking-exception.txt") + "\n\n" + read("licenses/lgpl-3.0.txt") + "\n\n" + read("licenses/gpl-3.0.txt")),
@@ -28,7 +31,7 @@ final class SamplerLicenses {
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
                 License.fromResource("lottie4j", "Apache License 2.0", "lottie4j by Frank Delporte, https://github.com/lottie4j/lottie4j", LicensesPage.class, APACHE),
                 new License("Jackson", "Apache License 2.0, with parts under the MIT License, Boost 1.0 and BSD 2-Clause", JACKSON,
-                        SamplerPages.readText(LicensesPage.class, APACHE).replace("\r\n", "\n") + "\n\n" + read("licenses/mit-boost-bsd-2-clause-jackson-core.txt")),
+                        Samples.readText(LicensesPage.class, APACHE).replace("\r\n", "\n") + "\n\n" + read("licenses/mit-boost-bsd-2-clause-jackson-core.txt")),
                 License.fromResource("Lottie animations", "Lottie Simple License", LOTTIE_ANIMATIONS, SamplerLicenses.class, "licenses/lottie-simple-license.txt"),
                 License.fromResource("HdrHistogram", "Public Domain (CC0 1.0) / BSD 2-Clause", "Written by Gil Tene of Azul Systems, and released to the public domain.", SamplerLicenses.class, "licenses/cc0-bsd-2-clause-hdrhistogram.txt"),
                 License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
@@ -36,7 +39,7 @@ final class SamplerLicenses {
     }
 
     private static String read(String resource) {
-        return SamplerPages.readText(SamplerLicenses.class, resource).replace("\r\n", "\n");
+        return Samples.readText(SamplerLicenses.class, resource).replace("\r\n", "\n");
     }
 
     private SamplerLicenses() {

@@ -9,8 +9,8 @@ import org.graalvm.nativeimage.c.function.CFunctionPointer;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 
 /**
- * Function pointers to MobileBluetooth's upcalls for mobile_bluetooth_watch and mobile_bluetooth_scan_start, so only an
- * image that watches or scans has them
+ * Function pointers to the upcalls of MobileBluetooth for mobile_bluetooth_watch and mobile_bluetooth_scan_start. They
+ * are in a separate class, so only an image that watches the adapter or scans includes them.
  *
  * @author Florian Enner
  * @since 2 Dec 2026

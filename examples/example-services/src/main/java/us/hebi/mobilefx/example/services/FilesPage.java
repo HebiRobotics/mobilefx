@@ -16,8 +16,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * MobileFiles: shares one or two files of the documents directory or a link. It picks documents into its "picked"
- * directory, any or only .txt ones, and shows the copies with their sizes and the thread the answer came on.
+ * Shows the calls of {@code MobileFiles}. It shares one or two files from the documents directory, or a link. It can
+ * also pick any documents or only .txt files. The picked files are copied to the "picked" directory. The page shows the
+ * copies with their sizes, and the thread of the callback.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -29,17 +30,17 @@ class FilesPage extends VBox {
         Button one = new Button("Share file");
         one.setOnAction(event -> {
             MobileFiles.shareFiles(List.of(write("shared.txt")), "A file of the services example");
-            say("shared one file");
+            showResult("shared one file");
         });
         Button two = new Button("Share two");
         two.setOnAction(event -> {
             MobileFiles.shareFiles(List.of(write("shared.txt"), write("shared.csv")), "");
-            say("shared two files");
+            showResult("shared two files");
         });
         Button link = new Button("Share text");
         link.setOnAction(event -> {
             MobileFiles.shareText("https://www.hebirobotics.com", "A link of the services example");
-            say("shared a text");
+            showResult("shared a text");
         });
         Button any = new Button("Pick any");
         any.setOnAction(event -> pick(List.of()));
@@ -58,11 +59,11 @@ class FilesPage extends VBox {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        say("picker asked for " + (extensions.isEmpty() ? "any document" : extensions));
+        showResult("picker asked for " + (extensions.isEmpty() ? "any document" : extensions));
         MobileFiles.pickFiles(directory, extensions).thenAccept(copies -> {
             String thread = Thread.currentThread().getName();
             String text = copies.stream().map(FilesPage::describe).collect(Collectors.joining(", "));
-            Platform.runLater(() -> say("picked " + copies.size() + (copies.isEmpty() ? "" : ": " + text) + ", thread " + thread));
+            Platform.runLater(() -> showResult("picked " + copies.size() + (copies.isEmpty() ? "" : ": " + text) + ", thread " + thread));
         });
     }
 
@@ -82,7 +83,7 @@ class FilesPage extends VBox {
         }
     }
 
-    private void say(String text) {
+    private void showResult(String text) {
         System.out.println("services: " + text);
         said.setText(text);
     }

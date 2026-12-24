@@ -17,7 +17,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 import java.util.Locale;
@@ -25,9 +25,9 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The editor of a Spinner of integers or doubles keeps typed and pasted text to the characters of its
- * number. A paste is the editor's replaceSelection, which is what its paste() calls with the clipboard's
- * text, so that the tests leave the system's clipboard alone.
+ * The editor of a Spinner of integers or doubles limits typed and pasted text to the characters of a number. The tests
+ * paste with replaceSelection of the editor, which is what paste() calls with the clipboard text. This leaves the
+ * system clipboard alone.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -36,12 +36,12 @@ public class NumberFilterTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void integersTakeDigits() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var spinner = new Spinner<Integer>(0, 100, 3);
                 var editor = layOut(spinner, platform);
@@ -73,7 +73,7 @@ public class NumberFilterTest {
 
     @FxTest
     public void negativeMinimumTakesOneMinusInFront() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = new Spinner<Integer>(-10, 10, 3);
             var editor = layOut(spinner, MobileOs.ANDROID);
             editor.end();
@@ -105,7 +105,7 @@ public class NumberFilterTest {
 
     @FxTest
     public void doublesTakeTheLocalesSeparator() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             Locale before = Locale.getDefault(Locale.Category.FORMAT);
             try {
                 Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
@@ -146,7 +146,7 @@ public class NumberFilterTest {
 
     @FxTest
     public void appsFormatterStays() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var formatter = new TextFormatter<>(change -> change);
             var spinner = new Spinner<Integer>(0, 100, 3);
             spinner.getEditor().setTextFormatter(formatter);
@@ -175,7 +175,7 @@ public class NumberFilterTest {
 
     @FxTest
     public void onlyForNumbers() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
             var editor = layOut(spinner, MobileOs.ANDROID);
             assertNull(editor.getTextFormatter(), "a list's items are text");
@@ -202,7 +202,7 @@ public class NumberFilterTest {
     // the spinner writes its value through the filter
     @FxTest
     public void appsConverterWritesItsText() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
             var editor = layOut(spinner, MobileOs.IOS);
             spinner.getValueFactory().setConverter(new StringConverter<>() {
@@ -231,7 +231,7 @@ public class NumberFilterTest {
     // the phones' keyboards write with the events of an input method (ControlText of mobilefx-host)
     @FxTest
     public void composedTextPassesUntilItIsCommitted() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);
             var editor = layOut(spinner, MobileOs.ANDROID);
             editor.end();
@@ -253,7 +253,7 @@ public class NumberFilterTest {
 
     @FxTest
     public void undoSkipsWhatWasKeptOut() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);
             var editor = layOut(spinner, MobileOs.IOS);
             editor.end();

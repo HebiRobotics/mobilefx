@@ -19,10 +19,11 @@
         <app.name>Hello</app.name>
         <maven.install.skip>true</maven.install.skip> <!-- examples are only built -->
         <maven.deploy.skip>true</maven.deploy.skip>
-        <!-- The directory whose android/ holds the app's Android project. The Android image build writes its missing
-             files. -->
+        <!-- The directory of the app. Its Android project is in android/, and the Android image build writes the files
+             that are missing there. -->
         <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir>
-        <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug, none to stop at the image -->
+        <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug. Empty builds only the
+             image. -->
         <android.gradle/>
         <android.gradle.skip>true</android.gradle.skip>
     </properties>
@@ -47,7 +48,7 @@
                     <imageName>${app.name}</imageName>
                 </configuration>
             </plugin>
-            <!-- the JVM preview gives the desktop's support directory the app's name -->
+            <!-- the JVM preview uses the app name for the support directory on the desktop -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -87,13 +88,14 @@
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
                                 <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
-                                <!-- no main class to take the package of -->
+                                <!-- the default is the package of the main class, which this library doesn't have -->
                                 <buildArg>-Dmobile.app.id=us.hebi.mobile.example.hello</buildArg>
-                                <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
+                                <!-- FFM stubs use the calling convention of the builder by default. A feature can't
+                                     change it, because the JDK reads this property before any feature runs. -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
-                                <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
+                                <!-- Links for pages of 16 KB, which Google Play requires for Android 15 and later. An NDK before r28 uses 4 KB by default. -->
                                 <buildArg>-H:NativeLinkerOption=-Wl,-z,max-page-size=16384</buildArg>
-                                <!-- jdk-mobile-libs unpacks into the working directory otherwise, the reactor root of a -pl build -->
+                                <!-- by default jdk-mobile-libs unpacks into the working directory, which is the reactor root in a -pl build -->
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>

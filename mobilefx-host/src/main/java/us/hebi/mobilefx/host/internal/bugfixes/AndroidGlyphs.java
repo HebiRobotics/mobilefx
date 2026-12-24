@@ -8,8 +8,8 @@ import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 
 /**
- * Android's fonts through FxGlyphs in Dalvik, one call each. There is no JVM test of this bridge, only the
- * device check with the render log.
+ * Measures and draws glyphs with the fonts of Android through DalvikGlyphs. Each method is a single call. There is no
+ * JVM test of this bridge, only the device check with the render log.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -23,7 +23,7 @@ final class AndroidGlyphs implements GlyphSource {
         try (PinnedObject pinnedChars = PinnedObject.create(chars);
              PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
              PinnedObject pinnedOut = PinnedObject.create(out)) {
-            return measure0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, address(pinnedMatrix),
+            return measure0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, getAddress(pinnedMatrix),
                     flags, pinnedOut.addressOfArrayElement(0)) != 0;
         }
     }
@@ -34,7 +34,7 @@ final class AndroidGlyphs implements GlyphSource {
         try (PinnedObject pinnedChars = PinnedObject.create(chars);
              PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
              PinnedObject pinnedInto = PinnedObject.create(into)) {
-            render0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, address(pinnedMatrix), flags,
+            render0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, getAddress(pinnedMatrix), flags,
                     pinnedInto.addressOfArrayElement(0), into.length);
         }
     }
@@ -43,12 +43,12 @@ final class AndroidGlyphs implements GlyphSource {
     public void renderGlyph(int font, int glyph, float sizePx, float[] matrix, int flags, int[] box, byte[] into) {
         try (PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
              PinnedObject pinnedInto = PinnedObject.create(into)) {
-            renderGlyph0(font, glyph, sizePx, address(pinnedMatrix), flags, box[0], box[1], box[2], box[3],
+            renderGlyph0(font, glyph, sizePx, getAddress(pinnedMatrix), flags, box[0], box[1], box[2], box[3],
                     pinnedInto.addressOfArrayElement(0), into.length);
         }
     }
 
-    private static PointerBase address(PinnedObject array) {
+    private static PointerBase getAddress(PinnedObject array) {
         return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
     }
 

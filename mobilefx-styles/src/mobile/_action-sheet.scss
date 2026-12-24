@@ -1,7 +1,7 @@
-// ActionSheet: UIAlertController's action sheet of iOS 27 on iOS, the alert's card with the actions as
-// stacked capsules and Cancel as the last one, from a source the same card in a popover without Cancel.
-// On Android, Material's modal bottom sheet of rows, without Cancel. -color-action-sheet-bg is the card's
-// fill on iOS and the sheet's on Android.
+// ActionSheet. On iOS it looks like the action sheet of UIAlertController on iOS 27, which is the card of an alert with
+// the actions as stacked capsules and Cancel last. If the sheet has a source, the same card shows in a popover without
+// Cancel. On Android it is the modal bottom sheet of Material with rows and without Cancel. -color-action-sheet-bg is
+// the fill of the card on iOS and of the sheet on Android.
 @use "type" as *;
 @use "shape";
 
@@ -14,18 +14,19 @@ $radius: shape.$radius-medium !default;
 $padding: 8px 0 16px 0 !default;
 $header-spacing: 4px !default;
 $header-padding: 14px 16px !default;
-// the type roles of the title, the message and an action
+// the type roles of the title, the message, and an action
 $title-role: title-small !default;
 $message-role: footnote !default;
 $action-role: action !default;
-// the card on iOS: its width, its padding around the header and the actions, between two actions and their corners
+// the card on iOS: the width, the padding around the header and the actions, the gap between two actions, and the
+// corner radius of an action
 $card-width: 320px !default;
 $card-padding: 22px 16px 16px 16px !default;
 $action-spacing: 8px !default;
 $action-radius: shape.$radius-full !default;
-// the card's width in a popover on iOS
+// the width of the card in a popover on iOS
 $popover-width: 240px !default;
-// of the rows on Android
+// the padding at the sides of a row on Android
 $action-padding-x: 24px !default;
 
 .action-sheet {
@@ -73,8 +74,8 @@ $action-padding-x: 24px !default;
       -fx-padding: $header-padding;
     }
 
-    // the alert's action capsules, a black or white label, and lighter while held with a fade in and out (measured on
-    // the iPhone, iOS 27)
+    // The same capsules as the actions of an alert, with a black or white label. The color of the capsule fades in and
+    // out while the action is held (measured on the iPhone, iOS 27).
     .action, .cancel {
       -fx-alignment: center;
       -fx-text-alignment: center;
@@ -92,13 +93,13 @@ $action-padding-x: 24px !default;
       -fx-text-fill: -color-alert-destructive-fg;
     }
 
-    // a disabled action as a disabled alert action, the gray label on its capsule (measured on the iPhone, iOS 27)
+    // a disabled action looks the same as in an alert, a gray label on the capsule (measured on the iPhone, iOS 27)
     .action:disabled, .cancel:disabled {
       -fx-text-fill: -color-alert-action-fg-disabled;
     }
   }
 
-  // the popover's bubble is the card, a tap outside dismisses it
+  // The bubble of the popover is the card. A tap outside dismisses it, so there is no Cancel.
   .scene-popover .action-sheet {
     -fx-padding: 0;
 
@@ -131,7 +132,7 @@ $action-padding-x: 24px !default;
       }
     }
 
-    // Material dismisses by the scrim, a drag or back
+    // no Cancel, because a Material sheet is dismissed by a tap on the scrim, a drag, or back
     .cancel {
       visibility: hidden;
       -fx-min-height: 0;
@@ -143,7 +144,7 @@ $action-padding-x: 24px !default;
       -fx-text-fill: -color-error;
     }
 
-    // a disabled row as a disabled ListItem's headline, onSurface at 0.38 (ListTokens.kt:63-83)
+    // a disabled row looks like the headline of a disabled ListItem, onSurface at 0.38 (ListTokens.kt:63-83)
     .action:disabled {
       -fx-text-fill: -color-content-disabled;
     }

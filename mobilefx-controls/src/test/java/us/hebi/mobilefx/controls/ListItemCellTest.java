@@ -11,7 +11,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,12 +29,12 @@ public class ListItemCellTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void fillsOneRowPerCell() throws Exception {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var fills = new AtomicInteger();
             var cell = new ListItemCell<String>((row, item) -> {
                 fills.incrementAndGet();
@@ -62,7 +62,7 @@ public class ListItemCellTest {
     @FxTest
     public void emptyCellsShowNothing() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var list = new ListView<>(FXCollections.observableArrayList("Base", "Elbow"));
                 list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
                 var root = new StackPane(list);
@@ -96,7 +96,7 @@ public class ListItemCellTest {
     @FxTest
     public void rowsWithAnActionTakeNoSelection() throws Exception {
         for (boolean swiped : new boolean[]{false, true}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var actions = new AtomicInteger();
                 var list = new ListView<>(FXCollections.observableArrayList("Base", "Elbow", "Wrist"));
                 BiConsumer<ListItem, String> fill = (row, item) -> {
@@ -142,7 +142,7 @@ public class ListItemCellTest {
                 .findFirst().orElseThrow();
     }
 
-    // a touch's press and release in the middle of the node, synthesized as JavaFX makes them from touch
+    // a press and a release in the middle of the node, synthesized like the mouse events that JavaFX makes from touch
     private static void tap(Node node) {
         var bounds = node.getLayoutBounds();
         var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());

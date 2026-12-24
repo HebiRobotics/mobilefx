@@ -1,5 +1,5 @@
-/* The Native Camera demo (CameraPage): the preview is dark whatever the app's theme, so the surfaces over it have
-   fixed colors, a translucent near black with white text, and the page takes the dark scheme for everything else. */
+/* The Native Camera demo (CameraPage). The preview is dark in every theme, so the surfaces above it have fixed colors:
+   a translucent dark gray with white text. Everything else on the page uses the dark scheme. */
 .camera {
   -fx-background-color: black;
 }
@@ -20,7 +20,7 @@
   -fx-text-fill: white;
 }
 
-/* round buttons 40 px across, in the platform's touch target: 48 dp on Android, 44 pt on iOS */
+/* round buttons that are 40 px across, inside the touch target of the platform (48 dp on Android, 44 pt on iOS) */
 .camera .icon-button.camera-surface {
   -fx-background-color: rgba(20, 18, 24, 0.72), -color-icon-button-pressed;
   -fx-background-insets: 4px;
@@ -33,7 +33,7 @@
   -fx-border-color: white;
 }
 
-/* the toggles white while on, as the Camera app's */
+/* the toggles are white while they are on, like in the Camera app */
 .camera .icon-button.camera-surface:toggle .icon {
   -fx-border-color: rgba(255, 255, 255, 0.6);
 }
@@ -46,7 +46,7 @@
   -fx-text-fill: white;
 }
 
-/* Photo | Video on the surfaces' color */
+/* Photo | Video in the same color as the other surfaces */
 .camera .segmented-control {
   -color-segment-bg: rgba(20, 18, 24, 0.72);
 }
@@ -68,8 +68,8 @@
   -fx-background-color: rgba(255, 255, 255, 0.22);
 }
 
-/* the shutter: a white ring around a white disc for a photo, a red one for a video that turns a square while
-   recording */
+/* The shutter has a white ring. The disc is white for a photo and red for a video, and it turns into a square while
+   recording. */
 .camera .button.camera-shutter {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
@@ -130,7 +130,8 @@
   -fx-border-color: white;
 }
 
-/* the level: fixed ticks, the horizon between them, white and yellow when level as the Camera app's */
+/* The level has fixed ticks with the horizon between them. It is white, and yellow when level, like in the Camera
+   app. */
 .camera .camera-level-tick {
   -fx-background-color: rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.55);
   -fx-background-insets: -0.5px, 0;

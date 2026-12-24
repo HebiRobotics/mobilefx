@@ -4,8 +4,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 
 /**
- * Something that shows above the app's content and goes away again, as JavaFX's PopupWindow, such as a sheet or a
- * dialog
+ * Something that shows above the content of the app and can be closed again, such as a sheet or a dialog. Similar to
+ * PopupWindow in JavaFX.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -13,19 +13,20 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 public interface Overlay {
 
     /**
-     * False once it closes, also while it leaves
+     * Whether the overlay is open. The value turns false as soon as the overlay starts to close, even if the animation
+     * is still running.
      */
     boolean isShowing();
 
     /**
-     * Follows {@link #isShowing()}
+     * Whether the overlay is open, see {@link #isShowing()}
      */
     ReadOnlyBooleanProperty showingProperty();
 
     void hide();
 
     /**
-     * Called once it is on its layer, before its entrance motion ends
+     * Called once the overlay is open, before the entrance animation ends
      */
     ObjectProperty<Runnable> onShownProperty();
 
@@ -34,8 +35,8 @@ public interface Overlay {
     void setOnShown(Runnable handler);
 
     /**
-     * Called once it has gone, after its exit motion, whether it was closed by hide(), the user, an action, or a
-     * navigation
+     * Called once the overlay is gone, after the exit animation. It does not matter if the overlay was closed by
+     * hide(), the user, an action, or a navigation.
      */
     ObjectProperty<Runnable> onHiddenProperty();
 

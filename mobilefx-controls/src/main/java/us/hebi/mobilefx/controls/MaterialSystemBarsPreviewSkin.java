@@ -21,12 +21,18 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * SystemBarsPreview as a Pixel's status bar and gesture navigation handle or 3-button navigation. The status bar
- * shows 9:30, full signal, full Wi-Fi, and a battery at 83 %, with icons drawn after the Pixel's and Google Sans Flex.
- * The handle is centered in the bottom band. 3-button navigation puts back, home, and recents across that band, or
- * down a side band as in landscape, on AOSP's contrast scrim, with the Pixel's press ripple. Back fires onBack. The
- * landscape status bar beside a cutout and the keys' shadow are not modeled. The glyphs are paths, not the OS's font
- * and icons, so they look the same on every platform. Public for the stylesheet, not API.
+ * Draws the status bar and the navigation bar of a Pixel for {@link SystemBarsPreview}. The status bar shows 9:30, full
+ * signal, full Wi-Fi, and a battery at 83 %. The icons are drawn after the ones of the Pixel, and the clock after
+ * Google Sans Flex. The navigation bar depends on the mode:
+ * <ul>
+ * <li>Gestures: the handle, centered in the bottom band</li>
+ * <li>3 buttons: back, home, and recents across the bottom band, or down a side band as in landscape. They have the
+ * contrast scrim of AOSP and the press ripple of the Pixel. The back button fires onBack.</li>
+ * </ul>
+ * The landscape status bar beside a cutout and the shadow of the buttons are not modeled.
+ * <p>
+ * The glyphs are paths instead of the font and the icons of the OS, so they look the same on every platform. This class
+ * is only public for the stylesheet and is not an API for apps.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -55,14 +61,15 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         navigationBar.getChildren().addAll(handle, keys);
         registerChangeListener(control.navigationModeProperty(), obs -> showMode());
         showMode();
-        // replaces the parts of the other theme's skin, which Control leaves when the skin changes
+        // When the skin changes, Control keeps the parts of the old skin. This replaces them.
         getChildren().setAll(statusBar, navigationBar);
     }
 
-    // [dp] the handle as AOSP's SystemUI at android-16.0.0_r4: NavigationHandle's pill navigation_home_handle_width
-    // wide, twice navigation_handle_radius high and navigation_handle_bottom above the band's bottom, horizontally
-    // centered. Launcher3's phone taskbar draws the same 108 x 4 in the middle of its 24 dp taskbar_stashed_size. The
-    // Pixel samples what is behind the handle, here it follows the scheme
+    // [dp] The handle follows SystemUI in AOSP at android-16.0.0_r4. The pill of NavigationHandle is
+    // navigation_home_handle_width wide, twice navigation_handle_radius high, and navigation_handle_bottom above the
+    // bottom of the band. It is centered horizontally. The phone taskbar of Launcher3 draws the same 108 x 4 in the
+    // middle of its 24 dp taskbar_stashed_size. The Pixel samples the color behind the handle, here the handle follows
+    // the color scheme.
     @Override
     void layoutBars(double width, double height, Insets band) {
         double center = band.getTop() / 2;
@@ -71,7 +78,7 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         icons.setLayoutY(center);
         handle.setLayoutX((width - 108) / 2);
         handle.setLayoutY(band.getBottom() - 10 - 2 * 2);
-        var side = navigationSide(band);
+        var side = getNavigationSide(band);
         if (side == Side.BOTTOM) {
             double bottom = band.getBottom();
             scrim.setWidth(width);
@@ -80,9 +87,10 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
             place(home, width / 2 - 70 / 2.0, 0, 70, bottom);
             place(recents, width * 3 / 4 - 70 / 2.0, 0, 70, bottom);
         } else {
-            // [dp] navigation_layout_vertical.xml's ReverseLinearLayouts swap each key's width and height, so a key is
-            // the bar wide and navigation_key_width high at the same quarters of the height. NavigationBarView's
-            // setAlternativeOrder(rotation == ROTATION_90) reverses them on the right, recents on top
+            // [dp] The ReverseLinearLayouts of navigation_layout_vertical.xml swap the width and height of each key. A
+            // key is as wide as the bar, navigation_key_width high, and at the same quarters of the height. On the
+            // right, NavigationBarView.setAlternativeOrder(rotation == ROTATION_90) reverses the keys, so recents is at
+            // the top.
             double bar = side == Side.RIGHT ? band.getRight() : band.getLeft();
             scrim.setWidth(bar);
             scrim.setHeight(height);
@@ -93,11 +101,11 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     }
 
     // [dp] NavigationBar.getBarLayoutParamsForRotation puts the bar on the right at ROTATION_90 and on the left at
-    // ROTATION_270, navigation_bar_width wide, and NavigationBarView.onMeasure turns it vertical unless gestural. For
-    // the rotation a side band beside a bottom one under a pixel picks the wider side, and a tie picks the right as
-    // ROTATION_90
+    // ROTATION_270, navigation_bar_width wide. NavigationBarView.onMeasure makes the bar vertical unless gestures are
+    // on. The preview has no rotation. If the bottom band is below a pixel and there is a side band, the bar goes to
+    // the wider side, or to the right as in ROTATION_90 if both are the same.
     @Override
-    Side navigationSide(Insets band) {
+    Side getNavigationSide(Insets band) {
         boolean buttons = getSkinnable().getNavigationMode() == SystemBarsPreview.NavigationMode.THREE_BUTTON;
         if (!buttons || isDrawn(band.getBottom()) || !isDrawn(Math.max(band.getLeft(), band.getRight()))) {
             return Side.BOTTOM;
@@ -111,12 +119,12 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         keys.setVisible(buttons);
     }
 
-    // [dp] a key as AOSP's SystemUI at android-16.0.0_r4 lays it out: back.xml, home.xml and recent_apps.xml
-    // navigation_key_width wide and the bar's height high, the 20 x 20 vector centered in it (scaleType center). The
-    // keys sit at a quarter, half and three quarters of the width: config_navBarLayout
-    // "left[.5W],back[1WC];home;recent[1WC],right[.5W]" weighs back's and recents' centered frames 1 each against the
-    // ends' 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered
-    // center_group. The glyph stays upright in a vertical bar
+    // [dp] A key follows SystemUI in AOSP at android-16.0.0_r4. back.xml, home.xml, and recent_apps.xml are
+    // navigation_key_width wide and as high as the bar, with the 20 x 20 vector in the center (scaleType center).
+    // The keys are at a quarter, half, and three quarters of the width. This follows from config_navBarLayout
+    // "left[.5W],back[1WC];home;recent[1WC],right[.5W]". In the ends_group of navigation_layout.xml the centered frames
+    // of back and recents weigh 1 each, the ends weigh 0.5, and the gravity spacer weighs 1. Home is in the centered
+    // center_group. The glyph stays upright in a vertical bar.
     private static void place(Pane key, double x, double y, double width, double height) {
         key.resizeRelocate(x, y, width, height);
         var glyph = key.getChildren().getLast();
@@ -124,12 +132,13 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         glyph.setLayoutY((height - 20) / 2);
     }
 
-    // [dp, ms] the press ripple as AOSP's KeyButtonRipple at android-16.0.0_r4 draws it in the bar: a pill as thick as
-    // the key and min(key length, key_button_ripple_max_width 95) long along its longer side (isHorizontal) times a
-    // glow scale that grows to GLOW_MAX_SCALE_FACTOR 1.35 over ANIMATION_DURATION_SCALE 350 with its LogInterpolator,
-    // at full alpha until the release fades it out over ANIMATION_DURATION_FADE 450 with ALPHA_OUT_INTERPOLATOR while
-    // it grows on. Feedback, so it plays with motion off
-    private static Pane key(String name, String icon) {
+    // [dp, ms] The press ripple follows KeyButtonRipple in AOSP at android-16.0.0_r4 as it looks in the bar. It is a
+    // pill as thick as the key and min(key length, key_button_ripple_max_width 95) long along the longer side
+    // (isHorizontal). The length is multiplied by a glow scale, which grows to GLOW_MAX_SCALE_FACTOR 1.35 over
+    // ANIMATION_DURATION_SCALE 350 with LogInterpolator. The ripple has full alpha until the release fades it out over
+    // ANIMATION_DURATION_FADE 450 with ALPHA_OUT_INTERPOLATOR while the pill keeps growing. This is feedback, so it
+    // also plays with motion off.
+    private static Pane createKey(String name, String icon) {
         var ripple = new Rectangle();
         ripple.getStyleClass().add("key-ripple");
         ripple.setMouseTransparent(true);
@@ -163,7 +172,7 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         return key;
     }
 
-    // the pill centered in the key along its longer side, the glow times as long
+    // centers the pill in the key, with the longer side of the key times the glow as the length
     private static void spread(Pane key, Rectangle ripple, double glow) {
         double width = key.getWidth();
         double height = key.getHeight();
@@ -178,7 +187,8 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         ripple.setHeight(horizontal ? thickness : length);
     }
 
-    // LogInterpolator's 1 - 400^(-1.4 t), which ends short of 1 where AOSP's animator ends on the end value
+    // 1 - 400^(-1.4 t) as in LogInterpolator. The curve ends short of 1, but the animator in AOSP ends on the end
+    // value.
     private static final Interpolator RIPPLE_SCALE = new Interpolator() {
         @Override
         protected double curve(double t) {
@@ -187,9 +197,10 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     };
     private static final Interpolator RIPPLE_FADE = Interpolator.SPLINE(0, 0, 0.8, 1);
 
-    // [dp] the sizes and gaps of AOSP's SystemUI at android-16.0.0_r4 with the Pixel's new icons, everything centered
-    // in the band, the gaps as status_bar.xml and system_icons.xml, sp as dp. The clock's ink height and the insets
-    // from the edges are measured on Google's Pixel images. From the battery's left and the band's middle
+    // [dp] The sizes and gaps of SystemUI in AOSP at android-16.0.0_r4 with the new icons of the Pixel, centered in the
+    // band. The gaps are from status_bar.xml and system_icons.xml, with sp as dp. The ink height of the clock and the
+    // insets from the edges are measured on the Pixel images of Google. x starts at the left of the battery, and y at
+    // the middle of the band.
     private void addIcons() {
         double battery = 0;
         double wifi = battery - 3 - 3 - 16.21;
@@ -205,30 +216,30 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         // 16.21 x 12, a dot and two arcs around an apex 0.5 below the icon
         double apex = 5.5;
         icons.getChildren().addAll(
-                fan(wifi + 16.21 / 2, apex, 0, 2.5),
-                fan(wifi + 16.21 / 2, apex, 4.5, 7),
-                fan(wifi + 16.21 / 2, apex, 9, 11.5),
-                androidBattery(battery, -6));
+                createFan(wifi + 16.21 / 2, apex, 0, 2.5),
+                createFan(wifi + 16.21 / 2, apex, 4.5, 7),
+                createFan(wifi + 16.21 / 2, apex, 9, 11.5),
+                createBattery(battery, -6));
     }
 
-    // 24 x 14 scaled to 20.6 x 12 without the percent, the cap on the right as on the Pixel, the pill solid to the
-    // level as AOSP's BatteryFillDrawable clips it, the rest of the pill and the cap dimmed
-    private static Group androidBattery(double x, double y) {
+    // 24 x 14 scaled to 20.6 x 12, without the percentage. The cap is on the right as on the Pixel. The pill is solid
+    // up to the level, as BatteryFillDrawable in AOSP clips it. The rest of the pill and the cap are dimmed.
+    private static Group createBattery(double x, double y) {
         var pill = new Rectangle(22, 14);
         pill.setArcWidth(7);
         pill.setArcHeight(7);
         var cap = new SVGPath();
         cap.setContent("M22.5,3 H23 A1,1 0 0,1 24,4 V10 A1,1 0 0,1 23,11 H22.5 Z");
         var level = new Rectangle(1.5 + 19 * ANDROID_BATTERY_LEVEL, 14);
-        var empty = fill(styleable(Shape.union(Shape.subtract(pill, level), cap)));
+        var empty = fill(toStyleablePath(Shape.union(Shape.subtract(pill, level), cap)));
         empty.setOpacity(0.45);
-        var battery = new Group(fill(styleable(Shape.intersect(pill, level))), empty);
+        var battery = new Group(fill(toStyleablePath(Shape.intersect(pill, level))), empty);
         battery.getTransforms().addAll(Transform.translate(x, y), Transform.scale(20.6 / 24, 12 / 14.0));
         return battery;
     }
 
-    // Shape's operations fill their result in code, and the user agent stylesheet does not override that
-    private static Path styleable(Shape operation) {
+    // the operations of Shape set the fill of the result in code, and the user agent stylesheet does not override that
+    private static Path toStyleablePath(Shape operation) {
         var result = (Path) operation;
         var path = new Path(result.getElements());
         path.setFillRule(result.getFillRule());
@@ -276,11 +287,11 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     private final SVGPath clock = new SVGPath();
     private final Group icons = new Group();
     private final Rectangle handle = new Rectangle(108, 2 * 2);
-    private final Pane back = key("back", ANDROID_BACK);
-    private final Pane home = key("home", ANDROID_HOME);
-    private final Pane recents = key("recents", ANDROID_RECENTS);
-    // DecorView.calculateBarColor's contrast scrim at android-16.0.0_r4 behind an app's transparent bar, across the bar
-    // under the keys. Gesture navigation suppresses it
+    private final Pane back = createKey("back", ANDROID_BACK);
+    private final Pane home = createKey("home", ANDROID_HOME);
+    private final Pane recents = createKey("recents", ANDROID_RECENTS);
+    // The contrast scrim of DecorView.calculateBarColor at android-16.0.0_r4 behind the transparent bar of an app. It
+    // covers the whole bar under the keys. Gesture navigation has no scrim.
     private final Rectangle scrim = new Rectangle();
     private final Group keys = new Group();
 

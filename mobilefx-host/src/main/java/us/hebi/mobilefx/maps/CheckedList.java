@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * CheckedList refuses an element where it enters, so the app's line throws: a list listener's exception would go to
- * the uncaught handler.
+ * List that checks each element before it gets added, so the exception is thrown at the line in the app that adds it.
+ * An exception in a list listener would go to the uncaught exception handler instead.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -30,7 +30,7 @@ final class CheckedList<E> extends ModifiableObservableListBase<E> {
         return list.size();
     }
 
-    // the whole collection first, so a refused element leaves the list as it was
+    // checks the whole collection first, so the list does not change if an element is refused
     @Override
     public boolean addAll(Collection<? extends E> elements) {
         elements.forEach(check);

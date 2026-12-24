@@ -6,11 +6,12 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * The text size that the look menu previews in place of the system's. It is one of five steps of each platform's
- * settings, the same step on either platform, or the system's own.
+ * The text size that is picked in the sheet of {@link AppearanceButton}. SYSTEM uses the text size of the system, and
+ * the five other steps match a setting on both platforms.
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -19,8 +20,8 @@ enum TextSize {
 
     SYSTEM, SMALLEST, DEFAULT, LARGE, LARGER, LARGEST;
 
-    String label(MobileOs platform) {
-        boolean ios = platform == MobileOs.IOS;
+    String getLabel(MobileOs platform) {
+        boolean ios = platform.isIos();
         return switch (this) {
             case SYSTEM -> "System";
             case SMALLEST -> ios ? "xSmall" : "80 %";
@@ -31,9 +32,9 @@ enum TextSize {
         };
     }
 
-    // iOS's as Body's size over 17, Android's font scale
-    double scale(MobileOs platform) {
-        boolean ios = platform == MobileOs.IOS;
+    // on iOS the size of Body divided by 17, on Android the font scale
+    double getScale(MobileOs platform) {
+        boolean ios = platform.isIos();
         return switch (this) {
             case SYSTEM -> MobileFx.fontScaleProperty().get();
             case SMALLEST -> ios ? 14 / 17.0 : 0.8;
@@ -49,13 +50,13 @@ enum TextSize {
     }
 
     /**
-     * Passes the chosen step to the theme as the system's text size, once at the start
+     * Passes the selected step to the theme as the text size of the system. Needs to be called once at the start.
      */
     static void install() {
-        binding = Bindings.createDoubleBinding(() -> selected.get().scale(MobileTheme.getPlatform()),
+        binding = Bindings.createDoubleBinding(() -> selected.get().getScale(MobileTheme.getPlatform()),
                 selected, MobileTheme.platformProperty(), MobileFx.fontScaleProperty());
-        // replaces the launcher's, as a phone's settings would
-        MobileTheme.Host.setSystemFontScale(binding);
+        // replaces the value of the launcher, like a change in the settings of a phone
+        SystemServices.setSystemFontScale(binding);
     }
 
     private static final ObjectProperty<TextSize> selected = new SimpleObjectProperty<>(SYSTEM);

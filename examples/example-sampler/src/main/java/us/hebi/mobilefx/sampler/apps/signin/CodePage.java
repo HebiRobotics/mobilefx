@@ -11,6 +11,7 @@ import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -18,7 +19,8 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.Locale;
 
 /**
- * The second step: the code sent to the email, with the keyboard up, and a resend once its countdown ran out
+ * The second step, which asks for the code that was sent to the email. The code field gets the focus when the page
+ * shows. Once the countdown is over, a button can send a new code.
  */
 final class CodePage extends Page {
 
@@ -26,7 +28,7 @@ final class CodePage extends Page {
         super("Verification");
         this.email = email;
         this.onStartOver = onStartOver;
-        var headline = TextRole.TITLE_2.label("Enter the code");
+        var headline = TextRole.TITLE_2.createLabel("Enter the code");
         var text = new Label("We sent a 6-digit code to " + email + ". It is valid for 10 minutes.");
         text.setWrapText(true);
         var hint = new Label("Demo code: 000000");
@@ -44,9 +46,9 @@ final class CodePage extends Page {
         verify.setOnAction(event -> verify());
         var again = new HBox(countdown, resend);
         again.getStyleClass().add("sign-in-again");
-        var content = new VBox(SignInApp.step(2), headline, text, hint, code, problem, again, verify);
+        var content = new VBox(SignInSteps.createProgress(2), headline, text, hint, code, problem, again, verify);
         content.getStyleClass().add("sign-in");
-        content.getStylesheets().add(SignInApp.STYLESHEET);
+        content.getStylesheets().add(SignInSteps.STYLESHEET);
         setContent(content);
         setTabBarVisible(false);
         ticks.setCycleCount(Animation.INDEFINITE);
@@ -75,7 +77,7 @@ final class CodePage extends Page {
 
     @Override
     public void onShow() {
-        code.getField().requestFocus();
+        code.getEditor().requestFocus();
         if (remaining > 0) {
             ticks.play();
         }
@@ -86,13 +88,13 @@ final class CodePage extends Page {
         ticks.stop();
     }
 
-    // Only 000000 signs in. The welcome takes the code's place, since a used code is no step to go back to.
+    // Only 000000 signs in. The welcome page replaces this page, because a used code is not a step to go back to.
     private void verify() {
         if (!code.getCode().equals("000000")) {
             code.setInvalid(true);
             return;
         }
-        getShell().replace(new DonePage(email, onStartOver), true);
+        getShell().replace(new DonePage(email, onStartOver), Shell.SlideDirection.NEXT);
     }
 
     private void resend() {
@@ -126,7 +128,7 @@ final class CodePage extends Page {
     private final Button resend = new Button("Send again");
     private final Button verify = new Button("Verify");
     private int remaining = RESEND_SECONDS;
-    // the one timer, only while the page shows and the countdown runs
+    // the only timer. It runs while the page shows and the countdown is not over.
     private final Timeline ticks = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
 
 }

@@ -8,8 +8,9 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The menus that the themes draw in the scene instead of a ContextMenu's window, UIMenu on iOS and Material 3's menu
- * on Android: an app's own ContextMenu at a point, the preview of a long press, and a section's title
+ * Shows menus inside the scene instead of in the window of a ContextMenu. The themes draw them like UIMenu on iOS and
+ * like the menu of Material 3 on Android. The methods open a ContextMenu at a point or at a node, set the preview for a
+ * long press, and create the title of a section.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -18,31 +19,39 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public final class Menus {
 
     /**
-     * Shows a ContextMenu's items as a menu in the scene, at a point of a node below a {@link MobileRoot}. The root
-     * shows this for the ContextMenu of a control. An app calls it instead of
-     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window. The menu's onShowing, onShown,
-     * onHiding, and onHidden run as they would for its window. Its isShowing() stays false. Its style classes go to the
-     * card of the menu, as they would to its window. Without a root above the node the stock window shows.
+     * Shows the items of a ContextMenu as a menu in the scene that starts at a point. The node has to be below a
+     * {@link MobileRoot}, otherwise the stock window opens.
+     * <p>
+     * The root already does this for the ContextMenu of a control. In all other cases, call this method instead of
+     * {@code menu.show(anchor, screenX, screenY)}, which still opens the stock window.
+     * <p>
+     * The ContextMenu calls onShowing, onShown, onHiding, and onHidden the same way as for the window, but isShowing()
+     * stays false. The card of the menu gets the style classes of the ContextMenu.
      *
-     * @param sceneX [scene px] where the menu starts, such as a ContextMenuEvent's, as sceneY
+     * @param sceneX [scene px] where the menu starts, together with sceneY, e.g., from a ContextMenuEvent
      */
     public static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {
         SceneMenu.show(menu, anchor, sceneX, sceneY);
     }
 
     /**
-     * Shows a ContextMenu's items as a menu in the scene, placed at a node like the menu of a MenuButton. On iOS it
-     * lies over the node and ends at its trailing edge when the node is in the trailing half. On Android it starts at
-     * the leading edge of the node, below it, or above it when there is no room below. Without a root above the node
-     * the stock window shows below it
+     * Shows the items of a ContextMenu as a menu in the scene, placed at a node like the menu of a MenuButton:
+     * <ul>
+     * <li>iOS: over the node. If the node is in the trailing half, the menu ends at the trailing edge of the node.</li>
+     * <li>Android: at the leading edge of the node, either below it or above it if there is no room below</li>
+     * </ul>
+     * Without a root above the node the stock window opens below the node.
      */
     public static void show(ContextMenu menu, Node anchor) {
         SceneMenu.show(menu, anchor);
     }
 
     /**
-     * The preview lifted by a long press on the control with its ContextMenu on iOS, as UIKit's previewProvider. It
-     * shows at its preferred size around the control's middle. Null, the default, uses a picture of the control
+     * Sets the preview that a long press on the control lifts out of the page on iOS, next to the ContextMenu. The
+     * preview has its preferred size and is centered on the control. The default is null, which shows a picture of the
+     * control.
+     * <p>
+     * Similar to previewProvider in UIKit.
      */
     public static void setPreview(Control control, Node preview) {
         if (preview == null) {
@@ -57,10 +66,10 @@ public final class Menus {
     }
 
     /**
-     * A section's caption above its rows, such as "Appearance". It is a disabled item with the style class title,
-     * drawn small and muted by the themes, and no tap chooses it
+     * Creates the title of a section above the rows, such as "Appearance". It is a disabled item with the style class
+     * title, so a tap does nothing. The themes draw it small and muted.
      */
-    public static MenuItem title(String text) {
+    public static MenuItem createTitle(String text) {
         var item = new MenuItem(text);
         item.getStyleClass().add(SceneMenu.TITLE);
         item.setDisable(true);
@@ -70,6 +79,6 @@ public final class Menus {
     private Menus() {
     }
 
-    private static final Object PREVIEW = new Object(); // in a control's properties
+    private static final Object PREVIEW = new Object(); // in the properties of a control
 
 }

@@ -1,8 +1,9 @@
-// Joystick: GCVirtualController's thumbstick on iOS, a translucent base with a thumb disc of half its size, no text.
-// Android has none and gets the same anatomy in Material 3's colors. The base has a hairline ring so it shows on a
-// card, an axis lock makes it a pill the thumb slides in, and a held stick fills the base one step stronger and grows
-// its thumb. .on-media is for a stick over a camera view, .small and .large for other sizes. The colors are
-// -color-joystick-base, -color-joystick-base-active, -color-joystick-ring and -color-joystick-thumb. Not measured.
+// Joystick. On iOS it looks like the thumbstick of GCVirtualController, a translucent base with a thumb disc of half
+// the size and no text. Android has no joystick, so it gets the same parts in the colors of Material 3. A hairline ring
+// makes the base visible on a card. With an axis lock the base is a pill in which the thumb slides. While the stick is
+// held, the fill of the base is one step stronger, and the thumb is larger. The style class on-media is for a stick
+// over a camera view, and small and large are for other sizes. The colors are -color-joystick-base,
+// -color-joystick-base-active, -color-joystick-ring, and -color-joystick-thumb. Not measured.
 @use "shape";
 
 @use "platform";
@@ -13,7 +14,7 @@ $base-size-small: 96px !default;
 $thumb-size-small: 48px !default;
 $base-size-large: 160px !default;
 $thumb-size-large: 80px !default;
-// between the thumb and the long sides of an axis lock's pill
+// between the thumb and the long sides of the pill with an axis lock
 $track-pad: 6px !default;
 $ring-width: 1px !default;
 $color-base: -color-secondary-container !default;
@@ -98,14 +99,15 @@ $color-thumb: -color-on-surface-variant !default;
     -color-joystick-thumb: rgba(255, 255, 255, 0.9);
   }
 
-  // faded to 0.5 as a disabled UISlider, the nearest UIKit control
+  // faded to 0.5 like a disabled UISlider, the nearest UIKit control
   @if platform.$ios {
     &:disabled {
       -fx-opacity: 0.5;
     }
   } @else {
-    // M3's disabled container and content, onSurface at 0.12 and 0.38, the thumb composited over the surface as
-    // Compose's slider handle. Over a camera view, the white at 0.4 of its alpha
+    // The disabled container and content colors of Material 3, onSurface at 0.12 and 0.38. The thumb is composited over
+    // the surface like the handle of a slider in Compose. Over a camera view it is the white at 0.4 of the normal
+    // alpha.
     &:disabled {
       -color-joystick-base: -color-container-disabled;
       -color-joystick-ring: -color-container-disabled;

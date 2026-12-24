@@ -22,10 +22,13 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * Pager as Compose's HorizontalPager and UIPageViewController's scroll style. It shows pages as wide as the pager, one
- * at a time, and a finger drags them sideways onto the next. Its dots are a {@link PageIndicator}. Unlike JavaFX's
- * Pagination it keeps every page in the scene at the full size, with the ones out of sight hidden. A screen reader
- * reads the page that shows and scrolls a page at a time.
+ * Shows one page at a time and moves to the next page when a finger drags it sideways. Every page is as wide as the
+ * pager. A {@link PageIndicator} can show the matching dots.
+ * <p>
+ * Unlike with Pagination in JavaFX, all pages stay in the scene at the full size. The ones that are out of sight are
+ * hidden. Screen readers read the visible page and move by one page at a time.
+ * <p>
+ * Similar to HorizontalPager in Compose and to UIPageViewController with the scroll style in UIKit.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -51,16 +54,18 @@ public class Pager extends Control {
     }
 
     /**
-     * The pages in order, whose visibility the pager sets
+     * The pages in order. The pager controls whether each page is visible.
      */
     public final ObservableList<Node> getPages() {
         return pages;
     }
 
     /**
-     * The page on screen from 0. It changes when a drag comes to rest on another one. Setting it moves there as a swipe
-     * would, clamped to the pages, so {@code setSelectedIndex(getSelectedIndex() + 1)} stops at the last one. Set
-     * before there are pages, it clamps as they come.
+     * The index of the current page, starting at 0. The value changes when a drag comes to rest on another page.
+     * Setting a value moves the pager there like a swipe.
+     * <p>
+     * The value is limited to the existing pages, so {@code setSelectedIndex(getSelectedIndex() + 1)} stops at the last
+     * page. A value that is set before there are any pages gets limited once pages are added.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -76,7 +81,7 @@ public class Pager extends Control {
 
 
     /**
-     * The number of pages, such as for the dots of a {@link PageIndicator}
+     * The number of pages, e.g., for the dots of a {@link PageIndicator}
      */
     public final ReadOnlyIntegerProperty pageCountProperty() {
         return pageCount.getReadOnlyProperty();
@@ -87,8 +92,9 @@ public class Pager extends Control {
     }
 
     /**
-     * Whether a finger drags the pages, as Compose's userScrollEnabled. When off, the pages move only by
-     * {@link #setSelectedIndex}, such as for content that takes sideways drags itself.
+     * Whether a finger can drag the pages. The default is true. If false, the pages only move with
+     * {@link #setSelectedIndex}, the arrow keys, and sideways scrolling. This is useful for content that needs sideways
+     * drags itself. Similar to userScrollEnabled in Compose.
      */
     public final BooleanProperty pannableProperty() {
         return pannable;
@@ -105,7 +111,7 @@ public class Pager extends Control {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.VALUE_STRING) {
-            return pages.isEmpty() ? "" : Strings.format("page.position", getSelectedIndex() + 1, pages.size());
+            return pages.isEmpty() ? "" : Messages.format("page.position", getSelectedIndex() + 1, pages.size());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }

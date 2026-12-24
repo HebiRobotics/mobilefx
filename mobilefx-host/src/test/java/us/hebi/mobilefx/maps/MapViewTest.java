@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +18,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static us.hebi.mobilefx.maps.MapCameraEvent.*;
 
 /**
- * The map's properties start as the platforms' maps do, its values compare by their fields, the platform's camera
- * comes back as the property and then its event, an older move's camera only as its event, the conversions follow the
- * camera or the platform's corners, a closed map ignores the camera, and a null camera throws
+ * The properties start with the defaults of the platform maps, and the values compare by their fields. A camera from
+ * the platform updates the property before it sends the event, but the camera of an older move only sends the event.
+ * The conversions follow the camera or the corners from the platform. A closed map ignores the camera, and a null
+ * camera throws.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -29,7 +30,7 @@ public class MapViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -111,18 +112,18 @@ public class MapViewTest {
         map.setOnCameraMove(event -> handled.add("move"));
         map.setOnCameraIdle(event -> handled.add("idle"));
 
-        map.cameraChanged(0, 40.4589, -79.9584, 15, 0, 0, true, map.getMoveSequence(), null);
-        map.cameraChanged(1, 40.4589, -79.9584, 15.5, 0, 0, true, map.getMoveSequence(), null);
-        map.cameraChanged(1, 40.4589, -79.9584, 16, 0, 0, false, map.getMoveSequence(), null);
-        map.cameraChanged(2, 40.4589, -79.9584, 16, 45, 30, true, map.getMoveSequence(), null);
-        map.cameraChanged(0, 40.4589, -79.9584, 16, 45, 30, false, map.getMoveSequence(), null);
+        map.handleCameraChanged(0, 40.4589, -79.9584, 15, 0, 0, true, map.getMoveSequence(), null);
+        map.handleCameraChanged(1, 40.4589, -79.9584, 15.5, 0, 0, true, map.getMoveSequence(), null);
+        map.handleCameraChanged(1, 40.4589, -79.9584, 16, 0, 0, false, map.getMoveSequence(), null);
+        map.handleCameraChanged(2, 40.4589, -79.9584, 16, 45, 30, true, map.getMoveSequence(), null);
+        map.handleCameraChanged(0, 40.4589, -79.9584, 16, 45, 30, false, map.getMoveSequence(), null);
         assertEquals(new MapCamera(new LatLng(40.4589, -79.9584), 16, 45, 30), map.getCamera());
         assertEquals(List.of("CAMERA_MOVE_STARTED true 15.0", "CAMERA_MOVE false 15.5",
                 "CAMERA_MOVE false 16.0", "CAMERA_IDLE false 16.0", "CAMERA_MOVE_STARTED false 16.0"), events);
         assertEquals(List.of("started", "move", "move", "idle", "started"), handled);
 
         map.setOnCameraMove(null);
-        map.cameraChanged(1, 0, 0, 3, 0, 0, false, map.getMoveSequence(), null);
+        map.handleCameraChanged(1, 0, 0, 3, 0, 0, false, map.getMoveSequence(), null);
         assertEquals(5, handled.size(), "the handler went with its property");
         assertNull(map.getOnCameraMove());
     }
@@ -138,12 +139,12 @@ public class MapViewTest {
         assertSame(office, map.getCamera(), "at once");
         assertEquals(older + 1, map.getMoveSequence());
 
-        map.cameraChanged(1, 0, 0, 3, 0, 0, false, older, null);
+        map.handleCameraChanged(1, 0, 0, 3, 0, 0, false, older, null);
         assertSame(office, map.getCamera(), "an older move's frame");
         assertEquals(List.of(new MapCamera(new LatLng(0, 0), 3, 0, 0)),
                 events.stream().map(MapCameraEvent::getCamera).toList());
 
-        map.cameraChanged(3, 40.4589, -79.9584, 21, 0, 0, false, map.getMoveSequence(), null);
+        map.handleCameraChanged(3, 40.4589, -79.9584, 21, 0, 0, false, map.getMoveSequence(), null);
         assertEquals(new MapCamera(new LatLng(40.4589, -79.9584), 21, 0, 0), map.getCamera(), "the map's clamp");
         assertEquals(1, events.size(), "no event for an applied move");
     }
@@ -159,16 +160,16 @@ public class MapViewTest {
 
         long current = map.getMoveSequence();
         var start = new MapCamera(new LatLng(40.4589, -79.9584), 14, 0, 0);
-        map.cameraChanged(3, 40.4589, -79.9584, 14, 0, 0, false, current, null);
-        map.cameraChanged(1, 40.4589, -79.9584, 15, 0, 0, false, current, null);
+        map.handleCameraChanged(3, 40.4589, -79.9584, 14, 0, 0, false, current, null);
+        map.handleCameraChanged(1, 40.4589, -79.9584, 15, 0, 0, false, current, null);
         assertSame(target, map.getCamera(), "the frames go to the events");
         assertEquals(start.withZoom(15), events.get(0).getCamera());
 
-        map.cameraChanged(2, 40.4589, -79.9584, 15.9, 0, 0, false, current, null);
+        map.handleCameraChanged(2, 40.4589, -79.9584, 15.9, 0, 0, false, current, null);
         assertEquals(target.withZoom(15.9), map.getCamera(), "what the map shows once it stops");
 
         map.animateCamera(target, Duration.millis(300));
-        map.cameraChanged(0, 40.4589, -79.9584, 15.5, 0, 0, true, map.getMoveSequence(), null);
+        map.handleCameraChanged(0, 40.4589, -79.9584, 15.5, 0, 0, true, map.getMoveSequence(), null);
         assertEquals(target.withZoom(15.5), map.getCamera(), "the user takes over");
     }
 
@@ -177,12 +178,12 @@ public class MapViewTest {
         var map = new MapView();
         var office = new LatLng(40.4589, -79.9584);
         assertNull(map.toLocal(office), "no size yet");
-        assertNull(map.fromLocal(new Point2D(10, 20)), "no size yet");
+        assertNull(map.toCoordinate(new Point2D(10, 20)), "no size yet");
         assertNull(map.getVisibleRegion(), "no size yet");
         assertThrows(NullPointerException.class, () -> map.toLocal(null));
-        assertThrows(NullPointerException.class, () -> map.fromLocal(null));
+        assertThrows(NullPointerException.class, () -> map.toCoordinate(null));
 
-        FxTester.layoutPulse(new Scene(new StackPane(map), 400, 300));
+        FxTestToolkit.runLayoutPulse(new Scene(new StackPane(map), 400, 300));
         assertEquals(400, map.getWidth());
         assertEquals(300, map.getHeight());
         var padding = new Insets(10, 20, 30, 40);
@@ -191,16 +192,16 @@ public class MapViewTest {
         map.moveCamera(camera);
         var flat = MapProjection.of(camera, 400, 300, padding);
         assertEquals(flat.toLocal(40.4589, -79.9584), map.toLocal(office));
-        assertEquals(flat.fromLocal(100, 50), map.fromLocal(new Point2D(100, 50)));
+        assertEquals(flat.fromLocal(100, 50), map.toCoordinate(new Point2D(100, 50)));
         assertEquals(new VisibleRegion(flat.fromLocal(40, 270), flat.fromLocal(380, 270), flat.fromLocal(40, 10),
                 flat.fromLocal(380, 10)), map.getVisibleRegion());
 
         double[] corners = {40, 270, 40.44, -79.97, 380, 270, 40.44, -79.95, 40, 10, 40.47, -79.99, 380, 10,
                 40.47, -79.93};
-        map.cameraChanged(2, 40.4589, -79.9584, 16, 0, 45, false, map.getMoveSequence(), corners);
+        map.handleCameraChanged(2, 40.4589, -79.9584, 16, 0, 45, false, map.getMoveSequence(), corners);
         var tilted = MapProjection.ofCorners(corners);
         assertEquals(tilted.toLocal(40.4589, -79.9584), map.toLocal(office));
-        assertEquals(tilted.fromLocal(100, 50), map.fromLocal(new Point2D(100, 50)));
+        assertEquals(tilted.fromLocal(100, 50), map.toCoordinate(new Point2D(100, 50)));
         var region = map.getVisibleRegion();
         assertEquals(40.44, region.getNearLeft().getLatitude(), 1e-9);
         assertEquals(-79.95, region.getNearRight().getLongitude(), 1e-9);
@@ -213,12 +214,12 @@ public class MapViewTest {
     }
 
     @FxTest
-    public void aClosedMapGetsNoCamera() {
+    public void aClosedMapIgnoresCamerasFromThePlatform() {
         var map = new MapView();
         var events = new ArrayList<MapCameraEvent>();
         map.addEventHandler(ANY, events::add);
         map.close();
-        map.cameraChanged(0, 40.4589, -79.9584, 15, 0, 0, true, map.getMoveSequence(), null);
+        map.handleCameraChanged(0, 40.4589, -79.9584, 15, 0, 0, true, map.getMoveSequence(), null);
         map.moveCamera(new MapCamera(new LatLng(40.4415, -80.0086), 12, 0, 0));
         assertEquals(new MapCamera(new LatLng(0, 0), 2, 0, 0), map.getCamera());
         assertTrue(events.isEmpty());
@@ -231,19 +232,19 @@ public class MapViewTest {
         map.setOnMapClicked(event -> handled.add(event.getEventType() + " " + event.getCoordinate()));
         map.setOnMapLongPressed(event -> handled.add(event.getEventType() + " " + event.getCoordinate()));
 
-        map.pressed(0, 40.4589, -79.9584);
-        map.pressed(1, 40.4415, -80.0086);
+        map.handleMapPressed(0, 40.4589, -79.9584);
+        map.handleMapPressed(1, 40.4415, -80.0086);
         assertEquals(List.of("MAP_CLICKED " + new LatLng(40.4589, -79.9584),
                 "MAP_LONG_PRESSED " + new LatLng(40.4415, -80.0086)), handled);
 
         map.close();
-        map.pressed(0, 40.4589, -79.9584);
-        map.pressed(1, 40.4415, -80.0086);
+        map.handleMapPressed(0, 40.4589, -79.9584);
+        map.handleMapPressed(1, 40.4415, -80.0086);
         assertEquals(2, handled.size(), "nothing once closed");
     }
 
     @FxTest
-    public void aClosedMapIgnoresTheCamera() {
+    public void aClosedMapDoesNotThrowOnMoveAnimateOrMapType() {
         var map = new MapView();
         map.close();
         assertTrue(map.isClosed());

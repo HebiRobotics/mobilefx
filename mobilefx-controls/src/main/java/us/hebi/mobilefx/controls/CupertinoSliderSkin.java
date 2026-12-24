@@ -15,10 +15,15 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A press on the
- * track within half a touch target of the thumb grabs the thumb, which then follows the finger from where it was
- * grabbed. A value set by code or keys moves the thumb to that value on a spring. The track is tinted from its minimum
- * up to the thumb (style class "active-track"). A slider that snaps to its ticks moves from tick to tick while dragged.
+ * Slider skin where only the thumb changes the value, so a tap on the track does nothing. A press on the track within
+ * half a touch target of the thumb also grabs the thumb. The thumb then follows the finger from where it was grabbed.
+ * If a value is set by code or keys, the thumb moves there on a spring.
+ * <p>
+ * The track is tinted from the minimum up to the thumb ("active-track"). A slider that snaps to ticks moves from tick
+ * to tick while it is dragged.
+ * <p>
+ * Similar to UISlider in UIKit.
+ * <p>
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -32,8 +37,8 @@ public class CupertinoSliderSkin extends SliderSkin {
         active.getStyleClass().add("active-track");
         active.setManaged(false);
         active.setMouseTransparent(true);
-        track = Skins.part(this, "track");
-        thumb = Skins.part(this, "thumb");
+        track = Skins.findPart(this, "track");
+        thumb = Skins.findPart(this, "thumb");
         Skins.cacheWhileEffect(thumb);
         Skins.snapDragsToTicks(control, thumb);
         addActiveTrack();
@@ -74,58 +79,58 @@ public class CupertinoSliderSkin extends SliderSkin {
         placeActiveTrack();
     }
 
-    // a layout places the thumb at once. A new value springs it there unless a finger holds it
-    private void thumbMoved() {
+    // A layout places the thumb at once. A new value moves it on a spring unless a finger holds it.
+    private void onThumbMoved() {
         var slider = getSkinnable();
-        double target = horizontal() ? thumb.getLayoutX() : thumb.getLayoutY();
-        if (inLayout || slider.isValueChanging() || !Motion.isOn(slider)) {
-            motion.set(target);
+        double target = isHorizontal() ? thumb.getLayoutX() : thumb.getLayoutY();
+        if (inLayout || slider.isValueChanging() || !Motion.isAnimated(slider)) {
+            motion.setValue(target);
         } else {
-            motion.animateTo(Motion.SLIDER, target);
+            motion.animateTo(target, Motion.SLIDER);
             // until the first pulse the thumb stays where it was
             showThumb(motion.getValue());
         }
     }
 
     private void showThumb(double position) {
-        boolean horizontal = horizontal();
+        boolean horizontal = isHorizontal();
         thumb.setTranslateX(horizontal ? position - thumb.getLayoutX() : 0);
         thumb.setTranslateY(horizontal ? 0 : position - thumb.getLayoutY());
         placeActiveTrack();
     }
 
-    // from the track's minimum end, the left or the bottom, to the middle of the thumb where it shows
+    // from the minimum end of the track, the left or the bottom, to the middle of the visible thumb
     private void placeActiveTrack() {
-        if (horizontal()) {
-            double size = Skins.height(active);
+        if (isHorizontal()) {
+            double size = Skins.computeHeight(active);
             double end = thumb.getLayoutX() + thumb.getTranslateX() + thumb.getWidth() / 2;
             active.resizeRelocate(track.getLayoutX(), snapPositionY(track.getLayoutY() + (track.getHeight() - size) / 2),
                     Math.max(0, end - track.getLayoutX()), size);
         } else {
-            double size = Skins.width(active);
+            double size = Skins.computeWidth(active);
             double start = thumb.getLayoutY() + thumb.getTranslateY() + thumb.getHeight() / 2;
             active.resizeRelocate(snapPositionX(track.getLayoutX() + (track.getWidth() - size) / 2), start,
                     size, Math.max(0, track.getLayoutY() + track.getHeight() - start));
         }
     }
 
-    // SliderSkin replaces its children when the tick marks come or go. The part goes above its track
+    // SliderSkin replaces its children when the tick marks are added or removed. The active track goes above the track.
     private void addActiveTrack() {
         if (!getChildren().contains(active)) {
             getChildren().add(getChildren().indexOf(track) + 1, active);
         }
     }
 
-    // the clear leaves no track to go above, so the part comes back with the track and the tick marks
-    private void childrenChanged() {
+    // SliderSkin first clears the children, so there is no track yet. The active track is added once the track is back.
+    private void onChildrenChanged() {
         if (getChildren().contains(track)) {
             addActiveTrack();
             Skins.cacheTickAxis(getChildren());
         }
     }
 
-    // SliderSkin's handlers on the thumb drag it from where it was grabbed. Called directly so filters see the press
-    // once
+    // The handlers of SliderSkin on the thumb drag it from where it was grabbed. They are called directly, so filters
+    // see the press only once.
     private void handleTrack(MouseEvent event) {
         var type = event.getEventType();
         if (type != MouseEvent.MOUSE_PRESSED && type != MouseEvent.MOUSE_DRAGGED && type != MouseEvent.MOUSE_RELEASED) {
@@ -145,54 +150,55 @@ public class CupertinoSliderSkin extends SliderSkin {
         event.consume();
     }
 
-    // the slider sees a press on the thumb and one beside it. The value is changing while either holds the thumb
+    // The slider sees presses on the thumb and next to it. The value is changing while either of them holds the thumb.
     private void handleMouse(MouseEvent event) {
         var type = event.getEventType();
-        double along = horizontal() ? event.getSceneX() : event.getSceneY();
+        double along = isHorizontal() ? event.getSceneX() : event.getSceneY();
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressAlong = along;
-            // the page would take a drag along a vertical one at the slop. A UISlider keeps a touch that began on its
-            // thumb
-            if (!horizontal() && isNearThumb(new Point2D(event.getX(), event.getY()))) {
-                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+            // The page would take a drag along a vertical slider at the touch slop. A UISlider keeps a touch that began
+            // on the thumb.
+            if (!isHorizontal() && isNearThumb(new Point2D(event.getX(), event.getY()))) {
+                Scrolling.claimDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
-            // past the slop along the track the finger belongs to the thumb until the lift, wherever it strays
+            // after passing the touch slop along the track, the thumb keeps the finger until it lifts, wherever it
+            // moves
             if (getSkinnable().isValueChanging() && Math.abs(along - pressAlong) > Gestures.TOUCH_SLOP) {
-                Scrolling.ownsDrags(getSkinnable(), Orientation.VERTICAL);
+                Scrolling.claimDrags(getSkinnable(), Orientation.VERTICAL);
             }
         } else if (type == MouseEvent.MOUSE_RELEASED) {
             getSkinnable().getProperties().remove(Scrolling.class);
         }
     }
 
-    // at a point in the slider
+    // for a point in the coordinates of the slider
     private boolean isNearThumb(Point2D point) {
         var bounds = thumb.getBoundsInParent();
-        double distance = horizontal()
+        double distance = isHorizontal()
                 ? point.getX() - bounds.getCenterX()
                 : point.getY() - bounds.getCenterY();
         return Math.abs(distance) <= GRAB_DISTANCE;
     }
 
-    private boolean horizontal() {
+    private boolean isHorizontal() {
         return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
     }
 
     private final Region track;
     private final Region thumb;
     private final Region active = new Region();
-    // the thumb's position along the slider, layoutX or layoutY plus the translate
+    // the position of the thumb along the slider, which is layoutX or layoutY plus the translation
     private final SpringTransition motion = new SpringTransition(PRECISION, this::showThumb);
     private final EventHandler<MouseEvent> onTrackMouse = this::handleTrack;
     private final EventHandler<MouseEvent> onMouse = this::handleMouse;
-    private final InvalidationListener onThumbMoved = obs -> thumbMoved();
-    private final ListChangeListener<Node> onChildren = change -> childrenChanged();
+    private final InvalidationListener onThumbMoved = obs -> onThumbMoved();
+    private final ListChangeListener<Node> onChildren = change -> onChildrenChanged();
     private boolean inLayout;
     private boolean grabbed;
     private double pressAlong;
 
-    // half of the 44 pt touch target around the thumb's middle
+    // half of the 44 pt touch target around the middle of the thumb
     private static final double GRAB_DISTANCE = 22;
     private static final double PRECISION = 0.25;
 

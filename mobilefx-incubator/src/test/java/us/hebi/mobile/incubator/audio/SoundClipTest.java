@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the settings and the lifecycle of a clip with a fake player. Two tests play a wav and an mp3 through the
- * desktop's AudioClip
+ * AudioClip of the desktop
  *
  * @author Florian Enner
  * @since 9 Dec 2026
@@ -104,12 +104,12 @@ public class SoundClipTest {
                 second.play();
                 fake.calls.clear();
 
-                SoundClip.appState(AppState.INACTIVE);
-                SoundClip.appState(AppState.ACTIVE);
+                SoundClip.onAppState(AppState.INACTIVE);
+                SoundClip.onAppState(AppState.ACTIVE);
                 assertEquals(List.of(), fake.calls);
                 assertTrue(first.isPlaying());
 
-                SoundClip.appState(AppState.BACKGROUND);
+                SoundClip.onAppState(AppState.BACKGROUND);
                 assertEquals(List.of("stop", "stop"), fake.calls);
                 assertFalse(first.isPlaying());
                 assertFalse(second.isPlaying());
@@ -134,7 +134,7 @@ public class SoundClipTest {
 
     @Test
     public void aLoadPassesOnTheIOException() {
-        DesktopSoundClip.Players players = DesktopSoundClip.players;
+        DesktopSoundClip.PlayerFactory players = DesktopSoundClip.players;
         IOException failure = new IOException("no such sound");
         DesktopSoundClip.players = source -> {
             throw failure;
@@ -189,17 +189,17 @@ public class SoundClipTest {
     }
 
     private static void assertGains(double left, double right, double volume, double balance, double pan) {
-        assertEquals(left, SoundClip.leftGain(volume, balance, pan), 1e-12, "left");
-        assertEquals(right, SoundClip.rightGain(volume, balance, pan), 1e-12, "right");
+        assertEquals(left, SoundClip.computeLeftGain(volume, balance, pan), 1e-12, "left");
+        assertEquals(right, SoundClip.computeRightGain(volume, balance, pan), 1e-12, "right");
     }
 
     @Test
     public void balanceAddsToPanWithinRange() {
-        assertEquals(0, SoundClip.foldedPan(0, 0));
-        assertEquals(0.75, SoundClip.foldedPan(0.5, 0.25), 1e-12);
-        assertEquals(-0.25, SoundClip.foldedPan(-0.5, 0.25), 1e-12);
-        assertEquals(1, SoundClip.foldedPan(0.75, 0.5));
-        assertEquals(-1, SoundClip.foldedPan(-0.75, -0.5));
+        assertEquals(0, SoundClip.computePan(0, 0));
+        assertEquals(0.75, SoundClip.computePan(0.5, 0.25), 1e-12);
+        assertEquals(-0.25, SoundClip.computePan(-0.5, 0.25), 1e-12);
+        assertEquals(1, SoundClip.computePan(0.75, 0.5));
+        assertEquals(-1, SoundClip.computePan(-0.75, -0.5));
     }
 
     @Test
@@ -267,7 +267,7 @@ public class SoundClipTest {
 
     private static void withFake(FakeTest test) throws IOException {
         FakePlayer fake = new FakePlayer();
-        DesktopSoundClip.Players players = DesktopSoundClip.players;
+        DesktopSoundClip.PlayerFactory players = DesktopSoundClip.players;
         DesktopSoundClip.players = source -> fake;
         try {
             test.run(fake);

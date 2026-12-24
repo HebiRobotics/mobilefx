@@ -31,10 +31,14 @@ import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player (video.css). Opened from
- * the gallery it plays at once, a recording opens paused. It has a play button, a position slider that seeks on release
- * with the time over it, a full-screen button, and a spinner while it buffers. The overflow menu picks the source, loops it, and swaps these
- * controls for the platform's. An error shows its message over the video.
+ * Plays the bundled clip (clip.mp4), Apple's HLS sample, or a recording in the video player of the platform
+ * (video.css). When the page opens, the bundled clip starts right away, but a recording is paused.
+ * <ul>
+ * <li>The controls are a play button, a position slider that seeks on release, the time, and a full-screen button. A
+ * spinner shows while the video buffers.
+ * <li>The overflow menu selects the source, loops the video, and replaces these controls with the native ones.
+ * <li>If the video can't be played, the error message shows on top of the video.
+ * </ul>
  */
 @Reachable(resources = {"video.css", "clip.mp4", "clip-thumb.jpg"})
 public final class VideoPage extends Page {
@@ -45,13 +49,13 @@ public final class VideoPage extends Page {
     }
 
     /**
-     * A recording of the app's own, e.g. the Native Camera's
+     * Opens a video file of the app, such as a recording from the Native Camera
      */
     public VideoPage(Path file) {
         this("Recording", file.toUri().toString(), MediaPlayer::new);
     }
 
-    // with the players a test makes
+    // tests pass a different function to create the players
     VideoPage(String title, String source, Function<String, MediaPlayer> players) {
         super(title);
         this.players = players;
@@ -68,12 +72,13 @@ public final class VideoPage extends Page {
             view.setInteractive(nativeControls.isSelected());
             controls.setVisible(!nativeControls.isSelected());
         });
-        fullscreen.setOnAction(event -> view.enterFullscreen());
+        fullscreen.setOnAction(event -> view.enterFullScreen());
         getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix,
-                nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"),
-                fit(MediaView.Fit.CROP, "Crop"), fit(MediaView.Fit.STRETCH, "Stretch"));
+                nativeControls, fullscreen, new SeparatorMenuItem(), fit(MediaView.ContentMode.FIT, "Fit"),
+                fit(MediaView.ContentMode.CROP, "Crop"), fit(MediaView.ContentMode.STRETCH, "Stretch"));
 
-        // follows the player while not dragged and seeks once released, also after a tap on the track
+        // The slider follows the player unless it is dragged. It seeks once it is released, and also after a tap on the
+        // track.
         position.valueProperty().addListener(obs -> {
             if (!following && !position.isValueChanging()) {
                 player.seek(Duration.seconds(position.getValue()));
@@ -101,7 +106,7 @@ public final class VideoPage extends Page {
         failed.setIcon(Icons.WARNING);
         failed.setTitle("Cannot play");
         failed.setVisible(false);
-        view.setFit(MediaView.Fit.FIT);
+        view.setContentMode(MediaView.ContentMode.FIT);
         view.setAccessibleText("Video");
         open(source);
 
@@ -148,15 +153,15 @@ public final class VideoPage extends Page {
         return failed;
     }
 
-    private RadioMenuItem fit(MediaView.Fit fit, String text) {
+    private RadioMenuItem fit(MediaView.ContentMode fit, String text) {
         var item = new RadioMenuItem(text);
         item.setToggleGroup(fits);
-        item.setSelected(fit == view.getFit());
-        item.setOnAction(event -> view.setFit(fit));
+        item.setSelected(fit == view.getContentMode());
+        item.setOnAction(event -> view.setContentMode(fit));
         return item;
     }
 
-    // a new player for the source in place of the old one
+    // replaces the player with a new one for this source
     private void open(String source) {
         if (player != null) {
             player.playingProperty().removeListener(playingChanged);
@@ -196,7 +201,7 @@ public final class VideoPage extends Page {
 
     private static final String STYLESHEET = VideoPage.class.getResource("video.css").toExternalForm();
     private static final String CLIP = VideoPage.class.getResource("clip.mp4").toExternalForm();
-    // Material's fullscreen, the corners at the end of a video's controls on both platforms
+    // The fullscreen icon of Material with the four corners. It is at the end of the video controls on both platforms.
     private static final Icon FULLSCREEN = Icon.ofPath("fullscreen", "Full screen", "M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4");
     // Apple's public HLS sample
     private static final String HLS = "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8";
@@ -214,7 +219,7 @@ public final class VideoPage extends Page {
     });
     private final Slider position = new Slider(0, 0, 0);
     private final Label time = new Label();
-    private final IconButton fullscreenButton = new IconButton(FULLSCREEN, () -> view.enterFullscreen());
+    private final IconButton fullscreenButton = new IconButton(FULLSCREEN, () -> view.enterFullScreen());
     private final HBox controls = new HBox(play, position, time, fullscreenButton);
     private final ProgressIndicator buffering = new ProgressIndicator();
     private final EmptyState failed = new EmptyState();
@@ -246,7 +251,7 @@ public final class VideoPage extends Page {
         following = false;
         updateTime();
     };
-    // always reads the time, an invalidation listener gets no further events until the value is read
+    // Always reads the time, because an invalidation listener gets no more events until the value has been read.
     private final InvalidationListener timeChanged = obs -> {
         double seconds = player.getCurrentTime().toSeconds();
         if (!position.isValueChanging()) {

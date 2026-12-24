@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The Hybrid Web View demo's own page (HybridPage): no background, so the web view's fill shows -->
+<!-- The page of the Hybrid Web View demo (HybridPage). It has no background, so the fill of the web view shows. -->
 <html>
 <head>
     <meta charset="utf-8">
@@ -37,10 +37,10 @@
     </style>
 </head>
 <body>
-<p>This page comes with the app. Its buttons call the app and show the system's dialogs.</p>
+<p>This page comes with the app. The buttons call the app and show the dialogs of the system.</p>
 <button onclick="showDeviceInfo()">Device info</button>
 <button onclick="alert('Hello from the page'); show('Alert closed')">Alert</button>
-<button onclick="show(confirm('Continue?') ? 'Confirmed' : 'Cancelled')">Confirm</button>
+<button onclick="show(confirm('Continue?') ? 'Confirmed' : 'Canceled')">Confirm</button>
 <button onclick="ask()">Prompt</button>
 <pre id="output"></pre>
 <script>
@@ -51,7 +51,7 @@
         }
     });
 
-    // the app's calls
+    // called by the app
     function taps() {
         return count;
     }

@@ -10,11 +10,15 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * MenuChip as Compose's filter chip with the ArrowDropDown trailing icon that opens a DropdownMenu. On iOS it is
- * UIKit's pop-up capsule button with chevron.up.chevron.down. It is a filter of several values, such as a size above a
- * list. A MenuButton with the style classes "chip" and "menu-chip", whose items open as any MenuButton's do. The app
- * sets the text to the chosen value, as in Compose. Selected (the pseudo-class "selected") while a
- * {@link CheckMenuItem} among its items is selected.
+ * Filter chip that opens a menu to choose from several values, such as a size above a list. The app sets the text to
+ * the chosen value. The chip is selected (pseudo-class "selected") while a {@link CheckMenuItem} in the menu is
+ * selected.
+ * <p>
+ * MenuChip is a MenuButton with the style classes "chip" and "menu-chip", so the items open the same way as for any
+ * MenuButton.
+ * <p>
+ * Similar to a filter chip with the trailing icon ArrowDropDown and a DropdownMenu in Compose. On iOS it looks like the
+ * pop-up button in UIKit, a capsule with chevron.up.chevron.down.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -26,8 +30,8 @@ public class MenuChip extends MenuButton {
         getStyleClass().addAll("chip", "menu-chip", TextRole.CHIP.getStyleClass());
         getItems().addListener((ListChangeListener<MenuItem>) change -> {
             while (change.next()) {
-                change.getRemoved().forEach(item -> listen(item, false));
-                change.getAddedSubList().forEach(item -> listen(item, true));
+                change.getRemoved().forEach(item -> addSelectionListener(item, false));
+                change.getAddedSubList().forEach(item -> addSelectionListener(item, true));
             }
             updateSelected();
         });
@@ -39,7 +43,7 @@ public class MenuChip extends MenuButton {
         getItems().addAll(items);
     }
 
-    private void listen(MenuItem item, boolean add) {
+    private void addSelectionListener(MenuItem item, boolean add) {
         if (item instanceof CheckMenuItem check) {
             if (add) {
                 check.selectedProperty().addListener(selection);

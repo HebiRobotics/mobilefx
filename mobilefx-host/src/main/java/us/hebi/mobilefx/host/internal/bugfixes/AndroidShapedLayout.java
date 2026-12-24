@@ -12,19 +12,23 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The complex runs of Android's text: scripts that join or reorder their letters, right-to-left text and combining
- * marks. Android's shaper lays each one out with the app's font first and the system's fonts after it. Glyphs of the
- * app's font keep their ids, which FreeType draws in the primary slot, all others become glyph codes of the
- * AndroidFallbackFont slot. Prism draws a run in color when its first glyph is a color glyph, so only a run of color
- * glyphs alone gets them, any other draws all its glyphs as masks. Below Android 12, which has no shaper, a run is
- * laid out per code point as simple text is, its letters unjoined, in visual order.
+ * Lays out the complex runs of text on Android: scripts that join or reorder their letters, right-to-left text, and
+ * combining marks. The shaper of Android uses the font of the app first and then the fonts of the system. Glyphs from
+ * the font of the app keep their ids, and FreeType draws them in the primary slot. All other glyphs get glyph codes in
+ * the AndroidFallbackFont slot.
  * <p>
- * An emoji sequence (a family, a skin tone, a flag, a keycap) becomes a complex run of its own (EmojiSequenceLayout),
- * which the shaper makes one glyph of, instead of a run per emoji.
+ * Prism draws a run in color if the first glyph is a color glyph. A run therefore only gets color glyphs if all of its
+ * glyphs have a color font. Any other run draws all glyphs as masks.
  * <p>
- * Prism keeps no shaped complex runs (PrismTextLayout.java:1233-1239 in jfx 27 drops its LayoutCache for them) and
- * shapes them again on every layout pass, so the last runs the shaper made are kept here for all instances, by what it
- * was given.
+ * Android 11 and older have no shaper. A run is then laid out per code point like simple text, in visual order and with
+ * unjoined letters.
+ * <p>
+ * EmojiSequenceLayout turns an emoji sequence (a family, a skin tone, a flag, a keycap) into a separate complex run,
+ * instead of a run per emoji. The shaper combines each of these runs into a single glyph.
+ * <p>
+ * Prism does not cache shaped complex runs (PrismTextLayout.java:1233-1239 in jfx 27 drops its LayoutCache for them)
+ * and shapes them again on every layout pass. This class therefore keeps the last runs of the shaper for all instances,
+ * with the input of the shaper as the key.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -39,8 +43,8 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
     public void layout(TextRun run, PGFont font, FontStrike strike, char[] text) {
         FontResource resource = strike.getFontResource();
         boolean rtl = (run.getLevel() & 1) != 0;
-        ShapedRun shaped = shape(text, run.getStart(), run.getLength(), rtl, fileOf(resource), strike.getSize(),
-                styleOf(resource));
+        ShapedRun shaped = shape(text, run.getStart(), run.getLength(), rtl, getFile(resource), strike.getSize(),
+                getStyle(resource));
         if (shaped == UNSHAPED) {
             layoutPerCodePoint(run, resource, strike.getSize(), text, rtl);
         } else {
@@ -48,9 +52,9 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         }
     }
 
-    // GlyphLayoutManager (javafx.graphics com/sun/javafx/text/GlyphLayoutManager.java:50-56 in jfx 27) makes a new
-    // instance while its reusable one is lent out, and the render thread lays out text too, so the runs are shared
-    // under a lock, which the shaper runs outside of
+    // GlyphLayoutManager (javafx.graphics com/sun/javafx/text/GlyphLayoutManager.java:50-56 in jfx 27) creates a new
+    // instance while the reusable one is in use, and the render thread lays out text too. The runs are therefore shared
+    // between instances under a lock. The shaper runs outside of the lock
     private ShapedRun shape(char[] text, int start, int length, boolean rtl, String fontFile, float size, int style) {
         String key = rtl + " " + size + " " + style + " " + fontFile + " " + new String(text, start, length);
         synchronized (shapedRuns) {
@@ -69,7 +73,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         return shaped;
     }
 
-    // for tests, which each start with none
+    // for tests, which all start with an empty cache
     static void forgetShapedRuns() {
         synchronized (shapedRuns) {
             shapedRuns.clear();
@@ -78,7 +82,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
 
     private static void place(TextRun run, ShapedRun shaped, FontResource resource) {
         int count = shaped.count;
-        int slot = fallbackSlotOf(resource);
+        int slot = findFallbackSlot(resource);
         AndroidFallbackFont fallback = slot < 0 ? null
                 : (AndroidFallbackFont) ((CompositeFontResource) resource).getSlotResource(slot);
         boolean color = count > 0;
@@ -92,7 +96,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
             if (font == ShapedRun.APP_FONT) {
                 glyphs[i] = shaped.glyph[i];
             } else if (fallback != null) {
-                glyphs[i] = (slot << 24) | fallback.handleOf(font, shaped.glyph[i], color);
+                glyphs[i] = (slot << 24) | fallback.getOrCreateHandle(font, shaped.glyph[i], color);
             } else {
                 glyphs[i] = CharToGlyphMapper.MISSING_GLYPH;
             }
@@ -103,8 +107,8 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         run.shape(count, glyphs, positions, shaped.cluster);
     }
 
-    // As PrismTextLayout lays out simple runs (javafx.graphics com/sun/javafx/text/PrismTextLayout.java:920-938 in
-    // jfx 27), here in visual order
+    // Same as the layout of simple runs in PrismTextLayout (javafx.graphics
+    // com/sun/javafx/text/PrismTextLayout.java:920-938 in jfx 27), but in visual order
     private static void layoutPerCodePoint(TextRun run, FontResource resource, float size, char[] text, boolean rtl) {
         int start = run.getStart();
         int length = run.getLength();
@@ -125,7 +129,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         run.shape(length, glyphs, positions, indices);
     }
 
-    private static int fallbackSlotOf(FontResource resource) {
+    private static int findFallbackSlot(FontResource resource) {
         if (resource instanceof CompositeFontResource composite) {
             for (int slot = 1; slot < composite.getNumSlots(); slot++) {
                 if (composite.getSlotResource(slot) instanceof AndroidFallbackFont) {
@@ -136,8 +140,9 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         return -1;
     }
 
-    // The primary's, which the shaper's glyph ids are then valid in. A collection's face index is unknown here
-    private static String fileOf(FontResource resource) {
+    // The file of the primary font, since the glyph ids from the shaper have to be valid in it. Null for a collection,
+    // because the face index is unknown here
+    private static String getFile(FontResource resource) {
         FontResource primary = resource instanceof CompositeFontResource composite
                 ? composite.getSlotResource(0)
                 : resource;
@@ -145,7 +150,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         return file == null || file.endsWith(".ttc") || file.endsWith(".otc") ? null : file;
     }
 
-    private static int styleOf(FontResource resource) {
+    private static int getStyle(FontResource resource) {
         return (resource.isBold() ? GlyphSource.BOLD : 0) | (resource.isItalic() ? GlyphSource.ITALIC : 0);
     }
 
@@ -154,7 +159,7 @@ final class AndroidShapedLayout extends EmojiSequenceLayout {
         GlyphLayoutManager.dispose(this);
     }
 
-    // Every layout pass uses the runs still shown again, so the lines typed into a field age out first
+    // Every layout pass uses the visible runs again, so old versions of a line that is being typed are dropped first
     private static final int MAX_RUNS = 256;
     private static final ShapedRun UNSHAPED = new ShapedRun(0);
 

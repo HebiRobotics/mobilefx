@@ -10,14 +10,14 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page under the system bars, as SwiftUI's ignoresSafeArea(), takes the whole window and gets the safe area to keep
- * its own controls out of, which follows a rotation; its bars and FAB keep out of the system's and its scroller starts
- * and ends clear of them. Other pages stay inside the safe area
+ * A page under the system bars takes the whole window, similar to ignoresSafeArea() in SwiftUI. It gets the safe area
+ * so it can keep its controls clear of the system bars, and the value follows a rotation. The bars and the FAB of the
+ * page stay clear of them, and its scroller starts and ends clear of them. Other pages stay inside the safe area.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -26,27 +26,27 @@ public class ShellExtendsUnderSystemBarsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void contentTakesTheWholeWindow() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var content = new StackPane();
                 var page = barless(content);
                 var shell = phone(platform, page);
-                assertEquals(INSIDE, Nodes.sceneBounds(content), platform + " inside the safe area");
+                assertEquals(INSIDE, Nodes.getSceneBounds(content), platform + " inside the safe area");
                 assertEquals(Insets.EMPTY, page.getSafeArea(), platform.toString());
 
                 page.setExtendsUnderSystemBars(true);
                 layOut(shell);
-                assertEquals(WINDOW, Nodes.sceneBounds(content), platform + " under the system bars");
+                assertEquals(WINDOW, Nodes.getSceneBounds(content), platform + " under the system bars");
                 assertEquals(SAFE_AREA, page.getSafeArea(), platform.toString());
 
                 page.setExtendsUnderSystemBars(false);
                 layOut(shell);
-                assertEquals(INSIDE, Nodes.sceneBounds(content), platform + " back inside");
+                assertEquals(INSIDE, Nodes.getSceneBounds(content), platform + " back inside");
                 assertEquals(Insets.EMPTY, page.getSafeArea(), platform.toString());
             }
         });
@@ -54,7 +54,7 @@ public class ShellExtendsUnderSystemBarsTest {
 
     @FxTest
     public void safeAreaFollowsTheRotation() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var page = barless(content);
             page.setExtendsUnderSystemBars(true);
@@ -65,13 +65,13 @@ public class ShellExtendsUnderSystemBarsTest {
             layOut(shell);
             layOut(shell);
             assertEquals(portrait, page.getSafeArea());
-            assertEquals(new BoundingBox(0, 0, HEIGHT, WIDTH), Nodes.sceneBounds(content));
+            assertEquals(new BoundingBox(0, 0, HEIGHT, WIDTH), Nodes.getSceneBounds(content));
         });
     }
 
     @FxTest
     public void pushedPageUnderTheSystemBarsUntilPopped() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rootContent = new StackPane();
             var root = barless(rootContent);
             var shell = phone(MobileOs.IOS, root);
@@ -80,29 +80,29 @@ public class ShellExtendsUnderSystemBarsTest {
             pushed.setExtendsUnderSystemBars(true);
             shell.push(pushed);
             layOut(shell);
-            assertEquals(WINDOW, Nodes.sceneBounds(content));
+            assertEquals(WINDOW, Nodes.getSceneBounds(content));
             assertEquals(SAFE_AREA, pushed.getSafeArea());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
-            assertEquals(INSIDE, Nodes.sceneBounds(rootContent));
+            assertEquals(INSIDE, Nodes.getSceneBounds(rootContent));
         });
     }
 
     @FxTest
     public void barsKeepOutOfTheCutouts() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new StackPane();
             var page = new Page("Page", content);
             page.setExtendsUnderSystemBars(true);
             var shell = phone(MobileOs.IOS, page);
             shell.addTab("Two", Icons.CHECK, new Page("Two"));
             layOut(shell);
-            assertEquals(WINDOW.getWidth(), Nodes.sceneBounds(content).getWidth(), "the content under the cutouts");
-            assertEquals(0, Nodes.sceneBounds(content).getMinX());
+            assertEquals(WINDOW.getWidth(), Nodes.getSceneBounds(content).getWidth(), "the content under the cutouts");
+            assertEquals(0, Nodes.getSceneBounds(content).getMinX());
             var bar = page.getTopAppBar();
-            assertEquals(0, Nodes.sceneBounds(bar).getMinX(), "the bar's background under them");
+            assertEquals(0, Nodes.getSceneBounds(bar).getMinX(), "the bar's background under them");
             assertTrue(bar.getPadding().getLeft() >= 59 && bar.getPadding().getRight() >= 59, bar.getPadding().toString());
             var tabBar = (Region) shell.lookup(".tab-bar");
             assertTrue(tabBar.isVisible());
@@ -112,14 +112,14 @@ public class ShellExtendsUnderSystemBarsTest {
 
             page.setExtendsUnderSystemBars(false);
             layOut(shell);
-            assertEquals(59, Nodes.sceneBounds(bar).getMinX(), "inside the safe area");
+            assertEquals(59, Nodes.getSceneBounds(bar).getMinX(), "inside the safe area");
             assertTrue(bar.getPadding().getLeft() < 59, "the stylesheet's padding");
         });
     }
 
     @FxTest
     public void scrollerStartsAndEndsClearOfTheSystemBars() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var rows = new VBox();
                 for (int i = 0; i < 40; i++) {
@@ -127,48 +127,49 @@ public class ShellExtendsUnderSystemBarsTest {
                     row.setPrefHeight(50);
                     rows.getChildren().add(row);
                 }
-                var scroll = Page.scrollPane(rows);
+                var scroll = Page.createScrollPane(rows);
                 var page = barless(scroll);
                 page.setExtendsUnderSystemBars(true);
                 var shell = phone(platform, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
                 String what = platform.toString();
-                assertEquals(new BoundingBox(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT), Nodes.sceneBounds(scroll), what + " to the window's edges");
+                assertEquals(new BoundingBox(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT), Nodes.getSceneBounds(scroll), what + " to the window's edges");
                 var viewport = scroll.lookup(".viewport");
-                assertEquals(PORTRAIT.getTop(), Nodes.sceneBounds(viewport).getMinY(), what + " starts below the status bar");
-                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(viewport).getMaxY(), what + " ends above the home indicator");
+                assertEquals(PORTRAIT.getTop(), Nodes.getSceneBounds(viewport).getMinY(), what + " starts below the status bar");
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.getSceneBounds(viewport).getMaxY(), what + " ends above the home indicator");
                 var shown = viewport.localToScene(viewport.getClip().getBoundsInLocal());
                 assertEquals(0, shown.getMinY(), what + " shows on under the status bar");
                 assertEquals(PORTRAIT_HEIGHT, shown.getMaxY(), what + " and the home indicator");
-                assertEquals(PORTRAIT.getTop(), Nodes.sceneBounds(rows.getChildren().getFirst()).getMinY(), what + " the first row clear");
+                assertEquals(PORTRAIT.getTop(), Nodes.getSceneBounds(rows.getChildren().getFirst()).getMinY(), what + " the first row clear");
 
                 scroll.setVvalue(1);
                 layOut(shell);
-                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row clear");
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.getSceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row clear");
             }
         });
     }
 
     @FxTest
     public void fabAboveTheNavigationBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var page = barless(new StackPane());
             var fab = new FloatingActionButton(Icons.ADD, () -> {
             });
             page.setFab(fab);
             var shell = phone(MobileOs.ANDROID, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
-            double inside = Nodes.sceneBounds(fab).getMaxY();
+            double inside = Nodes.getSceneBounds(fab).getMaxY();
             page.setExtendsUnderSystemBars(true);
             layOut(shell);
-            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom() - Chrome.FAB_MARGIN, Nodes.sceneBounds(fab).getMaxY(), "above the navigation bar");
-            assertEquals(inside, Nodes.sceneBounds(fab).getMaxY(), "where it was inside the safe area");
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom() - Chrome.FAB_MARGIN, Nodes.getSceneBounds(fab).getMaxY(), "above the navigation bar");
+            assertEquals(inside, Nodes.getSceneBounds(fab).getMaxY(), "where it was inside the safe area");
         });
     }
 
-    // UIScrollView's content on under the home indicator below a pushed page without the tab bar, its last row clear of
-    // it, where content that does not scroll and Material's end above it
+    // On iOS a scroller extends under the home indicator on a pushed page without the tab bar, as in UIScrollView, and
+    // its last row ends above the indicator. Content that does not scroll and pages in Material end above the
+    // indicator.
     @FxTest
     public void pushedScrollerRunsOnUnderTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var shell = phone(platform, new Page("Root", new StackPane()), PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
                 var rows = new VBox();
@@ -177,7 +178,7 @@ public class ShellExtendsUnderSystemBarsTest {
                     row.setPrefHeight(50);
                     rows.getChildren().add(row);
                 }
-                var scroll = Page.scrollPane(rows);
+                var scroll = Page.createScrollPane(rows);
                 var pushed = new Page("Pushed", scroll);
                 pushed.setTabBarVisible(false);
                 shell.push(pushed);
@@ -186,44 +187,45 @@ public class ShellExtendsUnderSystemBarsTest {
                 double home = PORTRAIT_HEIGHT - PORTRAIT.getBottom();
                 var viewport = scroll.lookup(".viewport");
                 var shown = viewport.localToScene(viewport.getClip().getBoundsInLocal());
-                assertEquals(platform == MobileOs.IOS ? PORTRAIT_HEIGHT : home, shown.getMaxY(), what + " shows to the window's bottom on iOS");
+                assertEquals(platform.isIos() ? PORTRAIT_HEIGHT : home, shown.getMaxY(), what + " shows to the window's bottom on iOS");
                 scroll.setVvalue(1);
                 layOut(shell);
-                assertEquals(home, Nodes.sceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row above the home indicator");
+                assertEquals(home, Nodes.getSceneBounds(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row above the home indicator");
 
                 var content = new StackPane();
                 var fixed = new Page("Fixed", content);
                 fixed.setTabBarVisible(false);
                 shell.push(fixed);
                 layOut(shell);
-                assertEquals(home, Nodes.sceneBounds(content).getMaxY(), what + " content that does not scroll above it");
+                assertEquals(home, Nodes.getSceneBounds(content).getMaxY(), what + " content that does not scroll above it");
                 assertEquals(Insets.EMPTY, fixed.getSafeArea(), what);
             }
         });
     }
 
-    // UITableView's grouped background runs on under the home indicator with its scroller
+    // the grouped background extends under the home indicator together with its scroller, as in UITableView
     @FxTest
     public void groupedScrollerBackgroundUnderTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
-            var scroll = Page.groupedScrollPane(new VBox());
+        FxTestToolkit.runAndWait(() -> {
+            var scroll = Page.createGroupedScrollPane(new VBox());
             var page = new Page("Page", scroll);
             page.setTabBarVisible(false);
             var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
-            assertEquals(PORTRAIT_HEIGHT, Nodes.sceneBounds(scroll).getMaxY(), "the scroller on under the home indicator");
+            assertEquals(PORTRAIT_HEIGHT, Nodes.getSceneBounds(scroll).getMaxY(), "the scroller on under the home indicator");
             var grouped = scroll.getBackground();
 
-            var plain = Page.scrollPane(new VBox());
+            var plain = Page.createScrollPane(new VBox());
             page.setContent(plain);
             layOut(shell);
             assertNotEquals(grouped, plain.getBackground(), "a plain scroller's background");
         });
     }
 
-    // grouped content that does not scroll ends above the home indicator, which the frame pads in its background
+    // grouped content that does not scroll ends above the home indicator, and the frame has the same background below
+    // it
     @FxTest
     public void groupedPageBackgroundBelowItsEnd() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var content = new VBox();
             content.getStyleClass().add(Styles.GROUPED);
             var page = new Page("Page", content);
@@ -231,7 +233,7 @@ public class ShellExtendsUnderSystemBarsTest {
             var shell = phone(MobileOs.IOS, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
             var frame = (Region) shell.lookup(".frame");
             assertEquals(PORTRAIT.getBottom(), frame.getPadding().getBottom(), "the frame keeps the page above the home indicator");
-            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.sceneBounds(content).getMaxY());
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), Nodes.getSceneBounds(content).getMaxY());
             assertEquals(content.getBackground(), frame.getBackground(), "in the grouped background");
 
             page.setContent(new VBox());
@@ -262,10 +264,10 @@ public class ShellExtendsUnderSystemBarsTest {
     }
 
     private static void layOut(Shell shell) {
-        FxTester.layoutPulse(shell.getScene());
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
-    // a page without its top app bar and the tab bar, as a camera's picture
+    // a page without a top app bar and tab bar, e.g. for the picture of a camera
     private static Page barless(Node content) {
         var page = new Page("Page", content);
         page.setTopAppBarVisible(false);

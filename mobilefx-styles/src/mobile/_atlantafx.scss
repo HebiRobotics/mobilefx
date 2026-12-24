@@ -1,5 +1,5 @@
-// Loads the partials derived from AtlantaFX's components in their order and forwards the variables the platforms
-// set, as button-*, combo-box-*, segment-*, slider-* and tab-*.
+// Loads the partials derived from the components of AtlantaFX in their original order. The variables that the platforms
+// set are forwarded as button-*, combo-box-*, segment-*, slider-*, and tab-*.
 
 @forward "button" as button-*;
 @use "checkbox";

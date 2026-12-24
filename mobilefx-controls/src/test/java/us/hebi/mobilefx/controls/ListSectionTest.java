@@ -6,13 +6,13 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A header's trailing node sits at its end inside the padding on the title's baseline, a long title wraps or
- * truncates before it, and the header is at rest after one pulse
+ * The trailing node of a header sits at the end inside the padding, on the baseline of the title. A long title wraps or
+ * truncates before the node, and the header is at rest after one pulse.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -21,13 +21,13 @@ public class ListSectionTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
-    public void trailing() {
+    public void trailingNodeSitsAtTheEndAndTheTitleStopsBeforeIt() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var title = "A title long enough to run past the tag at the end of a narrow header";
                 var tag = new Label("ListView");
                 var header = new ListSection(title);
@@ -53,7 +53,7 @@ public class ListSectionTest {
                 assertEquals(root.getWidth() - header.snappedRightInset(), tag.getBoundsInParent().getMaxX(), 0.5,
                         platform + " a short title's tag at the row's end");
 
-                FxTester.layoutPulse(scene);
+                FxTestToolkit.runLayoutPulse(scene);
                 assertFalse(header.isNeedsLayout(), platform + " after a pulse");
 
                 header.setTrailing(null);

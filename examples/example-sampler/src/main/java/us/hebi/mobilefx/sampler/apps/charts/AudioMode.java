@@ -34,10 +34,11 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.addZoomer;
-import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.card;
+import static us.hebi.mobilefx.sampler.apps.charts.ChartsPage.createCard;
 
 /**
- * The Live Charts' audio mode: the microphone's 48 kHz waveform above its spectrogram, or why there is none
+ * The audio mode of the Live Charts. It shows the 48 kHz waveform of the microphone above its spectrogram, or the
+ * reason why there is none.
  *
  * @author Florian Enner
  * @since 27 Nov 2026
@@ -47,7 +48,7 @@ final class AudioMode extends ChartMode {
     static final int TARGET_SAMPLE_RATE = 48_000;
     static final int MAX_DRAIN = 16_384;
 
-    /** The microphone's platform support, permission and capture start, which the tests replace */
+    /** The platform support, the permission, and the capture start of the microphone. Tests replace this. */
     interface Microphone {
 
         boolean isSupported();
@@ -74,9 +75,9 @@ final class AudioMode extends ChartMode {
         }
 
         var audioX = new DefaultNumericAxis("Time", "s");
-        // Relative to full scale and without SI prefixes on its small values. Where chart-fx rounds the unit past the
-        // range's end, as with three labels at a phone's larger text, or so close to it that the end clips its label,
-        // it gets a label on either side of 0.
+        // Relative to full scale and without SI prefixes for small values. chart-fx may round the tick unit past the
+        // end of the range, or so close to it that the label gets clipped. This happens with three labels at a larger
+        // text size on a phone. The smaller unit then shows a label on either side of 0.
         var audioY = new DefaultNumericAxis("Amplitude", "FS") {
             @Override
             public double computePreferredTickUnit(double axisLength) {
@@ -87,22 +88,22 @@ final class AudioMode extends ChartMode {
         audioY.setAutoRangePadding(0.05);
         audioChart = new XYChart(audioX, audioY);
         audioChart.setTitle("Microphone");
-        // no legend for its one series, which the title already gives
+        // no legend, because there is only one series and the title already names it
         audioChart.setLegendVisible(false);
         audioChart.getRenderers().setAll(new AudioWaveRenderer(audioData));
         audioZoomer = addZoomer(audioChart, AxisMode.XY);
         spectrogramChart = spectrogram.createChart();
         spectrogramChart.setTitle("Spectrogram");
         spectrogramZoomer = addZoomer(spectrogramChart, AxisMode.XY, spectrogram::zoomOut);
-        // beside each chart's plot, the extra width that the other chart has beside its plot, see alignPlots
+        // the extra width that the other chart has beside its plot, see alignPlots
         addLeftInset(audioChart, audioLeftInset);
         addLeftInset(spectrogramChart, spectrogramLeftInset);
         audioChart.getAxesAndCanvasPane().addSide(Side.RIGHT, audioRightInset);
-        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
+        spectrogram.showPreview(AudioDataSet.createPreview(Spectrogram.WINDOW), audioData.getSampleRate());
 
-        audioCard = card(audioChart);
-        spectrogramCard = card(spectrogramChart);
-        column = column();
+        audioCard = createCard(audioChart);
+        spectrogramCard = createCard(spectrogramChart);
+        column = createColumn();
 
         resetRow = ListItem.disclosure("Reset waveform", "Restore zoom and preview wave", this::reset);
         setControls(new ListGroup("48 kHz Audio", sourceRow, resetRow));
@@ -163,7 +164,7 @@ final class AudioMode extends ChartMode {
         return audioZoomer;
     }
 
-    SpectrogramView getSpectrogram() {
+    Spectrogram getSpectrogram() {
         return spectrogram;
     }
 
@@ -172,16 +173,16 @@ final class AudioMode extends ChartMode {
     }
 
     private void reset() {
-        // a reset pauses, the preview in place of the running capture
+        // a reset pauses, and the preview replaces the running capture
         pause.run();
         audioZoomer.zoomOrigin();
         spectrogramZoomer.zoomOrigin();
         audioData.loadPreview();
-        spectrogram.showPreview(AudioDataSet.preview(SpectrogramView.WINDOW), audioData.getSampleRate());
+        spectrogram.showPreview(AudioDataSet.createPreview(Spectrogram.WINDOW), audioData.getSampleRate());
     }
 
     private void startWithPermission() {
-        if (microphone.checkPermission() == PermissionStatus.GRANTED) {
+        if (microphone.checkPermission().isGranted()) {
             startCapture();
             return;
         }
@@ -191,9 +192,9 @@ final class AudioMode extends ChartMode {
                 return;
             }
             permissionPending = false;
-            notePermission(status, true);
+            updateRefusal(status, true);
             updateAvailable();
-            if (status == PermissionStatus.GRANTED && shouldRun.getAsBoolean() && selected) {
+            if (status.isGranted() && shouldRun.getAsBoolean() && selected) {
                 startCapture();
             } else {
                 pause.run();
@@ -242,29 +243,29 @@ final class AudioMode extends ChartMode {
         return microphone.isSupported() && refusal == null;
     }
 
-    // A request's DENIED or BLOCKED answer, or a check's BLOCKED, counts until a grant. A check's DENIED is also the
-    // status before the first question, which leaves Start to ask.
-    private void notePermission(PermissionStatus status, boolean answer) {
-        if (status == PermissionStatus.GRANTED) {
+    // Remembers a refusal until the access is granted. DENIED only counts as a refusal if it is the answer to a
+    // request. A check also returns DENIED if the user was never asked, and then Start can still ask.
+    private void updateRefusal(PermissionStatus status, boolean answer) {
+        if (status.isGranted()) {
             refusal = null;
         } else if (answer || status == PermissionStatus.BLOCKED) {
             refusal = status;
         }
     }
 
-    // asks again from the empty state, a grant puts the waveform back
+    // asks again from the empty state, and shows the waveform once the access is granted
     private void askForMicrophone() {
         microphone.requestPermission().thenAccept(status -> Platform.runLater(() -> {
-            notePermission(status, true);
+            updateRefusal(status, true);
             updateAvailable();
         }));
     }
 
-    // The waveform where the microphone may capture or Start may ask for it. Otherwise the reason and its way out take
-    // the chart's place, and Start is disabled in Audio.
+    // Shows the waveform if the microphone is allowed, or if Start can still ask for it. Otherwise, the reason replaces
+    // the charts, and Start is disabled. On a phone there is also a button to allow the microphone.
     private void updateAvailable() {
         if (microphone.isSupported()) {
-            notePermission(microphone.checkPermission(), false);
+            updateRefusal(microphone.checkPermission(), false);
             boolean blocked = refusal == PermissionStatus.BLOCKED;
             missing.setText(blocked ? "Allow the microphone in the app's settings to see its waveform." : "Allow the microphone to see its waveform.");
             missing.setAction(blocked ? settings : allow);
@@ -273,7 +274,7 @@ final class AudioMode extends ChartMode {
         Node child = available ? audioChart : missing;
         if (audioCard.getChildren().getFirst() != child) {
             audioCard.getChildren().setAll(child);
-            // the reason on one card in place of both
+            // a single card with the reason replaces both charts
             column.getChildren().setAll(available ? List.of(audioCard, spectrogramCard) : List.of(audioCard));
         }
         setCanRun(available);
@@ -281,13 +282,13 @@ final class AudioMode extends ChartMode {
         updateSource();
     }
 
-    // the waveform's card above the spectrogram's, the column the audio mode shows
-    private VBox column() {
+    // the column of the audio mode, with the waveform card above the spectrogram card
+    private VBox createColumn() {
         audioChart.getStyleClass().add("audio-chart");
         spectrogramChart.getStyleClass().add("spectrogram-chart");
         var stack = new VBox(audioCard, spectrogramCard) {
-            // Lays out the cards here. A request from the spectrogram's layout to the waveform's, which is laid out
-            // before it, would get lost in this pass.
+            // Lays out the cards here, because the waveform is laid out before the spectrogram. If the spectrogram
+            // requested a new layout of the waveform, the request would get lost in this pass.
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
@@ -299,7 +300,7 @@ final class AudioMode extends ChartMode {
                 }
             }
         };
-        // the same share of the height for both
+        // both cards get the same share of the height
         VBox.setVgrow(audioCard, Priority.ALWAYS);
         VBox.setVgrow(spectrogramCard, Priority.ALWAYS);
         stack.getStyleClass().add("charts-stack");
@@ -307,8 +308,8 @@ final class AudioMode extends ChartMode {
         return stack;
     }
 
-    // Puts the wider y axis' extra width left of the other chart's y axis, and the color bar's width right of the
-    // waveform's plot, so the edges of both plots line up. True if an inset changed.
+    // Lines up the edges of both plots. The chart with the narrower y axis gets the missing width on the left, and the
+    // waveform gets the width of the color bar on the right. Returns true if an inset changed.
     private boolean alignPlots() {
         double wider = ((Region) spectrogramChart.getYAxis()).getWidth() - ((Region) audioChart.getYAxis()).getWidth();
         double audioLeft = Math.max(0, wider);
@@ -324,7 +325,8 @@ final class AudioMode extends ChartMode {
         return true;
     }
 
-    // at the chart's left edge, before the y axis that chart-fx added first, so the axis' labels stay beside the plot
+    // adds the inset at the left edge of the chart, before the y axis that chart-fx added first. The axis labels then
+    // stay beside the plot.
     private static void addLeftInset(XYChart chart, Region inset) {
         chart.getAxesAndCanvasPane().getChildren().addFirst(inset);
         ChartPane.setSide(inset, Side.LEFT);
@@ -334,7 +336,7 @@ final class AudioMode extends ChartMode {
 
         @Override
         public boolean isSupported() {
-            // a phone's, the chart leaves the desktop's line unused
+            // only the microphone of a phone. The chart does not use the audio input of a desktop.
             return MobilePlatform.isMobile();
         }
 
@@ -360,7 +362,7 @@ final class AudioMode extends ChartMode {
     private final BooleanSupplier shouldRun;
     private final Runnable pause;
     private final AudioDataSet audioData = new AudioDataSet("48 kHz PCM");
-    // a permission changed in the settings counts on the return to the app
+    // the permission may have changed in the settings when the user returns to the app
     private final Consumer<AppState> onAppState = state -> {
         if (state == AppState.ACTIVE) {
             updateAvailable();
@@ -368,7 +370,7 @@ final class AudioMode extends ChartMode {
     };
     private final ShortBuffer drainSamples = ShortBuffer.allocate(MAX_DRAIN);
     private final float[] drainScratch = new float[MAX_DRAIN];
-    private final SpectrogramView spectrogram = new SpectrogramView();
+    private final Spectrogram spectrogram = new Spectrogram();
 
     private final XYChart audioChart;
     private final XYChart spectrogramChart;

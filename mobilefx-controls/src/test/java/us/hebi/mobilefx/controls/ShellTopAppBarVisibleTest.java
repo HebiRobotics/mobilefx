@@ -8,13 +8,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page hides its top app bar as with UINavigationController's isNavigationBarHidden, while it shows and from the
- * moment it says so, and its content starts below the status bar
+ * A page can hide its top app bar before it shows and while it shows, as with isNavigationBarHidden of
+ * UINavigationController. Its content then starts below the status bar.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -23,12 +23,12 @@ public class ShellTopAppBarVisibleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void contentStartsBelowTheStatusBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var scroll = new ScrollPane(rows(40));
                 var page = page(scroll);
@@ -36,30 +36,30 @@ public class ShellTopAppBarVisibleTest {
                 var shell = phone(platform, page);
                 var bar = page.getTopAppBar();
                 assertFalse(bar.isVisible(), platform.toString());
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform + " below the status bar");
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform + " below the status bar");
 
                 page.setTopAppBarVisible(true);
                 layOut(shell);
                 assertTrue(bar.isVisible(), platform + " back as it says so");
-                assertEquals(Nodes.sceneBounds(bar).getMaxY(), Nodes.sceneBounds(scroll).getMinY(), platform + " below the bar");
-                assertTrue(Nodes.sceneBounds(bar).getMaxY() > TOP, platform.toString());
+                assertEquals(Nodes.getSceneBounds(bar).getMaxY(), Nodes.getSceneBounds(scroll).getMinY(), platform + " below the bar");
+                assertTrue(Nodes.getSceneBounds(bar).getMaxY() > TOP, platform.toString());
 
                 page.setTopAppBarVisible(false);
                 layOut(shell);
                 assertFalse(bar.isVisible(), platform.toString());
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform.toString());
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform.toString());
 
-                // hidden chrome pads the frame instead
+                // hidden chrome adds the padding to the frame instead, so the content must not move down twice
                 page.setChromeVisible(false);
                 layOut(shell);
-                assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY(), platform + " once");
+                assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY(), platform + " once");
             }
         });
     }
 
     @FxTest
     public void pushedPageHidesItsBarUntilPopped() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rootScroll = new ScrollPane(rows(40));
             var root = page(rootScroll);
             var shell = phone(MobileOs.IOS, root);
@@ -69,17 +69,18 @@ public class ShellTopAppBarVisibleTest {
             shell.push(pushed);
             layOut(shell);
             assertFalse(pushed.getTopAppBar().isVisible());
-            assertEquals(TOP, Nodes.sceneBounds(scroll).getMinY());
+            assertEquals(TOP, Nodes.getSceneBounds(scroll).getMinY());
 
             assertTrue(shell.back());
             layOut(shell);
             assertSame(root, shell.getCurrentPage());
             assertTrue(root.getTopAppBar().isVisible());
-            assertEquals(Nodes.sceneBounds(root.getTopAppBar()).getMaxY(), Nodes.sceneBounds(rootScroll).getMinY());
+            assertEquals(Nodes.getSceneBounds(root.getTopAppBar()).getMaxY(), Nodes.getSceneBounds(rootScroll).getMinY());
         });
     }
 
-    // a tab with the page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    // A tab with the page on the screen of a phone with its safe area. Reduced motion is on, so nothing bounces or
+    // slides.
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);
@@ -97,7 +98,7 @@ public class ShellTopAppBarVisibleTest {
     }
 
     private static void layOut(Shell shell) {
-        FxTester.layoutPulse(shell.getScene());
+        FxTestToolkit.runLayoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {

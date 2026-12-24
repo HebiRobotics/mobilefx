@@ -15,11 +15,13 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * ButtonBar's skin for the actions of UIAlertController on iOS 27. Up to two sit side by side and equally wide, with
- * the dismissing one first. Three or more, or two whose titles do not fit beside each other, stack over the bar's
- * width with the dismissing one last and the others as the app added them. ButtonBar picks its order by the desktop
- * OS, which this skin replaces, but an order set by the app stays. The gaps are the theme's, on the grid
- * ("container"). Public for the stylesheet, not API.
+ * Arranges the buttons of a ButtonBar like the actions of UIAlertController on iOS 27. Up to two buttons sit side by
+ * side with equal widths, and the dismissing button comes first. Three or more buttons are stacked over the full width,
+ * with the dismissing one last and the rest in the order the app added them. Two buttons are also stacked if a title
+ * does not fit into half of the width.
+ * <p>
+ * ButtonBar selects an order for the desktop OS, and this skin replaces that order. An order set by the app stays. The
+ * theme sets the gaps on the grid ("container"). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -40,7 +42,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (width >= 0) {
             fitSideBySide(width - leftInset - rightInset);
-            // for the width, since at that width a title that wraps takes more lines
+            // the height for this width, because a title that wraps takes more lines
             return topInset + container.prefHeight(width - leftInset - rightInset) + bottomInset;
         }
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -52,7 +54,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         super.layoutChildren(x, y, width, height);
     }
 
-    // Two buttons whose titles do not fit their halves stack, and are rearranged only when that changes
+    // Stacks two buttons if a title does not fit into half of the width, and only rearranges them when that changes
     private void fitSideBySide(double width) {
         var buttons = container.getChildren();
         if (buttons.size() != 2) {
@@ -77,11 +79,11 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         String order = getSkinnable().getButtonOrder();
         boolean desktop = ButtonBar.BUTTON_ORDER_WINDOWS.equals(order) || ButtonBar.BUTTON_ORDER_MAC_OS.equals(order)
                 || ButtonBar.BUTTON_ORDER_LINUX.equals(order);
-        var buttons = desktop ? new ArrayList<>(getSkinnable().getButtons()) : ordered(order);
+        var buttons = desktop ? new ArrayList<>(getSkinnable().getButtons()) : sortButtons(order);
         boolean stacked = buttons.size() > 2 || buttons.size() == 2 && stackedForWidth;
         if (desktop) {
-            // No and then Cancel at the end of a stack, and from the leading edge of a row
-            Comparator<Node> dismissingLast = Comparator.comparingInt(CupertinoButtonBarSkin::dismissing);
+            // A stack ends with No and then Cancel. A row starts with Cancel and then No.
+            Comparator<Node> dismissingLast = Comparator.comparingInt(CupertinoButtonBarSkin::getDismissRank);
             buttons.sort(stacked ? dismissingLast : dismissingLast.reversed());
         }
         container.getChildren().clear();
@@ -100,9 +102,9 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         }
     }
 
-    // As ButtonBarSkin: by the order's letters without its gaps, with the buttons of one kind in the bar's order, and
-    // all of them in the bar's order for BUTTON_ORDER_NONE
-    private List<Node> ordered(String order) {
+    // Sorts by the letters of the order and ignores the gaps, as in ButtonBarSkin. Buttons of the same kind stay in the
+    // order of the bar. With BUTTON_ORDER_NONE all buttons stay in the order of the bar.
+    private List<Node> sortButtons(String order) {
         var buttons = new ArrayList<Node>();
         if (order.isEmpty()) {
             buttons.addAll(getSkinnable().getButtons());
@@ -118,8 +120,8 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
         return buttons;
     }
 
-    // Cancel above No and the like, and those above the rest
-    private static int dismissing(Node button) {
+    // 2 for Cancel, 1 for No and similar buttons, and 0 for the rest
+    private static int getDismissRank(Node button) {
         var data = ButtonBar.getButtonData(button);
         return data == ButtonBar.ButtonData.CANCEL_CLOSE ? 2 : data != null && data.isCancelButton() ? 1 : 0;
     }

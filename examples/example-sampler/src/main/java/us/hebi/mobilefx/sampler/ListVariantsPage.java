@@ -32,16 +32,16 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.ArrayList;
 import java.util.List;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.avatar;
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
-import static us.hebi.mobilefx.sampler.SamplerPages.sticky;
-import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createAvatar;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createStickyHeader;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createShell;
 
 /**
- * The list checks: ListView with selection and sections, list items, a chat list, a long list and scroll panes
+ * The checks for lists: a ListView with selection and sections, list items, a chat list, a long list, and scroll panes
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -49,15 +49,15 @@ import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
 final class ListVariantsPage {
 
     static Region create() {
-        return joined(sticky("List", "ListView"), listView(),
-                sticky("List in sections", "ListView · ListSection"), sectionedList(),
-                sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
-                sticky("Chat list"), chatList(), sticky("Index"), indexFixture());
+        return createPage(createStickyHeader("List", "ListView"), createListView(),
+                createStickyHeader("List in sections", "ListView · ListSection"), createSectionedList(),
+                createStickyHeader("List items"), createListItemVariants(), createStickyHeader("ListView of ListItems"), createListItemList(),
+                createStickyHeader("Chat list"), createChatList(), createStickyHeader("Index"), createIndex());
     }
 
-    // A chat's timeline whose rows stack from the end. New messages keep the end in view until a scroll leaves it.
-    // Older ones that come in above leave the messages in view where they are.
-    private static Region chatList() {
+    // The timeline of a chat with rows that stack from the end. New messages keep the end in view until the user
+    // scrolls away from it. Older messages get added above without moving the visible ones.
+    private static Region createChatList() {
         // the numbers of the newest and the oldest message
         int[] newest = {103};
         int[] oldest = {100};
@@ -66,23 +66,23 @@ final class ListVariantsPage {
         list.setFocusModel(null);
         list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
         Scrolling.setStackFromEnd(list, true);
-        list.getItems().addAll(messages(oldest[0], newest[0]));
+        list.getItems().addAll(createMessages(oldest[0], newest[0]));
         var add = new Button("Add 3 new");
         add.setOnAction(event -> {
-            list.getItems().addAll(messages(newest[0] + 1, newest[0] + 3));
+            list.getItems().addAll(createMessages(newest[0] + 1, newest[0] + 3));
             newest[0] += 3;
         });
         var load = new Button("Load 10 older");
         load.setOnAction(event -> {
-            list.getItems().addAll(0, messages(oldest[0] - 10, oldest[0] - 1));
+            list.getItems().addAll(0, createMessages(oldest[0] - 10, oldest[0] - 1));
             oldest[0] -= 10;
         });
         list.setPrefHeight(280);
-        return column(list, flow(add, load));
+        return createColumn(list, createFlow(add, load));
     }
 
-    // the messages of the numbers, short and long ones in turn
-    private static List<String> messages(int from, int to) {
+    // the messages with the given numbers, which alternate between short and long ones
+    private static List<String> createMessages(int from, int to) {
         var messages = new ArrayList<String>();
         for (int n = from; n <= to; n++) {
             messages.add(CHAT[Math.floorMod(n * 7, CHAT.length)]);
@@ -90,20 +90,19 @@ final class ListVariantsPage {
         return messages;
     }
 
-    private static Region listView() {
+    private static Region createListView() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        // short enough that the strip below fits a phone below the sampler's bar, so a finger on the list or the lines
-        // does not scroll the page
+        // shorter than the rows, so the list can scroll
         list.setPrefHeight(152);
         list.getSelectionModel().select(1);
-        return column(list);
+        return createColumn(list);
     }
 
-    static Region scrolling() {
+    static Region createScrollPanes() {
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
             if (i % 10 == 1) {
-                // pinned at the top while its lines scroll under it
+                // stays at the top while the lines scroll below it
                 var header = new ListSection("Lines " + i + " to " + (i + 9));
                 header.setSticky(true);
                 lines.getChildren().add(header);
@@ -112,23 +111,23 @@ final class ListVariantsPage {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
-        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: a group's page in the Adaptive navigation demo");
+        var fullPage = TextRole.CAPTION_1.createLabel("The Adaptive Navigation demo shows sticky headers on a full page, under Pushed pages.");
         fullPage.getStyleClass().add(Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
-        // wider than a phone, for the bar of a sideways scroll
+        // wider than a phone, so there is a horizontal scroll bar
         var strip = new HBox(8);
         for (int i = 1; i <= 12; i++) {
             strip.getChildren().add(new Button("Column " + i));
         }
         var sideways = new ScrollPane(strip);
-        // with room for the desktop's bar below the buttons, which would scroll them up and down
+        // Without room for the scroll bar of the desktop, the buttons would also scroll up and down
         sideways.setPrefHeight(64);
-        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
+        return createColumn(createSectionTitle("ScrollPane"), scroll, fullPage, createSectionTitle("ScrollPane, sideways"), sideways);
     }
 
-    // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
-    // Compose's stickyHeader, also once their own rows are no longer cells
-    private static Region sectionedList() {
+    // A ListView with headers that stay at the top while the rows scroll below them, like the plain style of
+    // UITableView and stickyHeader in Compose. A header also stays once the row that contains it no longer has a cell.
+    private static Region createSectionedList() {
         var sectioned = new ListView<Node>();
         for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
             var header = new ListSection(section);
@@ -139,13 +138,13 @@ final class ListVariantsPage {
             }
         }
         sectioned.setPrefHeight(152);
-        return column(sectioned);
+        return createColumn(sectioned);
     }
 
-    // A list that flings for more than a second on a phone. The list is as tall as the shells' pages, or as the
-    // viewport of the sampler scroll pane that shows the list, because that viewport would cut a taller list at the end
-    // of a phone's screen.
-    static Region longList() {
+    // A list that flings for more than a second on a phone. The list is as tall as the page of a shell, or as the
+    // viewport of the scroll pane that shows it in the sampler. The viewport would cut off a taller list at the end of
+    // the screen.
+    static Region createLongList() {
         var list = new ListView<String>();
         for (int i = 1; i <= 200; i++) {
             list.getItems().add("Row " + i);
@@ -162,7 +161,7 @@ final class ListVariantsPage {
         return list;
     }
 
-    // a refresh that prepends rows to a list that opens at its end, on a fixed page with no outer scroller
+    // a pull to refresh that adds rows above a list that opens at the end, on a fixed page without an outer scroll pane
     static Shell pullStackFromEnd() {
         var list = new ListView<String>();
         list.setSelectionModel(null);
@@ -198,13 +197,13 @@ final class ListVariantsPage {
             older[0] = 0;
             list.getItems().setAll(full);
         });
-        var buttons = flow(shortList, fullList);
+        var buttons = createFlow(shortList, fullList);
         VBox.setMargin(buttons, new Insets(16));
-        return titleShell(new Page("Pull stack from end", new VBox(refresh, buttons)));
+        return createShell(new Page("Pull stack from end", new VBox(refresh, buttons)));
     }
 
-    // the letters as rows of a section each, the fixture of the index
-    private static Region indexFixture() {
+    // a section with a few rows for each letter, as the content for the index
+    private static Region createIndex() {
         var sections = new ArrayList<ListSection>();
         var lines = new VBox();
         for (char letter = 'A'; letter <= 'H'; letter++) {
@@ -221,10 +220,10 @@ final class ListVariantsPage {
         var indexed = new StackPane(scroll, index);
         StackPane.setAlignment(index, Pos.CENTER_RIGHT);
         indexed.setPrefHeight(240);
-        return column(section("SectionIndex, a tap or a drag jumps to a section"), indexed);
+        return createColumn(createSectionTitle("SectionIndex, a tap or a drag jumps to a section"), indexed);
     }
 
-    private static Region listItemVariants() {
+    private static Region createListItemVariants() {
         var module = new ListItem("Module", "Two lines with a detail button");
         module.setAccessory(ListItem.Accessory.DETAIL);
         var update = new ListItem("Update", "Three lines, a progress bar below");
@@ -246,10 +245,10 @@ final class ListVariantsPage {
         return content;
     }
 
-    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. A long subtitle ends
-    // before the time.
-    private static Region listItemList() {
-        var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.captions()));
+    // Two-line rows with avatars in a ListView. The cells use the height and the divider of the ListItem. A long
+    // subtitle ends before the time.
+    private static Region createListItemList() {
+        var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.getCaptions()));
         list.setCellFactory(view -> new ListCell<>() {
             private final Avatar avatar = new Avatar();
             private final Label time = new Label();
@@ -271,7 +270,7 @@ final class ListVariantsPage {
                     return;
                 }
                 avatar.setName(item);
-                avatar.setImage(SamplePhotos.avatar(item));
+                avatar.setImage(SamplePhotos.getAvatar(item));
                 row.setTitle(item);
                 row.setSubtitle(getIndex() == 0
                         ? "A subtitle longer than the row, which ends in an ellipsis before the time"
@@ -280,7 +279,7 @@ final class ListVariantsPage {
                 setGraphic(row);
             }
         });
-        // four rows and a half
+        // four and a half rows
         list.setPrefHeight(280);
         var content = new VBox(list);
         return content;

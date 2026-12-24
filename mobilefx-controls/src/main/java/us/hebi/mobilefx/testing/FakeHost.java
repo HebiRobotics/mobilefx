@@ -12,16 +12,17 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.MobileTheme.Haptic;
-import us.hebi.mobilefx.controls.MobileTheme.Host;
-import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.OrientationLock;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.controls.TouchSamples;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The phone's host in a test. It records what the controls ask of the system from {@link #install()} on, and fakes
- * the system state set by each setter. {@link #close()} removes every hook it set. FX thread.
+ * Replaces the phone in a test. From {@link #install()} on it records what the controls request from the system, such
+ * as haptic feedback or the software keyboard. The setters fake the state of the system. {@link #close()} removes
+ * everything again. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -33,49 +34,50 @@ public final class FakeHost implements AutoCloseable {
     }
 
     private FakeHost() {
-        Host.setSystemHaptics(haptics::add);
-        Host.setSystemShowKeyboard(node -> {
-            shownKeyboards.add(node);
+        SystemServices.setOnPlayHaptic(haptics::add);
+        SystemServices.setOnShowKeyboard(node -> {
+            showKeyboardRequests.add(node);
             node.requestFocus();
         });
-        Host.setSystemHideKeyboard(hiddenKeyboards::add);
-        Host.setSystemOrientationLock(orientationLocks::add);
-        Host.setSystemKeepScreenOn(keepScreenOnStates::add);
-        Host.setSystemAppearance(systemAppearances::add);
-        Host.setSystemStatusBarHidden(statusBarHiddenStates::add);
-        Host.setSystemHole(() -> add(holes, new Rectangle()), (hole, root) -> add(cuts, new Rectangle()));
+        SystemServices.setOnHideKeyboard(hideKeyboardRequests::add);
+        SystemServices.setOnOrientationLockChanged(orientationLocks::add);
+        SystemServices.setOnKeepScreenOnChanged(keepScreenOnStates::add);
+        SystemServices.setOnAppearanceChanged(systemAppearances::add);
+        SystemServices.setOnStatusBarHiddenChanged(statusBarHiddenStates::add);
+        SystemServices.setNativeViewHoleFactories(() -> add(holes, new Rectangle()), (hole, root) -> add(outerHoles, new Rectangle()));
     }
 
     /**
-     * The finger behind the release being handled, as the system sampled it
+     * Sets the touch samples that the system reports for the current release
      */
-    public void setTouch(TouchSamples samples) {
+    public void setTouchSamples(TouchSamples samples) {
         if (!touchSet) {
-            Host.setSystemTouch(() -> touch);
+            SystemServices.setSystemTouchSamples(() -> touch);
             touchSet = true;
         }
         touch = samples;
     }
 
     /**
-     * [scene px] the edges the system bars and a cutout cover
+     * Sets the insets in scene pixels that are covered by the system bars and a display cutout
      */
     public void setSafeArea(Insets insets) {
         if (safeArea == null) {
             safeArea = new SimpleObjectProperty<>(insets);
-            Host.setSystemSafeArea(safeArea);
+            SystemServices.setSystemSafeArea(safeArea);
         }
         safeArea.set(insets);
     }
 
     /**
-     * The node the software keyboard is up for, null while it is down. Read when a text control's skin is created, so
-     * the first call goes before the scene. Until then a focused text control takes keys as on the desktop
+     * Sets the node that the software keyboard is open for, or null if it is closed. Text controls look this up when
+     * their skin is created, so the first call has to happen before the scene is created. Without a call, a focused
+     * text control accepts keys like on the desktop.
      */
     public void setKeyboardOwner(Node owner) {
         if (keyboardOwner == null) {
             keyboardOwner = new SimpleObjectProperty<>(owner);
-            Host.setSystemKeyboardOwner(keyboardOwner);
+            SystemServices.setSystemKeyboardOwner(keyboardOwner);
         }
         keyboardOwner.set(owner);
     }
@@ -83,7 +85,7 @@ public final class FakeHost implements AutoCloseable {
     public void setDark(boolean dark) {
         if (this.dark == null) {
             this.dark = new SimpleBooleanProperty(dark);
-            Host.setSystemDark(this.dark);
+            SystemServices.setSystemDark(this.dark);
         }
         this.dark.set(dark);
     }
@@ -91,7 +93,7 @@ public final class FakeHost implements AutoCloseable {
     public void setReducedMotion(boolean reduced) {
         if (reducedMotion == null) {
             reducedMotion = new SimpleBooleanProperty(reduced);
-            Host.setSystemReducedMotion(reducedMotion);
+            SystemServices.setSystemReducedMotion(reducedMotion);
         }
         reducedMotion.set(reduced);
     }
@@ -99,13 +101,13 @@ public final class FakeHost implements AutoCloseable {
     public void setShowPasswords(boolean show) {
         if (showPasswords == null) {
             showPasswords = new SimpleBooleanProperty(show);
-            Host.setSystemShowPasswords(showPasswords);
+            SystemServices.setSystemShowPasswords(showPasswords);
         }
         showPasswords.set(show);
     }
 
     /**
-     * Of the platform's default text size, reset to 1.0 on close
+     * Sets the text size relative to the default size of the platform. Closing this host resets it to 1.0.
      */
     public void setFontScale(double scale) {
         if (!(scale > 0) || Double.isInfinite(scale)) {
@@ -113,7 +115,7 @@ public final class FakeHost implements AutoCloseable {
         }
         if (fontScale == null) {
             fontScale = new SimpleDoubleProperty(scale);
-            Host.setSystemFontScale(fontScale);
+            SystemServices.setSystemFontScale(fontScale);
         }
         fontScale.set(scale);
     }
@@ -123,108 +125,113 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The nodes the controls asked to show the keyboard for, each given the focus as on the phones
+     * The nodes for which the controls requested the software keyboard. Each node also gets the focus, like on the
+     * phones.
      */
-    public List<Node> getShownKeyboards() {
-        return shownKeyboards;
+    public List<Node> getShowKeyboardRequests() {
+        return showKeyboardRequests;
     }
 
-    public List<Node> getHiddenKeyboards() {
-        return hiddenKeyboards;
+    public List<Node> getHideKeyboardRequests() {
+        return hideKeyboardRequests;
     }
 
     /**
-     * The locks applied to the phone, starting with the one at install
+     * The orientation locks that were applied to the phone. The first entry is the lock at the time of the install.
      */
-    public List<ScreenOrientation> getOrientationLocks() {
+    public List<OrientationLock> getOrientationLocks() {
         return orientationLocks;
     }
 
     /**
-     * True to keep the screen on and false to let it dim, starting with the state at install
+     * The requests to keep the screen on (true) or to let it turn off (false). The first entry is the state at the time
+     * of the install.
      */
     public List<Boolean> getKeepScreenOnStates() {
         return keepScreenOnStates;
     }
 
     /**
-     * The appearances for the system bars, starting with the one at install
+     * The appearances that were requested for the system bars. The first entry is the appearance at the time of the
+     * install.
      */
     public List<Appearance> getSystemAppearances() {
         return systemAppearances;
     }
 
     /**
-     * True to hide iOS's status bar and false to show it again, starting with the state at install
+     * The requests to hide (true) or show (false) the status bar on iOS. The first entry is the state at the time of
+     * the install.
      */
     public List<Boolean> getStatusBarHiddenStates() {
         return statusBarHiddenStates;
     }
 
     /**
-     * The holes made for native views, plain transparent rectangles
+     * The holes that were created for native views. Here they are plain transparent rectangles.
      */
     public List<Rectangle> getHoles() {
         return holes;
     }
 
     /**
-     * The cuts made for the holes, plain transparent rectangles
+     * The outer holes that were created around the holes. Here they are plain transparent rectangles.
      */
-    public List<Rectangle> getCuts() {
-        return cuts;
+    public List<Rectangle> getOuterHoles() {
+        return outerHoles;
     }
 
     @Override
     public void close() {
-        Host.setSystemHaptics(null);
-        Host.setSystemShowKeyboard(null);
-        Host.setSystemHideKeyboard(null);
-        Host.setSystemOrientationLock(null);
-        Host.setSystemKeepScreenOn(null);
-        Host.setSystemAppearance(null);
-        Host.setSystemStatusBarHidden(null);
-        Host.setSystemHole(null, null);
+        SystemServices.setOnPlayHaptic(null);
+        SystemServices.setOnShowKeyboard(null);
+        SystemServices.setOnHideKeyboard(null);
+        SystemServices.setOnOrientationLockChanged(null);
+        SystemServices.setOnKeepScreenOnChanged(null);
+        SystemServices.setOnAppearanceChanged(null);
+        SystemServices.setOnStatusBarHiddenChanged(null);
+        SystemServices.setNativeViewHoleFactories(null, null);
         if (touchSet) {
-            Host.setSystemTouch(null);
+            SystemServices.setSystemTouchSamples(null);
         }
         if (safeArea != null) {
-            Host.setSystemSafeArea(null);
+            SystemServices.setSystemSafeArea(null);
         }
         if (keyboardOwner != null) {
-            Host.setSystemKeyboardOwner(null);
+            SystemServices.setSystemKeyboardOwner(null);
         }
         if (dark != null) {
-            Host.setSystemDark(null);
+            SystemServices.setSystemDark(null);
         }
         if (reducedMotion != null) {
-            Host.setSystemReducedMotion(null);
+            SystemServices.setSystemReducedMotion(null);
         }
         if (showPasswords != null) {
-            Host.setSystemShowPasswords(null);
+            SystemServices.setSystemShowPasswords(null);
         }
         if (fontScale != null) {
-            Host.setSystemFontScale(null);
+            SystemServices.setSystemFontScale(null);
         }
     }
 
-    // transparent as the desktop's placeholder, since a Rectangle's default black covered the page in a snapshot
+    // transparent like the placeholder on the desktop, because the default black of a Rectangle covered the page in
+    // snapshots
     private static Rectangle add(List<Rectangle> made, Rectangle rectangle) {
         rectangle.setFill(Color.TRANSPARENT);
         made.add(rectangle);
         return rectangle;
     }
 
-    // the recorded lists stay mutable, so a test can clear one to start over
+    // the lists are mutable, so a test can clear them to start over
     private final List<Haptic> haptics = new ArrayList<>();
-    private final List<Node> shownKeyboards = new ArrayList<>();
-    private final List<Node> hiddenKeyboards = new ArrayList<>();
-    private final List<ScreenOrientation> orientationLocks = new ArrayList<>();
+    private final List<Node> showKeyboardRequests = new ArrayList<>();
+    private final List<Node> hideKeyboardRequests = new ArrayList<>();
+    private final List<OrientationLock> orientationLocks = new ArrayList<>();
     private final List<Boolean> keepScreenOnStates = new ArrayList<>();
     private final List<Appearance> systemAppearances = new ArrayList<>();
     private final List<Boolean> statusBarHiddenStates = new ArrayList<>();
     private final List<Rectangle> holes = new ArrayList<>();
-    private final List<Rectangle> cuts = new ArrayList<>();
+    private final List<Rectangle> outerHoles = new ArrayList<>();
     private TouchSamples touch;
     private boolean touchSet;
     private ObjectProperty<Insets> safeArea;

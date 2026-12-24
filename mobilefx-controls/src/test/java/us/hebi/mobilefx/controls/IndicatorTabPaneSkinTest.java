@@ -27,8 +27,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +37,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The indicator under the selected label on Android, at least 24 px wide and drawn 2 px inside its ends, over the whole tab on iOS on
- * the track behind the tabs, sliding with the emphasized curve or springing, jumping under reduced
- * motion, Android's tabs sharing the header's width, the ripple of a pressed tab on Android, its selection when the finger lifts, and on Android a sideways swipe on the content to the
- * next or previous tab that the indicator follows, which leaves vertical drags and controls that follow a
- * finger alone and goes on by the speed of the finger's samples
+ * The indicator of the selected tab, the widths of the tabs, and the sideways swipe between tabs on Android. On Android
+ * the indicator is under the label, at least 24 px wide, drawn 2 px inside both ends, and moves with the emphasized
+ * curve. On iOS it covers the whole tab on the track behind the tabs and moves with a spring. With reduced motion it
+ * jumps. The swipe goes on by the speed of the touch samples, and leaves vertical drags and controls that follow a
+ * finger alone.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -50,14 +50,14 @@ public class IndicatorTabPaneSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void androidIndicatorUnderTheLabel() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertInstanceOf(IndicatorTabPaneSkin.class, tabs.getSkin());
             assertEquals(48, header(tabs, 0).getHeight());
             var indicator = indicator(tabs);
@@ -67,14 +67,15 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(inHeaderArea(tabs, header(tabs, 0)).getMaxY(), bounds.getMaxY(), 1);
             assertEquals(label.getMinX(), bounds.getMinX(), 1);
             assertEquals(label.getWidth(), bounds.getWidth(), 1);
-            // drawn 2 dp inside both ends of the label as TabLayout's, its bottom corners under the header area's clip
+            // drawn 2 dp inside both ends of the label like in TabLayout, with the bottom corners outside the clip of
+            // the header area
             assertEquals(new Insets(0, 2, -3, 2), indicator.getBackground().getFills().getFirst().getInsets());
             assertEquals(tabs.lookup(".tab-header-area").getClip().getBoundsInLocal().getMaxY(), bounds.getMaxY());
             tabs.getSelectionModel().select(2);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            // "A" is narrower than the indicator's minimum
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
+            // "A" is narrower than the minimum width of the indicator
             Bounds label = labelText(tabs, 2);
             Bounds bounds = inHeaderArea(tabs, indicator(tabs));
             assertTrue(label.getWidth() < 24);
@@ -87,16 +88,16 @@ public class IndicatorTabPaneSkinTest {
     public void followsARenamedAndANewTab() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> tabs.getTabs().getFirst().setText("A much longer first"));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> tabs.getTabs().getFirst().setText("A much longer first"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             Bounds label = labelText(tabs, 0);
             assertEquals(label.getWidth(), inHeaderArea(tabs, indicator(tabs)).getWidth(), 1, "renamed");
             tabs.getTabs().add(new Tab("Fourth"));
             tabs.getSelectionModel().select(3);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             Bounds label = labelText(tabs, 3);
             Bounds bounds = inHeaderArea(tabs, indicator(tabs));
             assertEquals(label.getMinX(), bounds.getMinX(), 1, "new");
@@ -108,9 +109,9 @@ public class IndicatorTabPaneSkinTest {
     public void iosIndicatorOverTheTab() throws Exception {
         var tabs = tabPane();
         show(MobileOs.IOS, true, tabs);
-        FxTester.runAndWait(() -> tabs.getSelectionModel().select(1));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> tabs.getSelectionModel().select(1));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(32, header(tabs, 1).getHeight());
             assertBounds(inHeaderArea(tabs, header(tabs, 1)), inHeaderArea(tabs, indicator(tabs)));
             assertEquals(new Insets(2), indicator(tabs).getBackground().getFills().getFirst().getInsets(), "from the track's edge");
@@ -119,13 +120,13 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    // Material's fixed tabs, which TabPaneSkin's header must not take as too many for its width
+    // the fixed tabs of Material, which the header of TabPaneSkin must not treat as too many for the width
     @FxTest
     public void androidTabsShareTheWidth() throws Exception {
         var tabs = tabPane();
-        FxTester.runAndWait(() -> tabs.setMaxWidth(360));
+        FxTestToolkit.runAndWait(() -> tabs.setMaxWidth(360));
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(360, tabs.getWidth());
             assertShares(tabs, 120);
             assertEquals(60, labelText(tabs, 0).getCenterX(), 1, "the label in the middle");
@@ -133,38 +134,38 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(60, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1);
             tabs.getSelectionModel().select(2);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertShares(tabs, 120);
             assertEquals(300, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1, "under the last label");
             tabs.getTabs().add(new Tab("Fourth"));
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertShares(tabs, 90);
             tabs.getTabs().remove(0, 2);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertShares(tabs, 180);
             assertEquals(90, inHeaderArea(tabs, indicator(tabs)).getCenterX(), 1, "\"A\" is the first now");
             tabs.setMaxWidth(300);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertShares(tabs, 150));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertShares(tabs, 150));
     }
 
     @FxTest
     public void scrollableTabsKeepTheirWidths() throws Exception {
         var segments = tabPane();
         show(MobileOs.IOS, true, segments);
-        FxTester.runAndWait(() -> assertHugs(segments, "iOS"));
+        FxTestToolkit.runAndWait(() -> assertHugs(segments, "iOS"));
 
         // Compose's ScrollableTabRow: 52 dp before the first tab, each at least 90 dp wide with its padding
         var tabs = tabPane();
-        FxTester.runAndWait(() -> tabs.setStyle("-mobile-tab-mode: scrollable;"));
+        FxTestToolkit.runAndWait(() -> tabs.setStyle("-mobile-tab-mode: scrollable;"));
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(Double.MAX_VALUE, tabs.getTabMaxWidth());
             double left = 52;
             for (int i = 0; i < tabs.getTabs().size(); i++) {
@@ -182,20 +183,20 @@ public class IndicatorTabPaneSkinTest {
     public void androidScrollableRowCentersTheSelection() throws Exception {
         var tabs = manyTabs();
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(52, header(tabs, 0).localToScene(0, 0).getX(), 1, "at the start");
             tabs.getSelectionModel().select(4);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var tab = header(tabs, 4);
             assertEquals(393 / 2.0, tab.localToScene(tab.getWidth() / 2, 0).getX(), 1, "in the middle");
             var indicator = indicator(tabs);
             assertEquals(labelText(tabs, 4).getCenterX(), inHeaderArea(tabs, indicator).getCenterX(), 1, "the indicator with it");
             tabs.getSelectionModel().select(7);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var last = header(tabs, 7);
             assertEquals(393 - 52, last.localToScene(last.getWidth(), 0).getX(), 1, "the row's end");
             // a finger scrolls the row
@@ -207,15 +208,15 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(before + 40, last.localToScene(0, 0).getX(), 1, "dragged");
             tabs.getSelectionModel().select(0);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertEquals(52, header(tabs, 0).localToScene(0, 0).getX(), 1, "back at the start"));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> assertEquals(52, header(tabs, 0).localToScene(0, 0).getX(), 1, "back at the start"));
 
         var moving = manyTabs();
         show(MobileOs.ANDROID, false, moving);
-        FxTester.runAndWait(() -> moving.getSelectionModel().select(4));
+        FxTestToolkit.runAndWait(() -> moving.getSelectionModel().select(4));
         // the pulse after the selection starts the spring
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             var scroll = ((IndicatorTabPaneSkin) moving.getSkin()).scroll;
             scroll.stop();
             var tab = header(moving, 4);
@@ -230,11 +231,11 @@ public class IndicatorTabPaneSkinTest {
     @FxTest
     public void androidSecondaryIndicatorUnderTheTab() throws Exception {
         var tabs = tabPane();
-        FxTester.runAndWait(() -> tabs.getStyleClass().add("secondary"));
+        FxTestToolkit.runAndWait(() -> tabs.getStyleClass().add("secondary"));
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> tabs.getSelectionModel().select(1));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> tabs.getSelectionModel().select(1));
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             Bounds tab = inHeaderArea(tabs, header(tabs, 1));
             Bounds bounds = inHeaderArea(tabs, indicator(tabs));
             assertEquals(tab.getMinX(), bounds.getMinX(), 1);
@@ -246,7 +247,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static TabPane manyTabs() {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var tabs = new TabPane();
             for (String name : new String[]{"Today", "Tomorrow", "Weekend", "Next week", "Later", "Someday", "Archive", "Trash"}) {
                 tabs.getTabs().add(new Tab(name, new Label(name)));
@@ -258,28 +259,28 @@ public class IndicatorTabPaneSkinTest {
     }
 
     @FxTest
-    public void givesTheWidthsBack() throws Exception {
+    public void restoresTheTabWidthsAfterTheStyleGoes() throws Exception {
         var tabs = tabPane();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             tabs.setMaxWidth(360);
             tabs.setTabMinWidth(20);
             tabs.setTabMaxWidth(200);
         });
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             assertShares(tabs, 120);
             tabs.setStyle("-mobile-tab-mode: scrollable;");
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             // Compose's 90 dp without the 16 dp padding each side
             assertEquals(58, tabs.getTabMinWidth(), "scrollable");
             assertEquals(200, tabs.getTabMaxWidth(), "scrollable");
             assertTrue(header(tabs, 0).getWidth() < 120, "as wide as its label");
             tabs.setStyle(null);
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             assertShares(tabs, 120);
             tabs.setSkin(null);
             assertEquals(20, tabs.getTabMinWidth(), "disposed");
@@ -292,9 +293,9 @@ public class IndicatorTabPaneSkinTest {
         var tabs = tabPane();
         show(MobileOs.ANDROID, false, tabs);
         var samples = sample(tabs, 1);
-        double end = FxTester.runAndWait(() -> labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2);
+        double end = FxTestToolkit.runAndWait(() -> labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2);
         assertEquals(end, samples.get(samples.size() - 1)[1], 1, "under the label");
-        // over several pulses without going back, not timed, a busy machine drops pulses
+        // Checks only the direction over several pulses. The times would fail on a busy machine that drops pulses.
         assertTrue(samples.size() > 4, samples.size() + " pulses");
         for (int i = 1; i < samples.size(); i++) {
             assertTrue(samples.get(i)[1] >= samples.get(i - 1)[1], "only to the right");
@@ -307,7 +308,7 @@ public class IndicatorTabPaneSkinTest {
         var tabs = tabPane();
         show(MobileOs.IOS, false, tabs);
         var samples = sample(tabs, 2);
-        double end = FxTester.runAndWait(() -> inHeaderArea(tabs, header(tabs, 2)).getMinX());
+        double end = FxTestToolkit.runAndWait(() -> inHeaderArea(tabs, header(tabs, 2)).getMinX());
         assertEquals(end, samples.get(samples.size() - 1)[1], 1, "over the tab");
         assertTrue(onItsWay(samples), "on its way");
     }
@@ -325,11 +326,11 @@ public class IndicatorTabPaneSkinTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var tabs = tabPane();
             show(platform, true, tabs);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var tab = header(tabs, 1);
                 tab.fireEvent(mouse(tab, MouseEvent.MOUSE_PRESSED));
                 var ripple = tabs.lookup(".tab-header-area > .ripple");
-                boolean android = platform == MobileOs.ANDROID;
+                boolean android = platform.isAndroid();
                 assertEquals(android, ripple.isVisible(), platform.name());
                 assertEquals(android ? 1 : 0, ripple.lookup(".wave").getOpacity(), platform.name() + " pressed");
                 if (android) {
@@ -342,19 +343,19 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // A touch on a segment leaves the focus and the keyboard with a field, as UISegmentedControl does, and the tab still
-    // selects. A mouse press focuses the pane as the stock behavior does.
+    // A touch on a tab selects it, but the focus and the keyboard stay with the field, like with a UISegmentedControl.
+    // A mouse press focuses the pane, which is the stock behavior.
     @FxTest
     public void touchOnATabKeepsTheFieldFocused() throws Exception {
-        var field = FxTester.runAndWait(() -> new TextField("Ada"));
+        var field = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
         var tabs = tabPane();
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new VBox(field, tabs));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 300);
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        FxTestToolkit.runAndWait(() -> {
             field.requestFocus();
             var tab = header(tabs, 1);
             tab.fireEvent(mouse(tab, MouseEvent.MOUSE_PRESSED));
@@ -371,45 +372,46 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
-    // A touch on the content where nothing takes the focus leaves it and the keyboard with a field, and a field in the
-    // content still takes it
+    // A touch on blank content leaves the focus and the keyboard with the field. A field inside the content still takes
+    // the focus.
     @FxTest
     public void touchOnBlankContentKeepsTheFieldFocused() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var field = FxTester.runAndWait(() -> new TextField("Ada"));
-            var inner = FxTester.runAndWait(() -> new TextField("Grace"));
-            var tabs = FxTester.runAndWait(() -> {
+            var field = FxTestToolkit.runAndWait(() -> new TextField("Ada"));
+            var inner = FxTestToolkit.runAndWait(() -> new TextField("Grace"));
+            var tabs = FxTestToolkit.runAndWait(() -> {
                 var pane = new TabPane(new Tab("First", new VBox(inner)), new Tab("Second", new Label("second")));
                 pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
                 VBox.setVgrow(pane, Priority.ALWAYS);
                 return pane;
             });
-            FxTester.showScene(() -> {
+            FxTestToolkit.showScene(() -> {
                 var scene = new Scene(new VBox(field, tabs));
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 300);
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 var scene = tabs.getScene();
                 field.requestFocus();
                 var blank = content(tabs).localToScene(content(tabs).getLayoutBounds());
-                Touch.tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
+                FakeTouch.tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
                 assertSame(field, scene.getFocusOwner(), platform + " after a tap on blank content");
 
-                var at = Nodes.sceneBounds(inner);
-                Touch.tap(scene, at.getCenterX(), at.getCenterY());
+                var at = Nodes.getSceneBounds(inner);
+                FakeTouch.tap(scene, at.getCenterX(), at.getCenterY());
                 assertSame(inner, scene.getFocusOwner(), platform + " after a tap on the field in it");
             });
         }
     }
 
-    // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger
+    // like in TabLayout, a tab is selected when the finger lifts on it, but not after the finger slid off or a scroller
+    // took it
     @FxTest
     public void androidTabIsSelectedAtTheLift() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tab = header(tabs, 1);
             var at = tab.localToScene(tab.getWidth() / 2, tab.getHeight() / 2);
             fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
@@ -430,7 +432,7 @@ public class IndicatorTabPaneSkinTest {
         });
         var segments = tabPane();
         show(MobileOs.IOS, true, segments);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var tab = header(segments, 1);
             var at = tab.localToScene(tab.getWidth() / 2, tab.getHeight() / 2);
             fire(tab, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
@@ -443,11 +445,11 @@ public class IndicatorTabPaneSkinTest {
     public void androidSwipeGoesToTheNeighbor() throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
-        var content = FxTester.runAndWait(() -> content(tabs));
+        var content = FxTestToolkit.runAndWait(() -> content(tabs));
         // a frame between the events, unless held still
         long[] nanos = {0};
-        FxTester.runAndWait(() -> ((IndicatorTabPaneSkin) tabs.getSkin()).nanoTime = () -> nanos[0] += FRAME_NANOS);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> ((IndicatorTabPaneSkin) tabs.getSkin()).nanoTime = () -> nanos[0] += FRAME_NANOS);
+        FxTestToolkit.runAndWait(() -> {
             double first = indicator(tabs).getLayoutX();
             double second = labelText(tabs, 1).getCenterX() - indicator(tabs).getWidth() / 2;
             fire(content, MouseEvent.MOUSE_PRESSED, 300, 200);
@@ -462,9 +464,9 @@ public class IndicatorTabPaneSkinTest {
             fire(content, MouseEvent.MOUSE_RELEASED, 60, 202);
             assertEquals(1, tabs.getSelectionModel().getSelectedIndex());
         });
-        FxTester.waitForEvents();
-        var second = FxTester.runAndWait(() -> content(tabs));
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.waitForEvents();
+        var second = FxTestToolkit.runAndWait(() -> content(tabs));
+        FxTestToolkit.runAndWait(() -> {
             assertEquals(labelText(tabs, 1).getCenterX(), indicator(tabs).getLayoutX() + indicator(tabs).getWidth() / 2, 1);
             // a short flick goes on that way
             fire(second, MouseEvent.MOUSE_PRESSED, 300, 200);
@@ -473,16 +475,16 @@ public class IndicatorTabPaneSkinTest {
             fire(second, MouseEvent.MOUSE_RELEASED, 240, 200);
             assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "flicked");
         });
-        FxTester.waitForEvents();
-        var third = FxTester.runAndWait(() -> content(tabs));
-        FxTester.runAndWait(() -> {
-            // past the last one there is none
+        FxTestToolkit.waitForEvents();
+        var third = FxTestToolkit.runAndWait(() -> content(tabs));
+        FxTestToolkit.runAndWait(() -> {
+            // there is no tab after the last one
             fire(third, MouseEvent.MOUSE_PRESSED, 300, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 290, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 50, 200);
             fire(third, MouseEvent.MOUSE_RELEASED, 50, 200);
             assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "the last one");
-            // a short way back held still stays
+            // a short drag back that is held still stays on the tab
             fire(third, MouseEvent.MOUSE_PRESSED, 100, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 110, 200);
             fire(third, MouseEvent.MOUSE_DRAGGED, 150, 200);
@@ -498,54 +500,54 @@ public class IndicatorTabPaneSkinTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var taps = new AtomicInteger();
             var tabs = tabPane();
-            var button = FxTester.runAndWait(() -> {
+            var button = FxTestToolkit.runAndWait(() -> {
                 var created = new Button("Tap");
                 created.setOnAction(event -> taps.incrementAndGet());
                 var slider = new Region();
                 slider.setPrefSize(300, 40);
-                Drag.mark(slider);
+                Drag.markDraggable(slider);
                 var wheel = new Region();
                 wheel.setPrefSize(300, 40);
-                Scrolling.ownsDrags(wheel, Orientation.HORIZONTAL);
+                Scrolling.claimDrags(wheel, Orientation.HORIZONTAL);
                 tabs.getTabs().get(0).setContent(new VBox(created, slider, wheel));
                 return created;
             });
             show(platform, true, tabs);
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var box = (VBox) tabs.getTabs().get(0).getContent();
                 for (Node node : box.getChildren()) {
                     var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
                     fire(node, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
-                    FxTester.advance(Duration.millis(16));
+                    FxTestToolkit.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
-                    FxTester.advance(Duration.millis(16));
+                    FxTestToolkit.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY());
-                    FxTester.advance(Duration.millis(16));
+                    FxTestToolkit.advance(Duration.millis(16));
                     fire(node, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
-                    int expected = platform == MobileOs.ANDROID && node == button ? 1 : 0;
+                    int expected = platform.isAndroid() && node == button ? 1 : 0;
                     assertEquals(expected, tabs.getSelectionModel().getSelectedIndex(), platform + " " + node);
                     tabs.getSelectionModel().select(0);
                 }
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     assertEquals(0, taps.get(), "a swipe over a button taps nothing");
                     assertFalse(button.isArmed());
                 }
 
-                // a vertical drag is the content's
+                // a vertical drag belongs to the content
                 var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
                 fire(button, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 5, at.getY() + 20);
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY() + 20);
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 fire(button, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY() + 20);
                 assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), platform + " vertical");
             });
         }
     }
 
-    // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more, a slower finger leaves the nearer tab
+    // PagerSnapHelper goes on in the direction of a fling of 50 dp/s or more. A slower finger goes to the nearer tab.
     @FxTest
     public void androidSwipeDecidesByTheSpeedOfTheRelease() throws Exception {
         for (double[] release : RELEASES) {
@@ -553,9 +555,9 @@ public class IndicatorTabPaneSkinTest {
         }
     }
 
-    // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
+    // JavaFX delivers several touch samples of the screen in one frame, so their handlers run back to back
     @FxTest
-    public void queuedDragsSwipeAsOneAFrame() throws Exception {
+    public void swipesTheSameWhenThreeDragsArriveInOneFrame() throws Exception {
         for (double[] release : RELEASES) {
             for (long gapNanos : new long[]{0, 20_000}) {
                 assertEquals(release[2], swipe(release[0], (int) release[1], 3, gapNanos),
@@ -573,7 +575,7 @@ public class IndicatorTabPaneSkinTest {
 
         var touch = new TouchSamples[1];
         try {
-            MobileTheme.Host.setSystemTouch(() -> touch[0]);
+            SystemServices.setSystemTouchSamples(() -> touch[0]);
             touch[0] = sampled(fast[0], (int) fast[1], 0);
             assertEquals(1, swipe(fast[0], (int) fast[1], (int) fast[1], 0), "by the system's samples");
 
@@ -585,26 +587,27 @@ public class IndicatorTabPaneSkinTest {
             touch[0] = sampled(fast[0], (int) fast[1], 50_000_000);
             assertEquals(0, swipe(fast[0], (int) fast[1], 1, 0), "after a rest");
 
-            // a finger that went down since is not the one of this release, which leaves the handlers' times
+            // another finger went down since, so its samples are not from this release and the times of the handlers
+            // count
             touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
             assertEquals(1, swipe(fast[0], (int) fast[1], 1, 0), "with another finger down");
         } finally {
-            MobileTheme.Host.setSystemTouch(null);
+            SystemServices.setSystemTouchSamples(null);
         }
     }
 
     /**
-     * Presses the first tab's content and drags it to the left at a steady speed, which the screen reports every
+     * Presses the content of the first tab and drags it to the left at a steady speed, which the screen reports every
      * 8 ms, then lifts with the last drag
      *
-     * @param batch    drags that the skin handles together, when the last of them happens
+     * @param batch    number of drags that the skin handles together, at the time of the last one
      * @param gapNanos between the drags of a batch
      * @return the tab that it leaves selected
      */
     private static int swipe(double pixelsPerSecond, int drags, int batch, long gapNanos) throws Exception {
         var tabs = tabPane();
         show(MobileOs.ANDROID, true, tabs);
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             long[] nanos = {0};
             ((IndicatorTabPaneSkin) tabs.getSkin()).nanoTime = () -> nanos[0];
             var content = content(tabs);
@@ -626,7 +629,7 @@ public class IndicatorTabPaneSkinTest {
     }
 
     /**
-     * The system's samples of the finger of {@link #swipe}, on a clock of their own
+     * The samples that the system reports for the finger of {@link #swipe}, on a separate clock
      *
      * @param restNanos between its last move and its lift
      */
@@ -642,7 +645,7 @@ public class IndicatorTabPaneSkinTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // the selected tab's content area
+    // the content area of the selected tab
     private static Node content(TabPane tabs) {
         return tabs.lookupAll(".tab-content-area").stream().filter(Node::isVisible).findFirst().orElseThrow();
     }
@@ -653,7 +656,7 @@ public class IndicatorTabPaneSkinTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
-    // [millis, layoutX] in every pulse after selecting the tab, from the last at the start to the first at the end
+    // [millis, layoutX] in every pulse after selecting the tab, from the first move of the indicator to the last
     private static List<double[]> sample(TabPane tabs, int index) throws Exception {
         var samples = new ArrayList<double[]>();
         var timer = new AnimationTimer() {
@@ -662,17 +665,17 @@ public class IndicatorTabPaneSkinTest {
                 samples.add(new double[]{now / 1e6, indicator(tabs).getLayoutX()});
             }
         };
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             timer.start();
             tabs.getSelectionModel().select(index);
         });
         // at rest for ten pulses
-        FxTester.waitFor(() -> FxTester.runAndWait(() -> {
+        FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> {
             int count = samples.size();
             return count > 20 && samples.subList(count - 10, count).stream().allMatch(sample -> sample[1] == samples.get(count - 1)[1]);
         }));
-        FxTester.runAndWait(timer::stop);
-        return FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(timer::stop);
+        return FxTestToolkit.runAndWait(() -> {
             int first = 0;
             while (first + 1 < samples.size() && samples.get(first + 1)[1] == samples.get(0)[1]) {
                 first++;
@@ -697,20 +700,20 @@ public class IndicatorTabPaneSkinTest {
     public void androidListInATabHandsTheSwipeOnAtItsEnd() throws Exception {
         var tabs = tabPane();
         var wide = new Region();
-        var list = FxTester.runAndWait(() -> {
+        var list = FxTestToolkit.runAndWait(() -> {
             wide.setMinSize(1200, 40);
             var created = new ScrollPane(wide);
             created.setPrefSize(300, 40);
-            Scrolling.installHorizontal(created);
+            FingerScroller.installHorizontal(created);
             tabs.getTabs().get(0).setContent(new VBox(created));
             return created;
         });
         show(MobileOs.ANDROID, true, tabs);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             swipeLeft(wide);
             assertTrue(list.getHvalue() > 0, "the list scrolled");
             assertEquals(0, tabs.getSelectionModel().getSelectedIndex(), "the tab stayed");
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
 
             list.setHvalue(1);
             list.layout();
@@ -722,16 +725,16 @@ public class IndicatorTabPaneSkinTest {
     private static void swipeLeft(Node node) {
         var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
         fire(node, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
-        FxTester.advance(Duration.millis(16));
+        FxTestToolkit.advance(Duration.millis(16));
         fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 20, at.getY());
-        FxTester.advance(Duration.millis(16));
+        FxTestToolkit.advance(Duration.millis(16));
         fire(node, MouseEvent.MOUSE_DRAGGED, at.getX() - 150, at.getY());
-        FxTester.advance(Duration.millis(16));
+        FxTestToolkit.advance(Duration.millis(16));
         fire(node, MouseEvent.MOUSE_RELEASED, at.getX() - 150, at.getY());
     }
 
     private static TabPane tabPane() {
-        return FxTester.runAndWait(() -> {
+        return FxTestToolkit.runAndWait(() -> {
             var tabs = new TabPane(new Tab("First", new Label("first")), new Tab("Second", new Label("second")), new Tab("A"));
             tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
             return tabs;
@@ -739,13 +742,13 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static void show(MobileOs platform, boolean reducedMotion, TabPane tabs) throws Exception {
-        FxTester.showScene(() -> {
+        FxTestToolkit.showScene(() -> {
             var scene = new Scene(new StackPane(tabs));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             scene.getPreferences().setReducedMotion(reducedMotion);
             return scene;
         }, 393, 300);
-        FxTester.waitForEvents();
+        FxTestToolkit.waitForEvents();
     }
 
     private static Region indicator(TabPane tabs) {
@@ -756,7 +759,7 @@ public class IndicatorTabPaneSkinTest {
         return (Region) ((Parent) tabs.lookup(".headers-region")).getChildrenUnmodifiable().get(index);
     }
 
-    // the label's text without its padding
+    // the bounds of the label text without the padding
     private static Bounds labelText(TabPane tabs, int index) {
         var label = (Region) header(tabs, index).lookup(".tab-label");
         var text = new BoundingBox(label.snappedLeftInset(), 0, label.getWidth() - label.snappedLeftInset() - label.snappedRightInset(), 0);
@@ -765,10 +768,10 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static Bounds inHeaderArea(TabPane tabs, Node node) {
-        return tabs.lookup(".tab-header-area").sceneToLocal(Nodes.sceneBounds(node));
+        return tabs.lookup(".tab-header-area").sceneToLocal(Nodes.getSceneBounds(node));
     }
 
-    // every tab that wide from the header's start to its end, without the header's menu of tabs
+    // every tab has this width from the start of the header to the end, and the tab menu of the header is hidden
     private static void assertShares(TabPane tabs, double width) {
         int count = tabs.getTabs().size();
         for (int i = 0; i < count; i++) {
@@ -780,7 +783,7 @@ public class IndicatorTabPaneSkinTest {
         assertFalse(tabs.lookup(".control-buttons-tab").isVisible(), "menu of tabs");
     }
 
-    // the pane's own widths, every tab as wide as its label and padding
+    // the default widths of the pane, so every tab is as wide as its label and padding
     private static void assertHugs(TabPane tabs, String message) {
         assertEquals(0, tabs.getTabMinWidth(), message);
         assertEquals(Double.MAX_VALUE, tabs.getTabMaxWidth(), message);
@@ -805,11 +808,11 @@ public class IndicatorTabPaneSkinTest {
     }
 
     private static final long FRAME_NANOS = 16_000_000;
-    // past the skin's 100 ms
+    // longer than the 100 ms after which the skin treats a finger as still
     private static final long STILL_NANOS = 150_000_000;
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
-    // the system's clock for touches when the finger went down, which is not the skin's
+    // [ns] when the finger went down, on the touch clock of the system, which is not the clock of the skin
     private static final long UPTIME_NANOS = 123_456_789_000_000L;
     // [px/s, drags of 8 ms, the tab it leaves selected] of swipes that end less than a tenth of the way to the second tab
     private static final double[][] RELEASES = {{45, 60, 0}, {120, 30, 1}};

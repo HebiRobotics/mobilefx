@@ -35,8 +35,8 @@ import us.hebi.mobilefx.sampler.SamplePhotos;
 import java.util.List;
 
 /**
- * The Loading, Error &amp; Offline States pattern: a fleet status list in each state, with {@link PullToRefresh},
- * {@link Skeleton} rows, and an {@link EmptyState} retry
+ * The Loading &amp; Offline pattern. It shows the status of a robot fleet in every state, with
+ * {@link PullToRefresh}, {@link Skeleton} rows, and an {@link EmptyState} with a retry button.
  *
  * @author Florian Enner
  * @since 26 Nov 2026
@@ -55,12 +55,12 @@ public final class LoadingStatesPage extends Page {
 
         switcher.setMaxWidth(Double.MAX_VALUE);
         switcher.setSelectedIndex(State.LOADED.ordinal());
-        switcher.selectedIndexProperty().addListener((obs, old, idx) -> applyState(stateOf(idx.intValue())));
+        switcher.selectedIndexProperty().addListener((obs, old, idx) -> applyState(getStateAt(idx.intValue())));
         VBox.setMargin(switcher, new Insets(8, 16, 8, 16));
 
         var cloudOff = CLOUD_OFF.create();
         cloudOff.getStyleClass().add("states-offline-icon");
-        var bannerText = TextRole.SUBHEADLINE.label("Offline · Waiting for network");
+        var bannerText = TextRole.SUBHEADLINE.createLabel("Offline · Waiting for network");
         bannerText.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(bannerText, Priority.ALWAYS);
         var bannerRetry = new Button("Retry");
@@ -86,7 +86,7 @@ public final class LoadingStatesPage extends Page {
 
         applyState(State.LOADED);
 
-        setContent(new PullToRefresh(Page.groupedScrollPane(content), this::refresh));
+        setContent(new PullToRefresh(Page.createGroupedScrollPane(content), this::refresh));
 
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
@@ -96,10 +96,10 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * The state the switcher shows
+     * The state that the switcher shows
      */
     public State getState() {
-        return stateOf(switcher.getSelectedIndex());
+        return getStateAt(switcher.getSelectedIndex());
     }
 
     public void setState(State state) {
@@ -127,10 +127,10 @@ public final class LoadingStatesPage extends Page {
     }
 
     /**
-     * Goes through Loading back to Loaded
+     * Shows Loading for a moment and then Loaded
      */
     void retry() {
-        MobilePlatform.haptic(Haptic.TAP);
+        MobilePlatform.playHaptic(Haptic.TAP);
         retryTimer.stop();
         if (MobileTheme.getAnimations() == Animations.OFF) {
             completeRecovery();
@@ -154,7 +154,7 @@ public final class LoadingStatesPage extends Page {
         refreshCount++;
         fleetGroup.setFooter("Reconnected · Synced just now");
         setState(State.LOADED);
-        MobilePlatform.haptic(Haptic.SUCCESS);
+        MobilePlatform.playHaptic(Haptic.SUCCESS);
         Snackbar.show(getContent(), "Fleet status refreshed");
     }
 
@@ -183,13 +183,13 @@ public final class LoadingStatesPage extends Page {
         fleetGroup.getRows().clear();
         for (RobotStatus robot : FLEET) {
             var row = new ListItem(robot.name(), robot.detail());
-            row.setLeading(new Avatar(robot.name(), SamplePhotos.avatar(robot.name())));
+            row.setLeading(new Avatar(robot.name(), SamplePhotos.getAvatar(robot.name())));
             row.setTrailing(new Tag(robot.tagKind(), robot.tagText()));
             fleetGroup.getRows().add(row);
         }
     }
 
-    private static State stateOf(int index) {
+    private static State getStateAt(int index) {
         int clamped = Math.max(0, Math.min(State.values().length - 1, index));
         return State.values()[clamped];
     }

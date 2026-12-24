@@ -8,18 +8,18 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Spinner;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import us.hebi.mobilefx.controls.ColorGrid;
+import us.hebi.mobilefx.controls.ColorGridPicker;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.WheelPicker;
 
 import java.util.stream.IntStream;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
+import static us.hebi.mobilefx.sampler.Samples.OPEN;
 
 /**
- * Combo boxes, spinners, wheels and colors, and the checks of their popups
+ * Combo boxes, choice boxes, spinners, wheels, and colors, and the checks for their popups
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -29,7 +29,7 @@ final class PickersPage {
     static Region create() {
         var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
         combo.getSelectionModel().select(1);
-        // a list longer than its ten visible rows, to drag
+        // a list with more items than the ten visible rows, for dragging
         var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
         tall.getSelectionModel().select(3);
         var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
@@ -38,45 +38,45 @@ final class PickersPage {
         editable.getEditor().setPrefColumnCount(6);
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
         choice.getSelectionModel().select(0);
-        return column(
-                section("Combo boxes", "ComboBox"), ListItem.control("ComboBox", combo),
+        return createColumn(
+                createSectionTitle("Combo boxes", "ComboBox"), ListItem.control("ComboBox", combo),
                 ListItem.control("Tall list", tall), ListItem.control("Editable", editable),
-                section("Choice boxes", "ChoiceBox"), ListItem.control("ChoiceBox", choice),
-                section("Spinners", "Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
-                section("Wheel pickers", "WheelPicker"), wheels(),
-                section("Color grid", "ColorGrid"), colors());
+                createSectionTitle("Choice boxes", "ChoiceBox"), ListItem.control("ChoiceBox", choice),
+                createSectionTitle("Spinners", "Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
+                createSectionTitle("Wheel pickers", "WheelPicker"), createWheels(),
+                createSectionTitle("Color grid", "ColorGridPicker"), createColorGrid());
     }
 
-    // the spinners at their limits and without a row, and a combo box that shows its prompt
-    static Region pickerVariants() {
+    // a combo box that shows the prompt, and spinners at the maximum, editable, and without a row
+    static Region createPickerVariants() {
         var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
         editable.setEditable(true);
         editable.setPromptText("Editable");
         var editableSpinner = new Spinner<Integer>(0, 10, 7);
         editableSpinner.setEditable(true);
-        return column(
-                section("Editable with a prompt", "ComboBox"), editable,
-                section("Spinner limits", "Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
+        return createColumn(
+                createSectionTitle("Editable with a prompt", "ComboBox"), editable,
+                createSectionTitle("Spinner limits", "Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
                 new Spinner<Integer>(0, 10, 3));
     }
 
-    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
+    // The snapshots open the popup of the node with the OPEN id. In the sampler it opens with a tap.
     static Region openChoiceBox() {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
         choice.getSelectionModel().select(1);
         choice.setId(OPEN);
-        return column(section("Second item selected", "ChoiceBox"), choice);
+        return createColumn(createSectionTitle("Second item selected", "ChoiceBox"), choice);
     }
 
     static Region openComboBox() {
         var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
         combo.getSelectionModel().select(2);
         combo.setId(OPEN);
-        return column(section("Third item selected", "ComboBox"), combo);
+        return createColumn(createSectionTitle("Third item selected", "ComboBox"), combo);
     }
 
-    // hours and minutes side by side, as a time picker would put them
-    private static Node wheels() {
+    // hours and minutes side by side, like in a time picker
+    private static Node createWheels() {
         var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
         hours.setSelectedIndex(9);
         var minutes = new WheelPicker<>(IntStream.range(0, 60).mapToObj(minute -> String.format("%02d", minute)).toList());
@@ -86,9 +86,9 @@ final class PickersPage {
         return row;
     }
 
-    private static Node colors() {
-        var grid = new ColorGrid();
-        grid.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
+    private static Node createColorGrid() {
+        var grid = new ColorGridPicker();
+        grid.setValue(ColorGridPicker.SWATCHES.get(4 * ColorGridPicker.COLUMNS + 2));
         return grid;
     }
 

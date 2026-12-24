@@ -10,8 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * A RIFF WAVE file of 16-bit PCM. Its two sizes are written again about every second of sound, so the file of
- * a killed app keeps all but its last second
+ * Writes 16-bit PCM to a RIFF WAVE file. The two sizes in the header are updated about once per second of sound, so the
+ * file only loses the last second if the app gets killed.
  *
  * @author Florian Enner
  * @since 3 Dec 2026
@@ -25,10 +25,10 @@ final class WavSink implements AudioSink {
         channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         try {
             ByteBuffer header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN);
-            header.put(ascii("RIFF")).putInt(HEADER_BYTES - 8).put(ascii("WAVE"));
-            header.put(ascii("fmt ")).putInt(16).putShort((short) 1).putShort((short) format.getChannels())
+            header.put(toAscii("RIFF")).putInt(HEADER_BYTES - 8).put(toAscii("WAVE"));
+            header.put(toAscii("fmt ")).putInt(16).putShort((short) 1).putShort((short) format.getChannels())
                     .putInt(format.getSampleRate()).putInt((int) secondBytes).putShort((short) frameBytes).putShort((short) 16);
-            header.put(ascii("data")).putInt(0);
+            header.put(toAscii("data")).putInt(0);
             writeFully(header.flip());
         } catch (IOException e) {
             channel.close();
@@ -61,7 +61,7 @@ final class WavSink implements AudioSink {
         }
     }
 
-    // The RIFF chunk's size after its first 8 bytes and the data chunk's, which wrap beyond 4 GB
+    // The size of the RIFF chunk without the first 8 bytes, and the size of the data chunk. Both wrap beyond 4 GB
     private void writeSizes() throws IOException {
         ByteBuffer size = ByteBuffer.allocate(Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
         channel.write(size.putInt(0, (int) (HEADER_BYTES - 8 + dataBytes)).rewind(), 4);
@@ -74,7 +74,7 @@ final class WavSink implements AudioSink {
         }
     }
 
-    private static byte[] ascii(String id) {
+    private static byte[] toAscii(String id) {
         return id.getBytes(StandardCharsets.US_ASCII);
     }
 

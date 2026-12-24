@@ -14,15 +14,15 @@ import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An icon is one region whose size and stroke come from the theme: 24 px with the glyph's margin inside it,
- * every glyph drawn with a centered round stroke that stays 1.8 px when a rule gives the box another size
+ * An icon is a single region that gets its size and stroke from the theme. The size is 24 px including the margin of
+ * the glyph. Every glyph has a centered round stroke, which stays 1.8 px when a rule gives the box another size.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -31,13 +31,13 @@ public class IconsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void oneRegionSizedAndStrokedByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var icon = (Region) Icons.CHECK.create();
                 assertEquals(List.of("icon", "icon-check"), icon.getStyleClass(), platform.name());
                 assertTrue(icon.getChildrenUnmodifiable().isEmpty(), platform.name());
@@ -57,10 +57,11 @@ public class IconsTest {
         }
     }
 
-    // M5 12.5l4.5 4.5L19 7.5 with half the stroke around it, not stretched to the box
+    // The path is M5 12.5l4.5 4.5L19 7.5, so the bounds are the path plus half the stroke. It is not stretched to the
+    // box.
     @FxTest
     public void glyphKeepsItsMarginAndItsAspect() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var icon = (Region) Icons.CHECK.create();
             layOut(MobileOs.IOS, icon, "");
             assertBounds(4.1, 6.6, 19.9, 17.9, icon.getBoundsInLocal(), "24");
@@ -75,10 +76,10 @@ public class IconsTest {
         });
     }
 
-    // an app's icon of a path is drawn like the library's of the same path
+    // an icon that an app creates from a path is drawn like the library icon with the same path
     @FxTest
     public void pathIconIsDrawnLikeIcons() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var own = Icon.ofPath("done", "Done", "M5 12.5l4.5 4.5L19 7.5");
             assertEquals("Done", own.getText());
             var icon = (Region) own.create();
@@ -97,10 +98,10 @@ public class IconsTest {
         });
     }
 
-    // the circles of INFO and SEARCH are arcs, whose rotation and flags are no lengths
+    // The circles of INFO and SEARCH are arcs. The rotation and the flags of an arc must not be scaled.
     @FxTest
     public void arcsScaleWithTheirBox() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var info = (Region) Icons.INFO.create();
             layOut(MobileOs.ANDROID, info, size(48));
             assertBounds(6 - 0.9, 6 - 0.9, 42 + 0.9, 42 + 0.9, info.getBoundsInLocal(), "a circle of 9 around 12, 12");
@@ -111,12 +112,13 @@ public class IconsTest {
         });
     }
 
-    // what is drawn, e.g. the two lines of ADD enclose no area and an inner stroke would leave nothing of them
+    // Compares the drawn pixels to the bounds. For example, the two lines of ADD enclose no area, so an inner stroke
+    // would draw nothing.
     @FxTest
     public void everyGlyphIsDrawnWhereItsBoundsAre() {
         for (Icons glyph : Icons.values()) {
             for (double size : new double[]{24, 30}) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     String what = glyph + " at " + size;
                     var icon = (Region) glyph.create();
                     var root = layOut(MobileOs.IOS, icon, size(size));
@@ -144,12 +146,12 @@ public class IconsTest {
         }
     }
 
-    // UITabBar's round symbol is 24.3 pt across (iOS 27, iPhone 14 Pro), Material's icon a box of 24 dp
+    // the round symbol in a UITabBar is 24.3 pt across (iOS 27, iPhone 14 Pro), and the Material icon is a box of 24 dp
     @FxTest
     public void tabBarSizes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
-                boolean ios = platform == MobileOs.IOS;
+            FxTestToolkit.runAndWait(() -> {
+                boolean ios = platform.isIos();
                 var shell = new Shell();
                 shell.addTab("One", Icons.INFO, page("One"));
                 shell.addTab("Two", Icons.CHECK, page("Two"));
@@ -157,7 +159,7 @@ public class IconsTest {
                 var scene = new Scene(root, 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
-                // the chrome that changed with the height of the first layout
+                // the second pass is for the chrome, which changes with the height from the first layout
                 for (int i = 0; i < 2; i++) {
                     root.applyCss();
                     root.resize(393, 852);
@@ -180,15 +182,15 @@ public class IconsTest {
         }
     }
 
-    // any button, e.g. the menu at the end of a row, looks like the top app bar's overflow
+    // any button can look like the overflow button of the top app bar, e.g., the menu at the end of a row
     @FxTest
     public void overflowFollowsThePlatform() {
-        var platform = FxTester.runAndWait(MobileTheme::getPlatform);
+        var platform = FxTestToolkit.runAndWait(MobileTheme::getPlatform);
         try {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 var button = new MenuButton();
-                Icons.bindOverflow(button);
+                Icons.bindOverflowButton(button);
                 assertEquals(List.of("icon", "icon-more"), button.getGraphic().getStyleClass());
                 assertEquals("More options", button.getAccessibleText());
 
@@ -197,7 +199,7 @@ public class IconsTest {
                 assertEquals("More", button.getAccessibleText());
             });
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTestToolkit.runAndWait(() -> MobileTheme.setPlatform(platform));
         }
     }
 
@@ -205,14 +207,14 @@ public class IconsTest {
     @FxTest
     public void backArrowShowsThePlatformsGlyph() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxTester.runAndWait(() -> {
-                var arrow = (Pane) Icons.backArrow();
+            FxTestToolkit.runAndWait(() -> {
+                var arrow = (Pane) Icons.createBackArrow();
                 assertEquals(List.of("back-arrow"), arrow.getStyleClass(), platform.name());
                 var root = new Pane(arrow);
                 new Scene(root, 64, 64).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 root.applyCss();
                 var shown = arrow.getChildren().stream().filter(Node::isVisible).map(icon -> icon.getStyleClass().getLast()).toList();
-                assertEquals(List.of(platform == MobileOs.IOS ? "icon-back" : "icon-arrow_back"), shown, platform.name());
+                assertEquals(List.of(platform.isIos() ? "icon-back" : "icon-arrow_back"), shown, platform.name());
             });
         }
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MobileBluetooth's scan: the nearby devices permission from Android 12, never used for the location, and before that
-     the precise location and the legacy Bluetooth permissions -->
+<!-- The permissions of MobileBluetooth. Android 12 and later: the nearby devices permission, never used for the
+     location. Older versions: the precise location and the legacy Bluetooth permissions -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />

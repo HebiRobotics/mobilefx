@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The text roles of the compiled ios.css and android.css as {@link TextRole} has them, read as text without
- * a toolkit, and no text size outside of them in the themes or in the controls' code
+ * The text roles in the compiled ios.css and android.css match {@link TextRole}, and neither the themes nor the code of
+ * the controls set any other text sizes. The test reads the files as text and does not need a toolkit.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -37,9 +37,9 @@ public class TextRoleTest {
                                 .filter(value -> selector.equals("." + value.getStyleClass()))
                                 .findFirst()
                                 .orElseThrow(() -> new AssertionError(platform + ": no TextRole for " + selector));
-                        assertEquals(role.basePx(platform) + "px", rule.fontSize, platform + ": " + rule);
+                        assertEquals(role.getBasePx(platform) + "px", rule.fontSize, platform + ": " + rule);
                         if (rule.selectors.size() == 1) {
-                            assertEquals(weightCss(platform, role.weight(platform)), rule.fontWeight, platform + ": " + rule);
+                            assertEquals(weightCss(platform, role.getWeight(platform)), rule.fontWeight, platform + ": " + rule);
                         }
                         seen.add(role);
                     }
@@ -51,12 +51,12 @@ public class TextRoleTest {
 
     @FxTest
     public void labelInARole() {
-        var label = TextRole.CAPTION_1.label("12 modules");
+        var label = TextRole.CAPTION_1.createLabel("12 modules");
         assertEquals("12 modules", label.getText());
         assertEquals(List.of("label", "type-caption-1"), label.getStyleClass());
     }
 
-    // A node has one role, which apply sets once and replaces, the node's other classes stay
+    // A node has only one role, so apply replaces an earlier role. Other style classes stay.
     @FxTest
     public void applySetsOneRole() {
         var text = new Region();
@@ -68,8 +68,8 @@ public class TextRoleTest {
         assertEquals(List.of("subtitle", "type-large-title"), text.getStyleClass());
     }
 
-    // An absolute font size only in a rule that also has the role's style class, as the type mixin of _type.scss
-    // writes it. A relative one (em, %) follows the role of the text it is in.
+    // Only a rule that also has the style class of a role may set an absolute font size, as written by the type mixin
+    // in _type.scss. Relative sizes (em, %) are fine, because they follow the role of the surrounding text.
     @FxTest
     public void cssSizesTextByRole() throws IOException {
         var problems = new ArrayList<String>();
@@ -85,7 +85,7 @@ public class TextRoleTest {
         assertEquals(List.of(), problems);
     }
 
-    // A size class (.text-*, .title-*) with a font size never comes after the first role, so a role on the same node wins
+    // All size classes (.text-*, .title-*) with a font size come before the first role, so a role on the same node wins
     @FxTest
     public void rolesFollowSizeClasses() throws IOException {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -103,17 +103,17 @@ public class TextRoleTest {
         }
     }
 
-    // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
-    // nominal size
+    // The Java code sets no font sizes. The only exceptions are the role sizes in FontScaleStylesheet, the copied font
+    // in Magnifier, and the nominal size for the font loader.
     @FxTest
-    public void javaSizesNoText() throws IOException {
+    public void javaCodeSetsNoFontSizes() throws IOException {
         var problems = new ArrayList<String>();
         var sources = Path.of("src", "main", "java");
         assertTrue(Files.isDirectory(sources), sources.toAbsolutePath().toString());
         try (var files = Files.walk(sources)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String name = file.getFileName().toString();
-                if (name.equals("FontScaleSheet.java") || name.equals("Magnifier.java")) {
+                if (name.equals("FontScaleStylesheet.java") || name.equals("Magnifier.java")) {
                     continue;
                 }
                 var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -129,18 +129,18 @@ public class TextRoleTest {
         assertEquals(List.of(), problems);
     }
 
-    // The family and weight that _type.scss's emitter writes for a weight, Roboto Medium a family of its own
+    // The font family and weight that _type.scss writes for a weight. Roboto Medium is a separate family.
     private static String weightCss(MobileOs platform, TextRole.Weight weight) {
         return switch (weight) {
             case REGULAR -> null;
-            case MEDIUM -> platform == MobileOs.ANDROID ? "\"Roboto Medium\" normal" : "500";
+            case MEDIUM -> platform.isAndroid() ? "\"Roboto Medium\" normal" : "500";
             case SEMIBOLD -> "bold";
         };
     }
 
-    // The style rules of the platform's stylesheet, also those under a media query
+    // The style rules in the stylesheet of the platform, including rules inside a media query
     private static List<Rule> rules(MobileOs platform) throws IOException {
-        String name = platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css";
+        String name = platform.isIos() ? "theme/ios.css" : "theme/android.css";
         String css;
         try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
             css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -187,21 +187,21 @@ public class TextRoleTest {
         }
 
         final List<String> selectors;
-        // null without one
+        // null if the rule has none
         final String fontSize;
-        // the family before the weight if the rule has one, null without either
+        // starts with the font family if the rule has one, null if the rule has neither
         final String fontWeight;
 
     }
 
     // Sizes that do not follow the text size:
-    // - AtlantaFX's context menu of text fields, at its default size,
+    // - the context menu of text fields in AtlantaFX, at the default size,
     // - the arrows of the iOS pagination, sized to make 8 px dots,
-    // - an avatar's initials, sized to fit its circle,
-    // - the keys and callout of the on-screen keyboard, as on the phones' own keyboards,
-    // - the rule labels of the slow path outlines, a debug aid.
+    // - the initials of an avatar, sized to fit the circle,
+    // - the keys and the callout of the on-screen keyboard, as on the system keyboards of the phones,
+    // - the rule labels of the slow path outlines, which are a debug aid.
     private static final Set<String> NOT_TEXT = Set.of(
-            ".slow-paths-overlay > .label",
+            ".slow-path-outlines > .label",
             ".on-screen-keyboard > .accents > .accent > .glyph",
             ".on-screen-keyboard .key > .glyph, .on-screen-keyboard > .press > .glyph",
             ".on-screen-keyboard .key.special > .glyph, .on-screen-keyboard .key.small > .glyph, "
@@ -239,7 +239,7 @@ public class TextRoleTest {
     private static final Pattern CSS_SIZE = Pattern.compile("\"[^\"]*-fx-font-size");
     private static final Pattern FONT_SIZE = Pattern.compile("\\bFont\\.(font|loadFont)\\([^)]*\\d|new Font\\(");
     private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
-    // innermost blocks, so a rule under a media query starts after the query's brace
+    // matches only the innermost blocks, so a rule inside a media query starts after the brace of the query
     private static final Pattern RULE = Pattern.compile("([^{}]*)\\{([^{}]*)}");
 
 }

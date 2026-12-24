@@ -28,9 +28,10 @@ import us.hebi.mobilefx.sampler.ChatPage.Row;
 import java.util.List;
 
 /**
- * A row of the chat. It shows a message in its bubble, Support's typing dots, or the day's line. The last message of a
- * run has the tail. The time and ticks are inside the bubble, and the receipt is under the last own message. Which of
- * them a platform shows is up to chat.css. Modeled after MatrixFX's TimelineCell.
+ * A row of the chat that shows a message in a bubble, the typing dots of Support, or a day. The last message of a run
+ * has the tail. The time and the ticks are inside the bubble, and the receipt is below the last sent message. The
+ * stylesheet decides which of these a platform shows (chat.css). Modeled after
+ * TimelineCell in MatrixFX.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -39,7 +40,7 @@ final class ChatCell extends ListCell<Row> {
 
     ChatCell() {
         getStyleClass().add("chat-cell");
-        // as wide as the list, a long message would widen the cells and scroll the list sideways
+        // as wide as the list, because a long message would widen the cells and make the list scroll sideways
         setPrefWidth(0);
 
         day.getStyleClass().addAll("day", TextRole.CAPTION_1.getStyleClass());
@@ -48,7 +49,7 @@ final class ChatCell extends ListCell<Row> {
         dayLine.setAlignment(Pos.CENTER);
 
         photo.getStyleClass().add("photo");
-        Gestures.area(photo).onTap(() -> {
+        Gestures.installUnstyled(photo).onTap(() -> {
             if (getItem() != null && getItem().message() != null && getItem().message().photo() != null) {
                 new PhotoViewer(List.of(getItem().message().photo())).show(photo);
             }
@@ -57,7 +58,7 @@ final class ChatCell extends ListCell<Row> {
         body.getStyleClass().addAll("body", TextRole.BODY.getStyleClass());
         body.setWrapText(true);
         for (int i = 0; i < 3; i++) {
-            // a circle, as opacity on a region draws it offscreen
+            // a circle, because a region with opacity gets drawn offscreen
             var dot = new Circle(DOT_RADIUS);
             dot.getStyleClass().add("dot");
             dots.getChildren().add(dot);
@@ -77,7 +78,7 @@ final class ChatCell extends ListCell<Row> {
         bubble.getStyleClass().add("chat-bubble");
         tail.getStyleClass().add("tail");
         status.getStyleClass().addAll("status", TextRole.CAPTION_1.getStyleClass());
-        // the stylesheet shows the time and the receipt by platform
+        // the stylesheet decides on which platform the time and the receipt show
         meta.managedProperty().bind(meta.visibleProperty());
         row.getStyleClass().add("chat-message");
     }
@@ -127,14 +128,14 @@ final class ChatCell extends ListCell<Row> {
         }
         Nodes.setShown(body, !typing && message.text() != null);
         body.setText(typing ? null : message.text());
-        time.setText(typing ? null : ChatPage.time(message.minute()));
+        time.setText(typing ? null : ChatPage.formatTime(message.minute()));
         Nodes.setShown(clock, delivery == Delivery.PENDING);
         Nodes.setShown(ticks, delivery != null && delivery != Delivery.PENDING);
         status.setText(delivery == Delivery.READ ? "Read " + time.getText() : "Delivered");
         setGraphic(row);
     }
 
-    // the photo within the largest side, at its own aspect
+    // fits the photo into the maximum size and keeps the aspect ratio
     private void showPhoto(ChatPage.Message message) {
         var image = message.photo();
         double scale = Math.min(MAX_PHOTO / image.getWidth(), MAX_PHOTO / image.getHeight());
@@ -146,8 +147,8 @@ final class ChatCell extends ListCell<Row> {
         photo.setImage(image);
     }
 
-    // Lays out the bubble within MAX_WIDTH of the width, with own messages at the trailing side. The tail is at the
-    // bottom corner toward its sender, and the receipt is below the bubble.
+    // Lays out the bubble within MAX_WIDTH of the width, with sent messages at the trailing side. The tail is at the
+    // bottom corner toward the sender, and the receipt is below the bubble.
     private final class MessageRow extends Region {
 
         MessageRow() {
@@ -174,7 +175,7 @@ final class ChatCell extends ListCell<Row> {
             layout(getWidth(), true);
         }
 
-        // the height at the width, which a layout also places the children for
+        // returns the height for the width, and also positions the children if place is true
         private double layout(double width, boolean place) {
             boolean own = getPseudoClassStates().contains(OWN);
             double top = snappedTopInset();
@@ -205,15 +206,15 @@ final class ChatCell extends ListCell<Row> {
 
     }
 
-    // a bubble's largest share of the width that the row's insets leave, as in the messengers
+    // the maximum width of a bubble relative to the row without the insets, like in the messengers
     private static final double MAX_WIDTH = 0.75;
-    // [px] a photo's largest side
+    // [px] the longest side of a photo
     private static final double MAX_PHOTO = 240;
-    // [px] how far the tail reaches out past the bubble's side
+    // [px] how far the tail sticks out at the side of the bubble
     private static final double TAIL_OUT = 5;
     private static final Duration DOT_STEP = Duration.millis(150);
     private static final double DOT_DIM = 0.35;
-    // [px] a typing dot's radius
+    // [px] the radius of a typing dot
     private static final double DOT_RADIUS = 4;
 
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");

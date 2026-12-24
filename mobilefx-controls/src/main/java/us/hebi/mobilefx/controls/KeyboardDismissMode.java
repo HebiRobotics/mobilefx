@@ -1,26 +1,27 @@
 package us.hebi.mobilefx.controls;
 
 /**
- * KeyboardDismissMode as UIScrollView's keyboardDismissMode: what a drag that scrolls a ScrollPane or a ListView does
- * to the software keyboard
+ * What happens to the software keyboard when a drag scrolls a ScrollPane or a ListView, see
+ * {@link InputTraits#setKeyboardDismissMode}. Similar to keyboardDismissMode of UIScrollView in UIKit.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public enum KeyboardDismissMode {
     /**
-     * The keyboard stays, as with UIKit's default. Compose's scrolling does the same.
+     * The keyboard stays open. This is the default on Android, as in Compose. It is also the default in UIKit, but not
+     * on iOS here.
      */
     NONE,
     /**
-     * The keyboard goes down as soon as the drag starts. The iOS default here, as in SwiftUI
+     * The keyboard closes as soon as the drag starts. This is the default on iOS, as in SwiftUI.
      */
     ON_DRAG,
     /**
-     * The keyboard follows a finger that drags into it, and goes down or back up on release, as in a messenger's
-     * list. On Android a drag down closes the keyboard before the content scrolls, and a drag up at the end opens the
-     * keyboard, as Compose's imeNestedScroll does. Where the host cannot move the keyboard, before Android 11, it hides
-     * as with ON_DRAG
+     * The keyboard follows a finger that drags into it, and closes or opens again on release, as in the message list of
+     * a messenger. On Android a drag down closes the keyboard before the content scrolls, and a drag up at the end of
+     * the content opens it, like imeNestedScroll in Compose. Hosts that can't move the keyboard (before Android 11)
+     * close it as with ON_DRAG.
      */
     INTERACTIVE
 }

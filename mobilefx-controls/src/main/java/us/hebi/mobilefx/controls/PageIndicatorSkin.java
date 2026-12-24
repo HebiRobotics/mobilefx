@@ -23,12 +23,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The dots ("dot", the current page's :selected) of a {@link PageIndicator} in a row, each in a cell as wide as the
- * pitch from dot to dot. With more pages than -mobile-max-dots it shows that many, in a window that follows the
- * current page, as UIPageControl does. The two dots at an edge with more pages beyond it shrink to 3/4 and
- * -mobile-edge-dot-scale. A tap on either side of the current dot moves a page that way. A finger that moves along the
- * row steps a page for each pitch it travels, with a selection tick. Meanwhile the indicator is :scrubbing, which
- * shows UIPageControl's capsule.
+ * Shows the dots ("dot") of a {@link PageIndicator} in a row, with :selected on the dot of the current page. Each dot
+ * is in a cell that is as wide as the distance between two dots. If there are more pages than -mobile-max-dots, only
+ * that many dots show, and this window follows the current page as in UIPageControl. At an edge with more pages beyond
+ * it, the last dot shrinks to -mobile-edge-dot-scale and the dot next to it to 3/4.
+ * <p>
+ * A tap on either side of the current dot moves by one page to that side. A finger that moves along the row moves by
+ * one page for each cell, with a selection tick. The indicator is :scrubbing while the finger moves, which shows a
+ * capsule like the one of UIPageControl.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -38,8 +40,8 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
 
     public PageIndicatorSkin(PageIndicator control) {
         super(control);
-        Scrolling.ownsDrags(control, Orientation.HORIZONTAL);
-        Drag.mark(control);
+        Scrolling.claimDrags(control, Orientation.HORIZONTAL);
+        Drag.markDraggable(control);
         update();
         registerChangeListener(control.pageCountProperty(), obs -> update());
         registerChangeListener(control.selectedIndexProperty(), obs -> update());
@@ -67,12 +69,12 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return leftInset + dots.size() * pitch() + rightInset;
+        return leftInset + dots.size() * getCellWidth() + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return topInset + (dots.isEmpty() ? 0 : Skins.height(dots.get(0))) + bottomInset;
+        return topInset + (dots.isEmpty() ? 0 : Skins.computeHeight(dots.get(0))) + bottomInset;
     }
 
     @Override
@@ -80,19 +82,20 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // the row in the middle
+    // centers the row
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double pitch = pitch();
+        double pitch = getCellWidth();
         double left = x + (width - dots.size() * pitch) / 2;
         for (int i = 0; i < dots.size(); i++) {
             var dot = dots.get(i);
-            double dotHeight = Skins.height(dot);
+            double dotHeight = Skins.computeHeight(dot);
             dot.resizeRelocate(snapPositionX(left + i * pitch), snapPositionY(y + (height - dotHeight) / 2), snapSizeX(pitch), snapSizeY(dotHeight));
         }
     }
 
-    // The window of pages the dots show, moved only as far as needed to keep the current page off its shrunk edges
+    // Updates the window of pages that have a dot. It only moves as far as needed to keep the current page off the
+    // shrunk dots at the edges.
     private void update() {
         var control = getSkinnable();
         int count = Math.max(0, control.getPageCount());
@@ -119,7 +122,7 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
             int page = first + i;
             var dot = dots.get(i);
             dot.pseudoClassStateChanged(SELECTED, page == current);
-            double scale = Math.min(edgeScale(i, first > 0), edgeScale(visible - 1 - i, first + visible < count));
+            double scale = Math.min(getEdgeScale(i, first > 0), getEdgeScale(visible - 1 - i, first + visible < count));
             dot.setScaleX(scale);
             dot.setScaleY(scale);
         }
@@ -129,8 +132,8 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         control.requestLayout();
     }
 
-    // the dot that far from an edge with more pages beyond it
-    private double edgeScale(int fromEdge, boolean morePages) {
+    // the scale of a dot by the distance to an edge
+    private double getEdgeScale(int fromEdge, boolean morePages) {
         return !morePages || fromEdge > 1 ? 1 : fromEdge == 0 ? edgeDotScale.get() : 0.75;
     }
 
@@ -150,30 +153,30 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
                 control.pseudoClassStateChanged(SCRUBBING, true);
             }
             if (scrubbing) {
-                int page = Math.max(0, Math.min(control.getPageCount() - 1, pressPage + (int) Math.round(dx / pitch())));
+                int page = Math.max(0, Math.min(control.getPageCount() - 1, pressPage + (int) Math.round(dx / getCellWidth())));
                 if (page != control.getSelectedIndex()) {
                     control.setSelectedIndex(page);
-                    MobileTheme.haptic(MobileTheme.Haptic.SELECTION);
+                    MobileTheme.playHaptic(MobileTheme.Haptic.SELECTION);
                 }
             }
         } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED && !Double.isNaN(pressX)) {
             if (!scrubbing) {
-                control.step(event.getX() < currentDotCenter() ? -1 : 1);
+                control.step(event.getX() < computeCurrentDotCenter() ? -1 : 1);
             }
-            canceled();
+            onCanceled();
         } else {
             return;
         }
         event.consume();
     }
 
-    private void canceled() {
+    private void onCanceled() {
         pressX = Double.NaN;
         scrubbing = false;
         getSkinnable().pseudoClassStateChanged(SCRUBBING, false);
     }
 
-    private double currentDotCenter() {
+    private double computeCurrentDotCenter() {
         int index = getSkinnable().getSelectedIndex() - first;
         if (index < 0 || index >= dots.size()) {
             return getSkinnable().getWidth() / 2;
@@ -182,19 +185,19 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         return dot.getLayoutX() + dot.getWidth() / 2;
     }
 
-    // the dots' cells from CSS
-    private double pitch() {
-        return dots.isEmpty() ? 0 : Math.max(1, Skins.width(dots.get(0)));
+    // the width of a cell from CSS
+    private double getCellWidth() {
+        return dots.isEmpty() ? 0 : Math.max(1, Skins.computeWidth(dots.get(0)));
     }
 
     private final List<Region> dots = new ArrayList<>();
-    // the page of the first dot
+    // the page of the first visible dot
     private int first;
     private double pressX = Double.NaN;
     private int pressPage;
     private boolean scrubbing;
     private final EventHandler<MouseEvent> onMouse = this::handle;
-    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<Event> onCanceled = event -> onCanceled();
     private final StyleableIntegerProperty maxDots = new SimpleStyleableIntegerProperty(MAX_DOTS, this, "maxDots", DEFAULT_MAX_DOTS) {
         @Override
         protected void invalidated() {
@@ -208,9 +211,10 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
         }
     };
 
-    // the library's own window of pages, from UIPageControl's 8 measured on the iOS 27 simulator
+    // The value of the Android theme. The iOS theme sets the 8 dots of UIPageControl, measured on the iOS 27 simulator.
     private static final int DEFAULT_MAX_DOTS = 7;
-    // the library's own edge dot, from UIPageControl's 3.3 pt of 8 measured on the iOS 27 simulator
+    // The value of the Android theme. The iOS theme sets the 3.3 of 8 pt of UIPageControl, measured on the iOS 27
+    // simulator.
     private static final double DEFAULT_EDGE_DOT_SCALE = 0.5;
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass SCRUBBING = PseudoClass.getPseudoClass("scrubbing");
@@ -224,10 +228,10 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
 
         @Override
         public StyleableProperty<Number> getStyleableProperty(PageIndicator control) {
-            return control.getSkin() instanceof PageIndicatorSkin skin ? skin.maxDots : Skins.detached(this);
+            return control.getSkin() instanceof PageIndicatorSkin skin ? skin.maxDots : Skins.createDetachedProperty(this);
         }
     };
-    private static final CssMetaData<PageIndicator, Number> EDGE_DOT_SCALE = Css.size("-mobile-edge-dot-scale", DEFAULT_EDGE_DOT_SCALE,
+    private static final CssMetaData<PageIndicator, Number> EDGE_DOT_SCALE = Css.createSize("-mobile-edge-dot-scale", DEFAULT_EDGE_DOT_SCALE,
             control -> control.getSkin() instanceof PageIndicatorSkin skin ? skin.edgeDotScale : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(SkinBase.getClassCssMetaData(),
             MAX_DOTS, EDGE_DOT_SCALE);

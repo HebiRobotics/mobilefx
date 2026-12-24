@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Since Android 11 the app only sees the Play Store, which MobileStore.isAvailable looks for, when it declares the query -->
+<!-- MobileStore.isAvailable looks for the Play Store. On Android 11 and later apps need this query to see it -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
         <package android:name="com.android.vending" />

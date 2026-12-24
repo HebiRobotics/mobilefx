@@ -21,14 +21,15 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A page from MobileRoot.showSheet: its form per platform and window, a window that changes while it shows, its close button,
- * back in its shell first, the ways it closes, and the keyboard
+ * A page shown with MobileRoot.showSheet. The tests cover the placement for each platform and window size, a window
+ * that changes while the sheet shows, the close button, back (which goes to the shell of the page first), the ways to
+ * close the sheet, and the keyboard.
  *
  * @author Florian Enner
  * @since 23 Dec 2026
@@ -37,57 +38,57 @@ public class PageSheetTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
-    public void formPerWindowSize() {
-        FxTester.runAndWait(() -> {
+    public void placementPerWindowSize() {
+        FxTestToolkit.runAndWait(() -> {
             try (var host = FakeHost.install()) {
                 host.setSafeArea(SAFE_AREA);
-                check(MobileOs.IOS, 393, 852, new double[]{0, 24, 393, 828}, 0, 20);
-                check(MobileOs.IOS, 852, 393, new double[]{0, 0, 852, 393}, 24, 20);
-                check(MobileOs.IOS, 1210, 834, new double[]{315, 87, 580, 660}, 0, 0);
-                check(MobileOs.IOS, 834, 1210, new double[]{127, 275, 580, 660}, 0, 0);
-                check(MobileOs.IOS, 700, 600, new double[]{60, 32, 580, 536}, 0, 0);
-                check(MobileOs.ANDROID, 393, 852, new double[]{0, 0, 393, 852}, 24, 20);
-                check(MobileOs.ANDROID, 852, 393, new double[]{0, 0, 852, 393}, 24, 20);
-                check(MobileOs.ANDROID, 1210, 834, new double[]{325, 87, 560, 660}, 0, 0);
-                check(MobileOs.ANDROID, 834, 1210, new double[]{137, 275, 560, 660}, 0, 0);
+                assertPlacement(MobileOs.IOS, 393, 852, new double[]{0, 24, 393, 828}, 0, 20);
+                assertPlacement(MobileOs.IOS, 852, 393, new double[]{0, 0, 852, 393}, 24, 20);
+                assertPlacement(MobileOs.IOS, 1210, 834, new double[]{315, 87, 580, 660}, 0, 0);
+                assertPlacement(MobileOs.IOS, 834, 1210, new double[]{127, 275, 580, 660}, 0, 0);
+                assertPlacement(MobileOs.IOS, 700, 600, new double[]{60, 32, 580, 536}, 0, 0);
+                assertPlacement(MobileOs.ANDROID, 393, 852, new double[]{0, 0, 393, 852}, 24, 20);
+                assertPlacement(MobileOs.ANDROID, 852, 393, new double[]{0, 0, 852, 393}, 24, 20);
+                assertPlacement(MobileOs.ANDROID, 1210, 834, new double[]{325, 87, 560, 660}, 0, 0);
+                assertPlacement(MobileOs.ANDROID, 834, 1210, new double[]{137, 275, 560, 660}, 0, 0);
             }
         });
     }
 
-    // the app below is not drawn under a sheet that covers it, and is under a card
+    // the app is not drawn below a sheet that covers it, but it is drawn below a card
     @FxTest
     public void followsTheWindow() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, 1210, 834);
                 var field = new TextField("typed");
                 var scroll = scroll(field);
                 var page = new Page("Settings", scroll);
                 root.showSheet(page);
-                FxTester.layoutPulse(root.getScene());
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 var shell = page.getShell();
                 scroll.setVvalue(0.5);
-                FxTester.layoutPulse(root.getScene());
-                double offset = Scrolling.getOffset(scroll);
+                FxTestToolkit.runLayoutPulse(root.getScene());
+                double offset = Scrolling.getVerticalOffset(scroll);
                 field.requestFocus();
 
                 for (double[] size : new double[][]{{393, 852}, {852, 393}, {834, 1210}, {1210, 834}}) {
                     String at = platform + " " + size[0] + " x " + size[1];
                     root.resize(size[0], size[1]);
-                    FxTester.layoutPulse(root.getScene());
+                    FxTestToolkit.runLayoutPulse(root.getScene());
                     assertSame(shell, page.getShell(), at);
                     assertSame(page, shell.getCurrentPage(), at);
                     assertSame(root, MobileRoot.of(field), at);
                     assertSame(field, root.getScene().getFocusOwner(), at);
                     assertTrue(scroll.getVvalue() > 0, at + " still scrolled");
-                    boolean covers = size[1] < 480 || platform == MobileOs.ANDROID && size[0] < 600;
+                    boolean covers = size[1] < 480 || platform.isAndroid() && size[0] < 600;
                     assertEquals(!covers, root.getContent().isVisible(), at);
                 }
-                assertEquals(offset, Scrolling.getOffset(scroll), 1, platform + " where it was scrolled");
+                assertEquals(offset, Scrolling.getVerticalOffset(scroll), 1, platform + " where it was scrolled");
             });
         }
     }
@@ -95,40 +96,40 @@ public class PageSheetTest {
     @FxTest
     public void closeButton() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, 393, 852);
                 var page = new Page("Settings", new StackPane());
                 root.showSheet(page);
                 var sheet = sheet(root);
-                var close = (IconButton) page.getTopAppBar().getNavigation();
+                var close = (IconButton) page.getTopAppBar().getNavigationIcon();
                 assertEquals("Close", close.queryAccessibleAttribute(AccessibleAttribute.TEXT), platform.name());
 
                 var pushed = new Page("Detail", new StackPane());
                 page.getShell().push(pushed);
-                assertTrue(pushed.getTopAppBar().getNavigation().getStyleClass().contains("back-button"), "a pushed page goes back");
+                assertTrue(pushed.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"), "a pushed page goes back");
                 page.getShell().back();
 
                 close.fire();
                 assertFalse(sheet.isShowing(), platform.name());
-                assertNull(page.getTopAppBar().getNavigation(), "gone with the sheet");
+                assertNull(page.getTopAppBar().getNavigationIcon(), "gone with the sheet");
                 assertNull(page.getShell());
 
-                // in another shell, which the closed sheet's no longer touches
+                // in another shell, which the shell of the closed sheet no longer changes
                 var other = new Shell(page);
                 root.setContent(other);
                 page.setFab(new FloatingActionButton(Icons.CHECK, () -> {
                 }));
-                FxTester.layoutPulse(root.getScene());
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 assertSame(other, Shell.of(page.getContent()));
 
                 var own = new IconButton(Icons.CHECK, () -> {
                 });
                 var withOwn = new Page("Own", new StackPane());
-                withOwn.getTopAppBar().setNavigation(own);
+                withOwn.getTopAppBar().setNavigationIcon(own);
                 root.showSheet(withOwn);
-                assertSame(own, withOwn.getTopAppBar().getNavigation());
+                assertSame(own, withOwn.getTopAppBar().getNavigationIcon());
                 root.hideSheet(withOwn);
-                assertSame(own, withOwn.getTopAppBar().getNavigation());
+                assertSame(own, withOwn.getTopAppBar().getNavigationIcon());
             });
         }
     }
@@ -136,23 +137,23 @@ public class PageSheetTest {
     @FxTest
     public void keepsTheOrientationAndScreenOnOfThePageBelow() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, 393, 852);
                 var content = (Shell) root.getContent();
-                content.setOrientationLock(ScreenOrientation.PORTRAIT);
+                content.setOrientationLock(OrientationLock.PORTRAIT);
                 content.setKeepScreenOn(true);
                 try {
                     var page = new Page("Settings", new StackPane());
                     root.showSheet(page);
-                    assertEquals(ScreenOrientation.PORTRAIT, MobileTheme.getAppliedOrientationLock(), platform.name());
-                    assertTrue(MobileTheme.isAppliedKeepScreenOn(), platform.name());
+                    assertEquals(OrientationLock.PORTRAIT, MobileTheme.getAppliedOrientationLock(), platform.name());
+                    assertTrue(MobileTheme.isKeepingScreenOn(), platform.name());
 
-                    page.setOrientationLock(ScreenOrientation.LANDSCAPE);
-                    assertEquals(ScreenOrientation.LANDSCAPE, MobileTheme.getAppliedOrientationLock(), platform + " the page's own");
+                    page.setOrientationLock(OrientationLock.LANDSCAPE);
+                    assertEquals(OrientationLock.LANDSCAPE, MobileTheme.getAppliedOrientationLock(), platform + " the page's own");
                     root.hideSheet(page);
-                    assertEquals(ScreenOrientation.PORTRAIT, MobileTheme.getAppliedOrientationLock(), platform + " closed");
+                    assertEquals(OrientationLock.PORTRAIT, MobileTheme.getAppliedOrientationLock(), platform + " closed");
                 } finally {
-                    content.setOrientationLock(ScreenOrientation.ANY);
+                    content.setOrientationLock(OrientationLock.ANY);
                     content.setKeepScreenOn(false);
                 }
             });
@@ -163,7 +164,7 @@ public class PageSheetTest {
     public void backInItsShellFirst() {
         for (String by : new String[]{"back", "escape"}) {
             for (MobileOs platform : PLATFORMS) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var root = root(platform, 1210, 834);
                     var content = (Shell) root.getContent();
                     content.push(new Page("Content detail", new StackPane()));
@@ -190,15 +191,15 @@ public class PageSheetTest {
         }
     }
 
-    // once per way, and after its exit
+    // once for each way to close the sheet, and after the exit animation
     @FxTest
     public void onHiddenOncePerWay() {
         for (MobileOs platform : PLATFORMS) {
             for (String way : new String[]{"button", "back", "scrim", "hideSheet", "content", "drag"}) {
-                if (platform == MobileOs.ANDROID && way.equals("drag")) {
+                if (platform.isAndroid() && way.equals("drag")) {
                     continue;
                 }
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     String what = platform + " " + way;
                     var root = root(platform, 1210, 834);
                     MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL);
@@ -209,12 +210,12 @@ public class PageSheetTest {
                     var sheet = sheet(root);
                     root.showSheet(page, () -> hidden[0]++);
                     assertSame(sheet, sheet(root), "already shows");
-                    FxTester.layoutPulse(root.getScene());
-                    FxTester.advance(Duration.seconds(2));
+                    FxTestToolkit.runLayoutPulse(root.getScene());
+                    FxTestToolkit.advance(Duration.seconds(2));
                     switch (way) {
-                        case "button" -> ((IconButton) page.getTopAppBar().getNavigation()).fire();
+                        case "button" -> ((IconButton) page.getTopAppBar().getNavigationIcon()).fire();
                         case "back" -> root.back();
-                        case "scrim" -> Touch.tap(root.getScene(), 20, 400);
+                        case "scrim" -> FakeTouch.tap(root.getScene(), 20, 400);
                         case "hideSheet" -> root.hideSheet(page);
                         case "content" -> root.setContent(new StackPane());
                         default -> drag(root, 605, 110, 600);
@@ -222,48 +223,48 @@ public class PageSheetTest {
                     assertFalse(sheet.isShowing(), what);
                     assertEquals(0, hidden[0], what + " on its way out");
                     root.hideSheet(page);
-                    FxTester.advance(Duration.seconds(2));
+                    FxTestToolkit.advance(Duration.seconds(2));
                     assertEquals(1, hidden[0], what);
                     assertEquals(0, replaced[0], what);
-                    assertTrue(root.getLayer(Layer.FULL_SCREEN).children().isEmpty(), what);
+                    assertTrue(root.getLayer(Layer.FULL_SCREEN).getNodes().isEmpty(), what);
                 });
             }
         }
     }
 
-    // Its clip costs an offscreen pass per frame, so a sheet at the bottom has it only while pages slide through its
-    // corners. In a window, where the stylesheet's transitions run
+    // The clip costs an offscreen pass per frame, so a sheet at the bottom only has it while pages slide through the
+    // corners. This needs a window, because the transitions of the stylesheet don't run without one.
     @FxTest
     public void clipOnlyWhilePagesSlide() throws Exception {
-        var scene = FxTester.showScene(() -> root(MobileOs.IOS, 393, 852).getScene(), 393, 852);
+        var scene = FxTestToolkit.showScene(() -> root(MobileOs.IOS, 393, 852).getScene(), 393, 852);
         var root = (MobileRoot) scene.getRoot();
         MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
         var page = new Page("Settings", new StackPane());
         var detail = new Page("Detail", new StackPane());
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             root.showSheet(page);
         });
-        FxTester.settle(scene);
+        FxTestToolkit.waitForIdle(scene);
         assertRoundsItself(root, page);
-        FxTester.runAndWait(() -> page.getShell().push(detail));
-        FxTester.advance(Duration.millis(100));
+        FxTestToolkit.runAndWait(() -> page.getShell().push(detail));
+        FxTestToolkit.advance(Duration.millis(100));
         assertNotNull(root.lookup(".sheet-card").getClip());
         assertEquals(0, radius(detail.getTopAppBar()));
-        FxTester.settle(scene);
+        FxTestToolkit.waitForIdle(scene);
         assertRoundsItself(root, detail);
-        FxTester.runAndWait(() -> detail.getShell().back());
-        FxTester.settle(scene);
+        FxTestToolkit.runAndWait(() -> detail.getShell().back());
+        FxTestToolkit.waitForIdle(scene);
         assertRoundsItself(root, page);
     }
 
     @FxTest
     public void clipsAPageThatFillsTheCorners() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = root(MobileOs.IOS, 393, 852);
             var page = new Page("Settings", new StackPane());
             page.setTopAppBarVisible(false);
             root.showSheet(page);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             var card = root.lookup(".sheet-card");
             assertNotNull(card.getClip());
             page.setTopAppBarVisible(true);
@@ -279,41 +280,41 @@ public class PageSheetTest {
         });
     }
 
-    // the fade of the first sheet's shell no longer follows the page, which shows in the second one
+    // the fade in the shell of the first sheet no longer follows the page after the page shows in a second sheet
     @FxTest
     public void shownAgainInAnotherShell() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = root(MobileOs.IOS, 393, 852);
             var scroll = scroll(new TextField());
             var page = new Page("Settings", scroll);
             root.showSheet(page);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             var first = page.getShell();
             var fade = fade(first);
             scroll.setVvalue(0.5);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             assertTrue(fade.getPseudoClassStates().contains(CONTENT_UNDER));
             root.hideSheet(page);
             assertFalse(fade.getPseudoClassStates().contains(CONTENT_UNDER), "released");
             assertNull(first.getCurrentPage());
             root.showSheet(page);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             assertNotSame(first, page.getShell());
             scroll.setVvalue(0.25);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             assertTrue(fade(page.getShell()).getPseudoClassStates().contains(CONTENT_UNDER));
             assertFalse(fade.getPseudoClassStates().contains(CONTENT_UNDER));
         });
     }
 
-    // by the app at once, once it has gone, or both
+    // the app shows the page again right away, in onHidden, or both
     @FxTest
     public void shownAgainAsItLeaves() {
         for (MobileOs platform : PLATFORMS) {
             for (double[] size : new double[][]{{393, 852}, {834, 1210}}) {
                 for (var animations : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
                     for (String way : new String[]{"at once", "onHidden", "both"}) {
-                        FxTester.runAndWait(() -> {
+                        FxTestToolkit.runAndWait(() -> {
                             String what = platform + " " + size[0] + " " + animations + " " + way;
                             var root = root(platform, size[0], size[1]);
                             MotionScenes.setAnimations(root.getScene(), animations);
@@ -326,16 +327,16 @@ public class PageSheetTest {
                                     root.showSheet(page, () -> hiddenAgain[0]++);
                                 }
                             });
-                            FxTester.layoutPulse(root.getScene());
-                            FxTester.finishTransitions();
+                            FxTestToolkit.runLayoutPulse(root.getScene());
+                            FxTestToolkit.waitForIdle();
                             root.hideSheet(page);
                             if (!way.equals("onHidden")) {
                                 root.showSheet(page, () -> hiddenAgain[0]++);
                             }
-                            FxTester.finishTransitions();
-                            FxTester.layoutPulse(root.getScene());
+                            FxTestToolkit.waitForIdle();
+                            FxTestToolkit.runLayoutPulse(root.getScene());
 
-                            var sheets = root.getLayer(Layer.FULL_SCREEN).children();
+                            var sheets = root.getLayer(Layer.FULL_SCREEN).getNodes();
                             assertEquals(1, sheets.size(), what);
                             var sheet = (PageSheet) sheets.getFirst();
                             assertTrue(sheet.isShowing(), what);
@@ -344,10 +345,10 @@ public class PageSheetTest {
                             assertEquals(1, hidden[0], what);
                             assertEquals(0, hiddenAgain[0], what);
 
-                            ((IconButton) page.getTopAppBar().getNavigation()).fire();
-                            FxTester.finishTransitions();
+                            ((IconButton) page.getTopAppBar().getNavigationIcon()).fire();
+                            FxTestToolkit.waitForIdle();
                             assertTrue(sheets.isEmpty(), what);
-                            assertNull(page.getTopAppBar().getNavigation(), what);
+                            assertNull(page.getTopAppBar().getNavigationIcon(), what);
                             assertEquals(1, hidden[0], what);
                             assertEquals(1, hiddenAgain[0], what);
                         });
@@ -371,18 +372,19 @@ public class PageSheetTest {
         return region.getBackground().getFills().getFirst().getRadii().getTopLeftHorizontalRadius();
     }
 
-    // from the content at its top, let go at rest: it returns before half of its way and closes past it
+    // A drag that starts on the content at the top and rests before the release. Less than half of the way returns the
+    // sheet, and more closes it.
     @FxTest
     public void dragOnTheContent() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var root = root(MobileOs.IOS, 393, 852);
             var scroll = scroll(new TextField());
             var page = new Page("Settings", scroll);
             root.showSheet(page);
             var sheet = sheet(root);
-            FxTester.layoutPulse(root.getScene());
+            FxTestToolkit.runLayoutPulse(root.getScene());
             var nanos = new long[]{1};
-            ((Scrolling) scroll.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+            ((FingerScroller) scroll.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
 
             scroll.setVvalue(1);
             slowDrag(root, nanos, 200);
@@ -394,19 +396,19 @@ public class PageSheetTest {
             assertEquals(0, card(root).getMinY(), 0.5, "back in place");
             slowDrag(root, nanos, 500);
             assertFalse(sheet.isShowing());
-            assertNull(((Scrolling) scroll.getProperties().get(Scrolling.class)).getPull(), "the page keeps none");
+            assertNull(((FingerScroller) scroll.getProperties().get(Scrolling.class)).getPull(), "the page keeps none");
         });
     }
 
-    // a tap on Android's full-screen dialog's edge or a drag there closes nothing
+    // a tap or a drag at the edge of the full-screen dialog on Android does not close it
     @FxTest
     public void fullScreenIsNotDragged() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, 852, 393);
                 root.showSheet(new Page("Settings", scroll(new TextField())));
                 var sheet = sheet(root);
-                FxTester.layoutPulse(root.getScene());
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 drag(root, 400, 20, 300);
                 drag(root, 400, 100, 380);
                 assertTrue(sheet.isShowing(), platform.name());
@@ -415,17 +417,17 @@ public class PageSheetTest {
         }
     }
 
-    // UIKit's elevated level has its own backgrounds only in dark
+    // the elevated level of UIKit only has different backgrounds in dark mode
     @FxTest
     public void elevatedOnlyInDark() {
         for (double[] size : new double[][]{{393, 852}, {1210, 834}}) {
             for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var root = root(MobileOs.IOS, size[0], size[1]);
                     root.getScene().getPreferences().setColorScheme(scheme);
                     var page = new Page("Settings", new StackPane());
                     root.showSheet(page);
-                    FxTester.layoutPulse(root.getScene());
+                    FxTestToolkit.runLayoutPulse(root.getScene());
                     assertEquals(scheme == ColorScheme.LIGHT, pageFill(root.getContent()).equals(pageFill(page.getShell())), scheme + " " + size[0]);
                 });
             }
@@ -435,7 +437,7 @@ public class PageSheetTest {
     @FxTest
     public void cardAboveTheKeyboard() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var root = root(platform, 1210, 834);
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
@@ -444,43 +446,43 @@ public class PageSheetTest {
                 var scroll = new ScrollPane(fields);
                 scroll.setFitToWidth(true);
                 root.showSheet(new Page("Settings", scroll));
-                FxTester.layoutPulse(root.getScene());
-                var field = fields.getChildren().stream().filter(node -> Nodes.sceneBounds(node).getMaxY() > 600).findFirst().orElseThrow();
+                FxTestToolkit.runLayoutPulse(root.getScene());
+                var field = fields.getChildren().stream().filter(node -> Nodes.getSceneBounds(node).getMaxY() > 600).findFirst().orElseThrow();
                 field.requestFocus();
-                root.applyKeyboard(428, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(root.getScene());
+                root.setKeyboardOverlap(428, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 assertEquals(42, card(root).getMinY(), 0.5, platform + " its top");
-                assertTrue(Nodes.sceneBounds(field).getMaxY() <= 834 - 428, platform + " " + Nodes.sceneBounds(field));
-                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
-                FxTester.layoutPulse(root.getScene());
+                assertTrue(Nodes.getSceneBounds(field).getMaxY() <= 834 - 428, platform + " " + Nodes.getSceneBounds(field));
+                root.setKeyboardOverlap(0, Duration.ZERO, Motion.STANDARD);
+                FxTestToolkit.runLayoutPulse(root.getScene());
                 assertEquals(87, card(root).getMinY(), 0.5, platform + " back");
             });
         }
     }
 
     /**
-     * @param top    [px] of the safe area that its top app bar keeps out of
-     * @param bottom [px] of the safe area that its shell keeps out of
+     * @param top    [px] the safe area at the top that the top app bar stays clear of
+     * @param bottom [px] the safe area at the bottom that the shell stays clear of
      */
-    private static void check(MobileOs platform, double width, double height, double[] frame, double top, double bottom) {
+    private static void assertPlacement(MobileOs platform, double width, double height, double[] frame, double top, double bottom) {
         String name = platform + " " + width + " x " + height;
         var root = root(platform, width, height);
         var page = new Page("Settings", new StackPane());
         root.showSheet(page);
-        FxTester.layoutPulse(root.getScene());
+        FxTestToolkit.runLayoutPulse(root.getScene());
         var card = card(root);
         assertArrayEquals(frame, new double[]{card.getMinX(), card.getMinY(), card.getWidth(), card.getHeight()}, 0.5, name + " " + card);
-        assertEquals(card, Nodes.sceneBounds(page.getShell()), name + " filled by the shell");
+        assertEquals(card, Nodes.getSceneBounds(page.getShell()), name + " filled by the shell");
         var plain = new Page("Plain", new StackPane());
         var other = new Shell(plain);
         other.setSafeArea(Insets.EMPTY);
         var scene = new Scene(new MobileRoot(other), card.getWidth(), card.getHeight());
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         assertEquals(top, page.getTopAppBar().getPadding().getTop() - plain.getTopAppBar().getPadding().getTop(), 0.5, name + " bar");
-        double below = card.getMaxY() - Nodes.sceneBounds(page.getContent()).getMaxY();
+        double below = card.getMaxY() - Nodes.getSceneBounds(page.getContent()).getMaxY();
         assertEquals(bottom, below, 0.5, name + " bottom");
-        assertEquals(SAFE_AREA, Shell.safeArea(page.getContent()), name + " its overlays keep out of the window's");
+        assertEquals(SAFE_AREA, Shell.findSafeArea(page.getContent()), name + " its overlays keep out of the window's");
     }
 
     private static PageSheet sheet(MobileRoot root) {
@@ -496,25 +498,25 @@ public class PageSheetTest {
     }
 
     private static void drag(MobileRoot root, double x, double from, double to) {
-        Touch.press(root.getScene(), x, from);
+        FakeTouch.press(root.getScene(), x, from);
         for (double y = from + 10; y <= to; y += 10) {
-            Touch.drag(root.getScene(), x, y);
+            FakeTouch.moveTo(root.getScene(), x, y);
         }
-        Touch.release(root.getScene(), x, to);
+        FakeTouch.release(root.getScene(), x, to);
     }
 
     private static void slowDrag(MobileRoot root, long[] nanos, double pixels) {
         double y = 300;
-        Touch.press(root.getScene(), 200, y);
+        FakeTouch.press(root.getScene(), 200, y);
         for (double moved = 0; moved < pixels; moved += 10) {
             nanos[0] += 16_000_000;
             y += 10;
-            Touch.drag(root.getScene(), 200, y);
+            FakeTouch.moveTo(root.getScene(), 200, y);
         }
         nanos[0] += 500_000_000;
-        Touch.release(root.getScene(), 200, y);
-        FxTester.finishTransitions();
-        FxTester.layoutPulse(root.getScene());
+        FakeTouch.release(root.getScene(), 200, y);
+        FxTestToolkit.waitForIdle();
+        FxTestToolkit.runLayoutPulse(root.getScene());
     }
 
     private static void back(MobileRoot root, String by) {
@@ -532,18 +534,18 @@ public class PageSheetTest {
     }
 
     private static Bounds card(MobileRoot root) {
-        return Nodes.sceneBounds(root.lookup(".sheet-card"));
+        return Nodes.getSceneBounds(root.lookup(".sheet-card"));
     }
 
-    // under reduced motion, so a sheet is there and gone at once
+    // with reduced motion, so a sheet opens and closes immediately
     private static MobileRoot root(MobileOs platform, double width, double height) {
         var root = new MobileRoot(new Shell(new Page("Content", new StackPane())));
         var scene = new Scene(root, width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-        // as an installed theme, whose bars stand in for an iPhone's safe area when there is none
-        root.pseudoClassStateChanged(PseudoClass.getPseudoClass("ios"), platform == MobileOs.IOS);
+        // Same as an installed theme. The bars then use the safe area of an iPhone if there is none.
+        root.pseudoClassStateChanged(PseudoClass.getPseudoClass("ios"), platform.isIos());
         scene.getPreferences().setReducedMotion(true);
-        FxTester.layoutPulse(scene);
+        FxTestToolkit.runLayoutPulse(scene);
         return root;
     }
 

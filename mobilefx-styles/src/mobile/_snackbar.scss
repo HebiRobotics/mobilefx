@@ -1,32 +1,33 @@
-// Snackbar: Material's snackbar on Android, a dark bar of inverse colors above the bottom edge. A
-// banner on iOS, a light rounded card under the status bar like a notification. The bar's colors
-// are -color-snackbar-bg, -color-snackbar-fg and -color-snackbar-action.
+// Snackbar. On Android it is the snackbar of Material, a dark bar in inverse colors above the bottom edge. On iOS it is
+// a banner, a light rounded card below the status bar like a notification. The colors of the bar are
+// -color-snackbar-bg, -color-snackbar-fg, and -color-snackbar-action.
 @use "type" as *;
 @use "shape";
 
 @use "platform";
 
 $ios: platform.$ios;
-// the edge of the layer it shows at, Material's snackbar at the bottom and the banner at the top
+// the edge of the layer with the bar, bottom for the snackbar of Material and top for the banner
 $side: if($ios, top, bottom) !default;
 // around the bar
 $padding: 8px !default;
 $height: 56px !default;
-// centered in a wide window, as wide as a notification banner on an 11 inch iPad (iPadOS 27)
+// the bar is centered in a wide window. This is the width of a notification banner on an 11 inch iPad (iPadOS 27).
 $max-width: 557px !default;
 $bar-padding: 12px 16px !default;
 $spacing: 8px !default;
 $radius: shape.$radius-large !default;
 $action-padding: 10px 8px !default;
 $action-radius: 8px !default;
-// the banner's light card with its shadow by default
+// the default is the light card of the banner with a shadow
 $color-bg: -color-surface-container !default;
 $color-fg: -color-on-surface !default;
 $color-action: -color-primary !default;
 $elevation: dropshadow(gaussian, -color-shadow, 16, 0, 0, 4) !default;
-// the dismiss action at the end and its glyph: by default UIKit's close button (UIButton.ButtonType.close),
-// measured on the iOS 27 simulator: a bare xmark of 17 pt in the label's color, no circle, in a target as wide as the
-// platform's minimum rather than its own 22.33 x 21 pt frame, as tall as fits the banner's one-line height
+// The dismiss action at the end and the glyph. The default is the close button of UIKit (UIButton.ButtonType.close),
+// measured on the iOS 27 simulator: a plain xmark of 17 pt in the label color without a circle. The target has the
+// minimum width of the platform instead of the 22.33 x 21 pt frame of UIKit, and it is as tall as the banner allows
+// with a single line.
 $dismiss-width: platform.$min-target !default;
 $dismiss-height: 38px !default;
 $dismiss-icon-size: 17px !default;
@@ -34,7 +35,7 @@ $color-dismiss-bg: transparent !default;
 $color-dismiss-fg: -color-on-surface !default;
 
 .snackbar {
-  -mobile-side: $side;
+  -mobile-snackbar-side: $side;
   -color-snackbar-bg: $color-bg;
   -color-snackbar-fg: $color-fg;
   -color-snackbar-action: $color-action;
@@ -68,7 +69,7 @@ $color-dismiss-fg: -color-on-surface !default;
     }
 
     > .dismiss {
-      // on iOS the target grows once the xmark outgrows it (-1 is USE_COMPUTED_SIZE)
+      // on iOS the target grows once the xmark is larger than the target (-1 is USE_COMPUTED_SIZE)
       -fx-min-width: $dismiss-width;
       -fx-max-width: if($ios, -1, $dismiss-width);
       -fx-min-height: $dismiss-height;
@@ -76,7 +77,7 @@ $color-dismiss-fg: -color-on-surface !default;
       -fx-background-color: $color-dismiss-bg;
 
       > .icon {
-        // UIKit's close button grows with the text, measured on the iOS 27 simulator
+        // the close button of UIKit grows with the text, measured on the iOS 27 simulator
         @if $ios {
           @include symbol(close);
         }

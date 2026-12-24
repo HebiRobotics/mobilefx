@@ -1,7 +1,7 @@
-// iOS window side of mobilefx-host, linked into the image. It reports the safe area, the keyboard, and the touches
-// of glass's window. It is the editor for the keyboard, gives VoiceOver the elements of the scene, and presents
-// JavaFX's frames through Metal. Everything runs on the main thread, which is the FX thread, unless a section says
-// otherwise.
+// The iOS window side of mobilefx-host, which is linked into the image. It reports the safe area, the keyboard, and the
+// touches of the glass window. It is also the editor for the software keyboard, gives VoiceOver the elements of the
+// scene, and presents the JavaFX frames through Metal. Everything runs on the main thread, which is also the FX thread,
+// unless a section says otherwise.
 
 #define GLES_SILENCE_DEPRECATION
 #import <UIKit/UIKit.h>
@@ -25,7 +25,7 @@
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
-// Entry points of HostBridge.java. The image's header is generated after this file compiles, so they are declared here
+// Entry points of HostBridge.java, declared here since the image header is generated after this file compiles
 void mobilefx_host_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobilefx_host_keyboard_followed(void *thread, double height);
@@ -35,15 +35,15 @@ int mobilefx_host_native_view_pick(void *thread, double x, double y);
 int mobilefx_host_edge_swipe_may_start(void *thread, double x, double y);
 void mobilefx_host_edge_swipe(void *thread, int phase, double x, double y);
 
-// Glass's, which makes JavaFX read the screens again
+// From glass, makes JavaFX read the screens again
 extern void *jEnv;
 void GlassScreenDidChangeScreenParameters(void *env);
 
 static UIEdgeInsets lastInsets;
 
-static void stopFollowingFinger(void);
+static void pauseKeyboardFrames(void);
 
-static void endKeyboardFollow(void);
+static void takeKeyboardFromFinger(void);
 
 static UIWindow *glassWindow(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -78,39 +78,39 @@ static void sendSafeArea(BOOL always) {
     GlassScreenDidChangeScreenParameters(jEnv);
 }
 
-static BOOL keyboardDocked; // a keyboard at the screen's bottom edge is up. The iPad's floating keyboards never set it
-static BOOL keyboardReshown; // the resign and become of mobilefx_host_text_show, whose hide and show Java is never told of
+static BOOL keyboardDocked; // a keyboard is up at the bottom edge of the screen. Floating iPad keyboards never set it
+static BOOL keyboardReshown; // while mobilefx_host_text_show closes and reopens the keyboard. Java does not get told
 
-// [pt] above the 44 pt strip without keys that iPadOS reports when a tap on the field closes its docked keyboard
+// [pt] more than the 44 pt strip without keys that iPadOS reports when a tap on the field closes the docked keyboard
 static const CGFloat DOCKED_MIN_HEIGHT = 100;
 
-// The keyboard's overlap of the window from its bottom edge in points, the animation's duration in seconds, and
-// its curve as the control points of a cubic bezier. The keyboard's own curve 7 is undocumented, and its points
-// are a commonly used fit.
+// Sends how far the keyboard covers the window from the bottom edge in points, the duration of the animation in
+// seconds, and the curve as the control points of a cubic bezier. The default curve of the keyboard (7) is
+// undocumented, and its points are a commonly used fit.
 static void sendKeyboard(NSNotification *notification) {
     UIWindow *window = glassWindow();
     if (window == nil) {
         return;
     }
     NSDictionary *info = notification.userInfo;
-    // another app's keyboard in Split View or Slide Over
+    // the keyboard belongs to another app in Split View or Slide Over
     if (![info[UIKeyboardIsLocalUserInfoKey] boolValue]) {
         return;
     }
     CGRect frame = [window convertRect:[info[UIKeyboardFrameEndUserInfoKey] CGRectValue] fromCoordinateSpace:window.screen.coordinateSpace];
-    // a rotation first reports a frame of no height while the window still has the old orientation, and the real
-    // one follows. Any other empty frame means there is no keyboard to lift above
+    // A rotation first reports a frame without a height while the window still has the old orientation. This frame is
+    // ignored because the real one follows. Any other empty frame means that there is no keyboard to lift above
     CGSize bounds = window.bounds.size;
     CGSize screen = window.screen.bounds.size;
     if (CGRectIsEmpty(frame) && (bounds.width > bounds.height) != (screen.width > screen.height)) {
         return;
     }
-    // the iPad's floating keyboard covers only part of the width and moves around, so there is nothing to lift above
+    // the floating keyboard of the iPad covers only part of the width and moves around, so nothing is lifted above it
     double overlap = CGRectGetWidth(frame) < CGRectGetWidth(window.bounds) ? 0
             : MAX(0, CGRectGetMaxY(window.bounds) - CGRectGetMinY(frame));
     double seconds = [info[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
-    // the keyboard moves when the finger that dragged it lifts
-    endKeyboardFollow();
+    // this notification also comes when the finger that dragged the keyboard lifts
+    takeKeyboardFromFinger();
     double x1 = 0.38, y1 = 0.7, x2 = 0.125, y2 = 1.0;
     switch ([info[UIKeyboardAnimationCurveUserInfoKey] integerValue]) {
         case UIViewAnimationCurveEaseInOut: x1 = 0.42; y1 = 0; x2 = 0.58; y2 = 1; break;
@@ -121,7 +121,7 @@ static void sendKeyboard(NSNotification *notification) {
     mobilefx_host_keyboard(mobile_platform_thread(), overlap, seconds, x1, y1, x2, y2);
 }
 
-// UIKit changes the safe area in the rotation's own layout pass, so glass's controller reports it
+// UIKit changes the safe area in the layout pass of a rotation, so the controller of glass reports it
 static IMP glassSafeAreaChange;
 
 static void placeFrameCounter(void);
@@ -132,7 +132,7 @@ static void safeAreaInsetsDidChange(UIViewController *controller, SEL _cmd) {
     placeFrameCounter();
 }
 
-static void watchSafeArea(void) {
+static void installSafeAreaListener(void) {
     Class controller = objc_getClass("GlassViewController");
     SEL selector = @selector(viewSafeAreaInsetsDidChange);
     Method inherited = class_getInstanceMethod(controller, selector);
@@ -145,11 +145,11 @@ static void watchSafeArea(void) {
 
 /* Rendering */
 
-// Since JDK-8377706 the renderer waits for the main thread in GlassViewGL's begin while it holds the render
-// lock. The main thread is the FX thread, which takes that lock when a shown window resizes (a ChoiceBox popup).
-// Begin runs on the renderer's thread again, as before that change, and reads the layer's bounds and scale on that
-// thread.
-// An iPad window resize (stagesToWindow) sets them on the main thread, so one frame of a resize may be stretched
+// Since JDK-8377706, begin of GlassViewGL waits for the main thread while the renderer holds the render lock. The main
+// thread is also the FX thread, which takes the render lock when a shown window resizes, e.g., a ChoiceBox popup. Both
+// threads would then wait for each other. Begin therefore runs on the renderer thread again, as before that change, and
+// reads the bounds and the scale of the layer there. An iPad window resize (resizeStagesToWindow) sets them on the main
+// thread, so one frame of a resize may be stretched
 static IMP glassBegin;
 
 static void metalBegin(UIView *view);
@@ -159,7 +159,7 @@ static void beginOnRenderer(id view, SEL _cmd) {
     metalBegin(view);
 }
 
-__attribute__((constructor)) static void beginWithoutMainThread(void) {
+__attribute__((constructor)) static void installBeginOnRenderer(void) {
     Class view = objc_getClass("GlassViewGL");
     Method begin = class_getInstanceMethod(view, @selector(begin));
     Method onMain = class_getInstanceMethod(view, @selector(_begin));
@@ -170,18 +170,19 @@ __attribute__((constructor)) static void beginWithoutMainThread(void) {
     class_replaceMethod(view, @selector(begin), (IMP) beginOnRenderer, method_getTypeEncoding(begin));
 }
 
-// Glass's display link, which pulses JavaFX once per frame of the display after the first init of GlassViewGL
+// The display link of glass, which pulses JavaFX once per frame of the display after the first init of GlassViewGL
 extern CADisplayLink *displayLink;
 
-// Called by IosFrames from quantum's timer, on any thread. Glass pulses on every frame, also with nothing to do,
-// at 60 Hz since it asks for no frame rate. Paused while quantum is idle, the link costs nothing. So while it runs
-// it asks for the screen's fastest rate and lets iOS go down to 60 Hz, as Flutter's VSyncClient does. iPhones grant
-// the fastest rate with CADisableMinimumFrameDurationOnPhone in Info.plist. It drops to 60 Hz in Low Power Mode and
-// when the phone runs hot, so it is read again each time the link starts
-void mobilefx_host_frames(int on) {
+// Called by IosVsync from the quantum timer, on any thread. The display link of glass pulses on every frame, even if
+// there is nothing to do. It is paused while quantum is idle, so it costs nothing then. Glass does not request a frame
+// rate, so the link would only run at 60 Hz. While it runs, it requests the fastest rate of the screen and lets iOS go
+// down to 60 Hz, as VSyncClient in Flutter does. iPhones only grant the fastest rate with
+// CADisableMinimumFrameDurationOnPhone in the Info.plist. The rate drops to 60 Hz in Low Power Mode and when the phone
+// runs hot, so it is read again each time the link starts
+void mobilefx_host_set_pulses_enabled(int on) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            mobilefx_host_frames(on);
+            mobilefx_host_set_pulses_enabled(on);
         });
         return;
     }
@@ -195,8 +196,8 @@ void mobilefx_host_frames(int on) {
     displayLink.paused = !on;
 }
 
-// Called by HostBridge.getFrameNanos on the FX thread, which is the main thread, during a pulse of glass's display
-// link. Returns the vsync of the frame being made, on the clock of the touch timestamps (mobilefx_host_touch)
+// Called by HostBridge.getFrameNanos on the FX thread, which is the main thread, during a pulse of the display link of
+// glass. Returns the vsync of the frame being made, on the clock of the touch timestamps (mobilefx_host_touch)
 long long mobilefx_host_frame_nanos(void) {
     if (displayLink == nil || displayLink.paused) {
         return 0;
@@ -204,8 +205,8 @@ long long mobilefx_host_frame_nanos(void) {
     return llround(displayLink.timestamp * 1e9);
 }
 
-// iOS drops the drawable of a GL layer in the background, and glass asks JavaFX for no repaint when the app comes
-// back. The window would stay white until the first touch changes the scene, so glass's delegate sends the repaint
+// iOS drops the drawable of a GL layer in the background, and glass asks JavaFX for no repaint when the app comes back.
+// The window would stay white until the first touch changes the scene, so the glass delegate sends the repaint
 static void repaintGlassViews(UIView *view) {
     static Ivar glassDelegate;
     if (glassDelegate == NULL) {
@@ -221,13 +222,13 @@ static void repaintGlassViews(UIView *view) {
 
 /* Presenting through Metal */
 
-// Frames go out through a CAMetalLayer, since glass's CAEAGLLayer held a 120 Hz screen at 80 fps under load. Prism
-// still draws with ES2, into an IOSurface texture in place of the renderbuffer of the glass framebuffer. At each
-// present the renderer puts a fence after the frame, and a serial queue waits for it and blits the surface into the
-// next drawable. The surface keeps its content, since Prism repaints only the dirty part, so the next begin waits for
-// the last blit. Each GlassViewGL (one per JavaFX window) has its own surface and layer. The layer is a sibling
-// above the view, since glass's view is a UIScrollView whose bounds move with every drag. Begin and present run on
-// the renderer's thread. MOBILEFX_EAGL=1 in the environment keeps glass's own present, for comparisons
+// Frames are presented through a CAMetalLayer, because the CAEAGLLayer of glass held a 120 Hz screen at 80 fps under
+// load. Prism still draws with ES2, but into an IOSurface texture that replaces the renderbuffer of the glass
+// framebuffer. At each present the renderer puts a fence after the frame. A serial queue waits for the fence and blits
+// the surface into the next drawable. Prism repaints only the dirty part, so the surface keeps the content and the next
+// begin waits for the last blit. Each GlassViewGL (one per JavaFX window) has a separate surface and layer. The layer
+// is a sibling above the view, because the glass view is a UIScrollView whose bounds move with every drag. Begin and
+// present run on the renderer thread. MOBILEFX_EAGL=1 in the environment keeps the present of glass, for comparisons
 static BOOL eaglOnly;
 static IMP eaglPresentRenderbuffer;
 static IMP glassLayoutSubviews;
@@ -237,7 +238,7 @@ static char surfaceKey;
 static id<MTLDevice> metalDevice;
 static id<MTLCommandQueue> metalQueue;
 static dispatch_queue_t presenter;
-static EAGLContext *presenterContext; // of Prism's sharegroup, current only inside the presenter's blocks
+static EAGLContext *presenterContext; // in the sharegroup of Prism, current only inside the blocks of the presenter
 
 @interface MobileFxSurface : NSObject
 @property (atomic, strong) CAMetalLayer *layer; // placed on the main thread
@@ -247,12 +248,12 @@ static EAGLContext *presenterContext; // of Prism's sharegroup, current only ins
 @public
     __weak UIView *view;
     dispatch_semaphore_t blitted; // taken while the renderer may draw into the surface
-    // the renderer's
+    // the fields below belong to the renderer
     int width, height;
     GLuint texture;
     IOSurfaceRef surface;
     id<MTLTexture> shared;
-    GLint renderBuffer; // glass's
+    GLint renderBuffer; // from glass
     BOOL attached, failed, asked, outstanding;
 }
 
@@ -277,12 +278,12 @@ static EAGLContext *presenterContext; // of Prism's sharegroup, current only ins
 
 @end
 
-// The renderer's surface between a begin and its present
+// The surface that the renderer draws into, set from a begin until the present of that frame
 static MobileFxSurface *drawing;
 
-// On the main thread: the layer goes where the view is, without Core Animation's implicit animation. Bounds and
-// position, since the flip makes a frame undefined
-static void followView(MobileFxSurface *target) {
+// Runs on the main thread. Moves the layer to the view without the implicit animation of Core Animation. It sets the
+// bounds and the position, because the frame of a flipped layer is undefined
+static void placeLayerOverView(MobileFxSurface *target) {
     UIView *view = target->view;
     CAMetalLayer *layer = target.layer;
     if (view == nil || layer == nil) {
@@ -303,8 +304,8 @@ static void followView(MobileFxSurface *target) {
     }
     layer.bounds = bounds;
     layer.position = view.center;
-    // a rotation animates the view, and a layer already at the end left the window's black uncovered meanwhile.
-    // The last frame stretches along instead, as the last frame did in glass's own layer
+    // A rotation animates the view. A layer that is already at the end would leave the black window uncovered in the
+    // meantime. With the same animations, the last frame gets stretched instead, as in the layer of glass
     for (NSString *key in view.layer.animationKeys) {
         CAAnimation *animation = [view.layer animationForKey:key];
         NSString *path = [animation isKindOfClass:CAPropertyAnimation.class] ? ((CAPropertyAnimation *) animation).keyPath : nil;
@@ -315,9 +316,9 @@ static void followView(MobileFxSurface *target) {
     [CATransaction commit];
 }
 
-// On the main thread: GlassViewGL.m:80 makes the first view's layer opaque in any window, a transparent stage's is
-// not, also where EAGL keeps presenting
-static void followOpacity(UIView *view) {
+// Runs on the main thread. GlassViewGL.m:80 makes the layer of the first view opaque in any window, so the layer in a
+// transparent stage is changed back here. This is also needed if EAGL keeps presenting
+static void clearOpaqueInTransparentWindow(UIView *view) {
     for (UIView *window = view.superview; window != nil; window = window.superview) {
         if ([window isKindOfClass:objc_getClass("GlassWindow")]) {
             if (!window.opaque) {
@@ -328,7 +329,7 @@ static void followOpacity(UIView *view) {
     }
 }
 
-static void placeLayer(MobileFxSurface *target) {
+static void createLayer(MobileFxSurface *target) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *view = target->view;
         if (view == nil) {
@@ -344,7 +345,7 @@ static void placeLayer(MobileFxSurface *target) {
         // GL rows run bottom up
         layer.affineTransform = CGAffineTransformMakeScale(1, -1);
         target.layer = layer;
-        followView(target);
+        placeLayerOverView(target);
     });
 }
 
@@ -352,7 +353,7 @@ static void layoutWithLayer(UIView *view, SEL _cmd) {
     ((void (*)(id, SEL)) glassLayoutSubviews)(view, _cmd);
     MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
     if (target != nil) {
-        followView(target);
+        placeLayerOverView(target);
     }
 }
 
@@ -360,11 +361,11 @@ static void movedWithLayer(UIView *view, SEL _cmd) {
     ((void (*)(id, SEL)) glassDidMoveToSuperview)(view, _cmd);
     MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
     if (target != nil) {
-        followView(target);
+        placeLayerOverView(target);
     }
 }
 
-// A surface of the renderbuffer's size, drawn into through glass's framebuffer, which is bound
+// Makes a surface with the size of the renderbuffer. Prism draws into it through the bound framebuffer of glass
 static BOOL makeSurface(MobileFxSurface *target, EAGLContext *context, int width, int height) {
 #if TARGET_OS_SIMULATOR
     if (![context respondsToSelector:
@@ -407,7 +408,7 @@ static BOOL makeSurface(MobileFxSurface *target, EAGLContext *context, int width
     return made && target->shared != nil;
 }
 
-// After glass's begin, which bound the view's framebuffer and sized its renderbuffer to the layer
+// Runs after the begin of glass, which bound the framebuffer of the view and sized the renderbuffer to the layer
 static void metalBegin(UIView *view) {
     MobileFxSurface *target = objc_getAssociatedObject(view, &surfaceKey);
     if (target == nil) {
@@ -417,7 +418,7 @@ static void metalBegin(UIView *view) {
         glGetIntegerv(GL_RENDERBUFFER_BINDING, &target->renderBuffer);
         objc_setAssociatedObject(view, &surfaceKey, target, OBJC_ASSOCIATION_RETAIN);
         dispatch_async(dispatch_get_main_queue(), ^{
-            followOpacity(view);
+            clearOpaqueInTransparentWindow(view);
         });
     }
     drawing = target;
@@ -449,9 +450,9 @@ static void metalBegin(UIView *view) {
     }
 }
 
-// The frame that finds the layer in place is copied into the surface before any present and goes out through Metal, and
-// the next frames are drawn into the surface. The EAGL layer below keeps glass's last frame, so a transparent window
-// clears it
+// The first frame after the layer is in place was drawn into the renderbuffer, so it is copied into the surface and
+// then presented through Metal. The next frames are drawn into the surface directly. The EAGL layer below keeps the
+// last frame of glass, so it is cleared for a transparent window
 static void attach(MobileFxSurface *target) {
     dispatch_semaphore_wait(target->blitted, DISPATCH_TIME_FOREVER);
     GLint active, bound;
@@ -480,8 +481,9 @@ static void attach(MobileFxSurface *target) {
     target->attached = YES;
 }
 
-// The native views' changes since the last present, in the main thread's transaction that shows the frame with their
-// holes, so a scroll does not show the edge of a hole a frame before its view moves into place
+// Runs on the main thread. Applies the changes of the native views since the last present in the same transaction that
+// shows the frame with their holes. Otherwise a scroll would show the edge of a hole one frame before the view moves
+// into place
 static void presentPlaced(id<CAMetalDrawable> drawable, id taken) {
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -512,7 +514,7 @@ static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, i
         if (layer.drawableSize.width != width || layer.drawableSize.height != height) {
             layer.drawableSize = CGSizeMake(width, height);
         }
-        // every frame while a view shows, so one without a change cannot overtake one waiting for the main thread
+        // all frames while a view shows, so a frame without a change can't overtake one that waits for the main thread
         if (layer.presentsWithTransaction != synced) {
             layer.presentsWithTransaction = synced;
         }
@@ -547,7 +549,7 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
     MobileFxSurface *target = drawing;
     drawing = nil;
     BOOL attaching = NO;
-    // under Prism's render lock, which the native views' changes are made under too
+    // under the render lock of Prism, which also guards the changes of the native views
     id taken = mobile_platform_native_view_take();
     if (target == nil || target->failed) {
         applyLater(taken);
@@ -570,10 +572,10 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
                     || !makeSurface(target, context, width, height)) {
                 target->failed = YES;
             } else {
-                placeLayer(target);
+                createLayer(target);
             }
         }
-        // glass's way until the layer is in place
+        // glass presents until the layer is in place
         if (target->failed || target.layer == nil) {
             applyLater(taken);
             return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
@@ -590,9 +592,9 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
     dispatch_async(presenter, ^{
         blit(target, fence, shared, width, height, taken, synced);
     });
-    // The simulator's copy leaves the surface empty, and a still scene draws no next frame, so the window would
-    // stay black until the first input. One more frame draws straight into the surface. It is requested after this
-    // one is out, since a repaint requested while the scene still paints got lost
+    // In the simulator the copy leaves the surface empty. A still scene draws no next frame, so the window would stay
+    // black until the first input. One more frame draws straight into the surface. It is requested after this frame is
+    // out, because a repaint that was requested while the scene was still painting got lost
     if (attaching) {
         UIView *view = target->view;
         dispatch_async(presenter, ^{
@@ -604,7 +606,7 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
     return YES;
 }
 
-__attribute__((constructor)) static void presentWithMetal(void) {
+__attribute__((constructor)) static void installMetalPresent(void) {
     const char *eagl = getenv("MOBILEFX_EAGL");
     eaglOnly = eagl != NULL && strcmp(eagl, "1") == 0;
     Class view = objc_getClass("GlassViewGL");
@@ -620,16 +622,16 @@ __attribute__((constructor)) static void presentWithMetal(void) {
     glassDidMoveToSuperview = method_getImplementation(moved);
     class_replaceMethod(view, @selector(didMoveToSuperview), (IMP) movedWithLayer, method_getTypeEncoding(moved));
     eaglPresentRenderbuffer = method_setImplementation(present, (IMP) presentThroughMetal);
-    // EAGL presents have no transaction to put them in, so their changes stay immediate
+    // EAGL presents have no transaction, so the changes are only deferred with Metal and stay immediate otherwise
     mobile_platform_native_view_defer();
 }
 
 /* Screen */
 
-// Glass takes the screen's visual bounds from UIScreen's applicationFrame. That frame's height is NaN in an app with
-// a scene, and JavaFX then moves every popup to the top edge. The window's safe area is used instead. The safe area
-// keeps popups out of the status bar and the home indicator, and inside a window that is smaller than the iPad's
-// screen
+// Glass takes the visual bounds of the screen from the applicationFrame of UIScreen. In an app with a scene the height
+// of that frame is NaN, and JavaFX then moves every popup to the top edge. The safe area of the window is used instead.
+// It keeps popups out of the status bar and the home indicator, and inside a window that is smaller than the screen of
+// the iPad
 static IMP uiApplicationFrame;
 
 static CGRect applicationFrameOrBounds(UIScreen *screen, SEL _cmd) {
@@ -641,7 +643,7 @@ static CGRect applicationFrameOrBounds(UIScreen *screen, SEL _cmd) {
     return UIEdgeInsetsInsetRect(window != nil ? window.bounds : screen.bounds, lastInsets);
 }
 
-__attribute__((constructor)) static void visualBoundsWithScene(void) {
+__attribute__((constructor)) static void installApplicationFrame(void) {
     Method frame = class_getInstanceMethod(UIScreen.class, @selector(applicationFrame));
     if (frame == NULL) {
         return;
@@ -650,13 +652,14 @@ __attribute__((constructor)) static void visualBoundsWithScene(void) {
     class_replaceMethod(UIScreen.class, @selector(applicationFrame), (IMP) applicationFrameOrBounds, method_getTypeEncoding(frame));
 }
 
-// Glass resizes a stage without an owner to the bounds of its controller's view only when the phone turns
-// (willAnimateRotationToInterfaceOrientation). A window resized by the iPad's windowed mode or Stage Manager would keep
-// the stage at its old size, clipped. Setting any bounds makes such a stage take the view's (GlassWindow setBounds)
+// Glass resizes a stage without an owner to the bounds of the controller view only when the phone turns
+// (willAnimateRotationToInterfaceOrientation). If the windowed mode of the iPad or Stage Manager resizes the window,
+// the stage would keep the old size and be clipped. Setting any bounds on such a stage makes it take the bounds of the
+// view (GlassWindow setBounds)
 static IMP glassLayout;
 static Ivar glassOwner;
 
-static void stagesToWindow(UIViewController *controller, SEL _cmd) {
+static void resizeStagesToWindow(UIViewController *controller, SEL _cmd) {
     ((void (*)(id, SEL)) glassLayout)(controller, _cmd);
     CGRect host = controller.view.bounds;
     BOOL resized = NO;
@@ -669,39 +672,39 @@ static void stagesToWindow(UIViewController *controller, SEL _cmd) {
         }
     }
     if (resized) {
-        // the visual bounds are the window's
+        // the visual bounds depend on the window
         GlassScreenDidChangeScreenParameters(jEnv);
     }
 }
 
-__attribute__((constructor)) static void stagesFollowWindow(void) {
+__attribute__((constructor)) static void installStageResize(void) {
     Method layout = class_getInstanceMethod(objc_getClass("GlassViewController"), @selector(viewDidLayoutSubviews));
     glassOwner = class_getInstanceVariable(objc_getClass("GlassWindow"), "owner");
     if (layout == NULL || glassOwner == NULL) {
         return;
     }
     glassLayout = method_getImplementation(layout);
-    class_replaceMethod(objc_getClass("GlassViewController"), @selector(viewDidLayoutSubviews), (IMP) stagesToWindow,
+    class_replaceMethod(objc_getClass("GlassViewController"), @selector(viewDidLayoutSubviews), (IMP) resizeStagesToWindow,
             method_getTypeEncoding(layout));
 }
 
 /* Status bar */
 
-// Hidden over the PhotoViewer's black, as in Photos. Glass's controller has no prefersStatusBarHidden of its own.
-// With view controller based status bars, the default, the statusBarHidden of UIApplication set by glass does nothing.
-// Main thread only
+// Hidden over the black background of the PhotoViewer, as in Photos. The controller of glass does not implement
+// prefersStatusBarHidden. Status bars are based on the view controller by default, so setting statusBarHidden of
+// UIApplication, as glass does, has no effect. Main thread only
 static BOOL statusBarHidden;
 
 static BOOL prefersStatusBarHidden(UIViewController *controller, SEL _cmd) {
     return statusBarHidden;
 }
 
-__attribute__((constructor)) static void statusBarFollowsApp(void) {
+__attribute__((constructor)) static void installStatusBarHidden(void) {
     class_replaceMethod(objc_getClass("GlassViewController"), @selector(prefersStatusBarHidden), (IMP) prefersStatusBarHidden, "B@:");
 }
 
 // Called by HostBridge.setStatusBarHidden
-void mobilefx_host_status_bar_hidden(int hidden) {
+void mobilefx_host_set_status_bar_hidden(int hidden) {
     dispatch_async(dispatch_get_main_queue(), ^{
         statusBarHidden = hidden != 0;
         [glassWindow().rootViewController setNeedsStatusBarAppearanceUpdate];
@@ -710,41 +713,42 @@ void mobilefx_host_status_bar_hidden(int hidden) {
 
 /* Focus */
 
-// Glass's main window takes the focus from its JavaFX window whenever a keyboard has gone. That also ends a popup's
-// grab, so a menu opened by a tap would close again once the keyboard of the previously focused text field was down.
-// The focus stays where JavaFX has it, and the editor follows the scene's focus owner
-static void keyboardGone(id window, SEL _cmd, NSNotification *notification) {
+// The main window of glass removes the focus from the JavaFX window whenever a keyboard has closed. This also ends the
+// grab of a popup, so a menu that was opened by a tap would close again once the keyboard of the previously focused
+// text field is gone. With this empty method the focus stays where JavaFX has it, and the editor follows the focus
+// owner of the scene
+static void ignoreKeyboardDidHide(id window, SEL _cmd, NSNotification *notification) {
 }
 
-__attribute__((constructor)) static void focusWithoutKeyboard(void) {
+__attribute__((constructor)) static void installKeyboardDidHide(void) {
     Class window = objc_getClass("GlassMainWindow");
     SEL selector = @selector(keyboardDidHide:);
     Method hidden = class_getInstanceMethod(window, selector);
     if (hidden == NULL) {
         return;
     }
-    class_replaceMethod(window, selector, (IMP) keyboardGone, method_getTypeEncoding(hidden));
+    class_replaceMethod(window, selector, (IMP) ignoreKeyboardDidHide, method_getTypeEncoding(hidden));
 }
 
 /* Opened files */
 
-// Glass makes itself the app delegate. Without this method a second open of a running app (iOS 27 simulator) ends it
-// with "Application has LSSupportsOpeningDocumentsInPlace key, but doesn't implement application:openURL:options: on
-// delegate"
-static BOOL openedByScene(id delegate, SEL _cmd, UIApplication *application, NSURL *url, NSDictionary *options) {
+// Glass makes itself the app delegate. Without this method, a second open in a running app (iOS 27 simulator) ends the
+// app with "Application has LSSupportsOpeningDocumentsInPlace key, but doesn't implement application:openURL:options:
+// on delegate"
+static BOOL ignoreOpenUrl(id delegate, SEL _cmd, UIApplication *application, NSURL *url, NSDictionary *options) {
     return YES;
 }
 
-__attribute__((constructor)) static void openUrlWithScene(void) {
-    class_addMethod(objc_getClass("GlassApplication"), @selector(application:openURL:options:), (IMP) openedByScene, "B@:@@@");
+__attribute__((constructor)) static void installOpenUrl(void) {
+    class_addMethod(objc_getClass("GlassApplication"), @selector(application:openURL:options:), (IMP) ignoreOpenUrl, "B@:@@@");
 }
 
 /* Remote notifications */
 
-// Glass makes itself the app delegate, so after the JavaFX launch UIKit hands the remote notifications to glass,
-// which drops them and MobilePush.register never completes. These methods are added only in an image with
-// MobilePush, since UIKit warns at every launch about a missing remote-notification background mode in a delegate
-// with these methods
+// Glass makes itself the app delegate, so UIKit sends the remote notifications to glass after the JavaFX launch. Glass
+// drops them, and MobilePush.register would never complete. These methods are only added in an image with MobilePush,
+// because UIKit warns at every launch if a delegate has them and the background mode for remote notifications is
+// missing
 static void registeredForRemoteNotifications(id delegate, SEL _cmd, UIApplication *application, NSData *deviceToken) {
     mobile_platform_did_register_for_remote_notifications(deviceToken);
 }
@@ -760,7 +764,7 @@ static void receivedRemoteNotification(id delegate, SEL _cmd, UIApplication *app
     completionHandler(UIBackgroundFetchResultNoData);
 }
 
-__attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
+__attribute__((constructor)) static void installRemoteNotifications(void) {
     if (!mobile_platform_handles_remote_notifications()) {
         return;
     }
@@ -781,26 +785,26 @@ __attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
 #define TOUCH_LIFT 2
 #define TOUCH_CANCEL 3
 
-// Sees the touches of glass's window before its views do and leaves them as they are. It never recognizes, so
-// it cancels and delays nothing, and no other recognizer ends it. It follows the first finger down on one of
-// glass's views, which glass turns into the mouse, with every sample that UIKit coalesced into one move while the
-// main thread was busy.
-@interface MobileFxTouches : UIGestureRecognizer
+// Observes the touches of the glass window before the views get them, and leaves them as they are. It never recognizes
+// a gesture, so it does not cancel or delay anything, and no other recognizer ends it. It follows the first finger that
+// goes down on a glass view, which glass turns into the mouse. It reports every sample, including the ones that UIKit
+// coalesced into one move while the main thread was busy.
+@interface MobileFxTouchRecognizer : UIGestureRecognizer
 - (UIScrollView *)fingerView;
 @end
 
-@implementation MobileFxTouches {
+@implementation MobileFxTouchRecognizer {
     __weak UITouch *finger;
 }
 
-// The time is on the clock of NSProcessInfo's systemUptime. The position is in the points of the view that glass
-// reads it in, which are the px of the JavaFX scene
+// The time is on the clock of the systemUptime of NSProcessInfo. The position is in the points of the view in which
+// glass reads the touch. These points are the px of the JavaFX scene
 - (void)send:(int)phase sample:(UITouch *)sample of:(UITouch *)touch {
     CGPoint place = [sample preciseLocationInView:touch.view.superview];
     mobilefx_host_touch(mobile_platform_thread(), phase, llround(sample.timestamp * 1e9), place.x, place.y);
 }
 
-// glass's view under the finger, nil while it is not down
+// the glass view under the finger, nil while the finger is not down
 - (UIScrollView *)fingerView {
     UITouch *touch = finger;
     return touch == nil || touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled ? nil : (UIScrollView *) touch.view;
@@ -816,8 +820,8 @@ __attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
     for (UITouch *touch in touches) {
         if ([touch.view isKindOfClass:glassView]) {
             finger = touch;
-            // until a drag that starts with this touch hands the keyboard over (mobilefx_host_keyboard_follows_finger)
-            stopFollowingFinger();
+            // off until a drag with this touch starts to move the keyboard (mobilefx_host_hand_keyboard_to_finger)
+            pauseKeyboardFrames();
             ((UIScrollView *) touch.view).keyboardDismissMode = UIScrollViewKeyboardDismissModeNone;
             [self send:TOUCH_PRESS sample:touch of:touch];
             return;
@@ -840,7 +844,7 @@ __attribute__((constructor)) static void remoteNotificationsThroughGlass(void) {
     }
 }
 
-// whether a finger other than the ending ones is still down on the window. UIKit's pan continues with it
+// Whether another finger is still down on the window. The pan of UIKit then continues with that finger
 static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *ending) {
     for (UITouch *touch in [event touchesForWindow:window]) {
         if (![ending containsObject:touch] && touch.phase != UITouchPhaseEnded && touch.phase != UITouchPhaseCancelled) {
@@ -850,19 +854,19 @@ static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *endi
     return NO;
 }
 
-// Glass releases the mouse for a canceled touch as well, so the cancel goes as a separate phase. The keyboard frames
-// continue while the UIKit pan still has a finger to move the keyboard with
+// Glass releases the mouse for a canceled touch as well, so the cancel is sent as a separate phase. The keyboard frames
+// continue while the UIKit pan still has a finger that can move the keyboard
 - (void)end:(int)phase touches:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = finger;
     if (touch == nil || ![touches containsObject:touch]) {
         if (touch == nil && !fingersLeft(event, (UIWindow *) self.view, touches)) {
-            stopFollowingFinger();
+            pauseKeyboardFrames();
         }
         return;
     }
     finger = nil;
     if (!fingersLeft(event, (UIWindow *) self.view, touches)) {
-        stopFollowingFinger();
+        pauseKeyboardFrames();
     }
     [self send:phase sample:touch of:touch];
 }
@@ -885,15 +889,15 @@ static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *endi
 
 @end
 
-static MobileFxTouches *touchWatcher;
+static MobileFxTouchRecognizer *touchWatcher;
 
 // Glass creates its window when the first stage shows. That may be after the image asked for the reports
-static void watchTouches(UIWindow *window) {
+static void installTouchRecognizer(UIWindow *window) {
     if (![window isKindOfClass:objc_getClass("GlassMainWindow")] || touchWatcher.view == window) {
         return;
     }
     if (touchWatcher == nil) {
-        touchWatcher = [[MobileFxTouches alloc] initWithTarget:nil action:NULL];
+        touchWatcher = [[MobileFxTouchRecognizer alloc] initWithTarget:nil action:NULL];
         touchWatcher.cancelsTouchesInView = NO;
         touchWatcher.delaysTouchesBegan = NO;
         touchWatcher.delaysTouchesEnded = NO;
@@ -903,30 +907,31 @@ static void watchTouches(UIWindow *window) {
 
 /* The keyboard that follows the finger */
 
-// UIKit moves the keyboard with a finger that drags a scroll view with keyboardDismissMode interactive into it. At
-// the lift it puts the keyboard down or back up with a notification. Glass's views are scroll views whose pan cancels
-// no touch, so JavaFX keeps getting the touch. UIKit reads the mode on every move of its pan. Each touch starts with
-// none, and the image hands the keyboard over at the start of a drag. No notification comes while the finger moves
-// the keyboard, so its layout guide is read every frame until the lift.
-@interface MobileFxKeyboardFrames : NSObject
+// UIKit moves the keyboard when a finger drags a scroll view with keyboardDismissMode interactive into it. When the
+// finger lifts, UIKit closes or reopens the keyboard and sends a notification. The glass views are scroll views whose
+// pan does not cancel touches, so JavaFX keeps getting the touch. UIKit reads the mode on every move of the pan. Each
+// touch starts with the mode none, and the image turns on the interactive mode when a drag starts. There is no
+// notification while the finger moves the keyboard, so the keyboard layout guide is read on every frame until the
+// finger lifts.
+@interface MobileFxKeyboardFrameTarget : NSObject
 @end
 
 static CADisplayLink *keyboardFrames;
 static double keyboardFollowed;
 
-// The guide's overlap of the window from its bottom edge in points, as in sendKeyboard
+// How far the keyboard layout guide covers the window from the bottom edge in points, measured as in sendKeyboard
 static double keyboardGuideOverlap(UIWindow *window) {
     UIView *root = window.rootViewController.view;
     CGRect guide = [root convertRect:root.keyboardLayoutGuide.layoutFrame toView:window];
     return CGRectGetWidth(guide) < CGRectGetWidth(window.bounds) ? 0 : MAX(0, CGRectGetMaxY(window.bounds) - CGRectGetMinY(guide));
 }
 
-@implementation MobileFxKeyboardFrames
+@implementation MobileFxKeyboardFrameTarget
 
 - (void)frame:(CADisplayLink *)link {
     UIWindow *window = glassWindow();
     if (window.rootViewController.view == nil) {
-        stopFollowingFinger();
+        pauseKeyboardFrames();
         return;
     }
     double overlap = keyboardGuideOverlap(window);
@@ -938,23 +943,25 @@ static double keyboardGuideOverlap(UIWindow *window) {
 
 @end
 
-static void stopFollowingFinger(void) {
+static void pauseKeyboardFrames(void) {
     keyboardFrames.paused = YES;
 }
 
-// glass's view that the last drag handed the keyboard to
+// the glass view of the last drag that moved the keyboard
 static __weak UIScrollView *keyboardFollowView;
 
-// No pan moves the keyboard after its notification, also not the pan of a further finger or one without a touch
-static void endKeyboardFollow(void) {
-    stopFollowingFinger();
+// Stops every pan from moving the keyboard after the notification, including the pan of another finger or one without a
+// touch
+static void takeKeyboardFromFinger(void) {
+    pauseKeyboardFrames();
     keyboardFollowView.keyboardDismissMode = UIScrollViewKeyboardDismissModeNone;
     keyboardFollowView = nil;
 }
 
-// Called by Scrolling on the FX thread, which is the main thread, when a drag starts with the keyboard up in a
-// container with KeyboardDismissMode INTERACTIVE. Returns 0 when there is no finger on glass's view to follow
-int mobilefx_host_keyboard_follows_finger(void) {
+// Called by HostBridge.handKeyboardToFinger on the FX thread, which is the main thread, when a drag starts with the
+// keyboard up in a container with KeyboardDismissMode.INTERACTIVE. Returns 0 when there is no finger on a glass view to
+// follow
+int mobilefx_host_hand_keyboard_to_finger(void) {
     UIScrollView *view = [touchWatcher fingerView];
     UIWindow *window = glassWindow();
     UIView *root = window.rootViewController.view;
@@ -962,15 +969,15 @@ int mobilefx_host_keyboard_follows_finger(void) {
         return 0;
     }
     if (@available(iOS 17.0, *)) {
-        // down to the window's edge, not the home indicator's top
+        // measures down to the edge of the window, not to the top of the home indicator
         root.keyboardLayoutGuide.usesBottomSafeArea = NO;
     }
     view.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
     keyboardFollowView = view;
     keyboardFollowed = keyboardGuideOverlap(window);
     if (keyboardFrames == nil) {
-        // the link keeps its target
-        keyboardFrames = [CADisplayLink displayLinkWithTarget:[[MobileFxKeyboardFrames alloc] init] selector:@selector(frame:)];
+        // the link retains the target
+        keyboardFrames = [CADisplayLink displayLinkWithTarget:[[MobileFxKeyboardFrameTarget alloc] init] selector:@selector(frame:)];
         float fastest = (window.windowScene.screen ?: UIScreen.mainScreen).maximumFramesPerSecond;
         keyboardFrames.preferredFrameRateRange = CAFrameRateRangeMake(MAX(fastest / 2, 60), fastest, fastest);
         [keyboardFrames addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
@@ -981,14 +988,15 @@ int mobilefx_host_keyboard_follows_finger(void) {
 
 /* Scroll to top */
 
-// UIKit scrolls to the top on a tap on the status bar only when exactly one scroll view on screen has scrollsToTop,
-// and asks its delegate only while its content is not at the top (UIScrollView.scrollsToTop). Glass's views are
-// scroll views and turn it off. A scroll view of no height at the top of glass's window, with an offset it never
-// leaves, asks the shell instead and stays where it is, as Flutter's FlutterViewController does
-@interface MobileFxStatusBarTaps : NSObject <UIScrollViewDelegate>
+// UIKit scrolls to the top after a tap on the status bar only if exactly one scroll view on the screen has
+// scrollsToTop. It asks the delegate only if the content is not at the top (UIScrollView.scrollsToTop). The glass views
+// are scroll views, so scrollsToTop is turned off for them. Instead, there is a scroll view without a height at the top
+// of the glass window. It has a fixed offset, forwards the tap to the shell, and never scrolls, as
+// FlutterViewController does in Flutter
+@interface MobileFxStatusBarDelegate : NSObject <UIScrollViewDelegate>
 @end
 
-@implementation MobileFxStatusBarTaps
+@implementation MobileFxStatusBarDelegate
 
 - (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
     mobilefx_host_scroll_to_top(mobile_platform_thread());
@@ -1004,7 +1012,7 @@ static void movedWithoutScrollToTop(UIScrollView *view, SEL _cmd) {
     view.scrollsToTop = NO;
 }
 
-__attribute__((constructor)) static void glassViewsLeaveScrollToTop(void) {
+__attribute__((constructor)) static void disableScrollToTopOfGlassViews(void) {
     Class view = objc_getClass("GlassViewGL");
     Method moved = class_getInstanceMethod(view, @selector(didMoveToWindow));
     if (view == nil || moved == NULL) {
@@ -1015,14 +1023,14 @@ __attribute__((constructor)) static void glassViewsLeaveScrollToTop(void) {
 }
 
 static UIScrollView *statusBarTaps;
-static MobileFxStatusBarTaps *statusBarDelegate; // the scroll view's delegate is weak
+static MobileFxStatusBarDelegate *statusBarDelegate; // kept here, because the scroll view only holds its delegate weakly
 
-static void watchStatusBar(UIWindow *window) {
+static void installStatusBarTaps(UIWindow *window) {
     if (![window isKindOfClass:objc_getClass("GlassMainWindow")] || statusBarTaps.window == window) {
         return;
     }
     if (statusBarTaps == nil) {
-        statusBarDelegate = [[MobileFxStatusBarTaps alloc] init];
+        statusBarDelegate = [[MobileFxStatusBarDelegate alloc] init];
         statusBarTaps = [[UIScrollView alloc] init];
         statusBarTaps.autoresizingMask = UIViewAutoresizingFlexibleWidth;
         statusBarTaps.contentSize = CGSizeMake(2, 2);
@@ -1033,12 +1041,12 @@ static void watchStatusBar(UIWindow *window) {
     [window addSubview:statusBarTaps];
 }
 
-// The parent of the native views, the size of the window. A touch between them passes through to the views below, as
-// if they were the window's own
-@interface MobileFxNativeViewsView : UIView
+// The parent of the native views, which has the size of the window. A touch between the native views passes through to
+// the views below, as if the native views were added to the window directly
+@interface MobileFxNativeViewParent : UIView
 @end
 
-@implementation MobileFxNativeViewsView
+@implementation MobileFxNativeViewParent
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
@@ -1047,23 +1055,23 @@ static void watchStatusBar(UIWindow *window) {
 
 @end
 
-// The view controller of the parent of the native views. WebKit presents its file picker menu, the picker, and
-// fullscreen video from the view controller above the web view, and does nothing without one. This controller is not
-// a child of the root, since UIKit throws when a child's view is not inside its parent's, and glass takes every view
-// inside the root's view for a stage (GlassViewController.m:55). This controller's view has the edge swipe for the
-// touches of the native views, as a navigation controller's view has UIKit's. Touches of glass's views are not in
-// that view and swipe in JavaFX
+// The view controller for the parent of the native views. WebKit presents the menu of the file picker, the picker, and
+// fullscreen video from the view controller above the web view, and does nothing without one. This controller is not a
+// child of the root controller for two reasons. UIKit throws if the view of a child is not inside the view of the
+// parent, and glass treats every view inside the root view as a stage (GlassViewController.m:55). The view of this
+// controller has the edge swipe for touches on native views, similar to the view of a navigation controller in UIKit.
+// Touches on glass views do not go through this view, so JavaFX handles their swipes
 @interface MobileFxNativeViewsController : UIViewController <UIGestureRecognizerDelegate>
 @end
 
 static __weak UIView *nativeViewsHost;
 
 @implementation MobileFxNativeViewsController {
-    CGPoint edgeStart; // in the host's points, where the finger of the edge swipe went down
+    CGPoint edgeStart; // in the points of the host view, where the finger of the edge swipe went down
 }
 
 - (void)loadView {
-    UIView *view = [[MobileFxNativeViewsView alloc] init];
+    UIView *view = [[MobileFxNativeViewParent alloc] init];
     view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     view.backgroundColor = UIColor.clearColor;
     self.view = view;
@@ -1101,8 +1109,8 @@ static __weak UIView *nativeViewsHost;
     return YES;
 }
 
-// A finger that moves up or down at least as far as across belongs to the native view, as in the shell's swipe with
-// the JavaFX mouse. A fast fling begins before the finger has moved
+// A finger that moves up or down at least as far as across belongs to the native view. The swipe of the shell with the
+// JavaFX mouse has the same rule. A fast fling begins before the finger has moved, so no movement counts as a swipe
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
     CGPoint finger = [recognizer locationInView:nativeViewsHost];
     double across = finger.x - edgeStart.x;
@@ -1113,7 +1121,8 @@ static __weak UIView *nativeViewsHost;
     return mobilefx_host_edge_swipe_may_start(mobile_platform_thread(), edgeStart.x, edgeStart.y) != 0;
 }
 
-// The scroll views and pans of the native views wait for the edge swipe, which fails at once away from the edge
+// The scroll views and pans of the native views wait for the edge swipe, which fails immediately if the finger is not
+// at the edge
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
         shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
     return [other isKindOfClass:UIPanGestureRecognizer.class];
@@ -1123,8 +1132,8 @@ static __weak UIView *nativeViewsHost;
 
 static MobileFxNativeViewsController *nativeViewsController;
 
-// Native views go below glass's host view and show through the holes of the transparent stage
-static void placeNativeViews(UIWindow *window) {
+// Native views go below the host view of glass and show through the holes of the transparent stage
+static void installNativeViewParent(UIWindow *window) {
     UIView *host = window.rootViewController.view;
     if (host == nil || host == nativeViewsHost || ![host isKindOfClass:objc_getClass("GlassMainView")]) {
         return;
@@ -1138,7 +1147,7 @@ static void placeNativeViews(UIWindow *window) {
         }
         MobileFxNativeViewsController *controller = nativeViewsController;
         if (glassHost.superview != nil && controller.view.superview != glassHost.superview) {
-            // at the window's origin, so the frames of the native views stay in window points
+            // at the origin of the window, so the frames of the native views stay in window points
             controller.view.frame = glassHost.superview.bounds;
             [glassHost.superview insertSubview:controller.view belowSubview:glassHost];
         }
@@ -1161,13 +1170,13 @@ static UIView *gestureView(UIView *host, UIEvent *event) {
 }
 
 static IMP glassHostHitTest;
-// The view that the first finger of the latest touch event went to, nil for glass. The fingers that go down with it
-// go there too. A query without an event is picked anew
+// The view that the first finger of the latest touch event went to, nil for glass. Other fingers that go down in the
+// same event go there too. A query without an event picks the view again
 static __weak UIView *pickedView;
 static NSTimeInterval pickedTime = -1;
 
 // The first finger of a gesture goes to the native view whose hole JavaFX picks at its position. Fingers that join
-// later go to the same view. The point is in the host's points, which are the scene px of the screen
+// later go to the same view. The point is in the points of the host view, which are the scene px of the screen
 static UIView *hitTestWithNativeViews(UIView *host, SEL _cmd, CGPoint point, UIEvent *event) {
     UIView *hit = ((UIView *(*)(id, SEL, CGPoint, UIEvent *)) glassHostHitTest)(host, _cmd, point, event);
     if (hit == nil || event.type != UIEventTypeTouches || !mobile_platform_native_view_any_shown()) {
@@ -1186,7 +1195,7 @@ static UIView *hitTestWithNativeViews(UIView *host, SEL _cmd, CGPoint point, UIE
     return pickedView ?: hit;
 }
 
-__attribute__((constructor)) static void glassHostLetsNativeViewsHitTest(void) {
+__attribute__((constructor)) static void installNativeViewHitTest(void) {
     Class host = objc_getClass("GlassMainView");
     Method hitTest = class_getInstanceMethod(host, @selector(hitTest:withEvent:));
     if (host == nil || hitTest == NULL) {
@@ -1205,7 +1214,7 @@ void mobilefx_host_observe(void) {
         });
         return;
     }
-    // also when it hides, its end frame is then below the window
+    // also sent when the keyboard hides, with an end frame below the window
     [NSNotificationCenter.defaultCenter addObserverForName:UIKeyboardWillChangeFrameNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
         CGRect end = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
@@ -1219,19 +1228,19 @@ void mobilefx_host_observe(void) {
     for (NSNotificationName shown in @[UIWindowDidBecomeVisibleNotification, UIWindowDidBecomeKeyNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
-            watchTouches(notification.object);
-            watchStatusBar(notification.object);
-            placeNativeViews(notification.object);
+            installTouchRecognizer(notification.object);
+            installStatusBarTaps(notification.object);
+            installNativeViewParent(notification.object);
         }];
     }
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
         repaintGlassViews(glassWindow());
     }];
-    watchTouches(glassWindow());
-    watchStatusBar(glassWindow());
-    placeNativeViews(glassWindow());
-    watchSafeArea();
+    installTouchRecognizer(glassWindow());
+    installStatusBarTaps(glassWindow());
+    installNativeViewParent(glassWindow());
+    installSafeAreaListener();
     sendSafeArea(YES);
 }
 
@@ -1316,9 +1325,10 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 }
 @end
 
-// The editor for the software keyboard: the text, selection, and marked text of the node focused in JavaFX, as
-// sent by TextInput. UIKit edits it with its corrections, predictions, and compositions, and every resulting state
-// goes back to the image. It takes the node's frame and draws nothing. JavaFX draws the text.
+// The editor for the software keyboard. It has the text, selection, and marked text of the node that is focused in
+// JavaFX, as sent by TextInput. UIKit edits them with corrections, predictions, and compositions, and every resulting
+// state is sent back to the image. The editor has the frame of the node but draws nothing, because JavaFX draws the
+// text.
 @interface MobileFxTextInput : UIView <UITextInput>
 @property (nonatomic) int kind;
 @property (nonatomic) int returnKey;
@@ -1327,12 +1337,12 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 @property (nonatomic) int contentType;
 @property (nonatomic) int accessory; // 1 for the bar with Done over the keyboard
 @property (nonatomic) int multiLine; // 1 for a TextArea, whose default return key is a new line
-@property (nonatomic) int version; // of the node's state from the image that the edits are based on
+@property (nonatomic) int version; // the version of the node state that the edits are based on
 @property (nonatomic) BOOL secured; // a secure field used this responder
-@property (nonatomic) int readerIdent; // of the screen reader's element of the field it stands in for, 0 for none
-- (void)take:(NSString *)state selection:(NSRange)selection;
-- (MobileFxTextInput *)freshened;
-- (void)place;
+@property (nonatomic) int readerIdent; // the id of the screen reader element that the editor replaces, 0 for none
+- (void)setText:(NSString *)state selection:(NSRange)selection;
+- (MobileFxTextInput *)replaceWithNewEditor;
+- (void)moveOverNode;
 @end
 
 @implementation MobileFxTextInput {
@@ -1363,7 +1373,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
         return nil;
     }
     if (bar == nil) {
-        // UIKit stretches an accessory to the keyboard's width
+        // UIKit stretches the accessory to the width of the keyboard
         bar = [[UIToolbar alloc] initWithFrame:CGRectZero];
         UIBarButtonItem *done = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
                                                                               target:self action:@selector(done:)];
@@ -1373,13 +1383,13 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     return bar;
 }
 
-// The keyboard goes, the focus stays in JavaFX and a tap on the node brings the keyboard back
+// Closes the keyboard. The focus stays in JavaFX, and a tap on the node opens the keyboard again
 - (void)done:(UIBarButtonItem *)item {
     [self resignFirstResponder];
 }
 
-// What the node has now, where nothing is marked
-- (void)take:(NSString *)state selection:(NSRange)selection {
+// Takes the current state of the node, which has no marked text
+- (void)setText:(NSString *)state selection:(NSRange)selection {
     BOOL kept = [state isEqualToString:text] && marked.location == NSNotFound;
     if (kept) {
         [self.inputDelegate selectionWillChange:self];
@@ -1394,9 +1404,9 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     [self.inputDelegate textDidChange:self];
 }
 
-// AutoFill keeps offering passwords on a responder used by a secure field (the keyboard then tries to present
-// UIKeyboardHiddenViewController_Autofill over every plain field). A fresh editor with the same state starts over
-- (MobileFxTextInput *)freshened {
+// AutoFill keeps offering passwords on a responder that was used by a secure field. The keyboard then tries to present
+// UIKeyboardHiddenViewController_Autofill over every plain field. A new editor with the same state avoids this
+- (MobileFxTextInput *)replaceWithNewEditor {
     MobileFxTextInput *fresh = [[MobileFxTextInput alloc] init];
     [fresh->text setString:text];
     fresh->selected = selected;
@@ -1419,7 +1429,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     free(chars);
 }
 
-// Over the marked text if there is some, as typing does, or else over the selection
+// Replaces the range, puts the caret after the new text, and clears the marked text
 - (void)replace:(NSRange)range with:(NSString *)replacement {
     [text replaceCharactersInRange:range withString:replacement];
     selected = NSMakeRange(range.location + replacement.length, 0);
@@ -1437,10 +1447,10 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     return text.length > 0;
 }
 
-// A new line goes to JavaFX as the Enter key, which fires a text field's action. Return on a single-line node, or Done
-// on a multi-line one, then puts the keyboard down, and the focus stays. A multi-line node keeps the keyboard for Go,
-// Search, and Send, as with Compose's default keyboard actions. After Next the image moves the focus with the keyboard
-// up
+// A new line goes to JavaFX as the Enter key, which fires the action of a text field. Return on a single-line node and
+// Done on a multi-line node then close the keyboard, but the focus stays. A multi-line node keeps the keyboard for Go,
+// Search, and Send, like the default keyboard actions in Compose. After Next the image moves the focus and the keyboard
+// stays up
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
         mobilefx_host_text_key(mobile_platform_thread(), KEY_ENTER);
@@ -1454,8 +1464,8 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 }
 
 // A hardware Shift+Return in a multi-line node with an action key inserts a new line and keeps the keyboard. A plain
-// Return goes to insertText. Elsewhere and over marked text Shift+Return is left to the keyboard, which commits a
-// composition
+// Return goes to insertText. For other nodes and while text is marked, Shift+Return is left to the keyboard, which
+// commits a composition
 - (NSArray<UIKeyCommand *> *)keyCommands {
     if (!self.multiLine || self.returnKey == RETURN_DEFAULT || marked.location != NSNotFound) {
         return @[];
@@ -1551,7 +1561,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     return index < 0 || index > (NSInteger) text.length ? nil : [MobileFxTextPosition at:index];
 }
 
-// One line as far as the keyboard is concerned, up is back and down is forward
+// The keyboard sees a single line, so up is back and down is forward
 - (UITextPosition *)positionFromPosition:(UITextPosition *)position inDirection:(UITextLayoutDirection)direction offset:(NSInteger)offset {
     BOOL back = direction == UITextLayoutDirectionLeft || direction == UITextLayoutDirectionUp;
     return [self positionFromPosition:position offset:back ? -offset : offset];
@@ -1600,8 +1610,8 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     return [self convertRect:CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]) fromView:nil];
 }
 
-// Over the node, where iPadOS points the floating number pad
-- (void)place {
+// Moves the editor over the node, because iPadOS points the floating number pad at it
+- (void)moveOverNode {
     double bounds[4] = {0, 0, 0, 0};
     mobilefx_host_text_node_bounds(mobile_platform_thread(), bounds);
     CGRect node = CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]);
@@ -1644,7 +1654,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 - (UIKeyboardType)keyboardType {
     switch (self.kind) {
         case TEXT_NUMBER: return UIKeyboardTypeNumberPad;
-        // the iPad's number pad floats without the bar that offers the code from a message
+        // the number pad of the iPad floats without the bar that offers the code from a message
         case TEXT_ONE_TIME_CODE: return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
                 ? UIKeyboardTypeDefault : UIKeyboardTypeNumberPad;
         case TEXT_DECIMAL: return UIKeyboardTypeDecimalPad;
@@ -1694,7 +1704,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     }
 }
 
-// What the system fills in from the user's passwords, contact card and messages
+// What the system fills in from the passwords, contact card, and messages of the user
 - (UITextContentType)textContentType {
     switch (self.contentType) {
         case CONTENT_USERNAME: return UITextContentTypeUsername;
@@ -1718,7 +1728,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
     return self.kind == TEXT_TEXT && self.autocorrect ? UITextInlinePredictionTypeYes : UITextInlinePredictionTypeNo;
 }
 
-// The Writing Tools panel only, its result replaces the selection as plain text
+// Allows only the Writing Tools panel. The result replaces the selection as plain text
 - (UIWritingToolsBehavior)writingToolsBehavior API_AVAILABLE(ios(18.0)) {
     return self.kind == TEXT_TEXT ? UIWritingToolsBehaviorLimited : UIWritingToolsBehaviorNone;
 }
@@ -1731,7 +1741,7 @@ void mobilefx_host_text_node_bounds(void *thread, double *bounds);
 
 static MobileFxTextInput *textInput;
 
-static BOOL neverFirstResponder(id window, SEL _cmd) {
+static BOOL refuseFirstResponder(id window, SEL _cmd) {
     return NO;
 }
 
@@ -1744,7 +1754,7 @@ static MobileFxTextInput *editor(void) {
         SEL selector = @selector(canBecomeFirstResponder);
         Method inherited = class_getInstanceMethod(glass, selector);
         if (inherited != NULL) {
-            class_replaceMethod(glass, selector, (IMP) neverFirstResponder, method_getTypeEncoding(inherited));
+            class_replaceMethod(glass, selector, (IMP) refuseFirstResponder, method_getTypeEncoding(inherited));
         }
     }
     UIWindow *window = glassWindow();
@@ -1754,17 +1764,18 @@ static MobileFxTextInput *editor(void) {
     return textInput;
 }
 
-// Called by TextInput on the FX thread, which is the main thread where the keyboard's calls arrive
+// Called by TextInput on the FX thread. This is the main thread, where the calls of the keyboard also arrive
 void mobilefx_host_text_state(int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
     MobileFxTextInput *input = editor();
     input.version = version;
     NSString *state = [NSString stringWithCharacters:chars length:length];
     NSUInteger from = MIN(selectionStart, length);
-    [input take:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
-    [input place];
+    [input setText:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
+    [input moveOverNode];
 }
 
-// The default return key of a multi-line node is UIKit's new line already
+// Called by TextInput on the FX thread. The keyboard does not reload if only multiLine changes, because the look of the
+// return key does not depend on it.
 void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     MobileFxTextInput *input = editor();
     if (kind == TEXT_NONE) {
@@ -1776,7 +1787,7 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
     if (kind == TEXT_PASSWORD || contentType == CONTENT_PASSWORD || contentType == CONTENT_NEW_PASSWORD) {
         input.secured = YES;
     } else if (input.secured) {
-        textInput = [input freshened];
+        textInput = [input replaceWithNewEditor];
         input = editor();
     }
     BOOL sameKeyboard = input.kind == kind && input.returnKey == returnKey && input.autocorrect == autocorrect
@@ -1788,7 +1799,7 @@ void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capi
     input.contentType = contentType;
     input.accessory = accessory;
     input.multiLine = multiLine;
-    [input place];
+    [input moveOverNode];
     if (!input.isFirstResponder) {
         [input becomeFirstResponder];
     } else if (!sameKeyboard) {
@@ -1804,13 +1815,13 @@ void mobilefx_host_text_show(void) {
     if (pad && textInput.isFirstResponder && !keyboardDocked && UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
         keyboardReshown = YES;
         [textInput resignFirstResponder];
-        [textInput place];
+        [textInput moveOverNode];
         [textInput becomeFirstResponder];
         keyboardReshown = NO;
         return;
     }
     if (textInput != nil && textInput.kind != TEXT_NONE && !textInput.isFirstResponder) {
-        [textInput place];
+        [textInput moveOverNode];
         [textInput becomeFirstResponder];
     }
 }
@@ -1837,8 +1848,8 @@ enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_
 #define ACTION_DECREMENT 2
 #define ACTION_ESCAPE 5
 
-// UIKit's own traits that are not public. UISwitch's makes VoiceOver speak a switch with the value 1 or 0 as on or
-// off. UITextField's mark text entry and editing
+// Traits of UIKit that are not public. The trait of UISwitch makes VoiceOver read the values 1 and 0 of a switch as on
+// and off. The traits of UITextField mark text entry and editing
 static const UIAccessibilityTraits switchTrait = (UIAccessibilityTraits) 1 << 53;
 static const UIAccessibilityTraits textEntryTrait = (UIAccessibilityTraits) 1 << 18;
 static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 21;
@@ -1863,8 +1874,8 @@ static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 2
     mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_DECREMENT);
 }
 
-// the two-finger scrub, which closes the top menu, popover, or sheet, or goes back a page, as UIKit dismisses a
-// presented view controller or pops a pushed one
+// The two-finger scrub. It closes the top menu, popover, or sheet, or goes back one page, similar to how UIKit
+// dismisses a presented view controller or pops a pushed one
 - (BOOL)accessibilityPerformEscape {
     mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_ESCAPE);
     return YES;
@@ -1875,9 +1886,9 @@ static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 2
 static NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *readerElements;
 static MobileFxReaderElement *editedField; // the focused text field of the last tree, nil for none
 
-// While the keyboard's editor is the first responder it replaces the element of the focused text field, since a
-// UITextField is both. XCUITest types into the element with the keyboard focus, and VoiceOver stays on the field
-// being edited. The object that took the field's place, nil for no change
+// While the editor is the first responder, it replaces the element of the focused text field, because a UITextField is
+// both the responder and the element. XCUITest types into the element with the keyboard focus, and VoiceOver stays on
+// the field that is being edited. Returns the object that took the place of the field, nil for no change
 static id placeEditor(void) {
     NSArray *shown = glassWindow().accessibilityElements;
     if (editedField == nil || shown == nil) {
@@ -1912,26 +1923,26 @@ static id placeEditor(void) {
     return moved ? place : nil;
 }
 
-static void editorMoved(void) {
+static void updateEditorElement(void) {
     id placed = placeEditor();
     if (placed != nil) {
         UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, placed);
     }
 }
 
-// The editor as the element of the field it replaces. While the keyboard is up without a tree, e.g. for XCUITest
-// without -Dmobilefx.screenReader, it is an element of its own at the caret
+// Makes the editor the element of the field that it replaces. If the keyboard is up without a tree, e.g., for XCUITest
+// without -Dmobilefx.screenReader, the editor is a separate element at the caret
 @implementation MobileFxTextInput (Reader)
 
 - (BOOL)becomeFirstResponder {
     BOOL became = [super becomeFirstResponder];
-    editorMoved();
+    updateEditorElement();
     return became;
 }
 
 - (BOOL)resignFirstResponder {
     BOOL resigned = [super resignFirstResponder];
-    editorMoved();
+    updateEditorElement();
     return resigned;
 }
 
@@ -1968,7 +1979,7 @@ static void editorMoved(void) {
 
 @end
 
-static void sendReader(void) {
+static void sendVoiceOverRunning(void) {
     mobilefx_host_reader(mobile_platform_thread(), UIAccessibilityIsVoiceOverRunning() ? 1 : 0);
 }
 
@@ -1983,15 +1994,15 @@ void mobilefx_host_reader_observe(void) {
                 readerElements = nil;
                 editedField = nil;
             }
-            sendReader();
+            sendVoiceOverRunning();
         }];
-        sendReader();
+        sendVoiceOverRunning();
     });
 }
 
-// Called by ScreenReader on the FX thread. Glass's window is the container of the elements. The elements' frames are in
-// the window's points, which are the screen px of JavaFX. An element keeps its object while its node lives, so
-// VoiceOver's focus stays on it across updates
+// Called by ScreenReader on the FX thread. The glass window is the container of the elements. The frames of the
+// elements are in window points, which are the screen px of JavaFX. An element keeps its object while the node lives,
+// so the focus of VoiceOver stays on it across updates
 void mobilefx_host_reader_tree(const unichar *chars, int length) {
     UIWindow *window = glassWindow();
     if (window == nil) {
@@ -2006,7 +2017,7 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
     editedField = nil;
     for (NSString *line in [encoded componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *fields = [line componentsSeparatedByString:@"\t"];
-        // UIKit says no title, but goes to the first element of a presented view controller
+        // UIKit does not read a title, but moves to the first element of a presented view controller
         if (fields.count == 2 && [fields[0] isEqualToString:@"pane"]) {
             newPane = YES;
             continue;
@@ -2021,9 +2032,9 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
         NSString *label = fields[7];
         NSString *value = fields[8];
 
-        // a native view below Glass's view takes the node's place itself, so VoiceOver enters its content when the
-        // image flags it as having its own, as for a web page or a map. Any other is read as one element with the
-        // node's text
+        // A native view below the glass view takes the place of the node. If the image flags it as having accessible
+        // content, e.g., a web page or a map, VoiceOver enters the content. Any other native view is read as one
+        // element with the text of the node
         if (kind == KIND_NATIVE) {
             UIView *view = mobile_platform_native_view_get(value.intValue);
             if (view == nil) {
@@ -2043,7 +2054,7 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
         if (element == nil) {
             element = [[MobileFxReaderElement alloc] initWithAccessibilityContainer:window];
             element.ident = ident.intValue;
-            // a snackbar's message, said once as it appears
+            // the message of a snackbar, which is announced once when it appears
             if ((flags & FLAG_LIVE) != 0) {
                 announcement = label;
             }
@@ -2113,8 +2124,8 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
     NSUInteger before = readerElements.count;
     readerElements = kept;
     window.accessibilityElements = elements;
-    // VoiceOver moves to a field that the keyboard came up for, also on a new page, as to a UITextField that became
-    // the first responder
+    // If the keyboard came up for a field, VoiceOver moves to the field, also on a new page. This matches a UITextField
+    // that became the first responder
     id edited = placeEditor();
     if (newPane && elements.count > 0) {
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, edited != nil ? edited : elements.firstObject);
@@ -2136,7 +2147,7 @@ int mobilefx_host_writing_tools_available(void) {
     return 0;
 }
 
-// The panel for the selection, whose result replaces it as plain text (writingToolsBehavior)
+// Shows the panel for the selection. The result replaces the selection as plain text (writingToolsBehavior)
 void mobilefx_host_writing_tools_show(void) {
     if (@available(iOS 18.2, *)) {
         if (textInput != nil && textInput.kind == TEXT_TEXT && textInput.isFirstResponder
@@ -2157,19 +2168,20 @@ static UILabel *counterLabel;
 static NSTimer *counterTimer;
 static CFTimeInterval counterSince;
 
-// Every present of JavaFX's renderer, on its thread
+// Counts a present of the JavaFX renderer. Runs on the render thread
 static BOOL countPresent(id context, SEL _cmd, NSUInteger target) {
     atomic_fetch_add(&presents, 1);
     return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresent)(context, _cmd, target);
 }
 
 // Called by FrameCounter on the FX thread
-void mobilefx_host_pulsed(void) {
+void mobilefx_host_count_pulse(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
-// 72 pt below the safe area's top and 12 from its right, below the row of a top bar (44 pt with the iOS skin, 64
-// with Android's), the same as FxFrameCounter, also after a rotation
+// Places the counter 72 pt below the top of the safe area and 12 pt from the right, also after a rotation. This is
+// below the row of a top bar (44 pt with the iOS skin, 64 pt with the Android skin). DalvikFrameCounter has the same
+// position
 static void placeFrameCounter(void) {
     UIWindow *glass = glassWindow();
     if (counterWindow == nil || glass == nil) {
@@ -2181,7 +2193,8 @@ static void placeFrameCounter(void) {
 
 static IMP glassSizeTransition;
 
-// Hidden while glass's window rotates or resizes, placed again once it has: shown, its window showed a black block
+// Hides the counter while the glass window rotates or resizes, and places it again afterwards. Without this, the window
+// of the counter showed a black block
 static void sizeWillTransition(UIViewController *controller, SEL _cmd, CGSize size,
                                id<UIViewControllerTransitionCoordinator> coordinator) {
     ((void (*)(id, SEL, CGSize, id)) glassSizeTransition)(controller, _cmd, size, coordinator);
@@ -2195,7 +2208,7 @@ static void sizeWillTransition(UIViewController *controller, SEL _cmd, CGSize si
     }];
 }
 
-static void watchSizeTransitions(void) {
+static void installSizeTransitionListener(void) {
     Class controller = objc_getClass("GlassViewController");
     SEL selector = @selector(viewWillTransitionToSize:withTransitionCoordinator:);
     Method inherited = class_getInstanceMethod(controller, selector);
@@ -2206,8 +2219,9 @@ static void watchSizeTransitions(void) {
     class_replaceMethod(controller, selector, (IMP) sizeWillTransition, method_getTypeEncoding(inherited));
 }
 
-// In a window of its own over glass's, so a new count redraws the label and never JavaFX's layer
-void mobilefx_host_frame_counter(int on) {
+// Shows the counter in a separate window over the glass window, so a new count redraws the label and never the JavaFX
+// layer
+void mobilefx_host_set_frame_counter_visible(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *glass = glassWindow();
         Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
@@ -2215,7 +2229,7 @@ void mobilefx_host_frame_counter(int on) {
             if (counterWindow == nil) {
                 return;
             }
-            // eaglPresent stays, the renderer may still be in countPresent
+            // eaglPresent is not cleared, because the renderer may still be in countPresent
             method_setImplementation(present, eaglPresent);
             [counterTimer invalidate];
             counterTimer = nil;
@@ -2228,7 +2242,7 @@ void mobilefx_host_frame_counter(int on) {
             return;
         }
         eaglPresent = method_setImplementation(present, (IMP) countPresent);
-        watchSizeTransitions();
+        installSizeTransitionListener();
         counterWindow =[[UIWindow alloc] initWithWindowScene:glass.windowScene];
         counterWindow.windowLevel = UIWindowLevelNormal + 1;
         counterWindow.userInteractionEnabled = NO;
@@ -2245,7 +2259,7 @@ void mobilefx_host_frame_counter(int on) {
         atomic_exchange(&presents, 0);
         atomic_exchange(&pulses, 0);
         counterSince = CACurrentMediaTime();
-        // four times a second, so a drop shows at once. A label redraws only for a new text
+        // Updates four times a second, so a drop is visible immediately. The label only redraws if the text changed
         counterTimer = [NSTimer timerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
             CFTimeInterval now = CACurrentMediaTime();
             double seconds = MAX(0.001, now - counterSince);

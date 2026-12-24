@@ -17,17 +17,23 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Settings as NSUserDefaults on iOS and SharedPreferences on Android: small typed values that
- * outlive the process, from any thread. A put shows in the next get at once. The system writes it to
- * disk soon after, and flush writes it now. On the desktop a properties file in MobilePlatform's support
- * directory.
+ * Stores small typed values, such as the preferences of the user, so that they are still there after a restart of the
+ * app. All methods can be called from any thread.
  * <p>
- * A get of a key that holds another type returns the default. Ints and longs are one integer type,
- * and getInt returns the default for a value outside an int's range. Android has no double, so on Android a
- * double is kept as its decimal text. getString reads that as well, and getDouble reads it from any key. On iOS
- * the gets see NSUserDefaults' search list, the global domain's AppleLanguages for example, while getKeys
- * lists only the app's own keys. Android's file is the app's default one, named after the package plus
- * "_preferences".
+ * A put is visible to the next get immediately. The system writes it to disk soon after, and flush writes it right
+ * away.
+ * <p>
+ * Reading a key that holds a value of another type returns the default. Ints and longs count as the same type, but
+ * getInt returns the default for a value that does not fit into an int. getDouble also reads strings that contain a
+ * number.
+ * <ul>
+ * <li>iOS: the values are in NSUserDefaults. The get methods and contains also see values of the system, e.g.,
+ * AppleLanguages of the global domain, but getKeys only lists the keys of the app.</li>
+ * <li>Android: the values are in the default SharedPreferences file of the app, which is named after the package plus
+ * "_preferences". Android has no type for doubles, so a double is stored as decimal text, and getString returns that
+ * text.</li>
+ * <li>Desktop: the values are in a properties file in the support directory of MobilePlatform.</li>
+ * </ul>
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -37,7 +43,7 @@ public final class MobileSettings {
     public static String getString(String key, String defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getString(key, defaultValue);
+            return getDesktop().getString(key, defaultValue);
         }
         byte[] value;
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -49,7 +55,7 @@ public final class MobileSettings {
     public static boolean getBoolean(String key, boolean defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getBoolean(key, defaultValue);
+            return getDesktop().getBoolean(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) == BOOLEAN ? getBoolean0(keyChars.get()) != 0 : defaultValue;
@@ -57,7 +63,7 @@ public final class MobileSettings {
     }
 
     /**
-     * @return the default also for an integer outside an int's range
+     * @return the value, or the default if there is no integer or if it does not fit into an int
      */
     public static int getInt(String key, int defaultValue) {
         long value = getLong(key, Long.MIN_VALUE);
@@ -67,7 +73,7 @@ public final class MobileSettings {
     public static long getLong(String key, long defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getLong(key, defaultValue);
+            return getDesktop().getLong(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) == LONG ? getLong0(keyChars.get()) : defaultValue;
@@ -75,12 +81,12 @@ public final class MobileSettings {
     }
 
     /**
-     * @return also a string that parses as a double, which is how Android keeps one
+     * @return the value, also from a string that contains a number, because Android stores doubles as strings
      */
     public static double getDouble(String key, double defaultValue) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().getDouble(key, defaultValue);
+            return getDesktop().getDouble(key, defaultValue);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             int kind = kind0(keyChars.get());
@@ -98,7 +104,7 @@ public final class MobileSettings {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(value, "value");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key);
@@ -110,7 +116,7 @@ public final class MobileSettings {
     public static void putBoolean(String key, boolean value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -125,7 +131,7 @@ public final class MobileSettings {
     public static void putLong(String key, long value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -136,7 +142,7 @@ public final class MobileSettings {
     public static void putDouble(String key, double value) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().put(key, value);
+            getDesktop().put(key, value);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -150,7 +156,7 @@ public final class MobileSettings {
     public static boolean contains(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            return desktop().contains(key);
+            return getDesktop().contains(key);
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             return kind0(keyChars.get()) != NONE;
@@ -160,7 +166,7 @@ public final class MobileSettings {
     public static void remove(String key) {
         Objects.requireNonNull(key, "key");
         if (isDesktop()) {
-            desktop().remove(key);
+            getDesktop().remove(key);
             return;
         }
         try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
@@ -169,33 +175,33 @@ public final class MobileSettings {
     }
 
     /**
-     * Removes all of the app's settings
+     * Removes all settings of the app
      */
     public static void clear() {
         if (isDesktop()) {
-            desktop().clear();
+            getDesktop().clear();
             return;
         }
         clear0();
     }
 
     /**
-     * Writes the settings to disk before it returns, for a process that may end right after
+     * Writes the settings to disk before it returns. This is meant for a process that may end right after.
      */
     public static void flush() {
         if (isDesktop()) {
-            desktop().flush();
+            getDesktop().flush();
             return;
         }
         flush0();
     }
 
     /**
-     * @return the keys of the app's settings, a copy
+     * @return a copy of the keys of all settings
      */
     public static Set<String> getKeys() {
         if (isDesktop()) {
-            return desktop().getKeys();
+            return getDesktop().getKeys();
         }
         byte[] keys = MobileNatives.toJavaBytes(1024, MobileSettings::keys0);
         Set<String> result = new LinkedHashSet<>();
@@ -224,7 +230,7 @@ public final class MobileSettings {
         return !MobilePlatform.isAndroid() && !MobilePlatform.isIos();
     }
 
-    private static synchronized DesktopSettings desktop() {
+    private static synchronized DesktopSettings getDesktop() {
         if (desktop == null) {
             desktop = new DesktopSettings(MobilePlatform.getSupportDirectory().resolve(DESKTOP_FILE));
         }
@@ -239,7 +245,7 @@ public final class MobileSettings {
 
     // ================== NATIVE SECTION ==================
 
-    // the values of kind0, as returned by the hosts' kind functions
+    // the values of kind0, which mobile_settings_kind returns on Android and iOS
     private static final int NONE = 0;
     private static final int STRING = 1;
     private static final int BOOLEAN = 2;
@@ -247,62 +253,62 @@ public final class MobileSettings {
     private static final int DOUBLE = 4;
 
     private static int kind0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return NONE;
     }
 
     // The UTF-8 length, -1 if the key holds no string
     private static int getString0(CCharPointer key, CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 
     private static int getBoolean0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static long getLong0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static double getDouble0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return 0;
     }
 
     private static void putString0(CCharPointer key, CCharPointer value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putBoolean0(CCharPointer key, int value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putLong0(CCharPointer key, long value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void putDouble0(CCharPointer key, double value) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void remove0(CCharPointer key) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void clear0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     private static void flush0() {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
     }
 
     // The keys in UTF-8, each ended by a 0, and their whole length
     private static int keys0(CCharPointer chars, int capacity) {
-        MobileNatives.missing();
+        MobileNatives.requireLinked();
         return -1;
     }
 

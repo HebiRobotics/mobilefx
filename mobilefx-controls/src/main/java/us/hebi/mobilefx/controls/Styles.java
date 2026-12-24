@@ -5,8 +5,8 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The style classes an app sets on controls that both themes style, as AtlantaFX's Styles but with the themes' own
- * names, such as {@code destructive} for UIKit's destructive actions.
+ * Style classes that apps can add to the controls of both themes. Similar to Styles in AtlantaFX, but some of the names
+ * are different, such as {@code destructive}, which comes from the destructive actions in UIKit.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -26,7 +26,7 @@ public final class Styles {
     /** A button, toggle, or menu button without a background, in the accent color */
     public static final String FLAT = "flat";
 
-    /** A button or icon button in a container color, M3's tonal button */
+    /** A button or icon button in a container color, such as the tonal buttons in Material 3 */
     public static final String TONAL = "tonal";
 
     /** A button, card, or chip with a shadow */
@@ -50,7 +50,10 @@ public final class Styles {
     /** A larger button, toggle button, or joystick */
     public static final String LARGE = "large";
 
-    /** A joystick in white over a camera picture, or controls over a video whose disabled sliders draw in white */
+    /**
+     * A joystick in white on top of a camera picture. On a container for the controls of a video, it draws disabled
+     * sliders in white on Android.
+     */
     public static final String ON_MEDIA = "on-media";
 
     /** A button or any other region as wide as its parent allows */
@@ -62,7 +65,7 @@ public final class Styles {
     /** A label in the secondary text color */
     public static final String TEXT_MUTED = "text-muted";
 
-    /** A page's content on the grouped background, which the top app bar takes too. Only iOS draws one. */
+    /** Page content on the grouped background. The top app bar uses the same background. Only iOS draws one. */
     public static final String GROUPED = "grouped";
 
     /** A container whose content and overlays take the dark scheme */

@@ -1,10 +1,11 @@
-// TopAppBar's medium and large title on top of a page's scrolling content, below the bar's row: UINavigationBar's
-// large title on iOS, 34 pt bold at the start of a 52 pt band, one size for both. The expanded part of
-// Material 3's medium and large flexible top app bars on Android, 48 and 56 dp under the 64 dp row (112 and 120 dp),
-// Headline Medium and Display Small. The text sits at the band's bottom start, centered in its line where it has one
-// ($medium-line-height, $large-line-height). With a subtitle (:subtitled) the band takes
-// its own height, and the title and the subtitle fill it, the paddings leaving each the line it is centered in. Where
-// the band grows with its text ($subtitled-grows, iOS) the height is its least, and TopAppBar places the two.
+// The medium and large title of TopAppBar, on top of the scrolling content of a page and below the row of the bar.
+// On iOS it is the large title of UINavigationBar, 34 pt bold at the start of a 52 pt band. Both sizes look the same.
+// On Android it is the expanded part of the medium and large flexible top app bars of Material 3, 48 and 56 dp below
+// the 64 dp row (112 and 120 dp in total), in Headline Medium and Display Small.
+// The text is at the bottom start of the band. With a line height ($medium-line-height, $large-line-height) it is
+// centered in that line. With a subtitle (:subtitled) the band has a separate height, and the paddings leave one line
+// for the title and one for the subtitle, in which each text is centered. If the band grows with the text
+// ($subtitled-grows, iOS), this height is the minimum, and TopAppBar places both texts.
 @use "sass:list";
 @use "platform";
 @use "type" as *;

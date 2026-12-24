@@ -1,4 +1,4 @@
-// What the sampler's sheets share, mixins and values only so that it emits nothing on @use
+// Shared mixins and values for the stylesheets of the sampler. There are no rules here, so @use does not emit anything.
 
 @use "sass:math";
 @use "mobile/utils";
@@ -20,8 +20,8 @@ $scrim: rgba(20, 18, 24, 0.72);
   -fx-background-radius: math.div($size, 2);
 }
 
-// a row's leading tile, iOS Settings' white glyph on a square in the tint of its class (the prefix and the tint's
-// name) and Material's leading icon on secondaryContainer
+// the leading tile of a row. On iOS it is a white glyph on a square like in iOS Settings, and the style class sets the
+// tint (the prefix and the name of the tint). On Android it is an icon on secondaryContainer like in Material.
 @mixin settings-tile($prefix, $tints...) {
   .root:ios & {
     @include fixed-size(29px);
@@ -49,15 +49,15 @@ $scrim: rgba(20, 18, 24, 0.72);
   }
 }
 
-// no background, insets or padding of its own, e.g. a list or scroll pane over the page's surface
+// no background, insets, or padding, e.g. for a list or scroll pane over the surface of the page
 @mixin reset-transparent {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
   -fx-padding: 0;
 }
 
-// a round button 40 px across on fills over a dark page, in the theme's touch target of 48 dp on Android and 44 pt
-// on iOS, with a white icon
+// a round button of 40 px with a white icon for dark pages. The fills are inset from the touch target of the theme,
+// which is 48 dp on Android and 44 pt on iOS.
 @mixin round-icon-button($fills...) {
   -fx-background-color: $fills;
   -fx-background-insets: 4px;
@@ -72,7 +72,7 @@ $scrim: rgba(20, 18, 24, 0.72);
   }
 }
 
-// the illustrations' outlines in the accent
+// the outlines of the illustrations in the accent color
 @mixin accent-stroke($width) {
   -fx-stroke: -color-primary;
   -fx-stroke-width: $width;
@@ -83,7 +83,7 @@ $scrim: rgba(20, 18, 24, 0.72);
   -fx-stroke-line-join: round;
 }
 
-// the illustrations' subtle gridlines
+// the subtle gridlines of the illustrations
 @mixin grid-line($opacity) {
   -fx-stroke: -color-outline-variant;
   -fx-stroke-width: 1px;

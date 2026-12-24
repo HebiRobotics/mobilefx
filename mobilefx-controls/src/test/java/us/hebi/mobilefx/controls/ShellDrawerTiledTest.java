@@ -14,7 +14,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +22,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The drawer's items beside the pages on a wide screen. On Android they are on Compose's wide rail from the medium
- * width on, as the expanded rail replaces the navigation drawer. On the iPad they are the tab sidebar from 1061 pt.
- * They take the place of the tabs, without menu buttons on the top bar, and are modal again when narrower or opted out.
- * Modal on Android as ModalWideNavigationRail with hideOnCollapse.
+ * The items of the drawer beside the pages on a wide screen. On Android they are on the wide rail of Compose from the
+ * medium width on, because the expanded rail replaces the navigation drawer. On the iPad they are the tab sidebar from
+ * 1061 pt. They take the place of the tabs, and the top bar has no menu button. The drawer is modal again if the screen
+ * gets narrower or the app opts out. On Android it is then a ModalWideNavigationRail with hideOnCollapse.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -34,7 +34,7 @@ public class ShellDrawerTiledTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
@@ -42,12 +42,12 @@ public class ShellDrawerTiledTest {
         for (MobileOs platform : PLATFORMS) {
             for (double width : WIDTHS) {
                 String what = platform + " at " + width;
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     var shell = shell(platform, width);
                     var drawer = drawer(shell);
                     layOut(shell, width);
                     boolean tiled = tiles(platform, width);
-                    boolean android = platform == MobileOs.ANDROID;
+                    boolean android = platform.isAndroid();
                     assertEquals(tiled, shell.isDrawerTiled(), what);
                     assertEquals(tiled, drawer.getPseudoClassStates().contains(TILED), what);
                     assertEquals(tiled && !android, drawer.getParent() == frame(shell), what + " in the frame");
@@ -58,15 +58,15 @@ public class ShellDrawerTiledTest {
                     boolean railShown = android && width >= 600;
                     assertEquals(railShown, rail != null && rail.isVisible(), what + " rail");
                     assertEquals(!tiled && !railShown, tabBar.isVisible(), what + " tab bar");
-                    assertEquals(!tiled, shell.getCurrentPage().getTopAppBar().getNavigation() != null, what + " menu button");
+                    assertEquals(!tiled, shell.getCurrentPage().getTopAppBar().getNavigationIcon() != null, what + " menu button");
                     if (tiled && android) {
                         assertNotNull(rail.lookup("#drawer-first"), what + " the drawer's items on the rail");
                         assertNull(rail.lookup("#tab-first"), what + " in place of the tabs");
-                        assertEquals(Nodes.sceneBounds(rail).getMaxX(), Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                        assertEquals(Nodes.getSceneBounds(rail).getMaxX(), Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     } else if (tiled) {
                         assertEquals(280, drawer.getPanel().getWidth(), what);
                         assertEquals(0, drawer.getPanel().getTranslateX(), what);
-                        assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                        assertEquals(280, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     }
                 });
             }
@@ -76,11 +76,11 @@ public class ShellDrawerTiledTest {
     @FxTest
     public void tiledDrawerStaysAsItsItemsNavigate() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 1210);
                 var drawer = drawer(shell);
                 layOut(shell, 1210);
-                boolean android = platform == MobileOs.ANDROID;
+                boolean android = platform.isAndroid();
                 var place = drawer.getParent();
                 assertSame(android ? null : frame(shell), place, platform + " beside the pages");
                 var seen = new ArrayList<Boolean>();
@@ -101,7 +101,7 @@ public class ShellDrawerTiledTest {
                 assertSame(place, drawer.getParent(), platform + " after a hide");
                 assertTrue(shell.isDrawerTiled(), platform.toString());
                 assertEquals(List.of(), seen, platform + " never modal");
-                assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), platform + " the new tab's page");
+                assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), platform + " the new tab's page");
             });
         }
     }
@@ -109,9 +109,9 @@ public class ShellDrawerTiledTest {
     @FxTest
     public void modalDrawerTilesAtOnceAndComesBackModal() {
         for (MobileOs platform : PLATFORMS) {
-            boolean android = platform == MobileOs.ANDROID;
+            boolean android = platform.isAndroid();
             double narrow = android ? 500 : 1060;
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, narrow);
                 var drawer = drawer(shell);
                 layOut(shell, narrow);
@@ -126,14 +126,14 @@ public class ShellDrawerTiledTest {
                 assertFalse(shell.isDrawerShowing(), platform + " no longer modal");
                 assertNull(drawer.current, platform + " without motion");
                 assertEquals(0, drawer.getPanel().getTranslateX(), platform.toString());
-                assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), platform + " no menu button");
+                assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), platform + " no menu button");
 
                 layOut(shell, narrow);
                 assertFalse(shell.isDrawerTiled(), platform.toString());
                 assertNull(drawer.getParent(), platform + " modal and hidden");
                 assertFalse(drawer.getPseudoClassStates().contains(TILED), platform.toString());
                 assertFalse(shell.isDrawerShowing(), platform.toString());
-                assertNotNull(shell.getCurrentPage().getTopAppBar().getNavigation(), platform + " the menu button again");
+                assertNotNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), platform + " the menu button again");
                 if (android) {
                     assertNull(shell.lookup(".rail #drawer-first"), "off the rail");
                 }
@@ -148,25 +148,25 @@ public class ShellDrawerTiledTest {
     @FxTest
     public void optOutStaysModal() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 1210);
                 var drawer = drawer(shell);
-                shell.setTileDrawer(false);
+                shell.setDrawerTileable(false);
                 layOut(shell, 1210);
                 assertFalse(shell.isDrawerTiled(), platform.toString());
-                assertNotNull(shell.getCurrentPage().getTopAppBar().getNavigation(), platform + " menu button");
-                if (platform == MobileOs.ANDROID) {
+                assertNotNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), platform + " menu button");
+                if (platform.isAndroid()) {
                     assertNotNull(shell.lookup(".rail #tab-first"), "the tabs on the rail");
                     assertNull(shell.lookup(".rail #drawer-first"));
                 }
                 shell.showDrawer();
                 assertTrue(shell.isDrawerShowing(), platform.toString());
 
-                shell.setTileDrawer(true);
+                shell.setDrawerTileable(true);
                 layOut(shell, 1210);
                 assertTrue(shell.isDrawerTiled(), platform.toString());
                 assertFalse(shell.isDrawerShowing(), platform.toString());
-                assertSame(platform == MobileOs.ANDROID ? null : frame(shell), drawer.getParent(), platform.toString());
+                assertSame(platform.isAndroid() ? null : frame(shell), drawer.getParent(), platform.toString());
             });
         }
     }
@@ -174,7 +174,7 @@ public class ShellDrawerTiledTest {
     @FxTest
     public void tiledDrawerKeepsOutOfTheSafeArea() {
         for (MobileOs platform : PLATFORMS) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(platform, 1210);
                 var drawer = drawer(shell);
                 var page = shell.getCurrentPage();
@@ -182,7 +182,7 @@ public class ShellDrawerTiledTest {
                 shell.safeAreaProperty().set(new Insets(24, 40, 20, 40));
                 layOut(shell, 1210);
                 assertTrue(shell.isDrawerTiled(), platform.toString());
-                if (platform == MobileOs.ANDROID) {
+                if (platform.isAndroid()) {
                     var padding = ((Region) shell.lookup(".rail")).getPadding();
                     assertEquals(24, padding.getTop(), platform.toString());
                     assertEquals(40, padding.getLeft(), platform.toString());
@@ -198,12 +198,12 @@ public class ShellDrawerTiledTest {
         }
     }
 
-    // NavigationSuiteScaffold's drawer type at the expanded width as the expanded rail, which the app's state expands:
-    // the drawer's items in its rows with the badge at the icon and no title, as Compose's rail has none, one menu
-    // button, the rail's, which collapses it
+    // The drawer type of NavigationSuiteScaffold is the expanded rail at the expanded width, which the state of the app
+    // expands. Its rows are the items of the drawer with the badge at the icon. The rail has no title, as in Compose,
+    // and only one menu button, which collapses it.
     @FxTest
     public void expandedRailWithTheDrawersItems() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 1000);
             var drawer = drawer(shell);
             drawer.getItems().get(1).setBadge("3");
@@ -212,29 +212,29 @@ public class ShellDrawerTiledTest {
             var rail = (Region) shell.lookup(".rail");
             assertTrue(shell.isSidebarExpanded());
             assertEquals(220, rail.getWidth(), "the least width for short labels");
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "no drawer button on the top bar");
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), "no drawer button on the top bar");
             assertEquals(1, shell.lookupAll(".icon-button").stream().filter(Node::isVisible)
                     .filter(button -> button.getStyleClass().contains("icon-button")).count(), "one menu button");
             var menu = (IconButton) rail.lookup(".header > .icon-button");
             assertEquals(Chrome.MENU_OPEN, menu.getIcon());
             assertNull(rail.lookup(".headline"), "no title");
             var first = (Region) rail.lookup("#drawer-first");
-            var pill = Nodes.sceneBounds(first.lookup(".pill"));
+            var pill = Nodes.getSceneBounds(first.lookup(".pill"));
             assertEquals(56, pill.getHeight(), "a row");
-            assertEquals(20, pill.getMinX() - Nodes.sceneBounds(rail).getMinX());
+            assertEquals(20, pill.getMinX() - Nodes.getSceneBounds(rail).getMinX());
             assertTrue(first.getPseudoClassStates().contains(SELECTED), "the drawer's selected item");
             var second = rail.lookup("#drawer-second");
-            var count = Nodes.sceneBounds(second.lookup(".badge-count"));
-            var icon = Nodes.sceneBounds(second.lookup(".icon"));
+            var count = Nodes.getSceneBounds(second.lookup(".badge-count"));
+            var icon = Nodes.getSceneBounds(second.lookup(".icon"));
             assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
-            assertEquals(Nodes.sceneBounds(rail).getMaxX(), Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
+            assertEquals(Nodes.getSceneBounds(rail).getMaxX(), Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "pushes the pages");
 
             fire(menu);
             layOut(shell, 1000);
             assertFalse(shell.isSidebarExpanded());
             assertEquals(96, rail.getWidth(), "collapsed");
             assertEquals(64, first.getHeight(), "the icon over the label");
-            assertEquals(96, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(96, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
 
             fire(menu);
             layOut(shell, 1000);
@@ -243,12 +243,13 @@ public class ShellDrawerTiledTest {
         });
     }
 
-    // the drawer's content in the expanded rail's header slot, above the 40 dp to the items, beside the pages and over
-    // them, not on the collapsed rail, and back in the modal drawer on a phone
+    // The content of the drawer is in the header of the expanded rail, 40 dp above the items. This is the same for a
+    // rail beside the pages and over them. The collapsed rail does not show the content, and on a phone it is back in
+    // the modal drawer.
     @FxTest
     public void drawerContentInTheExpandedRail() {
         for (double width : new double[]{1000, 700}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(MobileOs.ANDROID, width);
                 var drawer = drawer(shell);
                 var content = new StackPane();
@@ -263,8 +264,8 @@ public class ShellDrawerTiledTest {
                 fire(rail.lookup(".header > .icon-button"));
                 layOut(shell, width);
                 assertTrue(isShownIn(content, rail), width + " expanded");
-                var first = Nodes.sceneBounds(rail.lookup("#drawer-first"));
-                assertEquals(40, first.getMinY() - Nodes.sceneBounds(content).getMaxY(), 0.01, width + " above the items");
+                var first = Nodes.getSceneBounds(rail.lookup("#drawer-first"));
+                assertEquals(40, first.getMinY() - Nodes.getSceneBounds(content).getMaxY(), 0.01, width + " above the items");
 
                 fire(rail.lookup(".header > .icon-button"));
                 layOut(shell, width);
@@ -277,10 +278,10 @@ public class ShellDrawerTiledTest {
         }
     }
 
-    // the collapsed rail with the drawer's items at the medium width, which its menu button expands over the pages
+    // The collapsed rail with the items of the drawer at the medium width. Its menu button expands it over the pages.
     @FxTest
     public void mediumRailExpandsOverThePages() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 700);
             var drawer = drawer(shell);
             layOut(shell, 700);
@@ -292,7 +293,7 @@ public class ShellDrawerTiledTest {
             layOut(shell, 700);
             assertTrue(rail.getWidth() >= 220, "expanded at " + rail.getWidth());
             assertTrue(rail.getPseudoClassStates().contains(MODAL));
-            assertEquals(96, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages keep their place");
+            assertEquals(96, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages keep their place");
             var scrim = rail.getParent().lookup(".scrim");
             assertTrue(scrim.isVisible());
 
@@ -305,12 +306,13 @@ public class ShellDrawerTiledTest {
         });
     }
 
-    // ModalWideNavigationRail with hideOnCollapse on a phone, from the top bar's menu button with the tab bar below: as
-    // wide as its rows, which hug their icon and label 20 dp from the start, a tap collapses it as
-    // DismissibleModalWideNavigationRailSample, as do the scrim and a drag past half its width
+    // ModalWideNavigationRail with hideOnCollapse on a phone. The menu button of the top bar opens it, and the tab bar
+    // stays below. It is as wide as its rows, which start 20 dp from the edge and fit their icon and label. A tap on a
+    // row collapses it, as in DismissibleModalWideNavigationRailSample. The scrim and a drag past half of its width
+    // also collapse it.
     @FxTest
     public void compactDrawerAsTheDismissibleModalRail() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393);
             var drawer = drawer(shell);
             drawer.getItems().get(1).setBadge("3");
@@ -319,56 +321,56 @@ public class ShellDrawerTiledTest {
             assertFalse(shell.lookup(".rail").isVisible());
             shell.getScene().getPreferences().setReducedMotion(false);
 
-            fire(shell.getCurrentPage().getTopAppBar().getNavigation());
-            FxTester.layoutPulse(shell.getScene());
+            fire(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
+            FxTestToolkit.runLayoutPulse(shell.getScene());
             assertTrue(drawer.isShowing());
             var panel = drawer.getPanel();
-            FxTester.advance(Duration.millis(32));
+            FxTestToolkit.advance(Duration.millis(32));
             assertTrue(panel.getTranslateX() < 0 && panel.getTranslateX() > -panel.getWidth(), "slides in at " + panel.getTranslateX());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertEquals(0, panel.getTranslateX(), 1e-9);
             assertEquals(220, panel.getWidth(), "its least width for short rows");
             assertTrue(drawer.lookup(".scrim").isVisible());
             var first = (Region) drawer.lookup("#drawer-first");
             assertEquals(56, first.getHeight());
-            assertEquals(20, Nodes.sceneBounds(first).getMinX() - Nodes.sceneBounds(panel).getMinX());
+            assertEquals(20, Nodes.getSceneBounds(first).getMinX() - Nodes.getSceneBounds(panel).getMinX());
             assertEquals(first.prefWidth(-1), first.getWidth(), "hugs its icon and label");
             var second = drawer.lookup("#drawer-second");
-            var count = Nodes.sceneBounds(second.lookup(".badge-count"));
-            assertEquals(Nodes.sceneBounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
+            var count = Nodes.getSceneBounds(second.lookup(".badge-count"));
+            assertEquals(Nodes.getSceneBounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
 
             fire(second);
             assertEquals("Second", shell.getSelectedTab().getText());
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(drawer.getParent(), "a tap collapses it");
 
             shell.showDrawer();
-            FxTester.layoutPulse(shell.getScene());
-            FxTester.finishTransitions();
+            FxTestToolkit.runLayoutPulse(shell.getScene());
+            FxTestToolkit.waitForIdle();
             tap(drawer.lookup(".scrim"));
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertNull(drawer.getParent(), "the scrim");
 
             // a drag that stops short of half the width springs back, one past it collapses
             for (double way : new double[]{0.4, 0.6}) {
                 shell.showDrawer();
-                FxTester.layoutPulse(shell.getScene());
-                FxTester.finishTransitions();
-                var at = Nodes.sceneBounds(drawer.lookup("#drawer-first"));
+                FxTestToolkit.runLayoutPulse(shell.getScene());
+                FxTestToolkit.waitForIdle();
+                var at = Nodes.getSceneBounds(drawer.lookup("#drawer-first"));
                 double x = at.getMinX() + 50;
                 double y = at.getCenterY();
                 var node = drawer.lookup("#drawer-first");
                 Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, x, y));
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 Event.fireEvent(node, mouse(MouseEvent.MOUSE_DRAGGED, x - 20, y));
-                FxTester.advance(Duration.millis(16));
+                FxTestToolkit.advance(Duration.millis(16));
                 Event.fireEvent(node, mouse(MouseEvent.MOUSE_DRAGGED, x - 20 - way * panel.getWidth(), y));
-                FxTester.advance(Duration.millis(300));
+                FxTestToolkit.advance(Duration.millis(300));
                 Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, x - 20 - way * panel.getWidth(), y));
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
                 assertEquals(way < 0.5, drawer.isShowing(), "a drag of " + way);
                 drawer.hide();
-                FxTester.finishTransitions();
+                FxTestToolkit.waitForIdle();
             }
         });
     }
@@ -386,7 +388,7 @@ public class ShellDrawerTiledTest {
     }
 
     private static boolean tiles(MobileOs platform, double width) {
-        return platform == MobileOs.ANDROID ? width >= 600 : width >= 1061;
+        return platform.isAndroid() ? width >= 600 : width >= 1061;
     }
 
     private static Node frame(Shell shell) {

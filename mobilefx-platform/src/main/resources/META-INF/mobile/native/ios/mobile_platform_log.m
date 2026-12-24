@@ -1,11 +1,11 @@
-// System.Logger of the image in os_log, see MobileLogger. The app's bundle id is the subsystem and the
-// logger's name the category
+// Writes the System.Logger messages of the image to os_log, see MobileLogger. The bundle id of the app is the
+// subsystem, and the name of the logger is the category
 
 #import <Foundation/Foundation.h>
 #include <os/log.h>
 
-// System.Logger.Level's ordinals: ALL, TRACE, DEBUG, INFO, WARNING, ERROR. The default type is for what
-// may lead to a failure, fault for the system's own
+// The ordinals of System.Logger.Level: ALL, TRACE, DEBUG, INFO, WARNING, ERROR. In os_log the default type is for what
+// may lead to a failure, and fault is for failures of the system.
 static os_log_type_t typeOf(int level) {
     switch (level) {
         case 0:

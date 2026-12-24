@@ -19,8 +19,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import java.util.List;
 
 /**
- * Material 3's floating label of a text input skin, as in {@link MaterialTextFieldSkin}, with its rest position
- * overridable.
+ * The floating label of Material 3 for the skin of a text field or a text area, see {@link MaterialTextFieldSkin}
  *
  * @author Florian Enner
  * @since 25 Nov 2026
@@ -30,22 +29,22 @@ class FloatingLabel {
     FloatingLabel(SkinBase<? extends TextInputControl> skin) {
         control = skin.getSkinnable();
         children = skin.getChildren();
-        scheme = Motion.schemeProperty(skin, SCHEME);
-        overhang = labelProperty(OVERHANG, skin, "labelOverhang", 0.0);
-        floatX = labelProperty(FLOAT_X, skin, "labelFloatX", Double.NaN);
+        scheme = Motion.createSchemeProperty(skin, SCHEME);
+        overhang = createLabelProperty(OVERHANG, skin, "labelOverhang", 0.0);
+        floatX = createLabelProperty(FLOAT_X, skin, "labelFloatX", Double.NaN);
         label.getStyleClass().add("floating-label");
         label.textProperty().bind(Bindings.when(labelText.isNull()).then(control.promptTextProperty()).otherwise(labelText));
         label.visibleProperty().bind(label.textProperty().isNotEmpty());
         label.setManaged(false);
         label.setMouseTransparent(true);
         children.add(label);
-        move.set(isFloating() ? 1 : 0);
+        move.setValue(isFloating() ? 1 : 0);
         updateLabeled();
     }
 
     void dispose() {
         move.stop();
-        control.pseudoClassStateChanged(LABELLED, false);
+        control.pseudoClassStateChanged(LABELED, false);
         control.pseudoClassStateChanged(PLACEHOLDER, false);
         children.remove(label);
     }
@@ -53,34 +52,35 @@ class FloatingLabel {
     void layout(double x, double y, double width, double height) {
         double labelWidth = control.snapSizeX(Math.min(label.prefWidth(-1), width + label.snappedLeftInset() + label.snappedRightInset()));
         double labelHeight = control.snapSizeY(label.prefHeight(-1));
-        // the text where the field's text starts, with the background's padding before it
-        label.resizeRelocate(control.snapPositionX(x - label.snappedLeftInset()), control.snapPositionY(restY(y, height, labelHeight)), labelWidth, labelHeight);
-        showLabel();
+        // the text of the label starts where the text of the field starts, so the padding of the label goes before it
+        label.resizeRelocate(control.snapPositionX(x - label.snappedLeftInset()), control.snapPositionY(computeRestY(y, height, labelHeight)), labelWidth, labelHeight);
+        updateTransforms();
     }
 
-    // at rest on the text's line, or in the middle of a filled field (style class "filled"), whose text lies under the
-    // floated label, as in Compose's TextField
-    double restY(double y, double height, double labelHeight) {
+    // The label rests on the line of the text. In a filled field (style class "filled") the text is below the floating
+    // label, so the label rests in the middle of the field, as in TextField in Compose.
+    double computeRestY(double y, double height, double labelHeight) {
         return control.getStyleClass().contains("filled") ? (control.getHeight() - labelHeight) / 2 : y + (height - labelHeight) / 2;
     }
 
-    // CSS cannot see the prompt. A field without one is as tall as its outline
+    // CSS can't see whether there is a prompt, and a field without one is only as tall as the outline
     void updateLabeled() {
         String text = label.getText();
-        control.pseudoClassStateChanged(LABELLED, text != null && !text.isEmpty());
+        control.pseudoClassStateChanged(LABELED, text != null && !text.isEmpty());
     }
 
-    // the floating label's text when the prompt is a placeholder, null for the prompt, empty for no label
+    // Sets the text of the floating label if the prompt is a placeholder. Null uses the prompt, and an empty text shows
+    // no label.
     void setLabelText(String text) {
         labelText.set(text);
         control.pseudoClassStateChanged(PLACEHOLDER, text != null);
     }
 
-    private StyleableDoubleProperty labelProperty(CssMetaData<TextInputControl, Number> metaData, Object bean, String name, double initial) {
+    private StyleableDoubleProperty createLabelProperty(CssMetaData<TextInputControl, Number> metaData, Object bean, String name, double initial) {
         return new SimpleStyleableDoubleProperty(metaData, bean, name, initial) {
             @Override
             protected void invalidated() {
-                showLabel();
+                updateTransforms();
             }
         };
     }
@@ -94,25 +94,25 @@ class FloatingLabel {
         if (target == move.getValue() && move.getStatus() != Animation.Status.RUNNING) {
             return;
         }
-        var spring = Motion.Token.FAST_SPATIAL.spring(scheme.get(), control);
-        if (!Motion.isOn(control)) {
-            move.set(target);
+        var spring = Motion.Token.FAST_SPATIAL.getSpring(scheme.get(), control);
+        if (!Motion.isAnimated(control)) {
+            move.setValue(target);
         } else if (spring != null) {
-            move.animateTo(spring, target);
+            move.animateTo(target, spring);
         } else {
             move.animateTo(target, MOVE, Motion.EMPHASIZED);
         }
     }
 
     // scaled from its left edge, with its middle on the outline at the top
-    void showLabel() {
+    void updateTransforms() {
         double progress = move.getValue();
         double scale = 1 - (1 - FLOATING_SCALE) * progress;
         label.setScaleX(scale);
         label.setScaleY(scale);
         double translateX = -label.getWidth() * (1 - scale) / 2;
         if (!Double.isNaN(floatX.get())) {
-            // the label's text at floatX, with the label's padding before the text as in the field
+            // the text starts at floatX, after the padding of the label, as in the field
             translateX += (floatX.get() - label.snappedLeftInset() - control.getLayoutX() - label.getLayoutX()) * progress;
         }
         label.setTranslateX(translateX);
@@ -122,21 +122,22 @@ class FloatingLabel {
     private final TextInputControl control;
     private final List<Node> children;
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme;
-    // from the field's top to its outline, where the floated label's middle sits
+    // from the top of the field to the outline, where the middle of the floating label sits
     private final StyleableDoubleProperty overhang;
-    // where the floated label's text starts in the field's parent, NaN at the field's text
+    // where the text of the floating label starts in the parent of the field, or NaN for the start of the text in the
+    // field
     private final StyleableDoubleProperty floatX;
     final Label label = new Label();
     private final StringProperty labelText = new SimpleStringProperty();
     // 0 in the field, 1 on the outline
-    final SpringTransition move = new SpringTransition(PRECISION, progress -> showLabel());
+    final SpringTransition move = new SpringTransition(PRECISION, progress -> updateTransforms());
 
     // bodySmall over bodyLarge
     private static final double FLOATING_SCALE = 12.0 / 16;
-    // measured on the S20 and the Android 16 phone, emphasized in about 403 ms both ways
+    // measured on Android 13 and 16, emphasized in about 403 ms both ways
     private static final Duration MOVE = Duration.millis(400);
     private static final double PRECISION = 0.001;
-    private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labeled");
+    private static final PseudoClass LABELED = PseudoClass.getPseudoClass("labeled");
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
 
     private static FloatingLabel of(TextInputControl control) {
@@ -146,11 +147,11 @@ class FloatingLabel {
         return control.getSkin() instanceof MaterialTextAreaSkin skin ? skin.floating : null;
     }
 
-    static final CssMetaData<TextInputControl, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(
+    static final CssMetaData<TextInputControl, MobileTheme.AndroidMotion> SCHEME = Motion.createSchemeMetaData(
             control -> of(control) instanceof FloatingLabel label ? label.scheme : null);
-    static final CssMetaData<TextInputControl, Number> OVERHANG = Css.size("-mobile-label-overhang", 0.0,
+    static final CssMetaData<TextInputControl, Number> OVERHANG = Css.createSize("-mobile-label-overhang", 0.0,
             control -> of(control) instanceof FloatingLabel label ? label.overhang : null);
-    static final CssMetaData<TextInputControl, Number> FLOAT_X = Css.size("-mobile-label-float-x", Double.NaN,
+    static final CssMetaData<TextInputControl, Number> FLOAT_X = Css.createSize("-mobile-label-float-x", Double.NaN,
             control -> of(control) instanceof FloatingLabel label ? label.floatX : null);
 
 }

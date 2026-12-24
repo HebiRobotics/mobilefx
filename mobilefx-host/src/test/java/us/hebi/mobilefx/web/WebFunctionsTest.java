@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Page requests get the function's value or its error as the reply, and the shim names the functions
+ * A page request gets the value or the error of the function as the reply, and the shim contains the function names
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -74,16 +74,16 @@ public class WebFunctionsTest {
 
     @Test
     public void scriptNamesTheFunctions() {
-        assertNull(functions.script());
+        assertNull(functions.createScript());
         functions.put("first", arg -> null);
         functions.put("second", arg -> null);
         functions.put("first", arg -> 1);
-        assertTrue(functions.script().contains("[\"first\",\"second\"].forEach"), functions.script());
+        assertTrue(functions.createScript().contains("[\"first\",\"second\"].forEach"), functions.createScript());
         functions.remove("first");
         functions.remove("unknown");
-        assertTrue(functions.script().contains("[\"second\"].forEach"), functions.script());
+        assertTrue(functions.createScript().contains("[\"second\"].forEach"), functions.createScript());
         functions.remove("second");
-        assertNull(functions.script());
+        assertNull(functions.createScript());
     }
 
     @Test

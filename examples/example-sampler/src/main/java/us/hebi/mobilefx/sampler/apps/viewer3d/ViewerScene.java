@@ -13,7 +13,7 @@ import javafx.scene.paint.Color;
 import java.util.List;
 
 /**
- * The viewer's 3D view, with the grid and surface colors from the stylesheet (viewer3d.css)
+ * The 3D view of the viewer. The grid and surface colors come from the stylesheet (viewer3d.css).
  */
 final class ViewerScene extends SubScene {
 

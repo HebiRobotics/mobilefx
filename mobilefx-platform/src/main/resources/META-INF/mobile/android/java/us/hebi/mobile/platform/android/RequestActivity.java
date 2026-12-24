@@ -7,11 +7,12 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 
 /**
- * Asks for what Android answers only to the asking activity, since the app's activities are not
- * ours: runtime permissions on behalf of the image, and an intent that runs for a result on
- * behalf of a module's Android classes. It shows nothing itself. The manifest of the generated
- * library declares it with a translucent theme, so the system's dialog or the other activity
- * appears over whatever the app shows. One instance serves one request of MobileHost.
+ * Asks for runtime permissions for the image, and runs an intent for a result for the Android classes of a module.
+ * Android only sends the answer to the activity that asked, and the activities of the app do not pass it on.
+ * <p>
+ * This activity shows nothing itself. The manifest of the generated library declares it with a translucent theme, so
+ * the dialog of the system or the other activity appears on top of the app. One instance serves one request of
+ * MobileHost.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -26,7 +27,7 @@ public final class RequestActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // A recreated instance, after a rotation for example, still gets the answer to the first instance's question
+        // The first instance already asked. A recreated instance, for example after a rotation, still gets the answer
         if (savedInstanceState != null) {
             return;
         }
@@ -52,16 +53,16 @@ public final class RequestActivity extends Activity {
             // A first denial brings the rationale, and a dismissed question leaves it as it was
             if (grantResults[i] != PackageManager.PERMISSION_GRANTED && rationales != null && i < rationales.length
                     && rationales[i] && !shouldShowRequestPermissionRationale(permissions[i])) {
-                MobileHost.blocked(permissions[i]);
+                MobileHost.rememberBlocked(permissions[i]);
             }
         }
-        MobileHost.permissionResult(getIntent().getLongExtra(REQUEST, 0), granted);
+        MobileHost.deliverPermissionResult(getIntent().getLongExtra(REQUEST, 0), granted);
         finish();
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        MobileHost.activityResult(getIntent().getLongExtra(REQUEST, 0), resultCode, data);
+        MobileHost.deliverActivityResult(getIntent().getLongExtra(REQUEST, 0), resultCode, data);
         finish();
     }
 
@@ -75,9 +76,9 @@ public final class RequestActivity extends Activity {
         }
         long request = getIntent().getLongExtra(REQUEST, 0);
         if (getIntent().hasExtra(PERMISSIONS)) {
-            MobileHost.permissionResult(request, false);
+            MobileHost.deliverPermissionResult(request, false);
         } else {
-            MobileHost.activityResult(request, RESULT_CANCELED, null);
+            MobileHost.deliverActivityResult(request, RESULT_CANCELED, null);
         }
     }
 

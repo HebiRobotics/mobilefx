@@ -9,9 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 /**
- * WebDialogEvent: the page's alert, confirm or prompt, after WKUIDelegate's JavaScript panels and Android's
- * WebChromeClient.onJsAlert, onJsConfirm and onJsPrompt. The page waits until the app answers it with confirm() or
- * cancel(), now or later
+ * The page opened an alert, confirm, or prompt. The page waits until the app answers with confirm() or cancel(), now or
+ * later.
+ * <p>
+ * Similar to the JavaScript panels of WKUIDelegate on iOS and to onJsAlert, onJsConfirm, and onJsPrompt of
+ * WebChromeClient on Android.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -21,7 +23,7 @@ public final class WebDialogEvent extends Event {
     /** The supertype of all web dialog events */
     public static final EventType<WebDialogEvent> ANY = new EventType<>(Event.ANY, "WEB_DIALOG");
 
-    /** The page called alert, both answers close it */
+    /** The page called alert. Both answers close it. */
     public static final EventType<WebDialogEvent> ALERT = new EventType<>(ANY, "ALERT");
 
     /** The page called confirm, which returns true for confirm() */
@@ -30,7 +32,7 @@ public final class WebDialogEvent extends Event {
     /** The page called prompt, which returns the confirmed text and null for cancel() */
     public static final EventType<WebDialogEvent> PROMPT = new EventType<>(ANY, "PROMPT");
 
-    // the answer gets ok and the text, which is only for a prompt, shared with copies of the event
+    // the answer gets ok and the text, which is only set for a prompt. Copies of the event share it
     WebDialogEvent(Object source, EventType<WebDialogEvent> type, String message, String defaultValue, BiConsumer<Boolean, String> answer) {
         super(source, null, type);
         this.message = message;
@@ -42,22 +44,25 @@ public final class WebDialogEvent extends Event {
         return message;
     }
 
-    /** The prompt's default text, null for none and for an alert or confirm */
+    /** The default text of a prompt, null for none and for an alert or confirm */
     public String getDefaultValue() {
         return defaultValue;
     }
 
-    /** OK, with the default text for a prompt. FX thread only, the second answer does nothing */
+    /** Answers with OK. A prompt returns the default text. Only the first answer counts. FX thread only. */
     public void confirm() {
         confirm(defaultValue);
     }
 
-    /** OK with the text a prompt returns, null for empty, which alert and confirm ignore. FX thread only, the second answer does nothing */
+    /**
+     * Answers with OK. A prompt returns the text, null for empty, and an alert or confirm ignores it. Only the first
+     * answer counts. FX thread only.
+     */
     public void confirm(String text) {
         answer(true, getEventType() == PROMPT ? Objects.requireNonNullElse(text, "") : null);
     }
 
-    /** Cancel, FX thread only, the second answer does nothing */
+    /** Cancels the dialog. Only the first answer counts. FX thread only. */
     public void cancel() {
         answer(false, null);
     }

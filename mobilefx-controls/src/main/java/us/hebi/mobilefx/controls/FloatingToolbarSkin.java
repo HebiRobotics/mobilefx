@@ -27,16 +27,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it, 8 dp
- * apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Spacers among the items of a
- * row split them into groups, each with a "group" region behind it. With -mobile-group-capsules, as in UIToolbar's
- * floating bar, the groups are the capsules. The toolbar then spans the width it is given and the spacers share what
- * is left. Without -mobile-group-capsules a spacer is space in the one pill at its preferred width. Collapsing narrows
- * the pill toward the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), or the
- * standard scheme's with the Views scheme and on iOS. The pill's items are clipped inside its padding, and the ones at
- * its far end are cut off (:1647-1691), so the pill's shadow and rim stay. With the same progress the FAB grows from
- * its min size to its max size, as Compose's goes from 56 to 80 dp (:1630). The toolbar keeps its size meanwhile: the
- * pill's full length, the gap, and the FAB's min size along it, and the FAB's max size across it (:1622, :1658-1662).
+ * Lays out the items of a {@link FloatingToolbar} at the preferred sizes in one pill ("container"), with the FAB after
+ * the pill.
+ * <p>
+ * Spacers split the items of a row into groups, and each group has a region ("group") behind it. With
+ * -mobile-group-capsules the groups are separate capsules, as in the floating bar of UIToolbar. The toolbar then spans
+ * the available width, and the spacers share the remaining space. Without -mobile-group-capsules a spacer is empty
+ * space inside the pill, at the preferred width.
+ * <p>
+ * Collapsing narrows the pill toward the FAB, and the FAB grows from the min size to the max size with the same
+ * progress, e.g., from 56 to 80 dp in Compose. The items are clipped inside the padding of the pill, so the shadow and
+ * the rim of the pill stay visible. The items at the far end are cut off. The toolbar keeps the same size while it
+ * collapses. The length includes the full pill, the gap, and the min size of the FAB. The thickness includes the max
+ * size of the FAB.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -52,7 +55,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         updateItems();
         clip.widthProperty().bind(items.widthProperty());
         clip.heightProperty().bind(items.heightProperty());
-        progress.set(control.isExpanded() ? 1 : 0);
+        progress.setValue(control.isExpanded() ? 1 : 0);
         updateChildren();
         registerListChangeListener(control.getItems(), change -> updateItems());
         registerChangeListener(control.orientationProperty(), obs -> items.requestLayout());
@@ -88,13 +91,13 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // as large when collapsed, as in Compose
+    // the same size when collapsed, as in Compose (FloatingToolbar.kt:1622, :1658-1662, androidx-main 0fdef378)
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = snapSizeX(container.prefWidth(-1));
         var fab = getSkinnable().getFab();
         if (fab != null) {
-            width = isHorizontal() ? width + GAP + snapSizeX(fabMinWidth(fab)) : Math.max(width, snapSizeX(fabMaxWidth(fab)));
+            width = isHorizontal() ? width + GAP + snapSizeX(computeFabMinWidth(fab)) : Math.max(width, snapSizeX(computeFabMaxWidth(fab)));
         }
         return leftInset + width + rightInset;
     }
@@ -104,15 +107,15 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         double height = snapSizeY(container.prefHeight(-1));
         var fab = getSkinnable().getFab();
         if (fab != null) {
-            height = isHorizontal() ? Math.max(height, snapSizeY(fabMaxHeight(fab))) : height + GAP + snapSizeY(fabMinHeight(fab));
+            height = isHorizontal() ? Math.max(height, snapSizeY(computeFabMaxHeight(fab))) : height + GAP + snapSizeY(computeFabMinHeight(fab));
         }
         return topInset + height + bottomInset;
     }
 
-    // as large as its items, or as wide as it is given where its groups are capsules
+    // as wide as the items, or the available width if the groups are separate capsules
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return fills() ? Double.MAX_VALUE : computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        return isFullWidth() ? Double.MAX_VALUE : computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
     @Override
@@ -125,8 +128,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         double length = isHorizontal() ? snapSizeX(container.prefWidth(-1)) : snapSizeY(container.prefHeight(-1));
         double thickness = isHorizontal() ? snapSizeY(container.prefHeight(-1)) : snapSizeX(container.prefWidth(-1));
         var fab = getSkinnable().getFab();
-        if (fills()) {
-            length = Math.max(length, snapSizeX(width - (fab == null ? 0 : GAP + fabMinWidth(fab))));
+        if (isFullWidth()) {
+            length = Math.max(length, snapSizeX(width - (fab == null ? 0 : GAP + computeFabMinWidth(fab))));
         }
         if (fab == null) {
             items.setClip(null);
@@ -139,15 +142,16 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             return;
         }
 
-        // the FAB from its min to its max size as the toolbar collapses, unclamped as in Compose's lerp
+        // the FAB grows from the min to the max size as the toolbar collapses, unclamped as in the lerp of Compose
+        // (FloatingToolbar.kt:1630, androidx-main 0fdef378)
         double collapse = 1 - progress.getValue();
-        double fabWidth = snapSizeX(fabMinWidth(fab) + (fabMaxWidth(fab) - fabMinWidth(fab)) * collapse);
-        double fabHeight = snapSizeY(fabMinHeight(fab) + (fabMaxHeight(fab) - fabMinHeight(fab)) * collapse);
+        double fabWidth = snapSizeX(computeFabMinWidth(fab) + (computeFabMaxWidth(fab) - computeFabMinWidth(fab)) * collapse);
+        double fabHeight = snapSizeY(computeFabMinHeight(fab) + (computeFabMaxHeight(fab) - computeFabMinHeight(fab)) * collapse);
         if (fab.isResizable()) {
             fab.resize(fabWidth, fabHeight);
         }
 
-        // the pill's end next to the FAB stays, and its other end moves toward it
+        // the end of the pill next to the FAB stays in place, and the other end moves toward it
         double shown = Math.clamp(progress.getValue(), 0, 1);
         if (isHorizontal()) {
             double pillWidth = snapSizeX(length * shown);
@@ -162,7 +166,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         }
     }
 
-    // the items to a plain rectangle while the pill moves, gone when collapsed
+    // Clips the items to a plain rectangle while the pill moves, and hides the pill when collapsed. As in Compose
+    // (FloatingToolbar.kt:1647-1691, androidx-main 0fdef378).
     private void clipItems(double shown) {
         container.setVisible(shown > 0);
         items.setClip(shown > 0 && shown < 1 ? clip : null);
@@ -171,16 +176,18 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     private void animateExpanded() {
         double target = getSkinnable().isExpanded() ? 1 : 0;
         if (getSkinnable().getFab() == null || !isAnimated()) {
-            progress.set(target);
+            progress.setValue(target);
             return;
         }
+        // The FastSpatial spring of FloatingToolbarDefaults.animationSpec (FloatingToolbar.kt:696-699, androidx-main
+        // 0fdef378). The Views scheme has no springs, so it uses the one of the standard scheme. So does iOS.
         var scheme = getMotionScheme() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : getMotionScheme();
-        progress.animateTo(Motion.Token.FAST_SPATIAL.spring(scheme, isReduced()), target);
+        progress.animateTo(target, Motion.Token.FAST_SPATIAL.getSpring(scheme, isReduced()));
     }
 
-    // :control-first and :control-last while an end item is not an icon item, which the iOS capsule insets as
-    // UIToolbar's does. Set on each group with spacers, behind the items. Touches between the groups pass the spacers
-    // and reach the content below, since the spacers are mouse transparent while they are items.
+    // Sets :control-first and :control-last if the first or last item is not an icon item, because the iOS capsule
+    // needs an inset there, as in UIToolbar. With spacers each group behind the items gets the pseudo-classes instead.
+    // Spacers are mouse transparent while they are items, so touches between the groups reach the content below.
     private void updateItems() {
         var list = getSkinnable().getItems();
         boolean grouped = list.stream().anyMatch(FloatingToolbarSkin::isSpacer);
@@ -197,7 +204,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             for (int i = 0; i <= list.size(); i++) {
                 if (i == list.size() || isSpacer(list.get(i))) {
                     if (i > start) {
-                        groups.add(group(list.subList(start, i)));
+                        groups.add(createGroup(list.subList(start, i)));
                     }
                     start = i + 1;
                 }
@@ -214,13 +221,13 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         getSkinnable().pseudoClassStateChanged(GROUPED, grouped);
     }
 
-    // restores the app's mouse transparency on the spacers
+    // restores the mouse transparency that the app set on the spacers
     private void restoreSpacers() {
         spacers.forEach(Node::setMouseTransparent);
         spacers.clear();
     }
 
-    private static Region group(List<Node> run) {
+    private static Region createGroup(List<Node> run) {
         var group = new Region();
         group.getStyleClass().add("group");
         group.setManaged(false);
@@ -229,13 +236,13 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return group;
     }
 
-    // as a JavaFX ToolBar's spacer, an empty region that grows in its HBox
+    // a spacer as in a JavaFX ToolBar, which is an empty region that grows
     private static boolean isSpacer(Node item) {
         return item instanceof Region region && !(item instanceof Control) && region.getChildrenUnmodifiable().isEmpty()
                 && HBox.getHgrow(item) == Priority.ALWAYS;
     }
 
-    private boolean fills() {
+    private boolean isFullWidth() {
         return grouped && groupCapsules.get() && isHorizontal();
     }
 
@@ -253,25 +260,26 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         }
     }
 
-    // the theme's FAB sizes expanded (min) and collapsed (max, the pref size where it is unbounded), as Compose's
-    // FabSizeRange (:1153)
-    private static double fabMinWidth(Node fab) {
+    // The FAB has the min size next to the expanded toolbar and the max size when collapsed, both from the theme.
+    // Without a max size it is the pref size. As FabSizeRange in Compose (FloatingToolbar.kt:1153, androidx-main
+    // 0fdef378).
+    private static double computeFabMinWidth(Node fab) {
         return fab.isResizable() ? fab.minWidth(-1) : fab.getLayoutBounds().getWidth();
     }
 
-    private static double fabMaxWidth(Node fab) {
-        return fab.isResizable() ? Math.max(fab.minWidth(-1), bounded(fab.maxWidth(-1), fab.prefWidth(-1))) : fab.getLayoutBounds().getWidth();
+    private static double computeFabMaxWidth(Node fab) {
+        return fab.isResizable() ? Math.max(fab.minWidth(-1), computeBoundedMax(fab.maxWidth(-1), fab.prefWidth(-1))) : fab.getLayoutBounds().getWidth();
     }
 
-    private static double fabMinHeight(Node fab) {
+    private static double computeFabMinHeight(Node fab) {
         return fab.isResizable() ? fab.minHeight(-1) : fab.getLayoutBounds().getHeight();
     }
 
-    private static double fabMaxHeight(Node fab) {
-        return fab.isResizable() ? Math.max(fab.minHeight(-1), bounded(fab.maxHeight(-1), fab.prefHeight(-1))) : fab.getLayoutBounds().getHeight();
+    private static double computeFabMaxHeight(Node fab) {
+        return fab.isResizable() ? Math.max(fab.minHeight(-1), computeBoundedMax(fab.maxHeight(-1), fab.prefHeight(-1))) : fab.getLayoutBounds().getHeight();
     }
 
-    private static double bounded(double max, double pref) {
+    private static double computeBoundedMax(double max, double pref) {
         return max < Double.MAX_VALUE ? max : pref;
     }
 
@@ -279,15 +287,15 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
     }
 
-    // the items in a row or a column from the pane's start, each centered across the pane, and cut off at the end when
-    // the pane is shorter. In a row each group sits within its region's padding, and the spacers share the width beyond
-    // the preferred one
+    // The items in a row or a column from the start of the pane, each centered across the pane. The items are cut off
+    // at the end if the pane is shorter. In a row each group sits within the padding of the group region, and the
+    // spacers share the width beyond the preferred one.
     private final Pane items = new Pane() {
         @Override
         protected double computePrefWidth(double height) {
             double width = 0;
             for (Node item : getManagedChildren()) {
-                double itemWidth = itemWidth(item);
+                double itemWidth = computeItemWidth(item);
                 width = isHorizontal() ? width + itemWidth : Math.max(width, itemWidth);
             }
             if (isHorizontal()) {
@@ -302,7 +310,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         protected double computePrefHeight(double width) {
             double height = 0;
             for (Node item : getManagedChildren()) {
-                double itemHeight = itemHeight(item);
+                double itemHeight = computeItemHeight(item);
                 height = isHorizontal() ? Math.max(height, itemHeight) : height + itemHeight;
             }
             return snappedTopInset() + height + snappedBottomInset();
@@ -322,7 +330,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             double groupStart = 0;
             for (Node item : managed) {
                 if (!isHorizontal()) {
-                    double itemHeight = itemHeight(item);
+                    double itemHeight = computeItemHeight(item);
                     layoutInArea(item, x, y, width, itemHeight, 0, Insets.EMPTY, false, false, HPos.CENTER, VPos.CENTER);
                     y += itemHeight;
                 } else if (spacers.containsKey(item)) {
@@ -330,7 +338,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
                         x = endGroup(group, groupStart, x, y, height);
                         group = null;
                     }
-                    double spacerWidth = snapSizeX(itemWidth(item) + extra);
+                    double spacerWidth = snapSizeX(computeItemWidth(item) + extra);
                     item.resizeRelocate(x, y, spacerWidth, height);
                     x += spacerWidth;
                 } else {
@@ -339,7 +347,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
                         groupStart = x;
                         x += group.snappedLeftInset();
                     }
-                    double itemWidth = itemWidth(item);
+                    double itemWidth = computeItemWidth(item);
                     layoutInArea(item, x, y, itemWidth, height, 0, Insets.EMPTY, false, false, HPos.CENTER, VPos.CENTER);
                     x += itemWidth;
                 }
@@ -349,30 +357,30 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             }
         }
 
-        // the group's region from its start to past its padding after its last item
+        // sizes the group region from the start to the end of the padding after the last item, and returns that end
         private double endGroup(Region group, double start, double x, double y, double height) {
             double end = x + group.snappedRightInset();
             group.resizeRelocate(start, y, end - start, height);
             return end;
         }
 
-        // the preferred size within the item's min and max, as JavaFX's panes lay out
-        private double itemWidth(Node item) {
+        // the preferred size within the min and max of the item, as in the layout panes of JavaFX
+        private double computeItemWidth(Node item) {
             return snapSizeX(Math.max(item.minWidth(-1), Math.min(item.prefWidth(-1), item.maxWidth(-1))));
         }
 
-        private double itemHeight(Node item) {
+        private double computeItemHeight(Node item) {
             return snapSizeY(Math.max(item.minHeight(-1), Math.min(item.prefHeight(-1), item.maxHeight(-1))));
         }
     };
-    // the pill around the items, with its padding, background and shadow
+    // the pill around the items, with the padding, the background, and the shadow
     private final StackPane container = new StackPane(items);
     // the regions behind the groups of items that spacers split, none without spacers
     private final List<Region> groups = new ArrayList<>();
-    // the spacers among the items, each with the app's mouse transparency
+    // the spacers among the items, each with the mouse transparency that the app set
     private final Map<Node, Boolean> spacers = new HashMap<>();
     private boolean grouped;
-    // the groups of a row as capsules of their own, the spacers as gaps
+    // whether the groups of a row are separate capsules with the spacers as gaps
     private final StyleableBooleanProperty groupCapsules = new SimpleStyleableBooleanProperty(GROUP_CAPSULES, this, "groupCapsules", false) {
         @Override
         protected void invalidated() {
@@ -383,13 +391,13 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     // 1 expanded, 0 collapsed into the FAB
     private final SpringTransition progress = new SpringTransition(PRECISION, value -> getSkinnable().requestLayout());
 
-    // [px] Compose's ToolbarToFabGap
+    // [px] ToolbarToFabGap in Compose (FloatingToolbar.kt:1160, androidx-main 0fdef378)
     private static final double GAP = 8;
     private static final double PRECISION = 0.001;
     private static final PseudoClass CONTROL_FIRST = PseudoClass.getPseudoClass("control-first");
     private static final PseudoClass CONTROL_LAST = PseudoClass.getPseudoClass("control-last");
     private static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
-    private static final CssMetaData<FloatingToolbar, Boolean> GROUP_CAPSULES = Css.bool("-mobile-group-capsules", false,
+    private static final CssMetaData<FloatingToolbar, Boolean> GROUP_CAPSULES = Css.createBoolean("-mobile-group-capsules", false,
             control -> control.getSkin() instanceof FloatingToolbarSkin skin ? skin.groupCapsules : null);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA = Css.merge(MotionSkin.getClassCssMetaData(),
             GROUP_CAPSULES);

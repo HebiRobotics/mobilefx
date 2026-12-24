@@ -20,8 +20,8 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The desktop window's title defaults to the app class's name, and the default back closes a popup before the sheet
- * it opened from
+ * The title of the desktop window defaults to the name of the app class, and the default back closes a popup before the
+ * sheet that it was opened from
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -42,7 +42,7 @@ public class MobileApplicationTest {
     }
 
     @AfterEach
-    public void hide() {
+    public void hideStage() {
         onFx(() -> {
             if (stage != null) {
                 stage.hide();
@@ -53,7 +53,7 @@ public class MobileApplicationTest {
 
     @Test
     public void desktopTitleIsTheClassName() {
-        assertEquals("Notes", new Notes().desktopTitle());
+        assertEquals("Notes", new Notes().getDesktopTitle());
     }
 
     @Test
@@ -66,7 +66,7 @@ public class MobileApplicationTest {
             stage.show();
 
             var opener = new Button("More");
-            var sheet = new BottomSheet().content(opener);
+            var sheet = new BottomSheet().add(opener);
             sheet.show(page);
             var menu = new ContextMenu(new MenuItem("One"));
             menu.show(opener, 10, 10);

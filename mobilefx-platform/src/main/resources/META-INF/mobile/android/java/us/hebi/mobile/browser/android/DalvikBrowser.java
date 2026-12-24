@@ -27,7 +27,7 @@ import java.util.List;
 public final class DalvikBrowser {
 
     static boolean isAvailable() {
-        Activity activity = MobileHost.current();
+        Activity activity = MobileHost.getCurrentActivity();
         return activity != null && isAvailable(activity);
     }
 
@@ -41,7 +41,7 @@ public final class DalvikBrowser {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                Activity activity = MobileHost.current();
+                Activity activity = MobileHost.getCurrentActivity();
                 if (activity == null) {
                     Log.e(TAG, "no activity to open the browser from");
                     return;
@@ -73,13 +73,13 @@ public final class DalvikBrowser {
         });
     }
 
-    // The Custom Tab runs in the app's task, so clearing the task down to the app's activity pops it, and
-    // the resume reports the close. Reordering the activity to the front would keep the tab behind it
+    // The Custom Tab runs in the task of the app, so clearing the task down to the activity of the app closes the tab,
+    // and the resume reports it. Reordering the activity to the front would keep the tab behind it
     static void close() {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                Activity activity = MobileHost.current();
+                Activity activity = MobileHost.getCurrentActivity();
                 if (armed == null || activity == null) {
                     return;
                 }
@@ -90,20 +90,21 @@ public final class DalvikBrowser {
         });
     }
 
-    // Calls MobileBrowser.closed in the image (mobile_browser.c), on the main thread
+    // Calls MobileBrowser.onClosed in the image (mobile_browser.c), on the main thread
     private static native void nativeClosed();
 
-    // An Auth Tab where the browser has one, otherwise a Custom Tab that RedirectActivity ends on the app's scheme
+    // Uses an Auth Tab if the browser has one. Otherwise uses a Custom Tab, which ends when RedirectActivity receives
+    // the callback scheme
     static void authenticate(final String url, final String callbackScheme, final long request) {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                Activity activity = MobileHost.current();
+                Activity activity = MobileHost.getCurrentActivity();
                 if (activity == null) {
                     nativeAuthenticated(request, null, "no activity to show the sign-in over");
                     return;
                 }
-                String provider = provider(activity);
+                String provider = findProvider(activity);
                 if (provider != null && hasCategory(activity, provider, CATEGORY_AUTH_TAB)) {
                     Intent authTab = new Intent(Intent.ACTION_VIEW, Uri.parse(url))
                             .putExtra(EXTRA_LAUNCH_AUTH_TAB, true)
@@ -112,7 +113,7 @@ public final class DalvikBrowser {
                     Bundle extras = new Bundle();
                     extras.putBinder(EXTRA_SESSION, null);
                     authTab.putExtras(extras);
-                    boolean started = MobileHost.startForResult(authTab, new MobileHost.ActivityResult() {
+                    boolean started = MobileHost.startForResult(authTab, new MobileHost.ActivityResultListener() {
                         @Override
                         public void onResult(int resultCode, Intent data) {
                             authTabRequest = 0;
@@ -156,13 +157,13 @@ public final class DalvikBrowser {
         });
     }
 
-    // Neither tab can be closed from outside, so this pops them as close does. RequestActivity's end reports the
-    // Auth Tab closed, and the app's resume the Custom Tab
+    // Neither tab can be closed from outside, so this clears the task like close does. The end of RequestActivity then
+    // reports that the Auth Tab was closed, and the resume of the app reports it for the Custom Tab
     static void cancelAuthentication(final long request) {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                Activity activity = MobileHost.current();
+                Activity activity = MobileHost.getCurrentActivity();
                 boolean pending = authTabRequest == request || (signInApplication != null && signIn == request);
                 if (!pending || activity == null) {
                     return;
@@ -174,9 +175,10 @@ public final class DalvikBrowser {
         });
     }
 
-    // Called by RedirectActivity on the main thread. The app's activity comes back over the Custom Tab, which stays
-    // otherwise. RedirectActivity is exported, so a start by another app or without a pending sign-in only finishes it
-    static void redirected(Activity redirect, Uri data) {
+    // Called by RedirectActivity on the main thread. Brings the activity of the app back, since the Custom Tab does not
+    // close by itself. RedirectActivity is exported, so this ignores a start by another app or without a pending
+    // sign-in
+    static void onRedirect(Activity redirect, Uri data) {
         if (signInApplication == null || data == null || !signInScheme.equals(data.getScheme())) {
             return;
         }
@@ -197,7 +199,7 @@ public final class DalvikBrowser {
     }
 
     // The default browser if it offers Custom Tabs, as androidx.browser picks it, otherwise the first that does
-    private static String provider(Context context) {
+    private static String findProvider(Context context) {
         PackageManager packages = context.getPackageManager();
         List<ResolveInfo> services = packages.queryIntentServices(new Intent(ACTION_CUSTOM_TABS_SERVICE), 0);
         if (services.isEmpty()) {
@@ -224,22 +226,22 @@ public final class DalvikBrowser {
         return false;
     }
 
-    // Calls MobileBrowser.authenticated in the image (mobile_browser.c), on the main thread. Both null means the sheet
+    // Calls MobileBrowser.onAuthenticated in the image (mobile_browser.c), on the main thread. Both null means the sheet
     // was closed
     private static native void nativeAuthenticated(long request, String redirect, String error);
 
-    // The Auth Tab's sign-in while it shows, 0 for none, main thread
+    // The sign-in request of the Auth Tab while the tab is shown, 0 for none. Main thread only
     private static long authTabRequest;
 
-    // The Custom Tab's sign-in while it shows, main thread
+    // The sign-in request of the Custom Tab while the tab is shown. Main thread only
     private static long signIn;
     private static Class<? extends Activity> signInActivity;
     private static Application signInApplication;
     private static String signInScheme;
     private static boolean signInCovered;
 
-    // An activity of the app that resumes without a redirect, once the tab paused the app's, means the user closed the
-    // tab. A resume before that pause is the app's activity still on its way up when authenticate ran
+    // If an activity of the app resumes without a redirect, the user closed the tab. This only counts once the activity
+    // that started the sign-in was paused, because it may still be resuming when authenticate runs
     private static final Application.ActivityLifecycleCallbacks signInLifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override
@@ -280,7 +282,7 @@ public final class DalvikBrowser {
 
     };
 
-    // The application while a browser is open. The next resumed activity of the app closes it
+    // The application while a browser is open. The next activity of the app that resumes reports the browser as closed
     private static Application armed;
 
     private static final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {

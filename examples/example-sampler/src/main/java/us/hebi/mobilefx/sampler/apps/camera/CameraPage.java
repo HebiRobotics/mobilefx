@@ -38,11 +38,12 @@ import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.sampler.LookMenu;
-import us.hebi.mobilefx.sampler.SamplerPages;
+import us.hebi.mobilefx.sampler.AppearanceButton;
+import us.hebi.mobilefx.sampler.DemoButtons;
 import us.hebi.mobilefx.sampler.apps.video.VideoPage;
 
 import java.nio.file.Path;
@@ -55,19 +56,26 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * The phone's back camera full screen under JavaFX controls on dark surfaces (camera.css), with
+ * The back camera of the phone in full screen, with JavaFX controls on dark surfaces above it (camera.css):
  * <ul>
- * <li>a photo or a video from the shutter,
- * <li>the last capture as a thumbnail that opens it,
- * <li>a rule-of-thirds grid,
- * <li>fill or fit,
- * <li>and a level that turns with gravity from the accelerometer, yellow with a haptic tick within half a degree.
+ * <li>a shutter that takes photos or records videos
+ * <li>a thumbnail that opens the last capture
+ * <li>a rule-of-thirds grid
+ * <li>a switch between fill and fit
+ * <li>a level that turns with gravity. It uses the accelerometer, and within half a degree it turns yellow and plays a
+ * haptic tick.
  * </ul>
- * The camera starts on the show once allowed. The camera, a recording, and the accelerometer stop on leaving. The
- * desktop has no camera and says so.
+ * The camera starts when the page shows and the permission is granted. The camera, a recording, and the accelerometer
+ * stop when the user leaves the page. The desktop has no camera, so the page shows a placeholder there.
  */
 @Reachable(resources = "camera.css")
-final class CameraPage extends Page {
+public final class CameraPage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.addTab("Native Camera", Icons.CAMERA, new CameraPage());
+        return shell;
+    }
 
     CameraPage() {
         super("Native Camera");
@@ -75,7 +83,7 @@ final class CameraPage extends Page {
         setContent(MobileCamera.isAvailable() ? new Region() : new EmptyState(Icons.CAMERA, "Runs on the phone",
                 "The camera, video recording, and the horizon level need a phone."));
 
-        // the top bar: close and the recording's time, the view's toggles, the look and the intro
+        // top bar: close and the recording time at the start, and grid, fill, appearance, and info at the end
         close.getStyleClass().addAll(SURFACE, "close-button");
         info.getStyleClass().addAll(SURFACE, "info-button");
         look.getStyleClass().add(SURFACE);
@@ -101,7 +109,7 @@ final class CameraPage extends Page {
         top.setLeft(start);
         top.setRight(end);
 
-        // the bottom: Photo | Video over the thumbnail, the shutter and the microphone, the shutter in the middle
+        // bottom: Photo | Video above the thumbnail, the shutter in the middle, and the microphone
         mode.getStyleClass().add(Styles.ON_MEDIA);
         mode.setSelectedIndex(PHOTO);
         mode.selectedIndexProperty().addListener((obs, old, index) -> {
@@ -142,7 +150,7 @@ final class CameraPage extends Page {
         overlay.setTop(top);
         overlay.setBottom(bottom);
         overlay.getStyleClass().add("camera-overlay");
-        // the preview under the system bars, the controls out of them
+        // the preview covers the area under the system bars, but the controls stay out of it
         safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
 
         level.setMouseTransparent(true);
@@ -166,15 +174,15 @@ final class CameraPage extends Page {
     @Override
     public void onHide() {
         shown = false;
-        pause();
+        stopCamera();
     }
 
     @Override
     public void onRemoved() {
-        pause();
+        stopCamera();
     }
 
-    // the viewfinder with a new camera view under its controls, or the page that says why there is none
+    // shows the controls over a new camera view, or clears the page to make room for the reason why there is none
     void setLive(boolean value) {
         if (value == live) {
             return;
@@ -187,9 +195,9 @@ final class CameraPage extends Page {
         setKeepScreenOn(value);
         if (value) {
             setContent(content);
-            resume();
+            openPreview();
         } else {
-            pause();
+            stopCamera();
             setContent(new Region());
         }
     }
@@ -255,9 +263,10 @@ final class CameraPage extends Page {
     }
 
     /**
-     * Turns the horizon with gravity in the screen's plane, smoothed, and holds it while the phone lies flat
+     * Turns the horizon with gravity in the plane of the screen, smoothed. The horizon does not move while the phone
+     * lies flat.
      *
-     * @param ax [m/s^2] the accelerometer's x to the right, y up the screen and z out of it
+     * @param ax [m/s^2] the accelerometer value to the right. y points up the screen, and z points out of it.
      */
     void updateHorizon(double ax, double ay, double az) {
         boolean flat = Math.hypot(ax, ay) < FLAT;
@@ -266,44 +275,44 @@ final class CameraPage extends Page {
             return;
         }
         double degrees = Math.toDegrees(Math.atan2(ax, ay));
-        // in landscape the screen is turned by a quarter towards gravity
+        // In landscape the screen itself is turned by 90 degrees. This does not count as a tilt
         if (content.getWidth() > content.getHeight()) {
             degrees -= Math.copySign(90, degrees);
         }
-        // two low-pass filters in a row remove more of the hand's jitter, for about 0.1 s more lag
+        // two low-pass filters in a row remove more of the jitter of the hand than one, for about 0.1 s more lag
         smoothed = smooth(smoothed, degrees);
         roll = smooth(roll, smoothed);
-        // Shown in steps, so a phone at rest redraws nothing. A new step needs a change a little past the rounding, so
-        // the angle rests on the nearest step without flicking between two.
+        // The angle changes in steps, so nothing is redrawn while the phone is at rest. It has to change by a bit more
+        // than half a step, so it does not flicker between two steps.
         double step = Math.round(roll / STEP) / (1 / STEP);
         if (Double.isNaN(shownRoll) || step != shownRoll && Math.abs(roll - shownRoll) >= MOVE) {
             shownRoll = step;
             horizon.setRotate(shownRoll);
             readout.setText(String.format(Locale.ROOT, "%.1f°", Math.abs(shownRoll)));
         }
-        if (!levelled && Math.abs(shownRoll) <= LEVEL) {
-            levelled = true;
+        if (!leveled && Math.abs(shownRoll) <= LEVEL) {
+            leveled = true;
             onLevel.run();
-        } else if (levelled && Math.abs(shownRoll) > UNLEVEL) {
-            levelled = false;
+        } else if (leveled && Math.abs(shownRoll) > UNLEVEL) {
+            leveled = false;
         }
-        level.pseudoClassStateChanged(LEVEL_STATE, levelled);
+        level.pseudoClassStateChanged(LEVEL_STATE, leveled);
     }
 
     private static double smooth(double last, double degrees) {
         return Double.isNaN(last) ? degrees : Math.IEEEremainder(last + SMOOTHING * Math.IEEEremainder(degrees - last, 360), 360);
     }
 
-    // asks for the camera the first time, and says how to allow it otherwise
+    // asks for the camera the first time. Without access, the page says how to allow it.
     private void startCamera() {
         MobileCamera.setPreviewFill(fill.isSelected());
         MobileCamera.requestPermission().thenAcceptAsync(status -> {
             if (!shown) {
                 return;
             }
-            if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+            if (status.isGranted() && MobileCamera.startPreview()) {
                 if (live) {
-                    resume();
+                    openPreview();
                 } else {
                     setLive(true);
                 }
@@ -319,8 +328,8 @@ final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // a new view of the camera and the level from the accelerometer
-    private void resume() {
+    // opens a new camera view, and starts the accelerometer for the level
+    private void openPreview() {
         if (preview == null) {
             preview = new CameraView();
             content.getChildren().addFirst(preview);
@@ -332,8 +341,8 @@ final class CameraPage extends Page {
         }
     }
 
-    // the recording finished, the camera and the accelerometer stopped, and the view closed
-    private void pause() {
+    // finishes the recording, stops the camera and the accelerometer, and closes the view
+    private void stopCamera() {
         if (recording) {
             stopRecording();
         }
@@ -343,7 +352,7 @@ final class CameraPage extends Page {
             MobileCamera.removeFailureListener(onFailure);
         }
         if (preview != null) {
-            // the camera stops only after the file is complete, which blocks for up to a few 100 ms
+            // the camera can only stop once the file is complete, which blocks for up to a few 100 ms
             finishing.join();
             MobileCamera.stopPreview();
             content.getChildren().remove(preview);
@@ -352,7 +361,7 @@ final class CameraPage extends Page {
         }
     }
 
-    // on the sensors' thread: the latest sample, read on the FX thread at most once per pulse
+    // Runs on the sensor thread. The FX thread reads the latest sample at most once per pulse.
     private void onAcceleration(long nanos, double x, double y, double z, double unused) {
         ax = x;
         ay = y;
@@ -377,7 +386,7 @@ final class CameraPage extends Page {
         }
     }
 
-    // a still in the cache with a flash over the picture, then shown in the thumbnail
+    // saves a photo to the cache with a flash over the preview, and then shows it in the thumbnail
     void takePhoto() {
         if (preview == null) {
             new Snackbar("No photo: the camera is not running").show(getShell());
@@ -387,7 +396,7 @@ final class CameraPage extends Page {
         fade.setFromValue(0.7);
         fade.setToValue(0);
         fade.playFromStart();
-        MobileCamera.takeStill(cacheFile(".jpg")).whenCompleteAsync((saved, error) -> {
+        MobileCamera.takePicture(createCacheFilePath(".jpg")).whenCompleteAsync((saved, error) -> {
             if (error != null) {
                 new Snackbar("No photo: " + (error.getCause() == null ? error : error.getCause()).getMessage()).show(getShell());
             } else {
@@ -396,13 +405,13 @@ final class CameraPage extends Page {
         }, Platform::runLater);
     }
 
-    // With sound when the microphone is on and allowed. The clock starts once that is decided.
+    // Records with sound if the microphone is on and allowed. The clock starts once the permission is known.
     private void startRecording() {
         if (preview == null) {
             new Snackbar("No video: the camera is not running").show(getShell());
             return;
         }
-        var file = cacheFile(".mp4");
+        var file = createCacheFilePath(".mp4");
         recording = true;
         shutter.pseudoClassStateChanged(RECORDING, true);
         shutter.setAccessibleText("Stop recording");
@@ -414,15 +423,15 @@ final class CameraPage extends Page {
             if (recording) {
                 recordingFile = file;
                 seconds = 0;
-                elapsed.setText(time(0));
+                elapsed.setText(formatTime(0));
                 Nodes.setShown(elapsed, true);
                 clock.playFromStart();
-                MobileCamera.startRecording(file, VIDEO_FPS, status == PermissionStatus.GRANTED, RECORDING_LISTENER);
+                MobileCamera.startRecording(file, VIDEO_FPS, status.isGranted(), RECORDING_LISTENER);
             }
         }, Platform::runLater);
     }
 
-    // the file finished off the FX thread, which takes up to a few 100 ms, then shown in the thumbnail
+    // finishes the file off the FX thread, because this takes up to a few 100 ms, and then updates the thumbnail
     private void stopRecording() {
         recording = false;
         clock.stop();
@@ -440,18 +449,18 @@ final class CameraPage extends Page {
     }
 
     private void tick() {
-        elapsed.setText(time(++seconds));
+        elapsed.setText(formatTime(++seconds));
     }
 
-    // a recording ends with the camera
-    private void failed(MobileCamera.Failure failure) {
+    // a camera failure also ends the recording
+    private void onFailure(MobileCamera.Failure failure) {
         if (recording) {
             stopRecording();
         }
         new Snackbar("Camera: " + failure.name().toLowerCase(Locale.ROOT).replace('_', ' ')).show(getShell());
     }
 
-    // the photo's image or, for a video, a play badge
+    // shows a photo in the thumbnail, or a play badge for a video
     private void showCapture(Path file, Image image) {
         capture = file;
         thumbnail.setImage(image);
@@ -459,7 +468,7 @@ final class CameraPage extends Page {
         badge.setVisible(image == null);
     }
 
-    // a photo in the viewer with share where the phone has it, a video in the player
+    // opens a photo in the viewer, with a share button if the platform can share files, or a video in the player
     private void openCapture() {
         if (capture == null) {
             return;
@@ -483,11 +492,11 @@ final class CameraPage extends Page {
         viewer.show(thumbnail);
     }
 
-    private static Path cacheFile(String extension) {
+    private static Path createCacheFilePath(String extension) {
         return MobilePlatform.getCacheDirectory().resolve("camera-" + FILE_TIME.format(LocalDateTime.now()) + extension);
     }
 
-    private static String time(int seconds) {
+    private static String formatTime(int seconds) {
         return String.format(Locale.ROOT, "● %02d:%02d", seconds / 60, seconds % 60);
     }
 
@@ -515,8 +524,8 @@ final class CameraPage extends Page {
 
     }
 
-    // the fixed ticks at the sides, the horizon turning between them and the angle below
-    private StackPane level() {
+    // fixed ticks at the sides, the horizon that turns between them, and the angle below
+    private StackPane createLevel() {
         var left = new Region();
         var right = new Region();
         left.getStyleClass().add("camera-level-tick");
@@ -559,19 +568,19 @@ final class CameraPage extends Page {
     private static final int PHOTO = 0;
     private static final int VIDEO_MODE = 1;
     private static final int VIDEO_FPS = 30;
-    // [Hz] the accelerometer's rate
+    // [Hz] the sample rate of the accelerometer
     private static final double LEVEL_HZ = 60;
-    // [px] the thumbnail's image
+    // [px] the size of the thumbnail image
     private static final double THUMBNAIL_PX = 96;
-    // [px] the angle's offset below the horizon
+    // [px] the offset of the angle text below the horizon
     private static final double READOUT_OFFSET = 44;
-    // [m/s^2] below this in the screen's plane, the phone lies flat
+    // [m/s^2] the phone lies flat if the gravity in the plane of the screen is below this
     private static final double FLAT = 1.5;
-    // [1] the share of a new angle per sample
+    // [1] the weight of a new sample in the low-pass filters
     private static final double SMOOTHING = 0.15;
-    // [deg] the shown angle's step
+    // [deg] the step size of the shown angle
     private static final double STEP = 0.1;
-    // [deg] the change that moves the shown angle
+    // [deg] the change that is needed to update the shown angle
     private static final double MOVE = 0.06;
     // [deg] within this the phone is level
     private static final double LEVEL = 0.5;
@@ -582,7 +591,7 @@ final class CameraPage extends Page {
     private final Grid grid = new Grid();
     private final Region horizon = new Region();
     private final Label readout = new Label("0.0°");
-    private final StackPane level = level();
+    private final StackPane level = createLevel();
     private final Region flash = new Region();
     private final BorderPane overlay = new BorderPane();
     private final IconButton close = new IconButton(Icons.CLOSE, button -> MobileRoot.of(button).back());
@@ -590,8 +599,8 @@ final class CameraPage extends Page {
     });
     private final IconButton fill = new IconButton(FILL, () -> {
     });
-    private final IconButton look = LookMenu.create();
-    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final IconButton look = AppearanceButton.create();
+    private final IconButton info = new IconButton(Icons.INFO, DemoButtons::showInfo);
     private final Label elapsed = new Label();
     private final SegmentedControl mode = new SegmentedControl("Photo", "Video");
     private final Button shutter = new Button();
@@ -601,15 +610,15 @@ final class CameraPage extends Page {
     });
     private final Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
     private final AtomicBoolean pending = new AtomicBoolean();
-    private final Consumer<MobileCamera.Failure> onFailure = this::failed;
-    private Runnable onLevel = () -> MobilePlatform.haptic(MobilePlatform.Haptic.SELECTION);
+    private final Consumer<MobileCamera.Failure> onFailure = this::onFailure;
+    private Runnable onLevel = () -> MobilePlatform.playHaptic(MobilePlatform.Haptic.SELECTION);
     private volatile double ax;
     private volatile double ay;
     private volatile double az;
     private double smoothed = Double.NaN;
     private double roll = Double.NaN;
     private double shownRoll = Double.NaN;
-    private boolean levelled;
+    private boolean leveled;
     private boolean live;
     private boolean shown;
     private boolean sensing;

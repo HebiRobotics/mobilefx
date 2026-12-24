@@ -93,13 +93,13 @@ static int load_aaudio(void) {
     return aaudio_loaded;
 }
 
-// Android's real-time audio thread: writes the frames into the ring and nothing else
+// The real-time audio thread of Android. Only writes the frames into the ring
 static aaudio_data_callback_result_t on_audio_data(
         AAudioStream *stream, void *userData, void *audioData, int32_t numFrames) {
     (void) stream;
     (void) userData;
     if (audioData != NULL && numFrames > 0) {
-        // the frames end about now, as MobilePlatform.clockNanos() counts
+        // the last frame was captured about now, on the clock of MobilePlatform.clockNanos()
         struct timespec now;
         clock_gettime(CLOCK_BOOTTIME, &now);
         long long end = (long long) now.tv_sec * 1000000000LL + now.tv_nsec;
@@ -109,7 +109,7 @@ static aaudio_data_callback_result_t on_audio_data(
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
-// AAudio's own thread, after a disconnect such as a headset plugged in or out. The stream may not be closed here
+// Called on a thread of AAudio after a disconnect, e.g., a headset plugged in or out. The stream may not be closed here
 static void on_audio_error(AAudioStream *stream, void *userData, aaudio_result_t error) {
     (void) stream;
     (void) userData;
@@ -156,7 +156,7 @@ static AAudioStream *open_stream(int sample_rate, int channels, int preset) {
     return stream;
 }
 
-// The actual sample rate, 0 when no stream of the channels opened. processing is the ordinal of
+// The actual sample rate, 0 if no stream with this number of channels opened. processing is the ordinal of
 // AudioFormat.Processing: RAW for unprocessed, or voice recognition on a phone without it, and VOICE for voice calls
 int mobile_audio_start(int sample_rate, int channels, int processing) {
     mobile_audio_stop();

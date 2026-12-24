@@ -3,7 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.AccessibleAction;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -19,12 +19,12 @@ public class TopAppBarContextualTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void closeEndsItOnce() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var bar = new TopAppBar("3 selected");
             var closed = new AtomicInteger();
             bar.setOnContextualClose(event -> {

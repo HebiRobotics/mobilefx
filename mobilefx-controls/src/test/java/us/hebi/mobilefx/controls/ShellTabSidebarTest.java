@@ -17,15 +17,16 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The tabs as the iPad's tab sidebar from 1061 pt: rows in a column beside the pages in place of the tab bar, a button
- * that hides it for the tab bar and one in the tab bar at the top that shows it again, on the first page's top bar at a
- * compact height, shown again after a width change up across 1061 pt and hidden after one down, over the pages with a
- * scrim below it as in portrait, a tiled drawer in its place. Android keeps its rail.
+ * The tabs as the tab sidebar of the iPad from 1061 pt: rows in a column beside the pages, in place of the tab bar. A
+ * button hides the sidebar, and a button in the tab bar at the top shows it again. At a compact height this button is
+ * in the top bar of the first page. The sidebar hides when the width shrinks below 1061 pt, and stays shown or
+ * hidden when the width grows past it. In portrait it is over the pages with a scrim below it. A tiled drawer takes its
+ * place, and Android keeps its rail.
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -34,14 +35,14 @@ public class ShellTabSidebarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxTester.startOrAttach();
+        FxTestToolkit.ensureStarted();
     }
 
     @FxTest
     public void tabsInTheSidebarFromItsWidth() {
         for (double width : new double[]{1000, 1060, 1061, 1100}) {
             String what = "at " + width;
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = sidebar(width);
                 layOut(shell, width);
                 boolean sidebar = width >= 1061;
@@ -51,17 +52,17 @@ public class ShellTabSidebarTest {
                 assertEquals(!sidebar, tabBar.isVisible(), what + " tab bar");
                 assertEquals(sidebar, rail.lookup("#tab-first") != null, what + " the tabs in the sidebar");
                 assertEquals(!sidebar, tabBar.lookup("#tab-first") != null, what + " the tabs in the tab bar");
-                assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), what + " no show button");
+                assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), what + " no show button");
                 if (sidebar) {
                     assertEquals(280, rail.getWidth(), what);
-                    assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
+                    assertEquals(280, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), what + " pages beside it");
                     assertTrue(isShown(toggle(shell)), what + " the hide button");
                     var row = (Region) rail.lookup("#tab-first");
                     assertEquals(44, row.getHeight(), what);
                     assertEquals(248, row.getWidth(), what);
-                    assertEquals(16, Nodes.sceneBounds(row).getMinX(), what + " inset");
+                    assertEquals(16, Nodes.getSceneBounds(row).getMinX(), what + " inset");
                     assertEquals(248, ((Region) row.lookup(".pill")).getWidth(), what + " the selection the whole row");
-                    assertEquals(44, Nodes.sceneBounds(rail.lookup("#tab-second")).getMinY() - Nodes.sceneBounds(row).getMinY(), what + " rows apart");
+                    assertEquals(44, Nodes.getSceneBounds(rail.lookup("#tab-second")).getMinY() - Nodes.getSceneBounds(row).getMinY(), what + " rows apart");
                 }
             });
         }
@@ -69,7 +70,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void toggleHidesAndShowsTheSidebar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             layOut(shell, 1100);
             fire(toggle(shell));
@@ -79,8 +80,8 @@ public class ShellTabSidebarTest {
             var tabBar = shell.lookup(".tab-bar");
             assertTrue(tabBar.isVisible(), "the tab bar");
             assertNotNull(tabBar.lookup("#tab-first"), "with the tabs");
-            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages over the whole width");
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "the show button in the tab bar at the top");
+            assertEquals(0, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages over the whole width");
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), "the show button in the tab bar at the top");
             var show = showButton(shell);
             assertTrue(isShown(show), "the show button");
             assertEquals(Icons.SHOW_SIDEBAR.getText(), show.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -90,32 +91,32 @@ public class ShellTabSidebarTest {
             assertTrue(isShown(showButton(shell)), "also on the next tab");
             var detail = new Page("Detail", new StackPane());
             shell.push(detail);
-            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"), "a pushed page's back button");
+            assertTrue(detail.getTopAppBar().getNavigationIcon().getStyleClass().contains("back-button"), "a pushed page's back button");
             shell.back();
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
 
             fire(showButton(shell));
             layOut(shell, 1100);
             assertTrue(shell.isSidebarExpanded());
             assertTrue(isShown(shell.lookup(".rail")), "shown again");
             assertFalse(tabBar.isVisible());
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "no show button");
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), "no show button");
             assertNotNull(shell.lookup(".rail #tab-second"));
         });
     }
 
     @FxTest
     public void pageWithoutTheTabBarKeepsTheSidebar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             layOut(shell, 1100);
             var detail = new Page("Detail", new StackPane());
             detail.setTabBarVisible(false);
             shell.push(detail);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             layOut(shell, 1100);
             assertTrue(isShown(shell.lookup(".rail")), "as hidesBottomBarWhenPushed under UIKit's sidebar");
-            assertEquals(280, Nodes.sceneBounds(detail.getTopAppBar()).getMinX(), "the page beside it");
+            assertEquals(280, Nodes.getSceneBounds(detail.getTopAppBar()).getMinX(), "the page beside it");
             assertFalse(shell.lookup(".tab-bar").isVisible());
 
             fire(toggle(shell));
@@ -125,13 +126,13 @@ public class ShellTabSidebarTest {
         });
     }
 
-    // the sidebar runs on under the home indicator beside a page that scrolls on under the indicator, its rows clear of
-    // the indicator, as it does beside a page that the frame keeps above the indicator
+    // Beside a page that scrolls under the home indicator the sidebar extends under it as well, but its rows end above.
+    // Beside a page that ends above the indicator the whole sidebar ends there too.
     @FxTest
     public void sidebarKeepsOutOfTheHomeIndicator() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
-            shell.addTab("First", Icons.CHECK, new Page("First", Page.scrollPane(new VBox())));
+            shell.addTab("First", Icons.CHECK, new Page("First", Page.createScrollPane(new VBox())));
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
             shell.setSidebarExpanded(true);
             show(shell, MobileOs.IOS, 1100);
@@ -139,19 +140,19 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100);
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail));
-            assertEquals(700, Nodes.sceneBounds(rail).getMaxY(), "on under it beside a scroller");
-            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+            assertEquals(700, Nodes.getSceneBounds(rail).getMaxY(), "on under it beside a scroller");
+            assertEquals(680, Nodes.getSceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
 
             select(shell, "Second");
             layOut(shell, 1100);
-            assertEquals(680, Nodes.sceneBounds(rail).getMaxY(), "above it beside content that does not scroll");
-            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom());
+            assertEquals(680, Nodes.getSceneBounds(rail).getMaxY(), "above it beside content that does not scroll");
+            assertEquals(680, Nodes.getSceneBounds(rail).getMaxY() - rail.getPadding().getBottom());
         });
     }
 
     @FxTest
     public void sidebarKeepsOutOfTheHomeIndicatorBesideAPageUnderTheSystemBars() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             var page = new Page("First", new StackPane());
             page.setExtendsUnderSystemBars(true);
@@ -163,14 +164,14 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100);
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail));
-            assertEquals(700, Nodes.sceneBounds(rail).getMaxY(), "on under it");
-            assertEquals(680, Nodes.sceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
+            assertEquals(700, Nodes.getSceneBounds(rail).getMaxY(), "on under it");
+            assertEquals(680, Nodes.getSceneBounds(rail).getMaxY() - rail.getPadding().getBottom(), "its rows above it");
         });
     }
 
     @FxTest
     public void usersChoiceSurvivesAWidthChangeAcrossIt() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             layOut(shell, 1100);
             fire(toggle(shell));
@@ -190,7 +191,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void sidebarOverThePagesInPortrait() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834);
             layOut(shell, 834);
             var tabBar = (Region) shell.lookup(".tab-bar");
@@ -205,11 +206,11 @@ public class ShellTabSidebarTest {
             var rail = (Region) shell.lookup(".rail");
             assertTrue(isShown(rail), "the sidebar");
             assertEquals(280, rail.getWidth());
-            assertEquals(0, Nodes.sceneBounds(rail).getMinX());
+            assertEquals(0, Nodes.getSceneBounds(rail).getMinX());
             assertNotNull(rail.lookup("#tab-second"), "with the tabs");
             assertTrue(isShown(toggle(shell)), "the hide button");
             assertTrue(isShown(scrim(shell)), "over a scrim");
-            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages stay");
+            assertEquals(0, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX(), "the pages stay");
             assertEquals(pageWidth, shell.getCurrentPage().getTopAppBar().getWidth(), "and keep their width");
             assertFalse(tabBar.isVisible(), "no capsule");
 
@@ -249,27 +250,27 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void sidebarOverThePagesSlidesWithMotion() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834);
             shell.getScene().getPreferences().setReducedMotion(false);
             layOut(shell, 834);
             fire(showButton(shell));
-            FxTester.advance(Duration.millis(32));
+            FxTestToolkit.advance(Duration.millis(32));
             layOut(shell, 834);
             var rail = shell.lookup(".rail");
             assertTrue(isShown(scrim(shell)));
             assertTrue(scrim(shell).getOpacity() > 0 && scrim(shell).getOpacity() < 1, "fading in at " + scrim(shell).getOpacity());
-            assertTrue(Nodes.sceneBounds(rail).getMinX() < 0 && Nodes.sceneBounds(rail).getMinX() > -280, "sliding in at " + Nodes.sceneBounds(rail).getMinX());
-            FxTester.finishTransitions();
+            assertTrue(Nodes.getSceneBounds(rail).getMinX() < 0 && Nodes.getSceneBounds(rail).getMinX() > -280, "sliding in at " + Nodes.getSceneBounds(rail).getMinX());
+            FxTestToolkit.waitForIdle();
             layOut(shell, 834);
-            assertEquals(0, Nodes.sceneBounds(rail).getMinX());
+            assertEquals(0, Nodes.getSceneBounds(rail).getMinX());
 
             tap(scrim(shell));
-            FxTester.advance(Duration.millis(32));
+            FxTestToolkit.advance(Duration.millis(32));
             layOut(shell, 834);
             assertTrue(isShown(rail), "until it has slid out");
-            assertTrue(Nodes.sceneBounds(rail).getMinX() < 0, "sliding out at " + Nodes.sceneBounds(rail).getMinX());
-            FxTester.finishTransitions();
+            assertTrue(Nodes.getSceneBounds(rail).getMinX() < 0, "sliding out at " + Nodes.getSceneBounds(rail).getMinX());
+            FxTestToolkit.waitForIdle();
             layOut(shell, 834);
             assertFalse(isShown(rail));
             assertFalse(isShown(scrim(shell)));
@@ -279,7 +280,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void sidebarOverThePagesTilesWhenWider() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834);
             layOut(shell, 834);
             fire(showButton(shell));
@@ -288,19 +289,19 @@ public class ShellTabSidebarTest {
             assertTrue(shell.isSidebarExpanded(), "still shown");
             assertTrue(isShown(shell.lookup(".rail")));
             assertFalse(isShown(scrim(shell)), "beside the pages");
-            assertEquals(280, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(280, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
 
             layOut(shell, 834);
             assertFalse(shell.isSidebarExpanded(), "the tab bar at the top in portrait");
             assertFalse(isShown(shell.lookup(".rail")));
             assertTrue(isShown(showButton(shell)));
-            assertEquals(0, Nodes.sceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
+            assertEquals(0, Nodes.getSceneBounds(shell.getCurrentPage().getTopAppBar()).getMinX());
         });
     }
 
     @FxTest
     public void appsOpenSidebarStartsHiddenInPortrait() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(834);
             layOut(shell, 834);
             assertFalse(shell.isSidebarExpanded());
@@ -312,7 +313,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void phoneKeepsTheAppsSidebarFlag() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(390);
             layOut(shell, 390);
             assertTrue(shell.isSidebarExpanded(), "no sidebar below the tab bar at the top's width");
@@ -322,7 +323,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void opensCollapsedAsUIKitsAutomaticMode() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 1100);
             layOut(shell, 1100);
             assertFalse(shell.isSidebarExpanded());
@@ -334,13 +335,13 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void notExpandableKeepsTheTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             shell.setSidebarExpandable(false);
             layOut(shell, 1100);
             assertFalse(isShown(shell.lookup(".rail")));
             assertTrue(shell.lookup(".tab-bar").isVisible());
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation());
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
             shell.setSidebarExpandable(true);
             layOut(shell, 1100);
             assertTrue(isShown(shell.lookup(".rail")));
@@ -349,7 +350,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void tiledDrawerTakesItsPlace() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             var drawer = new NavigationDrawer("Title");
             drawer.addItem("First", Icons.CHECK, () -> {});
@@ -359,13 +360,13 @@ public class ShellTabSidebarTest {
             assertFalse(isShown(shell.lookup(".rail")), "no tab sidebar");
             assertFalse(shell.lookup(".tab-bar").isVisible());
             assertSame(shell.lookup(".frame"), drawer.getParent());
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation());
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
 
-            // the modal drawer's menu button takes the top bar's place, the tab bar at the top has the show button
-            shell.setTileDrawer(false);
+            // the menu button of the modal drawer is in the top bar, and the show button is in the tab bar at the top
+            shell.setDrawerTileable(false);
             layOut(shell, 1100);
             assertTrue(isShown(shell.lookup(".rail")), "the tab sidebar beside a modal drawer");
-            var navigation = shell.getCurrentPage().getTopAppBar().getNavigation();
+            var navigation = shell.getCurrentPage().getTopAppBar().getNavigationIcon();
             assertEquals(Icons.MENU.getText(), navigation.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertTrue(isShown(toggle(shell)), "the hide button");
             layOut(shell, 1100, 500);
@@ -375,9 +376,9 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void appsNavigationLeavesNoHideButtonAtACompactHeight() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var first = new Page("First", new StackPane());
-            first.getTopAppBar().setNavigation(new IconButton(Icons.CLOSE, () -> {}));
+            first.getTopAppBar().setNavigationIcon(new IconButton(Icons.CLOSE, () -> {}));
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, first);
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -397,14 +398,14 @@ public class ShellTabSidebarTest {
     @FxTest
     public void androidKeepsItsRail() {
         for (double width : new double[]{1000, 1100}) {
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.runAndWait(() -> {
                 var shell = shell(MobileOs.ANDROID, width);
                 layOut(shell, width);
                 var rail = (Region) shell.lookup(".rail");
                 assertTrue(isShown(rail), "at " + width);
                 assertEquals(96, rail.getWidth(), "collapsed at " + width);
                 assertFalse(isShown(toggle(shell)), "no hide button at " + width);
-                assertNull(shell.getCurrentPage().getTopAppBar().getNavigation());
+                assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
                 shell.setSidebarExpanded(false);
                 layOut(shell, width);
                 assertTrue(isShown(rail), "the rail stays at " + width);
@@ -414,7 +415,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void rowsSelectAndShowBadges() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = sidebar(1100);
             layOut(shell, 1100);
             var second = shell.lookup(".rail #tab-second");
@@ -428,13 +429,13 @@ public class ShellTabSidebarTest {
             shell.getSelectedTab().setBadge("3");
             layOut(shell, 1100);
             assertTrue(isShown(second.lookup(".badge-count")), "the badge in the row");
-            assertEquals(IconButton.withBadge("Second", "3"), second.getAccessibleText());
+            assertEquals(IconButton.getTextWithBadge("Second", "3"), second.getAccessibleText());
         });
     }
 
     @FxTest
     public void rowsWholeAfterAMinimizedTabBar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var rows = new VBox();
             for (int i = 0; i < 30; i++) {
                 var row = new Region();
@@ -453,12 +454,12 @@ public class ShellTabSidebarTest {
             shell.setSidebarExpanded(true);
             scroll.setVvalue(40 / (rows.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
             layOut(shell, 600);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             var second = shell.lookup("#tab-second");
             assertFalse(second.isVisible(), "the tab bar minimized");
 
             layOut(shell, 1100);
-            FxTester.finishTransitions();
+            FxTestToolkit.waitForIdle();
             assertSame(second, shell.lookup(".rail #tab-second"));
             assertTrue(second.isVisible());
             assertFalse(second.isMouseTransparent(), "takes a tap");
@@ -470,7 +471,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void secondTabAddedLaterShowsTheSidebar() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("First", new StackPane()));
             show(shell, MobileOs.IOS, 1100);
@@ -478,7 +479,7 @@ public class ShellTabSidebarTest {
             assertFalse(isShown(shell.lookup(".rail")), "one tab, no sidebar");
             shell.setSidebarExpanded(false);
             layOut(shell, 1100);
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation(), "nothing to show for one tab");
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon(), "nothing to show for one tab");
             assertFalse(isShown(showButton(shell)));
 
             shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
@@ -495,7 +496,7 @@ public class ShellTabSidebarTest {
 
     @FxTest
     public void lazyRootGetsOneShowButtonAtACompactHeight() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, new Page("First", new StackPane()));
             shell.addTab("Second", Icons.REFRESH, tab -> new Page("Second", new StackPane()));
@@ -506,14 +507,14 @@ public class ShellTabSidebarTest {
             layOut(shell, 1100, 500);
             assertEquals("Second", shell.getCurrentPage().getTopAppBar().getTitle());
             assertEquals(1, showButtons(shell), "on the root made now");
-            fire(shell.getCurrentPage().getTopAppBar().getNavigation());
+            fire(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
             layOut(shell, 1100, 500);
             assertTrue(shell.isSidebarExpanded());
-            assertNull(shell.getCurrentPage().getTopAppBar().getNavigation());
+            assertNull(shell.getCurrentPage().getTopAppBar().getNavigationIcon());
         });
     }
 
-    // on the current page's top bar
+    // the number of show buttons in the top bar of the current page
     private static int showButtons(Shell shell) {
         return shell.getCurrentPage().getTopAppBar().lookupAll(".sidebar-button").size();
     }
@@ -541,7 +542,7 @@ public class ShellTabSidebarTest {
         return node != null;
     }
 
-    // with its sidebar open as UITabBarController's .tabSidebar
+    // with the sidebar open, like .tabSidebar of UITabBarController
     private static Shell sidebar(double width) {
         var shell = shell(MobileOs.IOS, width);
         shell.setSidebarExpanded(true);

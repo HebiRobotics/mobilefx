@@ -17,15 +17,15 @@ import us.hebi.mobilefx.controls.Skeleton;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.column;
-import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.group;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
-import static us.hebi.mobilefx.sampler.SamplerPages.reading;
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createColumn;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createFlow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createGroupHeader;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createPage;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createReadingRow;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Progress bars and rings, skeletons and empty states
+ * Progress bars and rings, skeletons, and empty states
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -33,28 +33,28 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 final class ProgressPage {
 
     static Region create() {
-        return joined(group("Progress"), progress(), group("Placeholders"), placeholders());
+        return createPage(createGroupHeader("Progress"), createProgress(), createGroupHeader("Placeholders"), createPlaceholders());
     }
 
-    // progress as far as it got, and a bar and ring that show while the switch is on
-    private static Region progress() {
+    // a bar and a ring with a fixed progress, and indeterminate ones that show while the switch is on
+    private static Region createProgress() {
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
         var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
         indeterminateBar.setMaxWidth(Double.MAX_VALUE);
         var indeterminateIndicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
-        var running = briefly();
+        var running = createAutoOffSwitch();
         for (Node node : new Node[]{indeterminateBar, indeterminateIndicator}) {
             Nodes.bindShown(node, running.selectedProperty());
         }
         var scanning = ListItem.control("Indeterminate", running);
-        return column(
-                section("Progress bars", "ProgressBar"), reading("Determinate", "40 %"), bar, scanning, indeterminateBar,
-                section("Progress indicators", "ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
+        return createColumn(
+                createSectionTitle("Progress bars", "ProgressBar"), createReadingRow("Determinate", "40 %"), bar, scanning, indeterminateBar,
+                createSectionTitle("Progress indicators", "ProgressIndicator"), createFlow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
 
-    // a switch that turns itself off after a few seconds, for an animation that must not run at rest
-    private static Switch briefly() {
+    // a switch that turns itself off after a few seconds, so the animation does not keep running at rest
+    private static Switch createAutoOffSwitch() {
         var toggle = new Switch();
         var off = new PauseTransition(Duration.seconds(5));
         off.setOnFinished(event -> toggle.setSelected(false));
@@ -68,8 +68,8 @@ final class ProgressPage {
         return toggle;
     }
 
-    // rows that load: the placeholders stand in for their text and icons while the switch is on
-    private static Region placeholders() {
+    // rows that load. While the switch is on, placeholders replace the text and the icons.
+    private static Region createPlaceholders() {
         var rows = new VBox();
         for (String title : new String[]{"First item", "Second item", "Third item"}) {
             var row = new ListItem(title, "Secondary text");
@@ -77,14 +77,14 @@ final class ProgressPage {
             rows.getChildren().add(row);
         }
         var skeleton = new Skeleton(rows);
-        var toggle = briefly();
+        var toggle = createAutoOffSwitch();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
         var loading = ListItem.control("Loading", toggle);
-        // UIKit's search state, and its loading state while the switch is on
+        // the search state of UIKit, or the loading state while the switch is on
         var search = EmptyState.search("Query");
         var spinner = EmptyState.loading();
         var state = new StackPane(search);
-        var again = briefly();
+        var again = createAutoOffSwitch();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         var searching = ListItem.control("Searching", again);
         var empty = new EmptyState(Icons.SCHEDULE, "No items yet", "Nothing to show yet.");
@@ -93,8 +93,8 @@ final class ProgressPage {
         retry.setOnAction(event -> Sampler.log("sampler: try again"));
         var offline = new EmptyState(Icons.REFRESH, "Offline", "Connection lost.");
         offline.setAction(retry);
-        return column(section("Skeletons", "Skeleton"), loading, skeleton, section("Search without results", "EmptyState"), searching, state,
-                section("Empty states", "EmptyState"), empty, section("With an action", "EmptyState"), offline);
+        return createColumn(createSectionTitle("Skeletons", "Skeleton"), loading, skeleton, createSectionTitle("Search without results", "EmptyState"), searching, state,
+                createSectionTitle("Empty states", "EmptyState"), empty, createSectionTitle("With an action", "EmptyState"), offline);
     }
 
     private ProgressPage() {

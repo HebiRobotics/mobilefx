@@ -4,9 +4,12 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 
 /**
- * A control's pre- and post-layout hooks on the {@link MobileRoot} above it, or on its scene without a root, such as
- * in a Popup or a plain desktop scene. They follow the node from scene to scene. The pre-layout hook also runs once
- * when the node gets a scene, which may be after that pulse's pre-layout listeners.
+ * Runs hooks of a control before and after the layout. The hooks are on the {@link MobileRoot} above the control, or on
+ * the scene if there is no root, e.g., in a Popup or a plain desktop scene. They move along if the node gets another
+ * scene.
+ * <p>
+ * The pre-layout hook also runs once when the node is added to a scene, because this may happen after the pre-layout
+ * listeners of the pulse.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -28,7 +31,7 @@ final class LayoutHooks {
         this.post = post;
     }
 
-    // a move between roots takes the node out of the scene and back
+    // also called for a move to another root, because the node leaves the scene and joins it again
     private void attach(Node node, Scene scene) {
         detach();
         if (scene == null) {
@@ -51,7 +54,7 @@ final class LayoutHooks {
                 scene.addPostLayoutPulseListener(post);
             }
         }
-        if (pre != null && (root == null || root.ranHooksFor(scene))) {
+        if (pre != null && (root == null || root.hasRunHooksFor(scene))) {
             pre.run();
         }
     }
@@ -79,7 +82,7 @@ final class LayoutHooks {
 
     private final Runnable pre;
     private final Runnable post;
-    // the one the hooks are on, else null
+    // where the hooks are installed, only one of the two is set
     private MobileRoot root;
     private Scene scene;
 

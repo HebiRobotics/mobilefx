@@ -8,8 +8,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Glyph codes of AndroidFallbackFont for the glyphs a shaper placed in one of Android's fonts, one per font, glyph id
- * and whether it is drawn in color. They follow the code points, so both share the slot's 24 bits.
+ * Glyph codes in AndroidFallbackFont for the glyphs that a shaper placed in one of the Android fonts. Each combination
+ * of font, glyph id, and color has one code. The codes start after the last code point, so both share the 24 bits of
+ * the slot.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -23,7 +24,7 @@ final class GlyphRegistry {
     }
 
     // MISSING_GLYPH once all codes are taken
-    synchronized int handleOf(int font, int glyph, boolean color) {
+    synchronized int getOrCreateHandle(int font, int glyph, boolean color) {
         long key = ((long) font << 32) | ((long) glyph << 1) | (color ? 1 : 0);
         Integer handle = handles.get(key);
         if (handle == null) {
@@ -44,11 +45,11 @@ final class GlyphRegistry {
         return handle;
     }
 
-    synchronized int fontOf(int handle) {
+    synchronized int getFont(int handle) {
         return fonts[handle - FIRST];
     }
 
-    synchronized int glyphOf(int handle) {
+    synchronized int getGlyph(int handle) {
         return glyphs[handle - FIRST];
     }
 

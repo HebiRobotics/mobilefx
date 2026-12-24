@@ -10,8 +10,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.function.CFunctionPointer;
 
 /**
- * Function pointers to MediaView's upcalls for mobilefx_media_view_create, so only an image that creates a view has
- * them
+ * Function pointers to the upcalls of MediaView for mobilefx_media_view_create. They are in a separate class, so only
+ * an image that creates a view includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

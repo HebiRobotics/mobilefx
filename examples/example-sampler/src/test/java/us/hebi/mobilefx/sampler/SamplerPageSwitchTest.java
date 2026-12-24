@@ -26,16 +26,17 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SystemBarsPreview;
-import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.controls.SystemServices;
+import us.hebi.mobilefx.testing.FxTestToolkit;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look sheet, which
- * sets the platform, the appearance, the accent and the text size and follows them while it shows
+ * No page of the sampler leaves an overlay on the root, and a dialog on the root closes when the next page shows. The
+ * look sheet from the bar of a page sets the platform, the appearance, the accent, and the text size, and follows them
+ * while it shows.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -44,38 +45,38 @@ public class SamplerPageSwitchTest {
 
     @BeforeAll
     public static void start() throws Exception {
-        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTestToolkit.runAndWait(() -> {
             // as HostApplication starts it on the desktop
             var root = new MobileRoot();
             stage = new Stage();
             stage.setScene(new Scene(root, 420, 900));
-            // without the app's saved appearance, which would write the desktop's settings
+            // without the saved appearance of the app, which would write the settings of the desktop
             new Sampler(MobileOs.current()).start(root);
             stage.show();
         });
-        FxTester.waitForEvents();
-        // the Components tab's root, the catalog beside or below the page
-        split = CatalogTest.split((MobileRoot) stage.getScene().getRoot());
+        FxTestToolkit.waitForEvents();
+        // the root page of the Components tab, with the catalog beside or below the page
+        split = CatalogPageTest.components((MobileRoot) stage.getScene().getRoot());
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> stage.hide());
-        FxTester.resetTheme();
+        FxTestToolkit.runAndWait(() -> stage.hide());
+        FxTestToolkit.resetTheme();
     }
 
     @Test
     public void noPageShowsOnTheSamplersRoot() {
-        var pages = SamplerPages.all().stream().filter(page -> !page.isDemo()).toList();
-        var frame = FxTester.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
+        var pages = Samples.getAll().stream().filter(page -> !page.isDemo()).toList();
+        var frame = FxTestToolkit.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (int i = 0; i <= pages.size(); i++) {
             var page = pages.get(i % pages.size()).getName();
             open(page);
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 assertSame(frame, stage.getScene().lookup(".mobile-root"), page + " in the sampler's frame");
-                // the frame's layers above its content
+                // the layers of the frame above its content
                 assertEquals(List.of(), overlays(frame), page + " and the page before it");
             });
         }
@@ -83,35 +84,36 @@ public class SamplerPageSwitchTest {
 
     @Test
     public void theNextPageClosesADialogOnTheSamplersRoot() throws Exception {
-        var frame = FxTester.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
+        var frame = FxTestToolkit.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (String button : new String[]{"Open a dialog", "Open an alert"}) {
             open("Dialogs and snackbars");
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
+            FxTestToolkit.waitForEvents();
+            FxTestToolkit.runAndWait(() -> {
                 stage.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
                         .filter(onPage -> button.equals(onPage.getText())).findFirst().orElseThrow().fire();
                 assertEquals(0, dialogs(), button + " without a window");
                 assertEquals(1, overlays(frame).size(), button + " over the page");
                 open("Buttons");
             });
-            // which it leaves by its motion
-            FxTester.waitFor(() -> FxTester.runAndWait(() -> overlays(frame).isEmpty()));
+            // the dialog closes with an animation
+            FxTestToolkit.waitFor(() -> FxTestToolkit.runAndWait(() -> overlays(frame).isEmpty()));
         }
     }
 
-    // the look's sheet has the platform, the appearance and the accent as segments, both ways with the theme while it shows
+    // the segments of the look sheet set the platform, appearance, and accent, and follow the theme while the sheet
+    // shows
     @Test
     public void theLookSheetSetsAndFollowsThePlatformTheAppearanceAndTheAccent() {
-        FxTester.runAndWait(() -> {
-            var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
+        FxTestToolkit.runAndWait(() -> {
+            var actions = Sampler.createDetailPage(Samples.getAll().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
             var look = (IconButton) actions.getFirst();
-            assertTrue(look.getStyleClass().contains(LookMenu.STYLE_CLASS));
+            assertTrue(look.getStyleClass().contains(AppearanceButton.STYLE_CLASS));
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
                 MobileTheme.setAccent(null);
-                var sheet = LookMenu.sheet();
+                var sheet = AppearanceButton.createSheet();
                 var segments = segments(sheet);
                 assertEquals(List.of(List.of("iOS", "Material"), List.of("System", "Light", "Dark"), List.of("Default", "Orange")),
                         segments.stream().map(control -> control.getSegments().stream().map(ToggleButton::getText).toList()).toList());
@@ -138,13 +140,14 @@ public class SamplerPageSwitchTest {
         });
     }
 
-    // a step keeps its place on the other platform and takes that platform's size, System the system's
+    // A step is kept when the platform changes, and uses the size of the new platform. System uses the size of the
+    // system.
     @Test
     public void theLookSheetSetsTheTextSizeOnEitherPlatform() {
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
-                var sheet = LookMenu.sheet();
+                var sheet = AppearanceButton.createSheet();
                 var slider = (Slider) sheet.lookup(".slider");
                 slider.setValue(slider.getMax());
                 assertEquals(TextSize.LARGEST, TextSize.selectedProperty().get());
@@ -160,13 +163,13 @@ public class SamplerPageSwitchTest {
                 assertEquals(TextSize.LARGE.ordinal(), slider.getValue());
             } finally {
                 TextSize.selectedProperty().set(TextSize.SYSTEM);
-                MobileTheme.Host.setSystemFontScale(null);
+                SystemServices.setSystemFontScale(null);
                 MobileTheme.setPlatform(MobileOs.IOS);
             }
         });
     }
 
-    // a stock button's text in the theme as it is
+    // the font size of a stock button in the current theme
     private static double buttonFontSize() {
         var button = new Button("Button");
         new Scene(new StackPane(button));
@@ -189,26 +192,26 @@ public class SamplerPageSwitchTest {
     // a check under Settings, a component on its tab
     private static void open(String name) {
         var root = (MobileRoot) stage.getScene().getRoot();
-        if (SamplerPages.all().stream().anyMatch(page -> page.getName().equals(name) && page.getGroup().equals(SamplerPages.CHECKS))) {
-            CatalogTest.openCheck(root, name);
+        if (Samples.getAll().stream().anyMatch(page -> page.getName().equals(name) && page.getGroup().equals(Samples.CHECKS))) {
+            CatalogPageTest.openCheck(root, name);
             return;
         }
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             if (!((Shell) root.getContent()).getSelectedTab().getText().equals("Components")) {
                 root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
             }
         });
-        CatalogTest.open(split, name);
+        CatalogPageTest.open(split, name);
     }
 
-    // what shows on the layers above the frame's content
+    // what shows on the layers above the content of the frame
     private static List<Node> overlays(MobileRoot frame) {
         return frame.getChildrenUnmodifiable().stream().skip(1)
                 .flatMap(layer -> ((Parent) layer).getChildrenUnmodifiable().stream())
                 .filter(node -> !(node instanceof SystemBarsPreview)).toList();
     }
 
-    // the windows that the sampler's own owns
+    // the number of open windows that belong to the window of the sampler
     private static long dialogs() {
         return Window.getWindows().stream()
                 .filter(window -> window instanceof Stage owned && owned.getOwner() == stage && owned.isShowing()).count();

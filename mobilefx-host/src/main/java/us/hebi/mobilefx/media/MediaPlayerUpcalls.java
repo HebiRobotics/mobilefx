@@ -13,8 +13,8 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.WordPointer;
 
 /**
- * Function pointers to MediaPlayer's upcalls for mobilefx_media_player_create, so only an image that creates a player
- * has them
+ * Function pointers to the upcalls of MediaPlayer for mobilefx_media_player_create. They are in a separate class, so
+ * only an image that creates a player includes them.
  *
  * @author Florian Enner
  * @since 30 Nov 2026

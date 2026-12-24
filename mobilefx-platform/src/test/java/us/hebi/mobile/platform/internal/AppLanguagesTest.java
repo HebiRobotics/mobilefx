@@ -7,7 +7,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The app's language for the user's languages and the ones the app declares, the user's as the host passes them
+ * Picks the app language from the languages of the user, which the host passes in, and the ones that the app declares
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -51,7 +51,7 @@ public class AppLanguagesTest {
     }
 
     private static void assertMatch(String expected, String user, String declared) {
-        assertEquals(Locale.forLanguageTag(expected), AppLanguages.match(AppLanguages.tags(user), AppLanguages.tags(declared)),
+        assertEquals(Locale.forLanguageTag(expected), AppLanguages.findLanguage(AppLanguages.parseTags(user), AppLanguages.parseTags(declared)),
                 user + " with " + declared);
     }
 

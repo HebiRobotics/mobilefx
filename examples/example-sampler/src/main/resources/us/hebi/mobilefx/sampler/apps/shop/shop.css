@@ -1,5 +1,6 @@
-/* The Shop demo (ShopPage): chips over a grid of two columns of cards, and the product's sheet. The pictures are
-   cut-outs, on white in the light scheme and on the raised surface in the dark one, as Apple's store shows them. */
+/* The Product Catalog pattern (ShopPage) with chips above a grid of cards in two columns, and a sheet for the product. The pictures
+   are cut out. They are on white in the light scheme and on the raised surface in the dark scheme, like in Apple's
+   store. */
 .shop-content {
   -fx-spacing: 12px;
   -fx-padding: 4px 0 16px 0;

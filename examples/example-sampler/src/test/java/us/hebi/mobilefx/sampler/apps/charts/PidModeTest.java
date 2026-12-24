@@ -24,10 +24,11 @@ import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.SystemServices;
 import us.hebi.mobilefx.sampler.SamplerTests;
 import us.hebi.mobilefx.testing.FxTest;
-import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Touch;
+import us.hebi.mobilefx.testing.FxTestToolkit;
+import us.hebi.mobilefx.testing.FakeTouch;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -36,11 +37,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Live Charts' PID mode: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint
- * every 2 s, it opens on a finished run at rest, runs from Start until Stop, leaving the page or closing the demo and
- * runs again after a stop, a touch on the chart scrolls the page, and a short chart gets fewer ticks than a large one,
- * up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
- * controls with Start at their top the right of the safe area
+ * The PID mode of the Live Charts. The PID reaches its setpoint, Kd dampens the overshoot, and auto flip flips the
+ * setpoint every 2 s. The page opens at rest on a finished run. It runs from Start until Stop, or until the user leaves
+ * the page or closes the demo, and can run again after a stop. A touch on the chart scrolls the page. A short chart
+ * gets fewer ticks than a large one, which has at most the five of chart-fx.css. Twice the text size keeps the number
+ * of ticks. In landscape the chart is on the left of the safe area, and the controls are on the right with Start at the
+ * top.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -90,9 +92,9 @@ public class PidModeTest {
         var traces = List.of("setpoint", "state");
         assertEquals(traces, page.getPidChart().getRenderers().get(0).getDatasetNodes().stream()
                 .flatMap(node -> node.getStyleClass().stream()).filter(traces::contains).toList(), "the traces' colors in charts.css");
-        FxTester.settle(scene);
-        FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(scene), "nothing redraws before Start");
+        FxTestToolkit.waitForIdle(scene);
+        FxTestToolkit.advance(Duration.seconds(1));
+        assertTrue(FxTestToolkit.isIdle(scene), "nothing redraws before Start");
     }
 
     // a slider moved while stopped redrew nothing until Start
@@ -110,9 +112,9 @@ public class PidModeTest {
         assertEquals(2.5, series.get(0).get(DataSet.DIM_Y, 0), "the run to the new setpoint");
         assertEquals(2.5, page.getSetpoint().getValue(), "the setpoint where it was put, also after the run's flips");
         assertFalse(page.isRunning());
-        FxTester.settle(scene);
-        FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(scene), "nothing redraws once drawn");
+        FxTestToolkit.waitForIdle(scene);
+        FxTestToolkit.advance(Duration.seconds(1));
+        assertTrue(FxTestToolkit.isIdle(scene), "nothing redraws once drawn");
     }
 
     private static boolean shown(Node node) {
@@ -132,14 +134,14 @@ public class PidModeTest {
         assertTrue(page.isRunning(), "running from a tap");
         assertEquals("Stop", page.getRun().getText());
         assertEquals(0, page.getPidChart().getRenderers().get(0).getDatasets().get(0).getDataCount(), "the finished run cleared");
-        FxTester.advance(Duration.seconds(2.5));
+        FxTestToolkit.advance(Duration.seconds(2.5));
         assertEquals(-1, page.getSetpoint().getValue(), "the setpoint follows the flip");
         page.getRun().fire();
         assertFalse(page.isRunning(), "stopped by a tap");
         assertEquals("Start", page.getRun().getText());
-        FxTester.settle(page.getPidChart().getScene());
-        FxTester.advance(Duration.seconds(1));
-        assertTrue(FxTester.isAtRest(page.getPidChart().getScene()), "nothing redraws after Stop");
+        FxTestToolkit.waitForIdle(page.getPidChart().getScene());
+        FxTestToolkit.advance(Duration.seconds(1));
+        assertTrue(FxTestToolkit.isIdle(page.getPidChart().getScene()), "nothing redraws after Stop");
 
         page.getRun().fire();
         shell.push(new Page("Details"));
@@ -154,7 +156,7 @@ public class PidModeTest {
         var page = pid(show());
         page.getRun().fire();
         var scene = page.getPidChart().getScene();
-        FxTester.runAndWait(() -> scene.setRoot(new StackPane()));
+        FxTestToolkit.runAndWait(() -> scene.setRoot(new StackPane()));
         assertFalse(page.isRunning());
     }
 
@@ -180,9 +182,9 @@ public class PidModeTest {
         var page = pid(show());
         page.getRun().fire();
         for (double seconds : new double[]{6, 2.5, 6, 0.1, 1}) {
-            FxTester.advance(Duration.seconds(seconds));
+            FxTestToolkit.advance(Duration.seconds(seconds));
             page.getRun().fire();
-            FxTester.settle(page.getPidChart().getScene());
+            FxTestToolkit.waitForIdle(page.getPidChart().getScene());
             page.getRun().fire();
         }
         assertTrue(page.isRunning());
@@ -193,12 +195,12 @@ public class PidModeTest {
     public void aTouchOnTheChartScrollsThePage() throws Exception {
         var page = pid(show());
         var scroll = (ScrollPane) page.getScroller();
-        Touch.swipe(page.getPidChart(), 0, -200, Duration.seconds(0.5));
-        FxTester.settle(page.getPidChart().getScene());
+        FakeTouch.swipe(page.getPidChart(), 0, -200, Duration.seconds(0.5));
+        FxTestToolkit.waitForIdle(page.getPidChart().getScene());
         assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
     }
 
-    // only the dot took the tap on the phones, the plot lay over the rest of the entry
+    // on the phones only the dot reacted to a tap, because the plot covered the rest of the entry
     @FxTest
     public void aTapOnALegendEntrysLabelTogglesItsSeries() throws Exception {
         var page = pid(show());
@@ -206,23 +208,23 @@ public class PidModeTest {
         var series = chart.getRenderers().get(0).getDatasetNodes().get(1);
         var item = chart.lookupAll(".chart-legend-item").stream().skip(1).findFirst().orElseThrow();
         var label = ((Parent) item).lookup(".text");
-        FxTester.runAndWait(() -> {
-            var at = Nodes.sceneBounds(label);
-            Touch.tap(chart.getScene(), at.getCenterX(), at.getCenterY());
+        FxTestToolkit.runAndWait(() -> {
+            var at = Nodes.getSceneBounds(label);
+            FakeTouch.tap(chart.getScene(), at.getCenterX(), at.getCenterY());
             assertFalse(series.isVisible(), "hidden by a tap on " + series.getName() + "'s label");
-            Touch.tap(chart.getScene(), at.getCenterX(), at.getMaxY() + 4);
+            FakeTouch.tap(chart.getScene(), at.getCenterX(), at.getMaxY() + 4);
             assertTrue(series.isVisible(), "shown by a tap just below the label");
         });
     }
 
-    // the entry of a hidden series kept the shown entry's label and dot
+    // the legend entry of a hidden series looked like the one of a shown series
     @FxTest
     public void aHiddenSeriesEntryLooksDisabled() throws Exception {
         var page = pid(show());
         var chart = page.getPidChart();
         var series = chart.getRenderers().get(0).getDatasetNodes().get(1);
         var item = (Label) chart.lookupAll(".chart-legend-item").stream().skip(1).findFirst().orElseThrow();
-        FxTester.runAndWait(() -> {
+        FxTestToolkit.runAndWait(() -> {
             var shown = item.getTextFill();
             series.setVisible(false);
             item.applyCss();
@@ -241,11 +243,11 @@ public class PidModeTest {
         var content = ((ScrollPane) page.getScroller()).getContent();
         assertEquals(0, page.getPidSegments().getSelectedIndex());
         assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
-        FxTester.runAndWait(() -> page.getPidSegments().setSelectedIndex(1));
+        FxTestToolkit.runAndWait(() -> page.getPidSegments().setSelectedIndex(1));
         assertEquals(List.of("Position loop", "Setpoint", "Auto flip"), titles(content));
-        FxTester.runAndWait(() -> page.getPidSegments().setSelectedIndex(2));
+        FxTestToolkit.runAndWait(() -> page.getPidSegments().setSelectedIndex(2));
         assertEquals(List.of("Position loop", "Mass", "Damping", "Stiffness"), titles(content));
-        FxTester.runAndWait(() -> page.getPidSegments().setSelectedIndex(0));
+        FxTestToolkit.runAndWait(() -> page.getPidSegments().setSelectedIndex(0));
         assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
     }
 
@@ -288,11 +290,11 @@ public class PidModeTest {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
                     for (double scale : new double[]{1, 2}) {
-                        FxTester.useTheme(platform, scheme);
-                        FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                        FxTestToolkit.useTheme(platform, scheme);
+                        FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(new SimpleDoubleProperty(scale)));
                         var page = pid(show());
                         page.getRun().fire();
-                        FxTester.advance(Duration.seconds(3));
+                        FxTestToolkit.advance(Duration.seconds(3));
                         String name = "pid-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
                         snapshots.write(name + ".png", page.getPidChart().getScene().getRoot());
                         page.getRun().fire();
@@ -300,8 +302,8 @@ public class PidModeTest {
                 }
             }
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(null));
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -324,20 +326,20 @@ public class PidModeTest {
                 int[] ticks = new int[2];
                 for (int i = 0; i < 2; i++) {
                     double scale = i + 1;
-                    FxTester.useTheme(platform, ColorScheme.LIGHT);
-                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                    FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
+                    FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(new SimpleDoubleProperty(scale)));
                     var page = pid(show());
                     page.getRun().fire();
-                    FxTester.advance(Duration.seconds(3));
+                    FxTestToolkit.advance(Duration.seconds(3));
                     page.getRun().fire();
-                    FxTester.settle(page.getPidChart().getScene());
+                    FxTestToolkit.waitForIdle(page.getPidChart().getScene());
                     ticks[i] = page.getPidChart().getYAxis().getTickMarks().size();
                 }
                 assertTrue(ticks[0] >= 3 && ticks[1] == ticks[0], platform + " " + ticks[1] + " ticks at 2.0 against " + ticks[0]);
             }
         } finally {
-            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.runAndWait(() -> SystemServices.setSystemFontScale(null));
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -348,50 +350,50 @@ public class PidModeTest {
             snapshots.setScale(1);
             snapshots.setDirectory("apps");
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxTester.useTheme(platform, ColorScheme.LIGHT);
-                boolean ios = platform == MobileOs.IOS;
+                FxTestToolkit.useTheme(platform, ColorScheme.LIGHT);
+                boolean ios = platform.isIos();
                 double width = ios ? 852 : 800;
                 double height = ios ? 393 : 360;
                 var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
                 var page = pid(show(width, height, safeArea));
                 page.getRun().fire();
-                FxTester.advance(Duration.seconds(3));
+                FxTestToolkit.advance(Duration.seconds(3));
                 page.getRun().fire();
-                FxTester.settle(page.getPidChart().getScene());
+                FxTestToolkit.waitForIdle(page.getPidChart().getScene());
                 snapshots.write("pid-landscape-" + MobileTheme.getName() + ".png", page.getPidChart().getScene().getRoot());
-                FxTester.runAndWait(() -> {
+                FxTestToolkit.runAndWait(() -> {
                     double left = safeArea.getLeft();
                     double right = width - safeArea.getRight();
                     double bottom = height - safeArea.getBottom();
-                    var chart = Nodes.sceneBounds(page.getPidChart());
-                    double below = bottom - Nodes.sceneBounds(page.getContent()).getMinY();
+                    var chart = Nodes.getSceneBounds(page.getPidChart());
+                    double below = bottom - Nodes.getSceneBounds(page.getContent()).getMinY();
                     assertTrue(chart.getWidth() >= 0.5 * (right - left) && chart.getHeight() >= 0.7 * below, platform + " chart at " + chart);
                     var controls = new ArrayList<Node>();
                     collectControls(page.getContent(), controls);
                     assertTrue(controls.size() >= 5, platform + " controls " + controls);
                     for (int i = 0; i < controls.size(); i++) {
-                        var at = Nodes.sceneBounds(controls.get(i));
+                        var at = Nodes.getSceneBounds(controls.get(i));
                         assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop(),
                                 platform + " " + controls.get(i) + " at " + at);
                         assertFalse(at.intersects(chart), platform + " " + controls.get(i) + " over the chart at " + at);
                         for (int j = 0; j < i; j++) {
-                            assertFalse(at.intersects(Nodes.sceneBounds(controls.get(j))), platform + " " + controls.get(i) + " over " + controls.get(j));
+                            assertFalse(at.intersects(Nodes.getSceneBounds(controls.get(j))), platform + " " + controls.get(i) + " over " + controls.get(j));
                         }
                     }
                     // the segments and the first slider in view beside the chart, the rest scroll
                     for (var control : controls.subList(0, 2)) {
-                        assertTrue(Nodes.sceneBounds(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
+                        assertTrue(Nodes.getSceneBounds(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
                     }
                     // Start at the top of the controls, not floating over a slider
                     assertNull(page.getFab(), platform + " floating Start");
-                    var at = Nodes.sceneBounds(page.getColumnRun());
+                    var at = Nodes.getSceneBounds(page.getColumnRun());
                     assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop()
-                                    && at.getMaxY() <= Nodes.sceneBounds(controls.get(0)).getMinY(), platform + " Start at " + at);
+                                    && at.getMaxY() <= Nodes.getSceneBounds(controls.get(0)).getMinY(), platform + " Start at " + at);
                     assertFalse(at.intersects(chart), platform + " Start over the chart at " + at);
                 });
             }
         } finally {
-            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+            FxTestToolkit.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -400,10 +402,10 @@ public class PidModeTest {
     public void onATabletInLandscapeTheChartTakesTheCardsHeight() throws Exception {
         var safeArea = new Insets(24, 0, 20, 0);
         var page = pid(show(1210, 834, safeArea));
-        FxTester.settle(page.getPidChart().getScene());
-        FxTester.runAndWait(() -> {
-            var chart = Nodes.sceneBounds(page.getPidChart());
-            double below = 834 - safeArea.getBottom() - Nodes.sceneBounds(page.getContent()).getMinY();
+        FxTestToolkit.waitForIdle(page.getPidChart().getScene());
+        FxTestToolkit.runAndWait(() -> {
+            var chart = Nodes.getSceneBounds(page.getPidChart());
+            double below = 834 - safeArea.getBottom() - Nodes.getSceneBounds(page.getContent()).getMinY();
             assertTrue(chart.getHeight() >= 0.7 * below, "chart at " + chart + " of " + below);
         });
     }
@@ -420,17 +422,17 @@ public class PidModeTest {
         }
     }
 
-    // the y axis's ticks of a chart run for 3 s at the height in a window of the size
+    // the number of y axis ticks after a run of 3 s, for a chart of that height in a window of that size
     private static int ticksAt(String name, double width, double height, double chartHeight, SnapshotWriter snapshots) throws Exception {
-        var shell = FxTester.runAndWait(() -> ChartsPage.create());
+        var shell = FxTestToolkit.runAndWait(() -> ChartsPage.create());
         var page = pid(shell);
         page.getPidChart().setStyle("-fx-min-height: " + chartHeight + "px; -fx-pref-height: " + chartHeight + "px;");
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
+        FxTestToolkit.waitForEvents();
         page.getRun().fire();
-        FxTester.advance(Duration.seconds(3));
+        FxTestToolkit.advance(Duration.seconds(3));
         page.getRun().fire();
-        FxTester.settle(page.getPidChart().getScene());
+        FxTestToolkit.waitForIdle(page.getPidChart().getScene());
         snapshots.write("pid-" + name + ".png", page.getPidChart().getScene().getRoot());
         return page.getPidChart().getYAxis().getTickMarks().size();
     }
@@ -442,7 +444,7 @@ public class PidModeTest {
         return simulation;
     }
 
-    // the highest state past a step from 0 to 1 within 3 s, after checking it settles there by 10 s
+    // How far the state overshoots a step from 0 to 1 within 3 s. This also checks that the state reaches 1 after 10 s
     private static double overshoot(Simulation simulation) {
         simulation.setAutoFlip(false);
         double highest = 0;
@@ -469,13 +471,13 @@ public class PidModeTest {
 
     // on a phone of the size with the safe area, null for none
     private static Shell show(double width, double height, Insets safeArea) throws Exception {
-        var shell = FxTester.runAndWait(() -> ChartsPage.create());
-        FxTester.runAndWait(() -> {
+        var shell = FxTestToolkit.runAndWait(() -> ChartsPage.create());
+        FxTestToolkit.runAndWait(() -> {
             shell.setSafeArea(safeArea);
             pid(shell);
         });
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
-        FxTester.waitForEvents();
+        FxTestToolkit.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
+        FxTestToolkit.waitForEvents();
         return shell;
     }
 

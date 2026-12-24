@@ -20,10 +20,10 @@ import us.hebi.mobilefx.controls.TextRole;
 
 import java.util.List;
 
-import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SampleLayouts.createSectionTitle;
 
 /**
- * Text at iOS's 13, 17 and 34 pt in three weights, SF's face candidates, scripts and emoji
+ * Text at 13, 17, and 34 pt like on iOS in three weights, candidates for the faces of SF, scripts, and emoji
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -31,27 +31,28 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 @Reachable(resources = "text-rendering.css")
 final class TextRenderingPage {
 
-    // Rows of "Hamburgefonstiv 0123" at 13, 17, and 34, and the l's at 34. Each comes in regular, the theme's semibold
-    // or medium, and bold, black on white in light and white on black in dark. A 34 row runs past the S20's screen.
-    // Below them, for a device check, are the candidate names of SF's Medium and Semibold faces, scripts, and emoji.
+    // Rows of "Hamburgefonstiv 0123" at 13, 17, and 34, and a row of l's at 34. Each one is shown in regular, in the
+    // semibold or medium of the theme, and in bold. The text is black on white in light mode, and white on black in
+    // dark mode. The text rows at 34 are wider than the screen of a Galaxy S20. The candidate names for the Medium and
+    // Semibold faces of SF, the scripts, and the emoji below are for a device check.
     static Region create() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
         page.getStylesheets().add(TEXT_WEIGHTS);
         double y = 16;
         for (int size : new int[]{13, 17, 34}) {
-            y = textRows(page, "Hamburgefonstiv 0123", size, y);
+            y = addTextRows(page, "Hamburgefonstiv 0123", size, y);
         }
-        y = textRows(page, "llllllllll", 34, y);
-        var below = new VBox(16, faceCandidates(), scripts(), emoji());
+        y = addTextRows(page, "llllllllll", 34, y);
+        var below = new VBox(16, createFaceCandidates(), createScripts(), createEmoji());
         below.setLayoutX(16);
         below.setLayoutY(y + 16);
         page.getChildren().add(below);
         return page;
     }
 
-    // each candidate in its own family, named with the font JavaFX resolved for it
-    private static Region faceCandidates() {
+    // Shows each candidate in that font family, together with the name of the font that JavaFX resolved for it
+    private static Region createFaceCandidates() {
         var column = new VBox(4);
         for (String family : SF_CANDIDATES) {
             var label = new Label(family);
@@ -62,10 +63,10 @@ final class TextRenderingPage {
         return column;
     }
 
-    // For the device check of the shaped text: emoji, flags, keycaps, CJK, Thai, Arabic, and mixed directions in a
-    // label, a bold label, and a field. A list of emoji rows exercises the glyph cache on scrolling. The field ends in
-    // a decomposed e and acute accent, which deletes in two steps as in Android's BaseKeyListener.
-    private static Region scripts() {
+    // Shaped text for the device check: emoji, flags, keycaps, CJK, Thai, Arabic, and mixed directions in a label, a
+    // bold label, and a field. The list of emoji rows tests the glyph cache while scrolling. The field ends with an e
+    // and a separate acute accent, which get deleted in two steps like in the BaseKeyListener of Android.
+    private static Region createScripts() {
         var label = new Label(SCRIPTS);
         var bold = new Label(SCRIPTS);
         bold.getStyleClass().add("scripts-bold");
@@ -80,29 +81,29 @@ final class TextRenderingPage {
         list.setOnAction(e -> {
             var root = MobileRoot.of(list);
             var shell = new Shell();
-            shell.addTab("Emoji", Icons.CHECK, emojiPage(() -> root.hideFullScreen(shell)));
+            shell.addTab("Emoji", Icons.CHECK, createEmojiPage(() -> root.hideFullScreen(shell)));
             root.showFullScreen(shell);
         });
-        var column = new VBox(8, section("Scripts"), label, bold, field, mixed, list);
+        var column = new VBox(8, createSectionTitle("Scripts"), label, bold, field, mixed, list);
         column.setPrefWidth(SCRIPTS_WIDTH);
         return column;
     }
 
-    // common emoji, families of zero width joiner sequences, and flags of regional indicator pairs, each as a caption,
-    // as body text, and as a large title
-    private static Region emoji() {
+    // Common emoji, families joined by zero width joiners, and flags made of regional indicator pairs. Each group is
+    // shown as a caption, as body text, and as a large title.
+    private static Region createEmoji() {
         var common = new StringBuilder();
         for (int i = 0; i < EMOJI.length; i += 3) {
             common.appendCodePoint(EMOJI[i]).append(' ');
         }
-        var column = new VBox(8, section("Common emoji"), textSizes(common.toString().strip()),
-                section("Families, joined by zero width joiners"), textSizes("👨‍👩‍👧 👨‍👩‍👧‍👦"),
-                section("Flags"), textSizes("🇺🇸 🇦🇹 🇩🇪 🇨🇭 🇯🇵 🇧🇷 🇺🇦"));
+        var column = new VBox(8, createSectionTitle("Common emoji"), createTextSizes(common.toString().strip()),
+                createSectionTitle("Families, joined by zero width joiners"), createTextSizes("👨‍👩‍👧 👨‍👩‍👧‍👦"),
+                createSectionTitle("Flags"), createTextSizes("🇺🇸 🇦🇹 🇩🇪 🇨🇭 🇯🇵 🇧🇷 🇺🇦"));
         column.setPrefWidth(SCRIPTS_WIDTH);
         return column;
     }
 
-    private static Node textSizes(String text) {
+    private static Node createTextSizes(String text) {
         var sizes = new VBox(4);
         for (TextRole role : new TextRole[]{TextRole.CAPTION_1, TextRole.BODY, TextRole.LARGE_TITLE}) {
             var label = new Label(text);
@@ -113,7 +114,7 @@ final class TextRenderingPage {
         return sizes;
     }
 
-    private static Page emojiPage(Runnable close) {
+    private static Page createEmojiPage(Runnable close) {
         var rows = new VBox();
         for (int i = 0; i < 40; i++) {
             var emoji = new StringBuilder();
@@ -124,15 +125,15 @@ final class TextRenderingPage {
             row.setTitle("Row " + (i + 1) + " " + emoji);
             rows.getChildren().add(row);
         }
-        var scroll = Page.scrollPane(rows);
+        var scroll = Page.createScrollPane(rows);
         var page = new Page("Emoji list", scroll);
-        page.getTopAppBar().setNavigation(new IconButton(Icons.CLOSE, close));
+        page.getTopAppBar().setNavigationIcon(new IconButton(Icons.CLOSE, close));
         return page;
     }
 
-    // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center
-    // their line
-    private static double textRows(Pane page, String string, int size, double y) {
+    // The three weights at x = 16 with a pitch of 2 x size + 8. Each text is centered vertically in the row, like
+    // UILabel and TextView center a line.
+    private static double addTextRows(Pane page, String string, int size, double y) {
         for (String weight : new String[]{"regular", "medium", "bold"}) {
             double pitch = 2 * size + 8;
             var text = new Text(string);
@@ -156,7 +157,8 @@ final class TextRenderingPage {
             0x1f609, 0x1f60a, 0x1f60b, 0x1f60c, 0x1f60d, 0x1f60e, 0x1f389, 0x1f38a, 0x1f381, 0x1f680, 0x1f681, 0x1f682,
             0x1f683, 0x1f34e, 0x1f34f, 0x1f350, 0x1f351, 0x1f352, 0x1f353, 0x1f436, 0x1f431};
 
-    // names under which an iPhone might know SF Medium or Semibold, since JavaFX's System has only regular and bold
+    // names that may refer to SF Medium or Semibold on an iPhone, because the System font of JavaFX only has regular
+    // and bold
     private static final List<String> SF_CANDIDATES = List.of("System", "System Medium", "System Semibold",
             ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
             "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",

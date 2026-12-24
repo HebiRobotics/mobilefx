@@ -1,9 +1,12 @@
-// PhotoViewer: photos full screen with $page-spacing between them on -color-photo-viewer-bg, and the app's top and
-// bottom bars over them. iOS Photos shows its bars on the system background and the photos on black once a tap hid them
-// (:immersive), Google Photos stays on black with light bar items. Neither spacing is measured. The viewer pads the
-// bars for its safe area (:safe-area), the iOS defaults of controls stand in for one without it. The photo's caption
-// sits at the bottom edge, above a bottom bar, on -color-photo-viewer-caption-bg as Google Photos shows a description, iOS Photos has none
-// on the photo. iOS's bars take a translucent fill in place of Photos' glass.
+// PhotoViewer: full screen photos on -color-photo-viewer-bg with $page-spacing between them, and the top and bottom
+// bars of the app above them. iOS Photos shows the bars on the system background, and a tap hides them and turns the
+// background black (:immersive). Google Photos always has a black background with light bar items. The spacing is not
+// measured on either platform.
+// The viewer pads the bars for the safe area (:safe-area). Without a safe area they use the insets of the iPhone 14 Pro
+// from _controls.scss.
+// The bars on iOS have a translucent fill instead of the glass in Photos.
+// The caption of a photo is at the bottom edge or above a bottom bar. It is on -color-photo-viewer-caption-bg, similar
+// to a description in Google Photos. iOS Photos has no caption on the photo.
 @use "controls";
 @use "type" as *;
 
@@ -15,10 +18,10 @@ $bar-bg: transparent !default;
 $bar-height: 44px !default;
 $bar-padding-x: 4px !default;
 $caption-bg: transparent !default;
-// the caption's text inside its band, not measured
+// the padding of the caption around the text, not measured
 $caption-padding-x: 16px !default;
 $caption-padding-y: 12px !default;
-// the background's fade with the bar, not measured
+// the fade of the background together with the bars, not measured
 $fade: 200ms !default;
 
 .photo-viewer {

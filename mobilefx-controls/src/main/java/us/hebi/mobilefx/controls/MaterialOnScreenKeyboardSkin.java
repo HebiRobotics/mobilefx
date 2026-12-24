@@ -4,7 +4,7 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.KeyboardType;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
 
 import java.util.ArrayList;
@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * OnScreenKeyboard as Gboard 18.6 on the S20 with its default settings, in English (US) and German, with other
- * languages as LatinIME's. The letters are in lower case until shifted, the top row has digits as hints, and the
- * enter key's icon follows the return key. Public for the stylesheet, not API.
+ * Draws the {@link OnScreenKeyboard} like Gboard 18.6 with the default settings on a Galaxy S20. English (US) and
+ * German were measured, and other languages mostly use the layouts of LatinIME. The letters are in lower case until
+ * shift is on, the top row shows digits as hints, and the icon of the enter key depends on the return key.
+ * <p>
+ * The class is only public for the stylesheet and is not part of the API.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -27,38 +29,38 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     }
 
     @Override
-    Page firstPage(Keys keys) {
-        return Page.LETTERS;
+    KeyPage firstPage(KeyboardType keys) {
+        return KeyPage.LETTERS;
     }
 
-    // as TextInput passes the keys to Android: a date on the text keyboard, since Samsung's date keypad has no
-    // separator
+    // The same mapping that TextInput uses for the keyboards on Android. A date uses the text keyboard, because the
+    // date keypad on Samsung phones has no separator.
     @Override
-    List<List<Key>> rows(Keys keys, Page page, Form form) {
+    List<List<Key>> rows(KeyboardType keys, KeyPage page, FormFactor form) {
         return switch (keys) {
             case NONE -> List.of();
             case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, DATE -> switch (page) {
-                case LETTERS -> form.tablet() ? tabletLetters(keys, letterRows(), language(), switchesLanguage())
-                        : letters(keys, letterRows(), language(), switchesLanguage());
-                case NUMBERS -> form.tablet() ? tabletPage(numbers(currency())) : numbers(currency());
-                case SYMBOLS -> form.tablet() ? tabletPage(symbols()) : symbols();
-                case NUMPAD -> form.tablet() ? tabletPage(numpad()) : numpad();
+                case LETTERS -> form.isTablet() ? createTabletLetterRows(keys, createLetterRows(), getLanguageLabel(), hasGlobeKey())
+                        : createLetterRows(keys, createLetterRows(), getLanguageLabel(), hasGlobeKey());
+                case NUMBERS -> form.isTablet() ? createTabletPage(createNumberRows(getCurrency())) : createNumberRows(getCurrency());
+                case SYMBOLS -> form.isTablet() ? createTabletPage(createSymbolRows()) : createSymbolRows();
+                case NUMPAD -> form.isTablet() ? createTabletPage(createNumpad()) : createNumpad();
             };
-            case NUMBER, DECIMAL, SIGNED_DECIMAL, ONE_TIME_CODE -> numberPad();
-            case PHONE -> page == Page.LETTERS ? phonePad() : phoneSymbols();
+            case NUMBER, DECIMAL, SIGNED_DECIMAL, ONE_TIME_CODE -> createNumberPad();
+            case PHONE -> page == KeyPage.LETTERS ? createPhonePad() : createPhoneSymbolRows();
         };
     }
 
-    // [dp] the system keyboards: 360 dp wide in portrait, 726
-    // in landscape beside the navigation bar, the toolbar's strip on top
+    // [dp] The width of the system keyboard is 360 dp in portrait and 726 in landscape beside the navigation bar. The
+    // strip of the toolbar is at the top.
     @Override
-    Metrics metrics(Keys keys, Form form) {
-        if (form.tablet()) {
-            return tabletMetrics(keys);
+    Metrics metrics(KeyboardType keys, FormFactor form) {
+        if (form.isTablet()) {
+            return createTabletMetrics(keys);
         }
-        boolean landscape = form.landscape();
+        boolean landscape = form.isLandscape();
         return switch (keys) {
-            // the number row on top, 284 dp in portrait and 232 in landscape
+            // 284 dp in portrait and 232 in landscape, with the number row at the top
             case PASSWORD -> landscape
                     ? new Metrics(43.3, 33.9, 3.3, 6, 0, 10, Double.MAX_VALUE, 4.7)
                     : new Metrics(52, 38, 8, 10, 2, 10, Double.MAX_VALUE, 4.7);
@@ -73,10 +75,11 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // unmeasured: the Tab S8's landscape shot on 9to5Google (Gboard 12.9, 1024x640) times 1.5 for a 1536x960 scene, the
-    // rows a third of its height and with the toolbar's strip 41%. The same keys narrower in portrait as XDA's crops
-    // of 12.3, and the pads widened to the letters' height
-    private static Metrics tabletMetrics(Keys keys) {
+    // unmeasured: taken from a landscape screenshot of the Tab S8 on 9to5Google (Gboard 12.9, 1024x640), times 1.5 for
+    // a 1536x960 scene. The rows are a third of the height of the scene, and 41% together with the strip of the
+    // toolbar. In portrait the same keys are narrower, like in the crops of 12.3 on XDA. The pads are widened to the
+    // height of the letters.
+    private static Metrics createTabletMetrics(KeyboardType keys) {
         return switch (keys) {
             case NUMBER, DECIMAL, SIGNED_DECIMAL, PHONE, ONE_TIME_CODE ->
                     new Metrics(67.5, 69, 15, 4.5, 13.5, 4, Double.MAX_VALUE, 15);
@@ -85,9 +88,9 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // the check of done measured, the others by the same pill
+    // the check mark for done was measured, the other icons use the same pill
     @Override
-    String returnIcon(ReturnKey returnKey) {
+    String getReturnIcon(ReturnKey returnKey) {
         return switch (returnKey) {
             case DEFAULT, DONE -> "done";
             case GO -> "go";
@@ -97,14 +100,14 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         };
     }
 
-    // Türkçe-Q for Turkish
+    // Turkish uses the Türkçe-Q layout
     @Override
-    Family family(Locale locale) {
-        return locale.getLanguage().equals("tr") ? Family.TURKISH : super.family(locale);
+    LetterLayout getLetterLayout(Locale locale) {
+        return locale.getLanguage().equals("tr") ? LetterLayout.TURKISH : super.getLetterLayout(locale);
     }
 
     @Override
-    boolean cachesPanel() {
+    boolean shouldCachePanel() {
         return true;
     }
 
@@ -113,23 +116,24 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return true;
     }
 
-    // [s] measured: the card 307-337 ms after the touch
+    // [s] measured: the card shows 307-337 ms after the touch
     @Override
     double accentHold() {
         return 0.32;
     }
 
-    // full size ~40 ms after its first frame
+    // the card reaches the full size ~40 ms after the first frame
     @Override
-    Duration accentGrow() {
+    Duration getAccentGrowDuration() {
         return Duration.millis(40);
     }
 
-    // LatinIME's lists with the key's digit where LatinIME puts its hint, first without one, as measured
-    // for German, French, Swedish, Spanish and Turkish. Gboard's own where they differ
+    // The lists of LatinIME. The digit of the key is where LatinIME puts the hint, or first in a list without a hint.
+    // This was measured for German, French, Swedish, Spanish, and Turkish. findGboardAccents has the lists that differ in
+    // Gboard.
     @Override
     List<String> accents(Key key) {
-        var list = new ArrayList<>(gboardAccents(key.text()));
+        var list = new ArrayList<>(findGboardAccents(key.text()));
         int hint = list.indexOf("%");
         if (hint >= 0) {
             list.remove(hint);
@@ -140,40 +144,41 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return list;
     }
 
-    // [s] measured: the first repeat ~430 ms after the touch, then a character each ~53 ms, steady
+    // [s] measured: the first repeat ~430 ms after the touch, then one character every ~53 ms
     @Override
-    double deleteRepeatDelay() {
+    double getDeleteRepeatDelay() {
         return 0.43;
     }
 
     @Override
-    double deleteRepeatInterval() {
+    double getDeleteRepeatInterval() {
         return 0.053;
     }
 
-    // English e with an ė after LatinIME's, Swiss German a and u with two and six more letters
-    // after LatinIME's German ones, and no list on Turkish's i key beside its ı key
-    private List<String> gboardAccents(String letter) {
-        var locale = locale();
-        String tag = language(locale) + "-" + locale.getCountry();
-        return switch (tag.equals("de-CH") ? tag + " " + letter : language(locale) + " " + letter) {
-            case "en e" -> join(latinAccents(letter), List.of("ė"));
-            case "de-CH a" -> join(latinAccents(letter), List.of("ǟ", "ä\u0303"));
-            case "de-CH u" -> join(latinAccents(letter), List.of("ǜ", "ụ", "ụ\u0308", "ụ\u0304", "ǖ", "ü\u0303"));
+    // Where Gboard differs from LatinIME: The English e also has an ė at the end. In Swiss German, a and u have two and
+    // six more letters after the German ones. The Turkish i has no list, and ı is a separate key.
+    private List<String> findGboardAccents(String letter) {
+        var locale = getEffectiveLocale();
+        String tag = getLanguage(locale) + "-" + locale.getCountry();
+        return switch (tag.equals("de-CH") ? tag + " " + letter : getLanguage(locale) + " " + letter) {
+            case "en e" -> join(getLatinAccents(letter), List.of("ė"));
+            case "de-CH a" -> join(getLatinAccents(letter), List.of("ǟ", "ä\u0303"));
+            case "de-CH u" -> join(getLatinAccents(letter), List.of("ǜ", "ụ", "ụ\u0308", "ụ\u0304", "ǖ", "ü\u0303"));
             case "tr i" -> List.of();
-            default -> latinAccents(letter);
+            default -> getLatinAccents(letter);
         };
     }
 
-    // [dp] e's 7 entries in a 180 x 100 card of 4 and 3, so 40 dp cells (the highlight's circle) with 10 dp
-    // around, ~6 above the key row. At most 5 to a row as German's o of 9 in 5 and 4
-    // unmeasured: other counts at the same cells, landscape and the tablet as portrait
+    // [dp] The 7 entries of e are in a card of 180 x 100 with rows of 4 and 3. So the cells are 40 dp, the size of the
+    // circle of the highlight, with 10 dp around them. The card is ~6 above the key row. A row has at most 5 entries,
+    // e.g., the 9 of the German o are in rows of 5 and 4.
+    // unmeasured: other counts, which use the same cells, and landscape and the tablet, which are the same as portrait
     @Override
     AccentMetrics accentMetrics() {
         return new AccentMetrics(40, 40, 10, 10, 6, 5, false);
     }
 
-    // a letter's digit in its top right corner, a phone pad's letters beside its digit
+    // the digit of a letter is in the top right corner, and the letters of a phone pad are beside the digit
     @Override
     void layoutSub(Key key, Text glyph, Text sub, double width, double height) {
         var bounds = sub.getLayoutBounds();
@@ -191,34 +196,36 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         sub.setLayoutY(snapPositionY(height / 2));
     }
 
-    // the space bar's label: none for one language as English, with several the code before the others'
-    // from the last added as "DE • EN" and "EN • FR • DE" of EN, DE and FR
-    // measured with three only
-    private String language() {
-        if (!switchesLanguage()) {
+    // The label of the space bar, which is empty if there is only one language. With several languages the current one
+    // is first, and the others follow from the last added to the first. For example, two languages show "DE • EN", and
+    // EN, DE, and FR show "EN • FR • DE" for English.
+    // measured with three languages only
+    private String getLanguageLabel() {
+        if (!hasGlobeKey()) {
             return "";
         }
-        var codes = new ArrayList<>(List.of(code(locale())));
-        getSkinnable().getLocales().reversed().stream().map(OnScreenKeyboardSkin::code)
+        var codes = new ArrayList<>(List.of(getLanguageCode(getEffectiveLocale())));
+        getSkinnable().getLocales().reversed().stream().map(OnScreenKeyboardSkin::getLanguageCode)
                 .filter(code -> !codes.contains(code)).forEach(codes::add);
         return String.join(" • ", codes);
     }
 
-    // [pitch] shift, delete, ?123 and enter 1.5, space 4 beside the globe of several languages and the emoji key
-    // of one, the row between shift and delete without a gap. The key after ?123 is email's @, url's / and else the
-    // emoji key's comma, with several languages marked with the emoji key the globe displaces. Eleven letters
-    // to a row as LatinIME's rows_nordic and rows_swiss: 0.909 each on rows 1 and 2, 0.92 on row 3 with 0.28 to shift
-    // and delete. Türkçe-Q's twelve 0.833 each, its nine on row 3 0.862 (26.0 dp) with shift and delete in the rest
-    // (35.0 dp)
-    private static List<List<Key>> letters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
+    // [pitch] Shift, delete, ?123, and enter are 1.5, and there is no gap between shift, the letters, and delete. The
+    // space bar is 4. Beside it is the emoji key, or the globe if there are several languages. The key after ?123 is @
+    // for email, / for URLs, and otherwise a comma. If the globe replaces the emoji key, the comma has a small emoji
+    // icon.
+    // Rows of eleven letters are the rows_nordic and rows_swiss of LatinIME. The letters are 0.909 on rows 1 and 2, and
+    // 0.92 on row 3 with a gap of 0.28 to shift and delete. The twelve letters of Türkçe-Q are 0.833. The nine on row 3
+    // are 0.862 (26.0 dp), and shift and delete share the rest (35.0 dp each).
+    private static List<List<Key>> createLetterRows(KeyboardType keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
-            case EMAIL -> text("@");
-            case URL -> text("/");
-            default -> globe ? text(",").mark("emoji") : text(",");
+            case EMAIL -> createTextKey("@");
+            case URL -> createTextKey("/");
+            default -> globe ? createTextKey(",").withMark("emoji") : createTextKey(",");
         };
-        var bottom = join(List.of(page(Page.NUMBERS, "?123").wide(1.5).look("special pill"), symbol.look("special")),
-                List.of(globe ? globe() : inert("emoji").look("letter"), space(language).wide(4)),
-                List.of(text(".").look("special"), enter().wide(1.5).look("special pill")));
+        var bottom = join(List.of(createPageKey(KeyPage.NUMBERS, "?123").withUnits(1.5).withLook("special pill"), symbol.withLook("special")),
+                List.of(globe ? createGlobeKey() : createInertKey("emoji").withLook("letter"), createSpaceKey(language).withUnits(4)),
+                List.of(createTextKey(".").withLook("special"), enter().withUnits(1.5).withLook("special pill")));
         int most = Math.max(letters.get(0).size(), letters.get(1).size());
         double letter = Math.min(1, 10.0 / most);
         double third = switch (most) {
@@ -230,126 +237,127 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         double gap = (10 - 2 * side - letters.get(2).size() * third) / 2;
         var first = widen(letters.get(0), letter);
         var middle = List.of(widen(letters.get(1), letter),
-                join(List.of(shift().wide(side), gap(gap)), widen(letters.get(2), third),
-                        List.of(gap(gap), delete().wide(side))), bottom);
-        return keys == Keys.PASSWORD
-                ? join(List.of(texts("1234567890"), first), middle)
-                : join(List.of(hints(first, "1234567890")), middle);
+                join(List.of(createShiftKey().withUnits(side), createGapKey(gap)), widen(letters.get(2), third),
+                        List.of(createGapKey(gap), createDeleteKey().withUnits(side))), bottom);
+        return keys == KeyboardType.PASSWORD
+                ? join(List.of(createTextKeys("1234567890"), first), middle)
+                : join(List.of(addHints(first, "1234567890")), middle);
     }
 
-    // unmeasured: the Tab S8's docked keyboard on 9to5Google (Gboard 12.9, May 2023), which does not show a password's
-    // number row. [pitch] 12.4 a row: tab and delete 1.2, caps lock (a shift) 1.4 and enter 2, the shifts 1.9 and 1.5,
-    // ?123 and emoji 1.45, space 6.5, the arrows and the second ?123 1. Tab and emoji show the letters again, as no
-    // kind shows a label and types nothing
-    // unmeasured: a row's extra letters, in the room of its English letters, and the globe of several languages where
-    // the emoji key is, as on the phone
-    private static List<List<Key>> tabletLetters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
+    // unmeasured: taken from the docked keyboard of the Tab S8 on 9to5Google (Gboard 12.9, May 2023), which does not
+    // show the number row for passwords. [pitch] A row has 12.4 units. Tab and delete are 1.2, caps lock (a shift key)
+    // 1.4, enter 2, and the shifts 1.9 and 1.5. ?123 and emoji are 1.45, space 6.5, and the arrows and the second ?123
+    // are 1.
+    // Tab and emoji do nothing.
+    // unmeasured: additional letters in a row, which share the room of the English letters, and the globe for several
+    // languages, which replaces the emoji key like on the phone
+    private static List<List<Key>> createTabletLetterRows(KeyboardType keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
-            case EMAIL -> text("@");
-            case URL -> text("/");
-            default -> text(",");
+            case EMAIL -> createTextKey("@");
+            case URL -> createTextKey("/");
+            default -> createTextKey(",");
         };
         return List.of(
-                join(List.of(inert("tab").wide(1.2)), hints(share(letters.get(0), 10), "1234567890"),
-                        List.of(delete().wide(1.2))),
-                join(List.of(shift().wide(1.4)), share(letters.get(1), 9),
-                        List.of(enter().wide(2).look("special pill"))),
-                join(List.of(shift().wide(1.9)), share(letters.get(2), 7),
-                        List.of(symbol, text("."), shift().wide(1.5))),
-                List.of(page(Page.NUMBERS, "?123").wide(1.45),
-                        (globe ? globe().look("special") : inert("emoji")).wide(1.45),
-                        space(language).wide(6.5), text("<"), text(">"), page(Page.NUMBERS, "?123")));
+                join(List.of(createInertKey("tab").withUnits(1.2)), addHints(fitToUnits(letters.get(0), 10), "1234567890"),
+                        List.of(createDeleteKey().withUnits(1.2))),
+                join(List.of(createShiftKey().withUnits(1.4)), fitToUnits(letters.get(1), 9),
+                        List.of(enter().withUnits(2).withLook("special pill"))),
+                join(List.of(createShiftKey().withUnits(1.9)), fitToUnits(letters.get(2), 7),
+                        List.of(symbol, createTextKey("."), createShiftKey().withUnits(1.5))),
+                List.of(createPageKey(KeyPage.NUMBERS, "?123").withUnits(1.45),
+                        (globe ? createGlobeKey().withLook("special") : createInertKey("emoji")).withUnits(1.45),
+                        createSpaceKey(language).withUnits(6.5), createTextKey("<"), createTextKey(">"), createPageKey(KeyPage.NUMBERS, "?123")));
     }
 
-    // unmeasured: Gboard's tablet symbol pages are unconfirmed, so
-    // the phone's keys in their order, widened to the letters' 12.4 a row, ABC where the letters' ?123 is
-    private static List<List<Key>> tabletPage(List<List<Key>> rows) {
+    // unmeasured: the symbol pages of Gboard on a tablet are not known. These are the keys of the phone in the same
+    // order, widened to the 12.4 units of the letters. ABC is at the place of ?123.
+    private static List<List<Key>> createTabletPage(List<List<Key>> rows) {
         return rows.stream().map(row -> {
             double units = row.stream().mapToDouble(Key::units).sum();
-            return row.stream().map(key -> key.wide(key.units() * 12.4 / units)).toList();
+            return row.stream().map(key -> key.withUnits(key.units() * 12.4 / units)).toList();
         }).toList();
     }
 
-    // the rows with the locale's currency on row 2. [pitch] the bottom row with ABC and enter 1.5 and the
-    // 1234 key 1 in the space's room
-    private static List<List<Key>> numbers(String currency) {
-        return List.of(texts("1234567890"), texts("@#" + currency + "_&-+()/"),
-                join(List.of(page(Page.SYMBOLS, "=\\<").wide(1.5).look("special")), texts("*\"':;!?"),
-                        List.of(delete().wide(1.5))),
-                List.of(page(Page.LETTERS, "ABC").wide(1.5).look("special pill"), text(",").look("special"),
-                        page(Page.NUMPAD, "12\n34").look("stacked"), space("").wide(4),
-                        text(".").look("special"), enter().wide(1.5).look("special pill")));
+    // The numbers with the currency of the locale on row 2. [pitch] In the bottom row ABC and enter are 1.5. The 1234
+    // key is 1 and takes this room from the space bar.
+    private static List<List<Key>> createNumberRows(String currency) {
+        return List.of(createTextKeys("1234567890"), createTextKeys("@#" + currency + "_&-+()/"),
+                join(List.of(createPageKey(KeyPage.SYMBOLS, "=\\<").withUnits(1.5).withLook("special")), createTextKeys("*\"':;!?"),
+                        List.of(createDeleteKey().withUnits(1.5))),
+                List.of(createPageKey(KeyPage.LETTERS, "ABC").withUnits(1.5).withLook("special pill"), createTextKey(",").withLook("special"),
+                        createPageKey(KeyPage.NUMPAD, "12\n34").withLook("stacked"), createSpaceKey("").withUnits(4),
+                        createTextKey(".").withLook("special"), enter().withUnits(1.5).withLook("special pill")));
     }
 
-    // [pitch] the 1234 page: the operators and % 1.5, the digits the rest. ABC, !?#, = and enter 42.7 dp with
-    // the gap, 0 the rest of the row
-    // unmeasured: natively the operators are one strip over rows 1 to 3 with + - * / that scrolls, here a key a row and
-    // / on the ?123 page. !?#'s page, the ?123 one here
-    private static List<List<Key>> numpad() {
+    // [pitch] The 1234 page. The operators and % are 1.5, and the digits share the rest. In the bottom row ABC, !?#, =,
+    // and enter are 42.7 dp with the gap, and 0 takes the rest.
+    // unmeasured: Gboard has a single strip with + - * / that scrolls over rows 1 to 3. Here each row has one operator,
+    // and / is on the ?123 page. The page behind !?# is also the ?123 page here.
+    private static List<List<Key>> createNumpad() {
         double side = (42.7 + 4.7) / 35.4;
         return List.of(
-                tall(join(List.of(text("+").wide(1.5).look("special")), digits("123"),
-                        List.of(text("%").wide(1.5).look("special large")))),
-                tall(join(List.of(text("-").wide(1.5).look("special")), digits("456"),
-                        List.of(space(null).wide(1.5).look("special")))),
-                tall(join(List.of(text("*").wide(1.5).look("special")), digits("789"),
-                        List.of(delete().wide(1.5)))),
-                List.of(page(Page.LETTERS, "ABC").wide(side).look("special pill"), text(",").look("special"),
-                        page(Page.NUMBERS, "!?#").wide(side).look("small"),
-                        text("0").wide(8 - 4 * side).look("letter large"), text("=").wide(side), text(".").look("special"),
-                        enter().wide(side).look("special pill")));
+                withTallLook(join(List.of(createTextKey("+").withUnits(1.5).withLook("special")), createDigitRow("123"),
+                        List.of(createTextKey("%").withUnits(1.5).withLook("special large")))),
+                withTallLook(join(List.of(createTextKey("-").withUnits(1.5).withLook("special")), createDigitRow("456"),
+                        List.of(createSpaceKey(null).withUnits(1.5).withLook("special")))),
+                withTallLook(join(List.of(createTextKey("*").withUnits(1.5).withLook("special")), createDigitRow("789"),
+                        List.of(createDeleteKey().withUnits(1.5)))),
+                List.of(createPageKey(KeyPage.LETTERS, "ABC").withUnits(side).withLook("special pill"), createTextKey(",").withLook("special"),
+                        createPageKey(KeyPage.NUMBERS, "!?#").withUnits(side).withLook("small"),
+                        createTextKey("0").withUnits(8 - 4 * side).withLook("letter large"), createTextKey("=").withUnits(side), createTextKey(".").withLook("special"),
+                        enter().withUnits(side).withLook("special pill")));
     }
 
-    // the 1234 page's digits, 7 over 3 units each
-    private static List<Key> digits(String digits) {
-        return widen(texts(digits), 7.0 / 3).stream().map(key -> key.look("letter large")).toList();
+    // the digits of the 1234 page, where 3 digits share 7 units
+    private static List<Key> createDigitRow(String digits) {
+        return widen(createTextKeys(digits), 7.0 / 3).stream().map(key -> key.withLook("letter large")).toList();
     }
 
-    // a row of the 1234 page's keys over the room of the gap below them
-    private static List<Key> tall(List<Key> keys) {
-        return keys.stream().map(key -> key.look(key.look() + " tall")).toList();
+    // the keys of a row on the 1234 page, which also cover the gap below the row
+    private static List<Key> withTallLook(List<Key> keys) {
+        return keys.stream().map(key -> key.withLook(key.look() + " tall")).toList();
     }
 
-    // unmeasured: not captured, Gboard's =\< page as of 2024
-    private static List<List<Key>> symbols() {
-        return List.of(texts("~`|•√π÷×¶∆"), texts("£¢€¥^°={}\\"),
-                join(List.of(page(Page.NUMBERS, "?123").wide(1.5).look("special")), texts("%©®™✓[]"),
-                        List.of(delete().wide(1.5))),
-                bottom(text("<"), text(">")));
+    // unmeasured: not captured, the =\< page of Gboard as of 2024
+    private static List<List<Key>> createSymbolRows() {
+        return List.of(createTextKeys("~`|•√π÷×¶∆"), createTextKeys("£¢€¥^°={}\\"),
+                join(List.of(createPageKey(KeyPage.NUMBERS, "?123").withUnits(1.5).withLook("special")), createTextKeys("%©®™✓[]"),
+                        List.of(createDeleteKey().withUnits(1.5))),
+                createBottomRow(createTextKey("<"), createTextKey(">")));
     }
 
-    // ABC and enter 1.5 around a space of 5
-    private static List<Key> bottom(Key left, Key right) {
-        return List.of(page(Page.LETTERS, "ABC").wide(1.5).look("special pill"), left.look("special"),
-                space("").wide(5), right.look("special"), enter().wide(1.5).look("special pill"));
+    // ABC and enter are 1.5, and the space bar between them is 5
+    private static List<Key> createBottomRow(Key left, Key right) {
+        return List.of(createPageKey(KeyPage.LETTERS, "ABC").withUnits(1.5).withLook("special pill"), left.withLook("special"),
+                createSpaceKey("").withUnits(5), right.withLook("special"), enter().withUnits(1.5).withLook("special pill"));
     }
 
-    // the digits in pills, the separators beside 0, minus, space, delete and enter down the right
-    private static List<List<Key>> numberPad() {
+    // The digits are in pills, with the separators beside 0. Minus, space, delete, and enter are on the right side.
+    private static List<List<Key>> createNumberPad() {
         return List.of(
-                List.of(digit("1", null), digit("2", null), digit("3", null), text("-").look("special pad")),
-                List.of(digit("4", null), digit("5", null), digit("6", null), space(null).look("special pad")),
-                List.of(digit("7", null), digit("8", null), digit("9", null), delete().look("special pad")),
-                List.of(digit(",", null), digit("0", null), digit(".", null), enter().look("special pad")));
+                List.of(createDigitKey("1", null), createDigitKey("2", null), createDigitKey("3", null), createTextKey("-").withLook("special pad")),
+                List.of(createDigitKey("4", null), createDigitKey("5", null), createDigitKey("6", null), createSpaceKey(null).withLook("special pad")),
+                List.of(createDigitKey("7", null), createDigitKey("8", null), createDigitKey("9", null), createDeleteKey().withLook("special pad")),
+                List.of(createDigitKey(",", null), createDigitKey("0", null), createDigitKey(".", null), enter().withLook("special pad")));
     }
 
-    private static List<List<Key>> phonePad() {
+    private static List<List<Key>> createPhonePad() {
         return List.of(
-                List.of(digit("1", null), digit("2", "ABC"), digit("3", "DEF"), text("-").look("special pad")),
-                List.of(digit("4", "GHI"), digit("5", "JKL"), digit("6", "MNO"), space(null).look("special pad")),
-                List.of(digit("7", "PQRS"), digit("8", "TUV"), digit("9", "WXYZ"), delete().look("special pad")),
-                List.of(page(Page.SYMBOLS, "* #").look("letter pad"), digit("0", "+"), digit(".", null),
-                        enter().look("special pad")));
+                List.of(createDigitKey("1", null), createDigitKey("2", "ABC"), createDigitKey("3", "DEF"), createTextKey("-").withLook("special pad")),
+                List.of(createDigitKey("4", "GHI"), createDigitKey("5", "JKL"), createDigitKey("6", "MNO"), createSpaceKey(null).withLook("special pad")),
+                List.of(createDigitKey("7", "PQRS"), createDigitKey("8", "TUV"), createDigitKey("9", "WXYZ"), createDeleteKey().withLook("special pad")),
+                List.of(createPageKey(KeyPage.SYMBOLS, "* #").withLook("letter pad"), createDigitKey("0", "+"), createDigitKey(".", null),
+                        enter().withLook("special pad")));
     }
 
-    // unmeasured: not captured, the phone pad's symbols with pause and wait
-    private static List<List<Key>> phoneSymbols() {
+    // not measured or captured: the symbols of the phone pad with pause and wait
+    private static List<List<Key>> createPhoneSymbolRows() {
         return List.of(
-                List.of(digit("*", null), digit("#", null), digit("+", null), text("-").look("special pad")),
-                List.of(digit("(", null), digit(")", null), digit("/", null), space(null).look("special pad")),
-                List.of(digit(",", "pause"), digit(";", "wait"), digit("N", null), delete().look("special pad")),
-                List.of(page(Page.LETTERS, "123").look("letter pad"), digit("0", null), digit(".", null),
-                        enter().look("special pad")));
+                List.of(createDigitKey("*", null), createDigitKey("#", null), createDigitKey("+", null), createTextKey("-").withLook("special pad")),
+                List.of(createDigitKey("(", null), createDigitKey(")", null), createDigitKey("/", null), createSpaceKey(null).withLook("special pad")),
+                List.of(createDigitKey(",", "pause"), createDigitKey(";", "wait"), createDigitKey("N", null), createDeleteKey().withLook("special pad")),
+                List.of(createPageKey(KeyPage.LETTERS, "123").withLook("letter pad"), createDigitKey("0", null), createDigitKey(".", null),
+                        enter().withLook("special pad")));
     }
 
 }

@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The entries of one META-INF/mobile/mobile-metadata.json. Each lists what a module adds to the host
- * projects and the condition that gates it. Paths are relative to META-INF/mobile/.
+ * The entries of one META-INF/mobile/mobile-metadata.json file. Each entry lists what a module adds to the host
+ * projects, and the condition under which it does so. Paths are relative to META-INF/mobile/.
  *
  * @author Florian Enner
  * @since 30 Nov 2026
@@ -33,11 +33,11 @@ public final class MobileMetadata {
             throw new IllegalStateException(source + " is no valid JSON: " + e.getMessage(), e);
         }
         Reader reader = new Reader(source);
-        EconomicMap<String, Object> file = reader.object(root, "", Set.of("mobile"));
+        EconomicMap<String, Object> file = reader.toObject(root, "", Set.of("mobile"));
         List<Entry> entries = new ArrayList<>();
-        List<Object> list = reader.list(file.get("mobile"), "mobile");
+        List<Object> list = reader.toList(file.get("mobile"), "mobile");
         for (int i = 0; i < list.size(); i++) {
-            entries.add(reader.entry(list.get(i), "mobile[" + i + "]"));
+            entries.add(reader.readEntry(list.get(i), "mobile[" + i + "]"));
         }
         return new MobileMetadata(source, Collections.unmodifiableList(entries));
     }
@@ -45,9 +45,16 @@ public final class MobileMetadata {
     public static final class Entry {
 
         public final String name;
-        /** Decided at build time. Holds when a declared method or constructor of the type is reachable, since GraalVM marks the enclosing class of every reachable nested type reachable. Null for none */
+        /**
+         * Condition that holds if a declared method or constructor of this type is reachable, null for none. It is
+         * decided at build time. A reachable type is not enough, since GraalVM marks the enclosing class of every
+         * reachable nested type as reachable.
+         */
         public final String typeReached;
-        /** "fully.qualified.Class#methodName" names. Holds when any overload of one is reachable. Empty for none */
+        /**
+         * Condition that holds if any overload of one of these methods is reachable, empty for none. The names have the
+         * form "fully.qualified.Class#methodName".
+         */
         public final List<String> methodReached;
         public final Android android;
         public final Ios ios;
@@ -111,110 +118,111 @@ public final class MobileMetadata {
 
     private record Reader(String source) {
 
-        Entry entry(Object value, String path) {
-            EconomicMap<String, Object> entry = object(value, path, Set.of("name", "condition", "android", "ios"));
-            String name = string(entry.get("name"), path + ".name");
+        Entry readEntry(Object value, String path) {
+            EconomicMap<String, Object> entry = toObject(value, path, Set.of("name", "condition", "android", "ios"));
+            String name = readString(entry.get("name"), path + ".name");
             if (name == null) {
-                throw error(path + " has no name");
+                throw createError(path + " has no name");
             }
             String typeReached = null;
             List<String> methodReached = List.of();
             if (entry.containsKey("condition")) {
                 String conditionPath = path + ".condition";
-                EconomicMap<String, Object> condition = object(entry.get("condition"), conditionPath, Set.of("typeReached", "methodReached"));
+                EconomicMap<String, Object> condition = toObject(entry.get("condition"), conditionPath, Set.of("typeReached", "methodReached"));
                 if (condition.containsKey("typeReached") == condition.containsKey("methodReached")) {
-                    throw error(conditionPath + " has not exactly one of typeReached and methodReached");
+                    throw createError(conditionPath + " has not exactly one of typeReached and methodReached");
                 }
-                typeReached = string(condition.get("typeReached"), conditionPath + ".typeReached");
-                methodReached = strings(condition.get("methodReached"), conditionPath + ".methodReached");
+                typeReached = readString(condition.get("typeReached"), conditionPath + ".typeReached");
+                methodReached = readStrings(condition.get("methodReached"), conditionPath + ".methodReached");
                 if (typeReached == null && methodReached.isEmpty()) {
-                    throw error(conditionPath + (condition.containsKey("typeReached") ? " has no typeReached" : ".methodReached is empty"));
+                    throw createError(conditionPath + (condition.containsKey("typeReached") ? " has no typeReached" : ".methodReached is empty"));
                 }
             }
             String androidPath = path + ".android";
-            EconomicMap<String, Object> android = object(entry.get("android", EconomicMap.create()), androidPath,
+            EconomicMap<String, Object> android = toObject(entry.get("android", EconomicMap.create()), androidPath,
                     Set.of("permissions", "sources", "natives", "exports", "dependencies", "manifest"));
             String iosPath = path + ".ios";
-            EconomicMap<String, Object> ios = object(entry.get("ios", EconomicMap.create()), iosPath, Set.of("usageDescriptions", "natives", "exports", "plist"));
+            EconomicMap<String, Object> ios = toObject(entry.get("ios", EconomicMap.create()), iosPath, Set.of("usageDescriptions", "natives", "exports", "plist"));
             return new Entry(name, typeReached, methodReached,
-                    new Android(strings(android.get("permissions"), androidPath + ".permissions"),
-                            strings(android.get("sources"), androidPath + ".sources"),
-                            strings(android.get("natives"), androidPath + ".natives"),
-                            strings(android.get("exports"), androidPath + ".exports"),
-                            strings(android.get("dependencies"), androidPath + ".dependencies"),
-                            part(android.get("manifest"), androidPath + ".manifest", "android/manifest.xml")),
-                    new Ios(usageDescriptions(ios.get("usageDescriptions"), iosPath + ".usageDescriptions"),
-                            strings(ios.get("natives"), iosPath + ".natives"),
-                            strings(ios.get("exports"), iosPath + ".exports"),
-                            part(ios.get("plist"), iosPath + ".plist", "ios/Partial-Info.plist")));
+                    new Android(readStrings(android.get("permissions"), androidPath + ".permissions"),
+                            readStrings(android.get("sources"), androidPath + ".sources"),
+                            readStrings(android.get("natives"), androidPath + ".natives"),
+                            readStrings(android.get("exports"), androidPath + ".exports"),
+                            readStrings(android.get("dependencies"), androidPath + ".dependencies"),
+                            readPart(android.get("manifest"), androidPath + ".manifest", "android/manifest.xml")),
+                    new Ios(readUsageDescriptions(ios.get("usageDescriptions"), iosPath + ".usageDescriptions"),
+                            readStrings(ios.get("natives"), iosPath + ".natives"),
+                            readStrings(ios.get("exports"), iosPath + ".exports"),
+                            readPart(ios.get("plist"), iosPath + ".plist", "ios/Partial-Info.plist")));
         }
 
-        // A manifest part or plist fragment of its own, since the jar's fixed one is read anyway
-        String part(Object value, String path, String fixed) {
-            String part = string(value, path);
+        // The path of a manifest or plist that only belongs to this entry. The file at the path in fixed is read for
+        // every jar, so an entry must not list it.
+        String readPart(Object value, String path, String fixed) {
+            String part = readString(value, path);
             if (fixed.equals(part)) {
-                throw error(path + " is " + fixed + ", which is read for every jar already");
+                throw createError(path + " is " + fixed + ", which is read for every jar already");
             }
             return part;
         }
 
         @SuppressWarnings("unchecked")
-        EconomicMap<String, Object> object(Object value, String path, Set<String> keys) {
+        EconomicMap<String, Object> toObject(Object value, String path, Set<String> keys) {
             if (!(value instanceof EconomicMap<?, ?>)) {
-                throw error((path.isEmpty() ? "The file" : path) + " is no object");
+                throw createError((path.isEmpty() ? "The file" : path) + " is no object");
             }
             EconomicMap<String, Object> object = (EconomicMap<String, Object>) value;
             for (String key : object.getKeys()) {
                 if (!keys.contains(key)) {
-                    throw error("unknown key " + (path.isEmpty() ? key : path + "." + key));
+                    throw createError("unknown key " + (path.isEmpty() ? key : path + "." + key));
                 }
             }
             return object;
         }
 
         @SuppressWarnings("unchecked")
-        List<Object> list(Object value, String path) {
+        List<Object> toList(Object value, String path) {
             if (!(value instanceof List<?>)) {
-                throw error(path + " is no list");
+                throw createError(path + " is no list");
             }
             return (List<Object>) value;
         }
 
-        List<String> strings(Object value, String path) {
+        List<String> readStrings(Object value, String path) {
             if (value == null) {
                 return List.of();
             }
-            List<Object> list = list(value, path);
+            List<Object> list = toList(value, path);
             List<String> strings = new ArrayList<>();
             for (int i = 0; i < list.size(); i++) {
-                strings.add(string(list.get(i), path + "[" + i + "]"));
+                strings.add(readString(list.get(i), path + "[" + i + "]"));
             }
             return Collections.unmodifiableList(strings);
         }
 
-        Map<String, String> usageDescriptions(Object value, String path) {
+        Map<String, String> readUsageDescriptions(Object value, String path) {
             if (value == null) {
                 return Map.of();
             }
             if (!(value instanceof EconomicMap<?, ?> object)) {
-                throw error(path + " is no object");
+                throw createError(path + " is no object");
             }
             Map<String, String> texts = new LinkedHashMap<>();
             MapCursor<?, ?> cursor = object.getEntries();
             while (cursor.advance()) {
-                texts.put((String) cursor.getKey(), string(cursor.getValue(), path + "." + cursor.getKey()));
+                texts.put((String) cursor.getKey(), readString(cursor.getValue(), path + "." + cursor.getKey()));
             }
             return Collections.unmodifiableMap(texts);
         }
 
-        String string(Object value, String path) {
+        String readString(Object value, String path) {
             if (value != null && !(value instanceof String)) {
-                throw error(path + " is no string");
+                throw createError(path + " is no string");
             }
             return (String) value;
         }
 
-        IllegalStateException error(String message) {
+        IllegalStateException createError(String message) {
             return new IllegalStateException(source + ": " + message);
         }
 

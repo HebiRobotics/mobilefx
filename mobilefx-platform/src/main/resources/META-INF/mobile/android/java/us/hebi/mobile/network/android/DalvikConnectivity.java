@@ -15,22 +15,22 @@ import android.util.Log;
 
 /**
  * The Android API calls of MobileConnectivity, called by the image through JNI (mobile_connectivity.c):
- * ConnectivityManager's default network and its callback, and the Data Saver switch.
+ * the default network of ConnectivityManager with its callback, and the Data Saver switch.
  *
  * @author Florian Enner
  * @since 2 Dec 2026
  */
 public final class DalvikConnectivity {
 
-    // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app it blocks, so only
-    // the deprecated NetworkInfo can tell that case apart, and then without the network's capabilities
-    static int state(Context context) {
+    // The bits of MobileConnectivity.NetworkState.of. Android has no active network for an app that it blocks. Only the
+    // deprecated NetworkInfo can tell that the network is blocked, but it does not have the capabilities of the network
+    static int getState(Context context) {
         ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
         Network network = manager == null ? null : manager.getActiveNetwork();
         if (network == null) {
             return manager != null && Build.VERSION.SDK_INT >= 29 && isBlocked(manager) ? BLOCKED : 0;
         }
-        return flagsOf(manager, manager.getNetworkCapabilities(network), false);
+        return toFlags(manager, manager.getNetworkCapabilities(network), false);
     }
 
     @SuppressWarnings("deprecation")
@@ -71,7 +71,7 @@ public final class DalvikConnectivity {
             return;
         }
         registered = true;
-        if (state(context) == 0) {
+        if (getState(context) == 0) {
             main.post(() -> {
                 if (!reported) {
                     report(null);
@@ -92,10 +92,10 @@ public final class DalvikConnectivity {
     private static void report(NetworkCapabilities current) {
         capabilities = current;
         reported = true;
-        nativeState(flagsOf(manager, current, blocked));
+        nativeState(toFlags(manager, current, blocked));
     }
 
-    private static int flagsOf(ConnectivityManager manager, NetworkCapabilities capabilities, boolean blocked) {
+    private static int toFlags(ConnectivityManager manager, NetworkCapabilities capabilities, boolean blocked) {
         if (capabilities == null) {
             return 0;
         }
@@ -113,13 +113,13 @@ public final class DalvikConnectivity {
         // hasTransport is false for numbers a version does not know, so later transports count as other
         for (int transport = 0; transport < 32; transport++) {
             if (capabilities.hasTransport(transport)) {
-                flags |= transportBit(transport);
+                flags |= getTransportBit(transport);
             }
         }
         return flags;
     }
 
-    private static int transportBit(int transport) {
+    private static int getTransportBit(int transport) {
         switch (transport) {
             case NetworkCapabilities.TRANSPORT_WIFI:
                 return WIFI;
@@ -136,8 +136,8 @@ public final class DalvikConnectivity {
 
     private static final Handler main = new Handler(Looper.getMainLooper());
 
-    // The main thread, through the handler. Since Android 8 every onAvailable is followed by onCapabilitiesChanged, and
-    // since Android 10 then by onBlockedStatusChanged, so there the report waits for the latter
+    // Called on the main thread through the handler. Since Android 8 every onAvailable is followed by
+    // onCapabilitiesChanged. Since Android 10 onBlockedStatusChanged comes after that, so the report waits for it
     private static final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
 
         @Override
@@ -172,8 +172,8 @@ public final class DalvikConnectivity {
 
     };
 
-    // The main thread, only while registered. The network's capabilities stay the same when the switch changes, so
-    // the callback's last ones are read again
+    // The main thread, only while registered. The capabilities of the network stay the same when the switch changes, so
+    // the last ones are evaluated again
     private static final BroadcastReceiver dataSaver = new BroadcastReceiver() {
 
         @Override
@@ -191,10 +191,10 @@ public final class DalvikConnectivity {
     private DalvikConnectivity() {
     }
 
-    private static volatile ConnectivityManager manager; // the callback's
+    private static volatile ConnectivityManager manager; // the one with the registered callback
     private static boolean registered;
-    private static volatile NetworkCapabilities capabilities; // the callback's last, null without a network
-    private static volatile boolean blocked; // the callback's last for the default network
+    private static volatile NetworkCapabilities capabilities; // last value from the callback, null without a network
+    private static volatile boolean blocked; // last value from the callback for the default network
     private static volatile boolean reported; // since the start
     private static volatile boolean pending; // from onAvailable to onBlockedStatusChanged
 

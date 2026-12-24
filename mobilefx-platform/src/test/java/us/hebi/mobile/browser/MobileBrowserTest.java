@@ -77,7 +77,7 @@ public class MobileBrowserTest {
             task.run();
         });
         try {
-            MobileBrowser.closed(null);
+            MobileBrowser.onClosed(null);
         } finally {
             MobileBrowser.setOnClosed(null, Runnable::run);
         }
@@ -110,18 +110,18 @@ public class MobileBrowserTest {
     @Test
     public void failedSignInsAreServiceFailures() {
         CompletableFuture<String> systemError = new CompletableFuture<>();
-        MobileBrowser.authenticated(MobileBrowser.requests.add(systemError), null, "The operation couldn't be completed");
+        MobileBrowser.onAuthenticated(MobileBrowser.requests.add(systemError), null, "The operation couldn't be completed");
         assertFailed(systemError);
     }
 
     @Test
     public void redirectsArriveAsTheSystemGaveThem() {
         CompletableFuture<String> unparsable = new CompletableFuture<>();
-        MobileBrowser.authenticated(MobileBrowser.requests.add(unparsable), "com.example.app://callback?code=a b", null);
+        MobileBrowser.onAuthenticated(MobileBrowser.requests.add(unparsable), "com.example.app://callback?code=a b", null);
         assertEquals("com.example.app://callback?code=a b", unparsable.getNow(null));
 
         CompletableFuture<String> redirect = new CompletableFuture<>();
-        MobileBrowser.authenticated(MobileBrowser.requests.add(redirect), "com.example.app://callback?code=42", null);
+        MobileBrowser.onAuthenticated(MobileBrowser.requests.add(redirect), "com.example.app://callback?code=42", null);
         assertEquals("com.example.app://callback?code=42", redirect.getNow(null));
     }
 

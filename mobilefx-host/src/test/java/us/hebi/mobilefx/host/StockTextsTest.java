@@ -17,8 +17,8 @@ import java.util.concurrent.CountDownLatch;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The launcher's locale on an Austrian phone: JavaFX's stock Cancel in the app's language, English when the app
- * declares none, and dates in the phone's format either way
+ * The locale from the launcher on an Austrian phone. The stock Cancel of JavaFX is in the language of the app, or in
+ * English if the app declares none. Dates keep the format of the phone in both cases.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
